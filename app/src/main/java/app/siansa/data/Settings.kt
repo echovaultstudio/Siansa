@@ -152,10 +152,14 @@ data class AppSettings(
     val artistRadiosFrom: String = app.siansa.mix.ArtistsFrom.BOTH.id,
     /** On this day's style ([app.siansa.ui.MemoryStyle], the owner, 27 Nov): Stories, Prints or Wide. */
     val onThisDayStyle: String = "stories",
-    /** On this day shows its artists' pictures instead of album covers (the owner, 27 Nov). */
-    val onThisDayArtists: Boolean = false,
-    /** How On this day lays out its pictures ([app.siansa.ui.MemoryPicture], the owner, 27 Nov). */
-    val onThisDayPicture: String = "collage",
+    /** Whose pictures On this day shows ([app.siansa.ui.MemoryOf]): its albums, its artists or both (the owner, 29 Nov). */
+    val onThisDayOf: String = "albums",
+    /** How On this day's pictures sit ([app.siansa.ui.MemoryPicture]): a photo fading into the card, or a collage. */
+    val onThisDayPicture: String = "photo",
+    /** On this day's cards take their colour from how their songs sound, and say the mood (the owner, 29 Nov). */
+    val onThisDayMood: Boolean = false,
+    /** On this day's Wide cards have their Play button (the owner, 29 Nov: "hide play button on the cards"). */
+    val onThisDayPlay: Boolean = true,
     /** The day of the last On this day card whose day card was opened or played: it shows no NEW (the owner, 27 Nov). */
     val onThisDaySeen: String = "",
     /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
@@ -546,8 +550,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         phoneSmoothRun = prefs.getBoolean("phone_smooth_run", true),
         artistRadiosFrom = prefs.getString("artist_radios_from", null) ?: app.siansa.mix.ArtistsFrom.BOTH.id,
         onThisDayStyle = prefs.getString("on_this_day_style", null) ?: "stories",
-        onThisDayArtists = prefs.getBoolean("on_this_day_artists", false),
-        onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "collage",
+        // Artists' pictures, a switch for two days, is Artists.
+        onThisDayOf = prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums",
+        onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
+        onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
+        onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
         aiTitles = prefs.getBoolean("ai_titles", true),
@@ -773,8 +780,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putBoolean("phone_smooth_run", s.phoneSmoothRun)
             .putString("artist_radios_from", s.artistRadiosFrom)
             .putString("on_this_day_style", s.onThisDayStyle)
-            .putBoolean("on_this_day_artists", s.onThisDayArtists)
+            .putString("on_this_day_of", s.onThisDayOf)
             .putString("on_this_day_picture", s.onThisDayPicture)
+            .putBoolean("on_this_day_mood", s.onThisDayMood)
+            .putBoolean("on_this_day_play", s.onThisDayPlay)
             .putString("on_this_day_seen", s.onThisDaySeen)
             .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()

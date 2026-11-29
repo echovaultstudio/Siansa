@@ -114,15 +114,11 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             AppLog.i("Home", "On this day's style: ${it.label}")
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
-        memoryArtists = s.onThisDayArtists,
-        onMemoryArtists = {
-            AppLog.i("Home", "On this day shows ${if (it) "artists" else "albums"}")
-            graph.settings.save(graph.settings.current.copy(onThisDayArtists = it))
-        },
-        memoryPicture = MemoryPicture.of(s.onThisDayPicture),
-        onMemoryPicture = {
-            AppLog.i("Home", "On this day's pictures: ${it.label}")
-            graph.settings.save(graph.settings.current.copy(onThisDayPicture = it.id))
+        memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
+            moodKnown = s.audioMuseReady || s.beatsSoundReady),
+        onMemoryLook = {
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}")
+            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
         },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
@@ -262,10 +258,8 @@ fun ArrangeHomeSheet(
     onListenColour: (app.siansa.data.ListenColour) -> Unit = {},
     memoryStyle: MemoryStyle = MemoryStyle.STORIES,
     onMemoryStyle: (MemoryStyle) -> Unit = {},
-    memoryArtists: Boolean = false,
-    onMemoryArtists: (Boolean) -> Unit = {},
-    memoryPicture: MemoryPicture = MemoryPicture.COLLAGE,
-    onMemoryPicture: (MemoryPicture) -> Unit = {},
+    memoryLook: MemoryChoices = MemoryChoices(),
+    onMemoryLook: (MemoryChoices) -> Unit = {},
     noLines: Set<HomeSection> = emptySet(),
     onLinesShownChange: (HomeSection, Boolean) -> Unit = { _, _ -> },
     untitled: Set<HomeSection> = emptySet(),
@@ -308,10 +302,8 @@ fun ArrangeHomeSheet(
     if (colouring) ListenColourDialog(colour, onPick = { colour = it; onListenColour(it) }) { colouring = false }
     var styling by remember { mutableStateOf(false) }
     var memory by remember(memoryStyle) { mutableStateOf(memoryStyle) }
-    var faces by remember(memoryArtists) { mutableStateOf(memoryArtists) }
-    var layout by remember(memoryPicture) { mutableStateOf(memoryPicture) }
-    if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, artists = faces, onArtists = { faces = it; onMemoryArtists(it) },
-        picture = layout, onPicture = { layout = it; onMemoryPicture(it) }) { styling = false }
+    var look by remember(memoryLook) { mutableStateOf(memoryLook) }
+    if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }) { styling = false }
     var hiddenItems by remember { mutableStateOf(hidden) }
     picking?.let { section ->
         HomeLookDialog(
@@ -1120,44 +1112,65 @@ internal fun ListenColourDialog(chosen: app.siansa.data.ListenColour, onPick: (a
     )
 }
 
-/** On this day's cog (the owner, 27 Nov): its three styles, each with a line on what it is, artists or albums, and how its pictures sit. */
+/** What On this day's cog chooses besides its style; [moodKnown] says a service can hear the songs' moods. */
+data class MemoryChoices(
+    val of: MemoryOf = MemoryOf.ALBUMS, val picture: MemoryPicture = MemoryPicture.PHOTO, val mood: Boolean = false, val play: Boolean = true,
+    val moodKnown: Boolean = true,
+)
+
+/**
+ * On this day's cog (the owner, 27 and 29 Nov): its three styles, each with a line on what it is; its pictures, a
+ * photo or a collage, of its albums, its artists or both; its colour by mood; and Wide's Play button.
+ */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoryStyleDialog(
     chosen: MemoryStyle,
     onPick: (MemoryStyle) -> Unit,
-    artists: Boolean = false,
-    onArtists: (Boolean) -> Unit = {},
-    picture: MemoryPicture = MemoryPicture.COLLAGE,
-    onPicture: (MemoryPicture) -> Unit = {},
+    look: MemoryChoices = MemoryChoices(),
+    onLook: (MemoryChoices) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("On this day") },
         text = {
-            Column(Modifier.selectableGroup().testTag("memoryStyles")) {
-                MemoryStyle.entries.forEach { style ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .selectable(style == chosen, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(style) }
-                            .testTag("memoryStyle-${style.id}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
-                        Column(Modifier.padding(start = Space.Medium)) {
-                            Text(style.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
-                            Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.selectableGroup().testTag("memoryStyles")) {
+                    MemoryStyle.entries.forEach { style ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .selectable(style == chosen, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(style) }
+                                .testTag("memoryStyle-${style.id}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
+                            Column(Modifier.padding(start = Space.Medium)) {
+                                Text(style.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
+                                Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-                SwitchRow("Artists' pictures", if (artists) "The artists you played most" else "Album covers", artists, tag = "memoryArtists", onChange = onArtists)
                 Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryPicture.entries.forEach { p ->
-                        FilterChip(selected = p == picture, onClick = { onPicture(p) }, label = { Text(p.label(chosen)) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                        FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
                     }
                 }
+                Text("Of", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    MemoryOf.entries.forEach { o ->
+                        FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
+                    }
+                }
+                SwitchRow(
+                    "Colour by mood",
+                    if (look.moodKnown) "Each card in the colour of how it sounded" else "Needs Siansa Beats or AudioMuse-AI",
+                    look.mood, tag = "memoryMood", onChange = { onLook(look.copy(mood = it)) },
+                )
+                // Only Wide has a button.
+                if (chosen == MemoryStyle.WIDE) SwitchRow("Play button", "A tap and a hold still open and play", look.play, tag = "memoryPlay", onChange = { onLook(look.copy(play = it)) })
             }
         },
         confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("memoryStyleDone")) { Text("Done") } },

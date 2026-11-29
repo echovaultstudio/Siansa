@@ -68,16 +68,38 @@ class OnThisDayTest {
     }
 
     /** Its pictures' layouts (the owner, 27 Nov: "some options"): Collage as it comes. */
-    @Test fun itsPicturesHaveLayouts() {
-        assertEquals(listOf("Collage", "Grid", "Top one", "Fan", "Its own"), MemoryPicture.entries.map { it.label })
-        // The fifth is each style's own (the owner, 29 Nov), named for it; the others keep their names.
-        assertEquals(listOf("Cascade", "Orbit", "Shelf"), MemoryStyle.entries.map { MemoryPicture.OWN.label(it) })
-        assertEquals(listOf("Fan", "Fan", "Fan"), MemoryStyle.entries.map { MemoryPicture.FAN.label(it) })
-        assertEquals(MemoryPicture.OWN, MemoryPicture.of("own"))
-        assertEquals(MemoryPicture.COLLAGE, MemoryPicture.of(null))
-        assertEquals(MemoryPicture.COLLAGE, MemoryPicture.of("nope"))
-        assertEquals(MemoryPicture.FAN, MemoryPicture.of("fan"))
+    @Test fun itsPicturesAreAPhotoOrACollage() {
+        assertEquals(listOf("Photo", "Collage"), MemoryPicture.entries.map { it.label })
+        // The five there were for a day: Top one is Photo, the rest a collage; Photo as it comes.
+        assertEquals(MemoryPicture.PHOTO, MemoryPicture.of("one"))
+        assertEquals(listOf(MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE), listOf("collage", "grid", "fan", "own").map { MemoryPicture.of(it) })
+        assertEquals(MemoryPicture.PHOTO, MemoryPicture.of(null))
+        assertEquals(listOf("Albums", "Artists", "Both"), MemoryOf.entries.map { it.label })
+        assertEquals(MemoryOf.ALBUMS, MemoryOf.of("nope"))
     }
+
+    /** Both (the owner, 29 Nov: "combine artist / album images"): the artists, with the top album's cover as a tile. */
+    @Test fun bothShowsTheArtistsAndTheTopAlbum() {
+        val faces = listOf(app.siansa.mix.CardArtist("One", 9, "ar1"))
+        val list = month.copy(covers = listOf("al-1", "al-2"), artists = faces)
+        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), null), OnThisDay.shown(list, MemoryOf.ALBUMS))
+        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("ar-ar1"), round = true), null), OnThisDay.shown(list, MemoryOf.ARTISTS))
+        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("ar-ar1"), round = true), "al-1"), OnThisDay.shown(list, MemoryOf.BOTH))
+        // Without artists in the library, Both is the covers alone: no tile of a cover on itself.
+        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), null), OnThisDay.shown(list.copy(artists = emptyList()), MemoryOf.BOTH))
+    }
+
+    /** By mood (the owner, 29 Nov): the card says the mood its colour is of. */
+    @Test fun aCardSaysItsMood() {
+        assertEquals("1 YEAR AGO · RELAXED", OnThisDay.withMood("1 YEAR AGO", "Relaxed"))
+        assertEquals("1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", null))
+        // The name is the mood whose colour the paint was made from, however bright it was made.
+        for (mood in MOODS) {
+            val songs = listOf(app.siansa.net.TrackFeatures("s", "a", null, null, null, moods = mapOf(mood.keys.first() to 0.9), genres = emptyMap()))
+            assertEquals(mood.label, moodName(moodPaint(songs)!!))
+        }
+    }
+
 
     /** NEW goes once today's card was opened or played (the owner, 27 Nov), and comes back with the next day's card. */
     @Test fun newGoesOnceSeen() {
