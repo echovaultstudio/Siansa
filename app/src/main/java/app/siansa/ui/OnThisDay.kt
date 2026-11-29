@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.beatsScrobbleReady
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,8 +68,19 @@ object OnThisDay {
     /** The kinds it shows, in its order: the day first, as it's the one that's new every morning. */
     val KINDS = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_YEAR)
 
-    /** [card]'s lists On this day shows, in [KINDS]' order; none without a card. */
-    fun lists(card: TimeCard?): List<TimeCardList> {
+    /**
+     * Whether there's a history On this day looks back on: Siansa Beats' or Koito's (the owner, 29 Nov: "On this day
+     * requires Siansa Beats"). Last.fm's and the phone's own are too slow or too short for a year back.
+     */
+    fun hasHistory(s: app.siansa.data.AppSettings): Boolean =
+        s.beatsScrobbleReady || (s.listenBrainzReady && !app.siansa.net.ListenBrainzApi.apiRoot(s.listenBrainzUrl).contains("api.listenbrainz.org"))
+
+    /** What its cog says when there's no such history. */
+    const val NEEDS = "On this day needs Siansa Beats or Koito for your play history. Turn on Scrobble to Siansa Beats under Scrobbling & history."
+
+    /** [card]'s lists On this day shows, in [KINDS]' order; none without a card, or without a [history] to look back on. */
+    fun lists(card: TimeCard?, history: Boolean = true): List<TimeCardList> {
+        if (!history) return emptyList()
         val lists = card?.lists.orEmpty()
         return KINDS.mapNotNull { kind -> lists.firstOrNull { it.kind == kind.id } }
     }

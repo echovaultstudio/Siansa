@@ -115,7 +115,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
         memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady),
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s)),
         onMemoryLook = {
             AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}")
             graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
@@ -1116,6 +1116,8 @@ internal fun ListenColourDialog(chosen: app.siansa.data.ListenColour, onPick: (a
 data class MemoryChoices(
     val of: MemoryOf = MemoryOf.ALBUMS, val picture: MemoryPicture = MemoryPicture.PHOTO, val mood: Boolean = false, val play: Boolean = true,
     val moodKnown: Boolean = true,
+    /** There's a history to look back on ([OnThisDay.hasHistory]): without one the row is hidden, and the cog says why. */
+    val history: Boolean = true,
 )
 
 /**
@@ -1136,6 +1138,10 @@ internal fun MemoryStyleDialog(
         title = { Text("On this day") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (!look.history) {
+                    Text(OnThisDay.NEEDS, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = Space.Small).testTag("memoryNeeds"))
+                }
                 Column(Modifier.selectableGroup().testTag("memoryStyles")) {
                     MemoryStyle.entries.forEach { style ->
                         Row(
