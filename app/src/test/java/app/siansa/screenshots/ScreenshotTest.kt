@@ -643,11 +643,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 )
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, artists = true)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
                     }
                 }
             },
-            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.SPOTLIGHT, onPick = {}, artists = true, picture = app.siansa.ui.MemoryPicture.FAN, onDismiss = {}) },
+            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.BOTH, mood = true), onDismiss = {}) },
             // With its artists' pictures (the owner, 27 Nov): round faces, scattered even on the year's card.
             Scene("on_this_day_artists") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
@@ -665,13 +665,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 )
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, artists = true)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, artists = true)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
                     }
                 }
             },
-            // Every picture layout on each style (the owner, 29 Nov: "the picture layout should always be unique for each
-            // card type"), top to bottom: Collage, Grid, Top one, Fan and the style's own (Cascade, Orbit, Shelf).
+            // Each style's looks (the owner, 29 Nov: "any way to simplify the pictures… 2 options"), top to bottom: a
+            // Photo of its albums; of both, coloured by mood; a Collage; a Collage of both.
             Scene("on_this_day_layouts_stories") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
@@ -690,12 +690,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 androidx.compose.runtime.CompositionLocalProvider(
                     app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.5f, density.fontScale),
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.65f, density.fontScale),
                 ) {
                     Column {
-                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, artists = false, picture = picture)
+                        val st = app.siansa.ui.MemoryStyle.STORIES
+                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
+                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
+                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
+                        }) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
                         }
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
                     }
                 }
             },
@@ -717,12 +725,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 androidx.compose.runtime.CompositionLocalProvider(
                     app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.37f, density.fontScale),
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.47f, density.fontScale),
                 ) {
                     Column {
-                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, artists = true, picture = picture)
+                        val st = app.siansa.ui.MemoryStyle.SPOTLIGHT
+                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
+                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
+                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
+                        }) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
                         }
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
                     }
                 }
             },
@@ -744,12 +760,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 androidx.compose.runtime.CompositionLocalProvider(
                     app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.6f, density.fontScale),
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.8f, density.fontScale),
                 ) {
                     Column {
-                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, artists = false, picture = picture)
+                        val st = app.siansa.ui.MemoryStyle.WIDE
+                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
+                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
+                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
+                        }) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
                         }
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
                     }
                 }
             },

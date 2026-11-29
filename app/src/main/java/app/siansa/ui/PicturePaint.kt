@@ -116,6 +116,16 @@ internal fun moodPaint(songs: List<TrackFeatures>): PicturePaint? {
 }
 
 /**
+ * The mood a [moodPaint] was painted for: the mood whose colour is nearest its first colour's hue (the paint keeps the
+ * mood's hue and only changes how bright it is), for a card that says its mood (On this day, the owner, 29 Nov).
+ */
+internal fun moodName(paint: PicturePaint): String {
+    val hue = hsl(paint.first).first
+    fun apart(a: Float, b: Float): Float = abs(a - b).let { min(it, 360f - it) }
+    return MOODS.minBy { apart(hsl(it.colour).first, hue) }.label
+}
+
+/**
  * Mixes' mood colours ([moodPaint]), kept on the phone so a card has them in its first frame next time. Keyed by its
  * songs ([key]), so a mix made again with other songs is read again.
  */

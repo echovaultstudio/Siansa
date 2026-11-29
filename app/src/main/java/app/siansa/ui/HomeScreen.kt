@@ -705,8 +705,10 @@ fun HomeScreen(nav: NavController) {
                             },
                             onOpen = { seenNow(it); nav.navigate(app.siansa.mix.timeListRoute(it.kind)) },
                             style = MemoryStyle.of(homeSettings.onThisDayStyle),
-                            artists = homeSettings.onThisDayArtists,
+                            of = MemoryOf.of(homeSettings.onThisDayOf),
                             picture = MemoryPicture.of(homeSettings.onThisDayPicture),
+                            mood = homeSettings.onThisDayMood,
+                            playButton = homeSettings.onThisDayPlay,
                             seen = OnThisDay.seen(homeSettings.onThisDaySeen, timeCard?.day),
                         )
                     }
