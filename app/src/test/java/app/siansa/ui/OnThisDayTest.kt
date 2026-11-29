@@ -80,6 +80,19 @@ class OnThisDayTest {
         assertEquals(MemoryOf.ALBUMS, MemoryOf.of("nope"))
     }
 
+    /** It needs Siansa Beats' history or Koito's (the owner, 29 Nov): hidden with Last.fm or the phone's history alone. */
+    @Test fun itNeedsSiansaBeatsOrKoito() {
+        val card = TimeCard("2026-11-27", listOf(month, day, year))
+        assertEquals(emptyList<TimeCardList>(), OnThisDay.lists(card, history = false))
+        val none = app.siansa.data.AppSettings()
+        assertFalse(OnThisDay.hasHistory(none))
+        val lastFm = none.copy(lastFmEnabled = true, lastFmApiKey = "key", lastFmUser = "me")
+        assertFalse(OnThisDay.hasHistory(lastFm))
+        assertFalse("ListenBrainz itself has no look back", OnThisDay.hasHistory(none.copy(listenBrainzEnabled = true, listenBrainzToken = "t", listenBrainzUrl = "https://api.listenbrainz.org")))
+        assertTrue(OnThisDay.hasHistory(none.copy(listenBrainzEnabled = true, listenBrainzToken = "t", listenBrainzUrl = "https://koito.example")))
+        assertTrue(OnThisDay.NEEDS.contains("Siansa Beats"))
+    }
+
     /** Albums, artists, or colour alone (the owner, 29 Nov): no pictures then. */
     @Test fun aCardShowsAlbumsArtistsOrColour() {
         val list = month.copy(covers = listOf("al-1", "al-2"), artists = listOf(app.siansa.mix.CardArtist("One", 9, "ar1")))
