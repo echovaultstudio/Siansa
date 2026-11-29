@@ -35,13 +35,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,9 +179,9 @@ private fun pictureShape(round: Boolean): androidx.compose.ui.graphics.Shape =
  * with a collage; Spotlight, big cards with its artists or covers as circles; Wide, one wide card at a time, its covers fanned.
  */
 enum class MemoryStyle(val id: String, val label: String, val blurb: String) {
-    STORIES("stories", "Stories", "Tall cards, a collage of covers on each"),
-    SPOTLIGHT("spotlight", "Spotlight", "Big cards, its top artists or covers as circles"),
-    WIDE("wide", "Wide", "One wide card at a time, its covers fanned out");
+    STORIES("stories", "Stories", "Tall cards, its covers small and tilted"),
+    SPOTLIGHT("spotlight", "Spotlight", "Big cards, its top artists or covers in circles"),
+    WIDE("wide", "Wide", "One wide card at a time, its covers at the right");
 
     companion object {
         // Prints, which Spotlight took the place of (the owner, 27 Nov: "the prints look terrible"), is Spotlight.
@@ -197,12 +198,84 @@ enum class MemoryPicture(val id: String, val label: String) {
     COLLAGE("collage", "Collage"),
     GRID("grid", "Grid"),
     ONE("one", "Top one"),
-    FAN("fan", "Fan");
+    FAN("fan", "Fan"),
+
+    /** Each style's own (the owner, 29 Nov: "be creative"): Stories' Cascade, Spotlight's Orbit, Wide's Shelf. */
+    OWN("own", "Its own");
+
+    /**
+     * Its name on [style]'s cards. Every layout is drawn its own way on each style (the owner, 29 Nov: "collage and
+     * fan on wide look the same. The picture layout should always be unique for each card type").
+     */
+    fun label(style: MemoryStyle): String = if (this != OWN) label else when (style) {
+        MemoryStyle.STORIES -> "Cascade"
+        MemoryStyle.SPOTLIGHT -> "Orbit"
+        MemoryStyle.WIDE -> "Shelf"
+    }
 
     companion object {
         fun of(id: String?): MemoryPicture = entries.firstOrNull { it.id == id } ?: COLLAGE
     }
 }
+
+/**
+ * Where one picture of a layout sits on its card, from the card's top left: which picture ([pic], 0 the most played),
+ * its size ([height] when it isn't square), its lean, and whether it has a dark edge to stand off its neighbour.
+ * Drawn in the list's order, the last on top.
+ */
+private data class Place(
+    val pic: Int, val x: androidx.compose.ui.unit.Dp, val y: androidx.compose.ui.unit.Dp, val size: androidx.compose.ui.unit.Dp,
+    val lean: Float = 0f, val edge: Boolean = false, val height: androidx.compose.ui.unit.Dp? = null,
+)
+
+/** Draws [ids] at their [places] in [shape]; a place without a picture is left out. */
+@Composable
+private fun BoxScope.Placed(ids: List<String>, places: List<Place>, shape: androidx.compose.ui.graphics.Shape) {
+    val draw = LocalCoverDraw.current
+    places.forEach { place ->
+        val id = ids.getOrNull(place.pic) ?: return@forEach
+        draw(id, if (place.size >= PLACE_BIG) COVER_PX else COVER_PX / 2,
+            Modifier.align(Alignment.TopStart).offset(place.x, place.y).size(place.size, place.height ?: place.size).rotate(place.lean)
+                .shadow(MEMORY_SHADOW, shape)
+                .then(if (place.edge) Modifier.border(SPOT_EDGE, Color.Black.copy(alpha = 0.25f), shape) else Modifier),
+            shape, null)
+    }
+}
+
+private val PLACE_BIG = 100.dp
+
+/** Fades a picture into whatever is behind it: it shows where [mask] is solid and not where it's clear. */
+private fun Modifier.fadeIn(mask: Brush): Modifier =
+    graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(mask, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+
+// Stories (132 × 236): a hand of three fanned from the foot; three stepping down the card.
+private val STORY_FAN = listOf(Place(1, 8.dp, 62.dp, 62.dp, -16f), Place(2, 62.dp, 62.dp, 62.dp, 16f), Place(0, 33.dp, 46.dp, 66.dp))
+private val STORY_CASCADE = listOf(Place(2, 10.dp, 26.dp, 58.dp), Place(1, 38.dp, 56.dp, 58.dp), Place(0, 64.dp, 88.dp, 58.dp))
+/** Stories' Top one: the most played fills the top of the card and fades into it. */
+private val STORY_BLEED = 150.dp
+private val STORY_BLEED_FADE = 92.dp
+
+// Spotlight (262 × 360): a bento of tiles; one giant circle off the corner; an arc of three; an orbit.
+private val SPOT_BENTO = listOf(Place(0, 22.dp, 34.dp, 140.dp), Place(1, 170.dp, 34.dp, 66.dp), Place(2, 170.dp, 108.dp, 66.dp))
+private val SPOT_GIANT = listOf(Place(0, 70.dp, (-40).dp, 250.dp))
+private val SPOT_ARC = listOf(Place(1, 14.dp, 96.dp, 88.dp), Place(2, 160.dp, 96.dp, 88.dp), Place(0, 76.dp, 48.dp, 110.dp, edge = true))
+private val SPOT_ORBIT = listOf(Place(0, 71.dp, 54.dp, 120.dp), Place(1, 172.dp, 24.dp, 52.dp, edge = true),
+    Place(2, 14.dp, 128.dp, 48.dp, edge = true), Place(3, 180.dp, 168.dp, 40.dp, edge = true))
+private val SPOT_RING = Place(0, 31.dp, 14.dp, 200.dp)
+private val SPOT_TILE_CORNER = 16.dp
+
+// Wide (300 × 180): a loose pile; a strip of four along the top; a record shelf, one cover facing and the rest spines.
+private val WIDE_PILE = listOf(Place(1, 150.dp, 52.dp, 58.dp, 6f), Place(0, 186.dp, 12.dp, 92.dp, -6f), Place(2, 238.dp, 62.dp, 50.dp, 9f))
+private val WIDE_STRIP = (0..3).map { Place(it, 84.dp + 52.dp * it, 16.dp, 48.dp) }
+private val WIDE_SHELF = listOf(Place(0, 96.dp, 16.dp, 84.dp)) + (0..7).map { Place(1 + it % 3, 186.dp + 13.dp * it, 16.dp, 10.dp, height = 84.dp) }
+private val WIDE_SPINE_CORNER = 2.dp
+/** Wide's Top one: the most played fills the card's right side and fades in from the left. */
+private val WIDE_BLEED = 180.dp
+private val WIDE_BLEED_FADE = 130.dp
 
 /**
  * Spotlight (the owner, 27 Nov, in place of Prints: "sleek"): a big card at a time, the next peeking in. Its top
@@ -217,8 +290,7 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
     val new = OnThisDay.isNew(list, seen)
     val (light, dark) = timeListColours(list.kind)
     val shape = RoundedCornerShape(SPOT_CORNER)
-    val pictures = OnThisDay.pictures(list, LocalMemoryArtists.current).ids.take(3)
-    val draw = LocalCoverDraw.current
+    val pictures = OnThisDay.pictures(list, LocalMemoryArtists.current).ids.take(4)
     Box(
         Modifier.size(SPOT_WIDTH, SPOT_HEIGHT)
             .clip(shape)
@@ -233,16 +305,18 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
             color = Color.White.copy(alpha = 0.07f), maxLines = 1, softWrap = false,
             modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.Small, y = -Space.Large),
         )
-        // Its own look, Collage: the most played biggest, then two smaller, each with a soft shadow. Grid, Top one and Fan
-        // lay them out as on the other styles (the owner, 27 Nov: "in spotlight the pictures options doesn't change anything").
-        if (LocalMemoryPicture.current != MemoryPicture.COLLAGE) {
-            Collage(list, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(SPOT_PICTURE), SPOT_PICTURE)
-        } else pictures.forEachIndexed { i, id ->
-            val spot = SPOT_CIRCLES[i]
-            draw(id, if (i == 0) COVER_PX else COVER_PX / 2,
-                Modifier.align(Alignment.TopStart).offset(spot.x, spot.y).size(spot.size).shadow(MEMORY_SHADOW, CircleShape)
-                    .then(if (i > 0) Modifier.border(SPOT_EDGE, Color.Black.copy(alpha = 0.25f), CircleShape) else Modifier),
-                CircleShape, null)
+        // Its own shapes on every layout (the owner, 29 Nov): bubbles, a bento of tiles, one giant circle off the
+        // corner, an arc, or an orbit round the most played.
+        when (LocalMemoryPicture.current) {
+            MemoryPicture.COLLAGE -> Placed(pictures, SPOT_CIRCLES, CircleShape)
+            MemoryPicture.GRID -> Placed(pictures, SPOT_BENTO, RoundedCornerShape(SPOT_TILE_CORNER))
+            MemoryPicture.ONE -> Placed(pictures, SPOT_GIANT, CircleShape)
+            MemoryPicture.FAN -> Placed(pictures, SPOT_ARC, CircleShape)
+            MemoryPicture.OWN -> {
+                Box(Modifier.align(Alignment.TopStart).offset(SPOT_RING.x, SPOT_RING.y).size(SPOT_RING.size)
+                    .border(SPOT_RING_WIDTH, Color.White.copy(alpha = 0.22f), CircleShape))
+                Placed(pictures, SPOT_ORBIT, CircleShape)
+            }
         }
         Box(Modifier.align(Alignment.BottomCenter).size(SPOT_WIDTH, SPOT_FADE)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
@@ -258,10 +332,9 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
     }
 }
 
-/** Where Spotlight's circles sit, from the card's top left, and how big each is. */
-private data class Circle(val x: androidx.compose.ui.unit.Dp, val y: androidx.compose.ui.unit.Dp, val size: androidx.compose.ui.unit.Dp)
-
-private val SPOT_CIRCLES = listOf(Circle(22.dp, 34.dp, 150.dp), Circle(150.dp, 108.dp, 92.dp), Circle(96.dp, 168.dp, 60.dp))
+/** Spotlight's bubbles: the most played biggest, then two smaller. */
+private val SPOT_CIRCLES = listOf(Place(0, 22.dp, 34.dp, 150.dp), Place(1, 150.dp, 108.dp, 92.dp, edge = true), Place(2, 96.dp, 168.dp, 60.dp, edge = true))
+private val SPOT_RING_WIDTH = 1.5.dp
 
 /** Wide: a wide card, its covers fanned at the right, the date at the top left, words and Play at its foot. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -280,21 +353,32 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
             .background(Brush.radialGradient(listOf(light, dark, MEMORY_FOOT), center = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, 0f), radius = 900f))
             .testTag("onThisDayCard"),
     ) {
-        // The covers fanned at the right, the last on top.
+        // Its own way on every layout (the owner, 29 Nov: "collage and fan on wide look the same"): a loose pile, a
+        // strip along the top, the most played filling the right side, the fan, or a record shelf.
         val pictures = OnThisDay.pictures(list, LocalMemoryArtists.current)
-        val covers = pictures.ids.take(3)
+        val covers = pictures.ids.take(4)
         val shape = pictureShape(pictures.round)
         val draw = LocalCoverDraw.current
-        // A grid or the top one sits square at the right; a collage or a fan is its own fan.
-        val layout = LocalMemoryPicture.current
-        if (layout == MemoryPicture.GRID || layout == MemoryPicture.ONE) {
-            Collage(list, Modifier.align(Alignment.TopEnd).padding(top = Space.Medium, end = Space.Page).size(WIDE_PICTURE), WIDE_PICTURE)
-        } else covers.forEachIndexed { n, cover ->
-            val fromRight = (covers.size - 1 - n)
-            draw(cover, COVER_PX / 2,
-                Modifier.align(Alignment.TopEnd).padding(top = Space.Page, end = Space.Page).offset(x = -WIDE_FAN_STEP * fromRight)
-                    .size(WIDE_COVER).rotate(WIDE_LEANS[(n + 3 - covers.size) % 3]).shadow(MEMORY_SHADOW, shape),
-                shape, null)
+        when (LocalMemoryPicture.current) {
+            MemoryPicture.COLLAGE -> Placed(covers, WIDE_PILE, shape)
+            MemoryPicture.GRID -> Placed(covers, WIDE_STRIP, shape)
+            MemoryPicture.ONE -> covers.firstOrNull()?.let { top ->
+                draw(top, COVER_PX, Modifier.align(Alignment.TopEnd).size(WIDE_BLEED).fadeIn(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = with(LocalDensity.current) { WIDE_BLEED_FADE.toPx() })), RectangleShape, null)
+            }
+            MemoryPicture.FAN -> covers.take(3).let { fan ->
+                fan.forEachIndexed { n, cover ->
+                    val fromRight = (fan.size - 1 - n)
+                    draw(cover, COVER_PX / 2,
+                        Modifier.align(Alignment.TopEnd).padding(top = Space.Page, end = Space.Page).offset(x = -WIDE_FAN_STEP * fromRight)
+                            .size(WIDE_COVER).rotate(WIDE_LEANS[(n + 3 - fan.size) % 3]).shadow(MEMORY_SHADOW, shape),
+                        shape, null)
+                }
+            }
+            // The facing cover square, the spines thin: records, whoever's on them.
+            MemoryPicture.OWN -> {
+                Placed(covers, WIDE_SHELF.drop(1), RoundedCornerShape(WIDE_SPINE_CORNER))
+                Placed(covers, WIDE_SHELF.take(1), RoundedCornerShape(MEMORY_COVER_CORNER))
+            }
         }
         // The date on a small chip: "27 NOV", "NOV 2025", "2025".
         Text(
@@ -344,7 +428,18 @@ private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Uni
             .background(Brush.verticalGradient(listOf(light, dark, MEMORY_FOOT)))
             .testTag("onThisDayCard"),
     ) {
-        Collage(list, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(MEMORY_COLLAGE), MEMORY_COLLAGE)
+        // Collage and Grid as they were; Top one fills the card's top, Fan is a hand of three, its own a cascade.
+        val pictures = OnThisDay.pictures(list, LocalMemoryArtists.current)
+        when (LocalMemoryPicture.current) {
+            MemoryPicture.COLLAGE, MemoryPicture.GRID -> Collage(list, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(MEMORY_COLLAGE), MEMORY_COLLAGE)
+            MemoryPicture.ONE -> pictures.ids.firstOrNull()?.let { top ->
+                val px = with(LocalDensity.current) { (STORY_BLEED - STORY_BLEED_FADE).toPx() to STORY_BLEED.toPx() }
+                LocalCoverDraw.current(top, COVER_PX, Modifier.align(Alignment.TopCenter).size(MEMORY_WIDTH, STORY_BLEED)
+                    .fadeIn(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = px.first, endY = px.second)), RectangleShape, null)
+            }
+            MemoryPicture.FAN -> Placed(pictures.ids, STORY_FAN, pictureShape(pictures.round))
+            MemoryPicture.OWN -> Placed(pictures.ids, STORY_CASCADE, pictureShape(pictures.round))
+        }
         if (new) NewTag(Modifier.align(Alignment.TopStart).padding(Space.Medium))
         // The words on a dark fade at the foot, so they read on any covers.
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(MEMORY_WIDTH, MEMORY_FADE)
@@ -367,28 +462,20 @@ private fun Modifier.memoryTap(title: String, onPlay: () -> Unit, onOpen: () -> 
     else combinedClickable(onClickLabel = "Open $title", onClick = onOpen, onLongClickLabel = "Play $title", onLongClick = onPlay)
 
 /**
- * The card's covers: a year's top four two by two, a day's or a month's scattered at small angles; one cover alone
- * sits big. Drawn through [LocalCoverDraw], small ones the phone already has.
+ * Stories' Collage and Grid: a year's top four two by two, a day's or a month's scattered at small angles (all two
+ * by two as a Grid); one cover alone sits big. Drawn through [LocalCoverDraw], small ones the phone already has.
  */
 @Composable
 private fun Collage(list: TimeCardList, modifier: Modifier, size: androidx.compose.ui.unit.Dp) {
     val pictures = OnThisDay.pictures(list, LocalMemoryArtists.current)
     val layout = LocalMemoryPicture.current
-    val covers = pictures.ids.take(if (layout == MemoryPicture.FAN) 3 else 4)
+    val covers = pictures.ids.take(4)
     val shape = pictureShape(pictures.round)
     val draw = LocalCoverDraw.current
     Box(modifier) {
         when {
             covers.isEmpty() -> Unit
-            covers.size == 1 || layout == MemoryPicture.ONE ->
-                draw(covers[0], COVER_PX, Modifier.align(Alignment.Center).size(size * 0.86f).shadow(MEMORY_SHADOW, shape), shape, null)
-            layout == MemoryPicture.FAN -> covers.forEachIndexed { n, cover ->
-                // Side by side across the middle, leaning out, the first on top.
-                val at = n - (covers.size - 1) / 2f
-                draw(cover, COVER_PX / 2,
-                    Modifier.align(Alignment.Center).offset(x = size * 0.22f * at).size(size * 0.5f).rotate(at * 9f).zIndex(-n.toFloat())
-                        .shadow(MEMORY_SHADOW, shape), shape, null)
-            }
+            covers.size == 1 -> draw(covers[0], COVER_PX, Modifier.align(Alignment.Center).size(size * 0.86f).shadow(MEMORY_SHADOW, shape), shape, null)
             // Four two by two: in a grid, round ones each in its corner.
             layout == MemoryPicture.GRID && covers.size == 4 && pictures.round -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 for (row in 0..1) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -442,15 +529,12 @@ private val SPOT_WIDTH = 262.dp
 private val SPOT_HEIGHT = 360.dp
 private val SPOT_CORNER = 22.dp
 private val SPOT_FADE = 150.dp
-/** Where Grid, Top one and Fan sit on a Spotlight card: square, over its words. */
-private val SPOT_PICTURE = 176.dp
 private val SPOT_EDGE = 3.dp
 private val SPOT_BACKDROP_SIZE = 190.sp
 private val WIDE_WIDTH = 300.dp
 private val WIDE_HEIGHT = 180.dp
 private val WIDE_CORNER = 16.dp
 private val WIDE_COVER = 84.dp
-private val WIDE_PICTURE = 88.dp
 private val WIDE_FAN_STEP = 28.dp
 private val WIDE_LEANS = listOf(-12f, -2f, 9f)
 private val WIDE_FADE = 96.dp

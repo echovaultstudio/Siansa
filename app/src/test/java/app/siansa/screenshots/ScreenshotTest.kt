@@ -647,21 +647,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Spotlight with its pictures in a grid (the owner, 27 Nov): Pictures changes it too.
-            Scene("on_this_day_spotlight_grid") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val lists = listOf(
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.DAY.id, "This day last year", "27 NOV", "27 November 2025", (1..12).map { "s$it" }, covers = listOf("d", "a", "c", "b"), year = 2025, month = 11),
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.YEAR_AGO.id, "This time last year", "NOV 2025", "November 2025", (1..50).map { "s$it" }, covers = listOf("b", "c", "d", "a"), year = 2025, month = 11),
-                )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
-                    app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, picture = app.siansa.ui.MemoryPicture.GRID)
-                }
-            },
             Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.SPOTLIGHT, onPick = {}, artists = true, picture = app.siansa.ui.MemoryPicture.FAN, onDismiss = {}) },
             // With its artists' pictures (the owner, 27 Nov): round faces, scattered even on the year's card.
             Scene("on_this_day_artists") {
@@ -685,7 +670,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            Scene("on_this_day_pictures") {
+            // Every picture layout on each style (the owner, 29 Nov: "the picture layout should always be unique for each
+            // card type"), top to bottom: Collage, Grid, Top one, Fan and the style's own (Cascade, Orbit, Shelf).
+            Scene("on_this_day_layouts_stories") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
@@ -693,18 +680,76 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
                 val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
                 fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("b"), year = 2025, month = month, artists = faces)
+                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
                 val lists = listOf(
                     list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
                     list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
                     list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
                 )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                // Smaller than life, so all five layouts fit one picture.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    app.siansa.ui.LocalCoverDraw provides draw,
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.5f, density.fontScale),
+                ) {
                     Column {
-                        // The other ways to lay out its pictures (the owner, 27 Nov): a grid of faces, covers fanned, the top one alone.
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, artists = true, picture = app.siansa.ui.MemoryPicture.GRID)
-                        app.siansa.ui.OnThisDayRow(lists.map { it.copy(covers = listOf("a", "d", "b", "c")) }, onPlay = {}, onOpen = {}, picture = app.siansa.ui.MemoryPicture.FAN)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, artists = true, picture = app.siansa.ui.MemoryPicture.ONE)
+                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, artists = false, picture = picture)
+                        }
+                    }
+                }
+            },
+            Scene("on_this_day_layouts_spotlight") {
+                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+                }
+                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
+                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
+                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
+                val lists = listOf(
+                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
+                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
+                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
+                )
+                // Smaller than life, so all five layouts fit one picture.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    app.siansa.ui.LocalCoverDraw provides draw,
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.37f, density.fontScale),
+                ) {
+                    Column {
+                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, artists = true, picture = picture)
+                        }
+                    }
+                }
+            },
+            Scene("on_this_day_layouts_wide") {
+                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+                }
+                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
+                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
+                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
+                val lists = listOf(
+                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
+                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
+                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
+                )
+                // Smaller than life, so all five layouts fit one picture.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    app.siansa.ui.LocalCoverDraw provides draw,
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.6f, density.fontScale),
+                ) {
+                    Column {
+                        app.siansa.ui.MemoryPicture.entries.forEach { picture ->
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, artists = false, picture = picture)
+                        }
                     }
                 }
             },

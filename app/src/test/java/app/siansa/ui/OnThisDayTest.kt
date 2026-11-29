@@ -69,7 +69,11 @@ class OnThisDayTest {
 
     /** Its pictures' layouts (the owner, 27 Nov: "some options"): Collage as it comes. */
     @Test fun itsPicturesHaveLayouts() {
-        assertEquals(listOf("Collage", "Grid", "Top one", "Fan"), MemoryPicture.entries.map { it.label })
+        assertEquals(listOf("Collage", "Grid", "Top one", "Fan", "Its own"), MemoryPicture.entries.map { it.label })
+        // The fifth is each style's own (the owner, 29 Nov), named for it; the others keep their names.
+        assertEquals(listOf("Cascade", "Orbit", "Shelf"), MemoryStyle.entries.map { MemoryPicture.OWN.label(it) })
+        assertEquals(listOf("Fan", "Fan", "Fan"), MemoryStyle.entries.map { MemoryPicture.FAN.label(it) })
+        assertEquals(MemoryPicture.OWN, MemoryPicture.of("own"))
         assertEquals(MemoryPicture.COLLAGE, MemoryPicture.of(null))
         assertEquals(MemoryPicture.COLLAGE, MemoryPicture.of("nope"))
         assertEquals(MemoryPicture.FAN, MemoryPicture.of("fan"))

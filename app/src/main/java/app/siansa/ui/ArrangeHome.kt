@@ -1155,7 +1155,7 @@ internal fun MemoryStyleDialog(
                 Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryPicture.entries.forEach { p ->
-                        FilterChip(selected = p == picture, onClick = { onPicture(p) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                        FilterChip(selected = p == picture, onClick = { onPicture(p) }, label = { Text(p.label(chosen)) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
                     }
                 }
             }
