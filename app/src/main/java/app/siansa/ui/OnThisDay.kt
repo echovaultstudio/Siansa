@@ -269,9 +269,10 @@ private val SPOT_RING = Place(0, 31.dp, 14.dp, 200.dp)
 private val SPOT_TILE_CORNER = 16.dp
 
 // Wide (300 × 180): a loose pile; a strip of four along the top; a record shelf, one cover facing and the rest spines.
-private val WIDE_PILE = listOf(Place(1, 150.dp, 52.dp, 58.dp, 6f), Place(0, 186.dp, 12.dp, 92.dp, -6f), Place(2, 238.dp, 62.dp, 50.dp, 9f))
+// Clear of the words at a larger text size too: nothing below 92 dp.
+private val WIDE_PILE = listOf(Place(1, 156.dp, 38.dp, 52.dp, 6f), Place(0, 190.dp, 10.dp, 80.dp, -6f), Place(2, 240.dp, 46.dp, 44.dp, 9f))
 private val WIDE_STRIP = (0..3).map { Place(it, 84.dp + 52.dp * it, 16.dp, 48.dp) }
-private val WIDE_SHELF = listOf(Place(0, 96.dp, 16.dp, 84.dp)) + (0..7).map { Place(1 + it % 3, 186.dp + 13.dp * it, 16.dp, 10.dp, height = 84.dp) }
+private val WIDE_SHELF = listOf(Place(0, 108.dp, 16.dp, 72.dp)) + (0..7).map { Place(1 + it % 3, 186.dp + 13.dp * it, 16.dp, 10.dp, height = 72.dp) }
 private val WIDE_SPINE_CORNER = 2.dp
 /** Wide's Top one: the most played fills the card's right side and fades in from the left. */
 private val WIDE_BLEED = 180.dp
