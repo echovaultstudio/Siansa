@@ -39,8 +39,8 @@ class TimeMachineTest {
 
     @Test fun bothServicesCountTheSameListenOnce() {
         val koito = listOf(Played("alt-J", "Left Hand Free", 12), Played("Bonobo", "Elysian", 4))
-        val lastFm = listOf(Played("Alt-J", "left hand free", 11), Played("Vance Joy", "Riptide", 9))
-        val merged = mergePlays(koito, lastFm)
+        val beats = listOf(Played("Alt-J", "left hand free", 11), Played("Vance Joy", "Riptide", 9))
+        val merged = mergePlays(koito, beats)
         assertEquals(listOf("Left Hand Free" to 12L, "Riptide" to 9L, "Elysian" to 4L), merged.map { it.title to it.count })
         // The first service's spelling is kept.
         assertEquals("alt-J", merged.first().artist)

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The time machine matches Koito and Last.fm songs to the library through one index (issue #186). */
+/** The time machine matches Siansa Beats' and Koito's songs to the library through one index (issue #186). */
 class SongIndexTest {
     private val index = SongIndex(
         listOf(

@@ -448,7 +448,7 @@ class MixGenerator(private val graph: AppGraph) {
 
     /**
      * Your most-played songs of the last 30 days (issue #495): from the server (the songs of the albums played
-     * lately, with their play counts), this phone, and Koito / ListenBrainz / Last.fm.
+     * lately, with their play counts), this phone, and Koito / ListenBrainz.
      */
     private suspend fun repeatMix(taste: TasteProfile?, skipped: Set<String>): Pair<List<Song>, String> {
         val now = System.currentTimeMillis()

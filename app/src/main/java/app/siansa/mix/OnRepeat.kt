@@ -21,7 +21,7 @@ data class CountPoint(val day: Long, val count: Long)
 
 /**
  * On repeat (issue #495): the songs played most in the last [WINDOW_DAYS] days, from the server, from this phone and
- * from Koito / ListenBrainz / Last.fm. Navidrome only knows all-time play counts, so Siansa notes each song's count
+ * from Koito / ListenBrainz. Navidrome only knows all-time play counts, so Siansa notes each song's count
  * per day as it sees it; the count 30 days ago taken from today's gives the plays in between.
  */
 object OnRepeat {

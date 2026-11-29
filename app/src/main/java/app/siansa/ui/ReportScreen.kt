@@ -138,7 +138,7 @@ internal fun ReportTitle(title: String, subtitle: String, ranges: @Composable Ro
 /**
  * A period's report: the big numbers, top artists, top songs, top albums, the listening clock and how the taste moved.
  * The time machine puts its own song list in [songs] (#578), with its Play, Create memory and songs not in the library;
- * when the report has no plays (only Last.fm has that time), just those songs show.
+ * when the report has no plays (the service has no report for that time), just those songs show.
  */
 @Composable
 internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composable () -> Unit)? = null) {

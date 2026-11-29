@@ -299,7 +299,7 @@ same day; Siansa tells you which one already has them.
 - **Your sound**: songs closest to the sound of the music you play most (AudioMuse-AI's sonic fingerprint; only
   with AudioMuse-AI).
 - **On repeat**: the songs you played most in the last 30 days, from your server's play counts, this phone and
-  Koito, ListenBrainz or Last.fm when you use them. It opens straight away and checks your server for changes while
+  Koito or ListenBrainz when you use them. It opens straight away and checks your server for changes while
   the cog turns, like a playlist. Until there's enough to go on, it isn't shown.
 - **Discover for you**: songs that sound like your taste, from artists you don't play much (only with AudioMuse-AI).
 - **Smooth run**: the sound you play most, ordered so each song flows into the next: the same key, a step round the
