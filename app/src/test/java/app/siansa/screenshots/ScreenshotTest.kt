@@ -647,7 +647,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.BOTH, mood = true), onDismiss = {}) },
+            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, mood = true), onDismiss = {}) },
             // With its artists' pictures (the owner, 27 Nov): round faces, scattered even on the year's card.
             Scene("on_this_day_artists") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
@@ -694,16 +694,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.STORIES
-                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
                         androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
                             if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
                             else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
                         }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
                         }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
             },
@@ -729,16 +729,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.SPOTLIGHT
-                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
                         androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
                             if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
                             else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
                         }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
                         }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
             },
@@ -764,16 +764,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.WIDE
-                        // A photo of its albums; the same of both, by mood; a collage; a collage of both, without Play.
+                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
                         androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
                             if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
                             else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
                         }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, mood = true)
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
                         }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.BOTH, picture = app.siansa.ui.MemoryPicture.COLLAGE, playButton = false)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
             },
