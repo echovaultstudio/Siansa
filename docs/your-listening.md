@@ -15,7 +15,7 @@ top artists with their plays, your top songs, top albums, your listening clock a
 the month or year before. The top shows the month or year in big letters (tap it for the list of years), what you played and who you played most,
 on a soft picture of that artist. The page opens at once and the picture
 fades in; going to another month keeps the last one on the page, dimmed, until the new one is there. It all comes from Siansa Beats or Koito (whichever you scrobble to),
-otherwise Siansa's own history. Last.fm is for scrobbling only: Siansa reads nothing back from it. With **Scrobble to Siansa Beats** on, nothing else needs
+otherwise Siansa's own history. Last.fm isn't read for these: Siansa only takes this month's top artists and songs from it, for the taste your mixes are made from. With **Scrobble to Siansa Beats** on, nothing else needs
 setting up: Siansa Beats keeps the history, including what you imported there from Koito or Last.fm. A song counts as in your library when its title and artist match, on any album: a remastered, mono, single
 or "feat." version, a title with or without its apostrophe ("I'm", "Im"), and "The Beatles" for "Beatles" all
 count. Songs not in your library are listed too, marked "Not in your library" (you can hide them). **Create memory** saves the list as a playlist, named like "Time Machine - March 2019".
