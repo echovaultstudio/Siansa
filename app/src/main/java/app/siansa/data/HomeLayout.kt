@@ -24,6 +24,11 @@ enum class HomeSection(val id: String, val label: String) {
      * cog has its colour alone (issue #1347). Empty without a listening history. Its id is from when it was the Time Machine card.
      */
     TIME_MACHINE("time_machine", "Your listening"),
+    /**
+     * On this day (the owner, 27 Nov: "similar to how photo apps show photos from the year before"): this day, this
+     * month and last year as memory cards, from Your listening's look back lists. Its cog has its own three styles.
+     */
+    ON_THIS_DAY("on_this_day", "On this day"),
     /** Custom cards pinned to Home (issue #622); each shows in its own look, in the order set in Settings › Home › Cards. */
     CARDS("cards", "Your cards"),
     REDISCOVER("rediscover", "Rediscover"),
@@ -36,7 +41,10 @@ enum class HomeSection(val id: String, val label: String) {
     RANDOM("random", "Random picks");
 
     /** Its look can be changed under Arrange Home (issue #655); Your cards each have their own, in Settings › Home › Cards. */
-    val lookable: Boolean get() = this != CARDS && this != NOTICES && this != TIME_MACHINE
+    val lookable: Boolean get() = this != CARDS && this != NOTICES && this != TIME_MACHINE && this != ON_THIS_DAY
+
+    /** It shows the look back lists the phone makes each day ([app.siansa.mix.TimeCards]). */
+    val usesTimeCard: Boolean get() = this == TIME_MACHINE || this == ON_THIS_DAY
 
     /** Its look can't be changed: its cog in Arrange Home has its colour alone (issue #1347). */
     val fixed: Boolean get() = this == TIME_MACHINE
@@ -151,23 +159,42 @@ fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 }
 
 /**
- * How the coloured cards on Home are painted (the owner, 13 Nov: some were too dominant): Today's mix, the book and
- * podcast cards, Made for you, Radios and the other generated tiles. Never the shortcut grid. One choice for the whole
- * of Home under Arrange Home, and a card's own under its cog ([AS_HOME] follows Home's).
+ * The colour of Home's coloured cards (the owner, 13 Nov: some were too dominant; 25 Nov: the same choices, names and
+ * swatches as Your listening's card, [ListenColour]): Today's mix, the book and podcast cards, Made for you, Radios and
+ * the other generated tiles. One choice for the whole of Home under Arrange Home, and a row's own under its cog
+ * ([AS_HOME] follows Home's). Each is [colour]'s fade, top to foot; [COVER] takes it from the card's own picture.
+ * [VIVID] (the owner, 26 Nov: "missing the vivid option") has no colour of its own: each card in its own full colours.
  */
-enum class CardLook(val id: String, val label: String, val hint: String) {
-    AS_HOME("as_home", "As Home", "The choice made for the whole of Home"),
-    VIVID("vivid", "Vivid", "Its own full colour"),
-    SOFT("soft", "Soft", "Its colour at a third of its strength over the dark surface"),
-    PLAIN("plain", "Plain", "The same grey as the shortcut tiles; colour only in the artwork"),
-    ARTWORK("artwork", "From the artwork", "A muted colour taken from its own artwork, as the listening pages' headers");
+enum class CardLook(val id: String, val colour: ListenColour?) {
+    AS_HOME("as_home", null),
+    VIVID("vivid", null),
+    TEAL("teal", ListenColour.TEAL),
+    PLUM("plum", ListenColour.PLUM),
+    INK("ink", ListenColour.INK),
+    EMBER("ember", ListenColour.EMBER),
+    MOSS("moss", ListenColour.MOSS),
+    COVER("cover", ListenColour.COVER);
+
+    val label: String get() = colour?.label ?: if (this == VIVID) "Vivid" else "As Home"
+
+    /** What it paints with: [AS_HOME] alone, with nothing narrower given, as [DEFAULT]. */
+    val resolved: CardLook get() = if (this == AS_HOME) DEFAULT else this
 
     companion object {
         /** The choices for the whole of Home: all but [AS_HOME]. */
         val forHome: List<CardLook> = entries.filter { it != AS_HOME }
+        /** Vivid, as Home's cards always were before 25 Nov (the owner, 26 Nov). */
         val DEFAULT = VIVID
 
-        fun of(id: String?): CardLook? = entries.firstOrNull { it.id == id }
+        /**
+         * The look saved as [id]; the strengths chosen before 25 Nov are read as the nearest colour: Soft and Plain as
+         * Ink, From the artwork as From its cover. Vivid is a choice again.
+         */
+        fun of(id: String?): CardLook? = entries.firstOrNull { it.id == id } ?: when (id) {
+            "soft", "plain" -> INK
+            "artwork" -> COVER
+            else -> null
+        }
 
         /** Reads the saved cards' looks ("today:soft,radios:plain"); unknown sections and looks are dropped. */
         fun parse(saved: String?): Map<HomeSection, CardLook> {
@@ -282,6 +309,7 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     GLOW("glow", "Glow", "One cover on its own light"),
     PILE("pile", "Stickers", "Its covers stuck on at angles"),
     TAPED("taped", "Taped", "Its covers taped on paper"),
+    // Shape (issue #153) was taken out on 27 Nov (the owner): a row set to it shows Auto.
     CUTOUTS("cutouts", "Cut-outs", "Circles and squares, like a scrapbook");
 
     companion object {

@@ -102,6 +102,75 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("The buttons, in line", all.top + (all.bottom - all.top) / 2, done.top + (done.bottom - done.top) / 2, tolerance = 1.dp)
     }
 
+    /**
+     * On this day (the owner, 27 Nov): its cards the same size and an even gap apart, each title the same room in
+     * from its card's left edge, at a larger text size too.
+     */
+    @Test fun onThisDayCardsAreEvenlySpaced() {
+        fun list(kind: app.siansa.mix.TimeListKind, title: String, month: Int? = null) =
+            app.siansa.mix.TimeCardList(kind.id, title, "TAG", "27 November 2025", listOf("s1", "s2", "s3"), year = 2025, month = month)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, fontScale = 1.3f),
+            ) {
+                SiansaTheme {
+                    Box(Modifier.width(420.dp)) {
+                        app.siansa.ui.OnThisDayRow(listOf(
+                            list(app.siansa.mix.TimeListKind.DAY, "This day last year", 11),
+                            list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", 11),
+                            list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025"),
+                        ), onPlay = {}, onOpen = {})
+                    }
+                }
+            }
+        }
+        val cardNodes = compose.onAllNodesWithTag("onThisDayCard")
+        val titleNodes = compose.onAllNodesWithTag("onThisDayTitle", useUnmergedTree = true)
+        val cards = (0 until cardNodes.fetchSemanticsNodes().size).map { cardNodes[it].getBoundsInRoot() }
+        val titles = (0 until titleNodes.fetchSemanticsNodes().size).map { titleNodes[it].getBoundsInRoot() }
+        assertTrue("Three cards: ${cards.size}", cards.size >= 2)
+        // The next card peeks in past the screen's edge: only its left edge and height are whole.
+        assertEven("Cards one height", cards[0].bottom - cards[0].top, cards[1].bottom - cards[1].top, tolerance = 1.dp)
+        if (cards.size >= 3) assertEven("An even gap between cards", cards[1].left - cards[0].right, cards[2].left - cards[1].right, tolerance = 1.dp)
+        assertEven("Titles the same room in", titles[0].left - cards[0].left, titles[1].left - cards[1].left, tolerance = 1.dp)
+    }
+
+    /**
+     * On this day's Spotlight (the owner, 27 Nov): its cards the same size and an even gap apart, the first at the
+     * page's edge, and its words the same room in from each card's left, at a larger text size too.
+     */
+    @Test fun onThisDaysSpotlightCardsSitEvenly() {
+        fun list(kind: app.siansa.mix.TimeListKind, title: String, month: Int? = null) =
+            app.siansa.mix.TimeCardList(kind.id, title, "27 NOV", "27 November 2025", listOf("s1", "s2", "s3"), year = 2025, month = month)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, fontScale = 1.3f),
+            ) {
+                SiansaTheme {
+                    Box(Modifier.fillMaxWidth()) {
+                        app.siansa.ui.OnThisDayRow(listOf(
+                            list(app.siansa.mix.TimeListKind.DAY, "This day last year", 11),
+                            list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", 11),
+                            list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025"),
+                        ), onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT)
+                    }
+                }
+            }
+        }
+        val row = compose.onNodeWithTag("onThisDay").getBoundsInRoot()
+        val cardNodes = compose.onAllNodesWithTag("onThisDayCard")
+        val kickerNodes = compose.onAllNodesWithTag("onThisDayKicker", useUnmergedTree = true)
+        val cards = (0 until cardNodes.fetchSemanticsNodes().size).map { cardNodes[it].getBoundsInRoot() }
+        val kickers = (0 until kickerNodes.fetchSemanticsNodes().size).map { kickerNodes[it].getBoundsInRoot() }
+        assertTrue("Two cards at least: ${cards.size}", cards.size >= 2)
+        assertEven("The first at the page's edge", cards[0].left - row.left, Space.Page, tolerance = 1.dp)
+        assertEven("Cards one size", cards[0].bottom - cards[0].top, cards[1].bottom - cards[1].top, tolerance = 1.dp)
+        // The next card peeks in past the screen's edge: only its left edge and height are whole.
+        assertEven("The gap between cards", cards[1].left - cards[0].right, Space.Medium, tolerance = 1.dp)
+        assertEven("Words the same room in", kickers[0].left - cards[0].left, kickers[1].left - cards[1].left, tolerance = 1.dp)
+        assertEven("Words a page's room in", kickers[0].left - cards[0].left, Space.Page, tolerance = 1.dp)
+    }
+
     /** Home's notice chips are Your Library's pills (issue #794): the same height, so Home and the library match. */
     @Test fun noticeChipsMatchTheLibrarysPills() {
         compose.setContent {
@@ -397,21 +466,40 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** Arrange Home's Cards (the owner, 13 Nov): four small cards of one size, an even gap apart, page margins at the ends. */
-    @Test fun cardLookChooserIsFourEvenCards() {
+    /** Arrange Home's Cards (the owner, 25 Nov: Your listening's swatches): three a row, each as wide, an even gap, page margins. */
+    @Test fun cardLookChooserIsEvenSwatches() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.CardLookChooser(app.siansa.data.CardLook.SOFT, app.siansa.data.CardLook.forHome, Modifier.padding(horizontal = Space.Page)) {}
+                app.siansa.ui.CardLookChooser(app.siansa.data.CardLook.PLUM, app.siansa.data.CardLook.forHome, Modifier.padding(horizontal = Space.Page)) {}
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
         val cards = app.siansa.data.CardLook.forHome.map { compose.onNodeWithTag("cardLook-${it.id}").getBoundsInRoot() }
-        assertEven("Cards: left margin", cards.first().left - screen.left, Space.Page, 1.dp)
-        assertEven("Cards: right margin", screen.right - cards.last().right, Space.Page, 1.dp)
         val width = cards[0].right - cards[0].left
         cards.forEach { assertEven("Cards: each as wide as the first", it.right - it.left, width, 1.dp) }
-        val gaps = cards.zipWithNext { a, b -> b.left - a.right }
-        gaps.forEach { assertEven("Cards: the gap between them", it, Space.Medium, 1.dp) }
+        cards.chunked(3).forEach { row ->
+            assertEven("Cards: left margin", row.first().left - screen.left, Space.Page, 1.dp)
+            // A full row reaches the right margin; the last row, with Vivid one more than six, may be shorter.
+            if (row.size == 3) assertEven("Cards: right margin", screen.right - row.last().right, Space.Page, 1.dp)
+            row.zipWithNext { a, b -> b.left - a.right }.forEach { assertEven("Cards: the gap between them", it, Space.Small, 1.dp) }
+        }
+    }
+
+    /** A row's Card colour (the owner, 25 Nov): As Home and the six, in one grid of even columns; the lone last one keeps the width. */
+    @Test fun rowCardColoursAreEvenSwatches() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ColourSwatches(
+                    app.siansa.data.CardLook.entries, app.siansa.data.CardLook.AS_HOME, { app.siansa.ui.cardSwatchFade(it, app.siansa.data.CardLook.TEAL) },
+                    { it.label }, { "rowColour-${it.id}" }, Modifier.padding(horizontal = Space.Page),
+                ) {}
+            }
+        }
+        val cells = app.siansa.data.CardLook.entries.map { compose.onNodeWithTag("rowColour-${it.id}").getBoundsInRoot() }
+        val width = cells[0].right - cells[0].left
+        cells.forEach { assertEven("Row colours: each as wide as the first", it.right - it.left, width, 1.dp) }
+        // Columns line up from row to row, the lone one under the first.
+        cells.chunked(3).forEach { row -> row.forEachIndexed { i, c -> assertEven("Row colours: in column $i", c.left, cells[i].left, 1.dp) } }
     }
 
     /** A slider of choices (the owner, 23 Nov: "perfect text spacing"): each name centred under its stop, the outer two inside the edges. */

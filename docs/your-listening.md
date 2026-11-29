@@ -14,16 +14,15 @@ Any month or year you played music, laid out like Your month: minutes, plays, ar
 top artists with their plays, your top songs, top albums, your listening clock and how your taste moved against
 the month or year before. The top shows the month or year in big letters (tap it for the list of years), what you played and who you played most,
 on a soft picture of that artist. The page opens at once and the picture
-fades in; going to another month keeps the last one on the page, dimmed, until the new one is there. The songs come from Siansa Beats, Koito and Last.fm (whichever you scrobble to),
-otherwise Siansa's own history; the rest comes from Siansa Beats, else Koito, else Siansa's own history, so with
-only Last.fm an older month may show just its songs. With **Scrobble to Siansa Beats** on, nothing else needs
+fades in; going to another month keeps the last one on the page, dimmed, until the new one is there. It all comes from Siansa Beats or Koito (whichever you scrobble to),
+otherwise Siansa's own history. Last.fm isn't read for these: Siansa only takes this month's top artists and songs from it, for the taste your mixes are made from. With **Scrobble to Siansa Beats** on, nothing else needs
 setting up: Siansa Beats keeps the history, including what you imported there from Koito or Last.fm. A song counts as in your library when its title and artist match, on any album: a remastered, mono, single
 or "feat." version, a title with or without its apostrophe ("I'm", "Im"), and "The Beatles" for "Beatles" all
 count. Songs not in your library are listed too, marked "Not in your library" (you can hide them). **Create memory** saves the list as a playlist, named like "Time Machine - March 2019".
 
 Home has a **Your listening** card with your top songs, artists and genres of the last 7 days, 30 days, year or all
 time, and this time last year, this day last year, last month and last year, ready to play: see [Home and mixes](home-and-mixes.md).
-Its plays come from Siansa Beats when you scrobble there, else Koito or Last.fm, else Siansa's own history.
+Its plays come from Siansa Beats when you scrobble there, else Koito, else Siansa's own history.
 
 When you scrobble to more than one of them, the same listen usually reached each, so a song's count is the
 highest of them, never the sum. Months and years that are over are kept on the phone, so they open at once;
@@ -50,7 +49,7 @@ same faint, see-through white everywhere, so they read on any picture.
 - **Siansa Beats** (**Scrobble to Siansa Beats**; shown when Siansa Beats 0.29 or newer is set up in Settings ›
   Connections): keeps your listening history in Siansa Beats, under the name you sign in to your music server with.
   Siansa reads it back from there for **Time Machine**, **Your month and your year**, **Rediscover** and the taste
-  your mixes are made from, so Koito or Last.fm needn't be set up for those.
+  your mixes are made from, so Koito needn't be set up for those.
   A listen reaches it by the same rules as everywhere else: **When a song counts**, and **Users**.
   **Skips** go to it too (Siansa Beats 0.64 or newer): a song you leave for another one, with Next, Previous or a pick
   from the queue, after hearing a second or more of it and before it counts. Siansa Beats keeps which song and when.

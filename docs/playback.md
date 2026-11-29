@@ -58,7 +58,7 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 
 ## Downloads
 
-**Settings › Storage › Downloads** (or the download button on an album or playlist): music you download stays on the phone
+**Settings › Storage › Downloads** (or **Download** in an album's ⊕, or the download button on a playlist): music you download stays on the phone
 and plays without a connection. It isn't part of the song cache and is never removed by itself.
 
 - **Download on Wi-Fi only** (on by default).
@@ -77,8 +77,10 @@ size, so they stay gapless too.
 
 **Settings › Playback**:
 
-- **Levelling**: **Track** plays every song at the same level. **Album** keeps an album's loud and quiet songs
-  apart. **Off** plays songs as they are.
+- **Levelling**: **Smart** (as it comes) decides for itself: an album playing in order keeps one level for the run, so
+  a DJ mix or live album never jumps in volume between tracks; one album shuffled gets the album's level; songs from
+  different albums each get their own. **Track** plays every song at the same level. **Album** keeps an album's loud
+  and quiet songs apart. **Off** plays songs as they are. A level you chose before stays.
 - **Where loudness comes from**: song tags (ReplayGain), or the **Siansa plugin**, which measures the audio itself
   (useful when your files have no ReplayGain tags). Songs the plugin hasn't measured yet use their tags.
 - **Target**: how loud songs are brought to, by the plugin's measurement or by ReplayGain tags alone. −18 LUFS is
@@ -162,11 +164,11 @@ own beat and the next drops in on its first downbeat, as a DJ does it (it needs 
 A blend is planned early enough for the longest one (32 bars); when there's no time left for the one picked, because
 you moved near the end of the song, a quick one is made instead, or a short blend of whatever is left.
 
-DJ radio, Keep playing in DJ mode and the DJ mix of an album or playlist leave out songs longer than 15 minutes (a
+DJ radio, Keep playing in DJ mode and a DJ mix leave out songs longer than 15 minutes (a
 whole DJ set or a live recording in one file): they're mixes themselves. You can still start one from such a song.
 
-In DJ playback only: DJ radio, songs Keep playing adds in DJ mode, and the DJ mix of an album or playlist (slide
-Shuffle onto Play). An album or playlist playing on its own never beat-matches. Needs Siansa Beats, or the Siansa plugin
+In DJ playback only: DJ radio, songs Keep playing adds in DJ mode, and a DJ mix started from now playing. An album or
+playlist playing on its own never beat-matches. Needs Siansa Beats, or the Siansa plugin
 on AudioMuse-AI. Two songs that both keep a beat can clash at the changeover when their beats land at different moments,
 like a bad DJ set. The Siansa plugin for AudioMuse measures the beat grid at each end of every song, so Siansa can
 blend them the way a DJ mixes:
@@ -178,9 +180,11 @@ blend them the way a DJ mixes:
   at the end of a phrase: a short last part-phrase (less than half a phrase) isn't played, so both songs' phrases
   end together. Without phrases, the blend starts on a bar of the song going out, the next song starts on its first
   downbeat, and the blend is the Blend length in whole bars. Either way the next song plays a touch faster or slower (up
-  to 8 %) so its beats keep time with the old song's, then eases back to its own speed over about 25
-  seconds, in small steps too slight to hear. A shift of more than 4 % is kept to 8 bars, however long the Blend
-  length, so the song is back at its own speed sooner.
+  to 8 %) so its beats keep time with the old song's, matched to the old song as it plays. After the blend the song
+  keeps that speed to its end, as a DJ leaves the deck's tempo where it is: nothing glides. A song matched more than
+  2 % off its own speed eases back to 2 % over about 25 seconds, in small steps, so a long mix never wanders off. A
+  song you start yourself plays at its own speed. A shift of more than 4 % is kept to 8 bars, however long the Blend
+  length.
 - **Smart picks how to blend (with Siansa Beats' readings at both ends, and the keys from AudioMuse-AI):**
   - **Long blend**, 32 bars with the bass swapped in the middle: tempos within 2 %, keys that mix, both ends sure of
     their beat, and 8 bars or more without bass at one end. With Siansa Beats 0.60 or newer, only where the two
@@ -263,9 +267,10 @@ both songs would sing at once, the mids still swap where only one voice is heard
 echo out keep their own way out, and a blend that isn't sure of its bars or phrases glides. The log names the style
 ("EQ: tease, then swap: …"), and **Mark the last blend** keeps it, so a style that doesn't suit your music shows up.
 
-Echo at the end and Keep the key are off for now and not shown in Settings: the blends play plain, and the next
-song's pitch moves with its speed (by at most two thirds of a semitone at 4 %, like a DJ's pitch fader), then glides
-back as it eases to its own speed.
+**Keep the key** (on as it comes) leaves a song's pitch where it is when a blend changes its speed: the sound is
+stretched in time instead. Off, the pitch moves with the speed, like a DJ's pitch fader (by at most two thirds of a
+semitone at 4 %). If sharp drums sound rough with it on, switch it off. Echo at the end is off for now and not shown
+in Settings.
 
 Tempos are counted the way a DJ counts: a beat the plugin read at half time (drum and bass at 87, house at 63)
 is doubled, so a blend's bars are real bars. Tracks of a continuous mix ("(Mixed)", "[Mixed]", a "DJ Mix" or
@@ -391,6 +396,7 @@ Player › About this song**.
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
 tap the rating again to take it off. The stars show in **About this song**, in the lower part of now playing, and
 under the title as well if you switch that on. A song's **⋮** menu has **Rate** too, in now playing and in every list.
+Albums can be rated as well, from the **⊕** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 
 Ratings are kept on your server with `setRating`, so other apps see them, and Siansa shows what the server has (a copy
 on the phone shows at once and offline). A rating needs the connection: if the server can't be reached, the stars go

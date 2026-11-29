@@ -94,7 +94,7 @@ internal val TIME_MACHINE_GAP: Dp = Space.Medium
 
 /**
  * The time machine (issue #186), under Your listening: pick a year and a month (or the whole year) and see
- * the songs you played most then, from Koito and Last.fm. Songs play, have the ⋮ menu and swipe to the queue
+ * the songs you played most then, from Siansa Beats and Koito. Songs play, have the ⋮ menu and swipe to the queue
  * like everywhere else. Ones not in your library are greyed out, and a switch hides them (issue #234).
  * "Create memory" makes the library ones a playlist with a picture.
  */

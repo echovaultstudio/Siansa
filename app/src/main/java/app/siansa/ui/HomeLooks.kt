@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -70,10 +71,21 @@ data class HomeItem(
     val songs: List<Song> = emptyList(),
     /** Its songs' ids, for its colours by mood (the owner, 20 Nov); its [songs]' when not given. */
     val songIdList: List<String> = emptyList(),
+    /** Held: an artist radio opens its artist (the owner, 26 Nov). Tiles and cover grids have it. */
+    val hold: (() -> Unit)? = null,
 ) {
     val songIds: List<String> get() = songIdList.ifEmpty { songs.map { it.id } }
     val artists: String get() = artistLine(songs)
+
+    /**
+     * As a tap does it (the owner, 27 Nov: "allow instant playback … or open content first"): with [plays] and a way to
+     * play it, a tap plays it and holding opens it; otherwise as it is (an artist's radio already plays).
+     */
+    fun tapped(plays: Boolean): HomeItem = if (plays && play != null) copy(open = play, hold = open) else this
 }
+
+/** Home's Play on tap (Settings › Home): a tap on a card plays it straight away, held it opens. */
+val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * A row of Home in one of the custom cards' looks (issue #655), for rows that aren't [HomeLook.AS_IS]:
@@ -96,10 +108,15 @@ fun HomeLookRow(
     // With [HomeLook.GRID]: how many tiles (2 to 8, Arrange Home's choice for the row).
     gridSize: Int = LocalGridSize.current,
 ) {
-    if (items.isEmpty()) return
+    // Play on tap (the owner, 27 Nov): each card as a tap does it.
+    val tapPlays = LocalTapPlays.current
     // Without their lines when the row hides them (the owner, 22 Nov), whichever look draws them.
+    val lines = LocalCardLines.current
     @Suppress("NAME_SHADOWING")
-    val items = if (LocalCardLines.current) items else androidx.compose.runtime.remember(items) { items.map { it.copy(subtitle = "", meta = "") } }
+    val items = androidx.compose.runtime.remember(items, tapPlays, lines) {
+        items.map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
+    }
+    if (items.isEmpty()) return
     val open = openAll ?: items.first().open
     when (look) {
         HomeLook.AS_IS -> Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item) }
@@ -266,7 +283,9 @@ fun HomeHero(
     // effect"): the row's Colours when they're a set or the songs' moods, else its picture's; filled as the row's
     // Card colour says ([heroColours]).
     val chosen = shortcutColours(item.title, item.songIds)
-    val fill = heroColours(LocalCardLook.current, chosen?.first ?: tint ?: item.colors.first, chosen ?: item.colors, fromPicture = chosen == null)
+    // A row with no colour of its own and its Colours chosen takes them ([shortcutLookOf] gives As Home then).
+    val look = if (chosen != null && LocalShortcutLook.current == app.siansa.data.CardLook.AS_HOME) app.siansa.data.CardLook.AS_HOME else LocalCardLook.current
+    val fill = heroColours(look, chosen?.first ?: tint ?: item.colors.first, chosen ?: item.colors, fromPicture = chosen == null)
     val onPlay: (() -> Unit)? = item.play ?: songs.takeIf { it.isNotEmpty() }?.let { { playSongs(it, false) } } ?: play
     Box(
         Modifier
@@ -340,25 +359,25 @@ private fun HeroCards(cards: List<HomeItem>) {
 }
 
 /**
- * A hero's fill, top and foot, in its row's Card colour [look] (issue #1351): from [tint] (its picture's colour, or the
- * first of the row's chosen colours) and its [own] two.
- * - Vivid (and Home's own): the tint with its own colours mixed in, deeper towards the foot, as it always was.
- * - From the artwork: the tint itself, nearly whole, one colour from top to foot.
- * - Soft: a dark grey with a little of the tint.
- * - Plain: dark grey, no colour.
- * Its words are white in both themes, so each fill is kept dark enough to read them on ([readableUnderWhite]); all
- * but Vivid from its picture ([fromPicture]), which stays exactly as it was.
+ * A hero's fill, top and foot, in its row's Card colour [look] (issue #1351; the owner, 25 Nov: Your listening's colours):
+ * - Vivid: its [own] two colours, full (the owner, 26 Nov).
+ * - Teal, Plum, Ink, Ember, Moss: that colour's own fade, as on Your listening's card.
+ * - From its cover: [tint] (its picture's colour) darkened, as Your listening's card from its top song.
+ * - As Home with the row's Colours chosen (By mood, Siansa, Mono; [fromPicture] false): [tint], the first of them, with
+ *   its [own] two mixed in, deeper towards the foot.
+ * Its words are white in both themes, so each fill is kept dark enough to read them on ([readableUnderWhite]).
  */
 internal fun heroColours(look: app.siansa.data.CardLook, tint: Color, own: Pair<Color, Color>, fromPicture: Boolean = true): Pair<Color, Color> {
-    val vivid = look == app.siansa.data.CardLook.VIVID || look == app.siansa.data.CardLook.AS_HOME
-    val (top, foot) = when (look) {
-        app.siansa.data.CardLook.VIVID, app.siansa.data.CardLook.AS_HOME ->
+    val colour = look.resolved.colour
+    val (top, foot) = when {
+        look == app.siansa.data.CardLook.AS_HOME && !fromPicture ->
             lerp(lerp(tint, own.first, 0.35f), Color.Black, 0.25f) to lerp(lerp(tint, own.second, 0.5f), Color.Black, 0.5f)
-        app.siansa.data.CardLook.ARTWORK -> lerp(tint, Color.Black, 0.1f) to lerp(tint, Color.Black, 0.35f)
-        app.siansa.data.CardLook.SOFT -> lerp(HERO_GREY, tint, 0.38f) to lerp(HERO_GREY_FOOT, tint, 0.16f)
-        app.siansa.data.CardLook.PLAIN -> HERO_GREY to HERO_GREY_FOOT
+        colour == null -> own
+        colour == app.siansa.data.ListenColour.COVER ->
+            lerp(tint, Color.Black, COVER_TOP) to lerp(tint, Color.Black, COVER_FOOT)
+        else -> Color(colour.top) to Color(colour.foot)
     }
-    return if (vivid && fromPicture) top to foot else readableUnderWhite(top) to readableUnderWhite(foot)
+    return readableUnderWhite(top) to readableUnderWhite(foot)
 }
 
 /** [colour], made darker until white words read on it (a pale tint: Siansa's frost, Mono's light greys, a white cover). */
@@ -368,8 +387,6 @@ internal fun readableUnderWhite(colour: Color): Color {
     return c
 }
 
-private val HERO_GREY = Color(0xFF2A2A2E)
-private val HERO_GREY_FOOT = Color(0xFF141416)
 private const val HERO_LIGHTEST = 0.2f
 
 /** The side of each of [count] cards, in px, sharing a row [width] wide with [gap] between them. */
@@ -384,7 +401,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
     val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(8.dp)
     Column(
         modifier
-            .clickable(onClickLabel = "Open ${item.title}", onClick = item.open)
+            .combinedClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
             .semantics(mergeDescendants = true) { if (!named) contentDescription = item.title }
             .testTag("homeCoverGridCell"),
     ) {
@@ -424,6 +441,7 @@ internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     onOpen = item.open,
     colors = item.colors,
     round = item.round,
+    onHold = item.hold,
 )
 
 /**
@@ -452,7 +470,7 @@ internal fun coverRowOf(item: HomeItem): app.siansa.mix.CoverRow = app.siansa.mi
 private fun argb(c: Color): Long = c.toArgb().toLong() and 0xFFFFFFFFL
 
 @Composable
-private fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TILE) {
+internal fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TILE) {
     val names = LocalCardNames.current
     if (!item.round && (item.mosaic.isNotEmpty() || names == app.siansa.data.CardNames.ON)) {
         // A mix (or, with names on the picture, any cover): its picture in the row's style, its name and line under it
@@ -468,7 +486,7 @@ private fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TIL
             if (!on) TileNames(item.title, item.subtitle, showTitle = !named)
         }
     } else if (item.coverArt != null) {
-        AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(tile).testTag("homeLookTile"), round = item.round)
+        AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(tile).testTag("homeLookTile"), round = item.round, onLongClick = item.hold)
     } else {
         GradientTile(title = item.title, colors = item.colors, onClick = item.open, size = tile, modifier = Modifier.testTag("homeLookTile"))
     }

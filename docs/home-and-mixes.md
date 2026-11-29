@@ -41,19 +41,17 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
-**Cards** is how every coloured card on Home is painted — Today's mix, the book and podcast cards, Made for you,
+**Cards** is the colour of every coloured card on Home — Today's mix, the book and podcast cards, Made for you,
 Radios and the other generated tiles. Shortcut tiles stay plain unless their section has a colour of its own (under
-its cog). Four small cards show the choice:
-
-| Look | What it does |
-|---|---|
-| **Vivid** | Each card in its own full colour (the default). |
-| **Soft** | The same colours at a third of their strength over the dark surface: the card keeps its colour, the page keeps its calm. |
-| **Plain** | Every card the same grey as the shortcut tiles; colour only in the artwork and the play button. |
-| **From the artwork** | A muted colour taken from the card's own artwork, as the listening pages' headers do; a card without artwork is painted soft. |
+its cog). Each choice is a round swatch: **Vivid** (as it comes: each card in its own full colours), then the same
+as Your listening's card: **Teal**, **Plum**, **Ink**, **Ember**, **Moss**, or **From its cover** (the colour of each
+card's own picture; a card without one is a dark grey). With one of those six, each card is that colour fading darker
+towards its foot, with white words.
 
 **Spacing** sets the gap between every section at once, from Tight to Airy. **Sections** is a row per section, with
-the handle at the left to move it, the eye to hide it and the cog for its look. **Reset** puts the order, the hidden
+the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
+order Home shows them; hidden ones move under a **Hidden** heading at the foot, and one shown again goes back to its
+place. **Reset** puts the order, the hidden
 sections, the spacing, the looks and the cards' colour back.
 
 The **cog** on a section opens its settings, a sheet in three parts. Each choice is one line with what's chosen on
@@ -63,7 +61,9 @@ it; tap the line to open its options under it, and again to close them. Only wha
 - **Look**: the **Look** (small pictures of each, below), then what that look has of its own: its **Style** or
   **Layout**, **Tiles**, **Columns and rows**, **Size**.
 - **Cards**: **Pictures** (for a hero with cards under it, **Picture of the big card** and **Pictures of the cards
-  under it**), **Colours**, **Names** and **Card colour**.
+  under it**), **Names** and **Colour**: one choice for the cards and their pictures, as round swatches. **As Home**;
+  one of the same seven as Cards above (Vivid, or the card in that colour; its pictures from the covers); or a set, **By mood**,
+  **Siansa** or **Mono**, each card taking its own colour from it, card and picture.
 
 **Reset this row** at its foot puts that section's look, pictures, colours, names, title and descriptions back as they
 came; where it is on Home and whether it shows stay.
@@ -74,7 +74,7 @@ The looks:
 |---|---|
 | **As it is** | The section's own look (the default). |
 | **Tiles** | A row of covers to swipe through. **Size**: **Big** (as tiles have always been), **Compact** or **Small**, for more in view. |
-| **Banner** | One wide card with the first covers and a button. Its **Style**: **Card**, or **Hero**: a big card at the top of the section in the first mix's own colours, its covers big, its name and line, **Play** and **Shuffle**. **Hero and 3 cards** or **Hero and 4 cards** puts the row's next three or four at its foot on the same colours, each with its name on its picture and its line under it. Then **Picture of the big card** and **Pictures of the cards under it** are chosen apart (stickers on top and Aura under, say). The hero takes its row's **Card colour**: Vivid is its picture's colour with its own mixed in, From the artwork the picture's colour alone, Soft a dark grey with a little of it, Plain dark grey; and its row's **Colours** (By mood, Siansa, Mono) in place of its picture's. |
+| **Banner** | One wide card with the first covers and a button. Its **Style**: **Card**, or **Hero**: a big card at the top of the section in the first mix's own colours, its covers big, its name and line, **Play** and **Shuffle**. **Hero and 3 cards** or **Hero and 4 cards** puts the row's next three or four at its foot on the same colours, each with its name on its picture and its line under it. Then **Picture of the big card** and **Pictures of the cards under it** are chosen apart (stickers on top and Aura under, say). The hero takes its row's **Colour**: that colour's fade, From its cover its picture's colour, or a set's (By mood, Siansa, Mono). |
 | **List** | The first five, listed; the title opens the rest. |
 | **Play button** | A slim card: its ▶ plays the section; a tap anywhere else on the card opens it. |
 | **Cover rows** | Covers with their details beside them, three to a column, to swipe through: the same look as a custom card's. The cover plays that album or opens that item; the row opens it. Books and podcasts show how far you are along the cover. A radio or genre shows its colours instead of a cover. |
@@ -116,27 +116,34 @@ screen. Moving cards stand still while Home scrolls, and when Android's "Remove 
 The same cog has **Show its title**: turn it off and the section shows without the heading above it ("Your evening",
 "Recently played"), keeping the gap where it was. And its **Colour**: a card shows the section's cards in the chosen
 look, and **As Home** follows the choice made under Cards, or pick one for this section alone. For Shortcuts, As Home
-keeps its tiles plain; a colour of its own paints them, as it does a Shortcut grid in any section. A row's **Colours**
-and **Pictures** act on its shortcut tiles too: with Colours set to **By mood**, **Siansa** or **Mono** the tiles take
-those colours (painted Vivid until the row has a Card colour of its own; By mood needs a mix, and other tiles keep
-their covers' colours), and a picture style other than Auto draws each tile's small picture that way.
+keeps its tiles plain; a colour of its own paints them, as it does a Shortcut grid in any section. A row's **Colour**
+and **Pictures** act on its shortcut tiles too: with Colour set to **By mood**, **Siansa** or **Mono** the tiles take
+those colours (By mood needs a mix, and other tiles keep their covers' colours), and a picture style other than Auto
+draws each tile's small picture that way.
 
 | Section | What it shows |
 |---|---|
 | **Shortcuts** | The albums, playlists, mixes and Liked songs you played from last, newest first: 8 of them, or as many as you pick from 2 to 8 under **Settings › Home › Top of Home**, or by rows in its cog: **Rows**, 1 to 4 (three a row shows three in each row, up to 12). Its **Tiles' shape** (two a row, three a row, big tiles, pill chips) and its rows are sliders: the shape slider names the chosen shape under its stop, the rows slider has 1 to 4 under its stops. Until there's enough of that, today's mixes, your playlists and recent albums. |
 | **Today's mix** | The day's mix, made for the vibe of the hour it's made in (see below). |
 | **For now** | Three or four mixes of your own for each part of the day, side by side. The row says **For now** whichever part of the day it is. |
-| **Your listening** | One card with four pages; swipe sideways or tap a name at its top. A drop-down on the card sets the time for the first three: **Last 7 days**, **Last 30 days** (as it comes), **Last year** (the past 365 days) or **All time**; it's remembered. **Songs**: your most played song of that time, big, with Play and Shuffle for the 50 most played, and the next four under it, each with a bar for its plays; tap one to play from there. **Artists**: your most played artist big, the next four listed with their plays; tap one to open it. **Genres**: a ring with your top five genres' shares of the plays (by Siansa Beats' genres where it has them, else the songs' tags). **Look back**: this time last year, this day last year, last month and last year, from your [Time Machine](your-listening.md#time-machine); a list with too few plays is left out and Two years ago or Five years ago takes its place. Nothing moves when you tap: Songs (the big song, or **See all**) and each Look back list open a page of their songs, with Play and **Create memory**. A time with nothing played says so. **Its colour** is under its cog in Arrange Home: Teal, Plum, Ink, Ember, Moss, or **From its cover** (the colour of your top song's cover). The rest of its look is fixed; it's moved and hidden like any row. It's kept on the phone, so it's there at once, and made again once a day in the background. The card shows nothing until you have a listening history. |
+| **Your listening** | One card with four pages; swipe sideways or tap a name at its top. A drop-down on the card sets the time for the first three: **Last 7 days**, **Last 30 days** (as it comes), **Last year** (the past 365 days) or **All time**; it's remembered. **Songs**: your most played song of that time, big, with Play and Shuffle for the 50 most played, and the next four under it, each with a bar for its plays; tap one to play from there. **Artists**: your most played artist big, the next four listed with their plays; tap one to open it. **Genres**: a ring with your top five genres' shares of the plays (by Siansa Beats' genres where it has them, else the songs' tags). **Look back**: this time last year, this day last year, last month and last year, from your [Time Machine](your-listening.md#time-machine); a list with too few plays is left out and Two years ago or Five years ago takes its place. Nothing moves when you tap: Songs (the big song, or **See all**) and each Look back list open a page of their songs, with Play and **Create memory**. A time with nothing played says so. **Its colour** is under its cog in Arrange Home: Teal, Plum, Ink, Ember, Moss, or **From its cover** (the colour of your top song's cover). The rest of its look is fixed; it's moved and hidden like any row. It's kept on the phone, so it's there at once, and made again once a day in the background, and at once when where your history comes from changes (Siansa Beats turned on or off, say). The card shows nothing until you have a listening history. |
+| **On this day** | Like a photo app's memories: tall cards for **A year ago today** (what you played on this date last year), **this month last year** ("November, last year") and **your last year** ("Your 2025"), each a collage of its covers in the Look back colours. The day's card is new each morning and has an amber ring and **NEW**, until you open or play it once. Tap a card to open its songs, as on Your listening's Look back, with Play and **Create memory**; hold it to play it straight away (the other way round with [Play on tap](#play-on-tap) on). It comes from the same lists as Your listening's Look back, so a card with too few plays is left out, and the row is hidden until there's something to look back on. It **needs Siansa Beats** (Scrobble to Siansa Beats, under Scrobbling & history) or Koito for your play history: with Last.fm or the phone's own history alone the row stays hidden, and its cog says so. Its cog in Arrange Home has its three styles, **Stories** (tall cards, side by side), **Spotlight** (big cards, one at a time with the next peeking in, saying who's on it) and **Wide** (wide cards with the date on a chip and a Play button); **Pictures**: **Photo** (as it comes: the most played picture alone, fading into the card) or **Collage** (several: scattered at small angles on Stories, bubbles of three sizes on Spotlight, fanned out on Wide); **Shows**: **Albums** (covers), **Artists** (the artists you played most then) or **Colour** (no pictures: a soft gradient of the card's colour, or of its mood with Colour by mood on; Pictures isn't offered then); **Colour by mood**: on, each card takes its colour from how its songs sound and says the mood (Happy, Relaxed, Intense and so on), which needs Siansa Beats or AudioMuse-AI and shows from the second time the card is on screen; and, on Wide, **Play button**, to hide it (a tap and a hold still open and play); it's moved and hidden like any row. |
 | **Made for you** | The kinds of music you play most: the mix for this hour's vibe and Your sound, then cards of your own. |
-| **More of you** | On repeat and Discover for you. |
+| **More of you** | On repeat, Discover for you and Smooth run. |
 | **Rediscover** | Albums you used to play a lot and haven't in a while. |
 | **Radios** | Mood radios: Chill, Energy, Focus, Feel good, Party, Melancholy, Workout, Late night, Acoustic, Romance. |
 | **Your playlists** | Playlists on your server and ones kept only on the phone. |
 | **Recently played** | Albums you played lately, only from music the source filter shows. |
-| **Artist radios** | Artists you played lately, mixed with artists like them. |
+| **Artist radios** | Artists you played lately, mixed with artists like them. With Siansa Beats making Home's mixes, its cog has **Artists from**: **Your listening**, **Siansa Beats** (its Forgotten artists, each saying how long since you played them) or **Both** (as it comes: yours first, then Beats'). A tap plays the artist's radio; hold one to open the artist. |
 | **Recently added** | The newest albums on your server. |
 | **Your genres** | Genre radios from your library: the songs tagged with that genre. With Siansa Beats, every song that sounds like it, whatever its tags say (a remix tagged with its album's genre, but sounding like trance, plays in Trance), as long as the genre is among the song's three best guesses (Siansa Beats 0.36: a faint fourth guess doesn't count); without Siansa Beats, or until it has heard enough of them, the tags as always. |
 | **Random picks** | A random selection to dig into. |
+
+### Play on tap
+
+**Settings › Home › Play on tap** sets what a tap on a card on Home does, for every row at once. Off (as it comes), a
+tap opens the album, playlist, mix or On this day card, and holding it plays it. On, a tap plays it straight away and
+holding it opens it. Artist radios always play on a tap, and hold to open the artist, either way.
 
 ## Notices
 
@@ -229,7 +236,9 @@ zone). Three shelves, the same as on Siansa Beats' page:
 
 - **For now**: this part of the day, as you listen in it.
 - **Made for you**: the kinds of music you play most, each with more like it.
-- **More of you**: On repeat, Rediscover and New for you.
+- **More of you**: On repeat, Rediscover, New for you, Deep cuts and Forgotten artists (Siansa Beats 0.65).
+  **Forgotten artists** (Siansa Beats 0.66) join **Artist radios** instead (below), unless that row is set to your
+  listening only.
 
 If you'd rather have them together, **Mix settings › In Siansa › All in one row** (Siansa Beats 0.62) puts every mix in one row, in For now's place, and **How many cards** says how many it has at most. The other two rows then stay away.
 
@@ -244,13 +253,14 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 7 days, or what **Keep mixes for** on its Mixes page says (Siansa Beats 0.55).
 
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
-makes none of its own: no hourly Today's mix and no mixes in the background. Set it to **This phone** for your own
+makes none of its own carousels, Made for you or More of you; **Today's mix** is still the phone's, made with
+AudioMuse-AI for the hour's vibe, beside Siansa Beats' For now. Set it to **This phone** for your own
 carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
 Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
-repeat and Discover for you in More of you.
+repeat, Discover for you and Smooth run in More of you.
 
 In **Arrange Home**, the rows have the same names as on Siansa Beats' Mixes page: For now is in **For now**, Made for you in **Made for you**, and
-More of you has a row of its own, **More of you**. While Siansa Beats makes them, each row says so under its name. Move or hide them as any other; their cog picks any look: **As it is** is the **Carousel** (big covers to
+More of you has a row of its own, **More of you**. While Siansa Beats makes them, each row has a small **Siansa Beats** tag under its name. Move or hide them as any other; their cog picks any look: **As it is** is the **Carousel** (big covers to
 flick through), **Tiles** is a row of tiles each with four of the mix's covers, and the others are as for any section
 (Play in a banner or the play button card plays the first mix).
 
@@ -258,7 +268,8 @@ flick through), **Tiles** is a row of tiles each with four of the mix's covers, 
 mixes by itself, from what you play, the time of day, the season and the light outside: change only what you want.
 The page has three parts, one line each:
 
-- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover and New for you. Each line has a switch
+- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover, New for you, Deep cuts and Forgotten
+  artists. Each line has a switch
   and says **AUTO** while it's as it comes, **TUNED** once you've changed something of it.
 - **For all mixes**: **What's in a mix** (songs in a mix, how many you know, songs by one artist), **Leave out**
   (songs played lately, genres, artists), **Made around** (the part of the day, weekends, the dark, this time of year,
@@ -288,9 +299,13 @@ same day; Siansa tells you which one already has them.
 - **Your sound**: songs closest to the sound of the music you play most (AudioMuse-AI's sonic fingerprint; only
   with AudioMuse-AI).
 - **On repeat**: the songs you played most in the last 30 days, from your server's play counts, this phone and
-  Koito, ListenBrainz or Last.fm when you use them. It opens straight away and checks your server for changes while
+  Koito or ListenBrainz when you use them. It opens straight away and checks your server for changes while
   the cog turns, like a playlist. Until there's enough to go on, it isn't shown.
 - **Discover for you**: songs that sound like your taste, from artists you don't play much (only with AudioMuse-AI).
+- **Smooth run**: the sound you play most, ordered so each song flows into the next: the same key, a step round the
+  circle of fifths or its relative major or minor, and a tempo within 6 % (or half or double). It stops sooner rather
+  than jolt. Needs AudioMuse-AI and Siansa Beats (or the Siansa plugin) for the songs' keys and tempos; switch it off
+  in **Settings › Mixes › Home's mixes**.
 - **Cards of your own** (**Settings › Home › Cards › Made for you**): pick what a card shows (for example a genre or a
   period) and name it. Each card gets new songs every day.
 
@@ -298,7 +313,8 @@ same day; Siansa tells you which one already has them.
 
 Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), shown on Home in its **Your cards** section
 (move it under Arrange Home; the cards' own order is set in Settings). **Add a custom card** or tap one to change it,
-on a page of its own:
+on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
+"(copy)", right under it, and opens it to change:
 
 - **Shows**: **Songs**, or whole **Albums**. Playing an album card plays its first albums in turn; its page lists
   every album. With Audiobookshelf set up, also **Audiobooks**, **Podcast episodes** (the newest few of your
@@ -356,6 +372,12 @@ first time you change it. A random card's page has a button for a new set right 
 anywhere but its ▶) for everything on it, ready to play or save as a playlist. A card can be kept but taken off
 Home with its switch in Settings.
 
+**A Siansa Beats card** (with Siansa Beats making Home's mixes): under **Comes from**, pick **Siansa Beats**, then
+switch on the mixes it shows: **For now**, **Made for you**, **On repeat**, **Rediscover**, **New for you** and
+**Deep cuts** (a new one starts with the last four). They come from Siansa Beats' answer, new as it makes them, as
+one row in the card's name and look: **Carousel** as it comes, or any other look. Make a few (a "Daily" one, a "Deep
+listening" one) and **Duplicate** one to start the next. Forgotten artists are in Artist radios.
+
 ## Radios
 
 - **Mood radios** are AudioMuse-AI sound searches, kept varied. Their page has the radio's name on its cover, and its
@@ -404,6 +426,22 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 - **Each view keeps its own list or grid** (the button next to the sort) until you change it, also after Siansa
   restarts: Playlists can be a grid while Music's Artists stay a list. Albums, Artists and Songs under Music each
   keep their own.
+
+## An album's page
+
+The **⊕** under the album's title opens everything you do with the album, in one sheet:
+
+- **Your rating**: tap a star to give the album that many; tap it again to take the rating off. It's kept on your
+  server with OpenSubsonic's `setRating`, as for songs (see [Star ratings](playback.md#star-ratings)). Shown with star
+  ratings on, on Navidrome and other Subsonic servers; Emby and Jellyfin keep no ratings.
+- **Play next**: the whole album after the song playing, in its order.
+- **Add to queue**: the whole album after what you queued before.
+- **Add to playlist**: the playlists to pick from, or a new one.
+- **Download** (or **Downloaded**, tap to remove): for listening without a connection. The line under the title says
+  **Downloaded**, or how far the download has got.
+- **Clear all images**: gets the album's pictures again from the server. Holding the cover does it too.
+
+Beside the ⊕ is the heart, for your favourite albums; on the right, similar albums, shuffle and Play.
 
 ## Long lists
 

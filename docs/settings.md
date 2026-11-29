@@ -67,9 +67,9 @@ How music sounds and plays.
 | **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades, DJ blends and the equaliser are off while it's on. See [Playback](playback.md#untouched-playback). |
 | **Equaliser** | Ten bands, presets and a pre-amp, on its own page. |
 | **Where loudness and fades come from** | The songs' tags, or Siansa Beats (the Siansa plugin on AudioMuse-AI before it). |
-| **Levelling** | Track, Album or Off, and the target (−18 or −14 LUFS). |
+| **Levelling** | Smart, Track, Album or Off, and the target (−18 or −14 LUFS). |
 | **Fades** | A short fade in (when you press play, and after you seek or skip) and fade out (when you pause or stop, and before you seek or skip): a slider each, Off to 600 ms; 250 ms in and 150 ms out unless you change them. Only for what you start and stop yourself; with Untouched playback too. See [Playback](playback.md#fades). |
-| **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. At the bottom, **How mixing works** opens these docs on crossfades and blends. |
+| **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. **Keep the key** (on as it comes): a blend's speed change leaves the song's pitch as it is. At the bottom, **How mixing works** opens these docs on crossfades and blends. |
 | **Book skips** | How far the book player's ↺ and ↻ skip, 10–90 s each. |
 | **Dolby songs on your receiver** | On the TV app only, with audio passthrough on. |
 
@@ -156,7 +156,7 @@ top of Home.
 - **Buttons**: the lyrics, device and queue buttons, or the earlier look with the lyrics card peeking in.
 - **About this song**: **How the song is playing** (on at first) shows the file and what really plays side by side in
   the lower part of now playing. See [Playback](playback.md#how-the-song-is-playing).
-- **Star ratings** (off at first): rate songs from one to five stars. Pick where the stars show: **Stars under the
+- **Star ratings** (off at first): rate songs, and albums from their ⊕, from one to five stars. Pick where the stars show: **Stars under the
   title**, **Stars in About this song** (the lower part of now playing), or both; one of the two always stays on. Only
   with a server that keeps ratings (Navidrome and other Subsonic servers): on Emby and Jellyfin this section isn't
   there. See [Playback](playback.md#star-ratings).

@@ -161,6 +161,8 @@ data class TimeCardList(
     val covers: List<String> = emptyList(),
     val year: Int,
     val month: Int? = null,
+    /** Its most played artists, for On this day's pictures when it shows artists (the owner, 27 Nov). */
+    val artists: List<CardArtist> = emptyList(),
 )
 
 /** The card as kept on the phone: the [day] it was made for (ISO), and its lists, the big one first. */
@@ -172,6 +174,8 @@ data class TimeCard(
     val make: Int = 0,
     /** Your listening's times (issues #1343, #1347): the songs, artists and genres of each [ListenRange]. */
     val ranges: List<RangeData> = emptyList(),
+    /** Which history it was made from ([cardHistory]): made again when that changes. */
+    val from: String = "",
 ) {
     fun range(range: ListenRange): RangeData? = ranges.firstOrNull { it.range == range.id }
 
@@ -184,16 +188,32 @@ data class TimeCard(
 
 /**
  * The make of card this version keeps: 2 had Your listening's pages and each song's plays, 3 has them for each time,
- * 4 has five artists and five genres (the owner, 23 Nov: "only shows top 4 and not top 5… the same for genres and songs").
+ * 4 has five artists and five genres (the owner, 23 Nov: "only shows top 4 and not top 5… the same for genres and songs"),
+ * 5 has each look back list's artists, for On this day (the owner, 27 Nov).
  */
-const val TIME_CARD_MAKE = 4
+const val TIME_CARD_MAKE = 5
 
 /** What's in the card's file: nothing until it was first made. */
 @Serializable
 data class TimeCardKept(val card: TimeCard? = null)
 
-/** Whether the card must be made again: there's none, or it was made for another day ("this day last year" moved on). */
-fun timeCardStale(card: TimeCard?, today: LocalDate): Boolean = card?.day != today.toString() || card.make != TIME_CARD_MAKE
+/**
+ * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on), or
+ * from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
+ * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again).
+ */
+fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null): Boolean =
+    card?.day != today.toString() || card.make != TIME_CARD_MAKE || (from != null && card.from != from)
+
+/**
+ * Which history the card's plays come from, as [app.siansa.mix.Insights.topOnce] asks it: Siansa Beats' when that's on,
+ * else Koito's, else the phone's own.
+ */
+fun cardHistory(beats: Boolean, koito: Boolean): String = when {
+    beats -> "beats"
+    koito -> "koito"
+    else -> "phone"
+}
 
 /**
  * The card for [today] from [plans], asking [songsOf] for each list's songs in the library (null: its plays couldn't
@@ -201,7 +221,13 @@ fun timeCardStale(card: TimeCard?, today: LocalDate): Boolean = card?.day != tod
  * of lists because of it: then the one already on the phone stays, and it's tried again later. A card with no lists
  * (no history yet) is a card: Home shows nothing for it.
  */
-suspend fun buildTimeCard(today: LocalDate, plans: List<TimeListPlan>, songsOf: suspend (TimeListPlan) -> List<PlayedSong>?): TimeCard? {
+suspend fun buildTimeCard(
+    today: LocalDate,
+    plans: List<TimeListPlan>,
+    // A list's artists, when they can be had: without them it shows its covers.
+    artistsOf: suspend (TimeListPlan) -> List<CardArtist>? = { null },
+    songsOf: suspend (TimeListPlan) -> List<PlayedSong>?,
+): TimeCard? {
     val lists = ArrayList<TimeCardList>()
     var failed = false
     for (plan in plans) {
@@ -209,7 +235,7 @@ suspend fun buildTimeCard(today: LocalDate, plans: List<TimeListPlan>, songsOf: 
         val songs = songsOf(plan)
         if (songs == null) { failed = true; continue }
         if (songs.size < plan.fewest) continue
-        lists += keptList(plan, songs)
+        lists += keptList(plan, songs).copy(artists = artistsOf(plan).orEmpty().take(TIME_LIST_ARTISTS))
     }
     return if (failed && lists.size < TIME_CARD_LISTS) null else TimeCard(today.toString(), lists, TIME_CARD_MAKE)
 }
@@ -233,7 +259,7 @@ suspend fun buildListeningCard(
     artistsOf: suspend (TimeWindow) -> List<CardArtist>?,
     genresOf: suspend (List<Song>) -> ((Song) -> List<String>),
 ): TimeCard? {
-    val back = buildTimeCard(today, plans) { songsOf(it, TIME_LIST_SONGS) } ?: return null
+    val back = buildTimeCard(today, plans, artistsOf = { artistsOf(it.window) }) { songsOf(it, TIME_LIST_SONGS) } ?: return null
     val ranges = ListenRange.entries.map { range ->
         val plan = rangePlan(range, today)
         val songs = songsOf(plan, GENRE_SONGS) ?: return null
@@ -243,6 +269,9 @@ suspend fun buildListeningCard(
     }
     return back.copy(ranges = ranges)
 }
+
+/** How many artists a look back list keeps, for On this day's pictures. */
+const val TIME_LIST_ARTISTS = 4
 
 /** How many covers a list keeps for its picture. */
 const val TIME_CARD_COVERS = 6

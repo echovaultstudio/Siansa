@@ -103,8 +103,10 @@ class PinnedCardsTest {
 
     @Test fun homeHasAPlaceForTheCardsAfterMadeForYou() {
         val order = HomeSection.parse("quick,today,made,rediscover")  // saved before the section existed
-        // After Made for you, Siansa Beats' More of you, which follows it (the owner, 17 Nov), and the Time Machine card (#1341).
-        assertEquals(listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.TIME_MACHINE), order.subList(order.indexOf(HomeSection.CARDS) - 3, order.indexOf(HomeSection.CARDS)))
+        // After Made for you, Siansa Beats' More of you, which follows it (the owner, 17 Nov), the Time Machine card (#1341)
+        // and On this day (the owner, 27 Nov).
+        assertEquals(listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY),
+            order.subList(order.indexOf(HomeSection.CARDS) - 4, order.indexOf(HomeSection.CARDS)))
     }
 
     // ---- Issue #663: rules to include or leave out, and album cards ----
@@ -303,5 +305,15 @@ class PinnedCardsTest {
         val card = PinnedCard.new().copy(notice = true, noticeCount = false)
         assertEquals(card, Json.decodeFromString(PinnedCard.serializer(), Json.encodeToString(PinnedCard.serializer(), card)))
         assertEquals("shown unless switched off", true, PinnedCard.new().noticeCount)
+    }
+
+    /** Duplicate (the owner, 26 Nov): everything the card has, a new id, "(copy)", right under it. */
+    @Test fun aDuplicateIsTheCardUnderItself() {
+        val a = PinnedCard("a", "Rainy jazz", look = CardLook.BANNER, source = CardSource.SOUND, sound = "rainy jazz piano", shown = false)
+        val b = PinnedCard("b", "Other")
+        val (list, copy) = PinnedCard.duplicated(listOf(a, b), "a", "c")
+        assertEquals(a.copy(id = "c", title = "Rainy jazz (copy)"), copy)
+        assertEquals(listOf("a", "c", "b"), list.map { it.id })
+        assertEquals(listOf(a, b) to null, PinnedCard.duplicated(listOf(a, b), "nope", "c"))
     }
 }

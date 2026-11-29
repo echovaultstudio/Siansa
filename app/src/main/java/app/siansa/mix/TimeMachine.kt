@@ -7,7 +7,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * The time machine (issue #186): your most played songs in any month or year, from Koito, Last.fm or
+ * The time machine (issue #186): your most played songs in any month or year, from Siansa Beats, Koito or
  * both. Songs that aren't in your library are listed too, with no [RankedTrack.song] (issue #234).
  */
 data class TimeMachine(
@@ -29,7 +29,7 @@ data class TimeMachine(
 /** The days a time machine covers: [from] inclusive, [to] exclusive. */
 data class TimeWindow(val from: LocalDate, val to: LocalDate, val label: String)
 
-/** The earliest year offered: Last.fm started counting in 2002. */
+/** The earliest year offered: scrobbling began in 2002, and an imported history can reach back that far. */
 const val TIME_MACHINE_FIRST_YEAR = 2002
 
 /** [month] 1–12, or null for the whole of [year]. */
@@ -51,8 +51,8 @@ fun monthsAvailable(year: Int, today: LocalDate): IntRange = when {
 }
 
 /**
- * One list from several services' plays, most played first. The same listen is often sent to both Koito
- * and Last.fm, so a song's count is the higher of the two, never the sum. Songs are matched by artist and
+ * One list from several services' plays, most played first. The same listen is often sent to both Siansa Beats
+ * and Koito, so a song's count is the higher of the two, never the sum. Songs are matched by artist and
  * title in any case and spacing; the first service's spelling is kept.
  */
 fun mergePlays(vararg lists: List<Played>): List<Played> {

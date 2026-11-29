@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,7 @@ import app.siansa.data.Mix
 import app.siansa.data.HomeLook
 import app.siansa.data.Song
 import app.siansa.data.cover
+import app.siansa.data.picture
 import app.siansa.log.AppLog
 import app.siansa.net.BeatsMixes
 import java.time.LocalDate
@@ -67,12 +69,19 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
         }
     }
     val answer = made ?: return
+    val artistsFrom = app.siansa.mix.ArtistsFrom.of(graph.settings.state.collectAsStateWithLifecycle().value.artistRadiosFrom)
     val shown = answer.shelves.filter { it.key in shelves }
     if (shown.isEmpty()) return
-    // Each mix's songs, from the phone's copy of the library (the ids are the music server's own).
-    val songs by produceState<Map<String, List<Song>>>(emptyMap(), shown) {
-        value = shown.flatMap { it.mixes }.associate { it.id to graph.library.songs(it.songIds) }
+    // Each mix's songs, from the phone's copy of the library (the ids are the music server's own); and Forgotten
+    // artists' artists, found by a song of theirs (the owner, 26 Nov: "show actual artists instead of tracks").
+    val found by produceState(Found(emptyMap(), emptyMap()), shown) {
+        val songs = shown.flatMap { it.mixes }.associate { it.id to graph.library.songs(it.songIds) }
+        val artists = shown.flatMap { it.mixes }.filter { it.people.isNotEmpty() }.associate { mix ->
+            mix.id to forgottenArtists(mix, songs[mix.id].orEmpty()) { id -> graph.library.artist(id) }
+        }.filterValues { it.isNotEmpty() }
+        value = Found(songs, artists)
     }
+    val songs = found.songs
     // Being made again (the part of the day turned, or settings changed): the last ones stay, a little dimmed, with a
     // small spinner, instead of vanishing and popping back (the owner, 17 Nov). Only after a moment, so the quick
     // asks every quarter of an hour don't flicker it; nothing runs while they aren't being made.
@@ -86,21 +95,12 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.testTag("beatsMixes")) {
         shown.forEachIndexed { i, shelf ->
-            val mixes = shelf.mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
-            if (mixes.isEmpty()) return@forEachIndexed
+            // Forgotten artists' artists are in Artist radios (the owner, 26 Nov), unless that's your listening only.
+            val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
             val title = BeatsMixes.title(shelf)
             // Its own look is the carousel; Tiles has four of each mix's covers; every other look as any row has it
             // (#1261, the owner, 19 Nov: every row gets every option).
-            when (val shownLook = beatsLook(look)) {
-                HomeLook.TILES -> Shelf(title, mixes, key = { it.key }) { m -> MixMosaicTile(m) }
-                HomeLook.CAROUSEL -> {
-                    // Just the title: the mixes say the rest (the owner, 17 Nov: no line under it).
-                    SectionTitle(title, top = if (i == 0) LocalSectionGap.current else Space.Section)
-                    RecordCrate(mixes)
-                }
-                else -> HomeLookRow(shownLook, "beats-${shelf.key}", title, mixes.map(::homeItemOf),
-                    play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
-            }
+            if (mixes.isNotEmpty()) BeatsMixesRow("beats-${shelf.key}", title, mixes, beatsLook(look), top = if (i == 0) LocalSectionGap.current else Space.Section)
         }
     }
         if (remaking) {
@@ -112,10 +112,82 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     }
 }
 
+/** Siansa Beats' [mixes] as a row in [look]: its carousel, tiles of four covers, or as any row has that look. */
+@Composable
+private fun BeatsMixesRow(key: String, title: String, mixes: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
+    val graph = LocalGraph.current
+    when (look) {
+        HomeLook.TILES -> Shelf(title, mixes, key = { it.key }) { m -> MixMosaicTile(m) }
+        HomeLook.CAROUSEL -> {
+            // Just the title: the mixes say the rest (the owner, 17 Nov: no line under it).
+            SectionTitle(title, top = top)
+            RecordCrate(mixes)
+        }
+        else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
+    }
+}
+
+/** A Siansa Beats card's look on Home as a row's: its carousel, or the look of the same name. */
+internal fun beatsCardLook(look: app.siansa.mix.CardLook): HomeLook = when (look) {
+    app.siansa.mix.CardLook.CAROUSEL -> HomeLook.CAROUSEL
+    app.siansa.mix.CardLook.TILES, app.siansa.mix.CardLook.ALBUMS -> HomeLook.TILES
+    app.siansa.mix.CardLook.BANNER -> HomeLook.BANNER
+    app.siansa.mix.CardLook.LIST -> HomeLook.LIST
+    app.siansa.mix.CardLook.BUTTON -> HomeLook.BUTTON
+    app.siansa.mix.CardLook.COVER_ROWS -> HomeLook.COVER_ROWS
+    app.siansa.mix.CardLook.GRID -> HomeLook.GRID
+}
+
+/**
+ * A Siansa Beats card (the owner, 26 Nov): the mixes of the kinds it has switched on, from every part of Siansa Beats'
+ * answer, as one row in the card's look and name. Nothing shows until Siansa Beats has made them.
+ */
+@Composable
+fun BeatsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
+    val graph = LocalGraph.current
+    val made by graph.beatsMixes.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { graph.beatsMixes.refresh() }
+    val answer = made ?: return
+    val chosen = remember(answer, card.beats) { app.siansa.mix.BeatsKind.mixes(answer, card.beats) }
+    val songs by produceState(emptyMap<String, List<Song>>(), chosen) { value = chosen.associate { it.id to graph.library.songs(it.songIds) } }
+    val mixes = chosen.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
+    if (mixes.isEmpty()) return
+    BeatsMixesRow("pinned-${card.id}", card.title, mixes, beatsCardLook(card.look))
+}
+
+/** A shelf's mixes' songs, and the artists of a mix that has them (Forgotten artists), by mix id. */
+private class Found(val songs: Map<String, List<Song>>, val artists: Map<String, List<ForgottenArtist>>)
+
+/** A forgotten artist as Artist radios shows it: the library's [artist] (for its radio, page and photo), and how long since. */
+internal data class ForgottenArtist(val artist: app.siansa.data.Artist, val person: BeatsMixes.Person)
+
+/**
+ * Siansa Beats' artists for Artist radios (the owner, 26 Nov): every mix's in [answer] that names them (Forgotten
+ * artists), found on the phone, each once.
+ */
+internal suspend fun beatsArtists(answer: BeatsMixes.Shelves?, songsOf: suspend (List<String>) -> List<Song>, artistOf: suspend (String) -> app.siansa.data.Artist?): List<ForgottenArtist> =
+    answer?.shelves.orEmpty().flatMap { it.mixes }.filter { it.people.isNotEmpty() }
+        .flatMap { mix -> forgottenArtists(mix, songsOf(mix.songIds), artistOf) }.distinctBy { it.artist.id }
+
+/**
+ * [mix]'s artists ([BeatsMixes.BeatsMix.people]) found in the library by a song of theirs in [songs], in Siansa
+ * Beats' order; one whose song isn't on the phone, or has no artist, is left out.
+ */
+internal suspend fun forgottenArtists(mix: BeatsMixes.BeatsMix, songs: List<Song>, artistOf: suspend (String) -> app.siansa.data.Artist?): List<ForgottenArtist> {
+    val byId = songs.associateBy { it.id }
+    return mix.people.mapNotNull { person ->
+        val song = byId[person.song] ?: return@mapNotNull null
+        val id = song.artistId ?: return@mapNotNull null
+        val artist = artistOf(id) ?: app.siansa.data.Artist(id, song.artist.ifBlank { person.name })
+        ForgottenArtist(artist, person)
+    }.distinctBy { it.artist.id }
+}
+
 /** A mix as a tile: four of its covers two by two, its name, and what's in it. */
 @Composable
-internal fun MixMosaicTile(record: CrateRecord) {
-    Column(Modifier.width(tileWidth(LocalCrateSize.current)).clickable(onClickLabel = "Open ${record.name}", onClick = record.onOpen).padding(LocalTileInset.current).testTag("mixMosaicTile")) {
+internal fun MixMosaicTile(given: CrateRecord) {
+    val record = given.tapped(LocalTapPlays.current)
+    Column(Modifier.width(tileWidth(LocalCrateSize.current)).combinedClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold, onClick = record.onOpen).padding(LocalTileInset.current).testTag("mixMosaicTile")) {
         val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))
         val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
         val names = LocalCardNames.current
@@ -141,6 +213,7 @@ private const val REMAKING_AFTER_MS = 600L
  */
 private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph): CrateRecord? {
     if (songs.isEmpty()) return null
+    // Its shape, for its picture (issue #153): any card of these songs finds it.
     val today = LocalDate.now().toString()
     val id = beatsMixId(mix, today)
     fun saved() = Mix(id, "beats-${mix.id}", today, mix.name, beatsMixDescription(mix), "", songs,
@@ -152,15 +225,27 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         }
         Unit
     }
+    // Played straight away, with Play on tap on (the owner, 27 Nov): kept first, as when it's opened, so Now playing
+    // names it.
+    val play = {
+        graph.scope.launch {
+            runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }
+            withContext(Dispatchers.Main) {
+                graph.player.play(songs)
+                graph.playingFrom.note("mix/$id", mix.name)
+            }
+        }
+        Unit
+    }
     // Each album's cover once: four different ones for the tile's square.
     val covers = songs.mapNotNull { it.cover }.distinct().take(4)
-    return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open)
+    return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
 }
 
 /** A Siansa Beats mix as an item any of Home's looks can draw: its name, what's in it, its first cover. */
 internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
     key = record.key, title = record.name, subtitle = record.caption, coverArt = record.covers.firstOrNull { it != null },
-    colors = record.colors ?: tileColors(record.key), open = record.onOpen, mosaic = record.covers,
+    colors = record.colors ?: tileColors(record.key), open = record.onOpen, play = record.onPlay, mosaic = record.covers,
     meta = app.siansa.mix.CoverRows.songCount(record.songs.size).orEmpty(),
     songs = record.songs,
 )

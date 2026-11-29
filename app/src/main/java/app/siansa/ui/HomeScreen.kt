@@ -48,6 +48,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import app.siansa.net.BeatsMixes
+import app.siansa.data.picture
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -133,8 +135,10 @@ fun HomeScreen(nav: NavController) {
     val homeHidden = homeSettings.homeHidden
     // Home's Time Machine card (issue #1341): what's on the phone at once, made again in the background when it's
     // from another day.
-    val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = null)
-    val timeCardShown = HomeSection.TIME_MACHINE !in homeHidden
+    // From its first frame (the owner, 27 Nov): with it missing for a moment, Your listening and On this day weren't
+    // rows yet, so the place Home kept, a row's number, was another row's when it came back.
+    val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
+    val timeCardShown = HomeSection.entries.any { it.usesTimeCard && it !in homeHidden }
     LaunchedEffect(timeCardShown) {
         if (timeCardShown) withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } }
     }
@@ -240,18 +244,21 @@ fun HomeScreen(nav: NavController) {
     val beatsMixesShown = beatsMakesMixes && homeSettings.beatsFor(BeatsUse.MIXES)
     // While Siansa Beats makes Home's mixes, the phone makes none of its own (the owner, 17 Nov).
     val aiMixes = MixRules.showsAiMixes(homeSettings.wordsReady) && !beatsMixesShown
-    LaunchedEffect(hour, aiMixes) {
+    // Today's mix is the phone's own, made with AudioMuse-AI, beside Siansa Beats' For now (the owner, 26 Nov: "Bring
+    // Today's mix back").
+    val todayMix = MixRules.showsAiMixes(homeSettings.wordsReady)
+    LaunchedEffect(hour, todayMix) {
         graph.mixes.all()
         graph.selectors.all()
         current = null
-        if (aiMixes) build(null, force = false, open = false)
+        if (todayMix) build(null, force = false, open = false)
     }
     // Today's personal mixes are made quietly in the background once the page is up; not while Siansa Beats makes them.
     LaunchedEffect(aiMixes, beatsMixesShown) {
         if (beatsMixesShown) return@LaunchedEffect
         delay(1500)
         val today = LocalDate.now().toString()
-        for (kind in MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, graph.settings.current.soundReady) }) {
+        for (kind in MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, graph.settings.current.soundReady, graph.settings.current.phoneSmoothRun) }) {
             if (graph.mixes.get("$today-${kind.id}") != null) continue
             while (busySelector != null || personalBusy != null) delay(500)
             buildPersonal(kind, open = false, quiet = true)
@@ -269,6 +276,12 @@ fun HomeScreen(nav: NavController) {
     val playlists by loadState(version to "playlists") { graph.library.refreshPlaylists { graph.source.playlists() }.let(graph.playlists.removed::visible) }
     val recentAlbums by loadState(version to "recent") { recentlyPlayedAlbums(graph) }
     val recentArtists by loadState(version to "artists") { artistRadioArtists(graph) }
+    // Siansa Beats' artists beside yours (the owner, 26 Nov): Forgotten artists, while Siansa Beats makes Home's mixes.
+    val beatsAnswer by graph.beatsMixes.state.collectAsStateWithLifecycle()
+    val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
+        value = if (!beatsMakesMixes || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) emptyList()
+            else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
+    }
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
     val newest by loadState(version to "newest") {
         if (graph.library.isSynced) graph.library.albums("newest").take(20)
@@ -331,7 +344,7 @@ fun HomeScreen(nav: NavController) {
                     mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) }, mosaic = mix?.songs?.map { it.cover }.orEmpty(), songs = mix?.songs.orEmpty()))
             }
             MixRules.personalIn(row).filter { kind ->
-                MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough)
+                MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
             }.forEach { kind ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == kind.id }
                 add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make it"),
@@ -360,6 +373,7 @@ fun HomeScreen(nav: NavController) {
                     kind, homeSettings.soundReady,
                     madeToday = todaysMixes.any { it.selectorId == kind.id },
                     notEnough = kind.id in notEnough,
+                    smoothOn = homeSettings.phoneSmoothRun,
                 )
             }.forEach { kind ->
                 add(kind.id to @Composable {
@@ -391,9 +405,9 @@ fun HomeScreen(nav: NavController) {
     // Whether a row has something of this phone's own: a mix from your listening that can be made or was made today;
     // for Made for you, this hour's vibe or a card of your own too. A row with nothing isn't drawn, title and all.
     fun phoneHas(row: HomeSection): Boolean = MixRules.personalIn(row).any { kind ->
-        MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough)
+        MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
     } || (row == HomeSection.MADE_FOR_YOU && ((aiMixes && applicable.isNotEmpty()) || customCards.orEmpty().isNotEmpty()))
-    CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill) {
+    CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays) {
     HomePullToRefresh(onRefresh = pull) {
     LazyColumn(
         Modifier.fillMaxSize().aboveKeyboard(),
@@ -485,7 +499,7 @@ fun HomeScreen(nav: NavController) {
                     }
                 }
                 // The phone's Today's mix: not while Siansa Beats makes Home's mixes (the owner, 17 Nov).
-                HomeSection.TODAY -> if (!beatsMixesShown) {
+                HomeSection.TODAY -> run {
                     titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "today") {
                         val mix = current
                         when {
@@ -514,13 +528,13 @@ fun HomeScreen(nav: NavController) {
                             busySelector == "current" -> BuildingCard()
                             aiDown != null -> AiUnavailable(aiDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
                             // Auto update off (issue #776): a tile that makes the mix when you ask.
-                            !homeSettings.dailyMix.autoUpdate && aiMixes && error == null -> MakeTodayCard(onMake = { build(null, force = true, open = false) })
+                            !homeSettings.dailyMix.autoUpdate && todayMix && error == null -> MakeTodayCard(onMake = { build(null, force = true, open = false) })
                             else -> Unit
                         }
                     }
                     // While AudioMuse can't be reached the card above says so; no error and Try again as well. Without
                     // AudioMuse at all there's no today's mix (issue #486).
-                    error?.takeIf { aiDown == null && aiMixes }?.let { message ->
+                    error?.takeIf { aiDown == null && todayMix }?.let { message ->
                         titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "today_error") {
                             Column(Modifier.padding(horizontal = Space.Page)) {
                                 ErrorText(message, Modifier)
@@ -561,13 +575,7 @@ fun HomeScreen(nav: NavController) {
                             HomeLookRow(look, "rediscover", "Rediscover", albums.map { r -> albumItem(r.album, rediscoverSubtitle(r), play = { playAlbums(r.album.name, listOf(r.album)) }) { nav.navigate("album/${r.album.id}") } },
                                 openAll = nav.openAll(app.siansa.ui.HomeSection.Rediscover), play = albums.takeIf { it.isNotEmpty() }?.let { { playAlbums("Rediscover", it.map { r -> r.album }) } })
                         } else Shelf("Rediscover", lovedBefore.valueOrNull().orEmpty(), key = { it.album.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.Rediscover)) { r ->
-                            AlbumTile(
-                                name = r.album.name,
-                                subtitle = rediscoverSubtitle(r),
-                                coverArt = r.album.coverArt,
-                                onClick = { nav.navigate("album/${r.album.id}") },
-                                modifier = Modifier.width(150.dp),
-                            )
+                            AlbumTapTile(r.album.name, rediscoverSubtitle(r), r.album.coverArt, open = { nav.navigate("album/${r.album.id}") }, play = { playAlbums(r.album.name, listOf(r.album)) })
                         }
                     }
                 }
@@ -595,7 +603,7 @@ fun HomeScreen(nav: NavController) {
                                 HomeItem(p.id, p.name, if (p.songCount > 0) "${p.songCount} songs" else "", p.coverArt, open = { nav.navigate("playlist/${p.id}") })
                             }, openAll = nav.openAll(app.siansa.ui.HomeSection.Playlists))
                         } else Shelf("Your playlists", playlists.valueOrNull().orEmpty(), key = { it.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.Playlists)) { playlist ->
-                            PlaylistTile(playlist) { nav.navigate("playlist/${playlist.id}") }
+                            PlaylistTile(playlist, onPlay = { launch(playlist.name) { graph.source.playlist(playlist.id).songs } }) { nav.navigate("playlist/${playlist.id}") }
                         }
                     }
                 }
@@ -606,29 +614,29 @@ fun HomeScreen(nav: NavController) {
                             HomeLookRow(look, "recent", "Recently played", albums.map { a -> albumItem(a, a.artist, play = { playAlbums(a.name, listOf(a)) }) { nav.navigate("album/${a.id}") } },
                                 openAll = nav.openAll(app.siansa.ui.HomeSection.RecentlyPlayed), play = albums.takeIf { it.isNotEmpty() }?.let { { playAlbums("Recently played", it) } })
                         } else Shelf("Recently played", recentAlbums.valueOrNull().orEmpty(), key = { it.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.RecentlyPlayed)) { album ->
-                            AlbumTile(album.name, album.artist, album.coverArt, { nav.navigate("album/${album.id}") }, Modifier.width(150.dp))
+                            AlbumTapTile(album.name, album.artist, album.coverArt, open = { nav.navigate("album/${album.id}") }, play = { playAlbums(album.name, listOf(album)) })
                         }
                     }
                 }
                 HomeSection.ARTIST_RADIOS -> {
                     titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "artist_radios") {
+                        // Yours (played lately and like them), Siansa Beats' (Forgotten artists), or both (the owner,
+                        // 26 Nov). A tap plays the artist's radio; held, the artist's page opens.
+                        val from = app.siansa.mix.ArtistsFrom.of(homeSettings.artistRadiosFrom)
+                        val now = remember { System.currentTimeMillis() }
+                        val beatsById = beatsArtistPicks.associateBy { it.artist.id }
+                        val radios = app.siansa.mix.ArtistsFrom.pick(from, recentArtists.valueOrNull().orEmpty(), beatsArtistPicks.map { it.artist },
+                            app.siansa.mix.ArtistRadioPicks.HOME) { it.id }
+                        val items = radios.map { (artist, fromBeats) ->
+                            val line = beatsById[artist.id]?.takeIf { fromBeats }?.let { BeatsMixes.forgottenLine(it.person.last, now) }?.ifBlank { null }
+                            HomeItem(artist.id, "${artist.name} radio", line ?: "With similar artists", freshCovers[artist.id] ?: artist.picture, round = true,
+                                open = { launch.progressivePicks("${artist.name} radio", { graph.radios.artistStart(artist) }) { graph.radios.artistMore(artist, it) } },
+                                hold = { nav.navigate("artist/${artist.id}") })
+                        }
                         if (look != HomeLook.AS_IS) {
-                            HomeLookRow(look, "artist_radios", "Artist radios", recentArtists.valueOrNull().orEmpty().map { artist ->
-                                HomeItem(artist.id, "${artist.name} radio", "With similar artists", freshCovers[artist.id] ?: artist.coverArt, round = true, open = {
-                                    launch.progressivePicks("${artist.name} radio", { graph.radios.artistStart(artist) }) { graph.radios.artistMore(artist, it) }
-                                })
-                            }, openAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios))
-                        } else Shelf("Artist radios", recentArtists.valueOrNull().orEmpty(), key = { it.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios)) { artist ->
-                            AlbumTile(
-                                name = "${artist.name} radio",
-                                subtitle = "With similar artists",
-                                coverArt = freshCovers[artist.id] ?: artist.coverArt,
-                                onClick = {
-                                    launch.progressivePicks("${artist.name} radio", { graph.radios.artistStart(artist) }) { graph.radios.artistMore(artist, it) }
-                                },
-                                modifier = Modifier.width(140.dp),
-                                round = true,
-                            )
+                            HomeLookRow(look, "artist_radios", "Artist radios", items, openAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios))
+                        } else Shelf("Artist radios", items, key = { it.key }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios)) { item ->
+                            AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(140.dp), round = true, onLongClick = item.hold)
                         }
                     }
                 }
@@ -639,7 +647,7 @@ fun HomeScreen(nav: NavController) {
                             HomeLookRow(look, "added", "Recently added", albums.map { a -> albumItem(a, a.artist, play = { playAlbums(a.name, listOf(a)) }) { nav.navigate("album/${a.id}") } },
                                 openAll = nav.openAll(app.siansa.ui.HomeSection.RecentlyAdded), play = albums.takeIf { it.isNotEmpty() }?.let { { playAlbums("Recently added", it) } })
                         } else Shelf("Recently added", newest.valueOrNull().orEmpty(), key = { it.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.RecentlyAdded)) { album ->
-                            AlbumTile(album.name, album.artist, album.coverArt, { nav.navigate("album/${album.id}") }, Modifier.width(150.dp))
+                            AlbumTapTile(album.name, album.artist, album.coverArt, open = { nav.navigate("album/${album.id}") }, play = { playAlbums(album.name, listOf(album)) })
                         }
                     }
                 }
@@ -675,6 +683,36 @@ fun HomeScreen(nav: NavController) {
                             })
                     }
                 }
+                // On this day (the owner, 27 Nov): this day, this month and last year, like a photo app's memories.
+                HomeSection.ON_THIS_DAY -> OnThisDay.lists(timeCard, OnThisDay.hasHistory(homeSettings)).takeIf { it.isNotEmpty() && homeSettings.navidromeReady }?.let { lists ->
+                    item(key = "on-this-day", contentType = "on-this-day") {
+                        // Today's card opened or played once: it isn't new any more (the owner, 27 Nov).
+                        val seenNow: (app.siansa.mix.TimeCardList) -> Unit = { list ->
+                            val day = timeCard?.day
+                            if (OnThisDay.isNew(list) && day != null && homeSettings.onThisDaySeen != day) {
+                                AppLog.i("Home", "On this day: today's card seen")
+                                graph.settings.save(graph.settings.current.copy(onThisDaySeen = day))
+                            }
+                        }
+                        OnThisDayRow(
+                            lists,
+                            onPlay = { list ->
+                                seenNow(list)
+                                scope.launch {
+                                    val songs = withContext(Dispatchers.IO) { graph.library.songs(list.songIds) }
+                                    if (songs.isNotEmpty()) graph.player.play(songs)
+                                }
+                            },
+                            onOpen = { seenNow(it); nav.navigate(app.siansa.mix.timeListRoute(it.kind)) },
+                            style = MemoryStyle.of(homeSettings.onThisDayStyle),
+                            of = MemoryOf.of(homeSettings.onThisDayOf),
+                            picture = MemoryPicture.of(homeSettings.onThisDayPicture),
+                            mood = homeSettings.onThisDayMood,
+                            playButton = homeSettings.onThisDayPlay,
+                            seen = OnThisDay.seen(homeSettings.onThisDaySeen, timeCard?.day),
+                        )
+                    }
+                }
                 // More of you, a row of its own (the owner, 17 Nov): Siansa Beats', or this phone's own.
                 HomeSection.MORE_OF_YOU -> if (beatsMixesShown) {
                     if (homeSettings.navidromeReady) titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "beats_more") { BeatsMixesHome(nav, setOf("more"), look) }
@@ -689,7 +727,7 @@ fun HomeScreen(nav: NavController) {
                             HomeLookRow(look, "random", "Random picks", albums.map { a -> albumItem(a, a.artist, play = { playAlbums(a.name, listOf(a)) }) { nav.navigate("album/${a.id}") } },
                                 openAll = nav.openAll(app.siansa.ui.HomeSection.RandomPicks), play = albums.takeIf { it.isNotEmpty() }?.let { { playAlbums("Random picks", it) } })
                         } else Shelf("Random picks", rediscover.valueOrNull().orEmpty(), key = { it.id }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.RandomPicks)) { album ->
-                            AlbumTile(album.name, album.artist, album.coverArt, { nav.navigate("album/${album.id}") }, Modifier.width(150.dp))
+                            AlbumTapTile(album.name, album.artist, album.coverArt, open = { nav.navigate("album/${album.id}") }, play = { playAlbums(album.name, listOf(album)) })
                         }
                     }
                 }
@@ -776,14 +814,24 @@ private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null
 
 private const val PLAY_ALBUMS = 10
 
+/** An album on Home: a tap opens it, held it plays; or the other way round with Play on tap on (the owner, 27 Nov). */
 @Composable
-fun PlaylistTile(playlist: Playlist, onClick: () -> Unit) {
+private fun AlbumTapTile(name: String, subtitle: String, coverArt: String?, open: () -> Unit, play: () -> Unit) {
+    val tapPlays = LocalTapPlays.current
+    AlbumTile(name, subtitle, coverArt, if (tapPlays) play else open, Modifier.width(150.dp), onLongClick = if (tapPlays) open else play)
+}
+
+@Composable
+fun PlaylistTile(playlist: Playlist, onPlay: (() -> Unit)? = null, onClick: () -> Unit) {
+    // With Play on tap on, a tap plays it and held it opens (the owner, 27 Nov).
+    val tapPlays = LocalTapPlays.current && onPlay != null
     AlbumTile(
         name = playlist.name,
         subtitle = "${playlist.songCount} songs" + (playlist.owner?.let { " · $it" } ?: ""),
         coverArt = playlist.coverArt,
-        onClick = onClick,
+        onClick = if (tapPlays) onPlay!! else onClick,
         modifier = Modifier.width(150.dp),
+        onLongClick = if (tapPlays) onClick else onPlay,
     )
 }
 
@@ -1014,7 +1062,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     // Tiles of the row when it's set to the shortcut grid (the owner, 10 Nov).
     gridSize: Int = GRID_LOOK_MOST,
     // How its coloured cards are painted (the owner, 13 Nov).
-    cardLook: CardLook = CardLook.VIVID,
+    cardLook: CardLook = CardLook.DEFAULT,
     // As a carousel: each name and its details on the cover, not under the row (the owner, 19 Nov).
     // Where its cards show their names (the owner, 21 Nov).
     names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,

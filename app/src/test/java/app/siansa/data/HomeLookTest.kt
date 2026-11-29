@@ -28,7 +28,10 @@ class HomeLookTest {
         assertFalse(HomeSection.NOTICES.lookable)
         // The Time Machine card's look is fixed (issue #1341).
         assertFalse(HomeSection.TIME_MACHINE.lookable)
-        assertTrue(HomeSection.entries.filter { it != HomeSection.CARDS && it != HomeSection.NOTICES && it != HomeSection.TIME_MACHINE }.all { it.lookable })
+        // On this day's too (the owner, 27 Nov).
+        assertFalse(HomeSection.ON_THIS_DAY.lookable)
+        val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY)
+        assertTrue(HomeSection.entries.filter { it !in fixed }.all { it.lookable })
         assertTrue(HomeLook.parse("cards:banner").isEmpty())
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
@@ -56,10 +59,10 @@ class HomeLookTest {
     }
 
     @Test fun shortcutTilesArePlainAsHomeEveryOtherRowTakesHomesColour() {
-        // #1261: Shortcuts has a colour now; As Home keeps its tiles as they were.
-        assertEquals(CardLook.PLAIN, app.siansa.ui.asHomeCardLook(HomeSection.QUICK, CardLook.VIVID))
-        assertEquals(CardLook.SOFT, app.siansa.ui.asHomeCardLook(HomeSection.RECENT, CardLook.SOFT))
-        assertEquals(mapOf(HomeSection.CARDS to CardLook.SOFT, HomeSection.QUICK to CardLook.ARTWORK), CardLook.parse("cards:soft,quick:artwork"))
+        // #1261: Shortcuts has a colour now; As Home keeps its tiles dark.
+        assertEquals(CardLook.INK, app.siansa.ui.asHomeCardLook(HomeSection.QUICK, CardLook.TEAL))
+        assertEquals(CardLook.PLUM, app.siansa.ui.asHomeCardLook(HomeSection.RECENT, CardLook.PLUM))
+        assertEquals(mapOf(HomeSection.CARDS to CardLook.MOSS, HomeSection.QUICK to CardLook.COVER), CardLook.parse("cards:moss,quick:cover"))
     }
 
     @Test fun anyRowCanBeACarousel() {

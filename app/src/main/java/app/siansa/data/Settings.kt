@@ -14,7 +14,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URLDecoder
 import app.siansa.net.SourceKind
 
-enum class ReplayGainMode(val label: String) { TRACK("Track"), ALBUM("Album"), OFF("Off") }
+/**
+ * How songs are levelled. Smart (the owner, 26 Nov) picks for itself: one level for an album playing in order, the
+ * album's for one album shuffled, each song's own otherwise.
+ */
+enum class ReplayGainMode(val label: String) { TRACK("Track"), ALBUM("Album"), OFF("Off"), SMART("Smart") }
 
 /** The phone's top bar, with the clock and battery (issue #681, Settings › Theme › Status bar). */
 enum class TopBarStyle(val label: String, val hint: String) {
@@ -137,13 +141,36 @@ data class AppSettings(
      */
     val fadeInMs: Int = DEFAULT_FADE_IN_MS,
     val fadeOutMs: Int = DEFAULT_FADE_OUT_MS,
+    /**
+     * A DJ blend's speed change leaves the next song's pitch as it is (time-stretched, the owner, 25 Nov: the pitch
+     * moving was heard); off, the pitch moves with the speed, as on a DJ's pitch fader.
+     */
+    val djKeepKey: Boolean = true,
+    /** The phone's own Smooth run in More of you (issue #1389), while this phone makes Home's mixes. */
+    val phoneSmoothRun: Boolean = true,
+    /** Whose artists Home's Artist radios are ([app.siansa.mix.ArtistsFrom], the owner, 26 Nov): yours, Siansa Beats', or both. */
+    val artistRadiosFrom: String = app.siansa.mix.ArtistsFrom.BOTH.id,
+    /** On this day's style ([app.siansa.ui.MemoryStyle], the owner, 27 Nov): Stories, Prints or Wide. */
+    val onThisDayStyle: String = "stories",
+    /** Whose pictures On this day shows ([app.siansa.ui.MemoryOf]): its albums, its artists or both (the owner, 29 Nov). */
+    val onThisDayOf: String = "albums",
+    /** How On this day's pictures sit ([app.siansa.ui.MemoryPicture]): a photo fading into the card, or a collage. */
+    val onThisDayPicture: String = "photo",
+    /** On this day's cards take their colour from how their songs sound, and say the mood (the owner, 29 Nov). */
+    val onThisDayMood: Boolean = false,
+    /** On this day's Wide cards have their Play button (the owner, 29 Nov: "hide play button on the cards"). */
+    val onThisDayPlay: Boolean = true,
+    /** The day of the last On this day card whose day card was opened or played: it shows no NEW (the owner, 27 Nov). */
+    val onThisDaySeen: String = "",
+    /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
+    val homeTapPlays: Boolean = false,
     val aiTitles: Boolean = true,
     /**
      * Services switched off under Settings › Services (the owner, 13 Nov): [Service] ids. One that's off is left
      * alone and shown nowhere, as if it weren't set up, while its login stays for when it's switched back on.
      */
     val servicesOff: Set<String> = emptySet(),
-    val replayGain: ReplayGainMode = ReplayGainMode.TRACK,
+    val replayGain: ReplayGainMode = ReplayGainMode.SMART,
     val preampDb: Float = 0f,
     val syncFolders: Set<String> = emptySet(),
     /** Image cache limit in MB; 0 = no limit. */
@@ -519,9 +546,21 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         bookSkipForwardSec = prefs.getInt("book_skip_fwd", 30),
         fadeInMs = fadeChoice(prefs.getInt("fade_in_ms", AppSettings.DEFAULT_FADE_IN_MS)),
         fadeOutMs = fadeChoice(prefs.getInt("fade_out_ms", AppSettings.DEFAULT_FADE_OUT_MS)),
+        djKeepKey = prefs.getBoolean("dj_keep_key", true),
+        phoneSmoothRun = prefs.getBoolean("phone_smooth_run", true),
+        artistRadiosFrom = prefs.getString("artist_radios_from", null) ?: app.siansa.mix.ArtistsFrom.BOTH.id,
+        onThisDayStyle = prefs.getString("on_this_day_style", null) ?: "stories",
+        // Artists' pictures, a switch for two days, is Artists.
+        onThisDayOf = prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums",
+        onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
+        onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
+        onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
+        onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
+        homeTapPlays = prefs.getBoolean("home_tap_plays", false),
         aiTitles = prefs.getBoolean("ai_titles", true),
-        replayGain = runCatching { ReplayGainMode.valueOf(prefs.getString("rg", "TRACK") ?: "TRACK") }
-            .getOrDefault(ReplayGainMode.TRACK),
+        // Smart as it comes (the owner, 26 Nov); a mode chosen before stays.
+        replayGain = runCatching { ReplayGainMode.valueOf(prefs.getString("rg", "SMART") ?: "SMART") }
+            .getOrDefault(ReplayGainMode.SMART),
         preampDb = prefs.getFloat("preamp", 0f),
         syncFolders = prefs.getStringSet("sync_folders", emptySet())?.toSet() ?: emptySet(),
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
@@ -590,7 +629,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
         homePictures = PictureStyle.parse(prefs.getString("home_pictures", null)),
         homeHeroCardPictures = PictureStyle.parse(prefs.getString("home_hero_card_pictures", null)),
-        homePictureColours = PictureColours.parse(prefs.getString("home_picture_colours", null)),
+        // One Colour per row (the owner, 25 Nov): a row's own card colour wins over a set chosen before.
+        homePictureColours = PictureColours.parse(prefs.getString("home_picture_colours", null)) - CardLook.parse(prefs.getString("home_card_looks", null)).keys,
         homeGridSizes = HomeLook.parseGridSizes(prefs.getString("home_grid_sizes", null)),
         homeUntitled = HomeSection.parseHidden(prefs.getString("home_untitled", null)),
         homeNoLines = HomeSection.parseHidden(prefs.getString("home_no_lines", null)),
@@ -736,6 +776,16 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putInt("book_skip_fwd", s.bookSkipForwardSec)
             .putInt("fade_in_ms", s.fadeInMs)
             .putInt("fade_out_ms", s.fadeOutMs)
+            .putBoolean("dj_keep_key", s.djKeepKey)
+            .putBoolean("phone_smooth_run", s.phoneSmoothRun)
+            .putString("artist_radios_from", s.artistRadiosFrom)
+            .putString("on_this_day_style", s.onThisDayStyle)
+            .putString("on_this_day_of", s.onThisDayOf)
+            .putString("on_this_day_picture", s.onThisDayPicture)
+            .putBoolean("on_this_day_mood", s.onThisDayMood)
+            .putBoolean("on_this_day_play", s.onThisDayPlay)
+            .putString("on_this_day_seen", s.onThisDaySeen)
+            .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()
         _state.value = s
     }

@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,6 +109,17 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     ArrangeHomeSheet(s.homeOrder - offered - HomeSection.NOTICES, s.homeHidden, holds = beatsRows,
         sections = HomeSection.default - HomeSection.NOTICES - offered,
         listenColour = app.siansa.data.ListenColour.of(s.listenColour), onListenColour = { graph.settings.setListenColour(it.id) },
+        memoryStyle = MemoryStyle.of(s.onThisDayStyle),
+        onMemoryStyle = {
+            AppLog.i("Home", "On this day's style: ${it.label}")
+            graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
+        },
+        memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s)),
+        onMemoryLook = {
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}")
+            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
+        },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
@@ -122,6 +135,12 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         onResetRow = { section ->
             AppLog.i("Home", "${section.label}: reset to how it came")
             graph.settings.resetHomeRow(section)
+        },
+        // Artist radios' artists: yours, Siansa Beats', or both, while Siansa Beats makes Home's mixes (the owner, 26 Nov).
+        artistsFrom = app.siansa.mix.ArtistsFrom.of(s.artistRadiosFrom).takeIf { beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES) },
+        onArtistsFrom = {
+            AppLog.i("Home", "Artist radios from: ${it.label}")
+            graph.settings.save(graph.settings.current.copy(artistRadiosFrom = it.id))
         },
         shortcutRows = shortcutRows(s.homeShortcuts),
         onShortcutRows = { rows ->
@@ -232,9 +251,15 @@ fun ArrangeHomeSheet(
     // How many rows of tiles Shortcuts shows (the owner, 23 Nov), set in its cog.
     shortcutRows: Int = SHORTCUT_ROWS.last,
     onShortcutRows: (Int) -> Unit = {},
+    artistsFrom: app.siansa.mix.ArtistsFrom? = null,
+    onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
     // Your listening's colour (issue #1347), set in its cog.
     listenColour: app.siansa.data.ListenColour = app.siansa.data.ListenColour.TEAL,
     onListenColour: (app.siansa.data.ListenColour) -> Unit = {},
+    memoryStyle: MemoryStyle = MemoryStyle.STORIES,
+    onMemoryStyle: (MemoryStyle) -> Unit = {},
+    memoryLook: MemoryChoices = MemoryChoices(),
+    onMemoryLook: (MemoryChoices) -> Unit = {},
     noLines: Set<HomeSection> = emptySet(),
     onLinesShownChange: (HomeSection, Boolean) -> Unit = { _, _ -> },
     untitled: Set<HomeSection> = emptySet(),
@@ -275,6 +300,10 @@ fun ArrangeHomeSheet(
     var colouring by remember { mutableStateOf(false) }
     var colour by remember(listenColour) { mutableStateOf(listenColour) }
     if (colouring) ListenColourDialog(colour, onPick = { colour = it; onListenColour(it) }) { colouring = false }
+    var styling by remember { mutableStateOf(false) }
+    var memory by remember(memoryStyle) { mutableStateOf(memoryStyle) }
+    var look by remember(memoryLook) { mutableStateOf(memoryLook) }
+    if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }) { styling = false }
     var hiddenItems by remember { mutableStateOf(hidden) }
     picking?.let { section ->
         HomeLookDialog(
@@ -290,6 +319,8 @@ fun ArrangeHomeSheet(
             onReset = { onResetRow(section) },
             shortcutRows = shortcutRows.takeIf { section == HomeSection.QUICK },
             onShortcutRows = onShortcutRows,
+            artistsFrom = artistsFrom.takeIf { section == HomeSection.ARTIST_RADIOS },
+            onArtistsFrom = onArtistsFrom,
             onDismiss = { picking = null },
             // Your cards each have their own look, chosen in Settings › Home › Cards: a way there.
             onOpenSettings = if (section.lookable) null else { { picking = null; onOpenSettings(section) } },
@@ -328,19 +359,29 @@ fun ArrangeHomeSheet(
 
     fun dragBy(dy: Float) {
         val section = dragging ?: return
-        offset += dy
-        val visible = list.layoutInfo.visibleItemsInfo
+        val info = list.layoutInfo
+        val visible = info.visibleItemsInfo
         val current = visible.firstOrNull { it.key == section.id } ?: return
-        val middle = current.offset + offset + current.size / 2f
-        val target = visible.firstOrNull { it.key != section.id && middle >= it.offset && middle <= it.offset + it.size } ?: return
+        // Kept inside the list's box (the owner, 27 Nov: dragged too far up it vanished, cut off by the box's edge);
+        // at an edge the list scrolls under it instead.
+        offset = clampDrag(offset + dy, current.offset, current.size, info.viewportStartOffset, info.viewportEndOffset)
+        // Only past the next row's middle, that row being the one beside it in the way it's going: rows of different
+        // heights (a Siansa Beats tag makes one taller) no longer swap back and forth on one spot (the owner, 27 Nov).
+        val down = offset > 0f
+        val target = visible.firstOrNull { it.index == current.index + if (down) 1 else -1 } ?: return
+        if (!passesMiddle(current.offset + offset, current.size, target.offset, target.size, down)) return
+        // Within its own group: the rows on Home, or the hidden ones under them (the owner, 26 Nov); not onto the heading.
+        val over = items.firstOrNull { it.id == target.key } ?: return
+        if ((over in hiddenItems) != (section in hiddenItems)) return
         // Moving to or from the top row: stay at the same position, not with the row that was first, or the moved
         // row ends up above the screen and seems to vanish (#614).
         if (movesFirstVisible(current.index, target.index, list.firstVisibleItemIndex)) {
             list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
         }
-        items = items.moved(current.index, target.index)
-        // The row is laid out at its new place next frame; keep it under the finger meanwhile.
-        offset += current.offset - target.offset
+        items = items.moved(items.indexOf(section), items.indexOf(over))
+        // The row is laid out at its new place next frame; keep it under the finger meanwhile. Its new place is where
+        // the other row began going up, and under it going down: the two needn't be one height.
+        offset += current.offset - offsetAfterSwap(current.size, target.offset, target.size, down)
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
@@ -402,7 +443,7 @@ fun ArrangeHomeSheet(
                         cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty(),
                 ) { Text("Reset") }
             }
-            // The cards' colour (the owner, 13 Nov): four small cards to pick by eye; never the shortcut grid.
+            // The cards' colour (the owner, 13 Nov; 25 Nov: Your listening's swatches); never the shortcut grid.
             SheetLabel("Cards")
             CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
             Text(
@@ -412,13 +453,8 @@ fun ArrangeHomeSheet(
             )
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)
-            SheetLabel("Sections", "hold to move")
-            // One grouped list (the owner, 13 Nov): the rows on a raised surface, a hairline between them.
-            LazyColumn(
-                state = list, userScrollEnabled = dragging == null,
-                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
-            ) {
-                items(items, key = { it.id }) { section ->
+            @Composable
+            fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(section: HomeSection, first: Boolean) {
                     val lifted = section == dragging
                     val isHidden = section in hiddenItems
                     // Plain rows (the owner, 12 Nov): only the one being held is a lifted card.
@@ -444,7 +480,7 @@ fun ArrangeHomeSheet(
                             },
                     ) {
                         // At least a row's height, taller when the line under the name wraps (the owner, 19 Nov: it was cut off).
-                        Row(Modifier.heightIn(min = 52.dp).padding(start = Space.Small).then(if (!lifted && section != items.first()) Modifier.hairlineAbove() else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.heightIn(min = 52.dp).padding(start = Space.Small).then(if (!lifted && !first) Modifier.hairlineAbove() else Modifier), verticalAlignment = Alignment.CenterVertically) {
                             // The handle moves straight away, without the hold.
                             Icon(
                                 Icons.Rounded.DragIndicator,
@@ -469,8 +505,8 @@ fun ArrangeHomeSheet(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
-                                // Only "Hidden" under a name: what a row holds and how it looks are under its cog (the owner, 20 Nov).
-                                if (isHidden) Text("Hidden", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("homeLookLabel"))
+                                // Rows Siansa Beats fills carry a small tag (the owner, 26 Nov), and Today's mix, empty then, says so.
+                                arrangeTag(section, holds)?.let { RowTag(it) }
                             }
                             IconButton(onClick = {
                                 hiddenItems = if (isHidden) hiddenItems - section else hiddenItems + section
@@ -484,8 +520,15 @@ fun ArrangeHomeSheet(
                             }
                             IconButton(
                                 // Every row's cog opens the same choices (#1261), Your cards' too. Your listening's
-                                // look is fixed: its cog has its colour alone (issue #1347).
-                                onClick = { if (section.fixed) colouring = true else if (section != HomeSection.NOTICES) picking = section else onOpenSettings(section) },
+                                // look is fixed: its cog has its colour alone (issue #1347); On this day's, its styles.
+                                onClick = {
+                                    when {
+                                        section == HomeSection.ON_THIS_DAY -> styling = true
+                                        section.fixed -> colouring = true
+                                        section != HomeSection.NOTICES -> picking = section
+                                        else -> onOpenSettings(section)
+                                    }
+                                },
                                 modifier = Modifier.testTag("homeLookCog"),
                             ) {
                                 Icon(
@@ -496,6 +539,29 @@ fun ArrangeHomeSheet(
                             }
                         }
                     }
+            }
+            SheetLabel("Sections", "hold to move")
+            // One grouped list (the owner, 13 Nov): the rows on a raised surface, a hairline between them.
+            LazyColumn(
+                state = list, userScrollEnabled = dragging == null,
+                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
+            ) {
+                // The rows on Home in their order, then the hidden ones under their own heading (the owner, 26 Nov: "the
+                // visible ones reflect actually whats seen on home screen"). Each keeps its place in the order, so one
+                // shown again goes back where it was.
+                val onHome = items.filter { it !in hiddenItems }
+                val off = items.filter { it in hiddenItems }
+                items(onHome, key = { it.id }) { section -> SectionLine(section, first = section == onHome.firstOrNull()) }
+                if (off.isNotEmpty()) {
+                    item(key = "hiddenHeading") {
+                        Text(
+                            "Hidden".uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em),
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth().hairlineAbove()
+                                .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
+                        )
+                    }
+                    items(off, key = { it.id }) { section -> SectionLine(section, first = section == off.first()) }
                 }
             }
         }
@@ -534,6 +600,9 @@ internal fun HomeLookDialog(
     // Shortcuts alone: how many rows of tiles it shows (the owner, 23 Nov); null for every other row.
     shortcutRows: Int? = null,
     onShortcutRows: (Int) -> Unit = {},
+    // Artist radios: whose artists (null: not offered).
+    artistsFrom: app.siansa.mix.ArtistsFrom? = null,
+    onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
     // Its cards' colour (the owner, 13 Nov): its own, or [CardLook.AS_HOME], which is [homeCardLook].
     cardLook: CardLook = CardLook.AS_HOME,
     homeCardLook: CardLook = CardLook.DEFAULT,
@@ -570,6 +639,7 @@ internal fun HomeLookDialog(
     var cardNames by remember(section) { mutableStateOf(names) }
     var size by remember(section) { mutableStateOf(crateSize) }
     var colour by remember(section) { mutableStateOf(cardLook) }
+    var from by remember(section) { mutableStateOf(artistsFrom ?: app.siansa.mix.ArtistsFrom.BOTH) }
     // One sheet in three parts (the owner, 22 Nov, from the mockup): switches for what shows, then the look, then the
     // cards. Each choice is one line with what's chosen on it; a tap opens its options under it. Only what the chosen
     // look has is listed.
@@ -603,6 +673,13 @@ internal fun HomeLookDialog(
                 SheetRule()
                 // Its cards' lines (the owner, 22 Nov): what's in a mix, an album's artist, on the card or under it.
                 SwitchLine("Descriptions", "The small line on or under each card", lines, "homeCardLines") { lines = it; onLinesShown(it) }
+            }
+            if (artistsFrom != null) {
+                SheetRule()
+                ValueLine("Artists from", from.label, "from" in open, "rowArtistsFrom") { toggle("from") }
+                if ("from" in open) {
+                    SegmentBar(app.siansa.mix.ArtistsFrom.entries, from, { it.label }, { "artistsFrom-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { from = it; onArtistsFrom(it) }
+                }
             }
 
             SheetPart("Look")
@@ -667,16 +744,6 @@ internal fun HomeLookDialog(
                     ValueLine("Pictures of the cards under it", heroCardStyle.label, "cards" in open, "rowHeroCardPicture") { toggle("cards") }
                     if ("cards" in open) PictureChips(heroCardStyle, "heroCardPictureStyle") { heroCardStyle = it; onHeroCardPicture(it) }
                 }
-                SheetRule()
-                ValueLine("Colours", pictureColour.label, "colours" in open, "rowPictureColours", swatch = { ColoursSwatch(pictureColour) }) { toggle("colours") }
-                if ("colours" in open) {
-                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = Space.Medium).testTag("pictureColours"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        for (option in app.siansa.data.PictureColours.entries) {
-                            FilterChip(selected = option == pictureColour, onClick = { pictureColour = option; onPictureColours(option) },
-                                label = { Text(option.label) }, leadingIcon = { ColoursSwatch(option) }, modifier = Modifier.testTag("pictureColours-${option.id}"))
-                        }
-                    }
-                }
                 if (look in HomeLook.NAMED) {
                     SheetRule()
                     ValueLine("Names", cardNames.label, "names" in open, "rowNames") { toggle("names") }
@@ -686,14 +753,19 @@ internal fun HomeLookDialog(
                 }
                 SheetRule()
             }
-            // Every row has a colour (#1261), Shortcuts too: its tiles stay plain until it has one of its own.
-            ValueLine("Card colour", if (colour == CardLook.AS_HOME) "As Home (${asHome.label})" else colour.label, "colour" in open, "rowCardColour") { toggle("colour") }
+            // One Colour for the row (the owner, 25 Nov: "x2 colour selectors and its impossible to know what does
+            // what"): the card's colour and its pictures' in one choice, Your listening's swatches, As Home first and
+            // the sets of colours last. Every row has one (#1261); Shortcuts' tiles stay plain until it has its own.
+            val chosenColour = RowColour.of(colour, pictureColour)
+            val colourOptions = if (onOpenSettings == null) RowColour.all else RowColour.all.filter { it.set == app.siansa.data.PictureColours.COVERS }
+            ValueLine("Colour", chosenColour.label(asHome), "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour, asHome) }) { toggle("colour") }
             if ("colour" in open) {
-                androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    CardLook.entries.forEach { option ->
-                        FilterChip(selected = option == colour, onClick = { colour = option; onCardLook(option) },
-                            label = { Text(if (option == CardLook.AS_HOME) "As Home (${asHome.label})" else option.label) }, modifier = Modifier.testTag("cardLook-${option.id}"))
-                    }
+                ColourSwatches(
+                    colourOptions, chosenColour, { it.fade(asHome) }, { it.label(asHome) },
+                    { "rowColour-${it.id}" }, Modifier.padding(bottom = Space.Medium).testTag("rowColours"),
+                ) {
+                    colour = it.look; pictureColour = it.set
+                    onCardLook(it.look); onPictureColours(it.set)
                 }
             }
 
@@ -849,6 +921,29 @@ internal const val AUTO_SCROLL_MAX = 18f
  * How far to scroll the list this frame while a row is held between [top] and [bottom] (issue #701): nothing in the
  * middle; within [edge] of the viewport's end or start, faster the deeper the row is into that edge, up to [max].
  */
+/**
+ * Where a held row's drag [offset] stays so the row ([itemOffset], [itemSize]) is all inside the list's box
+ * ([viewStart] to [viewEnd]): never dragged out of sight.
+ */
+internal fun clampDrag(offset: Float, itemOffset: Int, itemSize: Int, viewStart: Int, viewEnd: Int): Float {
+    val least = (viewStart - itemOffset).toFloat()
+    val most = (viewEnd - itemSize - itemOffset).toFloat()
+    return if (most < least) offset else offset.coerceIn(least, most)
+}
+
+/**
+ * Whether a held row at [top] ([size] tall) has gone past the middle of the row beside it ([targetOffset],
+ * [targetSize]) going [down] (its foot past it) or up (its top past it): when the two swap.
+ */
+internal fun passesMiddle(top: Float, size: Int, targetOffset: Int, targetSize: Int, down: Boolean): Boolean {
+    val middle = targetOffset + targetSize / 2f
+    return if (down) top + size > middle else top < middle
+}
+
+/** Where a held row is laid out once it has swapped with the row at [targetOffset] ([targetSize] tall). */
+internal fun offsetAfterSwap(size: Int, targetOffset: Int, targetSize: Int, down: Boolean): Int =
+    if (down) targetOffset + targetSize - size else targetOffset
+
 internal fun autoScrollSpeed(top: Float, bottom: Float, viewportStart: Float, viewportEnd: Float, edge: Float, max: Float = AUTO_SCROLL_MAX): Float {
     if (edge <= 0f) return 0f
     val intoEnd = bottom - (viewportEnd - edge)
@@ -871,6 +966,43 @@ private fun ColoursSwatch(colours: app.siansa.data.PictureColours) {
 }
 
 private val SWATCH = 18.dp
+
+/**
+ * A row's one Colour (the owner, 25 Nov): a card colour ([look], with pictures from the covers), or a set of colours
+ * ([set]: By mood, Siansa, Mono) each card takes its own from, card and picture, with no card colour of its own.
+ */
+internal data class RowColour(val look: CardLook, val set: app.siansa.data.PictureColours) {
+    val id: String get() = if (set != app.siansa.data.PictureColours.COVERS) set.id else look.id
+
+    fun label(asHome: CardLook): String = when {
+        set != app.siansa.data.PictureColours.COVERS -> set.label
+        look == CardLook.AS_HOME -> "As Home (${asHome.label})"
+        else -> look.label
+    }
+
+    /** Its swatch: the colour's fade, or a set's first two colours. */
+    fun fade(asHome: CardLook): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> =
+        if (set == app.siansa.data.PictureColours.COVERS) cardSwatchFade(look, asHome)
+        else swatchOf(set).let { it.first() to it.getOrElse(1) { _ -> it.first() } }
+
+    companion object {
+        /** As Home, Vivid, Your listening's six, then the sets. */
+        val all: List<RowColour> = CardLook.entries.map { RowColour(it, app.siansa.data.PictureColours.COVERS) } +
+            app.siansa.data.PictureColours.entries.filter { it != app.siansa.data.PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }
+
+        /** What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. */
+        fun of(look: CardLook, set: app.siansa.data.PictureColours): RowColour =
+            if (look != CardLook.AS_HOME) RowColour(look, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set)
+    }
+}
+
+/** The small dot on a row's Colour line. */
+@Composable
+private fun RowColourDot(c: RowColour, asHome: CardLook) {
+    if (c.set != app.siansa.data.PictureColours.COVERS) return ColoursSwatch(c.set)
+    val (top, foot) = c.fade(asHome)
+    Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
+}
 
 /** How many tiles a shortcut grid has (the owner, 10 Nov): 2, 4, 6 or 8, two to a row. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -898,9 +1030,29 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
  */
 internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.AS_IS) HomeLook.CAROUSEL else saved
 
-/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles are plain unless given their own. */
+/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay dark (Ink) unless given their own. */
 internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =
-    if (section == HomeSection.QUICK) CardLook.PLAIN else homeCardLook
+    if (section == HomeSection.QUICK) CardLook.INK else homeCardLook
+
+/**
+ * The small tag on a row in Arrange Home's list (the owner, 26 Nov: "the mixes made by siansa could have a small tag"):
+ * the rows Siansa Beats fills ([holds]); null for the others, Today's mix too (made on the phone, the owner, 26 Nov).
+ */
+internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): String? = when {
+    section in holds -> "Siansa Beats"
+    // Today's mix is the phone's own, whoever makes the others (the owner, 26 Nov).
+    else -> null
+}
+
+/** A small tag under a row's name. */
+@Composable
+private fun RowTag(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .padding(horizontal = Space.Small, vertical = 2.dp).testTag("arrangeRowTag"),  // spacing: exact (a tag's inner)
+    )
+}
 
 internal fun beatsRows(on: Boolean): Map<HomeSection, String> =
     if (!on) emptyMap() else mapOf(
@@ -960,35 +1112,141 @@ internal fun ListenColourDialog(chosen: app.siansa.data.ListenColour, onPick: (a
     )
 }
 
+/** What On this day's cog chooses besides its style; [moodKnown] says a service can hear the songs' moods. */
+data class MemoryChoices(
+    val of: MemoryOf = MemoryOf.ALBUMS, val picture: MemoryPicture = MemoryPicture.PHOTO, val mood: Boolean = false, val play: Boolean = true,
+    val moodKnown: Boolean = true,
+    /** There's a history to look back on ([OnThisDay.hasHistory]): without one the row is hidden, and the cog says why. */
+    val history: Boolean = true,
+)
+
+/**
+ * On this day's cog (the owner, 27 and 29 Nov): its three styles, each with a line on what it is; its pictures, a
+ * photo or a collage, of its albums, its artists or both; its colour by mood; and Wide's Play button.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun MemoryStyleDialog(
+    chosen: MemoryStyle,
+    onPick: (MemoryStyle) -> Unit,
+    look: MemoryChoices = MemoryChoices(),
+    onLook: (MemoryChoices) -> Unit = {},
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("On this day") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (!look.history) {
+                    Text(OnThisDay.NEEDS, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = Space.Small).testTag("memoryNeeds"))
+                }
+                Column(Modifier.selectableGroup().testTag("memoryStyles")) {
+                    MemoryStyle.entries.forEach { style ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .selectable(style == chosen, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(style) }
+                                .testTag("memoryStyle-${style.id}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
+                            Column(Modifier.padding(start = Space.Medium)) {
+                                Text(style.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
+                                Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                Text("Shows", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    MemoryOf.entries.forEach { o ->
+                        FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
+                    }
+                }
+                // A card of colour alone has no pictures to lay out.
+                if (look.of != MemoryOf.COLOUR) {
+                    Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        MemoryPicture.entries.forEach { p ->
+                            FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                        }
+                    }
+                }
+                SwitchRow(
+                    "Colour by mood",
+                    if (look.moodKnown) "Each card in the colour of how it sounded" else "Needs Siansa Beats or AudioMuse-AI",
+                    look.mood, tag = "memoryMood", onChange = { onLook(look.copy(mood = it)) },
+                )
+                // Only Wide has a button.
+                if (chosen == MemoryStyle.WIDE) SwitchRow("Play button", "A tap and a hold still open and play", look.play, tag = "memoryPlay", onChange = { onLook(look.copy(play = it)) })
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("memoryStyleDone")) { Text("Done") } },
+    )
+}
+
 /** The swatches, three to a row, evenly spread. */
 @Composable
 internal fun ListenColourSwatches(chosen: app.siansa.data.ListenColour, onPick: (app.siansa.data.ListenColour) -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("listenColours"), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-        Text("Colour", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        app.siansa.data.ListenColour.entries.chunked(3).forEach { row ->
+    ColourSwatches(
+        app.siansa.data.ListenColour.entries, chosen, { androidx.compose.ui.graphics.Color(it.top) to androidx.compose.ui.graphics.Color(it.foot) },
+        { it.label }, { "listenColour-${it.id}" }, Modifier.testTag("listenColours"), title = "Colour", onPick = onPick,
+    )
+}
+
+/**
+ * Colours to pick by eye (issue #1347; the owner, 25 Nov: every card's colours as Your listening's): each a round swatch
+ * of its [fade], top to foot, named under it; [chosen] ringed and named in bold. Three to a row, evenly spread; a row
+ * that isn't full keeps the others' widths. [title] above them, when given.
+ */
+@Composable
+internal fun <T> ColourSwatches(
+    options: List<T>,
+    chosen: T,
+    fade: (T) -> Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>,
+    label: (T) -> String,
+    tag: (T) -> String,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    onPick: (T) -> Unit,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+        if (title != null) Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        options.chunked(SWATCHES_A_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 row.forEach { c ->
                     val on = c == chosen
+                    val (top, foot) = fade(c)
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(LISTEN_SWATCH_CORNER))
                             .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(c) }
-                            .padding(vertical = Space.Small).testTag("listenColour-${c.id}"),
+                            .padding(vertical = Space.Small).testTag(tag(c)),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Small),
                     ) {
                         Box(
                             Modifier.size(LISTEN_SWATCH)
                                 .border(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                 .padding(Space.Tight).clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(c.top), androidx.compose.ui.graphics.Color(c.foot)))),
+                                .background(Brush.verticalGradient(listOf(top, foot))),
                         )
-                        Text(c.label, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        Text(label(c), style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                     }
                 }
+                repeat(SWATCHES_A_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
+}
+
+private const val SWATCHES_A_ROW = 3
+
+/** A card colour's fade for its swatch: As Home shows Home's own. */
+internal fun cardSwatchFade(look: CardLook, home: CardLook): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> {
+    val c = (if (look == CardLook.AS_HOME) home else look).resolved.colour ?: return VIVID_SAMPLE
+    return androidx.compose.ui.graphics.Color(c.top) to androidx.compose.ui.graphics.Color(c.foot)
 }
 
 private val LISTEN_SWATCH = 52.dp

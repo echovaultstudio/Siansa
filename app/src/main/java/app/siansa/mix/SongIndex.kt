@@ -3,7 +3,7 @@ package app.siansa.mix
 import app.siansa.data.normalizeKey
 
 /**
- * Every song in the library by its title, for matching many songs from Koito or Last.fm at once (the time
+ * Every song in the library by its title, for matching many songs from Siansa Beats or Koito at once (the time
  * machine checks up to 150). A library search per song took 10–100 ms each, about 12 s for one month on a
  * 40,000-song library; this is built once and then each match is a lookup.
  *

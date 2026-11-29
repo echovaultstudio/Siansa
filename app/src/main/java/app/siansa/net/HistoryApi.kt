@@ -20,7 +20,7 @@ data class Played(val artist: String, val title: String? = null, val count: Long
 
 /**
  * Reads what you've been listening to most from the services Siansa scrobbles to: Koito (its web API,
- * with the same API key used for scrobbling), ListenBrainz, or Last.fm. Read-only.
+ * with the same API key used for scrobbling) or ListenBrainz. Read-only. Last.fm gives its top artists and tracks for the taste alone (the owner, 29 Nov).
  */
 class HistoryApi(private val http: OkHttpClient) {
     companion object {
@@ -141,7 +141,10 @@ class HistoryApi(private val http: OkHttpClient) {
         return times
     }
 
-    /** Top artists and tracks on Last.fm for the last month (public data, only the API key is needed). */
+    /**
+     * Top artists and tracks on Last.fm for the last month (public data, only the API key is needed): for the taste
+     * the mixes are made from, the one thing still read back from Last.fm (the owner, 29 Nov).
+     */
     suspend fun lastFmTop(apiKey: String, user: String): Pair<List<Played>, List<Played>> {
         fun url(method: String) = "https://ws.audioscrobbler.com/2.0/".toHttpUrl().newBuilder()
             .addQueryParameter("method", method)
@@ -159,28 +162,6 @@ class HistoryApi(private val http: OkHttpClient) {
                 Played(artist, t.str("name") ?: return@mapNotNull null, t.long("playcount") ?: 0)
             }
         return artists to tracks
-    }
-
-    /**
-     * Tracks you played on Last.fm between [fromSec] and [toSec] (epoch seconds), most played first, for
-     * the time machine (issue #186). Public data: only the API key and user name are needed.
-     */
-    suspend fun lastFmTracks(apiKey: String, user: String, fromSec: Long, toSec: Long, limit: Int): List<Played> {
-        val url = "https://ws.audioscrobbler.com/2.0/".toHttpUrl().newBuilder()
-            .addQueryParameter("method", "user.getWeeklyTrackChart")
-            .addQueryParameter("user", user)
-            .addQueryParameter("from", fromSec.toString())
-            .addQueryParameter("to", toSec.toString())
-            .addQueryParameter("api_key", apiKey)
-            .addQueryParameter("format", "json")
-            .build().toString()
-        return get(url, null).obj("weeklytrackchart")?.arr("track").orEmpty()
-            .mapNotNull { t ->
-                val artist = t.obj("artist")?.str("#text") ?: t.obj("artist")?.str("name") ?: return@mapNotNull null
-                Played(artist, t.str("name") ?: return@mapNotNull null, t.long("playcount") ?: 0)
-            }
-            .sortedByDescending { it.count }
-            .take(limit)
     }
 
     private suspend fun get(url: String, token: String?): JsonObject = withContext(Dispatchers.IO) {

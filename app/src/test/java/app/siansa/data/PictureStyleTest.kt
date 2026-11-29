@@ -62,6 +62,8 @@ class PictureStyleTest {
         // An album keeps its cover.
         assertEquals(PictureStyle.COVER, pictureShown(PictureStyle.AUTO, 1, true, mix = false, tones = blues))
         assertEquals(PictureStyle.AURA, pictureShown(PictureStyle.AUTO, 0, false, tones = blues))
+        // Shape was taken out (the owner, 27 Nov): a row saved with it is Auto.
+        assertEquals(emptyMap<HomeSection, PictureStyle>(), PictureStyle.parse("made_for_you:shape"))
     }
 
     @Test fun whatSitsWell() {

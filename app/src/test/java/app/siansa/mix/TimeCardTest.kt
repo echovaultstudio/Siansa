@@ -81,6 +81,21 @@ class TimeCardTest {
         assertEquals(3, buildTimeCard(today, plans) { if (it.kind == TimeListKind.DAY) songs(3) else emptyList() }!!.lists.single().songIds.size)
     }
 
+    /** Each list keeps its top artists, for On this day's pictures (the owner, 27 Nov); without them it keeps none. */
+    @Test fun eachListKeepsItsArtists() = runBlocking {
+        val faces = (1..6).map { CardArtist("Artist $it", 10 - it, "ar$it") }
+        val card = buildTimeCard(today, plans, artistsOf = { if (it.kind == TimeListKind.DAY) null else faces }) { songs(10) }!!
+        assertEquals(listOf("ar1", "ar2", "ar3", "ar4"), card.lists.first { it.kind == TimeListKind.YEAR_AGO.id }.artists.map { it.id })
+        assertTrue(card.lists.first { it.kind == TimeListKind.DAY.id }.artists.isEmpty())
+    }
+
+    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only (the owner, 29 Nov). */
+    @Test fun theCardKnowsItsHistory() {
+        assertEquals("beats", cardHistory(beats = true, koito = true))
+        assertEquals("koito", cardHistory(beats = false, koito = true))
+        assertEquals("phone", cardHistory(beats = false, koito = false))
+    }
+
     /** A list that couldn't be fetched isn't taken for an empty one: the card on the phone stays, and it's tried again. */
     @Test fun aListThatCouldNotBeFetchedKeepsTheOldCard() = runBlocking {
         assertNull(buildTimeCard(today, plans) { if (it.kind == TimeListKind.DAY) null else songs(10) }.takeIf { it?.lists?.size != 4 })
@@ -98,6 +113,12 @@ class TimeCardTest {
         assertTrue(timeCardStale(card.copy(make = 0), today))
         assertFalse(timeCardStale(card, today))
         assertTrue(timeCardStale(card, today.plusDays(1)))
+        // Made from another history: made again (the owner, 28 Nov), but not when no history is given.
+        val fromBeats = card.copy(from = "beats")
+        assertFalse(timeCardStale(fromBeats, today, "beats"))
+        assertTrue(timeCardStale(fromBeats, today, "phone"))
+        assertTrue(timeCardStale(card, today, "beats"))
+        assertFalse(timeCardStale(fromBeats, today))
     }
 
     /** Your listening's times (issue #1347): the days back from today each covers, today among them. */

@@ -3,6 +3,7 @@ package app.siansa.net
 import app.siansa.data.AppJson
 import app.siansa.data.AppSettings
 import app.siansa.data.BeatsUse
+import app.siansa.data.picture
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
@@ -88,6 +89,19 @@ class BeatsMixesTest {
         assertEquals("From Siansa Beats: On repeat, Rediscover, New for you", rows[app.siansa.data.HomeSection.MORE_OF_YOU])
     }
 
+    /** The owner, 26 Nov: "The mixes made by siansa could have a small tag or text in the arrange cards". */
+    @Test fun arrangeHomeTagsTheRowsSiansaBeatsFills() {
+        val rows = app.siansa.ui.beatsRows(true)
+        assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, rows))
+        assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.MORE_OF_YOU, rows))
+        // Today's mix is the phone's own, made beside them (the owner, 26 Nov): no tag.
+        assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, rows))
+        assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.BOOKS, rows))
+        // Without Siansa Beats' mixes, no tags.
+        assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(false)))
+        assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, app.siansa.ui.beatsRows(false)))
+    }
+
     @Test fun twoRowsAskingAtOnceAskOnce() = runBlocking {
         BeatsSound.restoreMixes(true)
         kotlinx.coroutines.coroutineScope {
@@ -166,5 +180,65 @@ class BeatsMixesTest {
         val failing = BeatsMixes({ throw ApiException("down") }, { settings }, { ZoneId.of("Europe/Helsinki") }, { clock.toInstant().toEpochMilli() })
         assertNull(failing.refresh())
         assertEquals(first.shelves.size, mixes.refresh(force = true)!!.shelves.size)
+    }
+
+    /** Forgotten artists' artists (Siansa Beats 0.66, the owner, 26 Nov): read in order; one without a name or song is dropped. */
+    @Test fun forgottenArtistsPeopleAreRead() {
+        val answer = """{"part":"evening","said":"evening","based":"","basis":"slot","shelves":[{"key":"more","title":"More of you","note":"","mixes":[
+            {"id":"forgotten","name":"Forgotten artists","why":"","tags":[],"genres":[],"artists":[],"own":2,"songs":[{"id":"s1"},{"id":"s2"}],
+             "people":[{"name":"Loathe","plays":40,"last":1700000000,"song":"s1"},{"name":"Deftones","plays":12,"last":1690000000,"song":"s2"},
+                       {"name":"","plays":3,"last":1,"song":"s3"},{"name":"No song","plays":3,"last":1}]},
+            {"id":"deep","name":"Deep cuts","why":"","tags":[],"genres":[],"artists":[],"own":0,"songs":[{"id":"s3"}]}]}]}"""
+        val mixes = BeatsMixes.parse(AppJson.parseToJsonElement(answer).jsonObject, 1L).shelves.single().mixes
+        assertEquals(listOf(BeatsMixes.Person("Loathe", 40, 1_700_000_000L, "s1"), BeatsMixes.Person("Deftones", 12, 1_690_000_000L, "s2")), mixes[0].people)
+        // An older Siansa Beats, or another mix: none.
+        assertEquals(emptyList<BeatsMixes.Person>(), mixes[1].people)
+    }
+
+    @Test fun howLongSinceAForgottenArtistIsSaidPlainly() {
+        val now = 1_800_000_000_000L
+        fun daysAgo(d: Long) = now / 1000 - d * 86_400
+        assertEquals("Not played for 40 days", BeatsMixes.forgottenLine(daysAgo(40), now))
+        assertEquals("Not played for 6 months", BeatsMixes.forgottenLine(daysAgo(190), now))
+        assertEquals("Not played for a year", BeatsMixes.forgottenLine(daysAgo(400), now))
+        assertEquals("Not played for 3 years", BeatsMixes.forgottenLine(daysAgo(3 * 365 + 20), now))
+        assertEquals("", BeatsMixes.forgottenLine(0, now))
+    }
+
+    /** Each artist found by a song of theirs on the phone, in Siansa Beats' order; one not on the phone is left out. */
+    @Test fun forgottenArtistsAreFoundByTheirSongs() = runBlocking {
+        val mix = BeatsMixes.BeatsMix("forgotten", "Forgotten artists", "", false, emptyList(), emptyList(), null, listOf("s1", "s2", "s9"), 0,
+            people = listOf(BeatsMixes.Person("B", 30, 1, "s2"), BeatsMixes.Person("A", 20, 1, "s1"), BeatsMixes.Person("Gone", 10, 1, "s9"),
+                BeatsMixes.Person("A again", 5, 1, "s3")))
+        val songs = listOf(
+            app.siansa.data.Song("s1", "One", artist = "A", artistId = "ar1"),
+            app.siansa.data.Song("s2", "Two", artist = "B", artistId = "ar2"),
+            app.siansa.data.Song("s3", "Three", artist = "A", artistId = "ar1"),
+        )
+        val known = mapOf("ar2" to app.siansa.data.Artist("ar2", "B", coverArt = "ar-ar2-photo"))
+        val found = app.siansa.ui.forgottenArtists(mix, songs) { known[it] }
+        assertEquals(listOf("ar2", "ar1"), found.map { it.artist.id })
+        assertEquals("ar-ar2-photo", found[0].artist.coverArt)
+        // Not in the phone's artists: its name from the song, and the server's artist picture.
+        assertEquals("A", found[1].artist.name)
+        assertEquals("ar-ar1", found[1].artist.picture)
+    }
+
+    /** Artist radios take Siansa Beats' artists from every mix that names them, each once. */
+    @Test fun beatsArtistsComeFromEveryMixThatNamesThem() = runBlocking {
+        fun mix(id: String, vararg people: BeatsMixes.Person) =
+            BeatsMixes.BeatsMix(id, id, "", false, emptyList(), emptyList(), null, people.map { it.song }, 0, people = people.toList())
+        val answer = BeatsMixes.Shelves(part = "evening", said = "evening", based = "", basis = "slot", daylight = null, askedAt = 1L, shelves = listOf(
+            BeatsMixes.Shelf("more", "More of you", "", listOf(mix("forgotten", BeatsMixes.Person("A", 9, 1, "s1"), BeatsMixes.Person("B", 5, 1, "s2")), mix("deep"))),
+            BeatsMixes.Shelf("daily", "Made for you", "", listOf(mix("other", BeatsMixes.Person("A", 9, 1, "s3")))),
+        ))
+        val songs = mapOf(
+            "s1" to app.siansa.data.Song("s1", "One", artist = "A", artistId = "ar1"),
+            "s2" to app.siansa.data.Song("s2", "Two", artist = "B", artistId = "ar2"),
+            "s3" to app.siansa.data.Song("s3", "Three", artist = "A", artistId = "ar1"),
+        )
+        val found = app.siansa.ui.beatsArtists(answer, { ids -> ids.mapNotNull { songs[it] } }) { null }
+        assertEquals(listOf("ar1", "ar2"), found.map { it.artist.id })
+        assertEquals(emptyList<String>(), app.siansa.ui.beatsArtists(null, { emptyList() }) { null }.map { it.artist.id })
     }
 }

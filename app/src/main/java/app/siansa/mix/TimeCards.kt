@@ -15,7 +15,7 @@ import java.time.LocalDate
  * Home's Time Machine card, kept on the phone (issue #1341; the owner, 23 Nov: "make sure its properly cached on the
  * card. This day last year can be refetched once a day in the background"): Home draws it from its file at once, and
  * it's made again once a day, when Home opens or by the background work that prepares the day's mixes. Its plays come
- * from Siansa Beats' history when that's set up, else Koito or Last.fm, else Siansa's own history ([Insights.topOnce]).
+ * from Siansa Beats' history when that's set up, else Koito, else Siansa's own history ([Insights.topOnce]).
  */
 class TimeCards(private val graph: AppGraph) {
     private val file = JsonFile(File(graph.app.filesDir, Users.scoped("time_card.json")), TimeCardKept.serializer()) { TimeCardKept() }
@@ -26,14 +26,26 @@ class TimeCards(private val graph: AppGraph) {
     val card: Flow<TimeCard?> = file.state.map { it?.card }
 
     /**
+     * The card as last read, at once: what Home draws first when it comes back, so Your listening and On this day are
+     * there from its first frame and Home lands where it was (the owner, 27 Nov: going back "randomly goes back to some
+     * other spot").
+     */
+    val current: TimeCard? get() = file.state.value?.card
+
+    /**
      * Reads the card, and makes it again when it's from another day (or [force]). A try that couldn't reach the
      * history keeps the card there is, and isn't repeated for [RETRY_MS].
      */
     suspend fun refresh(today: LocalDate = LocalDate.now(), force: Boolean = false): TimeCard? = asking.withLock {
         val kept = file.read().card
-        if (!force && !timeCardStale(kept, today)) return@withLock kept
+        val s = graph.settings.current
+        val from = cardHistory(graph.beatsHistory.on, s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl))
+        if (!force && !timeCardStale(kept, today, from)) return@withLock kept
+        // A new history isn't a try that failed: it's made again now, not after the wait.
+        val newHistory = kept != null && kept.day == today.toString() && kept.from != from
         val now = System.currentTimeMillis()
-        if (!force && now - triedAt < RETRY_MS) return@withLock kept
+        if (!force && !newHistory && now - triedAt < RETRY_MS) return@withLock kept
+        if (newHistory) AppLog.i("TimeCard", "Made again: its history is now ${from} (was ${kept?.from?.ifEmpty { "unknown" }})")
         if (!graph.settings.current.navidromeReady) return@withLock kept
         triedAt = now
         val made = buildListeningCard(
@@ -62,7 +74,7 @@ class TimeCards(private val graph: AppGraph) {
             AppLog.w("TimeCard", "Not made for $today: the history couldn't be reached; ${if (kept == null) "no card yet" else "keeping the one from ${kept.day}"}")
             return@withLock kept
         }
-        file.update { TimeCardKept(made) }
+        file.update { TimeCardKept(made.copy(from = from)) }
         AppLog.i("TimeCard", "Made for $today in ${System.currentTimeMillis() - now}ms: " +
             made.lists.joinToString { "${it.title} (${it.songIds.size})" }.ifEmpty { "no look back has enough plays" } + " · " +
             made.ranges.joinToString { "${it.range}: ${it.songs?.songIds?.size ?: 0} songs, ${it.artists.size} artists, ${it.genres.size} genres" })
