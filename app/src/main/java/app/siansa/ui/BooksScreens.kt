@@ -106,7 +106,7 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
             state = pager,
             contentPadding = PaddingValues(horizontal = Space.Page),
             pageSpacing = Space.Medium,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepTallest(cards.size),
         ) { page ->
             val (label, book) = cards[page]
             BookCard(book, progress[book.id], label, onOpen = { nav.navigate("book/${book.id}") })

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -119,9 +120,9 @@ fun HomeLookRow(
     if (items.isEmpty()) return
     val open = openAll ?: items.first().open
     when (look) {
-        HomeLook.AS_IS -> Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item) }
+        HomeLook.AS_IS -> SteadyTiles(items, TILE) { Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item) } }
         // Tiles take the row's Size (the owner, 21 Nov: every option for every card type).
-        HomeLook.TILES -> { val tile = tileWidth(LocalCrateSize.current); Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item, tile) } }
+        HomeLook.TILES -> { val tile = tileWidth(LocalCrateSize.current); SteadyTiles(items, tile) { Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item, tile) } } }
         HomeLook.BANNER -> if (LocalLookVariant.current?.hero == true) {
             val graph = LocalGraph.current
             val first = items.first()
@@ -502,8 +503,36 @@ internal fun TileNames(title: String, line: String, showTitle: Boolean = true) {
     val line = if (LocalCardLines.current) line else ""
     if (!showTitle && line.isBlank()) return
     Spacer(Modifier.height(Space.Small))
-    if (showTitle) Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    // As tall as the row's tallest words (the owner, 29 Nov): a long name swiped in doesn't push the page down.
+    Column(Modifier.heightIn(min = LocalTileWordsMin.current)) {
+        val look = tileNamesWords()
+        if (showTitle) Text(title, style = look.name, maxLines = look.nameLines, overflow = TextOverflow.Ellipsis)
+        if (line.isNotBlank()) Text(line, style = look.line, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = look.lineLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** How [TileNames] sets a tile's name and line: two lines each. */
+@Composable
+internal fun tileNamesWords(): TileWordsLook = TileWordsLook(
+    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), 2, MaterialTheme.typography.bodySmall, 2)
+
+/**
+ * A row of [HomeItemTile]s, each [tile] wide, as tall as its tallest tile from the start: the words under every
+ * picture keep the room the longest of them takes (the owner, 29 Nov), so swiping a long name in moves nothing.
+ */
+@Composable
+private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp, row: @Composable () -> Unit) {
+    val names = LocalCardNames.current
+    val lines = LocalCardLines.current
+    val style = LocalPictureStyle.current
+    // What each tile says under its picture, as HomeItemTile decides it.
+    val round = items.filter { it.round }.map { TileWords(it.title, if (lines) it.subtitle else "") }
+    val pictured = if (names == app.siansa.data.CardNames.ON) emptyList() else items.filter { !it.round && it.mosaic.isNotEmpty() }.map {
+        val named = names == app.siansa.data.CardNames.AUTO && pictureNamesItself(style, it.mosaic, it.coverArt)
+        TileWords(if (named) "" else it.title, if (lines) it.subtitle else "")
+    }
+    val tallest = maxOf(tileWordsHeight(round, tile, albumTileWords(round = true)), tileWordsHeight(pictured, tile, tileNamesWords()))
+    CompositionLocalProvider(LocalTileWordsMin provides tallest, content = row)
 }
 
 /** The covers of the first items, or a colour block for an item without one. */
