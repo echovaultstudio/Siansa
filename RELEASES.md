@@ -3,6 +3,10 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [1.8.1](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.1) — 2026-11-29
+
+- [#1447](https://github.com/echovaultstudio/Siansa/pull/1447) Home holds still: back lands on the same spot, and a row keeps one height (@Th3K1ngP1n)
+
 ## [1.8.0](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.0) — 2026-11-29
 
 - [#1013](https://github.com/echovaultstudio/Siansa/pull/1013) Bump com.google.zxing:core from 3.5.3 to 3.5.4 (@dependabot[bot])
