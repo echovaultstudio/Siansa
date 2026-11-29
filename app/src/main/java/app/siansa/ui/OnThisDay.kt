@@ -179,6 +179,7 @@ fun OnThisDayRow(
     Column(Modifier.fillMaxWidth().testTag("onThisDay")) {
         SectionTitle("On this day")
         LazyRow(
+            Modifier.keepTallest(lists.size, style),
             contentPadding = PaddingValues(horizontal = Space.Page),
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

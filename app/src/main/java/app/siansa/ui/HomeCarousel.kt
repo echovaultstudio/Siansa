@@ -182,7 +182,7 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
             state = pager,
             contentPadding = PaddingValues(horizontal = Space.Page),
             pageSpacing = Space.Medium,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepTallest(mixCount),
         ) { page ->
             if (page >= mixCount) {
                 pinned.getOrNull(page - mixCount)?.let { PinnedVibeCard(nav, it) }
@@ -221,7 +221,7 @@ private fun PinnedVibesCarousel(nav: NavController, pinned: List<SavedVibe>) {
             state = pager,
             contentPadding = PaddingValues(horizontal = Space.Page),
             pageSpacing = Space.Medium,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepTallest(pinned.size),
         ) { page -> pinned.getOrNull(page)?.let { PinnedVibeCard(nav, it) } }
         CarouselDots(count = pinned.size, current = pager.currentPage)
     }

@@ -213,6 +213,7 @@ internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: 
             // One column fills the page but for the next one's edge, so it's plain there are more.
             val columnWidth = if (columns.size > 1) maxWidth - COLUMN_PEEK else maxWidth - Space.Page * 2
             LazyRow(
+                Modifier.keepTallest(columns.size),
                 state = list,
                 contentPadding = PaddingValues(horizontal = Space.Page),
                 horizontalArrangement = Arrangement.spacedBy(Space.Medium),
