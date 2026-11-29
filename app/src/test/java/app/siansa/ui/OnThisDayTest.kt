@@ -93,6 +93,7 @@ class OnThisDayTest {
     @Test fun aCardSaysItsMood() {
         assertEquals("1 YEAR AGO · RELAXED", OnThisDay.withMood("1 YEAR AGO", "Relaxed"))
         assertEquals("1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", null))
+        assertEquals("RELAXED · 1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", "Relaxed", moodFirst = true))
         // The name is the mood whose colour the paint was made from, however bright it was made.
         for (mood in MOODS) {
             val songs = listOf(app.siansa.net.TrackFeatures("s", "a", null, null, null, moods = mapOf(mood.keys.first() to 0.9), genres = emptyMap()))

@@ -132,7 +132,12 @@ object OnThisDay {
     data class Shown(val face: Pictures, val tile: String?)
 
     /** A kicker with the card's mood after it, when it's coloured by mood: "1 YEAR AGO · RELAXED". */
-    fun withMood(kicker: String, mood: String?): String = if (mood == null) kicker else "$kicker · ${mood.uppercase()}"
+    fun withMood(kicker: String, mood: String?, moodFirst: Boolean = false): String = when {
+        mood == null -> kicker
+        // On a Wide card, short of room at a larger text size: the mood first, so it's what stays.
+        moodFirst -> "${mood.uppercase()} · $kicker"
+        else -> "$kicker · ${mood.uppercase()}"
+    }
 
     /** The day's card: new each morning, so it has a ring. */
     fun isNew(list: TimeCardList, seen: Boolean = false): Boolean = list.kind == TimeListKind.DAY.id && !seen
@@ -418,8 +423,8 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             Column(Modifier.weight(1f)) {
-                Text(OnThisDay.withMood(words.kicker, moodName), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1,
-                    modifier = Modifier.testTag("onThisDayKicker"))
+                Text(OnThisDay.withMood(words.kicker, moodName, moodFirst = true), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayKicker"))
                 Text(words.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayTitle"))
                 Text(words.line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
