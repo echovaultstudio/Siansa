@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -120,16 +121,11 @@ object OnThisDay {
     }
 
     /**
-     * What [list]'s card shows for [of]: its [Shown.face] (covers, or its artists when it has them in the library), and
-     * with Both the most played album's cover as a small [Shown.tile] on its artists (the owner, 29 Nov: "combine
-     * artist / album images"). Without artists, Both is its covers alone.
+     * What [list]'s card shows for [of]: its covers, its artists when it has them in the library (else its covers),
+     * or with Colour no pictures at all (the owner, 29 Nov: "albums or artists or new one, colour").
      */
-    fun shown(list: TimeCardList, of: MemoryOf): Shown {
-        val face = pictures(list, artists = of != MemoryOf.ALBUMS)
-        return Shown(face, if (of == MemoryOf.BOTH && face.round) list.covers.firstOrNull() else null)
-    }
-
-    data class Shown(val face: Pictures, val tile: String?)
+    fun shown(list: TimeCardList, of: MemoryOf): Pictures =
+        if (of == MemoryOf.COLOUR) Pictures(emptyList(), round = false) else pictures(list, artists = of == MemoryOf.ARTISTS)
 
     /** A kicker with the card's mood after it, when it's coloured by mood: "1 YEAR AGO · RELAXED". */
     fun withMood(kicker: String, mood: String?, moodFirst: Boolean = false): String = when {
@@ -199,14 +195,38 @@ private val LocalMemoryLook = androidx.compose.runtime.staticCompositionLocalOf 
 val LocalMemoryMoodPaint = androidx.compose.runtime.staticCompositionLocalOf<@Composable (TimeCardList) -> PicturePaint?> { { rememberMoodPaint(it.songIds) } }
 
 /**
- * A card's colours, light and dark, and its mood's name. By mood (the owner, 29 Nov: "show gradient colour according
- * to mood") from how its songs sound, when that's known; else the colours of its kind, and no name.
+ * A card's colours and its mood's name. By mood (the owner, 29 Nov: "show gradient colour according to mood") from how
+ * its songs sound, when that's known; else the colours of its kind, and no name. [glow] is a second bright colour, for
+ * a card that's colour alone.
  */
+private data class MemoryColours(val light: Color, val dark: Color, val glow: Color, val mood: String?)
+
 @Composable
-private fun memoryColours(list: TimeCardList): Triple<Color, Color, String?> {
+private fun memoryColours(list: TimeCardList): Triple<Color, Color, String?> = memoryPaint(list).let { Triple(it.light, it.dark, it.mood) }
+
+@Composable
+private fun memoryPaint(list: TimeCardList): MemoryColours {
     val paint = if (LocalMemoryLook.current.mood) LocalMemoryMoodPaint.current(list) else null
     val (light, dark) = timeListColours(list.kind)
-    return if (paint == null) Triple(light, dark, null) else Triple(paint.first, paint.deep, moodName(paint))
+    // Without a mood, the glow is the card's own colour a step round the wheel, so it isn't flat.
+    return if (paint == null) MemoryColours(light, dark, hsl(light).let { (h, sat, l) -> hslColor(h + GLOW_TURN, sat, (l + 0.08f).coerceAtMost(0.75f)) }, null)
+    else MemoryColours(paint.first, paint.deep, paint.second, moodName(paint))
+}
+
+private const val GLOW_TURN = 38f
+
+/**
+ * Colour alone (the owner, 29 Nov: "for colour use a nice gradient to either match mood or default"): over the card's
+ * own gradient, a soft light of its colour from the top left and of its second colour from the right.
+ */
+@Composable
+private fun BoxScope.ColourGlow(list: TimeCardList) {
+    val c = memoryPaint(list)
+    Box(Modifier.matchParentSize().testTag("onThisDayGlow").drawBehind {
+        val reach = maxOf(size.width, size.height)
+        drawRect(Brush.radialGradient(listOf(c.light.copy(alpha = 0.9f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.08f), radius = reach * 0.75f))
+        drawRect(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.8f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.95f, size.height * 0.4f), radius = reach * 0.6f))
+    })
 }
 
 /** A picture's shape: an artist's is round, an album's a rounded square. */
@@ -246,14 +266,15 @@ enum class MemoryPicture(val id: String, val label: String) {
     }
 }
 
-/** Whose pictures a card shows: its album covers, its artists, or both (the artist, with the top album as a small tile). */
+/** What a card shows: its album covers, its artists, or its colour alone, a gradient of its mood or its kind. */
 enum class MemoryOf(val id: String, val label: String) {
     ALBUMS("albums", "Albums"),
     ARTISTS("artists", "Artists"),
-    BOTH("both", "Both");
+    COLOUR("colour", "Colour");
 
     companion object {
-        fun of(id: String?): MemoryOf = entries.firstOrNull { it.id == id } ?: ALBUMS
+        // Both, there for an afternoon (the artists with a cover tile), is Artists.
+        fun of(id: String?): MemoryOf = if (id == "both") ARTISTS else entries.firstOrNull { it.id == id } ?: ALBUMS
     }
 }
 
@@ -298,21 +319,6 @@ private fun BoxScope.PhotoDown(id: String, width: androidx.compose.ui.unit.Dp, h
         .fadeIn(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = px * solid, endY = px)), RectangleShape, null)
 }
 
-/** With Both: the most played album's cover as a small tile at the card's top right, on the artist's photo. */
-@Composable
-private fun BoxScope.CoverTile(cover: String?, size: androidx.compose.ui.unit.Dp) {
-    if (cover == null) return
-    val shape = RoundedCornerShape(MEMORY_COVER_CORNER)
-    LocalCoverDraw.current(cover, COVER_PX / 2,
-        Modifier.align(Alignment.TopEnd).padding(Space.Medium).size(size).shadow(MEMORY_SHADOW, shape).border(COVER_TILE_EDGE, Color.White.copy(alpha = 0.85f), shape)
-            .testTag("onThisDayTile"),
-        shape, null)
-}
-
-private val COVER_TILE_EDGE = 1.5.dp
-private val STORY_TILE = 40.dp
-private val SPOT_TILE = 56.dp
-private val WIDE_TILE = 48.dp
 /** Stories' Photo: 170 of the card's 236 dp, whole for the first two fifths. */
 private val STORY_PHOTO = 170.dp
 /** Spotlight's Photo: 250 of the card's 360 dp. */
@@ -336,7 +342,7 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
     val new = OnThisDay.isNew(list, look.seen)
     val (light, dark, moodName) = memoryColours(list)
     val shape = RoundedCornerShape(SPOT_CORNER)
-    val shown = OnThisDay.shown(list, look.of)
+    val face = OnThisDay.shown(list, look.of)
     Box(
         Modifier.size(SPOT_WIDTH, SPOT_HEIGHT)
             .clip(shape)
@@ -346,7 +352,8 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
             .background(Brush.linearGradient(listOf(MEMORY_FOOT, dark, light)))
             .testTag("onThisDayCard"),
     ) {
-        val top = shown.face.ids.firstOrNull()
+        if (look.of == MemoryOf.COLOUR) ColourGlow(list)
+        val top = face.ids.firstOrNull()
         if (look.picture == MemoryPicture.PHOTO && top != null) PhotoDown(top, SPOT_WIDTH, SPOT_PHOTO, PHOTO_SOLID)
         else {
             Text(
@@ -354,9 +361,8 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
                 color = Color.White.copy(alpha = 0.07f), maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.Small, y = -Space.Large),
             )
-            Placed(shown.face.ids, SPOT_CIRCLES, CircleShape)
+            Placed(face.ids, SPOT_CIRCLES, CircleShape)
         }
-        CoverTile(shown.tile, SPOT_TILE)
         Box(Modifier.align(Alignment.BottomCenter).size(SPOT_WIDTH, SPOT_FADE)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -395,9 +401,10 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
             .background(Brush.radialGradient(listOf(light, dark, MEMORY_FOOT), center = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, 0f), radius = 900f))
             .testTag("onThisDayCard"),
     ) {
-        val shown = OnThisDay.shown(list, look.of)
-        val covers = shown.face.ids.take(3)
-        val pictureShape = pictureShape(shown.face.round)
+        val face = OnThisDay.shown(list, look.of)
+        if (look.of == MemoryOf.COLOUR) ColourGlow(list)
+        val covers = face.ids.take(3)
+        val pictureShape = pictureShape(face.round)
         val draw = LocalCoverDraw.current
         if (look.picture == MemoryPicture.PHOTO) covers.firstOrNull()?.let { top ->
             val solid = with(LocalDensity.current) { WIDE_PHOTO.toPx() } * WIDE_PHOTO_SOLID
@@ -411,7 +418,6 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
                     .size(WIDE_COVER).rotate(WIDE_LEANS[(n + 3 - covers.size) % 3]).shadow(MEMORY_SHADOW, pictureShape),
                 pictureShape, null)
         }
-        CoverTile(shown.tile, WIDE_TILE)
         // The date on a small chip: "27 NOV", "NOV 2025", "2025".
         Text(
             list.tag.replace(' ', '\n'), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color.White,
@@ -463,11 +469,11 @@ private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Uni
             .background(Brush.verticalGradient(listOf(light, dark, MEMORY_FOOT)))
             .testTag("onThisDayCard"),
     ) {
-        val shown = OnThisDay.shown(list, look.of)
-        val top = shown.face.ids.firstOrNull()
+        val face = OnThisDay.shown(list, look.of)
+        if (look.of == MemoryOf.COLOUR) ColourGlow(list)
+        val top = face.ids.firstOrNull()
         if (look.picture == MemoryPicture.PHOTO && top != null) PhotoDown(top, MEMORY_WIDTH, STORY_PHOTO, PHOTO_SOLID)
-        else Collage(list, shown.face, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(MEMORY_COLLAGE), MEMORY_COLLAGE)
-        CoverTile(shown.tile, STORY_TILE)
+        else Collage(list, face, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(MEMORY_COLLAGE), MEMORY_COLLAGE)
         if (new) NewTag(Modifier.align(Alignment.TopStart).padding(Space.Medium))
         // The words on a dark fade at the foot, so they read on any covers.
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(MEMORY_WIDTH, MEMORY_FADE)

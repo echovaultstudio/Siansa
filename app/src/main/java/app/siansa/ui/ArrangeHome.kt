@@ -1152,16 +1152,19 @@ internal fun MemoryStyleDialog(
                         }
                     }
                 }
-                Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
-                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    MemoryPicture.entries.forEach { p ->
-                        FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
-                    }
-                }
-                Text("Of", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                Text("Shows", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryOf.entries.forEach { o ->
                         FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
+                    }
+                }
+                // A card of colour alone has no pictures to lay out.
+                if (look.of != MemoryOf.COLOUR) {
+                    Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        MemoryPicture.entries.forEach { p ->
+                            FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                        }
                     }
                 }
                 SwitchRow(

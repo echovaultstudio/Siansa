@@ -74,19 +74,18 @@ class OnThisDayTest {
         assertEquals(MemoryPicture.PHOTO, MemoryPicture.of("one"))
         assertEquals(listOf(MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE), listOf("collage", "grid", "fan", "own").map { MemoryPicture.of(it) })
         assertEquals(MemoryPicture.PHOTO, MemoryPicture.of(null))
-        assertEquals(listOf("Albums", "Artists", "Both"), MemoryOf.entries.map { it.label })
+        assertEquals(listOf("Albums", "Artists", "Colour"), MemoryOf.entries.map { it.label })
+        // Both, there for an afternoon, is Artists.
+        assertEquals(MemoryOf.ARTISTS, MemoryOf.of("both"))
         assertEquals(MemoryOf.ALBUMS, MemoryOf.of("nope"))
     }
 
-    /** Both (the owner, 29 Nov: "combine artist / album images"): the artists, with the top album's cover as a tile. */
-    @Test fun bothShowsTheArtistsAndTheTopAlbum() {
-        val faces = listOf(app.siansa.mix.CardArtist("One", 9, "ar1"))
-        val list = month.copy(covers = listOf("al-1", "al-2"), artists = faces)
-        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), null), OnThisDay.shown(list, MemoryOf.ALBUMS))
-        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("ar-ar1"), round = true), null), OnThisDay.shown(list, MemoryOf.ARTISTS))
-        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("ar-ar1"), round = true), "al-1"), OnThisDay.shown(list, MemoryOf.BOTH))
-        // Without artists in the library, Both is the covers alone: no tile of a cover on itself.
-        assertEquals(OnThisDay.Shown(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), null), OnThisDay.shown(list.copy(artists = emptyList()), MemoryOf.BOTH))
+    /** Albums, artists, or colour alone (the owner, 29 Nov): no pictures then. */
+    @Test fun aCardShowsAlbumsArtistsOrColour() {
+        val list = month.copy(covers = listOf("al-1", "al-2"), artists = listOf(app.siansa.mix.CardArtist("One", 9, "ar1")))
+        assertEquals(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), OnThisDay.shown(list, MemoryOf.ALBUMS))
+        assertEquals(OnThisDay.Pictures(listOf("ar-ar1"), round = true), OnThisDay.shown(list, MemoryOf.ARTISTS))
+        assertEquals(OnThisDay.Pictures(emptyList(), round = false), OnThisDay.shown(list, MemoryOf.COLOUR))
     }
 
     /** By mood (the owner, 29 Nov): the card says the mood its colour is of. */
