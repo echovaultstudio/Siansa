@@ -20,6 +20,7 @@ import kotlin.math.min
  * What the listener likes, built on the phone from:
  * - Siansa's own history (what was played, at what time of day, and what was skipped),
  * - Koito or ListenBrainz top artists and tracks this month (when scrobbling there is set up),
+ * - Last.fm top artists and tracks this month (when signed in),
  * - Navidrome's most-played albums.
  * Only small summaries leave the phone (a few artist names in the AI prompt), never the history itself.
  */
@@ -81,6 +82,12 @@ class Taste(private val graph: AppGraph) {
                 .onFailure { AppLog.w("Taste", "Listen history from Siansa Beats failed: ${it.message}") }
                 .getOrNull()
         }
+        val lastFm = async {
+            if (s.lastFmApiKey.isBlank() || s.lastFmUser.isBlank()) return@async null
+            runCatching { graph.historyApi.lastFmTop(s.lastFmApiKey, s.lastFmUser) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Taste", "Last.fm history failed: ${it.message}") }
+                .getOrNull()
+        }
         val navidrome = async {
             runCatching { graph.source.albums("frequent", 40, 0) }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Taste", "Navidrome most-played failed: ${it.message}") }
@@ -120,6 +127,10 @@ class Taste(private val graph: AppGraph) {
             if (artists.isNotEmpty()) sources += "Siansa Beats"
             addSource(artists.byArtist(), 0.9)
         }
+        lastFm.await()?.let { (artists, _) ->
+            if (artists.isNotEmpty()) sources += "Last.fm"
+            addSource(artists.byArtist(), 0.7)
+        }
         navidrome.await()?.let { albums ->
             if (albums.isNotEmpty()) sources += "Navidrome play counts"
             addSource(albums.groupBy { normalizeKey(it.artist) }.mapValues { (_, a) -> a.first().artist to a.sumOf { it.playCount }.toDouble() }, 0.5)
@@ -139,11 +150,11 @@ class Taste(private val graph: AppGraph) {
         val skipped = skips.groupingBy { it.id }.eachCount().filter { it.value >= 2 }.keys +
             skips.filter { now - it.at < 4 * DAY_MS }.map { it.id }
 
-        // Favourite songs: Siansa's own counts, plus top tracks from Koito / ListenBrainz found in the library.
+        // Favourite songs: Siansa's own counts, plus top tracks from Koito / ListenBrainz / Last.fm found in the library.
         val localFavourites = plays.filter { now - it.at < 60 * DAY_MS }
             .groupingBy { it.id }.eachCount().entries.filter { it.value >= 2 }
             .sortedByDescending { it.value }.map { it.key }
-        val remoteTracks = remote.await()?.second.orEmpty()
+        val remoteTracks = (remote.await()?.second.orEmpty() + lastFm.await()?.second.orEmpty())
             .sortedByDescending { it.count }.take(40)
         val matched = matchTracks(remoteTracks)
         val favouriteSongs = (localFavourites + matched).distinct().take(80)

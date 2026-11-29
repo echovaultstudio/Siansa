@@ -9,6 +9,7 @@ Many features start from a picture of what you like, built **on the phone** from
 
 - Siansa's own history: what you played, at what time of day, and what you skipped;
 - Koito or ListenBrainz top artists and songs this month (if you scrobble there);
+- Last.fm top artists and songs this month (if you're signed in);
 - your server's most played albums.
 
 From that, each artist gets a weight from 0 to 1 (how much you play them lately), and songs you skipped more than
@@ -134,7 +135,7 @@ as the vibe plays) and re-ranks the results:
 
 ## Time Machine counts
 
-Plays from Siansa Beats and Koito are merged by artist and title. The same listen usually reached both, so a song's
+Plays from Koito and Last.fm are merged by artist and title. The same listen usually reached both, so a song's
 count is the **higher** of the two, never the sum.
 
 ## Artists you might like
