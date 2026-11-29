@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -849,21 +850,31 @@ fun AlbumTile(
             null,
         )
         Spacer(Modifier.height(Space.Small))
-        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium, maxLines = lines,
-            overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth().testTag("albumTileName"))
-        if (subtitle.isNotBlank()) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = lines,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = align,
-                modifier = Modifier.fillMaxWidth().testTag("albumTileLine"),
-            )
+        // As tall as the row's tallest words (the owner, 29 Nov): a long name swiped in doesn't push the page down.
+        Column(Modifier.fillMaxWidth().heightIn(min = LocalTileWordsMin.current).testTag("albumTileWords")) {
+            Text(name, style = albumTileWords(round).name, maxLines = lines,
+                overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth().testTag("albumTileName"))
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = albumTileWords(round).line,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = lines,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = align,
+                    modifier = Modifier.fillMaxWidth().testTag("albumTileLine"),
+                )
+            }
         }
     }
 }
+
+/** How an [AlbumTile] sets its name and line: two lines each under a round photo, one each under a cover. */
+@Composable
+fun albumTileWords(round: Boolean): TileWordsLook = TileWordsLook(
+    MaterialTheme.typography.bodyMedium.copy(fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium), if (round) 2 else 1,
+    MaterialTheme.typography.bodySmall, if (round) 2 else 1,
+)
 
 /** Two colours picked from a name, so generated tiles keep the same look every day. */
 fun tileColors(seed: String): Pair<Color, Color> {
@@ -1119,7 +1130,8 @@ fun <T> Shelf(
         }
         // Every row the same (#560): tiles start at the page's edge, a medium gap apart, with nothing added around them.
         CompositionLocalProvider(LocalTileInset provides 0.dp) {
-            LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.testTag("shelfRow")) {
+            LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+                modifier = Modifier.keepTallest(items.size, LocalCardLines.current).testTag("shelfRow")) {
                 items(items, key = key) { content(it) }
             }
         }

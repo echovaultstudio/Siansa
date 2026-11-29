@@ -297,6 +297,8 @@ fun HomeScreen(nav: NavController) {
 
     // The Home tab tapped again: glide back to the top. From far down, jump most of the way first so it's quick.
     val listState = rememberLazyListState()
+    // Back from a list or an album, Home is where it was left, however long its rows take to fill in (the owner, 29 Nov).
+    KeepHomeSpot(listState)
     // Moving cards stand still while Home scrolls (the owner, 21 Nov: steady, not flickering).
     val homeStill by remember { derivedStateOf { !listState.isScrollInProgress } }
     val scrollRequests by HomeScrollToTop.requests.collectAsStateWithLifecycle()
@@ -635,8 +637,13 @@ fun HomeScreen(nav: NavController) {
                         }
                         if (look != HomeLook.AS_IS) {
                             HomeLookRow(look, "artist_radios", "Artist radios", items, openAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios))
-                        } else Shelf("Artist radios", items, key = { it.key }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios)) { item ->
-                            AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(140.dp), round = true, onLongClick = item.hold)
+                        } else CompositionLocalProvider(
+                            // The row is as tall as its longest name from the start (the owner, 29 Nov).
+                            LocalTileWordsMin provides tileWordsHeight(items.map { TileWords(it.title, if (LocalCardLines.current) it.subtitle else "") }, ARTIST_RADIO_TILE, albumTileWords(round = true)),
+                        ) {
+                            Shelf("Artist radios", items, key = { it.key }, onOpenAll = nav.openAll(app.siansa.ui.HomeSection.ArtistRadios)) { item ->
+                                AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(ARTIST_RADIO_TILE), round = true, onLongClick = item.hold)
+                            }
                         }
                     }
                 }
@@ -811,6 +818,9 @@ private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null
 
 /** A row of albums played as one plays this many of them, in order. */
 /** The least time the logo shows after a pull, so a quick load still reads as one. */
+
+/** An artist radio's round tile on Home. */
+private val ARTIST_RADIO_TILE = 140.dp
 
 private const val PLAY_ALBUMS = 10
 

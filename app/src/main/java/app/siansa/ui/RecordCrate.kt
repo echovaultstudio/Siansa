@@ -197,7 +197,7 @@ private fun CrateStrip(records: List<CrateRecord>, namesOnCover: Boolean, modifi
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.foundation.lazy.LazyRow(
         state = state,
-        modifier = modifier.fillMaxWidth().testTag("recordCrate"),
+        modifier = modifier.fillMaxWidth().keepTallest(records.size, namesOnCover).testTag("recordCrate"),
         contentPadding = PaddingValues(horizontal = Space.Page),
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state),
