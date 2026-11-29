@@ -191,7 +191,7 @@ data class TimeCard(
  * 4 has five artists and five genres (the owner, 23 Nov: "only shows top 4 and not top 5… the same for genres and songs"),
  * 5 has each look back list's artists, for On this day (the owner, 27 Nov).
  */
-const val TIME_CARD_MAKE = 5
+const val TIME_CARD_MAKE = 6
 
 /** What's in the card's file: nothing until it was first made. */
 @Serializable

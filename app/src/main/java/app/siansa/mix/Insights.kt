@@ -457,13 +457,19 @@ class Insights(private val graph: AppGraph) {
     private fun periodKey(year: Int, month: Int?) = "$year-${month ?: "all"}"
 
     private suspend fun kept(source: String, period: String, finished: Boolean): List<Played>? {
-        val key = "$source|$period"
+        val key = keptKey(source, period)
         if (finished) keptPlays.read()[key]?.let { return it }
         return recentPlays[key]?.takeIf { System.currentTimeMillis() - it.first < 15 * 60_000L }?.second
     }
 
+    /**
+     * Where a period's plays from [source] are kept. Last.fm's are under a new name since they're counted from its
+     * scrobbles: the weekly chart's empty answers for finished months were kept for good, and are left behind.
+     */
+    private fun keptKey(source: String, period: String) = if (source == LAST_FM) "$source scrobbles|$period" else "$source|$period"
+
     private suspend fun keep(source: String, period: String, finished: Boolean, plays: List<Played>) {
-        val key = "$source|$period"
+        val key = keptKey(source, period)
         if (finished) keptPlays.update { it + (key to plays) } else recentPlays[key] = System.currentTimeMillis() to plays
     }
 
@@ -487,7 +493,7 @@ class Insights(private val graph: AppGraph) {
 
     /**
      * Your most played artists in [window], once, for Your listening's card (issue #1343): from Siansa Beats' history
-     * when that's set up, else Koito, else Siansa's own history; each with its artist in the library, when it's there.
+     * when that's set up, else Koito, else Last.fm, else Siansa's own history; each with its artist in the library, when it's there.
      */
     suspend fun topArtistsOnce(window: TimeWindow, limit: Int): List<RankedArtist> {
         val s = graph.settings.current
@@ -496,6 +502,7 @@ class Insights(private val graph: AppGraph) {
         val plays: List<Played> = when {
             graph.beatsHistory.on -> graph.beatsHistory.top("artists", fromSec, toSec, limit)
             s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl) -> graph.historyApi.koitoTop(s.listenBrainzUrl, s.listenBrainzToken, "artists", fromSec, toSec, limit)
+            s.lastFmEnabled && s.lastFmApiKey.isNotBlank() && s.lastFmUser.isNotBlank() -> graph.historyApi.lastFmArtists(s.lastFmApiKey, s.lastFmUser, fromSec, toSec, limit)
             else -> graph.history.all().filter { it.at / 1000 in fromSec until toSec && !it.skipped && it.artist.isNotBlank() }
                 .groupBy { it.artist }.entries.sortedByDescending { it.value.size }.take(limit).map { Played(artist = it.key, count = it.value.size.toLong()) }
         }

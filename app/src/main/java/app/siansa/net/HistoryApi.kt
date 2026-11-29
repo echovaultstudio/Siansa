@@ -1,6 +1,7 @@
 package app.siansa.net
 
 import app.siansa.data.AppJson
+import app.siansa.data.normalizeKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,7 +23,7 @@ data class Played(val artist: String, val title: String? = null, val count: Long
  * Reads what you've been listening to most from the services Siansa scrobbles to: Koito (its web API,
  * with the same API key used for scrobbling), ListenBrainz, or Last.fm. Read-only.
  */
-class HistoryApi(private val http: OkHttpClient) {
+class HistoryApi(private val http: OkHttpClient, private val lastFmRoot: String = "https://ws.audioscrobbler.com/2.0/") {
     companion object {
         /** Listens per page, Koito's largest. */
         const val PAGE = 500
@@ -30,6 +31,10 @@ class HistoryApi(private val http: OkHttpClient) {
         const val PARALLEL = 5
         /** More listens than any period is asked for; a year is about 10,000. */
         const val MAX_LISTENS = 50_000
+        /** Scrobbles per page, Last.fm's largest; pages asked for at once; and at most this many pages. */
+        const val LASTFM_PAGE = 200
+        const val LASTFM_PARALLEL = 4
+        const val LASTFM_MAX_PAGES = 50
 
         /** How many pages hold [expected] listens (none when it isn't known), at most [max] listens' worth. */
         fun listenPages(expected: Int?, max: Int = MAX_LISTENS, pageSize: Int = PAGE): Int {
@@ -162,25 +167,64 @@ class HistoryApi(private val http: OkHttpClient) {
     }
 
     /**
-     * Tracks you played on Last.fm between [fromSec] and [toSec] (epoch seconds), most played first, for
-     * the time machine (issue #186). Public data: only the API key and user name are needed.
+     * Tracks you played on Last.fm between [fromSec] and [toSec] (epoch seconds), most played first, for the time
+     * machine (issue #186) and On this day. Public data: only the API key and user name are needed. Counted from the
+     * scrobbles themselves: Last.fm's weekly chart only answers for its own Sunday-to-Sunday weeks, so a day or a
+     * month asked of it came back empty (the owner, 29 Nov: "On this day doesn't work only with lastfm").
      */
-    suspend fun lastFmTracks(apiKey: String, user: String, fromSec: Long, toSec: Long, limit: Int): List<Played> {
-        val url = "https://ws.audioscrobbler.com/2.0/".toHttpUrl().newBuilder()
-            .addQueryParameter("method", "user.getWeeklyTrackChart")
+    suspend fun lastFmTracks(apiKey: String, user: String, fromSec: Long, toSec: Long, limit: Int): List<Played> =
+        lastFmScrobbles(apiKey, user, fromSec, toSec).groupBy { normalizeKey(it.artist) to normalizeKey(it.title.orEmpty()) }
+            .values.map { Played(it.first().artist, it.first().title, it.size.toLong()) }
+            .sortedByDescending { it.count }.take(limit)
+
+    /** Your most played artists on Last.fm between [fromSec] and [toSec], from the same scrobbles. */
+    suspend fun lastFmArtists(apiKey: String, user: String, fromSec: Long, toSec: Long, limit: Int): List<Played> =
+        lastFmScrobbles(apiKey, user, fromSec, toSec).groupBy { normalizeKey(it.artist) }
+            .values.map { Played(it.first().artist, null, it.size.toLong()) }
+            .sortedByDescending { it.count }.take(limit)
+
+    /** The last few ranges read, so a card's songs and artists ask Last.fm once. */
+    private val scrobbled = object : LinkedHashMap<String, List<Played>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Played>>?) = size > 6
+    }
+
+    /**
+     * Each scrobble between [fromSec] and [toSec] (one [Played] per play), from user.getRecentTracks: its pages of
+     * [LASTFM_PAGE] asked for [LASTFM_PARALLEL] at a time, at most [LASTFM_MAX_PAGES] of them (a year of 10,000).
+     */
+    private suspend fun lastFmScrobbles(apiKey: String, user: String, fromSec: Long, toSec: Long): List<Played> {
+        val key = "$user:$fromSec:$toSec"
+        synchronized(scrobbled) { scrobbled[key] }?.let { return it }
+        fun url(page: Int) = lastFmRoot.toHttpUrl().newBuilder()
+            .addQueryParameter("method", "user.getRecentTracks")
             .addQueryParameter("user", user)
             .addQueryParameter("from", fromSec.toString())
-            .addQueryParameter("to", toSec.toString())
+            .addQueryParameter("to", (toSec - 1).toString())
+            .addQueryParameter("limit", LASTFM_PAGE.toString())
+            .addQueryParameter("page", page.toString())
             .addQueryParameter("api_key", apiKey)
             .addQueryParameter("format", "json")
             .build().toString()
-        return get(url, null).obj("weeklytrackchart")?.arr("track").orEmpty()
-            .mapNotNull { t ->
+        fun plays(o: JsonObject): List<Played> {
+            val recent = o.obj("recenttracks") ?: return emptyList()
+            // One scrobble comes as an object, not a list.
+            val tracks = recent.obj("track")?.let { listOf(it) } ?: recent.arr("track")
+            return tracks.mapNotNull { t ->
+                // The song playing now has no date and isn't in the range.
+                if (t.obj("@attr")?.str("nowplaying") == "true" || t.obj("date") == null) return@mapNotNull null
                 val artist = t.obj("artist")?.str("#text") ?: t.obj("artist")?.str("name") ?: return@mapNotNull null
-                Played(artist, t.str("name") ?: return@mapNotNull null, t.long("playcount") ?: 0)
+                Played(artist, t.str("name") ?: return@mapNotNull null, 1)
             }
-            .sortedByDescending { it.count }
-            .take(limit)
+        }
+        val first = get(url(1), null)
+        val pages = (first.obj("recenttracks")?.obj("@attr")?.str("totalPages")?.toIntOrNull() ?: 1).coerceIn(1, LASTFM_MAX_PAGES)
+        val rest = if (pages < 2) emptyList() else coroutineScope {
+            val semaphore = Semaphore(LASTFM_PARALLEL)
+            (2..pages).map { n -> async { semaphore.withPermit { plays(get(url(n), null)) } } }.awaitAll()
+        }
+        val all = plays(first) + rest.flatten()
+        synchronized(scrobbled) { scrobbled[key] = all }
+        return all
     }
 
     private suspend fun get(url: String, token: String?): JsonObject = withContext(Dispatchers.IO) {
