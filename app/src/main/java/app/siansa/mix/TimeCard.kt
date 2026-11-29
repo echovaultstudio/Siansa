@@ -207,11 +207,11 @@ fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null): Bool
 
 /**
  * Which history the card's plays come from, as [app.siansa.mix.Insights.topOnce] asks it: Siansa Beats' when that's on,
- * else Koito and Last.fm, else the phone's own.
+ * else Koito's, else the phone's own.
  */
-fun cardHistory(beats: Boolean, koito: Boolean, lastFm: Boolean): String = when {
+fun cardHistory(beats: Boolean, koito: Boolean): String = when {
     beats -> "beats"
-    koito || lastFm -> listOfNotNull("koito".takeIf { koito }, "lastfm".takeIf { lastFm }).joinToString("+")
+    koito -> "koito"
     else -> "phone"
 }
 

@@ -145,7 +145,6 @@ class Insights(private val graph: AppGraph) {
     private companion object {
         const val BEATS = "Siansa Beats"
         const val KOITO = "Koito"
-        const val LAST_FM = "Last.fm"
     }
 
     private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -470,7 +469,7 @@ class Insights(private val graph: AppGraph) {
     /**
      * Your most played songs in [month] of [year] (or the whole year when [month] is null), as they come in
      * (issue #319): what's already on the phone and the first service to answer show at once, then each further
-     * service's plays are added (the higher count for each song). From Siansa Beats, Koito and Last.fm, whichever are set up,
+     * service's plays are added (the higher count for each song). From Siansa Beats and Koito, whichever are set up,
      * else Siansa's own history. Songs not in your library are listed without a song (issue #234), up to [limit] in it.
      */
     fun timeMachineUpdates(year: Int, month: Int?, limit: Int = 50): Flow<TimeMachine> =
@@ -478,7 +477,7 @@ class Insights(private val graph: AppGraph) {
 
     /**
      * Your most played songs in [window], once, for Home's Time Machine card (issue #1341): from Siansa Beats' history
-     * alone when that's set up (the owner, 23 Nov: "best to get the data from a beats call"), else Koito and Last.fm,
+     * alone when that's set up (the owner, 23 Nov: "best to get the data from a beats call"), else Koito,
      * else Siansa's own history. [period] is the key its plays are kept under; [lasting] false keeps a finished
      * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone).
      */
@@ -510,13 +509,12 @@ class Insights(private val graph: AppGraph) {
         // More than shown, as songs not in your library are left out.
         val fetch = limit * 3
         val koitoOn = s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl)
-        val lastFmOn = s.lastFmEnabled && s.lastFmApiKey.isNotBlank() && s.lastFmUser.isNotBlank()
         val sources = if (beatsAlone && graph.beatsHistory.on) listOf(BEATS)
-            else listOfNotNull(BEATS.takeIf { graph.beatsHistory.on }, KOITO.takeIf { koitoOn }, LAST_FM.takeIf { lastFmOn })
+            else listOfNotNull(BEATS.takeIf { graph.beatsHistory.on }, KOITO.takeIf { koitoOn })
         val finished = lasting && periodFinished(window, LocalDate.now())
         val times = java.util.concurrent.ConcurrentHashMap<String, String>()
         if (sources.isEmpty()) {
-            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats, Koito or Last.fm under Scrobbling & history for your full history", complete = true))
+            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats or Koito under Scrobbling & history for your full history", complete = true))
             return@channelFlow
         }
         val got = java.util.concurrent.ConcurrentHashMap<String, List<Played>>()
@@ -543,8 +541,7 @@ class Insights(private val graph: AppGraph) {
                         val plays = runCatching {
                             when (src) {
                                 BEATS -> graph.beatsHistory.top("songs", fromSec, toSec, fetch)
-                                KOITO -> graph.historyApi.koitoTop(s.listenBrainzUrl, s.listenBrainzToken, "tracks", fromSec, toSec, fetch)
-                                else -> graph.historyApi.lastFmTracks(s.lastFmApiKey, s.lastFmUser, fromSec, toSec, fetch)
+                                else -> graph.historyApi.koitoTop(s.listenBrainzUrl, s.listenBrainzToken, "tracks", fromSec, toSec, fetch)
                             }
                         }.onFailure { AppLog.w("TimeMachine", "$src failed: ${it.message}") }.getOrNull()
                         times[src] = "${System.currentTimeMillis() - askStarted}ms"
@@ -588,7 +585,7 @@ class Insights(private val graph: AppGraph) {
         return tm
     }
 
-    /** From Siansa's own history, when Koito and Last.fm aren't set up or couldn't be reached. */
+    /** From Siansa's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. */
     private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine {
         val events = graph.history.all().filter { it.at / 1000 in fromSec until toSec && !it.skipped }
         val songs = graph.library.songs(events.map { it.id }.distinct()).associateBy { it.id }

@@ -15,7 +15,7 @@ import java.time.LocalDate
  * Home's Time Machine card, kept on the phone (issue #1341; the owner, 23 Nov: "make sure its properly cached on the
  * card. This day last year can be refetched once a day in the background"): Home draws it from its file at once, and
  * it's made again once a day, when Home opens or by the background work that prepares the day's mixes. Its plays come
- * from Siansa Beats' history when that's set up, else Koito or Last.fm, else Siansa's own history ([Insights.topOnce]).
+ * from Siansa Beats' history when that's set up, else Koito, else Siansa's own history ([Insights.topOnce]).
  */
 class TimeCards(private val graph: AppGraph) {
     private val file = JsonFile(File(graph.app.filesDir, Users.scoped("time_card.json")), TimeCardKept.serializer()) { TimeCardKept() }
@@ -39,8 +39,7 @@ class TimeCards(private val graph: AppGraph) {
     suspend fun refresh(today: LocalDate = LocalDate.now(), force: Boolean = false): TimeCard? = asking.withLock {
         val kept = file.read().card
         val s = graph.settings.current
-        val from = cardHistory(graph.beatsHistory.on, s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl),
-            s.lastFmEnabled && s.lastFmApiKey.isNotBlank() && s.lastFmUser.isNotBlank())
+        val from = cardHistory(graph.beatsHistory.on, s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl))
         if (!force && !timeCardStale(kept, today, from)) return@withLock kept
         // A new history isn't a try that failed: it's made again now, not after the wait.
         val newHistory = kept != null && kept.day == today.toString() && kept.from != from

@@ -89,12 +89,11 @@ class TimeCardTest {
         assertTrue(card.lists.first { it.kind == TimeListKind.DAY.id }.artists.isEmpty())
     }
 
-    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito and Last.fm, else the phone. */
+    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only (the owner, 29 Nov). */
     @Test fun theCardKnowsItsHistory() {
-        assertEquals("beats", cardHistory(beats = true, koito = true, lastFm = true))
-        assertEquals("koito+lastfm", cardHistory(beats = false, koito = true, lastFm = true))
-        assertEquals("lastfm", cardHistory(beats = false, koito = false, lastFm = true))
-        assertEquals("phone", cardHistory(beats = false, koito = false, lastFm = false))
+        assertEquals("beats", cardHistory(beats = true, koito = true))
+        assertEquals("koito", cardHistory(beats = false, koito = true))
+        assertEquals("phone", cardHistory(beats = false, koito = false))
     }
 
     /** A list that couldn't be fetched isn't taken for an empty one: the card on the phone stays, and it's tried again. */
