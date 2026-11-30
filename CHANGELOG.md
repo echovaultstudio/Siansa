@@ -3,6 +3,13 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.4 — 2026-11-30
+
+### Changed
+- Home opens complete: each row shows what it showed last, also after the app was closed, and the new list takes its place when it's fetched. Rows no longer start empty and fill in.
+- Your listening updates through the day: its card is made again every two hours, not once a day, so what you just played is counted.
+- Home's random albums stay the same picks for half an hour; they used to change each time you came back to Home.
+
 ## 1.8.3 — 2026-11-30
 
 ### Fixed
