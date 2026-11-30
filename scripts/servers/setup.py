@@ -83,13 +83,19 @@ def emby_like(name, base, auth_header, scheme):
     # The library as the server's own web page makes it: with each kind of item's default metadata and picture
     # readers switched on (without them Emby read no cover.jpg or folder.jpg at all).
     _, available = call("GET", f"{base}/Libraries/AvailableOptions?LibraryContentType=music&IsNewLibrary=true", headers=head)
+
+    def keeps(fetcher):
+        # Jellyfin looks every album and artist up at MusicBrainz while it scans, and waits for each answer: on a day
+        # MusicBrainz was slow to answer the runner, nine made-up songs weren't scanned in five minutes (30 Nov 2026,
+        # three runs in a row). The test library's artists aren't there to be found, so Jellyfin doesn't ask.
+        return not (name == "Jellyfin" and "musicbrainz" in fetcher.lower())
     options = {"PathInfos": [{"Path": "/music"}], "EnableRealtimeMonitor": False, "TypeOptions": [
         {"Type": t["Type"],
-         "MetadataFetchers": [f["Name"] for f in t.get("MetadataFetchers", []) if f.get("DefaultEnabled")],
+         "MetadataFetchers": [f["Name"] for f in t.get("MetadataFetchers", []) if f.get("DefaultEnabled") and keeps(f["Name"])],
          "ImageFetchers": [f["Name"] for f in t.get("ImageFetchers", []) if f.get("DefaultEnabled")],
          "ImageOptions": t.get("DefaultImageOptions", [])}
         for t in available.get("TypeOptions", [])]}
-    print(f"{name} library options: " + "; ".join(f"{t['Type']}: images {t['ImageFetchers']}" for t in options["TypeOptions"]))
+    print(f"{name} library options: " + "; ".join(f"{t['Type']}: metadata {t['MetadataFetchers']}, images {t['ImageFetchers']}" for t in options["TypeOptions"]))
     q = urllib.parse.urlencode({"name": "Music", "collectionType": "music", "paths": "/music", "refreshLibrary": "true"})
     call("POST", f"{base}/Library/VirtualFolders?{q}", {"LibraryOptions": options}, head)
     return head, user
