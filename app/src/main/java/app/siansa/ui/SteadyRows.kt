@@ -48,6 +48,15 @@ fun tileWordsHeight(tiles: List<TileWords>, width: Dp, look: TileWordsLook): Dp 
     }
 }
 
+/**
+ * Takes [bottom] less room than it draws: its last line's own room below (for the finger) lies in the gap that follows,
+ * so a list ends where its last picture's row would, as every other row on Home does. Nothing is cut off.
+ */
+fun Modifier.overhang(bottom: Dp): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    layout(placed.width, (placed.height - bottom.roundToPx()).coerceAtLeast(0)) { placed.place(0, 0) }
+}
+
 /** The tallest of [heights] so far: a row never gets shorter than it has been. */
 fun tallestSoFar(tallest: Int, height: Int): Int = maxOf(tallest, height)
 

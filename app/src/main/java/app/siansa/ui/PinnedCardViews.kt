@@ -191,7 +191,7 @@ internal fun PinnedBanner(
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Corner.Card))
                 .background(Brush.linearGradient(listOf(colors.first, lerp(colors.second, Color.Black, 0.2f))))
                 .clickable(onClick = open)
                 .testTag("pinnedBanner"),
@@ -236,7 +236,7 @@ internal fun PinnedPlayButton(
             .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
             .fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClickLabel = "Open ${card.title}", onClick = open)
             .testTag("pinnedButton"),

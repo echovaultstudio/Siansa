@@ -385,7 +385,7 @@ internal fun shareBar(n: Int, most: Int): Float = (n.toFloat() / most.coerceAtLe
 /** The accent on the card: the dark theme's amber in both themes, as the card is dark in both. */
 private val LISTEN_ACCENT = Color(0xFFFFB547)
 private val LISTEN_BARS = listOf(Color(0xFFB05AA8), Color(0xFF4F8FD0), Color(0xFFD89A3C), Color(0xFF3FA39A), Color(0xFFC8605A))
-private val LISTEN_CORNER = 16.dp
+private val LISTEN_CORNER = Corner.Card
 private val LISTEN_COVER = 120.dp
 private val LISTEN_SMALL_COVER = 40.dp
 private val LISTEN_TOP_ARTIST = 104.dp

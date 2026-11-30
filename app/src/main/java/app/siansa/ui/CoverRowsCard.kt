@@ -191,10 +191,11 @@ internal fun CoverRowsCard(nav: NavController, card: PinnedCard, content: CardCo
 /** The shelf itself, apart from the player and the server, so pictures and spacing tests can draw it. */
 @Composable
 internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: () -> Unit) {
-    Column(Modifier.testTag("coverRows")) {
+    // As a list's: the title as far from the first cover as every row's, and no room added under the last (the owner, 30 Nov).
+    Column(Modifier.overhang(Space.Small).testTag("coverRows")) {
         if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
-                .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Small),
+                .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Tight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // No arrow beside the title, as Home's other titles (issue #268); a tap still opens the card's page.

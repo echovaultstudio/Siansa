@@ -56,7 +56,7 @@ towards its foot, with white words.
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
 order Home shows them; hidden ones move under a **Hidden** heading at the foot, and one shown again goes back to its
 place. **Reset** puts the order, the hidden
-sections, the spacing, the looks and the cards' colour back.
+sections, the spacing, the looks and the cards' colour back. It moves every row alike, Shortcuts and Today's mix too, and rows sit evenly whatever their look: the same distance from a title to what it heads, one gap in every grid, and tiles of one width.
 
 The **cog** on a section opens its settings, a sheet in three parts. Each choice is one line with what's chosen on
 it; tap the line to open its options under it, and again to close them. Only what the section's look has is listed.
