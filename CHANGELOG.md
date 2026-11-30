@@ -3,6 +3,14 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.2 — 2026-11-30
+
+### Fixed
+- The cover download no longer asks your server on every run for the pictures it has none of: those are asked for again after a week, or at once with Download covers now.
+
+### Changed
+- Debug logs are much smaller: one short line for each request, and covers are counted instead of listed. A new switch under it, Full requests, writes every request in full when a network problem needs it.
+
 ## 1.8.1 — 2026-11-29
 
 ### Fixed
