@@ -3,6 +3,11 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.3 — 2026-11-30
+
+### Fixed
+- Going back to Home lands where you left it on every card: a row keeps its height while its list loads or is fetched again, so the page no longer slips to the next card.
+
 ## 1.8.2 — 2026-11-30
 
 ### Fixed
