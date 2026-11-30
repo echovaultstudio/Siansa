@@ -637,7 +637,7 @@ internal class Crossfader(
      * 1 for music) stays stretched, so only the blend's shift moves the pitch: at most 0.7 of a semitone at 4 %.
      */
     private fun setSpeed(player: ExoPlayer, speed: Float) {
-        val wanted = BeatMatch.parameters(speed, baseSpeed, Blending.of(settings()).keepKey)
+        val wanted = BeatMatch.parameters(speed, baseSpeed)
         if (player.playbackParameters != wanted) player.playbackParameters = wanted
     }
 

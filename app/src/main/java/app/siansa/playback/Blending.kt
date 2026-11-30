@@ -17,7 +17,6 @@ data class Blending(
     val blendBars: Int,
     val bassSwap: Boolean,
     val echoTail: Boolean,
-    val keepKey: Boolean,
 ) {
     companion object {
         /** The longest a smart fade is: a beatless intro under a DJ blend gets it all. */
@@ -26,10 +25,11 @@ data class Blending(
         const val SMART_BARS = 16
 
         fun of(s: AppSettings): Blending = when (s.crossfade) {
-            // The bass always swaps; the echo at the end is off (the owner, 0.52.0-dev). Keep the key is a setting again
-            // (the owner, 25 Nov), now a song keeps its matched speed after a blend.
-            CrossfadeMode.SMART -> Blending(SMART_MAX_MS, SMART_BARS, bassSwap = true, echoTail = false, keepKey = s.djKeepKey)
-            else -> Blending(s.crossfadeSeconds * 1000L, s.blendBars, bassSwap = true, echoTail = false, keepKey = s.djKeepKey)
+            // The bass always swaps; the echo at the end is off (the owner, 0.52.0-dev). Keep the key is gone (the owner,
+            // 30 Nov): a song keeps its matched speed after a blend, so all of it was stretched in time, heard as a
+            // stutter on its vocals. The pitch moves with the speed, by a third of a semitone at most where it's held.
+            CrossfadeMode.SMART -> Blending(SMART_MAX_MS, SMART_BARS, bassSwap = true, echoTail = false)
+            else -> Blending(s.crossfadeSeconds * 1000L, s.blendBars, bassSwap = true, echoTail = false)
         }
 
         /** Whether a change is beat-matched: in DJ playback, with crossfade on (Smart or Fixed). */
