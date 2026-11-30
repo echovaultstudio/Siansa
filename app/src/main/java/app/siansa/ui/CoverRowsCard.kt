@@ -191,8 +191,11 @@ internal fun CoverRowsCard(nav: NavController, card: PinnedCard, content: CardCo
 /** The shelf itself, apart from the player and the server, so pictures and spacing tests can draw it. */
 @Composable
 internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: () -> Unit) {
-    // As a list's: the title as far from the first cover as every row's, and no room added under the last (the owner, 30 Nov).
-    Column(Modifier.overhang(Space.Small).testTag("coverRows")) {
+    val columns = actions.chunked(CoverRows.PER_COLUMN)
+    // As a list's: the title as far from the first cover as every row's, and no room added under the last (the owner,
+    // 30 Nov). With page dots under it, they end the shelf: their room below is theirs, the same as above them
+    // (issue #782; 1.8.5 took it away, and the dots sat against what followed).
+    Column(Modifier.overhang(if (columns.size > 1) 0.dp else Space.Small).testTag("coverRows")) {
         if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
                 .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Tight),
@@ -201,7 +204,6 @@ internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: 
             // No arrow beside the title, as Home's other titles (issue #268); a tap still opens the card's page.
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
-        val columns = actions.chunked(CoverRows.PER_COLUMN)
         val list = rememberLazyListState()
         // The column most in view: the last one can never be first on screen, as it can't scroll past its edge.
         val current by remember(list) {
