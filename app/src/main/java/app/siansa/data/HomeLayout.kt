@@ -108,8 +108,6 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     companion object {
         /** The looks with a Size choice under the row's cog (the owner, 21 Nov: tiles too, not only the carousel). */
         val SIZED = setOf(CAROUSEL, TILES)
-        /** The looks whose cards have pictures with names, so the Names choice is theirs (the owner, 21 Nov). */
-        val NAMED = setOf(AS_IS, TILES, CAROUSEL, COVER_GRID)
 
         /** Reads the saved looks ("recent:list,added:banner"); unknown sections and looks are dropped. */
         fun parse(saved: String?): Map<HomeSection, HomeLook> {
