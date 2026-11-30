@@ -100,6 +100,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     }
     val graph = LocalGraph.current
     val s by graph.settings.state.collectAsStateWithLifecycle()
+    // A row set to another look here is that size at once: Home doesn't keep the height it had (keepRowHeight).
+    androidx.compose.runtime.LaunchedEffect(s) { HomeRowHeights.clear() }
     val beatsMakesMixes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // The notices are the top of Home (issue #872), not a section to move: shown or not in Settings › Home › Top of Home.
     val beatsRows = beatsRows(beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES))

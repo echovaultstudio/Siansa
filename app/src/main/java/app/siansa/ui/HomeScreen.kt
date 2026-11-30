@@ -416,7 +416,7 @@ fun HomeScreen(nav: NavController) {
         state = listState,
         contentPadding = PaddingValues(bottom = if (keyboardOpen()) Space.Page else bottomBarPadding(Space.Section)),
     ) {
-        item(key = "top") {
+        heldItem("top") {
             // The top of Home (issue #872): the notices, then one round menu button for the dice, Play on…, the
             // source filter and arranging Home, in line with them. No greeting: the chips and the button are the header.
             val notices = rememberNotices(graph, homeSettings, shown = HomeSection.NOTICES !in homeHidden)
@@ -440,7 +440,7 @@ fun HomeScreen(nav: NavController) {
                 )
             }
         }
-        item(key = "sources") { SourceChips { panel = true } }
+        heldItem("sources") { SourceChips { panel = true } }
 
         if (loaded && !synced) {
             item(key = "sync") { Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) { SyncPrompt(nav) } }
@@ -677,7 +677,7 @@ fun HomeScreen(nav: NavController) {
                 }
                 // Your listening's card (issues #1341, #1343): from the phone at once; nothing without a listening history.
                 HomeSection.TIME_MACHINE -> timeCard?.takeIf { !it.empty && homeSettings.navidromeReady }?.let { card ->
-                    item(key = "time-machine", contentType = "time-machine") {
+                    heldItem("time-machine") {
                         ListeningCard(card, app.siansa.mix.ListenRange.of(homeSettings.listenRange), app.siansa.data.ListenColour.of(homeSettings.listenColour),
                             androidx.compose.runtime.remember(nav) {
                                 ListeningActions(
@@ -692,7 +692,7 @@ fun HomeScreen(nav: NavController) {
                 }
                 // On this day (the owner, 27 Nov): this day, this month and last year, like a photo app's memories.
                 HomeSection.ON_THIS_DAY -> OnThisDay.lists(timeCard, OnThisDay.hasHistory(homeSettings)).takeIf { it.isNotEmpty() && homeSettings.navidromeReady }?.let { lists ->
-                    item(key = "on-this-day", contentType = "on-this-day") {
+                    heldItem("on-this-day") {
                         // Today's card opened or played once: it isn't new any more (the owner, 27 Nov).
                         val seenNow: (app.siansa.mix.TimeCardList) -> Unit = { list ->
                             val day = timeCard?.day
@@ -1097,7 +1097,21 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSectionTitleShown provides titleShown, LocalGridSize provides gridSize, LocalCardLook provides cardLook,
         LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON), LocalCardNames provides names, LocalCrateSize provides crateSize, LocalLookVariant provides variant, LocalPictureStyle provides picture, LocalHeroCardPictures provides heroCardPicture, LocalCardLines provides lines, LocalPictureColours provides pictureColours, LocalShortcutLook provides shortcutLook, LocalCoverGridSize provides coverGrid,
-    ) { content() }
+    ) {
+        // As tall as it was while it loads (the owner, 30 Nov): the page is laid out as it was left. In a column, as
+        // a list's item sets what it holds one under the other.
+        val scope = this
+        Column(Modifier.keepRowHeight(key.toString())) { scope.content() }
+    }
+}
+
+/** One of Home's own rows, as tall as it was while it loads ([keepRowHeight]): the page is laid out as it was left. */
+internal fun androidx.compose.foundation.lazy.LazyListScope.heldItem(
+    key: String,
+    content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit,
+) = item(key = key, contentType = key) {
+    val scope = this
+    Column(Modifier.keepRowHeight(key)) { scope.content() }
 }
 
 /** What a shortcut is, under its name on a big tile (the owner, 20 Nov): "Mix", "Album", "Your hearts"… */

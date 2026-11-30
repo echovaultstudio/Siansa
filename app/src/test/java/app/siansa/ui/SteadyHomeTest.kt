@@ -108,6 +108,55 @@ class SteadyHomeTest {
         assertEquals(SpotStep.Go(7, 50), spotStep(spot, "top", 0, mapOf("top" to 0)))
     }
 
+    /** A row keeps the height it had while it has less to show, for a while; after that it has really got shorter. */
+    @Test fun aRowKeepsItsHeightWhileItLoads() {
+        // Never seen: its own height.
+        assertEquals(RowHeight(0, null), rowHeight(natural = 0, kept = null, shortSince = null, now = 1_000))
+        // Back on Home and still empty: as tall as it was, from now.
+        assertEquals(RowHeight(600, 1_000), rowHeight(natural = 0, kept = 600, shortSince = null, now = 1_000))
+        assertEquals(RowHeight(600, 1_000), rowHeight(natural = 0, kept = 600, shortSince = 1_000, now = 1_000 + ROW_HOLD_MS - 1))
+        // Loaded, the same or taller: its own again.
+        assertEquals(RowHeight(640, null), rowHeight(natural = 640, kept = 600, shortSince = 1_000, now = 2_000))
+        // Still shorter when the wait is over: it is shorter now.
+        assertEquals(RowHeight(200, null), rowHeight(natural = 200, kept = 600, shortSince = 1_000, now = 1_000 + ROW_HOLD_MS))
+    }
+
+    /**
+     * Back on Home, and later too, a row that empties while its list is fetched again doesn't let the page slip to the
+     * next card (the owner, 30 Nov: back from a mix landed a card further down).
+     */
+    @Test fun aRowThatEmptiesKeepsThePageWhereItIs() {
+        HomeRowHeights.clear()
+        lateinit var list: LazyListState
+        var loaded by mutableStateOf(true)
+        var clock = 0L
+        compose.setContent {
+            list = rememberLazyListState()
+            LazyColumn(Modifier.height(600.dp), state = list) {
+                items(10, key = { "row$it" }) { i ->
+                    Column(Modifier.keepRowHeight("row$i") { clock }) { if (loaded || i != 3) Box(Modifier.fillMaxWidth().height(300.dp)) }
+                }
+            }
+        }
+        compose.runOnIdle { runBlocking { list.scrollToItem(3, 120) } }
+        compose.waitForIdle()
+        // Row 3, at the top of the screen, is fetched again: empty for a moment.
+        loaded = false
+        compose.waitForIdle()
+        assertEquals("the page slipped off the row that emptied", 3 to 120, compose.runOnIdle { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset })
+        loaded = true
+        compose.waitForIdle()
+        assertEquals(3 to 120, compose.runOnIdle { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset })
+        // Gone for good: after the wait the row gives its room up.
+        loaded = false
+        compose.waitForIdle()
+        clock = ROW_HOLD_MS + 1
+        compose.mainClock.advanceTimeBy(ROW_HOLD_MS + 200)
+        compose.waitForIdle()
+        assertTrue("the row kept its room for good", compose.runOnIdle { list.layoutInfo.visibleItemsInfo.none { it.key == "row3" && it.size > 0 } })
+        HomeRowHeights.clear()
+    }
+
     /** Home comes back with its rows empty for a moment, as they load: it still lands on the row and the offset it left. */
     @Test fun backLandsOnTheSameSpotThoughTheRowsFillInLate() {
         val restore = StateRestorationTester(compose)
