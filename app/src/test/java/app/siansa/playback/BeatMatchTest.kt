@@ -504,18 +504,20 @@ class BeatMatchTest {
         assertNull(Crossfade.plan(CrossfadeMode.SMART, 20_000, mixed.copy(track = 3), mixed.copy(id = "c", track = 4), 310_000, 300_000, profile("a", outro, null), profile("c", null, intro), beatMatch = true))
     }
 
-    @Test fun aBlendsSpeedIsResampledUnlessTheKeyIsKept() {
-        // Issue #816: time-stretching (made for speech) stutters on drums; the pitch follows the speed instead.
-        val resampled = BeatMatch.parameters(1.028f, 1f, keepKey = false)
+    @Test fun aBlendsSpeedIsAlwaysResampled() {
+        // Issue #816: time-stretching (made for speech) stutters on drums; the pitch follows the speed instead. And
+        // there's no Keep the key any more (the owner, 30 Nov: a song held at its matched speed after a blend was
+        // stretched from start to end, a stutter on its vocals).
+        val resampled = BeatMatch.parameters(1.028f, 1f)
         assertEquals(1.028f, resampled.speed, 0f)
         assertEquals(1.028f, resampled.pitch, 0f)
-        val kept = BeatMatch.parameters(1.028f, 1f, keepKey = true)
-        assertEquals(1.028f, kept.speed, 0f)
-        assertEquals(1f, kept.pitch, 0f)
+        // Held after a blend, at 0.8 % slower: the pitch with it, never 1 at another speed (which stretches).
+        val held = BeatMatch.parameters(0.992f, 1f)
+        assertEquals(0.992f, held.pitch, 0f)
         // A player already at its own faster speed keeps that stretched: only the blend's shift moves the pitch.
-        val onTop = BeatMatch.parameters(1.2f * 1.03f, 1.2f, keepKey = false)
+        val onTop = BeatMatch.parameters(1.2f * 1.03f, 1.2f)
         assertEquals(1.03f, onTop.pitch, 0.0001f)
-        assertEquals(1f, BeatMatch.parameters(1f, 1f, keepKey = false).pitch, 0f)
+        assertEquals(1f, BeatMatch.parameters(1f, 1f).pitch, 0f)
     }
 
     @Test fun theLogSaysWhyTwoTracksOfOneMixDidntRunStraightOn() {
