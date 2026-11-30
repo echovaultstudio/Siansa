@@ -29,6 +29,12 @@ import java.util.Locale
 /** An album worth coming back to, and when it was last played. */
 data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: Long)
 
+/** A [Rediscovery] as Home keeps it on the phone ([app.siansa.data.HomeStore]): its day as text. */
+@kotlinx.serialization.Serializable
+data class RediscoveryKept(val album: Album, val lastPlayed: String?, val plays: Long) {
+    fun rediscovery() = Rediscovery(album, lastPlayed?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, plays)
+}
+
 /** One period of listening, as a year in review shows it. */
 data class ListeningReport(
     val title: String,

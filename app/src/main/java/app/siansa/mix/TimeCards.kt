@@ -14,7 +14,8 @@ import java.time.LocalDate
 /**
  * Home's Time Machine card, kept on the phone (issue #1341; the owner, 23 Nov: "make sure its properly cached on the
  * card. This day last year can be refetched once a day in the background"): Home draws it from its file at once, and
- * it's made again once a day, when Home opens or by the background work that prepares the day's mixes. Its plays come
+ * it's made again every two hours ([CARD_FRESH_MS]; the owner, 30 Nov) and for each new day, when Home opens or by the
+ * background work that prepares the day's mixes; the card there is stays until the new one is made. Its plays come
  * from Siansa Beats' history when that's set up, else Koito, else Siansa's own history ([Insights.topOnce]).
  */
 class TimeCards(private val graph: AppGraph) {
@@ -40,10 +41,10 @@ class TimeCards(private val graph: AppGraph) {
         val kept = file.read().card
         val s = graph.settings.current
         val from = cardHistory(graph.beatsHistory.on, s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl))
-        if (!force && !timeCardStale(kept, today, from)) return@withLock kept
+        val now = System.currentTimeMillis()
+        if (!force && !timeCardStale(kept, today, from, now)) return@withLock kept
         // A new history isn't a try that failed: it's made again now, not after the wait.
         val newHistory = kept != null && kept.day == today.toString() && kept.from != from
-        val now = System.currentTimeMillis()
         if (!force && !newHistory && now - triedAt < RETRY_MS) return@withLock kept
         if (newHistory) AppLog.i("TimeCard", "Made again: its history is now ${from} (was ${kept?.from?.ifEmpty { "unknown" }})")
         if (!graph.settings.current.navidromeReady) return@withLock kept
@@ -74,7 +75,7 @@ class TimeCards(private val graph: AppGraph) {
             AppLog.w("TimeCard", "Not made for $today: the history couldn't be reached; ${if (kept == null) "no card yet" else "keeping the one from ${kept.day}"}")
             return@withLock kept
         }
-        file.update { TimeCardKept(made.copy(from = from)) }
+        file.update { TimeCardKept(made.copy(from = from, madeAt = now)) }
         AppLog.i("TimeCard", "Made for $today in ${System.currentTimeMillis() - now}ms: " +
             made.lists.joinToString { "${it.title} (${it.songIds.size})" }.ifEmpty { "no look back has enough plays" } + " · " +
             made.ranges.joinToString { "${it.range}: ${it.songs?.songIds?.size ?: 0} songs, ${it.artists.size} artists, ${it.genres.size} genres" })

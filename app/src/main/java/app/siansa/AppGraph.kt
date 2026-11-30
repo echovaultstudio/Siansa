@@ -48,6 +48,7 @@ import app.siansa.data.TopSongs
 import app.siansa.data.Users
 import app.siansa.data.audioMuseUserFor
 import app.siansa.data.mixScopeKey
+import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
@@ -479,6 +480,8 @@ class AppGraph(val app: Application) {
     val insights = Insights(this)
     /** Home's Time Machine card, kept on the phone and made again once a day (issue #1341). */
     val timeCards = TimeCards(this)
+    /** What Home's rows showed last, so Home opens complete (HomeStore). */
+    val homeStore = HomeStore(java.io.File(app.filesDir, Users.scoped("home")))
     val radios = Radios(this)
     val suggestions = ArtistSuggestions(this)
     val notices = NoticeStore(app)

@@ -176,6 +176,8 @@ data class TimeCard(
     val ranges: List<RangeData> = emptyList(),
     /** Which history it was made from ([cardHistory]): made again when that changes. */
     val from: String = "",
+    /** When it was made (epoch ms): made again after [CARD_FRESH_MS], so today's plays are counted. */
+    val madeAt: Long = 0,
 ) {
     fun range(range: ListenRange): RangeData? = ranges.firstOrNull { it.range == range.id }
 
@@ -198,12 +200,20 @@ const val TIME_CARD_MAKE = 5
 data class TimeCardKept(val card: TimeCard? = null)
 
 /**
- * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on), or
- * from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
+ * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on),
+ * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
  * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again).
  */
-fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null): Boolean =
-    card?.day != today.toString() || card.make != TIME_CARD_MAKE || (from != null && card.from != from)
+fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null, now: Long? = null): Boolean =
+    card?.day != today.toString() || card.make != TIME_CARD_MAKE || (from != null && card.from != from) ||
+        (now != null && now - card.madeAt !in 0 until CARD_FRESH_MS)
+
+/**
+ * How long Your listening's card counts as up to date. It was made once a day, so what was played since didn't show
+ * until the next day, and two installs made at different hours disagreed (the owner, 30 Nov: "different numbers on dev
+ * and main app"). Made again when Home opens after this long; the card there is stays until the new one is made.
+ */
+const val CARD_FRESH_MS = 2 * 3_600_000L
 
 /**
  * Which history the card's plays come from, as [app.siansa.mix.Insights.topOnce] asks it: Siansa Beats' when that's on,
