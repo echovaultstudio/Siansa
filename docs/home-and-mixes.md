@@ -62,7 +62,7 @@ The **cog** on a section opens its settings, a sheet in three parts. Each choice
 it; tap the line to open its options under it, and again to close them. Only what the section's look has is listed.
 
 - **Show**: switches for **On Home** (the same as the eye), **Title** and **Descriptions**.
-- **Look**: the **Look** (small pictures of each, below), then what that look has of its own: its **Style** or
+- **Look**: the **Card type** (small pictures of each, below), then what that look has of its own: its **Style** or
   **Layout**, **Tiles**, **Columns and rows**, **Size**.
 - **Cards**: **Pictures** (for a hero with cards under it, **Picture of the big card** and **Pictures of the cards
   under it**), **Names** and **Colour**: one choice for the cards and their pictures, as round swatches. **As Home**;
@@ -72,17 +72,19 @@ it; tap the line to open its options under it, and again to close them. Only wha
 **Reset this row** at its foot puts that section's look, pictures, colours, names, title and descriptions back as they
 came; where it is on Home and whether it shows stay.
 
-The looks:
+The card types. Every row comes as one of them, and there's no "As it is": Shortcuts comes as the **Shortcut grid**;
+Today's mix, For now, Your books and Your podcasts as **Big cards**; Siansa Beats' rows as the **Carousel**; every
+other row as **Tiles**. **Reset this row** puts a row back to the one it came as.
 
-| Look | What it shows |
+| Card type | What it shows |
 |---|---|
-| **As it is** | The section's own look (the default). |
+| **Big cards** | One big card at a time, to swipe through. Only for the rows that have them: **Today's mix** (with Play, Shuffle and Make again), **For now** (the mixes this phone makes), **Your books** and **Your podcasts**. |
 | **Tiles** | A row of covers to swipe through. **Size**: **Big** (as tiles have always been), **Compact** or **Small**, for more in view. |
 | **Banner** | One wide card with the first covers and a button. Its **Style**: **Card**, or **Hero**: a big card at the top of the section in the first mix's own colours, its covers big, its name and line, **Play** and **Shuffle**. **Hero and 3 cards** or **Hero and 4 cards** puts the row's next three or four at its foot on the same colours, each with its name on its picture and its line under it. Then **Picture of the big card** and **Pictures of the cards under it** are chosen apart (stickers on top and Aura under, say). The hero takes its row's **Colour**: that colour's fade, From its cover its picture's colour, or a set's (By mood, Siansa, Mono). |
 | **List** | The first five, listed; the title opens the rest. |
 | **Play button** | A slim card: its ▶ plays the section; a tap anywhere else on the card opens it. |
 | **Cover rows** | Covers with their details beside them, three to a column, to swipe through: the same look as a custom card's. The cover plays that album or opens that item; the row opens it. Books and podcasts show how far you are along the cover. A radio or genre shows its colours instead of a cover. |
-| **Shortcut grid** | Small tiles two to a row, like Shortcuts. Pick **2, 4, 6 or 8 tiles** under it in the same dialog. A tile opens its item; the title opens the rest. Shortcuts is the grid already as it is (its count is under Settings › Home › Top of Home); picked here, it takes the count chosen here. Its **Tiles**: **Two a row**, **Three a row** (smaller, six in the space of four), **Big tiles** (two a row, with what each is: a mix, an album, your hearts) or **Pill chips** (round chips, as many to a line as fit). Shortcuts has the same choice under its cog. |
+| **Shortcut grid** | Small tiles two to a row, like Shortcuts. Pick **2, 4, 6 or 8 tiles** under it in the same dialog. A tile opens its item; the title opens the rest. Shortcuts comes as this grid, with **Rows** (1 to 4) instead of the tile count. Its **Tiles**: **Two a row**, **Three a row** (smaller, six in the space of four), **Big tiles** (two a row, with what each is: a mix, an album, your hearts) or **Pill chips** (round chips, as many to a line as fit). Shortcuts has the same choice under its cog. |
 | **Carousel** | Big covers to flick through, the one in the middle in focus and the ones beside it blurred. Its name and what it is show under the row (the middle one's) or on each cover, as **Names** says (below). **Size**: **Big**, **Compact** (smaller covers, three in view, the name and details a size smaller), or **Small** (a strip of small squares like a row of albums, every one named, none dimmed). Tap the middle one to open it. An artist's picture (Artist radios) is always a round photo, in every look: centred on the card's colours where the look has a big picture. |
 | **Cover grid** | The cards in a grid across the screen, each with its own picture: an album its cover, a mix four of its covers, an artist its round photo. Pick its **Columns** (2 to 6) and **Rows** (1 to 6) under it in the same dialog: the squares grow or shrink to fill the width, and cards beyond columns × rows are left out (the title opens the rest). Names show under the pictures up to 3 columns. Its **Layout**: **Even**, or **One featured**: the first card two by two with its name and line on it, five smaller ones around it, names on their covers. |
 
@@ -108,7 +110,7 @@ none. An artist keeps its round photo.
 
 **Show descriptions**, for every row: off hides the small line on or under each of its cards (what's in a mix, an album's artist), whatever its look. Names stay.
 
-**Names**, for Tiles, Carousel, Cover grid and a mix row as it is: **Auto** (as each look does by itself; a picture with its name on it, Aura, Frost or Poster, has only what it is under it, not its name again), **Under the
+**Names**, for Tiles, Carousel and Cover grid: **Auto** (as each look does by itself; a picture with its name on it, Aura, Frost or Poster, has only what it is under it, not its name again), **Under the
 picture** (two lines for the name and two for what it is, so long genres aren't cut off; no name on the picture), or
 **On the picture** (Aura, Frost, Poster and the stickers each their own way, the others on a soft fade of the
 picture's own colour).

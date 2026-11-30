@@ -74,7 +74,7 @@ private object CarouselBuilding {
  * another the first time Home shows them each day, each leaving out the songs of the ones before.
  */
 @Composable
-fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.AS_IS) {
+fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.BIG) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val carousels by graph.carousels.state.collectAsStateWithLifecycle()
@@ -151,7 +151,7 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     }
 
     val mixCount = carousel.usable.size
-    if (look != app.siansa.data.HomeLook.AS_IS) {
+    if (look != app.siansa.data.HomeLook.BIG) {
         // Another look, picked under Arrange Home (issue #655): the mixes, then the pinned vibes, as items.
         val items = carousel.usable.indices.map { i ->
             val mix = made[i]

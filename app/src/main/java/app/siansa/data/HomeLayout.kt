@@ -86,12 +86,16 @@ enum class HomeSection(val id: String, val label: String) {
 }
 
 /**
- * How one of Home's rows looks (issue #655), picked with the cog under Arrange Home: Home's own look, or one of the
- * custom cards' looks (issue #622). Song tiles and Album row are both a row of covers for Home's rows (their items
- * are albums, mixes, radios…), so they're one choice here: Tiles.
+ * How one of Home's rows looks (issue #655), picked with the cog under Arrange Home: one of the custom cards' looks
+ * (issue #622), or Big cards. Song tiles and Album row are both a row of covers for Home's rows (their items are
+ * albums, mixes, radios…), so they're one choice here: Tiles.
+ *
+ * There's no "As it is" (the owner, 30 Nov: "remove the as it is option on everything and just have a card type
+ * selector"): each row comes in one of these ([default]), and a row with nothing saved shows that.
  */
 enum class HomeLook(val id: String, val label: String, val hint: String) {
-    AS_IS("as_is", "As it is", "Home's own look for this row"),
+    // Home's own big cards (the owner, 30 Nov): Today's mix with its buttons, For now's mixes, a book, a podcast.
+    BIG("big", "Big cards", "One big card at a time, to swipe through"),
     TILES("tiles", "Tiles", "A row of covers to swipe through"),
     BANNER("banner", "Banner", "One wide card with the first covers and a button"),
     LIST("list", "List", "The first five listed, the rest a tap away"),
@@ -106,6 +110,28 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     COVER_GRID("cover_grid", "Cover grid", "Covers in a grid across the screen: choose its columns and rows");
 
     companion object {
+        /** The rows with [BIG] cards of their own: nothing else has one drawn for it. */
+        private val BIG_ROWS = setOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)
+
+        /** The rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
+        private val BEATS_ROWS = setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU)
+
+        /** The look [section] comes in; [beats] while Siansa Beats fills it. */
+        fun default(section: HomeSection, beats: Boolean = false): HomeLook = when {
+            beats && section in BEATS_ROWS -> CAROUSEL
+            section in BIG_ROWS -> BIG
+            section == HomeSection.QUICK -> GRID
+            else -> TILES
+        }
+
+        /** The looks [section]'s cog offers: every one, and Big cards where the row has them. */
+        fun offered(section: HomeSection, beats: Boolean = false): List<HomeLook> =
+            entries.filter { it != BIG || (section in BIG_ROWS && !(beats && section in BEATS_ROWS)) }
+
+        /** The look [section] shows for what's [saved]: that, when the row can show it; else the one it comes in. */
+        fun of(section: HomeSection, saved: HomeLook?, beats: Boolean = false): HomeLook =
+            saved?.takeIf { it in offered(section, beats) } ?: default(section, beats)
+
         /** The looks with a Size choice under the row's cog (the owner, 21 Nov: tiles too, not only the carousel). */
         val SIZED = setOf(CAROUSEL, TILES)
 
@@ -116,7 +142,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
                 val (section, look) = pair.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
                 val s = HomeSection.entries.firstOrNull { it.id == section.trim() } ?: return@mapNotNull null
                 val l = entries.firstOrNull { it.id == look.trim() } ?: return@mapNotNull null
-                if (s.lookable && l != AS_IS) s to l else null
+                if (s.lookable) s to l else null
             }.toMap()
         }
 
@@ -139,7 +165,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
             HomeSection.entries.mapNotNull { s -> sizes[s]?.let { "${s.id}:$it" } }.joinToString(",")
 
         fun format(looks: Map<HomeSection, HomeLook>): String =
-            HomeSection.entries.mapNotNull { s -> looks[s]?.takeIf { it != AS_IS }?.let { "${s.id}:${it.id}" } }.joinToString(",")
+            HomeSection.entries.mapNotNull { s -> looks[s]?.let { "${s.id}:${it.id}" } }.joinToString(",")
     }
 }
 

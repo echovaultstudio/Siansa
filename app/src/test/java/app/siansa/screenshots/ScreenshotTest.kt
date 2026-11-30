@@ -1346,7 +1346,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // A row's settings under its cog (the owner, 22 Nov, from the mockup): everything at a glance, each choice a
             // Shortcuts' own settings (the owner, 23 Nov): its tiles' shape and its rows on sliders, each name under its stop.
             Scene("row_settings_shortcuts") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.AS_IS, titleShown = false, onTitleShown = {},
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
                     onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.THREE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"))
             },
             // line with what's chosen; then with parts opened; then a row of your own cards, which has less.
@@ -1364,7 +1364,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Artist radios' cog (the owner, 26 Nov): whose artists, while Siansa Beats makes Home's mixes.
             Scene("row_settings_artist_radios") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.AS_IS, titleShown = true, onTitleShown = {},
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.TILES, titleShown = true, onTitleShown = {},
                     onPick = {}, onDismiss = {}, artistsFrom = app.siansa.mix.ArtistsFrom.BOTH, sheet = false, opened = setOf("from"))
             },
             // Artist radios with Siansa Beats' artists (the owner, 26 Nov): names and lines centred under the photos, whole

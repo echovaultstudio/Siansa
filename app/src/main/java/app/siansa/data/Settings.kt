@@ -1051,9 +1051,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeHidden = hidden)
     }
 
-    /** The look of one of Home's rows (issue #655); [HomeLook.AS_IS] puts it back. */
+    /** The look of one of Home's rows (issue #655). */
     fun setHomeLook(section: HomeSection, look: HomeLook) {
-        val looks = (_state.value.homeLooks - section) + (if (look != HomeLook.AS_IS && section.lookable) mapOf(section to look) else emptyMap())
+        val looks = (_state.value.homeLooks - section) + (if (section.lookable) mapOf(section to look) else emptyMap())
         prefs.edit().putString("home_looks", HomeLook.format(looks)).apply()
         _state.value = _state.value.copy(homeLooks = looks)
     }
