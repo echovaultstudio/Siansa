@@ -762,7 +762,15 @@ internal fun HomeLookDialog(
                     SheetRule()
                     ValueLine("Fill the rest with", fill.label, "fill" in open, "rowFill") { toggle("fill") }
                     if ("fill" in open) {
-                        SegmentBar(app.siansa.data.ShortcutFill.entries, fill, { it.short }, { "shortcutFill-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { fill = it; onShortcutFill(it) }
+                        // Chips that wrap whole: four in one bar broke "Playlists" and "Nothing" in two at a large font.
+                        androidx.compose.foundation.layout.FlowRow(
+                            Modifier.padding(bottom = Space.Medium).testTag("shortcutFills"),
+                            horizontalArrangement = Arrangement.spacedBy(Space.Small),
+                        ) {
+                            app.siansa.data.ShortcutFill.entries.forEach { f ->
+                                FilterChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
+                            }
+                        }
                     }
                 }
                 if (look == HomeLook.GRID && shortcutRows == null) {
