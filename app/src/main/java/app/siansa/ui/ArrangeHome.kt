@@ -82,6 +82,8 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.zIndex
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
@@ -235,6 +237,11 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             onDismiss()
             nav.navigate(if (section == HomeSection.NOTICES) "settings/home" else "settings/cards")
         },
+        onCreateCard = { kind ->
+            AppLog.i("Home", "Create a card: $kind")
+            onDismiss()
+            nav.navigate("settings/cards/edit/$kind")
+        },
     )
 }
 
@@ -267,6 +274,8 @@ fun ArrangeHomeSheet(
     // How many rows of tiles Shortcuts shows (the owner, 23 Nov), set in its cog.
     shortcutRows: Int = SHORTCUT_ROWS.last,
     onShortcutRows: (Int) -> Unit = {},
+    // Create a card: opens a new card of the kind picked ([NewCard.id]); null shows no button.
+    onCreateCard: ((String) -> Unit)? = null,
     pinnedShortcuts: List<app.siansa.data.RecentPlay> = emptyList(),
     onMovePin: (String, Int) -> Unit = { _, _ -> },
     onUnpin: (String) -> Unit = {},
@@ -469,13 +478,30 @@ fun ArrangeHomeSheet(
                 ) { Text("Reset") }
             }
             // The cards' colour (the owner, 13 Nov; 25 Nov: Your listening's swatches); never the shortcut grid.
+            // Folded to one line until opened (the owner, 30 Nov: "the big colour switcher at the top needs to be folded
+            // until opened, it takes up way too much space").
             SheetLabel("Cards")
-            CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
-            Text(
-                "Every card on Home, not the shortcuts. A card can have its own under its cog.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
-            )
+            var coloursOpen by rememberSaveable { mutableStateOf(false) }
+            Column(Modifier.padding(horizontal = Space.Page)) {
+                ValueLine("Colour", cardLook.label, coloursOpen, "homeCardColour", swatch = { RowColourDot(RowColour(cardLook, app.siansa.data.PictureColours.COVERS), cardLook) }) { coloursOpen = !coloursOpen }
+            }
+            if (coloursOpen) {
+                CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
+                Text(
+                    "Every card on Home, not the shortcuts. A card can have its own under its cog.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
+                )
+            }
+            // A card of your own (the owner, 30 Nov: "in arrange home I want a button also to create a card").
+            if (onCreateCard != null) {
+                var creating by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
+                    Icon(Icons.Rounded.Add, null)
+                    Text("Create a card", Modifier.padding(start = Space.Small))
+                }
+                if (creating) CreateCardDialog(onPick = { creating = false; onCreateCard(it) }) { creating = false }
+            }
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)
             @Composable
@@ -933,6 +959,35 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
             Icon(androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "More ${label.lowercase()}")
         }
     }
+}
+
+/** The cards Arrange Home's Create a card makes (the owner, 30 Nov); [id] is what the card editor starts from. */
+enum class NewCard(val id: String, val label: String, val hint: String) {
+    SHORTCUTS("shortcuts", "Shortcuts", "A grid of pages you pin yourself: albums, playlists, mixes, artists"),
+    SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
+    BEATS("beats", "Siansa Beats mixes", "The mixes you pick, new as Siansa Beats makes them"),
+}
+
+/** Which card to create: each kind with a line on what it is. A new card shows on Home in Your cards. */
+@Composable
+internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create a card") },
+        text = {
+            Column(Modifier.testTag("createCardKinds")) {
+                NewCard.entries.forEach { kind ->
+                    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Create a ${kind.label} card") { onPick(kind.id) }.padding(vertical = Space.Small).testTag("createCard-${kind.id}")) {
+                        Text(kind.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(kind.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text("It shows on Home in Your cards.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Space.Small))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** A small capital label over a part of the sheet ("CARDS"), with a quiet note after it when given. */

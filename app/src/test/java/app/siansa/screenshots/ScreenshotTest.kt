@@ -970,8 +970,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    // With Create a card (the owner, 30 Nov), under the colours folded to one line.
+                    onCreateCard = {},
                 )
             },
+            // Create a card's kinds (the owner, 30 Nov): a Shortcuts card among them.
+            Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
             // Every row has the same cog (#1261): Your cards say their looks are their own; Shortcuts has a colour.
             Scene("arrange_home_every_row") {
                 app.siansa.ui.ArrangeHomeSheet(

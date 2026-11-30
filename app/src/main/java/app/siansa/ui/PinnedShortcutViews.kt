@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -36,6 +39,7 @@ import androidx.navigation.NavController
 import app.siansa.AppGraph
 import app.siansa.data.LATEST_MIX
 import app.siansa.data.RecentPlay
+import app.siansa.data.cover
 import app.siansa.log.AppLog
 import app.siansa.mix.MixGenerator
 import kotlinx.coroutines.launch
@@ -50,22 +54,44 @@ internal fun PinShortcutButton(route: String?, title: String, cover: String?, ti
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val pinned by graph.pinnedShortcuts.state.collectAsStateWithLifecycle()
-    val on = pinned.orEmpty().any { it.route == route }
-    IconButton(
-        onClick = {
-            graph.scope.launch {
-                if (on) graph.pinnedShortcuts.unpin(route) else graph.pinnedShortcuts.pin(RecentPlay(route, title, cover, System.currentTimeMillis()))
+    val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
+    // Shortcuts cards of your own (the owner, 30 Nov): with any, the pin asks where.
+    val own = cards.orEmpty().filter { it.source == app.siansa.mix.CardSource.SHORTCUTS && !it.notice }
+    val inMain = pinned.orEmpty().any { it.route == route }
+    val on = inMain || own.any { card -> card.shortcuts.any { it.route == route } }
+    var choosing by remember { mutableStateOf(false) }
+    fun shortcut() = RecentPlay(route, title, cover, System.currentTimeMillis())
+    fun toggleMain() {
+        graph.scope.launch { if (inMain) graph.pinnedShortcuts.unpin(route) else graph.pinnedShortcuts.pin(shortcut()) }
+        AppLog.i("Home", "Shortcuts: ${if (inMain) "unpinned" else "pinned"} $route")
+        launcher.notify(if (inMain) "Taken out of Shortcuts" else "Added to Shortcuts")
+    }
+    Box {
+        IconButton(onClick = { if (own.isEmpty()) toggleMain() else choosing = true }, modifier = Modifier.testTag("pinShortcut")) {
+            Icon(
+                if (on) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                if (own.isNotEmpty()) "Shortcuts: choose where" else if (on) "Remove from Shortcuts" else "Add to Shortcuts",
+                tint = if (on) Accent else tint,
+            )
+        }
+        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }, modifier = Modifier.testTag("pinShortcutMenu")) {
+            DropdownMenuItem(
+                text = { Text("Shortcuts") }, onClick = { toggleMain() },
+                trailingIcon = { if (inMain) Icon(Icons.Rounded.Check, "Pinned") }, modifier = Modifier.testTag("pinTo-main"),
+            )
+            own.forEach { card ->
+                val there = card.shortcuts.any { it.route == route }
+                DropdownMenuItem(
+                    text = { Text(card.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = {
+                        graph.scope.launch { graph.pinnedCards.toggleShortcut(card.id, shortcut()) }
+                        AppLog.i("Home", "Shortcuts card \"${card.title}\": ${if (there) "unpinned" else "pinned"} $route")
+                        launcher.notify(if (there) "Taken out of ${card.title}" else "Added to ${card.title}")
+                    },
+                    trailingIcon = { if (there) Icon(Icons.Rounded.Check, "Pinned") }, modifier = Modifier.testTag("pinTo-${card.id}"),
+                )
             }
-            AppLog.i("Home", "Shortcuts: ${if (on) "unpinned" else "pinned"} $route")
-            launcher.notify(if (on) "Taken out of Shortcuts" else "Added to Shortcuts")
-        },
-        modifier = Modifier.testTag("pinShortcut"),
-    ) {
-        Icon(
-            if (on) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-            if (on) "Remove from Shortcuts" else "Add to Shortcuts",
-            tint = if (on) Accent else tint,
-        )
+        }
     }
 }
 
@@ -124,11 +150,12 @@ internal fun PinnedShortcutList(
     onMove: (String, Int) -> Unit,
     onUnpin: (String) -> Unit,
     modifier: Modifier = Modifier,
+    emptyHint: String = "Open an album, playlist, mix or artist and tap the pin at the top to add it here.",
 ) {
     Column(modifier.testTag("pinnedShortcuts")) {
         if (pinned.isEmpty()) {
             Text(
-                "Open an album, playlist, mix or artist and tap the pin at the top to add it here.",
+                emptyHint,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -141,4 +168,34 @@ internal fun PinnedShortcutList(
             }
         }
     }
+}
+
+/**
+ * A Shortcuts card of your own on Home (the owner, 30 Nov: "create a card, one of them being a shortcuts card"): the
+ * pages pinned to it, in the card's look, a grid as it comes. Empty, it says how to fill it.
+ */
+@Composable
+internal fun ShortcutsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
+    val graph = LocalGraph.current
+    val mixes by graph.mixes.state.collectAsStateWithLifecycle()
+    if (card.shortcuts.isEmpty()) {
+        Column(Modifier.fillMaxWidth().testTag("shortcutsCardEmpty")) {
+            SectionTitle(card.title)
+            Text(
+                "Nothing pinned yet. Open an album, playlist, mix or artist and tap the pin at the top.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Space.Page),
+            )
+        }
+        return
+    }
+    val items = card.shortcuts.map { p ->
+        // A mix pinned by its kind: the newest one kept, for its picture.
+        val kept = p.route.takeIf { it.startsWith(LATEST_MIX) }?.removePrefix(LATEST_MIX)
+            ?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
+        HomeItem("${card.id}-${p.route}", p.title, shortcutKind(p.route), coverArt = if (kept != null) null else p.cover,
+            colors = generatedCoverColors(p.route) ?: tileColors(p.title), round = p.route.startsWith("artist/"),
+            open = { nav.navigate(p.route) }, mosaic = kept?.songs?.map { it.cover }.orEmpty())
+    }
+    HomeLookRow(beatsCardLook(card.look), "pinned-${card.id}", card.title, items, gridSize = card.gridSize)
 }

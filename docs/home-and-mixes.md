@@ -45,7 +45,12 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
-**Cards** is the colour of every coloured card on Home — Today's mix, the book and podcast cards, Made for you,
+**Cards** has one line, **Colour**, with the colour chosen; tap it to open the swatches, and again to fold them
+away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards: **Shortcuts** (a grid of pages
+you pin yourself, see [Pinning a shortcut](#pinning-a-shortcut)), **Songs or albums** (by rules, a sound or a favourite
+radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see [Your cards](#your-cards)).
+
+The colour is that of every coloured card on Home — Today's mix, the book and podcast cards, Made for you,
 Radios and the other generated tiles. Shortcut tiles stay plain unless their section has a colour of its own (under
 its cog). Each choice is a round swatch: **Vivid** (as it comes: each card in its own full colours), then the same
 as Your listening's card: **Teal**, **Plum**, **Ink**, **Ember**, **Moss**, or **From its cover** (the colour of each
@@ -155,6 +160,12 @@ artist's page, puts it in **Shortcuts**, first, in the order you pin them (up to
 remove it in Shortcuts' cog. A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any
 other of Siansa Beats' or this phone's mixes, and its shortcut always opens the newest one. Pinned shortcuts beyond
 the tiles Shortcuts shows are kept, and show when you give it more rows.
+
+**More than one Shortcuts card.** Make a **Shortcuts** card with **Create a card** in Arrange Home (or as a custom
+card that **comes from** Shortcuts), and name it ("Morning", "Workout"). With one or more of these, the pin opens a
+short list: **Shortcuts** and each card of yours, with a tick by those the page is pinned to; tap one to pin it there or
+take it out. A Shortcuts card shows in Your cards as a grid (or any other look), and its page in Settings lists what's
+pinned to it, to move or remove.
 
 ### Play on tap
 
