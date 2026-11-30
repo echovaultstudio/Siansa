@@ -117,10 +117,11 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
         memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s)),
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled),
         onMemoryLook = {
-            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}")
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}")
             graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
+            if (it.title != (HomeSection.ON_THIS_DAY !in graph.settings.current.homeUntitled)) graph.settings.setHomeTitleShown(HomeSection.ON_THIS_DAY, it.title)
         },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
@@ -310,6 +311,7 @@ fun ArrangeHomeSheet(
     picking?.let { section ->
         HomeLookDialog(
             section, looks[section] ?: HomeLook.AS_IS,
+            beats = section in holds,
             linesShown = section !in noLines,
             onLinesShown = { onLinesShownChange(section, it) },
             titleShown = section !in untitled,
@@ -621,6 +623,8 @@ internal fun HomeLookDialog(
     // Whether the row is on Home at all, and back to how it came (the owner, 22 Nov).
     onHome: Boolean = true,
     onOnHome: (Boolean) -> Unit = {},
+    // Siansa Beats fills this row: its mixes are drawn as the carousel, which decides what its cog offers ([rowOptions]).
+    beats: Boolean = false,
     onReset: () -> Unit = {},
     // As a sheet over the page; false draws its contents alone, with [opened] of its lines open, for the screenshot test.
     sheet: Boolean = true,
@@ -651,6 +655,9 @@ internal fun HomeLookDialog(
     val variants = if (look == HomeLook.AS_IS && section == HomeSection.QUICK) app.siansa.data.LookVariant.of(HomeLook.GRID) else app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
+    // Only the choices that do something for this row as it's set (the owner, 30 Nov). Your cards' row has its own few.
+    val options = rowOptions(section, look, style, pictureStyle, beats)
+    val ownCards = onOpenSettings != null
     val contents: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("homeLookDialog")) {
             // What it is: a card in its colour, its name, and its look and pictures in a few words.
@@ -668,10 +675,12 @@ internal fun HomeLookDialog(
 
             SheetPart("Show")
             SwitchLine("On Home", "Show this row", home, "rowOnHome") { home = it; onOnHome(it) }
-            SheetRule()
-            // Its title on Home (issue #961): off leaves only the gap above the section.
-            SwitchLine("Title", "The heading above it", shown, "homeTitleShown") { shown = it; onTitleShown(it) }
-            if (onOpenSettings == null) {
+            if (ownCards || options.title) {
+                SheetRule()
+                // Its title on Home (issue #961): off leaves only the gap above the section.
+                SwitchLine("Title", "The heading above it", shown, "homeTitleShown") { shown = it; onTitleShown(it) }
+            }
+            if (!ownCards && options.descriptions) {
                 SheetRule()
                 // Its cards' lines (the owner, 22 Nov): what's in a mix, an album's artist, on the card or under it.
                 SwitchLine("Descriptions", "The small line on or under each card", lines, "homeCardLines") { lines = it; onLinesShown(it) }
@@ -736,32 +745,42 @@ internal fun HomeLookDialog(
                 }
             }
 
-            SheetPart("Cards")
-            if (onOpenSettings == null) {
+            val anyColour = ownCards || options.colour
+            if (ownCards || options.pictures.isNotEmpty() || heroCards || options.names || anyColour) SheetPart("Cards")
+            // A rule between the lines that are there.
+            var lined = false
+            if (!ownCards) {
                 // A hero with cards under it: the hero's picture, and the cards' own (the owner, 22 Nov).
-                ValueLine(if (heroCards) "Picture of the big card" else "Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
-                if ("picture" in open) PictureChips(pictureStyle, "pictureStyle") { pictureStyle = it; onPicture(it) }
+                if (options.pictures.isNotEmpty()) {
+                    lined = true
+                    ValueLine(if (heroCards) "Picture of the big card" else "Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
+                    if ("picture" in open) PictureChips(pictureStyle, "pictureStyle", options.pictures) { pictureStyle = it; onPicture(it) }
+                }
                 if (heroCards) {
-                    SheetRule()
+                    if (lined) SheetRule()
+                    lined = true
                     ValueLine("Pictures of the cards under it", heroCardStyle.label, "cards" in open, "rowHeroCardPicture") { toggle("cards") }
                     if ("cards" in open) PictureChips(heroCardStyle, "heroCardPictureStyle") { heroCardStyle = it; onHeroCardPicture(it) }
                 }
-                if (look in HomeLook.NAMED) {
-                    SheetRule()
+                if (options.names) {
+                    if (lined) SheetRule()
+                    lined = true
                     ValueLine("Names", cardNames.label, "names" in open, "rowNames") { toggle("names") }
                     if ("names" in open) {
                         SegmentBar(app.siansa.data.CardNames.entries, cardNames, { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { cardNames = it; onNames(it) }
                     }
                 }
-                SheetRule()
             }
             // One Colour for the row (the owner, 25 Nov: "x2 colour selectors and its impossible to know what does
             // what"): the card's colour and its pictures' in one choice, Your listening's swatches, As Home first and
             // the sets of colours last. Every row has one (#1261); Shortcuts' tiles stay plain until it has its own.
             val chosenColour = RowColour.of(colour, pictureColour)
-            val colourOptions = if (onOpenSettings == null) RowColour.all else RowColour.all.filter { it.set == app.siansa.data.PictureColours.COVERS }
-            ValueLine("Colour", chosenColour.label(asHome), "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour, asHome) }) { toggle("colour") }
-            if ("colour" in open) {
+            val colourOptions = rowColours(options.takeIf { !ownCards }, chosenColour)
+            if (anyColour) {
+                if (lined) SheetRule()
+                ValueLine("Colour", chosenColour.label(asHome), "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour, asHome) }) { toggle("colour") }
+            }
+            if (anyColour && "colour" in open) {
                 ColourSwatches(
                     colourOptions, chosenColour, { it.fade(asHome) }, { it.label(asHome) },
                     { "rowColour-${it.id}" }, Modifier.padding(bottom = Space.Medium).testTag("rowColours"),
@@ -818,10 +837,16 @@ internal fun shortLabel(variant: app.siansa.data.LookVariant): String = when (va
 /** Every picture style as a chip, and what the chosen one does. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PictureChips(style: app.siansa.data.PictureStyle, tag: String, onPick: (app.siansa.data.PictureStyle) -> Unit) {
+private fun PictureChips(
+    style: app.siansa.data.PictureStyle,
+    tag: String,
+    // The styles that change this row ([rowOptions]); every one for a hero's small cards.
+    styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries,
+    onPick: (app.siansa.data.PictureStyle) -> Unit,
+) {
     Column(Modifier.padding(bottom = Space.Medium).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-            for (option in app.siansa.data.PictureStyle.entries) {
+            for (option in styles) {
                 FilterChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
             }
         }
@@ -998,6 +1023,20 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
     }
 }
 
+/**
+ * The colours a row's cog offers: the card colours and the sets that do something for it ([options]; null for Your
+ * cards' row, which has the card colours alone), As Home always, and the one [chosen] so it can be seen and changed.
+ */
+internal fun rowColours(options: RowOptions?, chosen: RowColour): List<RowColour> = RowColour.all.filter { c ->
+    val set = c.set != app.siansa.data.PictureColours.COVERS
+    when {
+        c == chosen || (!set && c.look == CardLook.AS_HOME) -> true
+        options == null -> !set
+        set -> options.colourSets
+        else -> options.cardColours
+    }
+}
+
 /** The small dot on a row's Colour line. */
 @Composable
 private fun RowColourDot(c: RowColour, asHome: CardLook) {
@@ -1120,6 +1159,8 @@ data class MemoryChoices(
     val moodKnown: Boolean = true,
     /** There's a history to look back on ([OnThisDay.hasHistory]): without one the row is hidden, and the cog says why. */
     val history: Boolean = true,
+    /** The row's title on Home, "On this day" (the owner, 30 Nov: "On this day has no option to hide its title"). */
+    val title: Boolean = true,
 )
 
 /**
@@ -1182,6 +1223,8 @@ internal fun MemoryStyleDialog(
                 )
                 // Only Wide has a button.
                 if (chosen == MemoryStyle.WIDE) SwitchRow("Play button", "A tap and a hold still open and play", look.play, tag = "memoryPlay", onChange = { onLook(look.copy(play = it)) })
+                // As every other row's cog (issue #961): off leaves only the gap above the row.
+                SwitchRow("Title", "The heading above it", look.title, tag = "memoryTitle", onChange = { onLook(look.copy(title = it)) })
             }
         },
         confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("memoryStyleDone")) { Text("Done") } },

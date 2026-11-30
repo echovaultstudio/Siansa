@@ -549,7 +549,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, top: Dp = LocalSec
         text,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
-        modifier = modifier.padding(start = Space.Page, end = Space.Page, top = top, bottom = Space.Medium),
+        modifier = modifier.padding(start = Space.Page, end = Space.Page, top = top, bottom = Space.Medium).testTag("sectionTitle"),
     )
 }
 
@@ -979,8 +979,8 @@ fun GradientTile(
             Modifier
                 .size(size)
                 .testTag("gradientTileArt")
-                .clip(RoundedCornerShape(10.dp))
-                .cardFill(paint, RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(Corner.Piece))
+                .cardFill(paint, RoundedCornerShape(Corner.Piece)),
         ) {
             if (coverArt != null) {
                 Cover(
@@ -1025,7 +1025,7 @@ fun GradientTile(
 
 /** A quick access tile's height and corners: Home's menu takes them too, so it lies on the tiles (the owner, 12 Nov). */
 val QUICK_TILE_HEIGHT = 56.dp
-val QUICK_TILE_CORNER = 6.dp
+val QUICK_TILE_CORNER = Corner.Piece
 
 /** A compact "quick access" tile: small cover on the left, name on the right. */
 @Composable

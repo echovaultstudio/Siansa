@@ -159,7 +159,8 @@ object OnThisDay {
 
 /**
  * The row: its title, then the cards side by side in its [style]. Nothing without a list. [of] says whose pictures,
- * [picture] how they sit, [mood] colours each card by how its songs sound, [playButton] shows Wide's Play.
+ * [picture] how they sit, [mood] colours each card by how its songs sound, [playButton] shows Wide's Play, [title]
+ * the row's own title.
  */
 @Composable
 fun OnThisDayRow(
@@ -173,9 +174,11 @@ fun OnThisDayRow(
     seen: Boolean = false,
     mood: Boolean = false,
     playButton: Boolean = true,
+    // Its title, "On this day": off leaves only the gap above the row, as every other row's (the owner, 30 Nov).
+    title: Boolean = true,
 ) {
     if (lists.isEmpty()) return
-    androidx.compose.runtime.CompositionLocalProvider(LocalMemoryLook provides MemoryLook(of, picture, seen, mood, playButton)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalMemoryLook provides MemoryLook(of, picture, seen, mood, playButton), LocalSectionTitleShown provides title) {
     Column(Modifier.fillMaxWidth().testTag("onThisDay")) {
         SectionTitle("On this day")
         LazyRow(
@@ -561,20 +564,20 @@ private val MEMORY_WIDTH = 132.dp
 private val MEMORY_HEIGHT = 236.dp
 private val MEMORY_COLLAGE = 112.dp
 private val MEMORY_FADE = 110.dp
-private val MEMORY_CORNER = 18.dp
-private val MEMORY_COVER_CORNER = 6.dp
+private val MEMORY_CORNER = Corner.Card
+private val MEMORY_COVER_CORNER = Corner.Piece
 private val MEMORY_RING = 2.dp
 private val MEMORY_SHADOW = 8.dp
 private const val COVER_PX = 300
 private val SPOT_WIDTH = 262.dp
 private val SPOT_HEIGHT = 360.dp
-private val SPOT_CORNER = 22.dp
+private val SPOT_CORNER = Corner.Card
 private val SPOT_FADE = 150.dp
 private val SPOT_EDGE = 3.dp
 private val SPOT_BACKDROP_SIZE = 190.sp
 private val WIDE_WIDTH = 300.dp
 private val WIDE_HEIGHT = 180.dp
-private val WIDE_CORNER = 16.dp
+private val WIDE_CORNER = Corner.Card
 private val WIDE_COVER = 84.dp
 private val WIDE_FAN_STEP = 28.dp
 private val WIDE_LEANS = listOf(-12f, -2f, 9f)

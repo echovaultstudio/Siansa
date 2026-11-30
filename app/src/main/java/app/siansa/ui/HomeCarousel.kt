@@ -151,9 +151,9 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     }
 
     val mixCount = carousel.usable.size
-    if (look != app.siansa.data.HomeLook.AS_IS) {
-        // Another look, picked under Arrange Home (issue #655): the mixes, then the pinned vibes, as items.
-        val items = carousel.usable.indices.map { i ->
+    // The mixes, then the pinned vibes, as a row's items: for another look, and for the list the title opens.
+    val items = run {
+        carousel.usable.indices.map { i ->
             val mix = made[i]
             val selector = carousel.selectorFor(i)
             HomeItem(
@@ -170,6 +170,9 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
                 songs = mix?.songs.orEmpty(),
             )
         } + pinned.map { vibe -> HomeItem(vibe.id, vibe.shownTitle, "${vibe.songs.size} tracks", vibe.songs.firstOrNull()?.coverArt, open = { nav.navigate("vibe/${vibe.id}") }, mosaic = vibe.songs.map { it.cover }) }
+    }
+    if (look != app.siansa.data.HomeLook.AS_IS) {
+        // Another look, picked under Arrange Home (issue #655).
         val first = made.firstOrNull()
         HomeLookRow(look, "carousel", FOR_NOW, items, play = first?.let { { graph.mixResume.play(it) } }, songs = first?.songs.orEmpty())
         return
@@ -177,7 +180,7 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     val pager = rememberPagerState { mixCount + pinned.size }
     // Nothing under the dots: the next section's gap is the room below, as under every other row on Home (#560).
     Column(Modifier.fillMaxWidth().testTag("homeCarousel")) {
-        SectionTitle(FOR_NOW)
+        RowListTitle(FOR_NOW, items)
         HorizontalPager(
             state = pager,
             contentPadding = PaddingValues(horizontal = Space.Page),
@@ -261,7 +264,7 @@ private fun CarouselCard(
         Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(Brush.linearGradient(listOf(colors.first, colors.second)))
             .clickable(onClick = onOpen)
             .testTag("carouselCard"),

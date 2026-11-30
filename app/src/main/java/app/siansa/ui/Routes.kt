@@ -92,6 +92,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/whatsnew") { WhatsNewScreen(nav) }
     page("settings/about") { AboutScreen(nav) }
     page("home/{section}") { HomeSectionScreen(nav, it.arguments?.getString("section").orEmpty()) }
+    page(HomeRowList.ROUTE) { HomeRowListScreen(nav) }
     page("liked") { LikedScreen(nav) }
     page("radio/{kind}/{key}") {
         RadioScreen(nav, it.arguments?.getString("kind").orEmpty(), it.arguments?.getString("key").orEmpty())
