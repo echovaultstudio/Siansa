@@ -186,8 +186,8 @@ tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings
 
 ## Help
 
-**Report a problem**, with the steps to a useful report. Under **Debugging**: **Debug logs** on or off and **Show
-the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
+**Report a problem**, with the steps to a useful report. Under **Debugging**: **Debug logs** on or off, **Full requests** (every
+request written in full, for a network problem; off unless you turn it on) and **Show the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
 
 **Bad blend button** shows or hides a **Bad blend** button on now playing. While on, it appears over the cover
 during a DJ blend and for a minute after it; tap it when a change between two songs sounded wrong, and it's written

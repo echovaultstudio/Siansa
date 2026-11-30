@@ -36,6 +36,7 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         // Which Navidrome user this start is for: their settings, library and history are opened below.
         app.siansa.data.Users.init(this)
         graph = AppGraph(this)
+        AppLog.fullRequests = graph.settings.current.logFullRequests
         AppLog.init(this, graph.settings.current.logging)
         AppLog.watchLifecycle(this)
         graph.mixResume.watch()

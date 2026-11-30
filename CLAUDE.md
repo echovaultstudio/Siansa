@@ -43,7 +43,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   which pages in it. Later published at docs.siansa.app.
 - Log what matters for tracing problems with `AppLog` (`i`, `w`, `e`; `d` for detail). Never log passwords,
   tokens or API keys (`AppLog.redact` removes them from addresses). Server addresses and IPs are logged: the log
-  is a debugging tool and every request is written in full while it's on (issue #180).
+  is a debugging tool. A request is one short line, and pictures are counted (`RequestTally`); every request is written
+  in full only with Full requests on (issue #180; the owner, 30 Nov).
 - UI text: short, plain English, no jargon. Follow the existing Siansa theme (`ui/Theme.kt`); test light and dark.
 - Spacing: every gap and padding is a step of the scale in `ui/Spacing.kt` (`Space.Tight` 4, `Small` 8,
   `Medium` 12, `Page` 16, `Section` 24, `Large` 32 dp), picked by what the space is for (see its comment).
