@@ -132,7 +132,7 @@ draws each tile's small picture that way.
 
 | Section | What it shows |
 |---|---|
-| **Shortcuts** | The albums, playlists, mixes and Liked songs you played from last, newest first: 8 of them, or as many as you pick from 2 to 8 under **Settings › Home › Top of Home**, or by rows in its cog: **Rows**, 1 to 4 (three a row shows three in each row, up to 12). Its **Tiles' shape** (two a row, three a row, big tiles, pill chips) and its rows are sliders: the shape slider names the chosen shape under its stop, the rows slider has 1 to 4 under its stops. Until there's enough of that, today's mixes, your playlists and recent albums. |
+| **Shortcuts** | First what you **pinned** (below), then the albums, playlists, mixes and Liked songs you played from last, newest first: 8 of them, or as many as you pick from 2 to 8 under **Settings › Home › Top of Home**, or by rows in its cog: **Rows**, 1 to 4 (three a row shows three in each row, up to 12). Its **Tiles' shape** (two a row, three a row, big tiles, pill chips) and its rows are sliders: the shape slider names the chosen shape under its stop, the rows slider has 1 to 4 under its stops. Until there's enough of that, today's mixes, your playlists and recent albums. Its cog also has **Pinned** (what you pinned, in order: move each up or down, or remove it) and **Fill the rest with**: **Played** (as above, as it comes), **Mixes** (Siansa Beats' mixes while it makes Home's, else today's mixes from this phone), **Playlists** or **Nothing** (only what you pinned). |
 | **Today's mix** | The day's mix, made for the vibe of the hour it's made in (see below). |
 | **For now** | Three or four mixes of your own for each part of the day, side by side. The row says **For now** whichever part of the day it is. |
 | **Your listening** | One card with four pages; swipe sideways or tap a name at its top. A drop-down on the card sets the time for the first three: **Last 7 days**, **Last 30 days** (as it comes), **Last year** (the past 365 days) or **All time**; it's remembered. **Songs**: your most played song of that time, big, with Play and Shuffle for the 50 most played, and the next four under it, each with a bar for its plays; tap one to play from there. **Artists**: your most played artist big, the next four listed with their plays; tap one to open it. **Genres**: a ring with your top five genres' shares of the plays (by Siansa Beats' genres where it has them, else the songs' tags). **Look back**: this time last year, this day last year, last month and last year, from your [Time Machine](your-listening.md#time-machine); a list with too few plays is left out and Two years ago or Five years ago takes its place. Nothing moves when you tap: Songs (the big song, or **See all**) and each Look back list open a page of their songs, with Play and **Create memory**. A time with nothing played says so. **Its colour** is under its cog in Arrange Home: Teal, Plum, Ink, Ember, Moss, or **From its cover** (the colour of your top song's cover). The rest of its look is fixed; it's moved and hidden like any row. It's kept on the phone, so it's there at once, and made again every two hours and for each new day (when Home opens, or in the background), so what you just played is counted, and at once when where your history comes from changes (Siansa Beats turned on or off, say). The card shows nothing until you have a listening history. |
@@ -147,6 +147,14 @@ draws each tile's small picture that way.
 | **Recently added** | The newest albums on your server. |
 | **Your genres** | Genre radios from your library: the songs tagged with that genre. With Siansa Beats, every song that sounds like it, whatever its tags say (a remix tagged with its album's genre, but sounding like trance, plays in Trance), as long as the genre is among the song's three best guesses (Siansa Beats 0.36: a faint fourth guess doesn't count); without Siansa Beats, or until it has heard enough of them, the tags as always. |
 | **Random picks** | A random selection to dig into. |
+
+### Pinning a shortcut
+
+The **pin** at the top of an album, playlist, mix, radio, genre, your own card or a book, and beside the heart on an
+artist's page, puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
+remove it in Shortcuts' cog. A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any
+other of Siansa Beats' or this phone's mixes, and its shortcut always opens the newest one. Pinned shortcuts beyond
+the tiles Shortcuts shows are kept, and show when you give it more rows.
 
 ### Play on tap
 

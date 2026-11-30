@@ -154,6 +154,8 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("artist/{id}/appears-on") { AppearsOnScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("playlist/{id}") { PlaylistScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("mix/{id}") { MixScreen(nav, it.arguments?.getString("id").orEmpty()) }
+    // A pinned shortcut to a kind of mix (the owner, 30 Nov): its newest one.
+    page("${app.siansa.data.LATEST_MIX}{selector}") { LatestMixScreen(nav, it.arguments?.getString("selector").orEmpty()) }
     page("selector/{id}") { SelectorEditor(nav, it.arguments?.getString("id").orEmpty()) }
     page("carousel/{id}") { CarouselEditor(nav, it.arguments?.getString("id").orEmpty()) }
 }

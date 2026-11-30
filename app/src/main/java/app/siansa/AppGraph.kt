@@ -35,6 +35,7 @@ import app.siansa.data.PlaylistCache
 import app.siansa.data.PlaylistEditor
 import app.siansa.data.QuietWrites
 import app.siansa.data.Ratings
+import app.siansa.data.PinnedShortcuts
 import app.siansa.data.RecentPlays
 import app.siansa.data.RemovedPlaylists
 import app.siansa.data.SavedVibes
@@ -385,6 +386,8 @@ class AppGraph(val app: Application) {
     val history = HistoryStore(app)
     /** What was last played as a whole, for Home's shortcuts (issue #271). */
     val recentPlays = RecentPlays(app)
+    /** Shortcuts pinned to Home (the owner, 30 Nov). */
+    val pinnedShortcuts = PinnedShortcuts(app)
     /** What the queue was played from, for now playing's top (the owner, 18 Nov). */
     val playingFrom = PlayingFrom { player.queueGeneration }
     /** How Liked songs and playlists are sorted (issue #257). */
