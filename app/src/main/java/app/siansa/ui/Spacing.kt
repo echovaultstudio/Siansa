@@ -32,3 +32,17 @@ object Space {
     /** Under a row with the big round Play button, before what it plays: [Page]. */
     val BelowPlayButton = Page
 }
+
+/**
+ * Home's two corners (the owner, 30 Nov: one value each, after the sweep found big cards at 14, 16, 18 and 22 dp and
+ * small pieces at 6, 8 and 10): a card that stands by itself, and a piece in a row (a cover, a tile, a slim card).
+ */
+object Corner {
+    /** A big card: a banner, a hero, Today's mix, a book, Your listening, a memory. */
+    val Card = 16.dp
+    /** A piece of a row: a cover, a tile, a shortcut, a sleeve, a play button's slim card. */
+    val Piece = 8.dp
+}
+
+/** A tile of a row on Home, wide: albums, playlists, artists, radios and genres alike (they were 150, 140 and 130). */
+val HOME_TILE = 140.dp

@@ -192,19 +192,20 @@ fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Uni
         // shorter, and the gap under it wider than the others.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
             val density = androidx.compose.ui.platform.LocalDensity.current
-            val gapPx = with(density) { Space.Tight.roundToPx() }
+            // The grids' one gap (the owner, 30 Nov): as an even cover grid's.
+            val gapPx = with(density) { Space.Small.roundToPx() }
             val (cellPx, bigPx) = featuredSquares(constraints.maxWidth, gapPx)
             val cell = with(density) { cellPx.toDp() }
             val big = with(density) { bigPx.toDp() }
-            Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     NamedSquare(first, featured = true, Modifier.size(big))
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         rest.take(2).forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
                     }
                 }
                 if (rest.size > 2) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         rest.drop(2).forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
                     }
                 }
@@ -393,7 +394,7 @@ private const val HERO_LIGHTEST = 0.2f
 /** The side of each of [count] cards, in px, sharing a row [width] wide with [gap] between them. */
 internal fun heroCardSide(width: Int, gap: Int, count: Int): Int = ((width - gap * (count - 1).coerceAtLeast(0)) / count.coerceAtLeast(1)).coerceAtLeast(0)
 
-private val HERO_CORNER = 16.dp
+private val HERO_CORNER = Corner.Card
 private val HERO_COVER = 148.dp
 private val HERO_BUTTON = 48.dp
 
@@ -552,7 +553,7 @@ private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: (
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Corner.Card))
                 .background(Brush.linearGradient(listOf(colors.first, lerp(colors.second, Color.Black, 0.2f))))
                 .clickable(onClick = open)
                 .testTag("homeLookBanner"),
@@ -579,10 +580,12 @@ private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: (
 
 @Composable
 private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
-    Column(Modifier.testTag("homeLookList")) {
+    // Its lines keep their own room above and below for the finger; the title sits as far from the first picture as
+    // every row's does, and the room under the last line is the next row's gap, not added to it (the owner, 30 Nov).
+    Column(Modifier.overhang(Space.Small).testTag("homeLookList")) {
         if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
-                .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Small),
+                .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Tight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -616,7 +619,7 @@ private fun HomeButton(id: String, title: String, items: List<HomeItem>, open: (
             .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
             .fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClickLabel = "Open $title", onClick = open)
             .testTag("homeLookButton"),
@@ -666,7 +669,7 @@ internal fun homeButtonCaption(plays: Boolean, playing: Boolean, count: Int): St
     else -> "Tap to open · $count"
 }
 
-private val TILE = 140.dp
+private val TILE = HOME_TILE
 private val TILE_COMPACT = 120.dp
 private val TILE_SMALL = 100.dp
 
@@ -718,9 +721,10 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: app.siansa.data.LookVariant?, 
         app.siansa.data.LookVariant.BIG -> QUICK_TILE_BIG
         else -> QUICK_TILE_HEIGHT
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (perRow == 3) Space.Tight else Space.Small)) {
+    // One gap for every grid on Home (the owner, 30 Nov): three a row had half of it.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         tiles.chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(if (perRow == 3) Space.Tight else Space.Small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 row.forEach { t ->
                     QuickTile(t.title, t.coverArt, t.colors, t.onClick, Modifier.weight(1f).testTag("tileGridTile"), icon = t.icon,
                         tall = tall, subtitle = t.subtitle.takeIf { variant == app.siansa.data.LookVariant.BIG && LocalCardLines.current },

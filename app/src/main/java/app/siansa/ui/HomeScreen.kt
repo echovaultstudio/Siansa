@@ -507,7 +507,8 @@ fun HomeScreen(nav: NavController) {
                                         songIds = songs.map { it.id }, covers = songs.map { it.cover })
                                 },
                                 LocalLookVariant.current,
-                                Modifier.padding(horizontal = Space.Page, vertical = Space.Medium).testTag("quickShortcuts"),
+                                // Home's gap above it, as every row (the owner, 30 Nov).
+                                Modifier.padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("quickShortcuts"),
                             )
                         }
                     }
@@ -603,7 +604,7 @@ fun HomeScreen(nav: NavController) {
                             GradientTile(
                                 title = radio.name,
                                 colors = Color(radio.colors.first) to Color(radio.colors.second),
-                                size = 140.dp,
+                                size = HOME_TILE,
                                 // Just the tile (issue #338).
                                 onClick = { nav.openMoodRadio(radio.id) },
                             )
@@ -680,7 +681,7 @@ fun HomeScreen(nav: NavController) {
                             GradientTile(
                                 title = genre.name,
                                 colors = genreColors(genre.name),
-                                size = 130.dp,
+                                size = HOME_TILE,
                                 // Just the tile (issue #338).
                                 onClick = { nav.openGenreRadio(genre.name) },
                             )
@@ -832,7 +833,7 @@ private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null
 /** The least time the logo shows after a pull, so a quick load still reads as one. */
 
 /** An artist radio's round tile on Home. */
-private val ARTIST_RADIO_TILE = 140.dp
+private val ARTIST_RADIO_TILE = HOME_TILE
 
 /** How long Home's random albums stay the same picks. */
 private const val RANDOM_FRESH_MS = 30 * 60_000L
@@ -843,7 +844,7 @@ private const val PLAY_ALBUMS = 10
 @Composable
 private fun AlbumTapTile(name: String, subtitle: String, coverArt: String?, open: () -> Unit, play: () -> Unit) {
     val tapPlays = LocalTapPlays.current
-    AlbumTile(name, subtitle, coverArt, if (tapPlays) play else open, Modifier.width(150.dp), onLongClick = if (tapPlays) open else play)
+    AlbumTile(name, subtitle, coverArt, if (tapPlays) play else open, Modifier.width(HOME_TILE), onLongClick = if (tapPlays) open else play)
 }
 
 @Composable
@@ -855,7 +856,7 @@ fun PlaylistTile(playlist: Playlist, onPlay: (() -> Unit)? = null, onClick: () -
         subtitle = "${playlist.songCount} songs" + (playlist.owner?.let { " · $it" } ?: ""),
         coverArt = playlist.coverArt,
         onClick = if (tapPlays) onPlay!! else onClick,
-        modifier = Modifier.width(150.dp),
+        modifier = Modifier.width(HOME_TILE),
         onLongClick = if (tapPlays) onClick else onPlay,
     )
 }
@@ -877,10 +878,10 @@ private fun HeroMix(
     Box(
         Modifier
             .fillMaxWidth()
-            // Panels on Home keep a little more room around them (issue #312).
-            .padding(horizontal = Space.Page, vertical = Space.Medium)
-            .clip(RoundedCornerShape(16.dp))
-            .cardFill(paint, RoundedCornerShape(16.dp))
+            // The gap above it is Home's, from Arrange Home's Spacing (the owner, 30 Nov): it had its own, whatever the slider said.
+            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .clip(RoundedCornerShape(Corner.Card))
+            .cardFill(paint, RoundedCornerShape(Corner.Card))
             .clickable(onClick = onOpen),
     ) {
         Column(Modifier.padding(Space.Page)) {
@@ -932,7 +933,7 @@ private fun HeroMix(
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
 internal fun MakeTodayCard(onMake: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("makeToday")) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -946,7 +947,7 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
 
 @Composable
 private fun BuildingCard() {
-    Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))

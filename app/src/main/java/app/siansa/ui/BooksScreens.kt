@@ -244,8 +244,8 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
         Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .cardFill(paint, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Corner.Card))
+            .cardFill(paint, RoundedCornerShape(Corner.Card))
             .clickable(onClick = onOpen)
             .testTag("bookCard"),
     ) {
