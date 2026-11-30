@@ -90,18 +90,21 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
     LaunchedEffect(podcasts) { graph.books.refreshShelves(podcasts) }
     val cards = booksForCarousel(shelvesAll[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress)
     if (cards.isEmpty()) return
-    if (look != app.siansa.data.HomeLook.AS_IS) {
-        // Another look, picked under Arrange Home (issue #655).
-        HomeLookRow(look, if (podcasts) "podcasts" else "books", if (podcasts) "Your podcasts" else "Your books", cards.map { (label, book) ->
+    val title = if (podcasts) "Your podcasts" else "Your books"
+    // The books as a row's items: for another look, and for the list its title opens.
+    val items = cards.map { (label, book) ->
             // For Cover rows (issue #789): the author under the shelf label, the length and how far, and the bar.
             val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
             HomeItem(book.id, book.title, label, book.cover, open = { nav.navigate("book/${book.id}") }, meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress)
-        })
+        }
+    if (look != app.siansa.data.HomeLook.AS_IS) {
+        // Another look, picked under Arrange Home (issue #655).
+        HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
         return
     }
     val pager = rememberPagerState { cards.size }
     Column(Modifier.fillMaxWidth().testTag(if (podcasts) "homePodcasts" else "homeBooks")) {
-        SectionTitle(if (podcasts) "Your podcasts" else "Your books")
+        RowListTitle(title, items)
         HorizontalPager(
             state = pager,
             contentPadding = PaddingValues(horizontal = Space.Page),
