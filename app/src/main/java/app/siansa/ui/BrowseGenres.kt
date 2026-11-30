@@ -29,9 +29,11 @@ suspend fun AppGraph.browseGenres(limit: Int): List<Genre> {
 fun rememberBrowseGenres(limit: Int): State<List<Genre>?> {
     val graph = LocalGraph.current
     val version by graph.library.version.collectAsStateWithLifecycle()
-    return produceState<List<Genre>?>(initialValue = null, version, limit) {
-        value = graph.browseGenres(limit)
-        if (graph.library.isSynced && graph.beatsGenres.stale()) graph.beatsGenres.refresh(graph.shownLibraries())?.let { value = it.take(limit) }
+    // Starts with the genres it showed last while the app has been running: back on Home they're there at once.
+    val name = "genres-$limit"
+    return produceState<List<Genre>?>(initialValue = graph.homeStore.seen(name), version, limit) {
+        value = graph.browseGenres(limit).also { graph.homeStore.see(name, it) }
+        if (graph.library.isSynced && graph.beatsGenres.stale()) graph.beatsGenres.refresh(graph.shownLibraries())?.let { value = it.take(limit).also { g -> graph.homeStore.see(name, g) } }
     }
 }
 

@@ -273,9 +273,12 @@ fun HomeScreen(nav: NavController) {
     val weekday = LocalDate.now().dayOfWeek.value
     val applicable = selectors.orEmpty().filter { it.enabled && it.appliesAt(hour, weekday) }.sortedByDescending { it.specificity }
     val todaysMixes = MixRules.todays(mixes.orEmpty(), today, personalIds, applicable.mapTo(HashSet()) { it.id })
-    val playlists by loadState(version to "playlists") { graph.library.refreshPlaylists { graph.source.playlists() }.let(graph.playlists.removed::visible) }
-    val recentAlbums by loadState(version to "recent") { recentlyPlayedAlbums(graph) }
-    val recentArtists by loadState(version to "artists") { artistRadioArtists(graph) }
+    // Each row starts with what it showed last (HomeStore; the owner, 30 Nov): Home opens complete, and what's fetched
+    // takes its place.
+    val albumList = kotlinx.serialization.builtins.ListSerializer(Album.serializer())
+    val playlists by keptLoadState(graph.homeStore, "playlists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Playlist.serializer())) { graph.library.refreshPlaylists { graph.source.playlists() }.let(graph.playlists.removed::visible) }
+    val recentAlbums by keptLoadState(graph.homeStore, "recent", version, albumList) { recentlyPlayedAlbums(graph) }
+    val recentArtists by keptLoadState(graph.homeStore, "artists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Artist.serializer())) { artistRadioArtists(graph) }
     // Siansa Beats' artists beside yours (the owner, 26 Nov): Forgotten artists, while Siansa Beats makes Home's mixes.
     val beatsAnswer by graph.beatsMixes.state.collectAsStateWithLifecycle()
     val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
@@ -283,12 +286,21 @@ fun HomeScreen(nav: NavController) {
             else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
     }
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
-    val newest by loadState(version to "newest") {
+    val newest by keptLoadState(graph.homeStore, "newest", version, albumList) {
         if (graph.library.isSynced) graph.library.albums("newest").take(20)
         else graph.source.albums("newest", 20, 0).distinctBy { it.name + "|" + it.artist }
     }
-    val lovedBefore by loadState(version to today) { graph.insights.rediscover() }
-    val rediscover by loadState(version to "random") {
+    val lovedKept by keptLoadState(graph.homeStore, "rediscover", version to today, kotlinx.serialization.builtins.ListSerializer(app.siansa.mix.RediscoveryKept.serializer())) {
+        graph.insights.rediscover().map { app.siansa.mix.RediscoveryKept(it.album, it.lastPlayed?.toString(), it.plays) }
+    }
+    val lovedBefore: Load<List<app.siansa.mix.Rediscovery>> = when (val kept = lovedKept) {
+        is Load.Ok -> Load.Ok(kept.value.map { it.rediscovery() })
+        is Load.Err -> kept
+        Load.Loading -> Load.Loading
+    }
+    // The random picks stay as they are for a while: they used to be picked anew each time Home came back, so the row
+    // had changed under you.
+    val rediscover by keptLoadState(graph.homeStore, "random", version, albumList, freshMs = RANDOM_FRESH_MS) {
         if (graph.library.isSynced) graph.library.randomAlbums(20)
         else graph.source.albums("random", 20, 0).distinctBy { it.name + "|" + it.artist }
     }
@@ -821,6 +833,9 @@ private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null
 
 /** An artist radio's round tile on Home. */
 private val ARTIST_RADIO_TILE = 140.dp
+
+/** How long Home's random albums stay the same picks. */
+private const val RANDOM_FRESH_MS = 30 * 60_000L
 
 private const val PLAY_ALBUMS = 10
 

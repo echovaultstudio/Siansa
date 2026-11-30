@@ -134,6 +134,72 @@ fun <T> loadState(key: Any?, block: suspend () -> T): State<Load<T>> =
     }
 
 /**
+ * Like [loadState], for one of Home's rows ([name]): it starts with what the row showed last ([app.siansa.data.HomeStore]),
+ * from memory at once or from the phone a moment later, and what [block] fetches takes its place when it's there. The
+ * row is never empty in between (the owner, 30 Nov), and a fetch that fails leaves what it showed. A list fetched for
+ * the same [key] less than [freshMs] ago isn't fetched again.
+ */
+@android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
+@Composable
+fun <T> keptLoadState(
+    store: app.siansa.data.HomeStore,
+    name: String,
+    key: Any?,
+    serializer: kotlinx.serialization.KSerializer<T>,
+    freshMs: Long = 0,
+    block: suspend () -> T,
+): State<Load<T>> {
+    val first: Load<T> = store.held<T>(name)?.let { Load.Ok(it.value) } ?: Load.Loading
+    return produceState(first, key) {
+        val wanted = key.toString()
+        val held = store.read(name, serializer)
+        if (held != null && value !is Load.Ok) value = Load.Ok(held.value)
+        if (store.fresh(held, wanted, freshMs)) return@produceState
+        try {
+            val fetched = block()
+            store.keep(name, wanted, fetched, serializer)
+            value = Load.Ok(fetched)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Ui", "Loading $name failed: ${e.message}" + if (held != null) " (showing what it had)" else "")
+            if (held == null) value = Load.Err(e.message ?: e.javaClass.simpleName)
+        }
+    }
+}
+
+/**
+ * A part of Home ([name]) that's worked out a moment after it's drawn: it starts with what it showed last while the app
+ * has been running ([app.siansa.data.HomeStore.seen]) and [initial] the first time, so coming back to Home draws it at
+ * once, and what [producer] makes takes its place.
+ */
+@Composable
+fun <T : Any> seenState(name: String, initial: T, vararg keys: Any?, producer: suspend () -> T): State<T> {
+    val store = LocalGraph.current.homeStore
+    return produceState(store.seen<T>(name) ?: initial, *keys) { value = producer().also { store.see(name, it) } }
+}
+
+/** [loadState] for a part of Home ([name]), starting with what it showed last while the app has been running ([seenState]). */
+@android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
+@Composable
+fun <T : Any> seenLoadState(name: String, key: Any?, block: suspend () -> T): State<Load<T>> {
+    val store = LocalGraph.current.homeStore
+    val seen: T? = store.seen(name)
+    val first: Load<T> = if (seen != null) Load.Ok(seen) else Load.Loading
+    return produceState(first, key) {
+        try {
+            value = Load.Ok(block().also { store.see(name, it) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Ui", "Loading $name failed: ${e.message}")
+            // What it can't show any more (a card whose service is down) says so, as before.
+            value = Load.Err(e.message ?: e.javaClass.simpleName)
+        }
+    }
+}
+
+/**
  * Like [loadState], but back to [Load.Loading] as soon as [key] changes, so a page shows the spinner while
  * the new choice loads instead of the old result, which looks like the app hanging (issue #189, time machine).
  */
