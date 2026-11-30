@@ -159,6 +159,16 @@ class ServerSeekPlayer(
     }
 
     override fun setMediaItems(mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long) {
+        // With shuffle on, the list is shuffled here first and handed to the player once (issue #1463), rather than
+        // queued in order and then rearranged.
+        if (exo.shuffleModeEnabled && mediaItems.size > 1 && startIndex in mediaItems.indices) {
+            val order = QueueRules.listFirstShuffle(mediaItems.size, startIndex, { mediaItems[it].isAuto() })
+            exo.setMediaItems(order.map { mediaItems[it] }, order.indexOf(startIndex), startPositionMs)
+            exo.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(mediaItems.size))
+            unshuffled = mediaItems.map { it.mediaId }
+            AppLog.d("Player", "Shuffle on: a new list of ${mediaItems.size} songs, shuffled before it was queued")
+            return
+        }
         exo.setMediaItems(mediaItems, startIndex, startPositionMs)
         newList()
     }
@@ -172,9 +182,26 @@ class ServerSeekPlayer(
 
     private fun ids(): List<String> = List(exo.mediaItemCount) { exo.getMediaItemAt(it).mediaId }
 
-    /** Moves the songs so the queue is [order] (the queue's places, in their new order); the song playing plays on. */
+    /**
+     * Puts the queue in [order] (the queue's places, in their new order); the song playing plays on.
+     *
+     * In a few steps, whatever the queue's length (issue #1463): the songs around the one playing are taken out and put
+     * back in their new order. Each change of the queue is sent on to Android's media session with the whole queue;
+     * moved one song at a time, a liked list of 1,475 songs sent it 1,475 times, which froze the phone and brought
+     * down its system screen.
+     */
     private fun arrange(order: IntArray) {
-        for ((from, to) in QueueRules.moves(order)) exo.moveMediaItem(from, to)
+        val count = exo.mediaItemCount
+        val current = exo.currentMediaItemIndex
+        if (order.size != count || current !in 0 until count || order.withIndex().all { (i, v) -> i == v }) return
+        val at = order.indexOf(current)
+        val items = List(count) { exo.getMediaItemAt(it) }
+        val before = order.take(at).map { items[it] }
+        val after = order.drop(at + 1).map { items[it] }
+        if (current + 1 < count) exo.removeMediaItems(current + 1, count)
+        if (current > 0) exo.removeMediaItems(0, current)
+        if (before.isNotEmpty()) exo.addMediaItems(0, before)
+        if (after.isNotEmpty()) exo.addMediaItems(after)
     }
 
     override fun seekTo(positionMs: Long) = seekTo(exo.currentMediaItemIndex, positionMs)

@@ -446,6 +446,19 @@ private fun HomeCarouselLook(title: String, items: List<HomeItem>, openAll: (() 
     RecordCrate(items.map(::crateRecordOf), Modifier.testTag("homeLookCarousel"))
 }
 
+/**
+ * A row's title over Home's own cards (For now, Your books, Your podcasts): it opens the row's list as every look's
+ * title does (the owner, 30 Nov: "when a card is set as it is the title does not show the list. At least not for books
+ * and podcasts"). A row of one thing has nothing more to list.
+ */
+@Composable
+internal fun RowListTitle(title: String, items: List<HomeItem>) {
+    val openRow = LocalOpenRow.current
+    if (openRow != null && items.size > 1 && LocalSectionTitleShown.current) {
+        SectionTitle(title, Modifier.clickable(onClickLabel = "Show all") { openRow(title, items) })
+    } else SectionTitle(title)
+}
+
 /** A Home item as a carousel's sleeve: its cover, else its colours; under it the small line, else the third. */
 internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     key = item.key,

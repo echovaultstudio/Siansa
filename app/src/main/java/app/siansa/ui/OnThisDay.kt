@@ -159,7 +159,8 @@ object OnThisDay {
 
 /**
  * The row: its title, then the cards side by side in its [style]. Nothing without a list. [of] says whose pictures,
- * [picture] how they sit, [mood] colours each card by how its songs sound, [playButton] shows Wide's Play.
+ * [picture] how they sit, [mood] colours each card by how its songs sound, [playButton] shows Wide's Play, [title]
+ * the row's own title.
  */
 @Composable
 fun OnThisDayRow(
@@ -173,9 +174,11 @@ fun OnThisDayRow(
     seen: Boolean = false,
     mood: Boolean = false,
     playButton: Boolean = true,
+    // Its title, "On this day": off leaves only the gap above the row, as every other row's (the owner, 30 Nov).
+    title: Boolean = true,
 ) {
     if (lists.isEmpty()) return
-    androidx.compose.runtime.CompositionLocalProvider(LocalMemoryLook provides MemoryLook(of, picture, seen, mood, playButton)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalMemoryLook provides MemoryLook(of, picture, seen, mood, playButton), LocalSectionTitleShown provides title) {
     Column(Modifier.fillMaxWidth().testTag("onThisDay")) {
         SectionTitle("On this day")
         LazyRow(

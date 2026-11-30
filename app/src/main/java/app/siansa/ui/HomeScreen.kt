@@ -691,6 +691,7 @@ fun HomeScreen(nav: NavController) {
                             mood = homeSettings.onThisDayMood,
                             playButton = homeSettings.onThisDayPlay,
                             seen = OnThisDay.seen(homeSettings.onThisDaySeen, timeCard?.day),
+                            title = section !in homeSettings.homeUntitled,
                         )
                     }
                 }

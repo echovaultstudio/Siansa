@@ -117,10 +117,11 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
         memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s)),
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled),
         onMemoryLook = {
-            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}")
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}")
             graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
+            if (it.title != (HomeSection.ON_THIS_DAY !in graph.settings.current.homeUntitled)) graph.settings.setHomeTitleShown(HomeSection.ON_THIS_DAY, it.title)
         },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
@@ -1159,6 +1160,8 @@ data class MemoryChoices(
     val moodKnown: Boolean = true,
     /** There's a history to look back on ([OnThisDay.hasHistory]): without one the row is hidden, and the cog says why. */
     val history: Boolean = true,
+    /** The row's title on Home, "On this day" (the owner, 30 Nov: "On this day has no option to hide its title"). */
+    val title: Boolean = true,
 )
 
 /**
@@ -1221,6 +1224,8 @@ internal fun MemoryStyleDialog(
                 )
                 // Only Wide has a button.
                 if (chosen == MemoryStyle.WIDE) SwitchRow("Play button", "A tap and a hold still open and play", look.play, tag = "memoryPlay", onChange = { onLook(look.copy(play = it)) })
+                // As every other row's cog (issue #961): off leaves only the gap above the row.
+                SwitchRow("Title", "The heading above it", look.title, tag = "memoryTitle", onChange = { onLook(look.copy(title = it)) })
             }
         },
         confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("memoryStyleDone")) { Text("Done") } },

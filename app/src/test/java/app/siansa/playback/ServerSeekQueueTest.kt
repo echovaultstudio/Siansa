@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -158,5 +159,50 @@ class ServerSeekQueueTest {
         player.shuffleModeEnabled = false
         idle()
         assertEquals(listOf("b0", "b1", "b2", "b3"), ids())
+    }
+
+    /**
+     * Issue #1463: shuffle on a liked list of 1,475 songs froze the phone. Each change of the queue is sent to Android
+     * with the whole queue, and the songs were moved one at a time. Now shuffle changes the queue a few times, however
+     * long it is, on and off, and for a new list started shuffled; the song playing stays.
+     */
+    @Test fun aLongListIsShuffledInAFewSteps() {
+        var changes = 0
+        player.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) changes++
+            }
+        })
+        val list = List(1500) { song("l$it") }
+        exo.setMediaItems(list)
+        exo.seekTo(700, 0)
+        idle()
+        changes = 0
+        player.shuffleModeEnabled = true
+        idle()
+        assertTrue("shuffle on changed the queue $changes times", changes <= 4)
+        assertEquals("l700", exo.currentMediaItem?.mediaId)
+        assertEquals("l700", ids().first())
+        assertEquals(list.map { it.mediaId }.toSet(), ids().toSet())
+        assertEquals(ids(), shuffledIds())
+        changes = 0
+        player.shuffleModeEnabled = false
+        idle()
+        assertTrue("shuffle off changed the queue $changes times", changes <= 4)
+        assertEquals(list.map { it.mediaId }, ids())
+        assertEquals("l700", exo.currentMediaItem?.mediaId)
+
+        player.shuffleModeEnabled = true
+        idle()
+        changes = 0
+        player.setMediaItems(MutableList(1500) { song("n$it") }, 900, 0L)
+        idle()
+        assertTrue("a new shuffled list changed the queue $changes times", changes <= 2)
+        assertEquals("n900", ids().first())
+        assertEquals("n900", exo.currentMediaItem?.mediaId)
+        assertEquals(ids(), shuffledIds())
+        player.shuffleModeEnabled = false
+        idle()
+        assertEquals(List(1500) { "n$it" }, ids())
     }
 }

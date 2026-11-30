@@ -3,6 +3,22 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.5 — 2026-11-30
+
+### Fixed
+- **Shuffle on a long list froze the phone.** Shuffling a big list, such as your liked songs, could freeze the whole phone. It now shuffles at once.
+- A row's title on Home now opens a list of everything in it. Rows without a page of their own (Shortcuts, For now, Siansa Beats' rows) used to open their first item, and a row set to Carousel did nothing. Your books, Your podcasts and For now open their list in their own look too.
+
+### Added
+- On this day's cog in Arrange Home has a **Title** switch, like every other row: off hides the "On this day" heading and keeps the gap above the row.
+
+### Changed
+- A row's cog in Arrange Home shows only the choices that do something for that row and look. A Play button no longer offers Title, Descriptions, Pictures or Colour; an album row has no picture styles it can't show; Names and Colour appear only where they change the row.
+- Home's rows sit evenly whatever their look. A List and Cover rows start as far under their title as tiles do and add no room beneath; every grid has the same gap between its tiles; and album, playlist, artist, radio and genre tiles are one width.
+- Arrange Home's Spacing now moves every row: Shortcuts and Today's mix had a gap of their own.
+- One corner for Home's big cards and one for its covers and tiles: banners, On this day's cards, shortcut tiles and carousel sleeves no longer each have their own.
+- The List look has no arrow beside its title, like Home's other rows.
+
 ## 1.8.4 — 2026-11-30
 
 ### Changed

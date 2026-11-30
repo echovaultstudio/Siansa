@@ -81,6 +81,24 @@ class RowTitleOpensTest {
         assertEquals(listOf("open 1"), did)
     }
 
+    /**
+     * Home's own cards (For now, Your books, Your podcasts) too (the owner, 30 Nov: "when a card is set as it is the
+     * title does not show the list. At least not for books and podcasts").
+     */
+    @Test fun homesOwnCardsTitleOpensThem() {
+        compose.setContent {
+            SiansaTheme {
+                CompositionLocalProvider(LocalOpenRow provides { title, items -> did += "list $title ${items.size}" }) {
+                    Column { RowListTitle("Your books", items(5)); RowListTitle("Your podcasts", items(1)) }
+                }
+            }
+        }
+        compose.onNodeWithText("Your books").performClick()
+        // One thing has no list.
+        compose.onNodeWithText("Your podcasts").performClick()
+        assertEquals(listOf("list Your books 5"), did)
+    }
+
     @Test fun itsLinesStillOpenTheirOwnItem() {
         row(HomeLook.LIST)
         compose.onNodeWithText("Mix 3").performClick()

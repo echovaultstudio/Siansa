@@ -48,23 +48,6 @@ object QueueRules {
     }
 
     /**
-     * The moves (from, to), one after another, that turn a queue into [order] (its places, in their new order): each
-     * place filled in turn with the song meant for it.
-     */
-    fun moves(order: IntArray): List<Pair<Int, Int>> {
-        val slots = MutableList(order.size) { it }
-        val out = ArrayList<Pair<Int, Int>>()
-        for (to in order.indices) {
-            val from = slots.indexOf(order[to])
-            if (from != to) {
-                out += from to to
-                slots.add(to, slots.removeAt(from))
-            }
-        }
-        return out
-    }
-
-    /**
      * The order (the queue's places) that puts a shuffled queue ([now], its songs' ids) back as it was before ([before]):
      * the songs that were there in their old order, then any added since, in theirs. A song twice keeps both places.
      */
