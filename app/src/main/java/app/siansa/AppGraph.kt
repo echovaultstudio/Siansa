@@ -50,6 +50,7 @@ import app.siansa.data.audioMuseUserFor
 import app.siansa.data.mixScopeKey
 import app.siansa.log.AppLog
 import app.siansa.log.NetLog
+import app.siansa.log.RequestTally
 import app.siansa.mix.ArtistSuggestions
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
@@ -183,8 +184,8 @@ class AppGraph(val app: Application) {
                 chain.proceed(request)
             }
         }
-        // Request log (only while logging is on): one line per request, covers included (issue #180). The
-        // full detail of what went over the network (IP address, parameters, headers, size) is NetLog's.
+        // Request log (only while logging is on): one line per request, covers counted (RequestTally). The
+        // full detail of what went over the network (IP address, parameters, headers, size) is NetLog's, when asked for.
         .addInterceptor { chain ->
             val request = chain.request()
             if (!AppLog.enabled) return@addInterceptor chain.proceed(request)
@@ -195,7 +196,9 @@ class AppGraph(val app: Application) {
                 val ms = (System.nanoTime() - started) / 1_000_000
                 // Answered by Siansa itself (an animated cover kept on the phone) rather than the server.
                 val local = if (response.networkResponse == null && response.cacheResponse == null) " (from the phone)" else ""
-                if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local")
+                // Covers are counted, not listed (the owner, 30 Nov): a page of them, or the cover download, was all the log held.
+                if (response.isSuccessful && !AppLog.fullRequests && RequestTally.isPicture(request.url.encodedPath)) RequestTally.add(ms, local.isNotEmpty())
+                else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local")
                 else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local")
                 response
             } catch (e: Exception) {

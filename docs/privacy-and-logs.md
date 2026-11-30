@@ -25,8 +25,9 @@ The full privacy policy: <https://siansa.app/privacy.html>
 ## The log
 
 **Settings › Help › Debug logs**. The log helps find problems. While it's on, it writes
-what Siansa does, including every request to your servers in full: addresses, server IPs, what was asked and how
-it answered.
+what Siansa does, with one short line for each request to your servers (the server and what was asked; covers are
+counted, not listed). **Full requests**, a second switch under it, writes every request in full: whole addresses,
+server IPs, headers and how it answered. It's off unless you turn it on, as the log fills up fast with it.
 
 - It **never** holds passwords, tokens or API keys. They're replaced with `•••`.
 - It **does** hold your servers' addresses and what you played.

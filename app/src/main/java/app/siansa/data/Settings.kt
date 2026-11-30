@@ -188,6 +188,11 @@ data class AppSettings(
     /** Covers only on Wi-Fi (never over a VPN or mobile data); off, on any connection (issue #299). */
     val coverDownloadWifiOnly: Boolean = true,
     val logging: Boolean = false,
+    /**
+     * Each request written in full while the log is on: its whole address, headers and answer (issue #180). Off (the
+     * owner, 30 Nov: "these logs are huge even though I just switched them on"): one short line a request, covers counted.
+     */
+    val logFullRequests: Boolean = false,
     /** What of the moment the vibes may use for today's mix (Vibes panel, issue #247). */
     val situation: SituationOptions = SituationOptions(),
     /** Parts of the app whose detailed log entries are left out (Settings › Help › Detail, issue #237). */
@@ -577,6 +582,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         // On in the TV app until switched off (issue #860): a TV is hard to repeat a problem on, so the log is
         // already there when Report a problem is used. It stays on the TV unless reported.
         logging = prefs.getBoolean("logging", app.siansa.BuildConfig.TV_APP),
+        logFullRequests = prefs.getBoolean("log_full_requests", false),
         situation = SituationOptions(
             weather = prefs.getBoolean("situation_weather", false),
             movement = prefs.getBoolean("situation_movement", false),
@@ -728,6 +734,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putStringSet("sync_folders", s.syncFolders)
             .putInt("image_cache_mb", s.imageCacheMb)
             .putBoolean("logging", s.logging)
+            .putBoolean("log_full_requests", s.logFullRequests)
             .putBoolean("situation_weather", s.situation.weather)
             .putBoolean("situation_movement", s.situation.movement)
             .putBoolean("situation_light", s.situation.light)
@@ -872,6 +879,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setLogging(on: Boolean) {
         prefs.edit().putBoolean("logging", on).apply()
         _state.value = _state.value.copy(logging = on)
+    }
+
+    fun setLogFullRequests(on: Boolean) {
+        prefs.edit().putBoolean("log_full_requests", on).apply()
+        _state.value = _state.value.copy(logFullRequests = on)
     }
 
     /** What of the moment the vibes use (issue #247). */
