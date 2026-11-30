@@ -3,6 +3,11 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.6 — 2026-11-30
+
+### Fixed
+- Cover rows with more than one page: the dots under them have the same room below as above again. In 1.8.5 they sat right against the row that followed.
+
 ## 1.8.5 — 2026-11-30
 
 ### Fixed
