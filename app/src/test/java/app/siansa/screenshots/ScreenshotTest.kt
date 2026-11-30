@@ -1347,7 +1347,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Shortcuts' own settings (the owner, 23 Nov): its tiles' shape and its rows on sliders, each name under its stop.
             Scene("row_settings_shortcuts") {
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.THREE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"))
+                    onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.THREE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"),
+                    pinnedShortcuts = emptyList())
+            },
+            // Pinned shortcuts (the owner, 30 Nov): what's pinned, each to move or remove, and what fills the rest.
+            Scene("row_settings_shortcuts_pinned") {
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, shortcutRows = 4, sheet = false, opened = setOf("pinned", "fill"),
+                    pinnedShortcuts = listOf(
+                        app.siansa.data.RecentPlay("latest/beats-rediscover", "Rediscover"),
+                        app.siansa.data.RecentPlay("album/1", "An album title long enough to be cut off at the end"),
+                        app.siansa.data.RecentPlay("artist/2", "Fontaines D.C."),
+                    ),
+                    shortcutFill = app.siansa.data.ShortcutFill.MIXES)
             },
             // line with what's chosen; then with parts opened; then a row of your own cards, which has less.
             Scene("row_settings") {
