@@ -50,6 +50,8 @@ internal fun PinShortcutButton(route: String?, title: String, cover: String?, ti
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val pinned by graph.pinnedShortcuts.state.collectAsStateWithLifecycle()
+    // Read from the phone when first asked for ([PinnedShortcuts.all]): until then the pin would say "not pinned".
+    LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
     val on = pinned.orEmpty().any { it.route == route }
     IconButton(
         onClick = {

@@ -45,7 +45,12 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
-**Cards** is the colour of every coloured card on Home — Today's mix, the book and podcast cards, Made for you,
+**Cards** has one line, **Colour**, with the colour chosen; tap it to open the swatches, and again to fold them
+away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards: **Songs or albums** (by rules,
+a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
+[Your cards](#your-cards)).
+
+The colour is that of every coloured card on Home — Today's mix, the book and podcast cards, Made for you,
 Radios and the other generated tiles. Shortcut tiles stay plain unless their section has a colour of its own (under
 its cog). Each choice is a round swatch: **Vivid** (as it comes: each card in its own full colours), then the same
 as Your listening's card: **Teal**, **Plum**, **Ink**, **Ember**, **Moss**, or **From its cover** (the colour of each
