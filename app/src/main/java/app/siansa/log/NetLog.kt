@@ -7,7 +7,8 @@ import java.io.IOException
 import java.net.InetSocketAddress
 
 /**
- * Every request that goes over the network, in full, while logging is on (issue #180): which server and
+ * Every request that goes over the network, in full, while logging and its Full requests switch are on (issue #180,
+ * and the owner, 30 Nov: off unless asked for, as it's three lines a request): which server and
  * IP address it went to, the whole address with its parameters, the headers sent, and what came back
  * (status, type, size, protocol, time). Covers and song streams included. Passwords, tokens, salts and
  * other secrets are removed ([AppLog.redact]); cookies and login headers are never written.
@@ -23,7 +24,7 @@ object NetLog {
 
     val interceptor = Interceptor { chain ->
         val request = chain.request()
-        if (!AppLog.enabled) return@Interceptor chain.proceed(request)
+        if (!AppLog.enabled || !AppLog.fullRequests) return@Interceptor chain.proceed(request)
         val address = (chain.connection()?.route()?.socketAddress as? InetSocketAddress)?.let { ip(it) }
         val protocol = chain.connection()?.protocol()?.toString()
         val started = System.nanoTime()

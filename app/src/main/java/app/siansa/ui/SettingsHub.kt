@@ -315,6 +315,15 @@ fun HelpScreen(nav: NavController) {
                 "While on, Siansa records what it does, to trace problems. Nothing leaves the phone unless you send a " +
                     "report or share the log. Passwords, tokens and API keys are removed.",
             )
+            // Each request in full is three lines (the owner, 30 Nov: the log was huge minutes after switching it on).
+            if (settings.logging) {
+                SwitchRow("Full requests", settings.logFullRequests) { on ->
+                    graph.settings.setLogFullRequests(on)
+                    AppLog.fullRequests = on
+                    AppLog.i("Help", "Full requests ${if (on) "on" else "off"}")
+                }
+                Hint("Writes every request with its whole address and headers, and each cover. Only for a network problem: the log fills up fast.")
+            }
             val logBytes by loadState("help-log-size") { withContext(Dispatchers.IO) { AppLog.sizeBytes() } }
             OutlinedButton(onClick = { nav.navigate("settings/logs") }, modifier = Modifier.focusRing().testTag("helpLogs")) {
                 Text("Show the log" + (logBytes.valueOrNull()?.takeIf { it > 0 }?.let { " · ${formatBytes(it)}" } ?: ""))

@@ -57,6 +57,13 @@ object AppLog {
     var enabled: Boolean = false
         private set
 
+    /**
+     * Each request in full ([NetLog]): its whole address, headers and answer. Off, a request is one short line and
+     * covers are counted ([RequestTally]), so a few minutes of the log aren't all requests (the owner, 30 Nov).
+     */
+    @Volatile
+    var fullRequests: Boolean = false
+
     /** The screen being shown, added to stutter reports. */
     @Volatile
     var screen: String = "-"
@@ -206,14 +213,16 @@ object AppLog {
 
     /** The recent part of the readable log for showing on screen. */
     fun tail(maxLines: Int): List<String> = runCatching {
+        RequestTally.flush()
         if (!current.exists()) emptyList() else current.readLines().takeLast(maxLines)
     }.getOrDefault(emptyList())
 
     /** Every part's lines, oldest first. */
-    fun allLines(): List<String> = runCatching { text.files().flatMap { it.readLines() } }.getOrDefault(emptyList())
+    fun allLines(): List<String> = runCatching { RequestTally.flush(); text.files().flatMap { it.readLines() } }.getOrDefault(emptyList())
 
     /** One file with the whole readable log, for sharing. */
     fun export(target: File): File {
+        RequestTally.flush()
         target.parentFile?.mkdirs()
         target.writeText("$header\n\n")
         text.files().forEach { target.appendText(it.readText()) }
@@ -225,6 +234,7 @@ object AppLog {
      * memory, the last crash's events if there was one, and a manifest. Everything is already redacted.
      */
     fun exportArchive(target: File): File {
+        RequestTally.flush()
         val recentFile = File(target.parentFile, "recent.jsonl").apply {
             parentFile?.mkdirs()
             writeText(recent.snapshot().joinToString("\n", postfix = "\n") { it.toJson() })

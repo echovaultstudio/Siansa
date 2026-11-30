@@ -98,6 +98,8 @@ object CoverDownload {
      */
     fun startNow(context: Context, graph: AppGraph) {
         AppLog.i("Covers", "Cover download requested from Settings")
+        // Asked for by hand: every picture, also those the server had none of this week.
+        CoversMissing.clear(context.applicationContext)
         stoppedByUser = false
         graph.scope.launch { runShared(context.applicationContext, graph, "from Settings") }
     }
@@ -343,6 +345,9 @@ object CoverDownload {
         val animated = AtomicInteger()
         val done = AtomicInteger()
         val permits = Semaphore(4)
+        // The server had no picture for these lately: not asked for again on every run (the owner, 30 Nov).
+        val missing = CoversMissing(CoversMissing.file(context))
+        val notAsked = AtomicInteger()
         val lastShown = java.util.concurrent.atomic.AtomicLong(0)
         var stoppedBecause: String? = null
         coroutineScope {
@@ -359,14 +364,18 @@ object CoverDownload {
                 permits.acquire()
                 launch {
                     try {
-                        when (one(graph, disk, id, animations, animated)) {
-                            Outcome.DOWNLOADED -> downloaded.incrementAndGet()
+                        if (missing.waits(id)) {
+                            none.incrementAndGet()
+                            notAsked.incrementAndGet()
+                        } else when (one(graph, disk, id, animations, animated)) {
+                            Outcome.DOWNLOADED -> { downloaded.incrementAndGet(); missing.came(id) }
                             Outcome.FAILED -> failed.incrementAndGet()
                             Outcome.NONE -> {
                                 none.incrementAndGet()
+                                missing.none(id)
                                 if (waitsForPhoto(id, standIns.remove(id))) waiting += id
                             }
-                            Outcome.HAD -> Unit
+                            Outcome.HAD -> missing.came(id)
                         }
                     } finally {
                         permits.release()
@@ -407,6 +416,7 @@ object CoverDownload {
                     launch {
                         try {
                             if (one(graph, disk, id, animations, animated) == Outcome.DOWNLOADED) {
+                                missing.came(id)
                                 waiting -= id
                                 downloaded.incrementAndGet()
                                 none.decrementAndGet()
@@ -437,6 +447,8 @@ object CoverDownload {
         }
         val seconds = (System.currentTimeMillis() - started) / 1000
         val summary = summary(downloaded.get(), done.get() - downloaded.get() - failed.get() - none.get(), none.get() - waiting.size, failed.get(), seconds, animated.get(), notYet = waiting.size)
+        missing.save()
+        if (notAsked.get() > 0) AppLog.i("Covers", "${notAsked.get()} pictures not asked for: the server had none in the last ${CoversMissing.AGAIN_DAYS} days")
         AppLog.i("Covers", "Covers: $summary" + (stoppedBecause?.let { ". Stopped: $it" } ?: ""))
         update { it.copy(running = false, note = stoppedBecause?.let { "Stopped: $it" } ?: "Done: $summary") }
     }

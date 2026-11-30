@@ -102,6 +102,7 @@ object SettingsIndex {
         SettingEntry("Save backup", "Backup", "settings/backup", words = "restore export import file"),
         SettingEntry("Automatic backup", "Backup", "settings/backup", words = "daily folder keep 7"),
         SettingEntry("Debug logs", "Help", "settings/help", words = "log detail trace debugging logs size save share clear"),
+        SettingEntry("Full requests", "Help", "settings/help", words = "log network request headers address every cover detail debugging"),
         SettingEntry("Report a problem", "Help", "settings/help", words = "bug issue log"),
         SettingEntry("Bad blend button", "Help", "settings/help", words = "DJ blend wrong report"),
         SettingEntry("What's new", "About", "settings/about", words = "version changes release"),
