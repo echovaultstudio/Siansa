@@ -109,6 +109,12 @@ fun HomeLookRow(
     // With [HomeLook.GRID]: how many tiles (2 to 8, Arrange Home's choice for the row).
     gridSize: Int = LocalGridSize.current,
 ) {
+    // The row's title opens a list of what's in it (the owner, 30 Nov: "title tap should open a list of whatever items
+    // it is. Songs, artists, or albums"): the row's own page where it has one ([openAll]), else every item listed. It
+    // used to open the row's first item. A row of one thing (Today's mix) opens that: it is the list.
+    val openRow = LocalOpenRow.current
+    val given = items
+    val all: (() -> Unit)? = openAll ?: openRow?.takeIf { given.size > 1 }?.let { show -> { show(title, given) } }
     // Play on tap (the owner, 27 Nov): each card as a tap does it.
     val tapPlays = LocalTapPlays.current
     // Without their lines when the row hides them (the owner, 22 Nov), whichever look draws them.
@@ -118,11 +124,11 @@ fun HomeLookRow(
         items.map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
     }
     if (items.isEmpty()) return
-    val open = openAll ?: items.first().open
+    val open = all ?: items.first().open
     when (look) {
-        HomeLook.AS_IS -> SteadyTiles(items, TILE) { Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item) } }
+        HomeLook.AS_IS -> SteadyTiles(items, TILE) { Shelf(title, items, key = { it.key }, onOpenAll = all) { item -> HomeItemTile(item) } }
         // Tiles take the row's Size (the owner, 21 Nov: every option for every card type).
-        HomeLook.TILES -> { val tile = tileWidth(LocalCrateSize.current); SteadyTiles(items, tile) { Shelf(title, items, key = { it.key }, onOpenAll = openAll) { item -> HomeItemTile(item, tile) } } }
+        HomeLook.TILES -> { val tile = tileWidth(LocalCrateSize.current); SteadyTiles(items, tile) { Shelf(title, items, key = { it.key }, onOpenAll = all) { item -> HomeItemTile(item, tile) } } }
         HomeLook.BANNER -> if (LocalLookVariant.current?.hero == true) {
             val graph = LocalGraph.current
             val first = items.first()
@@ -135,10 +141,10 @@ fun HomeLookRow(
         HomeLook.LIST -> HomeList(title, items, open)
         HomeLook.BUTTON -> HomeButton(id, title, items, open, play, songs)
         HomeLook.COVER_ROWS -> HomeCoverRows(title, items, open)
-        HomeLook.GRID -> TileGrid(title, items.map { GridTile(it.key, it.title, it.coverArt, it.colors, onClick = it.open, subtitle = it.subtitle, songIds = it.songIds, covers = it.mosaic) }, gridSize, openAll)
-        HomeLook.CAROUSEL -> HomeCarouselLook(title, items)
-        HomeLook.COVER_GRID -> if (LocalLookVariant.current == app.siansa.data.LookVariant.FEATURED) HomeFeaturedGrid(title, items, openAll)
-            else HomeCoverGrid(title, items, LocalCoverGridSize.current, openAll)
+        HomeLook.GRID -> TileGrid(title, items.map { GridTile(it.key, it.title, it.coverArt, it.colors, onClick = it.open, subtitle = it.subtitle, songIds = it.songIds, covers = it.mosaic) }, gridSize, all)
+        HomeLook.CAROUSEL -> HomeCarouselLook(title, items, all)
+        HomeLook.COVER_GRID -> if (LocalLookVariant.current == app.siansa.data.LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
+            else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)
     }
 }
 
@@ -427,8 +433,9 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
  * its name and what it is under the row ([RecordCrate], as Siansa Beats' mixes are).
  */
 @Composable
-private fun HomeCarouselLook(title: String, items: List<HomeItem>) {
-    SectionTitle(title)
+private fun HomeCarouselLook(title: String, items: List<HomeItem>, openAll: (() -> Unit)? = null) {
+    // Its title opens the row's list, as every look's does (the owner, 30 Nov).
+    if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll)) else SectionTitle(title)
     RecordCrate(items.map(::crateRecordOf), Modifier.testTag("homeLookCarousel"))
 }
 
@@ -585,23 +592,62 @@ private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
                 .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // No arrow beside the title, as Home's other titles (issue #268; the owner, 30 Nov: only the List had one).
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items.take(LIST).forEach { item ->
-            Row(
-                Modifier.fillMaxWidth().clickable(onClick = item.open).padding(horizontal = Space.Page, vertical = Space.Small).testTag("homeLookListRow"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ItemArt(item, Modifier.size(48.dp))
-                Spacer(Modifier.width(Space.Medium))
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (item.subtitle.isNotBlank()) {
-                        Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        items.take(LIST).forEach { item -> HomeListRow(item) }
+    }
+}
+
+/** One item as a line: its picture, its name and its small line. A tap opens it (or plays it, with Play on tap); held, the other. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun HomeListRow(item: HomeItem) {
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = item.open, onLongClick = item.hold).padding(horizontal = Space.Page, vertical = Space.Small).testTag("homeLookListRow"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ItemArt(item, Modifier.size(48.dp))
+        Spacer(Modifier.width(Space.Medium))
+        Column(Modifier.weight(1f)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (item.subtitle.isNotBlank()) {
+                Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/**
+ * Opens the list of a row's items (its title and the items): what a row's title does when the row has no page of its
+ * own. Home gives it ([HomeRowList]); without one (a picture, a test) the title opens the first item, as before.
+ */
+val LocalOpenRow = androidx.compose.runtime.staticCompositionLocalOf<((String, List<HomeItem>) -> Unit)?> { null }
+
+/**
+ * The row whose list is open: kept while the app runs, as its items carry what a tap on each does. After the app was
+ * closed in the background there's none, and the page goes back to Home.
+ */
+object HomeRowList {
+    @Volatile var shown: Pair<String, List<HomeItem>>? = null
+    const val ROUTE = "row-list"
+}
+
+/** Every item of a Home row, listed ([HomeRowList]): a mix, an album, an artist or a shortcut a line, opened by a tap. */
+@Composable
+fun HomeRowListScreen(nav: androidx.navigation.NavController) {
+    val row = HomeRowList.shown
+    if (row == null) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { nav.popBackStack() }
+        return
+    }
+    val (title, items) = row
+    Screen(title, nav) { padding ->
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxWidth().testTag("homeRowList"),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Section)),
+        ) {
+            items(items.size, key = { items[it].key }) { i -> HomeListRow(items[i]) }
         }
     }
 }

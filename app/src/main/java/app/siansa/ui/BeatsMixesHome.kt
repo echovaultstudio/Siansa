@@ -117,11 +117,15 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
 @Composable
 private fun BeatsMixesRow(key: String, title: String, mixes: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
     val graph = LocalGraph.current
+    // Its title opens its mixes as a list, as every row's does (the owner, 30 Nov).
+    val openRow = LocalOpenRow.current
+    val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
     when (look) {
-        HomeLook.TILES -> Shelf(title, mixes, key = { it.key }) { m -> MixMosaicTile(m) }
+        HomeLook.TILES -> Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) }
         HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (the owner, 17 Nov: no line under it).
-            SectionTitle(title, top = top)
+            if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll), top = top)
+            else SectionTitle(title, top = top)
             RecordCrate(mixes)
         }
         else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)

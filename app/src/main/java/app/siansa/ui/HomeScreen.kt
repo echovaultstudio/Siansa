@@ -421,7 +421,9 @@ fun HomeScreen(nav: NavController) {
     fun phoneHas(row: HomeSection): Boolean = MixRules.personalIn(row).any { kind ->
         MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
     } || (row == HomeSection.MADE_FOR_YOU && ((aiMixes && applicable.isNotEmpty()) || customCards.orEmpty().isNotEmpty()))
-    CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays) {
+    CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays,
+        // A row's title opens its items as a list, where the row has no page of its own (the owner, 30 Nov).
+        LocalOpenRow provides { title, items -> HomeRowList.shown = title to items; nav.navigate(HomeRowList.ROUTE) }) {
     HomePullToRefresh(onRefresh = pull) {
     LazyColumn(
         Modifier.fillMaxSize().aboveKeyboard(),
