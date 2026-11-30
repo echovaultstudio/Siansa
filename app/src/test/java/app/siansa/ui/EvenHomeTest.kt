@@ -96,6 +96,18 @@ class EvenHomeTest {
         near("Cover rows", compose.onAllNodesWithTag("coverRow").onLast().getBoundsInRoot().bottom - Space.Small, after())
     }
 
+    /**
+     * Cover rows with more than one column end in their page dots, which keep the same room under them as above
+     * (issue #782). 1.8.5 took the room under them away: 8 dp above, none below.
+     */
+    @Test fun coverRowsDotsKeepTheirRoomBelow() {
+        start()
+        row(HomeLook.COVER_ROWS, count = 5)
+        val dots = compose.onNodeWithTag("coverRowsDots").getBoundsInRoot()
+        val column = compose.onAllNodesWithTag("coverRowsColumn").onFirst().getBoundsInRoot()
+        near("Under the dots as above them", dots.top - column.bottom, after() - dots.bottom)
+    }
+
     /** One gap between a grid's tiles, whichever its shape: three a row and One featured had 4 dp, the others 8. */
     @Test fun everyGridHasTheSameGap() {
         start()
