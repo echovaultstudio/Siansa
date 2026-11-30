@@ -78,15 +78,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
     // "radio:<page>": a new card of that favourite radio, from the radio's page (the owner, 10 Nov).
     val fromRadio = id.removePrefix("radio:").takeIf { id.startsWith("radio:") }?.let { android.net.Uri.decode(it) }
     // "notice": a new notice of your own (issue #1234), the pills at the top of Home.
-    // "shortcuts" and "beats": a new card of that kind, from Arrange Home's Create a card (the owner, 30 Nov).
-    val isNew = id == "new" || id == "notice" || id == "shortcuts" || id == "beats" || fromRadio != null
+    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card (the owner, 30 Nov).
+    val isNew = id == "new" || id == "notice" || id == "beats" || fromRadio != null
     var card by remember {
         mutableStateOf<PinnedCard?>(
             if (fromRadio != null) {
                 val title = graph.favouriteRadios.all.value.firstOrNull { it.route == fromRadio }?.title.orEmpty()
                 PinnedCard.new(title).copy(source = app.siansa.mix.CardSource.RADIO, radio = fromRadio, radioTitle = title, look = app.siansa.mix.CardLook.GRID)
             } else if (id == "notice") PinnedCard.new().copy(notice = true, sort = app.siansa.mix.CardSort.NEWEST, size = PinnedCard.SIZE)
-            else if (id == "shortcuts") PinnedCard.new("My shortcuts").copy(source = CardSource.SHORTCUTS, look = CardLook.GRID)
             else if (id == "beats") PinnedCard.new().copy(source = CardSource.BEATS, look = CardLook.CAROUSEL, beats = BeatsKind.FIRST.map { it.id })
             else if (isNew) PinnedCard.new() else null,
         )
@@ -175,10 +174,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 ChipRow(CardSource.entries, c.source, { it.label }, "source") { source ->
                     // A Siansa Beats card starts with your own sound's mixes, as a carousel.
                     change(if (source == CardSource.BEATS && c.source != CardSource.BEATS) c.copy(source = source, look = CardLook.CAROUSEL,
-                        beats = c.beats.ifEmpty { BeatsKind.FIRST.map { it.id } })
-                        // A Shortcuts card starts as the grid Shortcuts is.
-                        else if (source == CardSource.SHORTCUTS && c.source != CardSource.SHORTCUTS) c.copy(source = source, look = CardLook.GRID)
-                        else c.copy(source = source, look = if (c.look == CardLook.CAROUSEL) CardLook.TILES else c.look))
+                        beats = c.beats.ifEmpty { BeatsKind.FIRST.map { it.id } }) else c.copy(source = source, look = if (c.look == CardLook.CAROUSEL) CardLook.TILES else c.look))
                 }
                 Hint(c.source.hint)
             }
@@ -208,15 +204,6 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 NumberField("How many songs, at most", c.size.toString(), Modifier.fillMaxWidth().testTag("cardSize")) { v ->
                     change(c.copy(size = v.toIntOrNull()?.coerceIn(0, PinnedCard.SIZE) ?: 0))
                 }
-            } else if (c.source == CardSource.SHORTCUTS && c.contents == CardContents.SONGS) {
-                // What's pinned to it, to move or remove (the owner, 30 Nov); pages are pinned from their own pin.
-                EditorHeading("Pinned")
-                PinnedShortcutList(
-                    c.shortcuts,
-                    onMove = { route, by -> change(c.copy(shortcuts = app.siansa.data.movedPin(c.shortcuts, route, by))) },
-                    onUnpin = { route -> change(c.copy(shortcuts = c.shortcuts.filter { it.route != route })) },
-                    emptyHint = "Nothing pinned yet. Once the card is added, open an album, playlist, mix or artist, tap the pin at the top and pick this card.",
-                )
             } else if (c.source == CardSource.BEATS && c.contents == CardContents.SONGS) {
                 // Which of Siansa Beats' mixes, each on or off (the owner, 26 Nov).
                 val beatsOn by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
@@ -272,8 +259,6 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 c.contents == CardContents.ALBUMS -> CardLook.entries - CardLook.ALBUMS - CardLook.CAROUSEL
                 // Mixes: no album row; the carousel first, as Siansa Beats' own rows.
                 c.source == CardSource.BEATS -> listOf(CardLook.CAROUSEL) + (CardLook.entries - CardLook.ALBUMS - CardLook.CAROUSEL)
-                // Shortcuts: the grid first; no album row (its tiles are pages, not songs).
-                c.source == CardSource.SHORTCUTS -> listOf(CardLook.GRID) + (CardLook.entries - CardLook.ALBUMS - CardLook.GRID)
                 else -> CardLook.entries - CardLook.CAROUSEL
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {

@@ -61,11 +61,6 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
         BeatsCardRow(nav, card)
         return
     }
-    // A Shortcuts card of your own (the owner, 30 Nov): what you pinned to it.
-    if (card.source == CardSource.SHORTCUTS) {
-        ShortcutsCardRow(nav, card)
-        return
-    }
     val graph = LocalGraph.current
     val version by graph.library.version.collectAsStateWithLifecycle()
     // A card by sound needs AudioMuse; while it can't be reached the card says so instead of trying.

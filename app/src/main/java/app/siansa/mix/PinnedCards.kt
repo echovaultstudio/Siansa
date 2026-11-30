@@ -49,8 +49,6 @@ enum class CardSource(val label: String, val hint: String) {
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
     // The owner, 26 Nov: Siansa Beats' mixes you pick, in a card of your own.
     BEATS("Siansa Beats", "Siansa Beats' mixes you pick, new as it makes them"),
-    // The owner, 30 Nov: a Shortcuts card of your own ("create a card, one of them being a shortcuts card").
-    SHORTCUTS("Shortcuts", "Pages you pin yourself: albums, playlists, mixes, artists. Tap the pin at the top of a page to add it"),
 }
 
 /**
@@ -109,8 +107,6 @@ data class PinnedCard(
     val noticeIcon: String = "",
     /** Whether a notice says how many it found before its words (the owner, 18 Nov: "so only the title is shown" when off). */
     val noticeCount: Boolean = true,
-    /** What's pinned to a [CardSource.SHORTCUTS] card, in its order (the owner, 30 Nov). */
-    val shortcuts: List<app.siansa.data.RecentPlay> = emptyList(),
 ) {
     /** The icon a notice of this card shows: the one chosen, else an album for albums and a note for songs. */
     val noticeIconKey: String
@@ -139,7 +135,6 @@ data class PinnedCard(
             contents.fromBooks -> "${contents.label} · ${sort.label}"
             source == CardSource.SOUND -> "Sound: ${sound.trim()}"
             source == CardSource.RADIO -> "Radio: ${radioTitle.ifBlank { radio }}"
-            source == CardSource.SHORTCUTS -> "Shortcuts: " + if (shortcuts.isEmpty()) "nothing pinned yet" else "${shortcuts.size} pinned"
             source == CardSource.BEATS -> "Siansa Beats: " + beats.mapNotNull { BeatsKind.byId(it)?.label }.joinToString(", ").ifEmpty { "no mixes yet" }
             rules.isNotEmpty() -> (if (contents == CardContents.ALBUMS) "Albums · " else "") +
                 allRules.take(3).joinToString(if (matchAll) " · " else " or ") { it.text } + (if (allRules.size > 3) " …" else "")
@@ -194,8 +189,6 @@ fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int =
     card.contents == CardContents.ALBUMS && card.source == CardSource.RADIO -> "Albums come from your library: pick From your library."
     card.source == CardSource.RADIO && card.radio.isBlank() -> "Pick one of your favourite radios."
     card.look == CardLook.GRID && card.gridSize !in 2..PinnedCard.GRID_MOST -> "A grid has 2 to ${PinnedCard.GRID_MOST} tiles."
-    // A Shortcuts card is filled from pages' pins, afterwards.
-    card.source == CardSource.SHORTCUTS -> null
     card.source == CardSource.LIBRARY && !card.hasRule -> "Set at least one rule, so the card isn't your whole library."
     card.fromYear != null && card.fromYear !in 1900..thisYear -> "Years run from 1900 to $thisYear."
     card.toYear != null && card.toYear !in 1900..thisYear -> "Years run from 1900 to $thisYear."
@@ -331,17 +324,6 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         AppLog.i("Cards", "Changed custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.detail})")
     }
 
-    /** Pins [shortcut] to the Shortcuts card [id], or takes it out when it's there (the owner, 30 Nov). */
-    suspend fun toggleShortcut(id: String, shortcut: app.siansa.data.RecentPlay) {
-        json.update { list ->
-            list.map { card ->
-                if (card.id != id) card
-                else if (card.shortcuts.any { it.route == shortcut.route }) card.copy(shortcuts = card.shortcuts.filter { it.route != shortcut.route })
-                else card.copy(shortcuts = app.siansa.data.pinnedWith(card.shortcuts, shortcut))
-            }
-        }
-    }
-
     suspend fun setShown(id: String, shown: Boolean) {
         json.update { list -> list.map { if (it.id == id) it.copy(shown = shown) else it } }
     }
@@ -373,7 +355,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     /** Today's songs for [card] and their albums; [round] above 0 makes a new set. */
     suspend fun content(card: PinnedCard, round: Int = 0): CardContent {
         // A Siansa Beats card shows its mixes, not songs of its own.
-        if (card.source == CardSource.BEATS || card.source == CardSource.SHORTCUTS) return CardContent(emptyList(), emptyList())
+        if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())
         val day = LocalDate.now()
         val key = "$day-${card.id}-${card.hashCode()}-$round"
         made[key]?.let { return it }

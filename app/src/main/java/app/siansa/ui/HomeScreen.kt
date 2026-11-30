@@ -283,6 +283,19 @@ fun HomeScreen(nav: NavController) {
     val beatsAnswer by graph.beatsMixes.state.collectAsStateWithLifecycle()
     // Shortcuts pinned to Home (the owner, 30 Nov).
     val pinnedList by graph.pinnedShortcuts.state.collectAsStateWithLifecycle()
+    // Read from the phone as Home opens: they were only read once one was pinned or moved, so after the app was closed
+    // the pins (and, filled with Nothing, the whole row) were gone until then (the owner, 30 Nov: "shortcuts
+    // disappeared upon reopening but reappeared after adding a shortcut").
+    LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
+    // A mix pinned by its kind shows its newest one's covers (the owner, 30 Nov: no artwork on mix shortcuts): Siansa
+    // Beats' as it has it now, from the phone's copy of the library.
+    // Every one of its mixes, as Shortcuts filled with Mixes shows them all.
+    val pinCovers by produceState(emptyMap<String, List<String?>>(), beatsAnswer) {
+        val made = beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }
+        value = withContext(Dispatchers.IO) {
+            made.associate { mix -> "beats-${mix.id}" to graph.library.songs(mix.songIds.take(PIN_COVERS)).map { it.cover }.distinct() }
+        }
+    }
     val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
         value = if (!beatsMakesMixes || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) emptyList()
             else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
@@ -493,11 +506,15 @@ fun HomeScreen(nav: NavController) {
                         val beatsNames = beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.associate { "beats-${it.id}" to it.name }
                         val pins = pinnedList.orEmpty().map { p ->
                             val kind = p.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
-                            if (kind != null) p.copy(title = beatsNames[kind] ?: p.title, cover = null) else p
+                            // Its newest covers' first, else the newest kept one's, else the one it had when pinned.
+                            if (kind != null) p.copy(title = beatsNames[kind] ?: p.title,
+                                cover = pinCovers[kind]?.firstOrNull { it != null }
+                                    ?: mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt }?.songs?.firstOrNull()?.cover ?: p.cover)
+                            else p
                         }
                         val yourMixes = if (beatsMixesShown) {
                             beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.filter { it.people.isEmpty() }
-                                .map { RecentPlay(app.siansa.data.LATEST_MIX + "beats-${it.id}", it.name) }
+                                .map { RecentPlay(app.siansa.data.LATEST_MIX + "beats-${it.id}", it.name, pinCovers["beats-${it.id}"]?.firstOrNull { c -> c != null }) }
                         } else todaysMixes.map { m -> RecentPlay("mix/${m.id}", m.title, m.songs.firstOrNull()?.cover) }
                         val quick = pinnedShortcuts(
                             pins, app.siansa.data.ShortcutFill.of(homeSettings.shortcutsFill), played + fill, yourMixes,
@@ -506,8 +523,10 @@ fun HomeScreen(nav: NavController) {
                             mixes.orEmpty().associate { it.id to it.selectorId },
                         )
                         // A mix pinned by its kind: the newest one kept, for its picture.
-                        fun latestKept(r: RecentPlay) = r.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
-                            ?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
+                        fun kindOf(r: RecentPlay) = r.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
+                        fun latestKept(r: RecentPlay) = kindOf(r)?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
+                        // Its covers, for a picture of several: Siansa Beats' newest, else the newest kept one's.
+                        fun pinMosaic(r: RecentPlay): List<String?> = kindOf(r)?.let { pinCovers[it] }?.takeIf { it.isNotEmpty() } ?: latestKept(r)?.songs?.map { it.cover }.orEmpty()
                         fun colorsOf(r: RecentPlay) = if (r.route == "liked") Color(0xFF4B2BD6) to Color(0xFF8FD3C8) else generatedCoverColors(r.route) ?: tileColors(r.title)
                         // A radio's (or another page whose cover Siansa draws) is its own cover, in its colours, never one
                         // of its songs' (the owner, 10 Nov), also for shortcuts noted before.
@@ -516,13 +535,13 @@ fun HomeScreen(nav: NavController) {
                             r.route == "liked" && r.cover == null -> Icons.Rounded.Favorite
                             r.route.startsWith("radio/") -> Icons.Rounded.Radio
                             r.route.startsWith("blend/") || r.route.startsWith("mood/") -> Icons.Rounded.AutoAwesome
-                            r.route.startsWith(app.siansa.data.LATEST_MIX) && latestKept(r) == null -> Icons.Rounded.AutoAwesome
+                            r.route.startsWith(app.siansa.data.LATEST_MIX) && r.cover == null -> Icons.Rounded.AutoAwesome
                             else -> null
                         }
                         if (look != HomeLook.GRID) {
                             HomeLookRow(look, "quick", "Shortcuts", quick.mapIndexed { i, r ->
                                 HomeItem("quick-$i", r.title, coverArt = coverOf(r), colors = colorsOf(r), open = { nav.navigate(r.route) },
-                                    mosaic = latestKept(r)?.songs?.map { it.cover }.orEmpty())
+                                    mosaic = pinMosaic(r))
                             })
                         } else if (quick.isNotEmpty()) {
                             // In the row's layout (the owner, 20 Nov): two a row, three, big or pill chips.
@@ -531,7 +550,7 @@ fun HomeScreen(nav: NavController) {
                                     // A mix's songs, for the row's Colours (By mood) and Pictures.
                                     val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
-                                        songIds = songs.map { it.id }, covers = songs.map { it.cover })
+                                        songIds = songs.map { it.id }, covers = songs.map { it.cover }.ifEmpty { pinMosaic(r) })
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row (the owner, 30 Nov).
@@ -999,6 +1018,9 @@ internal fun madeForYouCaption(trackCount: Int?, aiDown: Boolean, prompt: String
     aiDown -> "AI backend not available :("
     else -> prompt
 }
+
+/** The songs of a pinned mix read for its picture: enough for four different covers. */
+private const val PIN_COVERS = 12
 
 /** The most shortcuts on Home, and the fewest (Settings › Home, issue #934). */
 internal const val QUICK_COUNT = 8

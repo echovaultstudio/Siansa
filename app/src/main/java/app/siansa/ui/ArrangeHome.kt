@@ -105,6 +105,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     val s by graph.settings.state.collectAsStateWithLifecycle()
     // A row set to another look here is that size at once: Home doesn't keep the height it had (keepRowHeight).
     androidx.compose.runtime.LaunchedEffect(s) { HomeRowHeights.clear() }
+    // The pins are read from the phone when first asked for: until then Shortcuts' cog would list none.
+    androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
     val beatsMakesMixes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // The notices are the top of Home (issue #872), not a section to move: shown or not in Settings › Home › Top of Home.
     val beatsRows = beatsRows(beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES))
@@ -961,9 +963,12 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
     }
 }
 
-/** The cards Arrange Home's Create a card makes (the owner, 30 Nov); [id] is what the card editor starts from. */
+/**
+ * The cards Arrange Home's Create a card makes (the owner, 30 Nov); [id] is what the card editor starts from. A
+ * Shortcuts card of your own (a second grid of pins) was one of them and is left out for the time being (the owner,
+ * 30 Nov).
+ */
 enum class NewCard(val id: String, val label: String, val hint: String) {
-    SHORTCUTS("shortcuts", "Shortcuts", "A grid of pages you pin yourself: albums, playlists, mixes, artists"),
     SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
     BEATS("beats", "Siansa Beats mixes", "The mixes you pick, new as Siansa Beats makes them"),
 }

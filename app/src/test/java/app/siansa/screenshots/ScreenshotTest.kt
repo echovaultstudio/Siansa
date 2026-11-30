@@ -974,7 +974,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     onCreateCard = {},
                 )
             },
-            // Create a card's kinds (the owner, 30 Nov): a Shortcuts card among them.
+            // Create a card's kinds (the owner, 30 Nov).
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
             // Every row has the same cog (#1261): Your cards say their looks are their own; Shortcuts has a colour.
             Scene("arrange_home_every_row") {
