@@ -3,6 +3,11 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [1.8.5](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.5) — 2026-11-30
+
+- [#1462](https://github.com/echovaultstudio/Siansa/pull/1462) The real-server set-up: Jellyfin doesn't ask MusicBrainz while it scans the test library (@Th3K1ngP1n)
+- [#1471](https://github.com/echovaultstudio/Siansa/pull/1471) Siansa 1.8.5: dev into main, with the shuffle fix (@Th3K1ngP1n)
+
 ## [1.8.4](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.4) — 2026-11-30
 
 - [#1453](https://github.com/echovaultstudio/Siansa/pull/1453) Home's rows and Your listening kept on the phone (@Th3K1ngP1n)
