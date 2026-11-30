@@ -88,8 +88,10 @@ The looks:
 
 A section in another look says which under its name. **Play** in a banner or the ▶ of a play button card plays the section:
 today's mix or the carousel's first mix where they left off, or the albums of Rediscover, Recently played, Recently
-added and Random picks in order. Sections of radios, playlists, genres, books and Made for you open instead. Every section's cog has the same
-choices, Shortcuts and Siansa Beats' rows too. **Your cards** keep their own looks, set with each card: their cog has
+added and Random picks in order. Sections of radios, playlists, genres, books and Made for you open instead. Every section's cog works the same way,
+Shortcuts and Siansa Beats' rows too, and shows only the choices that do something for that row as it's set: a
+**Play button** has its look alone, an album row has no picture styles it can't show, and **Title**, **Descriptions**,
+**Names** and **Colour** are there only where they change the row. **Your cards** keep their own looks, set with each card: their cog has
 the title and colour, and **Your cards in Settings** opens **Settings › Home › Cards**.
 
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
