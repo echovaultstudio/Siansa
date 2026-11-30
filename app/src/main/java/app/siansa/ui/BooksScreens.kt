@@ -406,7 +406,10 @@ fun BookScreen(nav: NavController, id: String) {
             }
         }
         // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.
-        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar")
+        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
+            // The pin (the owner, 30 Nov): the book in Home's Shortcuts.
+            book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
+        })
     }
 }
 

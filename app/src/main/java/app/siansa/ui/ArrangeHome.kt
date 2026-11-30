@@ -83,6 +83,7 @@ import androidx.compose.ui.zIndex
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
 import app.siansa.data.moved
 import app.siansa.data.movesFirstVisible
@@ -149,6 +150,18 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         onShortcutRows = { rows ->
             AppLog.i("Home", "Shortcuts: $rows ${if (rows == 1) "row" else "rows"}")
             graph.settings.setHomeShortcuts(rows * 2)
+        },
+        // What's pinned to Shortcuts, and what fills the rest (the owner, 30 Nov).
+        pinnedShortcuts = graph.pinnedShortcuts.state.collectAsStateWithLifecycle().value.orEmpty(),
+        onMovePin = { route, by -> graph.scope.launch { graph.pinnedShortcuts.move(route, by) } },
+        onUnpin = { route ->
+            AppLog.i("Home", "Shortcuts: unpinned $route")
+            graph.scope.launch { graph.pinnedShortcuts.unpin(route) }
+        },
+        shortcutFill = app.siansa.data.ShortcutFill.of(s.shortcutsFill),
+        onShortcutFill = {
+            AppLog.i("Home", "Shortcuts: the rest filled with ${it.label}")
+            graph.settings.setShortcutsFill(it)
         },
         noLines = s.homeNoLines,
         onLinesShownChange = { section, shown ->
@@ -254,6 +267,11 @@ fun ArrangeHomeSheet(
     // How many rows of tiles Shortcuts shows (the owner, 23 Nov), set in its cog.
     shortcutRows: Int = SHORTCUT_ROWS.last,
     onShortcutRows: (Int) -> Unit = {},
+    pinnedShortcuts: List<app.siansa.data.RecentPlay> = emptyList(),
+    onMovePin: (String, Int) -> Unit = { _, _ -> },
+    onUnpin: (String) -> Unit = {},
+    shortcutFill: app.siansa.data.ShortcutFill = app.siansa.data.ShortcutFill.RECENT,
+    onShortcutFill: (app.siansa.data.ShortcutFill) -> Unit = {},
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
     // Your listening's colour (issue #1347), set in its cog.
@@ -323,6 +341,9 @@ fun ArrangeHomeSheet(
             onReset = { onResetRow(section) },
             shortcutRows = shortcutRows.takeIf { section == HomeSection.QUICK },
             onShortcutRows = onShortcutRows,
+            pinnedShortcuts = pinnedShortcuts.takeIf { section == HomeSection.QUICK },
+            onMovePin = onMovePin, onUnpin = onUnpin,
+            shortcutFill = shortcutFill, onShortcutFill = onShortcutFill,
             artistsFrom = artistsFrom.takeIf { section == HomeSection.ARTIST_RADIOS },
             onArtistsFrom = onArtistsFrom,
             onDismiss = { picking = null },
@@ -604,6 +625,12 @@ internal fun HomeLookDialog(
     // Shortcuts alone: how many rows of tiles it shows (the owner, 23 Nov); null for every other row.
     shortcutRows: Int? = null,
     onShortcutRows: (Int) -> Unit = {},
+    // Shortcuts alone: what's pinned to it, and what fills the rest (the owner, 30 Nov); null for every other row.
+    pinnedShortcuts: List<app.siansa.data.RecentPlay>? = null,
+    onMovePin: (String, Int) -> Unit = { _, _ -> },
+    onUnpin: (String) -> Unit = {},
+    shortcutFill: app.siansa.data.ShortcutFill = app.siansa.data.ShortcutFill.RECENT,
+    onShortcutFill: (app.siansa.data.ShortcutFill) -> Unit = {},
     // Artist radios: whose artists (null: not offered).
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
@@ -635,6 +662,7 @@ internal fun HomeLookDialog(
     var shown by remember(section) { mutableStateOf(titleShown) }
     var lines by remember(section) { mutableStateOf(linesShown) }
     var rows by remember(section) { mutableStateOf(shortcutRows ?: SHORTCUT_ROWS.last) }
+    var fill by remember(section) { mutableStateOf(shortcutFill) }
     var look by remember(section) { mutableStateOf(current) }
     var tiles by remember(section) { mutableStateOf(gridSize) }
     var coverGridSize by remember(section) { mutableStateOf(coverGrid) }
@@ -726,6 +754,17 @@ internal fun HomeLookDialog(
                         StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, Modifier.padding(bottom = Space.Medium), sliderTag = "rowRowsSlider") { rows = it; onShortcutRows(it) }
                     }
                 }
+                // Shortcuts: what's pinned, in its order, and what fills the rest (the owner, 30 Nov), whatever its type.
+                if (pinnedShortcuts != null) {
+                    SheetRule()
+                    ValueLine("Pinned", if (pinnedShortcuts.isEmpty()) "None" else "${pinnedShortcuts.size}", "pinned" in open, "rowPinned") { toggle("pinned") }
+                    if ("pinned" in open) PinnedShortcutList(pinnedShortcuts, onMovePin, onUnpin, Modifier.padding(bottom = Space.Medium))
+                    SheetRule()
+                    ValueLine("Fill the rest with", fill.label, "fill" in open, "rowFill") { toggle("fill") }
+                    if ("fill" in open) {
+                        SegmentBar(app.siansa.data.ShortcutFill.entries, fill, { it.short }, { "shortcutFill-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { fill = it; onShortcutFill(it) }
+                    }
+                }
                 if (look == HomeLook.GRID && shortcutRows == null) {
                     SheetRule()
                     ValueLine("Tiles", "$tiles", "tiles" in open, "rowTiles") { toggle("tiles") }
@@ -799,6 +838,7 @@ internal fun HomeLookDialog(
                         pictureStyle = app.siansa.data.PictureStyle.AUTO; heroCardStyle = app.siansa.data.PictureStyle.AUTO
                         pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
                         size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()
+                        fill = app.siansa.data.ShortcutFill.RECENT
                         onReset()
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = Space.Page).testTag("rowReset"),

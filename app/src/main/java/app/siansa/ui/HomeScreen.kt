@@ -281,6 +281,8 @@ fun HomeScreen(nav: NavController) {
     val recentArtists by keptLoadState(graph.homeStore, "artists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Artist.serializer())) { artistRadioArtists(graph) }
     // Siansa Beats' artists beside yours (the owner, 26 Nov): Forgotten artists, while Siansa Beats makes Home's mixes.
     val beatsAnswer by graph.beatsMixes.state.collectAsStateWithLifecycle()
+    // Shortcuts pinned to Home (the owner, 30 Nov).
+    val pinnedList by graph.pinnedShortcuts.state.collectAsStateWithLifecycle()
     val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
         value = if (!beatsMakesMixes || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) emptyList()
             else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
@@ -486,7 +488,26 @@ fun HomeScreen(nav: NavController) {
                         }
                         val played = shownRecents(recentPlays.orEmpty(), shownRecentAlbums)
                             .filter { !it.route.startsWith("mix/") || it.route.removePrefix("mix/") in mixIds }
-                        val quick = quickShortcuts(played, fill, shortcutCount(homeSettings.homeShortcuts, homeSettings.homeVariants[section]))
+                        // What's pinned first, then what the cog's Fill the rest with chooses (the owner, 30 Nov). A mix
+                        // pinned by its kind shows its newest one's name (Siansa Beats' daily mixes are named each day).
+                        val beatsNames = beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.associate { "beats-${it.id}" to it.name }
+                        val pins = pinnedList.orEmpty().map { p ->
+                            val kind = p.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
+                            if (kind != null) p.copy(title = beatsNames[kind] ?: p.title, cover = null) else p
+                        }
+                        val yourMixes = if (beatsMixesShown) {
+                            beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.filter { it.people.isEmpty() }
+                                .map { RecentPlay(app.siansa.data.LATEST_MIX + "beats-${it.id}", it.name) }
+                        } else todaysMixes.map { m -> RecentPlay("mix/${m.id}", m.title, m.songs.firstOrNull()?.cover) }
+                        val quick = pinnedShortcuts(
+                            pins, app.siansa.data.ShortcutFill.of(homeSettings.shortcutsFill), played + fill, yourMixes,
+                            playlists.valueOrNull().orEmpty().map { p -> RecentPlay("playlist/${p.id}", p.name, p.coverArt) },
+                            shortcutCount(homeSettings.homeShortcuts, homeSettings.homeVariants[section]),
+                            mixes.orEmpty().associate { it.id to it.selectorId },
+                        )
+                        // A mix pinned by its kind: the newest one kept, for its picture.
+                        fun latestKept(r: RecentPlay) = r.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
+                            ?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
                         fun colorsOf(r: RecentPlay) = if (r.route == "liked") Color(0xFF4B2BD6) to Color(0xFF8FD3C8) else generatedCoverColors(r.route) ?: tileColors(r.title)
                         // A radio's (or another page whose cover Siansa draws) is its own cover, in its colours, never one
                         // of its songs' (the owner, 10 Nov), also for shortcuts noted before.
@@ -495,18 +516,20 @@ fun HomeScreen(nav: NavController) {
                             r.route == "liked" && r.cover == null -> Icons.Rounded.Favorite
                             r.route.startsWith("radio/") -> Icons.Rounded.Radio
                             r.route.startsWith("blend/") || r.route.startsWith("mood/") -> Icons.Rounded.AutoAwesome
+                            r.route.startsWith(app.siansa.data.LATEST_MIX) && latestKept(r) == null -> Icons.Rounded.AutoAwesome
                             else -> null
                         }
                         if (look != HomeLook.GRID) {
                             HomeLookRow(look, "quick", "Shortcuts", quick.mapIndexed { i, r ->
-                                HomeItem("quick-$i", r.title, coverArt = coverOf(r), colors = colorsOf(r), open = { nav.navigate(r.route) })
+                                HomeItem("quick-$i", r.title, coverArt = coverOf(r), colors = colorsOf(r), open = { nav.navigate(r.route) },
+                                    mosaic = latestKept(r)?.songs?.map { it.cover }.orEmpty())
                             })
                         } else if (quick.isNotEmpty()) {
                             // In the row's layout (the owner, 20 Nov): two a row, three, big or pill chips.
                             ShortcutTiles(
                                 quick.mapIndexed { i, r ->
                                     // A mix's songs, for the row's Colours (By mood) and Pictures.
-                                    val songs = mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route }?.songs.orEmpty()
+                                    val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
                                         songIds = songs.map { it.id }, covers = songs.map { it.cover })
                                 },
@@ -1010,8 +1033,36 @@ internal fun shownRecents(played: List<RecentPlay>, shownAlbums: Set<String>?): 
  * recent albums) until there are [count] (2 to 8), each page once. Nothing is pinned: Liked songs is there only when it
  * was played.
  */
-internal fun quickShortcuts(played: List<RecentPlay>, fill: List<RecentPlay>, count: Int): List<RecentPlay> =
-    (played + fill).distinctBy { it.route }.take(count.coerceIn(QUICK_MIN, QUICK_MOST))
+internal fun quickShortcuts(played: List<RecentPlay>, fill: List<RecentPlay>, count: Int, pinned: List<RecentPlay> = emptyList()): List<RecentPlay> =
+    (pinned + played + fill).distinctBy { it.route }.take(count.coerceIn(QUICK_MIN, QUICK_MOST))
+
+/**
+ * Home's shortcuts with what's pinned (the owner, 30 Nov): [pinned] first, in their order, then what [fill] chooses of
+ * [recent] (played last, then the old fill), [mixes] or [playlists], until there are [count]. A mix's page ("mix/<id>")
+ * already pinned by its kind ([mixKinds]: its id to its selector) isn't shown twice.
+ */
+internal fun pinnedShortcuts(
+    pinned: List<RecentPlay>,
+    fill: app.siansa.data.ShortcutFill,
+    recent: List<RecentPlay>,
+    mixes: List<RecentPlay>,
+    playlists: List<RecentPlay>,
+    count: Int,
+    mixKinds: Map<String, String> = emptyMap(),
+): List<RecentPlay> {
+    val chosen = when (fill) {
+        app.siansa.data.ShortcutFill.RECENT -> recent
+        app.siansa.data.ShortcutFill.MIXES -> mixes
+        app.siansa.data.ShortcutFill.PLAYLISTS -> playlists
+        app.siansa.data.ShortcutFill.NONE -> emptyList()
+    }
+    val pinnedRoutes = pinned.mapTo(HashSet()) { it.route }
+    val rest = chosen.filterNot { r ->
+        val kind = r.route.takeIf { it.startsWith("mix/") }?.let { mixKinds[it.removePrefix("mix/")] }
+        kind != null && app.siansa.data.shortcutRoute(r.route, kind) in pinnedRoutes
+    }
+    return quickShortcuts(rest, emptyList(), count, pinned)
+}
 
 /**
  * A section of Home as one list item, with its title shown or not as set in Arrange Home (issue #961).
@@ -1067,7 +1118,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.heldItem(
 /** What a shortcut is, under its name on a big tile (the owner, 20 Nov): "Mix", "Album", "Your hearts"… */
 internal fun shortcutKind(route: String): String = when {
     route == "liked" -> "Your hearts"
-    route.startsWith("mix/") -> "Mix"
+    route.startsWith("mix/") || route.startsWith(app.siansa.data.LATEST_MIX) -> "Mix"
+    route.startsWith("book/") -> "Book"
     route.startsWith("album/") -> "Album"
     route.startsWith("playlist/") -> "Playlist"
     route.startsWith("artist/") -> "Artist"

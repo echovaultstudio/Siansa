@@ -64,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import app.siansa.data.picture
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -333,7 +334,13 @@ fun ArtistScreen(nav: NavController, id: String) {
                     // album's similar albums, shuffle and Play.
                     val playback = rememberListPlayback(playable)
                     ArtistButtons(
-                        heart = { m -> FavouriteArtistButton(p.artist, m, MaterialTheme.colorScheme.onSurface, ICON_SIZE) },
+                        // The pin beside the heart (the owner, 30 Nov): the artist in Home's Shortcuts.
+                        heart = { m ->
+                            Row(m, verticalAlignment = Alignment.CenterVertically) {
+                                FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
+                                PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
+                            }
+                        },
                         onRadio = {
                             launch.progressivePicks("${p.artist.name} radio", { graph.radios.artistStart(p.artist) }) {
                                 graph.radios.artistMore(p.artist, it)

@@ -235,6 +235,8 @@ data class AppSettings(
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
     val homeShortcuts: Int = 8,
+    /** What fills Shortcuts after what's pinned ([ShortcutFill]; the owner, 30 Nov). */
+    val shortcutsFill: String = ShortcutFill.RECENT.id,
     /** On: now playing's lyrics, device and queue buttons (issue #294). Off: the earlier look, lyrics card peeking in. */
     val nowPlayingLyricsButton: Boolean = true,
     /** About this song says how the song is playing: original, converted, downloaded or cached (issue #1038). */
@@ -611,6 +613,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
+        shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
         nowPlayingLyricsButton = prefs.getBoolean("now_playing_lyrics_button", true),
         nowPlayingStreamInfo = prefs.getBoolean("now_playing_stream_info", true),
         stars = StarRatings(
@@ -914,6 +917,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeMenu = kept)
     }
 
+    fun setShortcutsFill(fill: ShortcutFill) {
+        prefs.edit().putString("shortcuts_fill", fill.id).apply()
+        _state.value = _state.value.copy(shortcutsFill = fill.id)
+    }
+
     fun setHomeShortcuts(count: Int) {
         val kept = count.coerceIn(2, 8)
         prefs.edit().putInt("home_shortcuts", kept).apply()
@@ -946,6 +954,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_no_lines", HomeSection.formatHidden(next.homeNoLines)).putString("home_untitled", HomeSection.formatHidden(next.homeUntitled))
             .apply()
         _state.value = next
+        // Shortcuts' fill is its own (what's pinned stays: that's the listener's, not a look).
+        if (section == HomeSection.QUICK) setShortcutsFill(ShortcutFill.RECENT)
     }
 
     /** Shows or hides the lines of [section]'s cards (the owner, 22 Nov). */
