@@ -74,12 +74,13 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     if (shown.isEmpty()) return
     // Each mix's songs, from the phone's copy of the library (the ids are the music server's own); and Forgotten
     // artists' artists, found by a song of theirs (the owner, 26 Nov: "show actual artists instead of tracks").
-    val found by produceState(Found(emptyMap(), emptyMap()), shown) {
+    // Starts with what these rows showed last (seenState; the owner, 30 Nov): back on Home they're there at once.
+    val found by seenState("beats-" + shown.joinToString(",") { it.key }, Found(emptyMap(), emptyMap()), shown) {
         val songs = shown.flatMap { it.mixes }.associate { it.id to graph.library.songs(it.songIds) }
         val artists = shown.flatMap { it.mixes }.filter { it.people.isNotEmpty() }.associate { mix ->
             mix.id to forgottenArtists(mix, songs[mix.id].orEmpty()) { id -> graph.library.artist(id) }
         }.filterValues { it.isNotEmpty() }
-        value = Found(songs, artists)
+        Found(songs, artists)
     }
     val songs = found.songs
     // Being made again (the part of the day turned, or settings changed): the last ones stay, a little dimmed, with a
@@ -149,7 +150,7 @@ fun BeatsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
     LaunchedEffect(Unit) { graph.beatsMixes.refresh() }
     val answer = made ?: return
     val chosen = remember(answer, card.beats) { app.siansa.mix.BeatsKind.mixes(answer, card.beats) }
-    val songs by produceState(emptyMap<String, List<Song>>(), chosen) { value = chosen.associate { it.id to graph.library.songs(it.songIds) } }
+    val songs by seenState("beats-card-${card.id}", emptyMap<String, List<Song>>(), chosen) { chosen.associate { it.id to graph.library.songs(it.songIds) } }
     val mixes = chosen.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
     if (mixes.isEmpty()) return
     BeatsMixesRow("pinned-${card.id}", card.title, mixes, beatsCardLook(card.look))

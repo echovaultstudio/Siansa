@@ -119,6 +119,13 @@ class TimeCardTest {
         assertTrue(timeCardStale(fromBeats, today, "phone"))
         assertTrue(timeCardStale(card, today, "beats"))
         assertFalse(timeCardStale(fromBeats, today))
+        // Made again after two hours, so today's plays are counted (the owner, 30 Nov: "different numbers on dev and main").
+        val made = card.copy(madeAt = 1_000_000)
+        assertFalse(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS - 1))
+        assertTrue(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS))
+        // A card from before this (no time on it), or a clock put back: made again.
+        assertTrue(timeCardStale(card, today, now = 1_000_000_000))
+        assertTrue(timeCardStale(made, today, now = 999_999))
     }
 
     /** Your listening's times (issue #1347): the days back from today each covers, today among them. */

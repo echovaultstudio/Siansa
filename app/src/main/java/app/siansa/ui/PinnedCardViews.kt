@@ -65,7 +65,8 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
     val version by graph.library.version.collectAsStateWithLifecycle()
     // A card by sound needs AudioMuse; while it can't be reached the card says so instead of trying.
     val blocked = if (card.source == CardSource.SOUND) aiDown else null
-    val content by loadState("pinned-${card.id}-${card.hashCode()}-$version-$blocked") {
+    // Starts with what the card showed last (the owner, 30 Nov): back on Home it's there at once.
+    val content by seenLoadState("pinned-${card.id}", "pinned-${card.id}-${card.hashCode()}-$version-$blocked") {
         if (blocked != null) throw IllegalStateException(blocked) else graph.pinnedCards.content(card)
     }
     val open = { nav.navigate("pinned/${card.id}") }
