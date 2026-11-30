@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -58,11 +57,13 @@ fun tallestSoFar(tallest: Int, height: Int): Int = maxOf(tallest, height)
  */
 fun Modifier.keepTallest(vararg reset: Any?): Modifier = composed {
     val density = LocalDensity.current
-    val tallest = remember(density, *reset) { mutableIntStateOf(0) }
+    // A plain holder, not state: the layout only reads what it wrote itself, so writing it never asks for another
+    // layout, and the row inside is measured as it is (the height isn't handed back to it), so nothing can feed on it.
+    val tallest = remember(density, *reset) { IntArray(1) }
     layout { measurable, constraints ->
-        val least = tallest.intValue.coerceIn(constraints.minHeight, constraints.maxHeight)
-        val placed = measurable.measure(constraints.copy(minHeight = least))
-        tallest.intValue = tallestSoFar(tallest.intValue, placed.height)
-        layout(placed.width, placed.height) { placed.place(0, 0) }
+        val placed = measurable.measure(constraints)
+        tallest[0] = tallestSoFar(tallest[0], placed.height)
+        val height = tallest[0].coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(placed.width, height) { placed.place(0, 0) }
     }
 }
