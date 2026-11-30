@@ -310,7 +310,7 @@ fun ArrangeHomeSheet(
     var hiddenItems by remember { mutableStateOf(hidden) }
     picking?.let { section ->
         HomeLookDialog(
-            section, looks[section] ?: HomeLook.AS_IS,
+            section, HomeLook.of(section, looks[section], beats = section in holds),
             beats = section in holds,
             linesShown = section !in noLines,
             onLinesShown = { onLinesShownChange(section, it) },
@@ -572,7 +572,7 @@ fun ArrangeHomeSheet(
     }
 }
 
-/** The looks one of Home's rows can take (issue #655): its own, or one of the custom cards' looks. */
+/** The card types one of Home's rows can take (issue #655), [current] the one it shows ([HomeLook.of]). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeLookDialog(
@@ -652,7 +652,7 @@ internal fun HomeLookDialog(
     var open by remember(section) { mutableStateOf(opened) }
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
     val asHome = asHomeCardLook(section, homeCardLook)
-    val variants = if (look == HomeLook.AS_IS && section == HomeSection.QUICK) app.siansa.data.LookVariant.of(HomeLook.GRID) else app.siansa.data.LookVariant.of(look)
+    val variants = app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
     // Only the choices that do something for this row as it's set (the owner, 30 Nov). Your cards' row has its own few.
@@ -699,14 +699,15 @@ internal fun HomeLookDialog(
                 Text("Each of your cards has its own look, set with the card.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onOpenSettings, modifier = Modifier.testTag("homeLookCardsSettings")) { Text("Your cards in Settings") }
             } else {
-                // Every look for every row (#1261): Siansa Beats' rows and Shortcuts too.
-                ValueLine("Look", look.label, "look" in open, "rowLook") { toggle("look") }
-                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium)) { look = it; onPick(it) }
+                // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is" (the owner,
+                // 30 Nov): the row's own is one of them.
+                ValueLine("Card type", look.label, "look" in open, "rowLook") { toggle("look") }
+                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), HomeLook.offered(section, beats)) { look = it; onPick(it) }
                 if (variants.size > 1 && style != null) {
                     SheetRule()
                     // Shortcuts' four shapes on a slider (the owner, 23 Nov): a bar of four broke their names. Open, the
                     // chosen one's name stands under its stop only, so the line above doesn't say it twice.
-                    val onSlider = look == HomeLook.AS_IS && section == HomeSection.QUICK
+                    val onSlider = look == HomeLook.GRID && section == HomeSection.QUICK
                     ValueLine(variantTitle(look), if (onSlider && "style" in open) "" else style.label, "style" in open, "rowStyle") { toggle("style") }
                     if ("style" in open) {
                         if (onSlider) {
@@ -717,15 +718,15 @@ internal fun HomeLookDialog(
                     }
                 }
                 // How many rows of shortcuts (the owner, 23 Nov: "no way to set number of shortcuts vertically… minimum
-                // 1 maximum 4"), for Shortcuts as it is; as a Shortcut grid it's Tiles, below.
-                if (shortcutRows != null && look == HomeLook.AS_IS) {
+                // 1 maximum 4"), for Shortcuts as its grid; any other row as a Shortcut grid has Tiles, below.
+                if (shortcutRows != null && look == HomeLook.GRID) {
                     SheetRule()
                     ValueLine("Rows", "$rows", "rows" in open, "rowRows") { toggle("rows") }
                     if ("rows" in open) {
                         StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, Modifier.padding(bottom = Space.Medium), sliderTag = "rowRowsSlider") { rows = it; onShortcutRows(it) }
                     }
                 }
-                if (look == HomeLook.GRID) {
+                if (look == HomeLook.GRID && shortcutRows == null) {
                     SheetRule()
                     ValueLine("Tiles", "$tiles", "tiles" in open, "rowTiles") { toggle("tiles") }
                     if ("tiles" in open) GridSizeChips(tiles, Modifier.padding(bottom = Space.Medium)) { tiles = it; onGridSize(it) }
@@ -794,7 +795,7 @@ internal fun HomeLookDialog(
                 TextButton(
                     onClick = {
                         // As it came: the choices here first, so the sheet shows it at once.
-                        look = HomeLook.AS_IS; layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
+                        look = HomeLook.default(section, beats); layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
                         pictureStyle = app.siansa.data.PictureStyle.AUTO; heroCardStyle = app.siansa.data.PictureStyle.AUTO
                         pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
                         size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()
@@ -1069,7 +1070,7 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
  * The look a row of Siansa Beats' mixes shows for [saved]: the carousel as its own look, else the one chosen. Every look
  * (#1261, the owner, 19 Nov: every row gets every option; it was the carousel and Tiles only, 17 Nov).
  */
-internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.AS_IS) HomeLook.CAROUSEL else saved
+internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
 /** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay dark (Ink) unless given their own. */
 internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =

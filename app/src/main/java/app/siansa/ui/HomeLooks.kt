@@ -80,16 +80,22 @@ data class HomeItem(
 
     /**
      * As a tap does it (the owner, 27 Nov: "allow instant playback … or open content first"): with [plays] and a way to
-     * play it, a tap plays it and holding opens it; otherwise as it is (an artist's radio already plays).
+     * play it, a tap plays it and holding opens it; otherwise a tap opens it and holding plays it, as Home's album
+     * tiles always did (an artist's radio already plays, and held it opens its artist).
      */
-    fun tapped(plays: Boolean): HomeItem = if (plays && play != null) copy(open = play, hold = open) else this
+    fun tapped(plays: Boolean): HomeItem = when {
+        play == null -> this
+        plays -> copy(open = play, hold = open)
+        hold == null -> copy(hold = play)
+        else -> this
+    }
 }
 
 /** Home's Play on tap (Settings › Home): a tap on a card plays it straight away, held it opens. */
 val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * A row of Home in one of the custom cards' looks (issue #655), for rows that aren't [HomeLook.AS_IS]:
+ * A row of Home in one of the custom cards' looks (issue #655):
  * - Tiles: a row of covers to swipe through, [openAll] behind the title;
  * - Banner: one wide card with the first covers fanned at the right, and Play (or Open);
  * - List: the first [LIST] listed, [openAll] behind the title;
@@ -126,9 +132,9 @@ fun HomeLookRow(
     if (items.isEmpty()) return
     val open = all ?: items.first().open
     when (look) {
-        HomeLook.AS_IS -> SteadyTiles(items, TILE) { Shelf(title, items, key = { it.key }, onOpenAll = all) { item -> HomeItemTile(item) } }
-        // Tiles take the row's Size (the owner, 21 Nov: every option for every card type).
-        HomeLook.TILES -> { val tile = tileWidth(LocalCrateSize.current); SteadyTiles(items, tile) { Shelf(title, items, key = { it.key }, onOpenAll = all) { item -> HomeItemTile(item, tile) } } }
+        // Tiles take the row's Size (the owner, 21 Nov: every option for every card type). Big cards are drawn by the
+        // rows that have them; any other row asked for them shows its tiles.
+        HomeLook.TILES, HomeLook.BIG -> { val tile = tileWidth(LocalCrateSize.current); SteadyTiles(items, tile) { Shelf(title, items, key = { it.key }, onOpenAll = all) { item -> HomeItemTile(item, tile) } } }
         HomeLook.BANNER -> if (LocalLookVariant.current?.hero == true) {
             val graph = LocalGraph.current
             val first = items.first()

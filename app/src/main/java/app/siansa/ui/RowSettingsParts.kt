@@ -130,9 +130,9 @@ internal fun <T> SegmentBar(options: List<T>, chosen: T, label: (T) -> String, t
 
 /** Every look as a small card with a picture of it, three across; the chosen one ringed. */
 @Composable
-internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, onPick: (HomeLook) -> Unit) {
+internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: List<HomeLook> = HomeLook.entries, onPick: (HomeLook) -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        for (row in HomeLook.entries.chunked(LOOKS_ACROSS)) {
+        for (row in looks.chunked(LOOKS_ACROSS)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 for (look in row) {
                     val on = look == chosen
@@ -162,7 +162,12 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
     val block = RoundedCornerShape(3.dp)
     Box(modifier.clip(RoundedCornerShape(6.dp)).background(Brush.linearGradient(listOf(soft, Color.Transparent))).padding(Space.Tight), contentAlignment = Alignment.Center) {
         when (look) {
-            HomeLook.TILES, HomeLook.AS_IS -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            // One big card, the next one's edge beside it.
+            HomeLook.BIG -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(5f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
+                Box(Modifier.weight(1f).height(LOOK_BLOCK_BIG).clip(block).background(soft))
+            }
+            HomeLook.TILES -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(3) { Box(Modifier.weight(1f).height(LOOK_BLOCK).clip(block).background(ink)) }
             }
             HomeLook.CAROUSEL -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight), verticalAlignment = Alignment.CenterVertically) {
