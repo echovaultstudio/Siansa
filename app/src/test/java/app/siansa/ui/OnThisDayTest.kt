@@ -20,13 +20,38 @@ class OnThisDayTest {
     private val lastMonth = list(TimeListKind.LAST_MONTH, "Last month", "October 2026", 50, 10)
     private val year = list(TimeListKind.LAST_YEAR, "Your 2025", "2025", 50)
 
-    /** The day, this month last year and last year, in that order, whatever order the card keeps them in. */
-    @Test fun itShowsTheThreeInItsOrder() {
+    /**
+     * The day, this month last year, last month (the owner, 1 Dec: "add a Last Month recap card") and last year, in
+     * that order, whatever order the card keeps them in.
+     */
+    @Test fun itShowsTheFourInItsOrder() {
         val card = TimeCard("2026-11-27", listOf(month, day, lastMonth, year))
-        assertEquals(listOf(day, month, year), OnThisDay.lists(card))
+        assertEquals(listOf(day, month, lastMonth, year), OnThisDay.lists(card))
         // One missing (a day with nothing played): the others.
-        assertEquals(listOf(month, year), OnThisDay.lists(card.copy(lists = listOf(month, lastMonth, year))))
+        assertEquals(listOf(month, lastMonth, year), OnThisDay.lists(card.copy(lists = listOf(month, lastMonth, year))))
         assertEquals(emptyList<TimeCardList>(), OnThisDay.lists(null))
+    }
+
+    @Test fun lastMonthSaysItsMonth() {
+        val words = OnThisDay.words(lastMonth, Locale.ENGLISH)
+        assertEquals(OnThisDay.Words("Last month", "October 2026", "LAST MONTH"), words)
+        // It's no day's card: no ring.
+        assertEquals(false, OnThisDay.isNew(lastMonth))
+    }
+
+    /** The owner, 1 Dec: "allow users what to show/hide from all on this day options". */
+    @Test fun cardsHiddenInTheCogAreLeftOut() {
+        val card = TimeCard("2026-11-27", listOf(month, day, lastMonth, year))
+        assertEquals(listOf(day, lastMonth), OnThisDay.lists(card, hidden = setOf("year_ago", "last_year")))
+        // Read back as saved; a kind it doesn't show is dropped.
+        assertEquals(setOf("day", "last_month"), OnThisDay.hidden("day, last_month,two_years,nonsense"))
+        assertEquals(emptySet<String>(), OnThisDay.hidden(null))
+        // Hidden and shown again; the last card on stays.
+        val three = OnThisDay.KINDS.take(3).map { it.id }.toSet()
+        assertEquals(three, OnThisDay.withShown(three, OnThisDay.KINDS.last(), shown = false))
+        assertEquals(setOf("day"), OnThisDay.withShown(emptySet(), TimeListKind.DAY, shown = false))
+        assertEquals(emptySet<String>(), OnThisDay.withShown(setOf("day"), TimeListKind.DAY, shown = true))
+        assertEquals(listOf("A year ago today", "This month last year", "Last month", "Last year"), OnThisDay.KINDS.map { OnThisDay.label(it) })
     }
 
     @Test fun eachCardSaysWhatItIs() {

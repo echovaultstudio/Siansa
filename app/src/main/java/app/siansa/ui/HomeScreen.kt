@@ -709,7 +709,7 @@ fun HomeScreen(nav: NavController) {
                     }
                 }
                 // On this day (the owner, 27 Nov): this day, this month and last year, like a photo app's memories.
-                HomeSection.ON_THIS_DAY -> OnThisDay.lists(timeCard, OnThisDay.hasHistory(homeSettings)).takeIf { it.isNotEmpty() && homeSettings.navidromeReady }?.let { lists ->
+                HomeSection.ON_THIS_DAY -> OnThisDay.lists(timeCard, OnThisDay.hasHistory(homeSettings), OnThisDay.hidden(homeSettings.onThisDayHidden)).takeIf { it.isNotEmpty() && homeSettings.navidromeReady }?.let { lists ->
                     heldItem("on-this-day") {
                         // Today's card opened or played once: it isn't new any more (the owner, 27 Nov).
                         val seenNow: (app.siansa.mix.TimeCardList) -> Unit = { list ->

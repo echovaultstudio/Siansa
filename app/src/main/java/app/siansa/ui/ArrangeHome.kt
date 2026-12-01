@@ -122,10 +122,12 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
         memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled),
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled,
+            hidden = OnThisDay.hidden(s.onThisDayHidden)),
         onMemoryLook = {
-            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}")
-            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}, hidden cards ${it.hidden.ifEmpty { "none" }}")
+            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play,
+                onThisDayHidden = OnThisDay.KINDS.map { k -> k.id }.filter { id -> id in it.hidden }.joinToString(",")))
             if (it.title != (HomeSection.ON_THIS_DAY !in graph.settings.current.homeUntitled)) graph.settings.setHomeTitleShown(HomeSection.ON_THIS_DAY, it.title)
         },
         gap = s.homeGap, onGapChange = {
@@ -1272,6 +1274,8 @@ data class MemoryChoices(
     val history: Boolean = true,
     /** The row's title on Home, "On this day" (the owner, 30 Nov: "On this day has no option to hide its title"). */
     val title: Boolean = true,
+    /** The cards hidden, by kind (the owner, 1 Dec: "allow users what to show/hide from all on this day options"). */
+    val hidden: Set<String> = emptySet(),
 )
 
 /**
@@ -1310,6 +1314,15 @@ internal fun MemoryStyleDialog(
                                 Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
+                    }
+                }
+                // Which cards it has (the owner, 1 Dec): each on or off; the last one on stays.
+                Text("Cards", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryCards"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    OnThisDay.KINDS.forEach { kind ->
+                        val shown = kind.id !in look.hidden
+                        FilterChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
+                            label = { Text(OnThisDay.label(kind)) }, modifier = Modifier.testTag("memoryCard-${kind.id}"))
                     }
                 }
                 Text("Shows", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))

@@ -65,8 +65,28 @@ import java.util.Locale
  * morning: it has a ring.
  */
 object OnThisDay {
-    /** The kinds it shows, in its order: the day first, as it's the one that's new every morning. */
-    val KINDS = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_YEAR)
+    /**
+     * The kinds it shows, in its order: the day first, as it's the one that's new every morning; then this month a
+     * year ago, last month's recap (the owner, 1 Dec: "add a Last Month recap card") and last year.
+     */
+    val KINDS = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_MONTH, TimeListKind.LAST_YEAR)
+
+    /** What each card is called in the cog, where it's shown or hidden (the owner, 1 Dec). */
+    fun label(kind: TimeListKind): String = when (kind) {
+        TimeListKind.DAY -> "A year ago today"
+        TimeListKind.YEAR_AGO -> "This month last year"
+        TimeListKind.LAST_MONTH -> "Last month"
+        else -> "Last year"
+    }
+
+    /** The cards hidden in the cog, as saved ("day,last_month"); a kind it doesn't show is dropped. */
+    fun hidden(saved: String?): Set<String> = saved.orEmpty().split(',').map { it.trim() }.filter { id -> KINDS.any { it.id == id } }.toSet()
+
+    /** [hidden] with [kind] shown or not; the last card shown stays (hide the row itself with its eye). */
+    fun withShown(hidden: Set<String>, kind: TimeListKind, shown: Boolean): Set<String> {
+        val next = if (shown) hidden - kind.id else hidden + kind.id
+        return if (KINDS.all { it.id in next }) hidden else next
+    }
 
     /**
      * Whether there's a history On this day looks back on: Siansa Beats' or Koito's (the owner, 29 Nov: "On this day
@@ -78,11 +98,14 @@ object OnThisDay {
     /** What its cog says when there's no such history. */
     const val NEEDS = "On this day needs Siansa Beats or Koito for your play history. Turn on Scrobble to Siansa Beats under Scrobbling & history."
 
-    /** [card]'s lists On this day shows, in [KINDS]' order; none without a card, or without a [history] to look back on. */
-    fun lists(card: TimeCard?, history: Boolean = true): List<TimeCardList> {
+    /**
+     * [card]'s lists On this day shows, in [KINDS]' order, without those [hidden] in its cog; none without a card, or
+     * without a [history] to look back on.
+     */
+    fun lists(card: TimeCard?, history: Boolean = true, hidden: Set<String> = emptySet()): List<TimeCardList> {
         if (!history) return emptyList()
         val lists = card?.lists.orEmpty()
-        return KINDS.mapNotNull { kind -> lists.firstOrNull { it.kind == kind.id } }
+        return KINDS.filter { it.id !in hidden }.mapNotNull { kind -> lists.firstOrNull { it.kind == kind.id } }
     }
 
     /** What a card says: its big [title], the [line] under it, and the small [kicker] a Wide card has over them. */
@@ -95,6 +118,8 @@ object OnThisDay {
             list.month?.let { "${Month.of(it).getDisplayName(TextStyle.FULL, locale)}, last year" } ?: list.title,
             songCount(list.songIds.size), "1 YEAR AGO",
         )
+        // Last month's recap (the owner, 1 Dec): its month under it ("October 2026").
+        TimeListKind.LAST_MONTH.id -> Words("Last month", list.line, "LAST MONTH")
         else -> Words(list.title, songCount(list.songIds.size), "LAST YEAR")
     }
 

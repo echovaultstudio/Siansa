@@ -155,6 +155,8 @@ data class AppSettings(
     val onThisDayMood: Boolean = false,
     /** On this day's Wide cards have their Play button (the owner, 29 Nov: "hide play button on the cards"). */
     val onThisDayPlay: Boolean = true,
+    /** On this day's cards hidden in its cog, by kind ("day,last_month"; the owner, 1 Dec). */
+    val onThisDayHidden: String = "",
     /** The day of the last On this day card whose day card was opened or played: it shows no NEW (the owner, 27 Nov). */
     val onThisDaySeen: String = "",
     /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
@@ -556,6 +558,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
         onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
         onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
+        onThisDayHidden = prefs.getString("on_this_day_hidden", null).orEmpty(),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
         aiTitles = prefs.getBoolean("ai_titles", true),
@@ -787,6 +790,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("on_this_day_picture", s.onThisDayPicture)
             .putBoolean("on_this_day_mood", s.onThisDayMood)
             .putBoolean("on_this_day_play", s.onThisDayPlay)
+            .putString("on_this_day_hidden", s.onThisDayHidden)
             .putString("on_this_day_seen", s.onThisDaySeen)
             .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()
