@@ -1133,16 +1133,18 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
 }
 
 /**
- * The colours a row's cog offers: the card colours and the sets that do something for it ([options]; null for Your
- * cards' row, which has the card colours alone), As Home always, and the one [chosen] so it can be seen and changed.
+ * The colours a row's cog offers: all of them, the card colours and the sets, for a row whose cards show a colour
+ * ([options]; null for Your cards' row, which has the card colours alone), As Home always, and the one [chosen] so
+ * it can be seen and changed.
  */
 internal fun rowColours(options: RowOptions?, chosen: RowColour): List<RowColour> = RowColour.all.filter { c ->
     val set = c.set != app.siansa.data.PictureColours.COVERS
     when {
         c == chosen || (!set && c.look == CardLook.AS_HOME) -> true
         options == null -> !set
-        set -> options.colourSets
-        else -> options.cardColours
+        // One list whatever the card type (the owner, 1 Dec: "colour selection is not unanimous across different card
+        // types"): every card that shows a colour takes every one of them ([cardPaint], [CardPicture]).
+        else -> options.colour
     }
 }
 

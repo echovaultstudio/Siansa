@@ -1378,6 +1378,33 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     picture = app.siansa.data.PictureStyle.PILE, heroCardPicture = app.siansa.data.PictureStyle.AURA,
                     pictureColours = app.siansa.data.PictureColours.MOOD, sheet = false, opened = setOf("look", "style", "cards"))
             },
+            // One colour list whatever the card type (the owner, 1 Dec): Radios as a carousel has every colour, as its
+            // tiles have.
+            Scene("row_settings_colours_all") {
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), cardLook = app.siansa.data.CardLook.AS_HOME, homeCardLook = app.siansa.data.CardLook.EMBER)
+            },
+            // And every card type takes every colour: Radios' tiles By mood (each the mood nearest its own colour) and in
+            // Siansa's; and painted pictures in a card colour, Ember and Teal.
+            Scene("colours_on_every_card") {
+                val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for (set in listOf(app.siansa.data.PictureColours.MOOD, app.siansa.data.PictureColours.SIANSA)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
+                            app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "radios-${set.id}", set.label, radios)
+                        }
+                    }
+                    for (look in listOf(app.siansa.data.CardLook.EMBER, app.siansa.data.CardLook.TEAL)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalCardLook provides look, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.AURA) {
+                            Row(Modifier.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                for (name in listOf("Late drive", "Sunday")) {
+                                    app.siansa.ui.CardPicture(emptyList(), null, Color(0xFFD6338A) to Color(0xFF4A1470), "$name in ${look.label}", Modifier.size(app.siansa.ui.HOME_TILE))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             // Artist radios' cog (the owner, 26 Nov): whose artists, while Siansa Beats makes Home's mixes.
             Scene("row_settings_artist_radios") {
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.TILES, titleShown = true, onTitleShown = {},

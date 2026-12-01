@@ -71,8 +71,12 @@ it; tap the line to open its options under it, and again to close them. Only wha
   **Layout**, **Tiles**, **Columns and rows**, **Size**.
 - **Cards**: **Pictures** (for a hero with cards under it, **Picture of the big card** and **Pictures of the cards
   under it**), **Names** and **Colour**: one choice for the cards and their pictures, as round swatches. **As Home**;
-  one of the same seven as Cards above (Vivid, or the card in that colour; its pictures from the covers); or a set, **By mood**,
-  **Siansa** or **Mono**, each card taking its own colour from it, card and picture.
+  one of the same seven as Cards above (Vivid, or the card in that colour); or a set, **By mood**, **Siansa** or
+  **Mono**, each card taking its own colour from it. The list is the same whatever the card type, and every card type
+  takes every colour: a plain card is filled with it, and a painted picture (a carousel's, a hero's, Aura, Poster…)
+  is painted in it; with **Vivid** or **From its cover** a picture keeps its covers' own colours. **By mood** on a card
+  with no songs (a radio, a genre) is the mood nearest the card's own colour: Chill is Relaxed's teal, Workout
+  Intense's red. Only a card type that shows no colour at all (a Play button, plain covers) has As Home alone.
 
 **Reset this row** at its foot puts that section's look, pictures, colours, names, title and descriptions back as they
 came; where it is on Home and whether it shows stay.
