@@ -345,7 +345,8 @@ class SpacingHomeTest : SpacingCheck() {
             list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025"), list(app.siansa.mix.TimeListKind.DAY, "This day last year", "23 NOV"),
             list(app.siansa.mix.TimeListKind.LAST_MONTH, "Last month", "OCT"), list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025"),
         ), app.siansa.mix.TIME_CARD_MAKE)
-        compose.setContent { SiansaTheme { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL,
+        var air = 0.dp
+        compose.setContent { SiansaTheme { air = app.siansa.ui.headingAir(); Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL,
             app.siansa.ui.ListeningActions({ emptyList() }, { _, _, _ -> }, {}, {}, {})) } } }
         val screen = compose.onRoot().getBoundsInRoot()
         val d = compose.density
@@ -353,6 +354,8 @@ class SpacingHomeTest : SpacingCheck() {
         val whole = compose.onNodeWithTag("listeningCard").fetchSemanticsNode().boundsInRoot
         assertEven("Your listening: its left margin is the page margin", dp(whole.left) - screen.left, Space.Page, 1.dp)
         assertEven("Your listening: margins left and right", dp(whole.left) - screen.left, screen.right - dp(whole.right), 1.dp)
+        // Its top where a title's letters would be (the owner, 1 Dec): Home's gap and the air above a title's letters.
+        assertEven("Your listening: the gap above it", dp(whole.top) - screen.top, app.siansa.ui.SECTION_GAP + air, 1.dp)
         val squares = compose.onAllNodesWithTag("listeningBack").fetchSemanticsNodes().map { it.boundsInRoot }
         assertEquals(4, squares.size)
         assertEven("Your listening: its lists' outer edges sit evenly", dp(squares.first().left - whole.left), dp(whole.right - squares.last().right), 1.dp)
