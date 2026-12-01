@@ -83,16 +83,20 @@ internal fun ValueLine(title: String, value: String, open: Boolean, tag: String,
             .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        // Half the line each at most, the value cut short when it's long (a card's name, its contents): a long value
+        // used to take the line, leaving the title and the arrow no room in large text.
+        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.width(Space.Medium))
-        if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
-            color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
+                color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(Modifier.width(Space.Tight))
         Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
