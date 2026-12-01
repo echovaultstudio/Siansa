@@ -542,7 +542,7 @@ fun Screen(
 fun SectionTitle(text: String, modifier: Modifier = Modifier, top: Dp = LocalSectionGap.current) {
     // A section of Home set to show no title (issue #961) keeps only the gap above it.
     if (!LocalSectionTitleShown.current) {
-        Spacer(modifier.height(top))
+        Spacer(modifier.height(top + headingAir()))
         return
     }
     Text(
@@ -559,11 +559,39 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, top: Dp = LocalSec
  */
 val LocalSectionTitleShown = androidx.compose.runtime.compositionLocalOf { true }
 
-/** In place of a hidden title: the gap that was above it. */
+/** In place of a hidden title: the gap that was above it, to where its letters were ([bareGap]). */
 @Composable
 fun HiddenTitleGap() {
-    Spacer(Modifier.height(LocalSectionGap.current))
+    Spacer(Modifier.height(bareGap()))
 }
+
+/**
+ * The air above a section title's letters, inside its own line: measured from the title's type, so it grows with the
+ * font size. A title's gap ([LocalSectionGap]) is to its line, and the eye measures to its letters.
+ */
+@Composable
+fun headingAir(): Dp {
+    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(style, density) {
+        val line = measurer.measure("H", style)
+        val paint = android.graphics.Paint().apply {
+            textSize = with(density) { style.fontSize.toPx() }
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val letter = android.graphics.Rect().also { paint.getTextBounds("H", 0, 1, it) }
+        with(density) { (line.firstBaseline + letter.top).coerceAtLeast(0f).toDp() }
+    }
+}
+
+/**
+ * The gap above a row with no title over it (a card like Your listening, a row with its title hidden): Home's gap and
+ * the air a title has above its letters, so it looks the same as the gap above a title (the owner, 1 Dec: "the top of
+ * your listening card doesn't respect the spacing").
+ */
+@Composable
+fun bareGap(): Dp = LocalSectionGap.current + headingAir()
 
 /** The space above a section's heading: between one section's last row and the next heading. */
 val SECTION_GAP = Space.Section
