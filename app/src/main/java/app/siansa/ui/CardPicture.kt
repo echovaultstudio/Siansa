@@ -114,9 +114,13 @@ fun CardPicture(
     val shown = remember(style, distinct, top, mix) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
     }
-    val mood = if (palette == app.siansa.data.PictureColours.MOOD) rememberMoodPaint(songIds) else null
-    val paint = remember(palette, mood, distinct, top, colors, title) {
-        mood ?: setPaint(palette, title) ?: pictureColors(top, distinct, colors).let { PicturePaint.of(it.first, it.second) }
+    // The row's Colour, whichever it is (the owner, 1 Dec: every colour on every card type): a set or its songs'
+    // moods, else the row's card colour, else (Vivid, From its cover) the picture's own.
+    val chosen = chosenPaint(title, songIds, colors)
+    val look = LocalCardLook.current
+    val paint = remember(palette, chosen, look, distinct, top, colors, title) {
+        // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
+        chosen ?: lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS } ?: pictureColors(top, distinct, colors).let { PicturePaint.of(it.first, it.second) }
     }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {

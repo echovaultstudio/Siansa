@@ -393,6 +393,7 @@ fun HomeScreen(nav: NavController) {
                         coverArt = mix?.songs?.firstOrNull()?.coverArt,
                         caption = madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make today's mix"),
                         busy = busySelector == selector.id,
+                        songIds = mix?.songs?.map { it.id }.orEmpty(),
                         onClick = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) },
                     )
                 })
@@ -413,6 +414,7 @@ fun HomeScreen(nav: NavController) {
                         coverArt = mix?.songs?.firstOrNull()?.coverArt,
                         caption = madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make it"),
                         busy = personalBusy == kind.id,
+                        songIds = mix?.songs?.map { it.id }.orEmpty(),
                         onClick = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) },
                     )
                 })
@@ -849,7 +851,7 @@ private fun HeroMix(
     resume: Song? = null,
 ) {
     // Painted in the look chosen for Home's cards (the owner, 13 Nov), from the mix's own colours or its first cover.
-    val paint = cardPaint(tileColors(mix.selectorId), mix.songs.firstOrNull()?.cover, "heroMix")
+    val paint = cardPaint(tileColors(mix.selectorId), mix.songs.firstOrNull()?.cover, "heroMix", songIds = mix.songs.map { it.id })
     val white = paint.text
     Box(
         Modifier

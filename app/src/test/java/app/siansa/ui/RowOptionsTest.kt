@@ -119,18 +119,48 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.COVER_ROWS, null, PictureStyle.AURA).colour)
     }
 
-    @Test fun theColoursOfferedKeepAsHomeAndTheOneChosen() {
+    /** The owner, 1 Dec: "colour selection is not unanimous across different card types". */
+    @Test fun oneColourListWhateverTheCardType() {
         val teal = RowColour(CardLook.TEAL, PictureColours.COVERS)
         val mono = RowColour(CardLook.AS_HOME, PictureColours.MONO)
         val asHome = RowColour(CardLook.AS_HOME, PictureColours.COVERS)
-        // The sets alone, for a carousel: As Home, then By mood, Siansa and Mono.
-        val sets = rowColours(rowOptions(mixes, HomeLook.CAROUSEL, null), asHome)
-        assertEquals(listOf(asHome) + PictureColours.entries.filter { it != PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }, sets)
-        // A colour chosen before stays in the list.
-        assertTrue(teal in rowColours(rowOptions(mixes, HomeLook.CAROUSEL, null), teal))
+        // Radios as a carousel and as tiles (the owner's two screenshots: four colours and nine): the same list, all of them.
+        val carousel = rowColours(rowOptions(coloured, HomeLook.CAROUSEL, null), asHome)
+        val tiles = rowColours(rowOptions(coloured, HomeLook.TILES, null), asHome)
+        assertEquals(RowColour.all, carousel)
+        assertEquals(carousel, tiles)
+        // And every other card type that shows a colour: the same list again.
+        for (section in listOf(mixes, coloured, HomeSection.QUICK, HomeSection.TODAY)) for (look in HomeLook.offered(section)) {
+            val options = rowOptions(section, look, null, PictureStyle.AURA)
+            if (options.colour) assertEquals("$section as $look", RowColour.all, rowColours(options, asHome))
+            // A card type that shows no colour offers As Home alone, and the one chosen.
+            else assertEquals("$section as $look", listOf(asHome, mono), rowColours(options, mono))
+        }
         // Your cards' row: the card colours, no sets.
         assertTrue(teal in rowColours(null, asHome))
         assertFalse(mono in rowColours(null, asHome))
+    }
+
+    @Test fun aCardColourPaintsAPictureToo() {
+        // Vivid and From its cover are the picture's own colours.
+        assertEquals(null, lookPaint(CardLook.VIVID))
+        assertEquals(null, lookPaint(CardLook.COVER))
+        for (look in listOf(CardLook.TEAL, CardLook.PLUM, CardLook.INK, CardLook.EMBER, CardLook.MOSS)) {
+            val paint = lookPaint(look)!!
+            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.glow), paint.first)
+            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.top), paint.deep)
+        }
+    }
+
+    /** By mood for a card with no songs (a radio): the mood nearest its own colour. */
+    @Test fun aRadiosMoodIsTheOneNearestItsColour() {
+        fun mood(id: String) = app.siansa.mix.moodRadios.first { it.id == id }.let { r ->
+            moodName(nearestMoodPaint(androidx.compose.ui.graphics.Color(r.colors.first) to androidx.compose.ui.graphics.Color(r.colors.second)))
+        }
+        assertEquals("Relaxed", mood("chill"))
+        assertEquals("Intense", mood("workout"))
+        assertEquals("Party", mood("party"))
+        assertEquals("Sad", mood("melancholy"))
     }
 
     @Test fun theCogShowsOnlyThoseLines() {

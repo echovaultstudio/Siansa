@@ -969,11 +969,13 @@ fun GradientTile(
     coverArt: String? = null,
     size: Dp = 160.dp,
     busy: Boolean = false,
+    // Its songs, for a row coloured By mood (the owner, 1 Dec); none for a radio or a genre.
+    songIds: List<String> = emptyList(),
 ) {
     @Suppress("NAME_SHADOWING")
     val caption = caption.takeIf { LocalCardLines.current }
     // In the look chosen for Home's cards (the owner, 13 Nov): its own colours, softened, plain, or its cover's.
-    val paint = cardPaint(colors, coverArt, "tile-$title")
+    val paint = cardPaint(colors, coverArt, "tile-$title", songIds = songIds)
     Column(modifier.width(size).clickable(onClick = onClick)) {
         Box(
             Modifier
