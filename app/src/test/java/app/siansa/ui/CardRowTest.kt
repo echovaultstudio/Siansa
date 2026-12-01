@@ -76,6 +76,13 @@ class CardRowTest {
         assertEquals("al1", opened)
     }
 
+    /** The owner, 1 Dec (a video): a card set to a smaller look kept its old height, a big gap under it, for a while. */
+    @Test fun aChangedCardsHeightStartsOver() {
+        assertEquals(cardHeightKey(card), cardHeightKey(card.copy()))
+        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(row = CardRow(HomeLook.COVER_ROWS))))
+        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(beats = listOf("sound"))))
+    }
+
     @Test fun oneThingAloneIsOneBigCard() {
         for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID, HomeLook.GRID, HomeLook.BIG)) {
             assertTrue("$look", standsAlone(look, 1))
