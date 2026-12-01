@@ -1263,7 +1263,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
     val beats = if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null
     val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
-        .associate { mix -> mix.id to runCatching { graph.library.songs(mix.songIds.take(1)) }.getOrNull()?.firstOrNull()?.cover }
+        .associate { mix -> mix.id to firstCover(runCatching { graph.library.songs(mix.songIds.take(COVER_LOOK)) }.getOrNull().orEmpty().map { it.cover }) }
     val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
     AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
     listed.forEach { m ->

@@ -61,6 +61,14 @@ class LibraryMixesTest {
         assertEquals("c-sound", got[2].cover)
     }
 
+    /** The owner, 1 Dec: "Not all mixes show a cover". */
+    @Test fun aMixsCoverIsTheFirstOfItsSongsThatHasOne() {
+        assertEquals("c3", firstCover(listOf(null, "", "c3", "c4")))
+        assertEquals(null, firstCover(listOf(null, null)))
+        val mix = Mix("m", "morning", today, "Morning mix", "", "", listOf(Song("a", "A"), Song("b", "B", coverArt = "cb")), 10, aiNamed = false)
+        assertEquals("cb", libraryMixes(listOf(mix), null, beatsOn = false, today = today).single().cover)
+    }
+
     @Test fun aKeptMixSaysItsRow() {
         assertEquals(listOf("For now", "Made for you", "More of you", "More of you"), listOf("now-2", "daily-1", "repeat", "sound").map(::beatsRow))
         assertTrue(LIBRARY_MIX_TAGS.containsAll(listOf("Today", "For now", "Made for you", "More of you", "Vibes", "Earlier")))

@@ -40,7 +40,7 @@ internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More
 internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: Boolean, today: String, covers: Map<String, String?> = emptyMap()): List<LibraryMix> {
     val personal = MixGenerator.Personal.entries.map { it.id }.toSet()
     fun ofBeats(m: Mix) = m.selectorId.startsWith("beats-")
-    fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", m.songs.firstOrNull()?.cover, m.selectorId, m.createdAt, tag, m.date == today)
+    fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", firstCover(m.songs.take(COVER_LOOK).map { it.cover }), m.selectorId, m.createdAt, tag, m.date == today)
     val newest = kept.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
     // Today's mix: the day's vibe's, the phone's own beside Siansa Beats' (the owner, 26 Nov).
@@ -60,3 +60,12 @@ internal fun beatsRow(kind: String): String = when {
     kind.startsWith("daily-") -> "Made for you"
     else -> "More of you"
 }
+
+/** Songs of a mix looked at for its cover in Your Library. */
+internal const val COVER_LOOK = 12
+
+/**
+ * A mix's cover in Your Library: the first of its songs' that has one (the owner, 1 Dec: "Not all mixes show a cover":
+ * its first song alone was looked at, and a song without one, or not in the library yet, left the mix without).
+ */
+internal fun firstCover(covers: List<String?>): String? = covers.firstOrNull { !it.isNullOrBlank() }
