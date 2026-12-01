@@ -106,6 +106,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
         if (problem != null) return
         scope.launch {
             if (isNew) graph.pinnedCards.add(done) else graph.pinnedCards.update(done)
+            // A new card is a row of its own, first on Home (the owner, 1 Dec: "I created a card few times but it doesn't
+            // actually show").
+            if (isNew && !done.notice) {
+                val s = graph.settings.current
+                val others = graph.pinnedCards.all().filter { !it.notice && it.id != done.id }.map { it.id }
+                graph.settings.setHomeRows(app.siansa.data.HomeRow.withFirst(app.siansa.data.HomeRow.of(s.homeOrder, s.homeRows, others), listOf(app.siansa.data.HomeRow.card(done.id))))
+                AppLog.i("Cards", "\"${done.title}\" is first on Home")
+            }
             nav.popBackStack()
         }
     }
