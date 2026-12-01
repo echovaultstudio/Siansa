@@ -36,6 +36,8 @@ import kotlin.math.abs
  * and 8 dp longer beneath, grids with gaps of 4 and of 8, and tiles 130, 140 and 150 dp wide.
  */
 @RunWith(RobolectricTestRunner::class)
+// Real text drawing, for the air above a title's letters (Robolectric's own measures no letters).
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class EvenHomeTest {
     @get:Rule val compose = createComposeRule()
@@ -150,8 +152,9 @@ class EvenHomeTest {
     @Test fun aCardWithoutATitleStartsWhereATitlesLettersDo() {
         start()
         row(HomeLook.TILES)
-        assertTrue(air > Space.Tight && air < Space.Medium)
-        val letters = top() + air
+        org.junit.Assert.assertTrue("The air above a title's letters: $air", air > Space.Tight && air < Space.Medium)
+        // The title's node is its line with the gap above it.
+        val letters = top() + shown.gap + air
         row(HomeLook.BUTTON)
         near("Play button", letters, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
     }
