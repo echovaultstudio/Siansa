@@ -46,7 +46,7 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
 **Cards** has one line, **Colour**, with the colour chosen; tap it to open the swatches, and again to fold them
-away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards: **Songs or albums** (by rules,
+away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards (shown again if you had hidden it): **Songs or albums** (by rules,
 a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
 [Your cards](#your-cards)).
 

@@ -106,6 +106,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
         if (problem != null) return
         scope.launch {
             if (isNew) graph.pinnedCards.add(done) else graph.pinnedCards.update(done)
+            // A new card shows on Home (the owner, 1 Dec: "I created a card few times but it doesn't actually show"):
+            // Your cards, where it goes, was hidden.
+            val hidden = graph.settings.current.homeHidden
+            val shown = sectionsWithNewCard(hidden, done, isNew)
+            if (shown != hidden) {
+                AppLog.i("Cards", "Your cards was hidden on Home: shown again, for the new card")
+                graph.settings.setHomeHidden(shown)
+            }
             nav.popBackStack()
         }
     }
@@ -455,3 +463,7 @@ internal fun lookHint(look: CardLook, contents: CardContents): String = when {
     look == CardLook.COVER_ROWS && contents == CardContents.ALBUMS -> "Album covers with the artist, the album and its songs beside them, three to a column"
     else -> look.hint
 }
+
+/** Home's hidden sections once [card] is saved: a new card shows, so Your cards does too ([isNew]; a notice is a pill). */
+internal fun sectionsWithNewCard(hidden: Set<app.siansa.data.HomeSection>, card: PinnedCard, isNew: Boolean): Set<app.siansa.data.HomeSection> =
+    if (isNew && card.shown && !card.notice) hidden - app.siansa.data.HomeSection.CARDS else hidden
