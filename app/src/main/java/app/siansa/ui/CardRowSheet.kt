@@ -30,7 +30,7 @@ internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource
 
 /**
  * One of your cards' cog (the owner, 1 Dec: "custom cards need the same design as normal cards plus the extras"): the
- * sheet every row of Home has (Show, Look, Cards), and a part of its own, Card: its name, and what's in it, which
+ * sheet every row of Home has (Show, Look, Cards), and a part of its own, Card: its name, and its contents, which
  * opens the card's page ([onContents]; without it, on that page itself, the part is left out). Each choice is given to
  * [onChange] at once, as a row's is; a name when its line is closed or the sheet is.
  */
@@ -82,7 +82,7 @@ internal fun CardRowSheet(
             }
             SheetRule()
             // What it shows and where from: on the card's own page.
-            ValueLine("What's in it", c.detail, false, "cardContents") { named(); onContents() }
+            ValueLine("Contents", c.detail, false, "cardContents") { named(); onContents() }
         },
     )
 }

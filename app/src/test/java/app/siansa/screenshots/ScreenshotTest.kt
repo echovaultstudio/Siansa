@@ -1004,7 +1004,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_of_one") {
                 val one = listOf(app.siansa.ui.HomeItem("o1", "Deep cuts with a name that runs on", "Unplayed songs from albums you love", open = {}))
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "one", "Your Sound", one, play = {})
+                    // As HomeLookRow draws a row of one in Tiles, a carousel or a grid ([standsAlone]): no player here.
+                    app.siansa.ui.HomeHero("Your Sound", one.first(), play = {}, rowSongs = emptyList()) { _, _ -> }
                     app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.LIST, "one-list", "A list of one", one)
                 }
             },

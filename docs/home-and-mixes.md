@@ -106,7 +106,7 @@ Shortcuts and Siansa Beats' rows too, and shows only the choices that do somethi
 **Names** and **Colour** are there only where they change the row. **Your cards** are each a line of their own, by
 their names, tagged **Your card**: moved, shown and hidden like any row. A card's cog is the same sheet, with every
 choice a row has (card type, its layout and sizes, pictures, names, colour, title), and one part more, **Card**: its
-**Name**, and **What's in it**, which opens the card's page (what it shows, where from, its rules).
+**Name**, and **Contents**, which opens the card's page (what it shows, where from, its rules).
 
 A row with **one thing** in it (a card with one mix, one album) is one big card, with the row's name over it and
 Play, whatever its card type: a single tile or a carousel of one isn't shown.
