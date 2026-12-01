@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,29 +79,36 @@ internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: Stri
 /** A choice on its line: what it is and what's chosen; a tap opens its options under it ([open]), another closes them. */
 @Composable
 internal fun ValueLine(title: String, value: String, open: Boolean, tag: String, swatch: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = SHEET_LINE)
-            .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Half the line each at most, the value cut short when it's long (a card's name, its contents): a long value
-        // used to take the line, leaving the title and the arrow no room in large text.
-        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.width(Space.Medium))
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
-            Text(
-                value,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
-                color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The title whole, up to most of the line, and the value in what's left at the right edge, cut short when it's
+        // long (a card's name, its contents): a long value used to take the line, leaving the title and the arrow no
+        // room in large text.
+        val titleMost = maxWidth * VALUE_LINE_TITLE
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = SHEET_LINE)
+                .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.widthIn(max = titleMost), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.width(Space.Medium))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
+                    color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(Space.Tight))
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.width(Space.Tight))
-        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** How much of a [ValueLine] its title may take: the rest is its value's. */
+private const val VALUE_LINE_TITLE = 0.6f
 
 /** The hairline between two lines of a part. */
 @Composable
