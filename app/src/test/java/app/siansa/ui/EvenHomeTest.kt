@@ -36,6 +36,8 @@ import kotlin.math.abs
  * and 8 dp longer beneath, grids with gaps of 4 and of 8, and tiles 130, 140 and 150 dp wide.
  */
 @RunWith(RobolectricTestRunner::class)
+// Real text drawing, for the air above a title's letters (Robolectric's own measures no letters).
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class EvenHomeTest {
     @get:Rule val compose = createComposeRule()
@@ -44,6 +46,8 @@ class EvenHomeTest {
 
     private data class Shown(val look: HomeLook, val variant: LookVariant? = null, val gap: Dp = 24.dp, val count: Int = 6)
     private var shown by mutableStateOf(Shown(HomeLook.TILES))
+    /** The air above a title's letters, as Home has it. */
+    private var air = 0.dp
 
     private fun start() {
         compose.setContent {
@@ -51,6 +55,7 @@ class EvenHomeTest {
                 val s = shown
                 androidx.compose.runtime.key(s) {
                     CompositionLocalProvider(LocalSectionGap provides s.gap, LocalLookVariant provides s.variant) {
+                        air = headingAir()
                         Column {
                             HomeLookRow(s.look, "row", "A row", items(s.count), openAll = {})
                             Box(Modifier.fillMaxWidth().height(10.dp).testTag("after"))
@@ -131,12 +136,27 @@ class EvenHomeTest {
         start()
         for (gap in listOf(Space.Small, Space.Large)) {
             row(HomeLook.BUTTON, gap = gap)
-            near("Play button at $gap", gap, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
+            near("Play button at $gap", gap + air, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
             row(HomeLook.LIST, gap = gap)
             val tight = compose.onAllNodesWithTag("homeLookListRow").onFirst().getBoundsInRoot().top
             row(HomeLook.LIST, gap = gap + Space.Small)
             near("List moves with the gap", tight + Space.Small, compose.onAllNodesWithTag("homeLookListRow").onFirst().getBoundsInRoot().top)
         }
+    }
+
+    /**
+     * A card with no title over it starts where a title's letters would (the owner, 1 Dec: "the top of your listening
+     * card doesn't respect the spacing"): its gap was to the card, a title's to its line, with some air above the
+     * letters, so a card stood that air closer to the row above.
+     */
+    @Test fun aCardWithoutATitleStartsWhereATitlesLettersDo() {
+        start()
+        row(HomeLook.TILES)
+        org.junit.Assert.assertTrue("The air above a title's letters: $air", air > Space.Tight && air < Space.Medium)
+        // The title's node is its line with the gap above it.
+        val letters = top() + shown.gap + air
+        row(HomeLook.BUTTON)
+        near("Play button", letters, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
     }
 
     @Test fun homesCornersAndTilesAreOneValueEach() {

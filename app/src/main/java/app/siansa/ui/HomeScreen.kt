@@ -560,7 +560,7 @@ fun HomeScreen(nav: NavController) {
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row (the owner, 30 Nov).
-                                Modifier.padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("quickShortcuts"),
+                                Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("quickShortcuts"),
                             )
                         }
                     }
@@ -861,7 +861,7 @@ private fun HeroMix(
         Modifier
             .fillMaxWidth()
             // The gap above it is Home's, from Arrange Home's Spacing (the owner, 30 Nov): it had its own, whatever the slider said.
-            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(Corner.Card))
             .cardFill(paint, RoundedCornerShape(Corner.Card))
             .clickable(onClick = onOpen),
@@ -915,7 +915,7 @@ private fun HeroMix(
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
 internal fun MakeTodayCard(onMake: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("makeToday")) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -929,7 +929,7 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
 
 @Composable
 private fun BuildingCard() {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))

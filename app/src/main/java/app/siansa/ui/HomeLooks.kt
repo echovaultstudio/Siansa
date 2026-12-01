@@ -304,7 +304,7 @@ fun HomeHero(
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(HERO_CORNER))
             // Deep enough under the white words in light mode too, deeper towards its foot.
             .background(Brush.verticalGradient(0f to fill.first, 1f to fill.second))
@@ -575,7 +575,7 @@ private fun ItemArt(item: HomeItem, modifier: Modifier) {
 private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: () -> Unit, play: (() -> Unit)?, songs: List<Song>) {
     val colors = tileColors(id)
     val playback = if (play != null && songs.isNotEmpty()) rememberListPlayback(songs) else ListPlayback.IDLE
-    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)) {
+    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -681,7 +681,7 @@ private fun HomeButton(id: String, title: String, items: List<HomeItem>, open: (
     // The card opens the section; only the play badge plays (or pauses) it, and there's no arrow (issue #730).
     Row(
         Modifier
-            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .fillMaxWidth()
             .height(64.dp)
             .clip(RoundedCornerShape(Corner.Piece))
