@@ -355,7 +355,8 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Your listening: its left margin is the page margin", dp(whole.left) - screen.left, Space.Page, 1.dp)
         assertEven("Your listening: margins left and right", dp(whole.left) - screen.left, screen.right - dp(whole.right), 1.dp)
         // Its top where a title's letters would be (the owner, 1 Dec): Home's gap and the air above a title's letters.
-        assertEven("Your listening: the gap above it", dp(whole.top - compose.onNodeWithTag("top").fetchSemanticsNode().boundsInRoot.top), app.siansa.ui.SECTION_GAP + air, 1.dp)
+        // The tag is inside the card's own room at its top (Space.Section): its edge is that much above.
+        assertEven("Your listening: the gap above it", dp(whole.top - compose.onNodeWithTag("top").fetchSemanticsNode().boundsInRoot.top) - Space.Section, app.siansa.ui.SECTION_GAP + air, 1.dp)
         val squares = compose.onAllNodesWithTag("listeningBack").fetchSemanticsNodes().map { it.boundsInRoot }
         assertEquals(4, squares.size)
         assertEven("Your listening: its lists' outer edges sit evenly", dp(squares.first().left - whole.left), dp(whole.right - squares.last().right), 1.dp)
