@@ -67,6 +67,9 @@ class BeatsMixSettings(
                 "repeat" -> "Your most played · the last ${n("repeat_days")} days"
                 "rediscover" -> "Old favourites · not played for ${n("forgotten_days")} days"
                 "new" -> "Fresh finds near your taste"
+                "sound" -> "The sound of what you play most"
+                "deep" -> "Unplayed songs from albums you love"
+                "forgotten" -> "Artists you played a lot · not for ${n("forgotten_days")} days"
                 "in" -> "${n("size")} songs · ${n("familiar")}% you know · ${n("per_artist")} by one artist"
                 "out" -> listOfNotNull(
                     "Played in the last ${n("fresh_days")} days".takeIf { n("fresh_days") > 0 },
@@ -125,6 +128,10 @@ class BeatsMixSettings(
                 Line("repeat", "On repeat", "repeat", listOf("repeat_days")),
                 Line("rediscover", "Rediscover", "rediscover", listOf("forgotten_days")),
                 Line("new", "New for you", "new", emptyList()),
+                // As Siansa Beats' own page has them (the owner, 1 Dec: "Unity is still an issue"): they were under More.
+                Line("sound", "Your sound", "sound", emptyList()),
+                Line("deep", "Deep cuts", "deep", emptyList()),
+                Line("forgotten", "Forgotten artists", "forgotten", listOf("forgotten_days")),
             )),
             Part("For all mixes", "", listOf(
                 Line("in", "What's in a mix", null, listOf("size", "familiar", "per_artist")),

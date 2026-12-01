@@ -1,0 +1,62 @@
+package app.siansa.ui
+
+import app.siansa.data.LATEST_MIX
+import app.siansa.data.Mix
+import app.siansa.data.cover
+import app.siansa.mix.MixGenerator
+import app.siansa.net.BeatsMixes
+
+/** A mix as Your Library lists it. [tag] is its chip there, and what its line says it is. */
+internal data class LibraryMix(
+    val key: String,
+    val title: String,
+    val songs: Int,
+    val route: String,
+    val cover: String?,
+    /** What its colours are made from. */
+    val colours: String,
+    val at: Long,
+    val tag: String,
+    val today: Boolean,
+) {
+    val subtitle: String get() = "Mix · $tag · $songs songs"
+}
+
+/** The chips over Your Library's mixes, in their order. */
+internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More of you", "Vibes", "Earlier")
+
+/**
+ * The mixes Your Library lists, the same ones as Home (the owner, 1 Dec: "I have my settings set to show siansa beats
+ * mixes. But when I go to my library mixes it shows the vibes mixes and doesn't show the more of you mixes"; "Hide
+ * phone mixes when siansa beats is on"):
+ * - [beatsOn] (Siansa Beats makes Home's mixes): Siansa Beats' mixes as it has them now ([beats]), opened or not, each
+ *   under its row's name, and today's Today's mix, which is still the phone's. The phone's own earlier mixes aren't
+ *   listed (they're kept, and back when the phone makes them again). While Siansa Beats can't be reached ([beats]
+ *   null), the ones of its mixes kept here.
+ * - else: the phone's own, the newest of each kind (issue #486), and none of Siansa Beats'.
+ *
+ * [covers]: a Siansa Beats mix's cover, by its id.
+ */
+internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: Boolean, today: String, covers: Map<String, String?> = emptyMap()): List<LibraryMix> {
+    val personal = MixGenerator.Personal.entries.map { it.id }.toSet()
+    fun ofBeats(m: Mix) = m.selectorId.startsWith("beats-")
+    fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", m.songs.firstOrNull()?.cover, m.selectorId, m.createdAt, tag, m.date == today)
+    val newest = kept.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
+    if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
+    // Today's mix: the day's vibe's, the phone's own beside Siansa Beats' (the owner, 26 Nov).
+    val todays = newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today }.map { own(it, "Today") }
+    if (beats == null) return todays + newest.filter(::ofBeats).map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
+    // As Siansa Beats lists them, the first the newest; Forgotten artists is its artists on Home, not a mix there.
+    val theirs = beats.shelves.flatMap { shelf -> shelf.mixes.map { shelf to it } }.filter { it.second.people.isEmpty() }.distinctBy { it.second.id }
+    return todays + theirs.mapIndexed { n, (shelf, mix) ->
+        LibraryMix("mix-beats-${mix.id}", mix.name, mix.songIds.size, LATEST_MIX + "beats-${mix.id}", covers[mix.id], "beats-${mix.id}",
+            beats.askedAt - n, BeatsMixes.title(shelf), today = true)
+    }
+}
+
+/** The row a Siansa Beats mix of [kind] ("now-2", "repeat") is in on Home. */
+internal fun beatsRow(kind: String): String = when {
+    kind.startsWith("now-") -> "For now"
+    kind.startsWith("daily-") -> "Made for you"
+    else -> "More of you"
+}

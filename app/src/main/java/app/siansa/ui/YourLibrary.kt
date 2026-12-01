@@ -1257,22 +1257,28 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
 
-    // Today's mixes, newest of each kind, whatever the source filter showed when they were made (issue #486).
-    val personal = MixGenerator.Personal.entries.map { it.id }.toSet()
-    graph.mixes.all().groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }.forEach { m ->
-        val isPersonal = m.selectorId in personal
+    // The mixes Home has (the owner, 1 Dec): Siansa Beats' while it makes them, as it has them now, else the phone's
+    // own, the newest of each kind, whatever the source filter showed when they were made (issue #486).
+    val s = graph.settings.current
+    val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
+    val beats = if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null
+    val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
+        .associate { mix -> mix.id to runCatching { graph.library.songs(mix.songIds.take(1)) }.getOrNull()?.firstOrNull()?.cover }
+    val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
+    AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
+    listed.forEach { m ->
         entries += Entry(
-            key = "mix-${m.id}",
+            key = m.key,
             kind = Kind.MIX,
             title = m.title,
-            subtitle = "Mix · ${if (isPersonal) "Made for you" else "Vibe"} · ${m.songs.size} songs",
-            route = "mix/${m.id}",
-            coverArt = m.songs.firstOrNull()?.cover,
-            gradient = tileColors(m.selectorId),
-            recentAt = m.createdAt,
-            addedAt = m.createdAt,
+            subtitle = m.subtitle,
+            route = m.route,
+            coverArt = m.cover,
+            gradient = tileColors(m.colours),
+            recentAt = m.at,
+            addedAt = m.at,
             creator = "Siansa",
-            tags = setOf(if (isPersonal) "Made for you" else "Vibes", if (m.date == now.toString()) "Today" else "Earlier"),
+            tags = setOfNotNull(m.tag, "Earlier".takeIf { !m.today }),
         )
     }
 
@@ -1376,7 +1382,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val albumOrder = listOf("Played", "Not played yet") + AlbumCategory.entries.map { it.plural }
     val subFilters = mapOf(
         Kind.PLAYLIST to present(Kind.PLAYLIST, listOf("By you", "By others", "On this phone")),
-        Kind.MIX to present(Kind.MIX, listOf("Today", "Made for you", "Vibes", "Earlier")),
+        Kind.MIX to present(Kind.MIX, LIBRARY_MIX_TAGS),
         Kind.ALBUM to present(Kind.ALBUM, albumOrder),
         Kind.ARTIST to present(Kind.ARTIST, listOf("Played", "Not played yet")),
         Kind.LISTENING to present(Kind.LISTENING, listOf("This month", "Last month", "This year", "This time last year")),
