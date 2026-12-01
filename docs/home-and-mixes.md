@@ -46,7 +46,7 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
 **Cards** has one line, **Colour**, with the colour chosen; tap it to open the swatches, and again to fold them
-away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards: **Songs or albums** (by rules,
+away. Under it, **Create a card** makes a card of your own, first on Home and its own line here: **Songs or albums** (by rules,
 a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
 [Your cards](#your-cards)).
 
@@ -61,7 +61,7 @@ towards its foot, with white words.
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
 order Home shows them; hidden ones move under a **Hidden** heading at the foot, and one shown again goes back to its
 place. **Reset** puts the order, the hidden
-sections, the spacing, the looks and the cards' colour back. It moves every row alike, Shortcuts and Today's mix too, and rows sit evenly whatever their look: the same distance from a title to what it heads, one gap in every grid, and tiles of one width.
+sections, the spacing, the looks and the cards' colour back. It moves every row alike, Shortcuts and Today's mix too, and rows sit evenly whatever their look: the same distance from a title to what it heads, one gap in every grid, and tiles of one width. The gap is measured to what you see: to a title's letters, and to the top of a card with no title over it (Your listening, a banner, a row with its title hidden), so both look the same.
 
 The **cog** on a section opens its settings, a sheet in three parts. Each choice is one line with what's chosen on
 it; tap the line to open its options under it, and again to close them. Only what the section's look has is listed.
@@ -103,8 +103,9 @@ added and Random picks in order. Sections of radios, playlists, genres, books an
 items listed (Shortcuts, For now, Siansa Beats' rows). Every section's cog works the same way,
 Shortcuts and Siansa Beats' rows too, and shows only the choices that do something for that row as it's set: a
 **Play button** has its look alone, an album row has no picture styles it can't show, and **Title**, **Descriptions**,
-**Names** and **Colour** are there only where they change the row. **Your cards** keep their own looks, set with each card: their cog has
-the title and colour, and **Your cards in Settings** opens **Settings › Home › Cards**.
+**Names** and **Colour** are there only where they change the row. **Your cards** are each a line of their own, by
+their names, tagged **Your card**: moved, shown and hidden like any row, and their cog opens the card's own page, where
+its look is set.
 
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
 two only when they sit well together, and otherwise **Glow**; an album keeps its cover. Or pick one for the row:
@@ -294,8 +295,8 @@ flick through), **Tiles** is a row of tiles each with four of the mix's covers, 
 mixes by itself, from what you play, the time of day, the season and the light outside: change only what you want.
 The page has three parts, one line each:
 
-- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover, New for you, Deep cuts and Forgotten
-  artists. Each line has a switch
+- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover, New for you, Your sound (Siansa Beats
+  0.68 or newer: the songs nearest the sound of what you play most), Deep cuts and Forgotten artists. Each line has a switch
   and says **AUTO** while it's as it comes, **TUNED** once you've changed something of it.
 - **For all mixes**: **What's in a mix** (songs in a mix, how many you know, songs by one artist), **Leave out**
   (songs played lately, genres, artists), **Made around** (the part of the day, weekends, the dark, this time of year,
@@ -322,8 +323,8 @@ same day; Siansa tells you which one already has them.
 
 ## Made for you
 
-- **Your sound**: songs closest to the sound of the music you play most (AudioMuse-AI's sonic fingerprint; only
-  with AudioMuse-AI).
+- **Your sound**: songs closest to the sound of the music you play most found by Siansa Beats or
+  AudioMuse-AI, whichever you use for sound; its page says which).
 - **On repeat**: the songs you played most in the last 30 days, from your server's play counts, this phone and
   Koito or ListenBrainz when you use them. It opens straight away and checks your server for changes while
   the cog turns, like a playlist. Until there's enough to go on, it isn't shown.
@@ -337,8 +338,8 @@ same day; Siansa tells you which one already has them.
 
 ## Your cards
 
-Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), shown on Home in its **Your cards** section
-(move it under Arrange Home; the cards' own order is set in Settings). **Add a custom card** or tap one to change it,
+Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), each a row of its own on Home: move it,
+show or hide it under Arrange Home like any row. A card you make goes first on Home, so you see it at once. **Add a custom card** or tap one to change it,
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
 "(copy)", right under it, and opens it to change:
 
@@ -437,6 +438,11 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 The chips at the top narrow the list down: **Playlists**, **Music**, **Mixes**, **Favourites**, **Your listening**
 and **Stations**. **Favourites** has Liked songs, your favourite albums and artists, and each radio you hearted.
 
+- **Mixes** lists the same mixes as Home. While **Siansa Beats** makes Home's mixes (Settings › Mixes › Home's
+  mixes), these are its mixes as it has them now, opened or not, under **For now**, **Made for you** and **More of
+  you**, with today's Today's mix under **Today**; the phone's own earlier mixes aren't listed (they come back when
+  you choose **This phone**). While the phone makes them, its own: **Made for you** and **Vibes**, the newest of each,
+  with **Today** and **Earlier**.
 - **Music** holds your albums, artists and songs; tap **Albums**, **Artists** or **Songs** under it to see one kind.
   **Songs** lists every song in the libraries you sync; tap one to play it and the songs after it.
 - **Stations** lists your radio stations ([Your Stations](stations.md)): your server's and the ones you added, each

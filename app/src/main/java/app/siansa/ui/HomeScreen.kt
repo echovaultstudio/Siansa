@@ -479,11 +479,15 @@ fun HomeScreen(nav: NavController) {
         }
 
         // The rest in the order chosen under Arrange Home, without the hidden ones, each in its look (issue #655).
-        val visibleSections = HomeSection.visible(homeOrder, homeHidden)
+        // Your cards each a row of their own (the owner, 1 Dec), shown or hidden by itself: Your cards' own eye is gone.
+        val homeCards = pinnedCards.orEmpty().filter { !it.notice }
+        val visibleRows = app.siansa.data.HomeRow.of(homeOrder, homeSettings.homeRows, homeCards.map { it.id })
+            .filter { row -> if (row.card != null) homeCards.firstOrNull { it.id == row.card }?.shown == true else row.section !in homeHidden }
         // Its cards' look (the owner, 13 Nov): its own, or Home's. Shortcut tiles stay plain unless the row has its own
         // colour (#1261: every row has every choice), given apart as shortcutLook.
         fun cardLookOf(section: HomeSection) = homeSettings.homeCardLooks[section] ?: homeSettings.homeCardLook
-        for (section in visibleSections) {
+        for (row in visibleRows) {
+            val section = row.section
             // The row's card type: the one chosen, else the one it comes in (there's no "As it is", the owner, 30 Nov).
             val look = HomeLook.of(section, homeSettings.homeLooks[section], beats = beatsMixesShown)
             when (section) {
@@ -556,7 +560,7 @@ fun HomeScreen(nav: NavController) {
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row (the owner, 30 Nov).
-                                Modifier.padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("quickShortcuts"),
+                                Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("quickShortcuts"),
                             )
                         }
                     }
@@ -624,9 +628,9 @@ fun HomeScreen(nav: NavController) {
                     titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "made") { phoneMixRow(section, look) }
                 }
                 HomeSection.CARDS -> {
-                    // Your cards (issue #622), in the order set in Settings › Home › Cards; each is its own row.
+                    // One of your cards (issue #622), a row of its own wherever Arrange Home has it (the owner, 1 Dec).
                     // Your own notices (issue #1234) are pills at the top of Home, not cards here.
-                    pinnedCards.orEmpty().filter { it.shown && !it.notice }.forEach { card ->
+                    homeCards.filter { it.id == row.card }.forEach { card ->
                         titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "pinned-${card.id}") { PinnedCardSection(nav, card, aiDown) }
                     }
                 }
@@ -857,7 +861,7 @@ private fun HeroMix(
         Modifier
             .fillMaxWidth()
             // The gap above it is Home's, from Arrange Home's Spacing (the owner, 30 Nov): it had its own, whatever the slider said.
-            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(Corner.Card))
             .cardFill(paint, RoundedCornerShape(Corner.Card))
             .clickable(onClick = onOpen),
@@ -911,7 +915,7 @@ private fun HeroMix(
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
 internal fun MakeTodayCard(onMake: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current).testTag("makeToday")) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -925,7 +929,7 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
 
 @Composable
 private fun BuildingCard() {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)) {
+    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))

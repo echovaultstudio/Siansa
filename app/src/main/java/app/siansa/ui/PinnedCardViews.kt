@@ -187,7 +187,7 @@ internal fun PinnedBanner(
     playback: ListPlayback = ListPlayback.IDLE,
 ) {
     val colors = tileColors(card.id)
-    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)) {
+    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -233,7 +233,7 @@ internal fun PinnedPlayButton(
     val colors = tileColors(card.id)
     Row(
         Modifier
-            .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current)
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .fillMaxWidth()
             .height(64.dp)
             .clip(RoundedCornerShape(Corner.Piece))

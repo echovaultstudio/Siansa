@@ -46,6 +46,6 @@ class BeatsKindsTest {
     }
 
     @Test fun aNewCardStartsWithYourOwnSound() {
-        assertEquals(listOf("repeat", "rediscover", "new", "deep"), BeatsKind.FIRST.map { it.id })
+        assertEquals(listOf("repeat", "rediscover", "new", "sound", "deep"), BeatsKind.FIRST.map { it.id })
     }
 }

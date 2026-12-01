@@ -230,6 +230,8 @@ data class AppSettings(
     /** Opus kbit/s for downloads, or 0 for the original file. */
     val downloadKbps: Int = 0,
     val homeOrder: List<HomeSection> = HomeSection.default,
+    /** Home's rows as Arrange Home last left them, your cards each one of them ([HomeRow]); "" until then. */
+    val homeRows: String = "",
     /** Settings › Player and Navigation (issue #346): the mini player's buttons, the bottom bar's tabs, and now playing's lyrics button. */
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
@@ -612,6 +614,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         downloadLimitMb = prefs.getInt("download_limit_mb", 0),
         downloadKbps = prefs.getInt("download_kbps", 0),
         homeOrder = HomeSection.parse(prefs.getString("home_order", null)),
+        homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
@@ -1045,6 +1048,19 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setHomeOrder(order: List<HomeSection>) {
         prefs.edit().putString("home_order", HomeSection.format(order)).apply()
         _state.value = _state.value.copy(homeOrder = order)
+    }
+
+    /** Home's rows, your cards among them (the owner, 1 Dec), and its sections' order with them. */
+    fun setHomeRows(rows: List<HomeRow>) {
+        val order = HomeRow.sections(rows, _state.value.homeOrder)
+        prefs.edit().putString("home_rows", HomeRow.format(rows)).putString("home_order", HomeSection.format(order)).apply()
+        _state.value = _state.value.copy(homeRows = HomeRow.format(rows), homeOrder = order)
+    }
+
+    /** Home's rows as they came: Your cards' place in the order, its cards in theirs. */
+    fun resetHomeRows(order: List<HomeSection>) {
+        prefs.edit().remove("home_rows").putString("home_order", HomeSection.format(order)).apply()
+        _state.value = _state.value.copy(homeRows = "", homeOrder = order)
     }
 
     fun setHomeGap(step: Int) {

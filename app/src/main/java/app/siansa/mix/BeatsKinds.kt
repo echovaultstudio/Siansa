@@ -12,11 +12,13 @@ enum class BeatsKind(val id: String, val label: String, val hint: String, privat
     REPEAT("repeat", "On repeat", "Your most played lately", { it == "repeat" }),
     REDISCOVER("rediscover", "Rediscover", "Old favourites you haven't played for a while", { it == "rediscover" }),
     NEW("new", "New for you", "Songs you've never played, near your taste", { it == "new" }),
+    // Siansa Beats 0.68 (the owner, 1 Dec).
+    SOUND("sound", "Your sound", "The sound of what you play most", { it == "sound" }),
     DEEP("deep", "Deep cuts", "Unplayed songs from albums you love", { it == "deep" });
 
     companion object {
         /** A new card's: your own sound, as More of you. */
-        val FIRST = listOf(REPEAT, REDISCOVER, NEW, DEEP)
+        val FIRST = listOf(REPEAT, REDISCOVER, NEW, SOUND, DEEP)
 
         fun of(mixId: String): BeatsKind? = entries.firstOrNull { it.ids(mixId) }
 

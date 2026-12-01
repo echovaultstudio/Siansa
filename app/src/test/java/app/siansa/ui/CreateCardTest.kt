@@ -20,7 +20,7 @@ class CreateCardTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun theColoursAreFoldedUntilOpened() {
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
         compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
         compose.onNodeWithTag("homeCardColour").performClick()
         compose.onNodeWithTag("homeCardColours").assertExists()
@@ -30,7 +30,7 @@ class CreateCardTest {
 
     @Test fun createACardOffersItsKinds() {
         val made = mutableListOf<String>()
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = { made += it }) } }
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = { made += it }) } }
         compose.onNodeWithTag("createCard").performClick()
         for (kind in NewCard.entries) compose.onNodeWithTag("createCard-${kind.id}").assertExists()
         compose.onNodeWithTag("createCard-beats").performClick()
