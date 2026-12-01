@@ -25,8 +25,15 @@ class TapPlaysTest {
         tapped.open()
         tapped.hold!!.invoke()
         assertEquals(listOf("play", "open"), did)
-        // Off: as it was, a tap opens.
-        assertSame(item, item.tapped(false))
+        // Off: a tap opens and holding plays, as Home's album tiles always did (every row is a card type now, 30 Nov).
+        did.clear()
+        val off = item.tapped(false)
+        off.open()
+        off.hold!!.invoke()
+        assertEquals(listOf("open", "play"), did)
+        // An item with its own hold keeps it.
+        val held = item.copy(hold = open)
+        assertSame(held, held.tapped(false))
     }
 
     @Test fun anItemThatCantPlayStaysAsItIs() {

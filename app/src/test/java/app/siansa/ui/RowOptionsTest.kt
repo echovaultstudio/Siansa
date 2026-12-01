@@ -41,8 +41,9 @@ class RowOptionsTest {
     @Test fun aTitleOnlyWhereThereIsAHeading() {
         // A banner and a play button say the row's name on the card.
         for (v in LookVariant.of(HomeLook.BANNER)) assertFalse(rowOptions(mixes, HomeLook.BANNER, v).title)
-        assertFalse(rowOptions(HomeSection.TODAY, HomeLook.AS_IS, null).title)
-        for (look in listOf(HomeLook.AS_IS, HomeLook.TILES, HomeLook.LIST, HomeLook.COVER_ROWS, HomeLook.GRID, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) {
+        assertFalse(rowOptions(HomeSection.TODAY, HomeLook.BIG, null).title)
+        assertTrue(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).title)
+        for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.COVER_ROWS, HomeLook.GRID, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) {
             assertTrue("$look", rowOptions(mixes, look, null).title)
         }
     }
@@ -54,25 +55,27 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.GRID, LookVariant.TWO).descriptions)
         assertFalse(rowOptions(mixes, HomeLook.GRID, LookVariant.CHIPS).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.GRID, LookVariant.BIG).descriptions)
-        assertFalse(rowOptions(HomeSection.QUICK, HomeLook.AS_IS, null).descriptions)
+        assertFalse(rowOptions(HomeSection.QUICK, HomeLook.GRID, null).descriptions)
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).descriptions)
-        assertTrue(rowOptions(albums, HomeLook.AS_IS, null).descriptions)
+        assertTrue(rowOptions(albums, HomeLook.TILES, null).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.LIST, null).descriptions)
         // Home's own book card and the phone's For now card have none to hide.
-        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.AS_IS, null).descriptions)
-        assertFalse(rowOptions(HomeSection.CAROUSEL, HomeLook.AS_IS, null).descriptions)
-        assertTrue(rowOptions(HomeSection.CAROUSEL, HomeLook.AS_IS, null, beats = true).descriptions)
+        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).descriptions)
+        assertFalse(rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).descriptions)
+        assertTrue(rowOptions(HomeSection.CAROUSEL, HomeLook.CAROUSEL, null, beats = true).descriptions)
     }
 
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {
         // Mixes: every style, in the looks that draw their pictures.
         assertEquals(PictureStyle.entries.toList(), rowOptions(mixes, HomeLook.TILES, null).pictures)
-        assertEquals(PictureStyle.entries.toList(), rowOptions(mixes, HomeLook.AS_IS, null).pictures)
+        // Today's mix's big card paints its picture; a book's and For now's are as they are.
+        assertEquals(PictureStyle.entries.toList(), rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
+        assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).pictures)
+        assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).pictures)
         // In the carousel Auto is already the cover on its own light.
         assertFalse(PictureStyle.GLOW in rowOptions(mixes, HomeLook.CAROUSEL, null).pictures)
         // An album has one cover: nothing to choose as tiles, and only the painted styles elsewhere.
-        assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.AS_IS, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.TILES, null).pictures)
         assertEquals(listOf(PictureStyle.AUTO, PictureStyle.AURA, PictureStyle.FROST, PictureStyle.POSTER, PictureStyle.GLOW), rowOptions(albums, HomeLook.LIST, null).pictures)
         // The one chosen before stays, so it can be seen and changed.
@@ -88,27 +91,26 @@ class RowOptionsTest {
         assertTrue(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).names)
         // One featured always has them on the pictures.
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).names)
-        // In their own look only the mixes' tiles follow it.
-        assertTrue(rowOptions(mixes, HomeLook.AS_IS, null).names)
-        assertFalse(rowOptions(albums, HomeLook.AS_IS, null).names)
-        assertFalse(rowOptions(coloured, HomeLook.AS_IS, null).names)
+        // Every row of tiles follows it, the rows that come as tiles too; a big card has its name on it.
+        assertTrue(rowOptions(mixes, HomeLook.TILES, null).names)
+        assertTrue(rowOptions(coloured, HomeLook.TILES, null).names)
+        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).names)
         assertFalse(rowOptions(mixes, HomeLook.LIST, null).names)
     }
 
     @Test fun colourOnlyWhereSomethingTakesIt() {
         // Albums as tiles, a list or a carousel take no card colour.
-        assertFalse(rowOptions(albums, HomeLook.AS_IS, null).colour)
         assertFalse(rowOptions(albums, HomeLook.TILES, null).colour)
         assertFalse(rowOptions(albums, HomeLook.LIST, null).cardColours)
         assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null).cardColours)
         assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null).colourSets)
         // Coloured tiles take the card colours; as a list or a cover grid, the sets.
-        assertTrue(rowOptions(coloured, HomeLook.AS_IS, null).cardColours)
-        assertFalse(rowOptions(coloured, HomeLook.AS_IS, null).colourSets)
+        assertTrue(rowOptions(coloured, HomeLook.TILES, null).cardColours)
+        assertFalse(rowOptions(coloured, HomeLook.TILES, null).colourSets)
         assertTrue(rowOptions(coloured, HomeLook.LIST, null).colourSets)
         assertFalse(rowOptions(coloured, HomeLook.LIST, null).cardColours)
         // A hero and the shortcut tiles take both.
-        for (o in listOf(rowOptions(albums, HomeLook.BANNER, LookVariant.HERO), rowOptions(albums, HomeLook.GRID, null), rowOptions(HomeSection.QUICK, HomeLook.AS_IS, null))) {
+        for (o in listOf(rowOptions(albums, HomeLook.BANNER, LookVariant.HERO), rowOptions(albums, HomeLook.GRID, null), rowOptions(HomeSection.QUICK, HomeLook.GRID, null))) {
             assertTrue(o.cardColours && o.colourSets)
         }
         // A painted picture takes a set's colours; a mosaic doesn't.
@@ -117,18 +119,48 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.COVER_ROWS, null, PictureStyle.AURA).colour)
     }
 
-    @Test fun theColoursOfferedKeepAsHomeAndTheOneChosen() {
+    /** The owner, 1 Dec: "colour selection is not unanimous across different card types". */
+    @Test fun oneColourListWhateverTheCardType() {
         val teal = RowColour(CardLook.TEAL, PictureColours.COVERS)
         val mono = RowColour(CardLook.AS_HOME, PictureColours.MONO)
         val asHome = RowColour(CardLook.AS_HOME, PictureColours.COVERS)
-        // The sets alone, for a carousel: As Home, then By mood, Siansa and Mono.
-        val sets = rowColours(rowOptions(mixes, HomeLook.CAROUSEL, null), asHome)
-        assertEquals(listOf(asHome) + PictureColours.entries.filter { it != PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }, sets)
-        // A colour chosen before stays in the list.
-        assertTrue(teal in rowColours(rowOptions(mixes, HomeLook.CAROUSEL, null), teal))
+        // Radios as a carousel and as tiles (the owner's two screenshots: four colours and nine): the same list, all of them.
+        val carousel = rowColours(rowOptions(coloured, HomeLook.CAROUSEL, null), asHome)
+        val tiles = rowColours(rowOptions(coloured, HomeLook.TILES, null), asHome)
+        assertEquals(RowColour.all, carousel)
+        assertEquals(carousel, tiles)
+        // And every other card type that shows a colour: the same list again.
+        for (section in listOf(mixes, coloured, HomeSection.QUICK, HomeSection.TODAY)) for (look in HomeLook.offered(section)) {
+            val options = rowOptions(section, look, null, PictureStyle.AURA)
+            if (options.colour) assertEquals("$section as $look", RowColour.all, rowColours(options, asHome))
+            // A card type that shows no colour offers As Home alone, and the one chosen.
+            else assertEquals("$section as $look", listOf(asHome, mono), rowColours(options, mono))
+        }
         // Your cards' row: the card colours, no sets.
         assertTrue(teal in rowColours(null, asHome))
         assertFalse(mono in rowColours(null, asHome))
+    }
+
+    @Test fun aCardColourPaintsAPictureToo() {
+        // Vivid and From its cover are the picture's own colours.
+        assertEquals(null, lookPaint(CardLook.VIVID))
+        assertEquals(null, lookPaint(CardLook.COVER))
+        for (look in listOf(CardLook.TEAL, CardLook.PLUM, CardLook.INK, CardLook.EMBER, CardLook.MOSS)) {
+            val paint = lookPaint(look)!!
+            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.glow), paint.first)
+            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.top), paint.deep)
+        }
+    }
+
+    /** By mood for a card with no songs (a radio): the mood nearest its own colour. */
+    @Test fun aRadiosMoodIsTheOneNearestItsColour() {
+        fun mood(id: String) = app.siansa.mix.moodRadios.first { it.id == id }.let { r ->
+            moodName(nearestMoodPaint(androidx.compose.ui.graphics.Color(r.colors.first) to androidx.compose.ui.graphics.Color(r.colors.second)))
+        }
+        assertEquals("Relaxed", mood("chill"))
+        assertEquals("Intense", mood("workout"))
+        assertEquals("Party", mood("party"))
+        assertEquals("Sad", mood("melancholy"))
     }
 
     @Test fun theCogShowsOnlyThoseLines() {

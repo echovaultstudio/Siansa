@@ -517,12 +517,13 @@ object BeatMatch {
     const val NUDGE_STEP = 0.0015f
     /**
      * How a player plays at [speed] during and after a blend (issue #816): resampled, so the pitch follows the
-     * speed like a DJ's pitch fader, unless the listener keeps the key (time-stretched, which can stutter on
-     * drums). The player's own speed ([baseSpeed], 1 for music) stays stretched: only the blend's shift moves the
-     * pitch, by at most 0.7 of a semitone at 4 %.
+     * speed like a DJ's pitch fader. Never time-stretched to keep the key (the owner, 30 Nov: a song held at its
+     * matched speed was stretched from start to end, a stutter on its vocals; and it stuttered on drums). The
+     * player's own speed ([baseSpeed], 1 for music) stays stretched: only the blend's shift moves the pitch, by at
+     * most 0.7 of a semitone at 4 %.
      */
-    fun parameters(speed: Float, baseSpeed: Float, keepKey: Boolean): PlaybackParameters {
-        val pitch = if (keepKey || baseSpeed <= 0f) 1f else speed / baseSpeed
+    fun parameters(speed: Float, baseSpeed: Float): PlaybackParameters {
+        val pitch = if (baseSpeed <= 0f) 1f else speed / baseSpeed
         return PlaybackParameters(speed, pitch)
     }
 

@@ -141,11 +141,6 @@ data class AppSettings(
      */
     val fadeInMs: Int = DEFAULT_FADE_IN_MS,
     val fadeOutMs: Int = DEFAULT_FADE_OUT_MS,
-    /**
-     * A DJ blend's speed change leaves the next song's pitch as it is (time-stretched, the owner, 25 Nov: the pitch
-     * moving was heard); off, the pitch moves with the speed, as on a DJ's pitch fader.
-     */
-    val djKeepKey: Boolean = true,
     /** The phone's own Smooth run in More of you (issue #1389), while this phone makes Home's mixes. */
     val phoneSmoothRun: Boolean = true,
     /** Whose artists Home's Artist radios are ([app.siansa.mix.ArtistsFrom], the owner, 26 Nov): yours, Siansa Beats', or both. */
@@ -160,6 +155,8 @@ data class AppSettings(
     val onThisDayMood: Boolean = false,
     /** On this day's Wide cards have their Play button (the owner, 29 Nov: "hide play button on the cards"). */
     val onThisDayPlay: Boolean = true,
+    /** On this day's cards hidden in its cog, by kind ("day,last_month"; the owner, 1 Dec). */
+    val onThisDayHidden: String = "",
     /** The day of the last On this day card whose day card was opened or played: it shows no NEW (the owner, 27 Nov). */
     val onThisDaySeen: String = "",
     /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
@@ -240,6 +237,8 @@ data class AppSettings(
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
     val homeShortcuts: Int = 8,
+    /** What fills Shortcuts after what's pinned ([ShortcutFill]; the owner, 30 Nov). */
+    val shortcutsFill: String = ShortcutFill.RECENT.id,
     /** On: now playing's lyrics, device and queue buttons (issue #294). Off: the earlier look, lyrics card peeking in. */
     val nowPlayingLyricsButton: Boolean = true,
     /** About this song says how the song is playing: original, converted, downloaded or cached (issue #1038). */
@@ -551,7 +550,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         bookSkipForwardSec = prefs.getInt("book_skip_fwd", 30),
         fadeInMs = fadeChoice(prefs.getInt("fade_in_ms", AppSettings.DEFAULT_FADE_IN_MS)),
         fadeOutMs = fadeChoice(prefs.getInt("fade_out_ms", AppSettings.DEFAULT_FADE_OUT_MS)),
-        djKeepKey = prefs.getBoolean("dj_keep_key", true),
         phoneSmoothRun = prefs.getBoolean("phone_smooth_run", true),
         artistRadiosFrom = prefs.getString("artist_radios_from", null) ?: app.siansa.mix.ArtistsFrom.BOTH.id,
         onThisDayStyle = prefs.getString("on_this_day_style", null) ?: "stories",
@@ -560,6 +558,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
         onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
         onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
+        onThisDayHidden = prefs.getString("on_this_day_hidden", null).orEmpty(),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
         aiTitles = prefs.getBoolean("ai_titles", true),
@@ -617,6 +616,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
+        shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
         nowPlayingLyricsButton = prefs.getBoolean("now_playing_lyrics_button", true),
         nowPlayingStreamInfo = prefs.getBoolean("now_playing_stream_info", true),
         stars = StarRatings(
@@ -783,7 +783,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putInt("book_skip_fwd", s.bookSkipForwardSec)
             .putInt("fade_in_ms", s.fadeInMs)
             .putInt("fade_out_ms", s.fadeOutMs)
-            .putBoolean("dj_keep_key", s.djKeepKey)
             .putBoolean("phone_smooth_run", s.phoneSmoothRun)
             .putString("artist_radios_from", s.artistRadiosFrom)
             .putString("on_this_day_style", s.onThisDayStyle)
@@ -791,6 +790,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("on_this_day_picture", s.onThisDayPicture)
             .putBoolean("on_this_day_mood", s.onThisDayMood)
             .putBoolean("on_this_day_play", s.onThisDayPlay)
+            .putString("on_this_day_hidden", s.onThisDayHidden)
             .putString("on_this_day_seen", s.onThisDaySeen)
             .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()
@@ -921,6 +921,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeMenu = kept)
     }
 
+    fun setShortcutsFill(fill: ShortcutFill) {
+        prefs.edit().putString("shortcuts_fill", fill.id).apply()
+        _state.value = _state.value.copy(shortcutsFill = fill.id)
+    }
+
     fun setHomeShortcuts(count: Int) {
         val kept = count.coerceIn(2, 8)
         prefs.edit().putInt("home_shortcuts", kept).apply()
@@ -953,6 +958,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_no_lines", HomeSection.formatHidden(next.homeNoLines)).putString("home_untitled", HomeSection.formatHidden(next.homeUntitled))
             .apply()
         _state.value = next
+        // Shortcuts' fill is its own (what's pinned stays: that's the listener's, not a look).
+        if (section == HomeSection.QUICK) setShortcutsFill(ShortcutFill.RECENT)
     }
 
     /** Shows or hides the lines of [section]'s cards (the owner, 22 Nov). */
@@ -1051,9 +1058,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeHidden = hidden)
     }
 
-    /** The look of one of Home's rows (issue #655); [HomeLook.AS_IS] puts it back. */
+    /** The look of one of Home's rows (issue #655). */
     fun setHomeLook(section: HomeSection, look: HomeLook) {
-        val looks = (_state.value.homeLooks - section) + (if (look != HomeLook.AS_IS && section.lookable) mapOf(section to look) else emptyMap())
+        val looks = (_state.value.homeLooks - section) + (if (section.lookable) mapOf(section to look) else emptyMap())
         prefs.edit().putString("home_looks", HomeLook.format(looks)).apply()
         _state.value = _state.value.copy(homeLooks = looks)
     }

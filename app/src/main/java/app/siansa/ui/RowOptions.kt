@@ -53,29 +53,28 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
 
 /**
  * [section]'s choices as [look] in [variant] (the look's own layout, the first when null), with [picture] chosen;
- * [beats] when Siansa Beats fills the row (its mixes are drawn as the carousel and the tiles draw theirs).
+ * [beats] when Siansa Beats fills the row. [look] is the row's card type as shown ([HomeLook.of]): there's no "As it
+ * is" (the owner, 30 Nov), so a row that comes as Tiles has what Tiles has.
  */
 fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false): RowOptions {
     val kind = RowKind.of(section)
-    val own = look == HomeLook.AS_IS
-    // Shortcuts in its own look is the shortcut grid; For now from Siansa Beats is the carousel.
-    val grid = look == HomeLook.GRID || (own && section == HomeSection.QUICK)
-    val carousel = look == HomeLook.CAROUSEL || (own && section == HomeSection.CAROUSEL && beats)
+    // Shortcuts comes as the shortcut grid; For now from Siansa Beats as the carousel ([HomeLook.default]).
+    val grid = look == HomeLook.GRID
+    val carousel = look == HomeLook.CAROUSEL
     val hero = look == HomeLook.BANNER && variant?.hero == true
     val featured = look == HomeLook.COVER_GRID && variant == LookVariant.FEATURED
-    // Drawn by HomeItemTile or MixMosaicTile, which follow the row's Names and Pictures; the other rows' own tiles don't.
-    val ownTiles = own && (section == HomeSection.MADE_FOR_YOU || section == HomeSection.MORE_OF_YOU)
-    // Home's own big cards: Today's mix, a book, a podcast; and For now's when the phone makes it.
-    val ownCard = own && section in setOf(HomeSection.TODAY, HomeSection.BOOKS, HomeSection.PODCASTS)
-    val ownPhoneCarousel = own && section == HomeSection.CAROUSEL && !beats
+    // Home's own big cards: Today's mix, a book, a podcast; and For now's, which the phone makes.
+    val big = look == HomeLook.BIG
+    val ownCard = big && section in setOf(HomeSection.TODAY, HomeSection.BOOKS, HomeSection.PODCASTS)
+    val ownPhoneCarousel = big && section == HomeSection.CAROUSEL && !beats
 
-    val title = look != HomeLook.BANNER && look != HomeLook.BUTTON && !(own && section == HomeSection.TODAY)
+    val title = look != HomeLook.BANNER && look != HomeLook.BUTTON && !(big && section == HomeSection.TODAY)
     val descriptions = when {
         look == HomeLook.BUTTON -> false
         look == HomeLook.BANNER -> hero
         grid -> variant == LookVariant.BIG
         look == HomeLook.COVER_GRID -> featured
-        ownCard || ownPhoneCarousel -> false
+        big -> false
         else -> true
     }
     val styles = PictureStyle.entries.filter { it != PictureStyle.AUTO }
@@ -83,27 +82,24 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> emptyList()
         kind == RowKind.COLOURED -> emptyList()
         carousel -> styles.filter { it != PictureStyle.GLOW }
-        own && section == HomeSection.TODAY -> styles
-        ownCard || ownPhoneCarousel -> emptyList()
-        kind == RowKind.ALBUMS -> if (own || look == HomeLook.TILES) emptyList() else ONE_COVER_STYLES
-        own && !ownTiles && !grid -> emptyList()
+        big && section == HomeSection.TODAY -> styles
+        big -> emptyList()
+        kind == RowKind.ALBUMS -> if (look == HomeLook.TILES) emptyList() else ONE_COVER_STYLES
         else -> styles
     }
     // The one chosen stays in the list, so it can be seen and changed.
     val pictures = if (effective.isEmpty()) emptyList() else (listOf(PictureStyle.AUTO) + effective + picture).distinct().sortedBy { it.ordinal }
     val names = when {
         featured -> false
-        look == HomeLook.TILES || look == HomeLook.COVER_GRID || carousel -> true
-        else -> ownTiles
+        else -> look == HomeLook.TILES || look == HomeLook.COVER_GRID || carousel
     }
-    val cardColours = hero || grid || ownCard || (kind == RowKind.COLOURED && (own || look == HomeLook.TILES))
+    val cardColours = hero || grid || ownCard || (kind == RowKind.COLOURED && look == HomeLook.TILES)
     val painted = picture !in PLAIN_STYLES
     val colourSets = when {
         look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> false
         hero || grid || carousel || featured -> true
         kind == RowKind.COLOURED -> look == HomeLook.BANNER || look == HomeLook.LIST || look == HomeLook.COVER_GRID
-        ownCard -> section == HomeSection.TODAY && painted
-        ownPhoneCarousel -> false
+        big -> section == HomeSection.TODAY && painted
         // A painted picture (Aura, Poster…) takes the set's colours; a mosaic or a cover is as it is.
         else -> pictures.isNotEmpty() && painted
     }

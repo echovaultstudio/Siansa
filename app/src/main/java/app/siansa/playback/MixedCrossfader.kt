@@ -336,7 +336,7 @@ internal class MixedCrossfader(
         // The old song may be held at a blend's speed: the listener's own is that taken out, and its copy plays on at
         // the same speed and pitch.
         baseSpeed = (main.playbackParameters.speed.takeIf { it > 0f } ?: 1f) / held
-        t.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed, Blending.of(settings()).keepKey)
+        t.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed)
         val cued = tMix.cueNow(handoverAt * 1000, gate, engine.outRate)
         if (cued == null) {
             AppLog.w("Crossfade", "The song's second copy couldn't be cued; playing on without a crossfade")
@@ -398,7 +398,7 @@ internal class MixedCrossfader(
         if (beat != null) {
             // Matched to the old song as it plays: at its held speed (issue: the owner, 25 Nov).
             blendSpeed = held * beat.speed
-            main.playbackParameters = BeatMatch.parameters(baseSpeed * blendSpeed, baseSpeed, Blending.of(settings()).keepKey)
+            main.playbackParameters = BeatMatch.parameters(baseSpeed * blendSpeed, baseSpeed)
             if (Blending.of(settings()).bassSwap) {
                 mainMix.filter.shelfDb = DeckFilter.SHELF_START_DB
                 AppLog.d("Crossfade", "Bass swap over the first ${SWAP_FRACTION_PERCENT} % of the blend: next song's bass held back ${-DeckFilter.SHELF_START_DB.toInt()} dB, old song's cut up to ${DeckFilter.LOW_CUT_HZ.toInt()} Hz")
@@ -411,7 +411,6 @@ internal class MixedCrossfader(
             }
             if (planned.filterHz > 0) AppLog.d("Crossfade", "Filter fade: the old song's high-pass sweeps up to ${planned.filterHz.toInt()} Hz over the blend")
             if (planned.swapFrom > 0f) AppLog.d("Crossfade", "Bass swap from ${(planned.swapFrom * 100).toInt()} % to ${(planned.swapTo * 100).toInt()} % of the blend")
-            if (Blending.of(settings()).keepKey && beat.speed != 1f) AppLog.d("Crossfade", "Keep the key: the next song is stretched in time, its pitch kept")
         }
         echoBeatMs(planned)?.let { beatMs ->
             tailMix?.let { d ->
@@ -628,7 +627,7 @@ internal class MixedCrossfader(
             val elapsed = SystemClock.elapsedRealtime() - easingSince
             BeatMatch.easeStep(easingFrom, elapsed, main.playbackParameters.speed, baseSpeed, easingTo)?.let {
                 easeChanges++
-                main.playbackParameters = BeatMatch.parameters(it, baseSpeed, Blending.of(settings()).keepKey)
+                main.playbackParameters = BeatMatch.parameters(it, baseSpeed)
             }
             if (elapsed >= BeatMatch.EASE_MS) {
                 easingFrom = 0f
@@ -658,7 +657,7 @@ internal class MixedCrossfader(
         handler.removeCallbacks(easeTick)
         if (easingFrom != 0f) {
             easingFrom = 0f
-            main.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed, Blending.of(settings()).keepKey)
+            main.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed)
         }
     }
 
@@ -666,7 +665,7 @@ internal class MixedCrossfader(
     private fun unhold() {
         if (held == 1f) return
         held = 1f
-        main.playbackParameters = BeatMatch.parameters(baseSpeed, baseSpeed, Blending.of(settings()).keepKey)
+        main.playbackParameters = BeatMatch.parameters(baseSpeed, baseSpeed)
         AppLog.d("Crossfade", "Beat-matching: a new song, back at its own speed")
     }
 
@@ -788,7 +787,7 @@ internal class MixedCrossfader(
             if (beat != null && main.currentMediaItemIndex == incomingIndex) {
                 startEasing(beat)
             } else if (beat != null) {
-                main.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed, Blending.of(settings()).keepKey)
+                main.playbackParameters = BeatMatch.parameters(baseSpeed * held, baseSpeed)
             }
             // Stopped before the next song came in: the old song's main copy sounds again.
             if (main.currentMediaItemIndex != incomingIndex) uncut()

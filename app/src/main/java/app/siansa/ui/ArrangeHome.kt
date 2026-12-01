@@ -82,7 +82,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.zIndex
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
 import app.siansa.data.moved
 import app.siansa.data.movesFirstVisible
@@ -102,6 +105,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     val s by graph.settings.state.collectAsStateWithLifecycle()
     // A row set to another look here is that size at once: Home doesn't keep the height it had (keepRowHeight).
     androidx.compose.runtime.LaunchedEffect(s) { HomeRowHeights.clear() }
+    // The pins are read from the phone when first asked for: until then Shortcuts' cog would list none.
+    androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
     val beatsMakesMixes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // The notices are the top of Home (issue #872), not a section to move: shown or not in Settings › Home › Top of Home.
     val beatsRows = beatsRows(beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES))
@@ -117,10 +122,12 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
         memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled),
+            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled,
+            hidden = OnThisDay.hidden(s.onThisDayHidden)),
         onMemoryLook = {
-            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}")
-            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play))
+            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}, hidden cards ${it.hidden.ifEmpty { "none" }}")
+            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play,
+                onThisDayHidden = OnThisDay.KINDS.map { k -> k.id }.filter { id -> id in it.hidden }.joinToString(",")))
             if (it.title != (HomeSection.ON_THIS_DAY !in graph.settings.current.homeUntitled)) graph.settings.setHomeTitleShown(HomeSection.ON_THIS_DAY, it.title)
         },
         gap = s.homeGap, onGapChange = {
@@ -149,6 +156,18 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         onShortcutRows = { rows ->
             AppLog.i("Home", "Shortcuts: $rows ${if (rows == 1) "row" else "rows"}")
             graph.settings.setHomeShortcuts(rows * 2)
+        },
+        // What's pinned to Shortcuts, and what fills the rest (the owner, 30 Nov).
+        pinnedShortcuts = graph.pinnedShortcuts.state.collectAsStateWithLifecycle().value.orEmpty(),
+        onMovePin = { route, by -> graph.scope.launch { graph.pinnedShortcuts.move(route, by) } },
+        onUnpin = { route ->
+            AppLog.i("Home", "Shortcuts: unpinned $route")
+            graph.scope.launch { graph.pinnedShortcuts.unpin(route) }
+        },
+        shortcutFill = app.siansa.data.ShortcutFill.of(s.shortcutsFill),
+        onShortcutFill = {
+            AppLog.i("Home", "Shortcuts: the rest filled with ${it.label}")
+            graph.settings.setShortcutsFill(it)
         },
         noLines = s.homeNoLines,
         onLinesShownChange = { section, shown ->
@@ -222,6 +241,11 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             onDismiss()
             nav.navigate(if (section == HomeSection.NOTICES) "settings/home" else "settings/cards")
         },
+        onCreateCard = { kind ->
+            AppLog.i("Home", "Create a card: $kind")
+            onDismiss()
+            nav.navigate("settings/cards/edit/$kind")
+        },
     )
 }
 
@@ -254,6 +278,13 @@ fun ArrangeHomeSheet(
     // How many rows of tiles Shortcuts shows (the owner, 23 Nov), set in its cog.
     shortcutRows: Int = SHORTCUT_ROWS.last,
     onShortcutRows: (Int) -> Unit = {},
+    // Create a card: opens a new card of the kind picked ([NewCard.id]); null shows no button.
+    onCreateCard: ((String) -> Unit)? = null,
+    pinnedShortcuts: List<app.siansa.data.RecentPlay> = emptyList(),
+    onMovePin: (String, Int) -> Unit = { _, _ -> },
+    onUnpin: (String) -> Unit = {},
+    shortcutFill: app.siansa.data.ShortcutFill = app.siansa.data.ShortcutFill.RECENT,
+    onShortcutFill: (app.siansa.data.ShortcutFill) -> Unit = {},
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
     // Your listening's colour (issue #1347), set in its cog.
@@ -310,7 +341,7 @@ fun ArrangeHomeSheet(
     var hiddenItems by remember { mutableStateOf(hidden) }
     picking?.let { section ->
         HomeLookDialog(
-            section, looks[section] ?: HomeLook.AS_IS,
+            section, HomeLook.of(section, looks[section], beats = section in holds),
             beats = section in holds,
             linesShown = section !in noLines,
             onLinesShown = { onLinesShownChange(section, it) },
@@ -323,6 +354,9 @@ fun ArrangeHomeSheet(
             onReset = { onResetRow(section) },
             shortcutRows = shortcutRows.takeIf { section == HomeSection.QUICK },
             onShortcutRows = onShortcutRows,
+            pinnedShortcuts = pinnedShortcuts.takeIf { section == HomeSection.QUICK },
+            onMovePin = onMovePin, onUnpin = onUnpin,
+            shortcutFill = shortcutFill, onShortcutFill = onShortcutFill,
             artistsFrom = artistsFrom.takeIf { section == HomeSection.ARTIST_RADIOS },
             onArtistsFrom = onArtistsFrom,
             onDismiss = { picking = null },
@@ -448,13 +482,30 @@ fun ArrangeHomeSheet(
                 ) { Text("Reset") }
             }
             // The cards' colour (the owner, 13 Nov; 25 Nov: Your listening's swatches); never the shortcut grid.
+            // Folded to one line until opened (the owner, 30 Nov: "the big colour switcher at the top needs to be folded
+            // until opened, it takes up way too much space").
             SheetLabel("Cards")
-            CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
-            Text(
-                "Every card on Home, not the shortcuts. A card can have its own under its cog.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
-            )
+            var coloursOpen by rememberSaveable { mutableStateOf(false) }
+            Column(Modifier.padding(horizontal = Space.Page)) {
+                ValueLine("Colour", cardLook.label, coloursOpen, "homeCardColour", swatch = { RowColourDot(RowColour(cardLook, app.siansa.data.PictureColours.COVERS), cardLook) }) { coloursOpen = !coloursOpen }
+            }
+            if (coloursOpen) {
+                CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
+                Text(
+                    "Every card on Home, not the shortcuts. A card can have its own under its cog.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
+                )
+            }
+            // A card of your own (the owner, 30 Nov: "in arrange home I want a button also to create a card").
+            if (onCreateCard != null) {
+                var creating by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
+                    Icon(Icons.Rounded.Add, null)
+                    Text("Create a card", Modifier.padding(start = Space.Small))
+                }
+                if (creating) CreateCardDialog(onPick = { creating = false; onCreateCard(it) }) { creating = false }
+            }
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)
             @Composable
@@ -572,7 +623,7 @@ fun ArrangeHomeSheet(
     }
 }
 
-/** The looks one of Home's rows can take (issue #655): its own, or one of the custom cards' looks. */
+/** The card types one of Home's rows can take (issue #655), [current] the one it shows ([HomeLook.of]). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeLookDialog(
@@ -604,6 +655,12 @@ internal fun HomeLookDialog(
     // Shortcuts alone: how many rows of tiles it shows (the owner, 23 Nov); null for every other row.
     shortcutRows: Int? = null,
     onShortcutRows: (Int) -> Unit = {},
+    // Shortcuts alone: what's pinned to it, and what fills the rest (the owner, 30 Nov); null for every other row.
+    pinnedShortcuts: List<app.siansa.data.RecentPlay>? = null,
+    onMovePin: (String, Int) -> Unit = { _, _ -> },
+    onUnpin: (String) -> Unit = {},
+    shortcutFill: app.siansa.data.ShortcutFill = app.siansa.data.ShortcutFill.RECENT,
+    onShortcutFill: (app.siansa.data.ShortcutFill) -> Unit = {},
     // Artist radios: whose artists (null: not offered).
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
@@ -635,6 +692,7 @@ internal fun HomeLookDialog(
     var shown by remember(section) { mutableStateOf(titleShown) }
     var lines by remember(section) { mutableStateOf(linesShown) }
     var rows by remember(section) { mutableStateOf(shortcutRows ?: SHORTCUT_ROWS.last) }
+    var fill by remember(section) { mutableStateOf(shortcutFill) }
     var look by remember(section) { mutableStateOf(current) }
     var tiles by remember(section) { mutableStateOf(gridSize) }
     var coverGridSize by remember(section) { mutableStateOf(coverGrid) }
@@ -652,7 +710,7 @@ internal fun HomeLookDialog(
     var open by remember(section) { mutableStateOf(opened) }
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
     val asHome = asHomeCardLook(section, homeCardLook)
-    val variants = if (look == HomeLook.AS_IS && section == HomeSection.QUICK) app.siansa.data.LookVariant.of(HomeLook.GRID) else app.siansa.data.LookVariant.of(look)
+    val variants = app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
     // Only the choices that do something for this row as it's set (the owner, 30 Nov). Your cards' row has its own few.
@@ -699,14 +757,15 @@ internal fun HomeLookDialog(
                 Text("Each of your cards has its own look, set with the card.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onOpenSettings, modifier = Modifier.testTag("homeLookCardsSettings")) { Text("Your cards in Settings") }
             } else {
-                // Every look for every row (#1261): Siansa Beats' rows and Shortcuts too.
-                ValueLine("Look", look.label, "look" in open, "rowLook") { toggle("look") }
-                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium)) { look = it; onPick(it) }
+                // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is" (the owner,
+                // 30 Nov): the row's own is one of them.
+                ValueLine("Card type", look.label, "look" in open, "rowLook") { toggle("look") }
+                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), HomeLook.offered(section, beats)) { look = it; onPick(it) }
                 if (variants.size > 1 && style != null) {
                     SheetRule()
                     // Shortcuts' four shapes on a slider (the owner, 23 Nov): a bar of four broke their names. Open, the
                     // chosen one's name stands under its stop only, so the line above doesn't say it twice.
-                    val onSlider = look == HomeLook.AS_IS && section == HomeSection.QUICK
+                    val onSlider = look == HomeLook.GRID && section == HomeSection.QUICK
                     ValueLine(variantTitle(look), if (onSlider && "style" in open) "" else style.label, "style" in open, "rowStyle") { toggle("style") }
                     if ("style" in open) {
                         if (onSlider) {
@@ -717,15 +776,34 @@ internal fun HomeLookDialog(
                     }
                 }
                 // How many rows of shortcuts (the owner, 23 Nov: "no way to set number of shortcuts vertically… minimum
-                // 1 maximum 4"), for Shortcuts as it is; as a Shortcut grid it's Tiles, below.
-                if (shortcutRows != null && look == HomeLook.AS_IS) {
+                // 1 maximum 4"), for Shortcuts as its grid; any other row as a Shortcut grid has Tiles, below.
+                if (shortcutRows != null && look == HomeLook.GRID) {
                     SheetRule()
                     ValueLine("Rows", "$rows", "rows" in open, "rowRows") { toggle("rows") }
                     if ("rows" in open) {
                         StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, Modifier.padding(bottom = Space.Medium), sliderTag = "rowRowsSlider") { rows = it; onShortcutRows(it) }
                     }
                 }
-                if (look == HomeLook.GRID) {
+                // Shortcuts: what's pinned, in its order, and what fills the rest (the owner, 30 Nov), whatever its type.
+                if (pinnedShortcuts != null) {
+                    SheetRule()
+                    ValueLine("Pinned", if (pinnedShortcuts.isEmpty()) "None" else "${pinnedShortcuts.size}", "pinned" in open, "rowPinned") { toggle("pinned") }
+                    if ("pinned" in open) PinnedShortcutList(pinnedShortcuts, onMovePin, onUnpin, Modifier.padding(bottom = Space.Medium))
+                    SheetRule()
+                    ValueLine("Fill the rest with", fill.label, "fill" in open, "rowFill") { toggle("fill") }
+                    if ("fill" in open) {
+                        // Chips that wrap whole: four in one bar broke "Playlists" and "Nothing" in two at a large font.
+                        androidx.compose.foundation.layout.FlowRow(
+                            Modifier.padding(bottom = Space.Medium).testTag("shortcutFills"),
+                            horizontalArrangement = Arrangement.spacedBy(Space.Small),
+                        ) {
+                            app.siansa.data.ShortcutFill.entries.forEach { f ->
+                                FilterChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
+                            }
+                        }
+                    }
+                }
+                if (look == HomeLook.GRID && shortcutRows == null) {
                     SheetRule()
                     ValueLine("Tiles", "$tiles", "tiles" in open, "rowTiles") { toggle("tiles") }
                     if ("tiles" in open) GridSizeChips(tiles, Modifier.padding(bottom = Space.Medium)) { tiles = it; onGridSize(it) }
@@ -794,10 +872,11 @@ internal fun HomeLookDialog(
                 TextButton(
                     onClick = {
                         // As it came: the choices here first, so the sheet shows it at once.
-                        look = HomeLook.AS_IS; layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
+                        look = HomeLook.default(section, beats); layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
                         pictureStyle = app.siansa.data.PictureStyle.AUTO; heroCardStyle = app.siansa.data.PictureStyle.AUTO
                         pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
                         size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()
+                        fill = app.siansa.data.ShortcutFill.RECENT
                         onReset()
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = Space.Page).testTag("rowReset"),
@@ -884,6 +963,38 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
             Icon(androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "More ${label.lowercase()}")
         }
     }
+}
+
+/**
+ * The cards Arrange Home's Create a card makes (the owner, 30 Nov); [id] is what the card editor starts from. A
+ * Shortcuts card of your own (a second grid of pins) was one of them and is left out for the time being (the owner,
+ * 30 Nov).
+ */
+enum class NewCard(val id: String, val label: String, val hint: String) {
+    SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
+    BEATS("beats", "Siansa Beats mixes", "The mixes you pick, new as Siansa Beats makes them"),
+}
+
+/** Which card to create: each kind with a line on what it is. A new card shows on Home in Your cards. */
+@Composable
+internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create a card") },
+        text = {
+            Column(Modifier.testTag("createCardKinds")) {
+                NewCard.entries.forEach { kind ->
+                    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Create a ${kind.label} card") { onPick(kind.id) }.padding(vertical = Space.Small).testTag("createCard-${kind.id}")) {
+                        Text(kind.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(kind.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text("It shows on Home in Your cards.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Space.Small))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** A small capital label over a part of the sheet ("CARDS"), with a quiet note after it when given. */
@@ -1024,16 +1135,18 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
 }
 
 /**
- * The colours a row's cog offers: the card colours and the sets that do something for it ([options]; null for Your
- * cards' row, which has the card colours alone), As Home always, and the one [chosen] so it can be seen and changed.
+ * The colours a row's cog offers: all of them, the card colours and the sets, for a row whose cards show a colour
+ * ([options]; null for Your cards' row, which has the card colours alone), As Home always, and the one [chosen] so
+ * it can be seen and changed.
  */
 internal fun rowColours(options: RowOptions?, chosen: RowColour): List<RowColour> = RowColour.all.filter { c ->
     val set = c.set != app.siansa.data.PictureColours.COVERS
     when {
         c == chosen || (!set && c.look == CardLook.AS_HOME) -> true
         options == null -> !set
-        set -> options.colourSets
-        else -> options.cardColours
+        // One list whatever the card type (the owner, 1 Dec: "colour selection is not unanimous across different card
+        // types"): every card that shows a colour takes every one of them ([cardPaint], [CardPicture]).
+        else -> options.colour
     }
 }
 
@@ -1069,7 +1182,7 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
  * The look a row of Siansa Beats' mixes shows for [saved]: the carousel as its own look, else the one chosen. Every look
  * (#1261, the owner, 19 Nov: every row gets every option; it was the carousel and Tiles only, 17 Nov).
  */
-internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.AS_IS) HomeLook.CAROUSEL else saved
+internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
 /** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay dark (Ink) unless given their own. */
 internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =
@@ -1161,6 +1274,8 @@ data class MemoryChoices(
     val history: Boolean = true,
     /** The row's title on Home, "On this day" (the owner, 30 Nov: "On this day has no option to hide its title"). */
     val title: Boolean = true,
+    /** The cards hidden, by kind (the owner, 1 Dec: "allow users what to show/hide from all on this day options"). */
+    val hidden: Set<String> = emptySet(),
 )
 
 /**
@@ -1199,6 +1314,15 @@ internal fun MemoryStyleDialog(
                                 Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
+                    }
+                }
+                // Which cards it has (the owner, 1 Dec): each on or off; the last one on stays.
+                Text("Cards", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryCards"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    OnThisDay.KINDS.forEach { kind ->
+                        val shown = kind.id !in look.hidden
+                        FilterChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
+                            label = { Text(OnThisDay.label(kind)) }, modifier = Modifier.testTag("memoryCard-${kind.id}"))
                     }
                 }
                 Text("Shows", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))

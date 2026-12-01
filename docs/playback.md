@@ -267,10 +267,8 @@ both songs would sing at once, the mids still swap where only one voice is heard
 echo out keep their own way out, and a blend that isn't sure of its bars or phrases glides. The log names the style
 ("EQ: tease, then swap: …"), and **Mark the last blend** keeps it, so a style that doesn't suit your music shows up.
 
-**Keep the key** (on as it comes) leaves a song's pitch where it is when a blend changes its speed: the sound is
-stretched in time instead. Off, the pitch moves with the speed, like a DJ's pitch fader (by at most two thirds of a
-semitone at 4 %). If sharp drums sound rough with it on, switch it off. Echo at the end is off for now and not shown
-in Settings.
+When a blend changes a song's speed, its pitch moves with it, like a DJ's pitch fader (by at most two thirds of a
+semitone at 4 %). Echo at the end is off for now and not shown in Settings.
 
 Tempos are counted the way a DJ counts: a beat the plugin read at half time (drum and bass at 87, house at 63)
 is doubled, so a blend's bars are real bars. Tracks of a continuous mix ("(Mixed)", "[Mixed]", a "DJ Mix" or

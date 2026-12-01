@@ -648,6 +648,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, mood = true), onDismiss = {}) },
+            // Its cards switched on and off (the owner, 1 Dec): two of the four hidden.
+            Scene("on_this_day_cards_hidden") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(hidden = setOf("year_ago", "last_year")), onDismiss = {}) },
+            // Last month's recap beside the others (the owner, 1 Dec): its month under it.
+            Scene("on_this_day_last_month") {
+                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+                }
+                val lists = listOf(
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.DAY.id, "This day last year", "1 DEC", "1 December 2025", (1..12).map { "s$it" }, covers = listOf("d", "a", "c"), year = 2025, month = 12),
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_MONTH.id, "Last month", "NOV", "November 2026", (1..50).map { "s$it" }, covers = listOf("b", "c", "d"), year = 2026, month = 11),
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_YEAR.id, "Your 2025", "2025", "2025", (1..50).map { "s$it" }, covers = listOf("a", "b", "c"), year = 2025),
+                )
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                    Column { app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}) }
+                }
+            },
             // Without Siansa Beats or Koito (the owner, 29 Nov): the cog says what it needs.
             Scene("on_this_day_needs_beats") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(history = false), onDismiss = {}) },
             // With its artists' pictures (the owner, 27 Nov): round faces, scattered even on the year's card.
@@ -970,8 +988,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    // With Create a card (the owner, 30 Nov), under the colours folded to one line.
+                    onCreateCard = {},
                 )
             },
+            // Create a card's kinds (the owner, 30 Nov).
+            Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
             // Every row has the same cog (#1261): Your cards say their looks are their own; Shortcuts has a colour.
             Scene("arrange_home_every_row") {
                 app.siansa.ui.ArrangeHomeSheet(
@@ -1346,8 +1368,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // A row's settings under its cog (the owner, 22 Nov, from the mockup): everything at a glance, each choice a
             // Shortcuts' own settings (the owner, 23 Nov): its tiles' shape and its rows on sliders, each name under its stop.
             Scene("row_settings_shortcuts") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.AS_IS, titleShown = false, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.THREE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"))
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.THREE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"),
+                    pinnedShortcuts = emptyList())
+            },
+            // Pinned shortcuts (the owner, 30 Nov): what's pinned, each to move or remove, and what fills the rest.
+            Scene("row_settings_shortcuts_pinned") {
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, shortcutRows = 4, sheet = false, opened = setOf("pinned", "fill"),
+                    pinnedShortcuts = listOf(
+                        app.siansa.data.RecentPlay("latest/beats-rediscover", "Rediscover"),
+                        app.siansa.data.RecentPlay("album/1", "An album title long enough to be cut off at the end"),
+                        app.siansa.data.RecentPlay("artist/2", "Fontaines D.C."),
+                    ),
+                    shortcutFill = app.siansa.data.ShortcutFill.MIXES)
             },
             // line with what's chosen; then with parts opened; then a row of your own cards, which has less.
             Scene("row_settings") {
@@ -1362,9 +1396,36 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     picture = app.siansa.data.PictureStyle.PILE, heroCardPicture = app.siansa.data.PictureStyle.AURA,
                     pictureColours = app.siansa.data.PictureColours.MOOD, sheet = false, opened = setOf("look", "style", "cards"))
             },
+            // One colour list whatever the card type (the owner, 1 Dec): Radios as a carousel has every colour, as its
+            // tiles have.
+            Scene("row_settings_colours_all") {
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), cardLook = app.siansa.data.CardLook.AS_HOME, homeCardLook = app.siansa.data.CardLook.EMBER)
+            },
+            // And every card type takes every colour: Radios' tiles By mood (each the mood nearest its own colour) and in
+            // Siansa's; and painted pictures in a card colour, Ember and Teal.
+            Scene("colours_on_every_card") {
+                val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for (set in listOf(app.siansa.data.PictureColours.MOOD, app.siansa.data.PictureColours.SIANSA)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
+                            app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "radios-${set.id}", set.label, radios)
+                        }
+                    }
+                    for (look in listOf(app.siansa.data.CardLook.EMBER, app.siansa.data.CardLook.TEAL)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalCardLook provides look, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.AURA) {
+                            Row(Modifier.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                for (name in listOf("Late drive", "Sunday")) {
+                                    app.siansa.ui.CardPicture(emptyList(), null, Color(0xFFD6338A) to Color(0xFF4A1470), "$name in ${look.label}", Modifier.size(app.siansa.ui.HOME_TILE))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             // Artist radios' cog (the owner, 26 Nov): whose artists, while Siansa Beats makes Home's mixes.
             Scene("row_settings_artist_radios") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.AS_IS, titleShown = true, onTitleShown = {},
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.TILES, titleShown = true, onTitleShown = {},
                     onPick = {}, onDismiss = {}, artistsFrom = app.siansa.mix.ArtistsFrom.BOTH, sheet = false, opened = setOf("from"))
             },
             // Artist radios with Siansa Beats' artists (the owner, 26 Nov): names and lines centred under the photos, whole

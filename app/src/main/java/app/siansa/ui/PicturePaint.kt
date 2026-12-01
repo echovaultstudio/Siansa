@@ -185,6 +185,43 @@ object MoodColourStore {
     private const val SONGS_READ = 40
 }
 
+/**
+ * By mood for a card with no songs to read (a radio, a genre; the owner, 1 Dec: "radios only have the standard
+ * colours"): the mood whose colour is nearest the card's [own], so Chill's teal is Relaxed's and Workout's red
+ * Intense's, and its second colour a brighter shade of its own second.
+ */
+internal fun nearestMoodPaint(own: Pair<Color, Color>): PicturePaint {
+    val hue = hsl(own.first).first
+    fun apart(a: Float, b: Float): Float = abs(a - b).let { min(it, 360f - it) }
+    val mood = MOODS.minBy { apart(hsl(it.colour).first, hue) }.colour
+    return PicturePaint(mood, lift(own.second), deep(mood))
+}
+
+/**
+ * A picture's colours in a card colour ([look]: Teal, Plum, Ink, Ember, Moss), so a painted picture takes its row's
+ * colour as a plain card does (the owner, 1 Dec: "colour selection is not unanimous across different card types").
+ * Null for Vivid and From its cover, which are the picture's own.
+ */
+internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
+    val colour = look.resolved.colour ?: return null
+    if (colour == app.siansa.data.ListenColour.COVER) return null
+    // Its glow is the colour at its brightest; its top, lifted, a second tone of the same; its foot the ground.
+    val one = Color(colour.glow)
+    return PicturePaint(one, lift(Color(colour.top)), Color(colour.top))
+}
+
+/**
+ * The colours a row's Colour gives the card [title] when it's a set ([LocalPictureColours]): its songs' moods
+ * ([songIds]; without songs the mood nearest its [own] colours), or Siansa's or Mono's pair for it. Null when the
+ * row's Colour is a card colour, which [lookPaint] and [cardPaint] paint.
+ */
+@Composable
+internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = LocalPictureColours.current) {
+    PictureColours.COVERS -> null
+    PictureColours.MOOD -> rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() }
+    else -> setPaint(palette, title)
+}
+
 /** Reads a mix's mood colours ([MoodColourStore.read]); none in screenshot scenes, which have no server. */
 val LocalMoodReader = staticCompositionLocalOf<(suspend (String, List<String>) -> Unit)?> { null }
 

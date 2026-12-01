@@ -81,7 +81,7 @@ import androidx.compose.foundation.layout.statusBars
  * Up next (a series' next) or New. Only with a server set up; nothing while it can't be reached.
  */
 @Composable
-fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.AS_IS) {
+fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.BIG) {
     val graph = LocalGraph.current
     val progress by graph.books.progress.collectAsStateWithLifecycle()
     // The shelves as last read, so scrolling back to the carousel shows it at once, at its height (#569: it was
@@ -97,7 +97,7 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
             val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
             HomeItem(book.id, book.title, label, book.cover, open = { nav.navigate("book/${book.id}") }, meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress)
         }
-    if (look != app.siansa.data.HomeLook.AS_IS) {
+    if (look != app.siansa.data.HomeLook.BIG) {
         // Another look, picked under Arrange Home (issue #655).
         HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
         return
@@ -406,7 +406,10 @@ fun BookScreen(nav: NavController, id: String) {
             }
         }
         // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.
-        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar")
+        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
+            // The pin (the owner, 30 Nov): the book in Home's Shortcuts.
+            book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
+        })
     }
 }
 

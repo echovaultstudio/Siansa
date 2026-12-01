@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
  *
  * Each stands in a row of Arrange Home and follows it (the owner, 17 Nov: "you cannot change the mixes card type, it
  * needs to be possible"): For now in **For now** (once Your mixes carousel), Made for you and More of you in **Made for you**, so
- * each row's place, whether it shows, its cards' colours and its look are the row's. "As it is" is the row of sleeves
+ * each row's place, whether it shows, its cards' colours and its look are the row's. Its own look, the carousel, is the row of sleeves
  * to flick through ([RecordCrate]); any other look draws the mixes as that look does.
  */
 @Composable
@@ -219,10 +219,8 @@ private const val REMAKING_AFTER_MS = 600L
 private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph): CrateRecord? {
     if (songs.isEmpty()) return null
     // Its shape, for its picture (issue #153): any card of these songs finds it.
-    val today = LocalDate.now().toString()
-    val id = beatsMixId(mix, today)
-    fun saved() = Mix(id, "beats-${mix.id}", today, mix.name, beatsMixDescription(mix), "", songs,
-        System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
+    val id = beatsMixId(mix, LocalDate.now().toString())
+    fun saved() = keptBeatsMix(mix, songs, keepDays)
     val open = {
         graph.scope.launch {
             runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }
@@ -254,6 +252,16 @@ internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
     meta = app.siansa.mix.CoverRows.songCount(record.songs.size).orEmpty(),
     songs = record.songs,
 )
+
+/**
+ * A Siansa Beats mix as it's kept here, to open its page: its kind ("beats-rediscover") is its selector, so a shortcut
+ * pinned to it opens the newest one ([latestMixId]).
+ */
+internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int): Mix {
+    val today = LocalDate.now().toString()
+    return Mix(beatsMixId(mix, today), "beats-${mix.id}", today, mix.name, beatsMixDescription(mix), "", songs,
+        System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
+}
 
 /** The id a Siansa Beats mix is kept by here: Siansa Beats' own key, which no other mix has (0.55), else the day's. */
 internal fun beatsMixId(mix: BeatsMixes.BeatsMix, today: String): String =

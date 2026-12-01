@@ -62,9 +62,21 @@ class CardPaint(val base: Color, val wash: Brush?, val text: Color, val faint: C
  * card): the colour's fade from top to foot, with white words. From its cover takes the fade from [picture] (the card's
  * artwork) as Your listening does from its top song; a card with none shows that colour's own. [colors], the card's own
  * two, are kept for the shortcut tiles' chosen colours ([shortcutPaint]).
+ *
+ * A row whose Colour is a set (By mood, Siansa, Mono: [chosenPaint]) fills the card with that, as it paints a picture
+ * (the owner, 1 Dec: every colour on every card type); [songIds] are the card's songs, for By mood.
  */
 @Composable
-fun cardPaint(colors: Pair<Color, Color>, picture: String? = null, label: String = "card", look: CardLook = LocalCardLook.current): CardPaint {
+fun cardPaint(
+    colors: Pair<Color, Color>,
+    picture: String? = null,
+    label: String = "card",
+    look: CardLook = LocalCardLook.current,
+    songIds: List<String> = emptyList(),
+    // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
+    rowSet: Boolean = true,
+): CardPaint {
+    if (rowSet) chosenPaint(label, songIds, colors)?.let { return filledReadable(it.first to it.second) }
     // Vivid: the card's own two colours, full (pale ones take dark words).
     if (look.resolved == CardLook.VIVID) return filledReadable(colors)
     val (top, foot) = cardFade(look, picture, label)
@@ -112,6 +124,7 @@ internal fun shortcutLookOf(cardColour: CardLook?, colours: app.siansa.data.Pict
  */
 @Composable
 internal fun shortcutColours(title: String, songIds: List<String> = emptyList()): Pair<Color, Color>? {
+    // With songs, their moods or nothing (its own colours until they're read); a set always.
     val palette = LocalPictureColours.current
     val mood = if (palette == app.siansa.data.PictureColours.MOOD) rememberMoodPaint(songIds) else null
     return (mood ?: setPaint(palette, title))?.let { it.first to it.second }
@@ -125,7 +138,7 @@ internal fun shortcutColours(title: String, songIds: List<String> = emptyList())
 internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?, picture: String?, title: String, look: CardLook): CardPaint {
     // A row's own Card colour paints its tiles in it; without one (As Home) or in Vivid, they take its chosen colours
     // themselves.
-    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, look)
+    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, look, rowSet = false)
     return filledReadable(chosen)
 }
 

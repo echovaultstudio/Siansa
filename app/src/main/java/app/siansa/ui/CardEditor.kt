@@ -78,13 +78,15 @@ fun CardEditorScreen(nav: NavController, id: String) {
     // "radio:<page>": a new card of that favourite radio, from the radio's page (the owner, 10 Nov).
     val fromRadio = id.removePrefix("radio:").takeIf { id.startsWith("radio:") }?.let { android.net.Uri.decode(it) }
     // "notice": a new notice of your own (issue #1234), the pills at the top of Home.
-    val isNew = id == "new" || id == "notice" || fromRadio != null
+    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card (the owner, 30 Nov).
+    val isNew = id == "new" || id == "notice" || id == "beats" || fromRadio != null
     var card by remember {
         mutableStateOf<PinnedCard?>(
             if (fromRadio != null) {
                 val title = graph.favouriteRadios.all.value.firstOrNull { it.route == fromRadio }?.title.orEmpty()
                 PinnedCard.new(title).copy(source = app.siansa.mix.CardSource.RADIO, radio = fromRadio, radioTitle = title, look = app.siansa.mix.CardLook.GRID)
             } else if (id == "notice") PinnedCard.new().copy(notice = true, sort = app.siansa.mix.CardSort.NEWEST, size = PinnedCard.SIZE)
+            else if (id == "beats") PinnedCard.new().copy(source = CardSource.BEATS, look = CardLook.CAROUSEL, beats = BeatsKind.FIRST.map { it.id })
             else if (isNew) PinnedCard.new() else null,
         )
     }

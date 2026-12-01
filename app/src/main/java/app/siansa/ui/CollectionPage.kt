@@ -147,6 +147,9 @@ fun CollectionPage(
     footer: LazyListScope.() -> Unit = {},
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
+    // What the pin in the title bar puts in Home's Shortcuts (the owner, 30 Nov): this page, or a mix by its kind
+    // ([app.siansa.data.shortcutRoute]); "" for no pin.
+    pinRoute: String? = null,
     // A list too long to queue whole (a genre, issue: the owner, 10 Nov): Play, Shuffle and a song start this instead
     // (a radio of some of the songs, the song tapped first), and there's no Add all to queue or DJ mix.
     playAs: ((first: Song?) -> Unit)? = null,
@@ -396,7 +399,11 @@ fun CollectionPage(
         }
 
         // No Play and no heart up here (the owner, 15 Nov): only what a page gives it (a playlist's menu).
-        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = { actions() })
+        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
+            // The pin: this page in Home's Shortcuts (the owner, 30 Nov), then what the page gives the bar.
+            PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
+            actions()
+        })
     }
     }
 }

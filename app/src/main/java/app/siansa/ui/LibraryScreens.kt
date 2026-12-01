@@ -530,6 +530,8 @@ fun MixScreen(nav: NavController, id: String) {
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) CoverMosaic(m, mod) else Box(mod) },
         saveAsPlaylist = true,
+        // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one (the owner, 30 Nov).
+        pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",
         actions = { if (checking) CheckingCog() },
         header = {
             if (m != null) {
