@@ -66,7 +66,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
     // A card by sound needs AudioMuse; while it can't be reached the card says so instead of trying.
     val blocked = if (card.source == CardSource.SOUND) aiDown else null
     // Starts with what the card showed last (the owner, 30 Nov): back on Home it's there at once.
-    val content by seenLoadState("pinned-${card.id}", "pinned-${card.id}-${card.hashCode()}-$version-$blocked") {
+    val content by seenLoadState("pinned-${card.id}", "pinned-${card.id}-${card.contentKey}-$version-$blocked") {
         if (blocked != null) throw IllegalStateException(blocked) else graph.pinnedCards.content(card)
     }
     val open = { nav.navigate("pinned/${card.id}") }
@@ -102,79 +102,33 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
 
 @Composable
 private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> Unit, play: (List<Song>, Int, Boolean) -> Unit, nav: NavController) {
-    // Cover rows (issue #782): albums, songs, books or episodes, a cover with its details beside it. Books and
-    // episodes only come in this look.
-    if (card.look == CardLook.COVER_ROWS || card.contents.fromBooks) {
+    val look = card.homeLook
+    // Cover rows (issue #782): albums, songs, books or episodes, a cover with its details beside it and ⋮ for more.
+    // Books and episodes only come in this look.
+    if (look == app.siansa.data.HomeLook.COVER_ROWS || card.contents.fromBooks) {
         CoverRowsCard(nav, card, content, open)
         return
     }
+    // As any row of Home in that card type (the owner, 1 Dec: "custom cards need the same design as normal cards"):
+    // its songs or albums as the row's cards, with every choice the row's cog has. It had its own, older drawing.
     val songs = content.songs
-    // The Shortcuts card's look (the owner, 10 Nov): small tiles two to a row, a song's playing it, an album's opening it.
-    if (card.look == CardLook.GRID) {
-        val tiles = if (card.contents == CardContents.ALBUMS) {
-            content.albums.map { a -> GridTile(a.id, a.name, a.coverArt, onClick = { nav.navigate("album/${a.id}") }) }
-        } else {
-            songs.mapIndexed { i, song -> GridTile("$i-${song.id}", song.title, song.cover, onClick = { play(songs, i, false) }) }
-        }
-        TileGrid(card.title, tiles, card.gridSize, onOpenAll = open)
-        return
-    }
-    // An album card (issue #663): its tiles and list are its albums; its banner and button play them in turn.
-    if (card.contents == CardContents.ALBUMS && card.look in setOf(CardLook.TILES, CardLook.ALBUMS, CardLook.LIST)) {
-        if (card.look == CardLook.LIST) {
-            Column {
-                if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
-                    Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
-                        .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                }
-                content.albums.take(LIST).forEach { album ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { nav.navigate("album/${album.id}") }.padding(horizontal = Space.Page, vertical = Space.Small).testTag("pinnedAlbumRow"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Cover(album.coverArt, 150, Modifier.size(48.dp))
-                        Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-                            Text(album.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(album.artist.ifBlank { null }, album.year?.toString()).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        } else {
-            Shelf(card.title, content.albums.take(TILES), key = { it.id }, onOpenAll = open) { album ->
-                AlbumTile(album.name, album.artist, album.coverArt, onClick = { nav.navigate("album/${album.id}") }, modifier = Modifier.width(140.dp))
-            }
-        }
-        return
-    }
-    when (card.look) {
-        CardLook.TILES, CardLook.CAROUSEL -> Shelf(card.title, songs.take(TILES), key = { it.id }, onOpenAll = open) { song ->
-            AlbumTile(song.title, song.artist, song.cover, onClick = { play(songs, songs.indexOf(song), false) }, modifier = Modifier.width(140.dp))
-        }
-        CardLook.ALBUMS -> Shelf(card.title, content.albums, key = { it.id }, onOpenAll = open) { album ->
-            AlbumTile(album.name, album.artist, album.coverArt, onClick = { nav.navigate("album/${album.id}") }, modifier = Modifier.width(140.dp))
-        }
-        CardLook.BANNER -> PinnedBanner(card, songs, open, play, rememberListPlayback(songs))
-        CardLook.LIST -> Column {
-            if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
-                    .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            }
-            songs.take(LIST).forEachIndexed { i, song ->
-                SongRow(song, onClick = { play(songs, i, false) })
-            }
-        }
-        CardLook.BUTTON -> PinnedPlayButton(card, songs, open, play, rememberListPlayback(songs))
-        CardLook.COVER_ROWS -> CoverRowsCard(nav, card, content, open)
-        CardLook.GRID -> Unit  // drawn above
-    }
+    val items = pinnedItems(card, content, { i -> play(songs, i, false) }) { nav.navigate("album/$it") }
+    // The banner and the play button stay the card's own: its name and how many songs, Play and Shuffle for all of them.
+    if (look == app.siansa.data.HomeLook.BUTTON) return PinnedPlayButton(card, songs, open, play, rememberListPlayback(songs))
+    if (look == app.siansa.data.HomeLook.BANNER && LocalLookVariant.current?.hero != true) return PinnedBanner(card, songs, open, play, rememberListPlayback(songs))
+    HomeLookRow(look, "pinned-${card.id}", card.title, items, openAll = open, play = { play(songs, 0, false) }, songs = songs, gridSize = card.homeRow.gridSize)
 }
+
+/**
+ * A card's songs or albums as a row's cards: an album card's albums (and an old Album row card's, its songs' albums),
+ * each opening its album ([openAlbum]); else its songs, each playing the card from there ([playFrom]).
+ */
+internal fun pinnedItems(card: PinnedCard, content: CardContent, playFrom: (Int) -> Unit, openAlbum: (String) -> Unit): List<HomeItem> =
+    if (card.contents == CardContents.ALBUMS || (card.look == CardLook.ALBUMS && card.row == null)) {
+        content.albums.map { a -> HomeItem(a.id, a.name, a.artist, a.coverArt, open = { openAlbum(a.id) }) }
+    } else {
+        content.songs.mapIndexed { i, song -> HomeItem("$i-${song.id}", song.title, song.artist, song.cover, open = { playFrom(i) }, songIdList = listOf(song.id)) }
+    }
 
 /** One wide card: the title, a few covers fanned at the right, and Play and Shuffle. Tapping it opens the page. */
 @Composable

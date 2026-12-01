@@ -1,0 +1,94 @@
+package app.siansa.ui
+
+import app.siansa.data.Album
+import app.siansa.data.HomeLook
+import app.siansa.data.PictureStyle
+import app.siansa.data.Song
+import app.siansa.mix.CardContent
+import app.siansa.mix.CardContents
+import app.siansa.mix.CardLook
+import app.siansa.mix.CardRow
+import app.siansa.mix.CardSource
+import app.siansa.mix.PinnedCard
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * One of your cards is a row of Home like any other (the owner, 1 Dec: "custom cards need the same design as normal
+ * cards plus the extras. Also cards need to have proper design in case they only contain 1 item").
+ */
+class CardRowTest {
+    private val card = PinnedCard("c1", "Your Sound")
+
+    @Test fun aCardMadeBeforeKeepsItsLookAsACardType() {
+        assertEquals(HomeLook.TILES, card.homeLook)
+        assertEquals(HomeLook.BANNER, card.copy(look = CardLook.BANNER).homeLook)
+        assertEquals(HomeLook.GRID, card.copy(look = CardLook.GRID, gridSize = 4).homeLook)
+        assertEquals(4, card.copy(look = CardLook.GRID, gridSize = 4).homeRow.gridSize)
+        // The carousel was Siansa Beats' cards' alone: a song card showed tiles.
+        assertEquals(HomeLook.CAROUSEL, card.copy(look = CardLook.CAROUSEL, source = CardSource.BEATS).homeLook)
+        assertEquals(HomeLook.TILES, card.copy(look = CardLook.CAROUSEL).homeLook)
+    }
+
+    @Test fun theOneChosenUnderItsCogWinsAndABookCardIsCoverRows() {
+        val chosen = card.copy(look = CardLook.BANNER, row = CardRow(HomeLook.COVER_GRID))
+        assertEquals(HomeLook.COVER_GRID, chosen.homeLook)
+        assertEquals(HomeLook.COVER_ROWS, chosen.copy(contents = CardContents.BOOKS).homeLook)
+        assertEquals(listOf(HomeLook.COVER_ROWS), cardLooks(chosen.copy(contents = CardContents.BOOKS)))
+        assertTrue(HomeLook.CAROUSEL in cardLooks(card) && HomeLook.BIG !in cardLooks(card))
+        assertEquals(RowKind.MIXES, cardKind(card.copy(source = CardSource.BEATS)))
+        assertEquals(RowKind.ALBUMS, cardKind(card))
+    }
+
+    @Test fun itsLookAndNameDontMakeItsSongsAgain() {
+        val key = card.contentKey
+        assertEquals(key, card.copy(title = "Another name", shown = false, row = CardRow(HomeLook.LIST, picture = PictureStyle.GLOW), look = CardLook.BUTTON).contentKey)
+        assertNotEquals(key, card.copy(sound = "rainy jazz piano").contentKey)
+        assertNotEquals(key, card.copy(size = 12).contentKey)
+        // An old Album row card's albums are found with its songs.
+        assertNotEquals(key, card.copy(look = CardLook.ALBUMS).contentKey)
+    }
+
+    @Test fun itsRowIsKeptWithTheCard() {
+        val json = Json { ignoreUnknownKeys = true }
+        val chosen = card.copy(row = CardRow(HomeLook.CAROUSEL, title = false, colour = "EMBER", columns = 2, rows = 3))
+        assertEquals(chosen, json.decodeFromString(PinnedCard.serializer(), json.encodeToString(PinnedCard.serializer(), chosen)))
+        // A card kept before has none.
+        assertEquals(null, json.decodeFromString(PinnedCard.serializer(), """{"id":"c1","title":"Old"}""").row)
+        assertEquals(2, chosen.homeRow.coverGrid.columns)
+    }
+
+    @Test fun itsSongsOrAlbumsAreTheRowsCards() {
+        val content = CardContent(listOf(Song("s1", "One", artist = "A"), Song("s2", "Two", artist = "B")), listOf(Album("al1", "Album", "A")))
+        var played = -1
+        var opened = ""
+        val songs = pinnedItems(card, content, { played = it }) { opened = it }
+        assertEquals(listOf("One" to "A", "Two" to "B"), songs.map { it.title to it.subtitle })
+        songs[1].open()
+        assertEquals(1, played)
+        val albums = pinnedItems(card.copy(contents = CardContents.ALBUMS), content, { played = it }) { opened = it }
+        assertEquals(listOf("Album"), albums.map { it.title })
+        albums[0].open()
+        assertEquals("al1", opened)
+    }
+
+    /** The owner, 1 Dec (a video): a card set to a smaller look kept its old height, a big gap under it, for a while. */
+    @Test fun aChangedCardsHeightStartsOver() {
+        assertEquals(cardHeightKey(card), cardHeightKey(card.copy()))
+        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(row = CardRow(HomeLook.COVER_ROWS))))
+        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(beats = listOf("sound"))))
+    }
+
+    @Test fun oneThingAloneIsOneBigCard() {
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID, HomeLook.GRID, HomeLook.BIG)) {
+            assertTrue("$look", standsAlone(look, 1))
+            assertFalse("$look", standsAlone(look, 2))
+        }
+        // A list, cover rows, a banner and a play button are whole with one.
+        for (look in listOf(HomeLook.LIST, HomeLook.COVER_ROWS, HomeLook.BANNER, HomeLook.BUTTON)) assertFalse("$look", standsAlone(look, 1))
+    }
+}

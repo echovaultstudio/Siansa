@@ -121,6 +121,15 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     if (cards == null) return
     val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var cardCog by remember { mutableStateOf<String?>(null) }
+    cards.firstOrNull { it.id == cardCog }?.let { card ->
+        CardRowSheet(card, s.homeCardLook, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
+            onContents = {
+                cardCog = null
+                onDismiss()
+                nav.navigate("settings/cards/edit/${card.id}")
+            })
+    }
     ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES }, s.homeHidden, holds = beatsRows,
         sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
@@ -130,11 +139,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             AppLog.i("Home", "Card \"${card.title}\": ${if (shown) "shown" else "hidden"}")
             scope.launch { graph.pinnedCards.update(card.copy(shown = shown)) }
         },
-        onOpenCard = { id ->
-            AppLog.i("Home", "Card's cog: its page")
-            onDismiss()
-            nav.navigate("settings/cards/edit/$id")
-        },
+        // A card's cog: the same sheet as any row's, with the card's own lines (the owner, 1 Dec).
+        onOpenCard = { id -> cardCog = id },
         listenColour = app.siansa.data.ListenColour.of(s.listenColour), onListenColour = { graph.settings.setListenColour(it.id) },
         memoryStyle = MemoryStyle.of(s.onThisDayStyle),
         onMemoryStyle = {
@@ -365,7 +371,7 @@ fun ArrangeHomeSheet(
     var look by remember(memoryLook) { mutableStateOf(memoryLook) }
     if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }) { styling = false }
     // The hidden rows by their keys: sections' and cards'.
-    var hiddenItems by remember { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
+    var hiddenItems by remember(hiddenCards) { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
     fun hiddenSections() = HomeSection.entries.filter { it.id in hiddenItems }.toSet()
     picking?.let { section ->
         HomeLookDialog(
@@ -720,35 +726,44 @@ internal fun HomeLookDialog(
     // As a sheet over the page; false draws its contents alone, with [opened] of its lines open, for the screenshot test.
     sheet: Boolean = true,
     opened: Set<String> = emptySet(),
+    // One of your cards (the owner, 1 Dec: "custom cards need the same design as normal cards plus the extras"): its
+    // name in place of the section's, what its choices are kept by, what it's made of, the card types it can be, the
+    // one it came in, and its own lines, drawn as a part under Show ([extras]: the open lines, and how one is opened).
+    label: String = section.label,
+    stateKey: Any = section,
+    kind: RowKind = RowKind.of(section),
+    looks: List<HomeLook> = HomeLook.offered(section, beats),
+    defaultLook: HomeLook = HomeLook.default(section, beats),
+    extras: (@Composable (Set<String>, (String) -> Unit) -> Unit)? = null,
 ) {
     // The switch shows its change at once: the dialog stays open for the look.
-    var home by remember(section) { mutableStateOf(onHome) }
-    var shown by remember(section) { mutableStateOf(titleShown) }
-    var lines by remember(section) { mutableStateOf(linesShown) }
-    var rows by remember(section) { mutableStateOf(shortcutRows ?: SHORTCUT_ROWS.last) }
-    var fill by remember(section) { mutableStateOf(shortcutFill) }
-    var look by remember(section) { mutableStateOf(current) }
-    var tiles by remember(section) { mutableStateOf(gridSize) }
-    var coverGridSize by remember(section) { mutableStateOf(coverGrid) }
-    var layout by remember(section) { mutableStateOf(variant) }
-    var pictureStyle by remember(section) { mutableStateOf(picture) }
-    var heroCardStyle by remember(section) { mutableStateOf(heroCardPicture) }
-    var pictureColour by remember(section) { mutableStateOf(pictureColours) }
-    var cardNames by remember(section) { mutableStateOf(names) }
-    var size by remember(section) { mutableStateOf(crateSize) }
-    var colour by remember(section) { mutableStateOf(cardLook) }
-    var from by remember(section) { mutableStateOf(artistsFrom ?: app.siansa.mix.ArtistsFrom.BOTH) }
+    var home by remember(stateKey) { mutableStateOf(onHome) }
+    var shown by remember(stateKey) { mutableStateOf(titleShown) }
+    var lines by remember(stateKey) { mutableStateOf(linesShown) }
+    var rows by remember(stateKey) { mutableStateOf(shortcutRows ?: SHORTCUT_ROWS.last) }
+    var fill by remember(stateKey) { mutableStateOf(shortcutFill) }
+    var look by remember(stateKey) { mutableStateOf(current) }
+    var tiles by remember(stateKey) { mutableStateOf(gridSize) }
+    var coverGridSize by remember(stateKey) { mutableStateOf(coverGrid) }
+    var layout by remember(stateKey) { mutableStateOf(variant) }
+    var pictureStyle by remember(stateKey) { mutableStateOf(picture) }
+    var heroCardStyle by remember(stateKey) { mutableStateOf(heroCardPicture) }
+    var pictureColour by remember(stateKey) { mutableStateOf(pictureColours) }
+    var cardNames by remember(stateKey) { mutableStateOf(names) }
+    var size by remember(stateKey) { mutableStateOf(crateSize) }
+    var colour by remember(stateKey) { mutableStateOf(cardLook) }
+    var from by remember(stateKey) { mutableStateOf(artistsFrom ?: app.siansa.mix.ArtistsFrom.BOTH) }
     // One sheet in three parts (the owner, 22 Nov, from the mockup): switches for what shows, then the look, then the
     // cards. Each choice is one line with what's chosen on it; a tap opens its options under it. Only what the chosen
     // look has is listed.
-    var open by remember(section) { mutableStateOf(opened) }
+    var open by remember(stateKey) { mutableStateOf(opened) }
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
     val asHome = asHomeCardLook(section, homeCardLook)
     val variants = app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
     // Only the choices that do something for this row as it's set (the owner, 30 Nov). Your cards' row has its own few.
-    val options = rowOptions(section, look, style, pictureStyle, beats)
+    val options = rowOptions(section, look, style, pictureStyle, beats, kind)
     val ownCards = onOpenSettings != null
     val contents: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("homeLookDialog")) {
@@ -756,7 +771,7 @@ internal fun HomeLookDialog(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
                 CardLookSample(if (colour == CardLook.AS_HOME) asHome else colour, Modifier.size(SHEET_SAMPLE))
                 Column(Modifier.weight(1f)) {
-                    Text(section.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpenSettings == null) {
                         Text(rowSummary(look, style, pictureStyle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("rowSummary"))
@@ -785,6 +800,8 @@ internal fun HomeLookDialog(
                 }
             }
 
+            extras?.invoke(open) { toggle(it) }
+
             SheetPart("Look")
             if (onOpenSettings != null) {
                 // Your cards: each is its own row in its own look, set where the card is made.
@@ -794,7 +811,7 @@ internal fun HomeLookDialog(
                 // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is" (the owner,
                 // 30 Nov): the row's own is one of them.
                 ValueLine("Card type", look.label, "look" in open, "rowLook") { toggle("look") }
-                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), HomeLook.offered(section, beats)) { look = it; onPick(it) }
+                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), looks) { look = it; onPick(it) }
                 if (variants.size > 1 && style != null) {
                     SheetRule()
                     // Shortcuts' four shapes on a slider (the owner, 23 Nov): a bar of four broke their names. Open, the
@@ -906,7 +923,7 @@ internal fun HomeLookDialog(
                 TextButton(
                     onClick = {
                         // As it came: the choices here first, so the sheet shows it at once.
-                        look = HomeLook.default(section, beats); layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
+                        look = defaultLook; layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
                         pictureStyle = app.siansa.data.PictureStyle.AUTO; heroCardStyle = app.siansa.data.PictureStyle.AUTO
                         pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
                         size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()

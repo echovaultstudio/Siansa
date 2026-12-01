@@ -631,7 +631,12 @@ fun HomeScreen(nav: NavController) {
                     // One of your cards (issue #622), a row of its own wherever Arrange Home has it (the owner, 1 Dec).
                     // Your own notices (issue #1234) are pills at the top of Home, not cards here.
                     homeCards.filter { it.id == row.card }.forEach { card ->
-                        titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "pinned-${card.id}") { PinnedCardSection(nav, card, aiDown) }
+                        // Its own choices, as any row has them under its cog (the owner, 1 Dec).
+                        val r = card.homeRow
+                        val colour = CardLook.entries.firstOrNull { it.name == r.colour }
+                        titledItem(r.title, gridSize = r.gridSize, names = r.names, crateSize = r.size, variant = r.variant, picture = r.picture, heroCardPicture = r.heroCardPicture,
+                            lines = r.lines, pictureColours = r.pictureColours, cardLook = colour ?: homeSettings.homeCardLook,
+                            shortcutLook = shortcutLookOf(colour, r.pictureColours.takeIf { it != app.siansa.data.PictureColours.COVERS }), coverGrid = r.coverGrid, key = "pinned-${card.id}", heightKey = cardHeightKey(card)) { PinnedCardSection(nav, card, aiDown) }
                     }
                 }
                 HomeSection.REDISCOVER -> {
@@ -1121,6 +1126,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     shortcutLook: CardLook? = null,
     // As a cover grid: its columns and rows (#1263).
     coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
+    // What its height is kept by ([keepRowHeight]): one of your cards' changes with the card, so a card set to a
+    // smaller look is that small at once (the owner, 1 Dec: "some cards will leave a huge gap before resetting").
+    heightKey: String = key.toString(),
     content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit,
 ) = item(key = key) {
     androidx.compose.runtime.CompositionLocalProvider(
@@ -1130,7 +1138,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
         // As tall as it was while it loads (the owner, 30 Nov): the page is laid out as it was left. In a column, as
         // a list's item sets what it holds one under the other.
         val scope = this
-        Column(Modifier.keepRowHeight(key.toString())) { scope.content() }
+        Column(Modifier.keepRowHeight(heightKey)) { scope.content() }
     }
 }
 
@@ -1157,3 +1165,6 @@ internal fun shortcutKind(route: String): String = when {
     route.startsWith("genre") -> "Genre"
     else -> ""
 }
+
+/** What a card's row height on Home is kept by: the card as it is now, so any change to it starts over. */
+internal fun cardHeightKey(card: app.siansa.mix.PinnedCard): String = "pinned-${card.id}-${card.hashCode()}"
