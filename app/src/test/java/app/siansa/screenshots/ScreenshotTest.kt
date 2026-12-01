@@ -878,7 +878,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Arrange Home with Siansa Beats' rows: the line under a name wraps instead of being cut (the owner, 19 Nov).
             Scene("arrange_home_beats_rows") {
                 app.siansa.ui.ArrangeHomeSheet(
-                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.PODCASTS),
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     looks = mapOf(app.siansa.data.HomeSection.MORE_OF_YOU to app.siansa.data.HomeLook.TILES, app.siansa.data.HomeSection.PODCASTS to app.siansa.data.HomeLook.COVER_ROWS),
@@ -986,7 +986,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
-                    order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT),
+                    order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     // With Create a card (the owner, 30 Nov), under the colours folded to one line.
                     onCreateCard = {},
@@ -994,10 +994,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Create a card's kinds (the owner, 30 Nov).
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
-            // Every row has the same cog (#1261): Your cards say their looks are their own; Shortcuts has a colour.
+            // Every row has the same cog (#1261); Shortcuts has a colour. Your cards each a row of their own, by their
+            // names (the owner, 1 Dec), one hidden.
             Scene("arrange_home_every_row") {
                 app.siansa.ui.ArrangeHomeSheet(
-                    order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.CARDS, app.siansa.data.HomeSection.MORE_OF_YOU),
+                    order = listOf(app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK), app.siansa.data.HomeRow.card("c1"),
+                        app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.MORE_OF_YOU), app.siansa.data.HomeRow.card("c2")),
+                    cardTitles = mapOf("c1" to "Your Sound", "c2" to "Sunday morning songs for a slow start"), hiddenCards = setOf("c2"),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     looks = mapOf(app.siansa.data.HomeSection.MORE_OF_YOU to app.siansa.data.HomeLook.COVER_ROWS),

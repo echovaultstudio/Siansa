@@ -82,6 +82,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.zIndex
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import app.siansa.data.HomeRow
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,7 +93,7 @@ import app.siansa.data.movesFirstVisible
 
 /**
  * Home's settings panel with the saved settings, from Home's button or Settings › Home (issue #780): Sources
- * ([startOnSources]) or Arrange. Your cards' cog closes it and opens Settings › Home › Cards.
+ * ([startOnSources]) or Arrange. A card's cog closes it and opens the card's own page.
  */
 @Composable
 fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Boolean, asPage: Boolean = false, onDismiss: () -> Unit) {
@@ -113,8 +114,27 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     // More of you is listed whoever makes Home's mixes (issue #1353): Siansa Beats', or this phone's On repeat and
     // Discover for you.
     val offered = setOf(HomeSection.NOTICES)
-    ArrangeHomeSheet(s.homeOrder - offered - HomeSection.NOTICES, s.homeHidden, holds = beatsRows,
-        sections = HomeSection.default - HomeSection.NOTICES - offered,
+    // Your cards, each a row of its own (the owner, 1 Dec); a notice of your own is a pill at the top, not a row.
+    val cardsAll by graph.pinnedCards.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedCards.all() }
+    val cards = cardsAll?.filter { !it.notice }
+    if (cards == null) return
+    val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES }, s.homeHidden, holds = beatsRows,
+        sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
+        cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
+        hiddenCards = cards.filter { !it.shown }.map { it.id }.toSet(),
+        onCardShown = { id, shown ->
+            val card = cards.firstOrNull { it.id == id } ?: return@ArrangeHomeSheet
+            AppLog.i("Home", "Card \"${card.title}\": ${if (shown) "shown" else "hidden"}")
+            scope.launch { graph.pinnedCards.update(card.copy(shown = shown)) }
+        },
+        onOpenCard = { id ->
+            AppLog.i("Home", "Card's cog: its page")
+            onDismiss()
+            nav.navigate("settings/cards/edit/$id")
+        },
         listenColour = app.siansa.data.ListenColour.of(s.listenColour), onListenColour = { graph.settings.setListenColour(it.id) },
         memoryStyle = MemoryStyle.of(s.onThisDayStyle),
         onMemoryStyle = {
@@ -134,9 +154,9 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
     }, onChange = {
-        val order = keepUnlisted(listOf(HomeSection.NOTICES) + (it - HomeSection.NOTICES), s.homeOrder)
-        AppLog.i("Home", "Arranged: ${HomeSection.format(order)}")
-        graph.settings.setHomeOrder(order)
+        val arranged = listOf(HomeRow.of(HomeSection.NOTICES)) + it.filter { r -> r.section != HomeSection.NOTICES }
+        AppLog.i("Home", "Arranged: ${HomeRow.format(arranged)}")
+        graph.settings.setHomeRows(arranged)
     }, onHiddenChange = {
         AppLog.i("Home", "Hidden: ${HomeSection.formatHidden(it).ifEmpty { "none" }}")
         graph.settings.setHomeHidden(it)
@@ -258,9 +278,9 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
  */
 @Composable
 fun ArrangeHomeSheet(
-    order: List<HomeSection>,
+    order: List<HomeRow>,
     hidden: Set<HomeSection>,
-    onChange: (List<HomeSection>) -> Unit,
+    onChange: (List<HomeRow>) -> Unit,
     onHiddenChange: (Set<HomeSection>) -> Unit,
     onDismiss: () -> Unit,
     // Drawn as a page of its own (Settings › Home › Arrange Home) rather than a sheet.
@@ -270,7 +290,7 @@ fun ArrangeHomeSheet(
     // The gap between Home's sections, a step of the spacing scale (#554).
     gap: Int = AppSettings.HOME_GAP_DEFAULT,
     onGapChange: (Int) -> Unit = {},
-    // Each row's look (issue #655), changed with its cog; Your cards' cog opens Settings › Home › Cards, and
+    // Each row's look (issue #655), changed with its cog; a card's cog opens its own page ([onOpenCard]), and
     // Notices' cog Settings › Home › Top of Home (issue #784).
     looks: Map<HomeSection, HomeLook> = emptyMap(),
     // Each row's title shown or hidden (issue #961), in the same dialog as its look.
@@ -321,8 +341,14 @@ fun ArrangeHomeSheet(
     pictureColours: Map<HomeSection, app.siansa.data.PictureColours> = emptyMap(),
     onPictureColoursChange: (HomeSection, app.siansa.data.PictureColours) -> Unit = { _, _ -> },
     onOpenSettings: (HomeSection) -> Unit = {},
-    // The sections listed here, in Reset's order: all but the notices, which are the top of Home (issue #872).
-    sections: List<HomeSection> = HomeSection.default - HomeSection.NOTICES,
+    // The rows listed here, in Reset's order: all but the notices, which are the top of Home (issue #872), your cards
+    // where Your cards was.
+    sections: List<HomeRow> = (HomeSection.default - HomeSection.NOTICES - HomeSection.CARDS).map(HomeRow::of),
+    // Your cards, each a row (the owner, 1 Dec): their names, the hidden ones, and their cogs (the card's own page).
+    cardTitles: Map<String, String> = emptyMap(),
+    hiddenCards: Set<String> = emptySet(),
+    onCardShown: (String, Boolean) -> Unit = { _, _ -> },
+    onOpenCard: (String) -> Unit = {},
     // How Home's coloured cards are painted (the owner, 13 Nov), and the sections with a look of their own.
     cardLook: CardLook = CardLook.DEFAULT,
     cardLooks: Map<HomeSection, CardLook> = emptyMap(),
@@ -338,7 +364,9 @@ fun ArrangeHomeSheet(
     var memory by remember(memoryStyle) { mutableStateOf(memoryStyle) }
     var look by remember(memoryLook) { mutableStateOf(memoryLook) }
     if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }) { styling = false }
-    var hiddenItems by remember { mutableStateOf(hidden) }
+    // The hidden rows by their keys: sections' and cards'.
+    var hiddenItems by remember { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
+    fun hiddenSections() = HomeSection.entries.filter { it.id in hiddenItems }.toSet()
     picking?.let { section ->
         HomeLookDialog(
             section, HomeLook.of(section, looks[section], beats = section in holds),
@@ -349,8 +377,8 @@ fun ArrangeHomeSheet(
             onTitleShown = { onTitleShownChange(section, it) },
             // The sheet stays open: the look's own choices are under it.
             onPick = { onLookChange(section, it) },
-            onHome = section !in hiddenItems,
-            onOnHome = { hiddenItems = if (it) hiddenItems - section else hiddenItems + section; onHiddenChange(hiddenItems) },
+            onHome = section.id !in hiddenItems,
+            onOnHome = { hiddenItems = if (it) hiddenItems - section.id else hiddenItems + section.id; onHiddenChange(hiddenSections()) },
             onReset = { onResetRow(section) },
             shortcutRows = shortcutRows.takeIf { section == HomeSection.QUICK },
             onShortcutRows = onShortcutRows,
@@ -384,12 +412,12 @@ fun ArrangeHomeSheet(
         )
     }
     var items by remember { mutableStateOf(order) }
-    var dragging by remember { mutableStateOf<HomeSection?>(null) }
+    var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val list = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
 
-    fun start(section: HomeSection) {
+    fun start(section: HomeRow) {
         dragging = section
         offset = 0f
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -399,7 +427,7 @@ fun ArrangeHomeSheet(
         val section = dragging ?: return
         val info = list.layoutInfo
         val visible = info.visibleItemsInfo
-        val current = visible.firstOrNull { it.key == section.id } ?: return
+        val current = visible.firstOrNull { it.key == section.key } ?: return
         // Kept inside the list's box (the owner, 27 Nov: dragged too far up it vanished, cut off by the box's edge);
         // at an edge the list scrolls under it instead.
         offset = clampDrag(offset + dy, current.offset, current.size, info.viewportStartOffset, info.viewportEndOffset)
@@ -409,8 +437,8 @@ fun ArrangeHomeSheet(
         val target = visible.firstOrNull { it.index == current.index + if (down) 1 else -1 } ?: return
         if (!passesMiddle(current.offset + offset, current.size, target.offset, target.size, down)) return
         // Within its own group: the rows on Home, or the hidden ones under them (the owner, 26 Nov); not onto the heading.
-        val over = items.firstOrNull { it.id == target.key } ?: return
-        if ((over in hiddenItems) != (section in hiddenItems)) return
+        val over = items.firstOrNull { it.key == target.key } ?: return
+        if ((over.key in hiddenItems) != (section.key in hiddenItems)) return
         // Moving to or from the top row: stay at the same position, not with the row that was first, or the moved
         // row ends up above the screen and seems to vanish (#614).
         if (movesFirstVisible(current.index, target.index, list.firstVisibleItemIndex)) {
@@ -438,7 +466,7 @@ fun ArrangeHomeSheet(
         while (dragging == section) {
             androidx.compose.runtime.withFrameNanos { }
             val info = list.layoutInfo
-            val current = info.visibleItemsInfo.firstOrNull { it.key == section.id } ?: continue
+            val current = info.visibleItemsInfo.firstOrNull { it.key == section.key } ?: continue
             val top = current.offset + offset
             val speed = autoScrollSpeed(top, top + current.size, info.viewportStartOffset.toFloat(), info.viewportEndOffset.toFloat(), edgePx)
             if (speed == 0f) continue
@@ -469,15 +497,17 @@ fun ArrangeHomeSheet(
                             items = sections
                             onChange(items)
                         }
-                        // Only what's listed here shows again: notices hidden in Settings stay hidden.
-                        if (hiddenItems.any { it in sections }) {
-                            hiddenItems = hiddenItems - sections.toSet()
-                            onHiddenChange(hiddenItems)
+                        // Only what's listed here shows again: notices hidden in Settings stay hidden; your cards stay as
+                        // you set them.
+                        val listed = sections.filter { it.card == null }.map { it.key }.toSet()
+                        if (hiddenItems.any { it in listed }) {
+                            hiddenItems = hiddenItems - listed
+                            onHiddenChange(hiddenSections())
                         }
                         if (gap != AppSettings.HOME_GAP_DEFAULT) onGapChange(AppSettings.HOME_GAP_DEFAULT)
                         if (looks.isNotEmpty() || cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty()) onResetLooks()
                     },
-                    enabled = items != sections || hiddenItems.any { it in sections } || gap != AppSettings.HOME_GAP_DEFAULT || looks.isNotEmpty() ||
+                    enabled = items != sections || hiddenItems.any { key -> sections.any { it.card == null && it.key == key } } || gap != AppSettings.HOME_GAP_DEFAULT || looks.isNotEmpty() ||
                         cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty(),
                 ) { Text("Reset") }
             }
@@ -509,9 +539,12 @@ fun ArrangeHomeSheet(
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)
             @Composable
-            fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(section: HomeSection, first: Boolean) {
-                    val lifted = section == dragging
-                    val isHidden = section in hiddenItems
+            fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
+                    val section = row.section
+                    // One of your cards: its own name (the owner, 1 Dec: "there's no Your Sound card though, which I named it").
+                    val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: section.label
+                    val lifted = row == dragging
+                    val isHidden = row.key in hiddenItems
                     // Plain rows (the owner, 12 Nov): only the one being held is a lifted card.
                     Surface(
                         color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent,
@@ -525,9 +558,9 @@ fun ArrangeHomeSheet(
                             .graphicsLayer { translationY = if (lifted) offset else 0f }
                             .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(12.dp)) else Modifier)
                             .fillMaxWidth()
-                            .pointerInput(section) {
+                            .pointerInput(row) {
                                 detectDragGesturesAfterLongPress(
-                                    onDragStart = { start(section) },
+                                    onDragStart = { start(row) },
                                     onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
                                     onDragEnd = { end() },
                                     onDragCancel = { end() },
@@ -539,12 +572,12 @@ fun ArrangeHomeSheet(
                             // The handle moves straight away, without the hold.
                             Icon(
                                 Icons.Rounded.DragIndicator,
-                                contentDescription = "Move ${section.label}",
+                                contentDescription = "Move $label",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
-                                    .pointerInput(section) {
+                                    .pointerInput(row) {
                                         detectDragGestures(
-                                            onDragStart = { start(section) },
+                                            onDragStart = { start(row) },
                                             onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
                                             onDragEnd = { end() },
                                             onDragCancel = { end() },
@@ -556,20 +589,20 @@ fun ArrangeHomeSheet(
                             // Hidden rows stay in the list, dimmed, so they keep their place and can come back.
                             Column(Modifier.weight(1f).padding(start = Space.Tight, top = Space.Small, bottom = Space.Small).alpha(if (isHidden) 0.6f else 1f)) {
                                 Text(
-                                    section.label,
+                                    label,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // Rows Siansa Beats fills carry a small tag (the owner, 26 Nov), and Today's mix, empty then, says so.
-                                arrangeTag(section, holds)?.let { RowTag(it) }
+                                (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
                             }
                             IconButton(onClick = {
-                                hiddenItems = if (isHidden) hiddenItems - section else hiddenItems + section
-                                onHiddenChange(hiddenItems)
+                                hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
+                                if (row.card != null) onCardShown(row.card, isHidden) else onHiddenChange(hiddenSections())
                             }) {
                                 Icon(
                                     if (isHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (isHidden) "Show ${section.label}" else "Hide ${section.label}",
+                                    contentDescription = if (isHidden) "Show $label" else "Hide $label",
                                     tint = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -578,6 +611,7 @@ fun ArrangeHomeSheet(
                                 // look is fixed: its cog has its colour alone (issue #1347); On this day's, its styles.
                                 onClick = {
                                     when {
+                                        row.card != null -> onOpenCard(row.card)
                                         section == HomeSection.ON_THIS_DAY -> styling = true
                                         section.fixed -> colouring = true
                                         section != HomeSection.NOTICES -> picking = section
@@ -588,7 +622,7 @@ fun ArrangeHomeSheet(
                             ) {
                                 Icon(
                                     Icons.Rounded.Settings,
-                                    contentDescription = if (section == HomeSection.NOTICES) "Notices in Settings" else if (section.fixed) "Colour of ${section.label}" else "Look of ${section.label}",
+                                    contentDescription = if (row.card != null) "Change $label" else if (section == HomeSection.NOTICES) "Notices in Settings" else if (section.fixed) "Colour of $label" else "Look of $label",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -604,9 +638,9 @@ fun ArrangeHomeSheet(
                 // The rows on Home in their order, then the hidden ones under their own heading (the owner, 26 Nov: "the
                 // visible ones reflect actually whats seen on home screen"). Each keeps its place in the order, so one
                 // shown again goes back where it was.
-                val onHome = items.filter { it !in hiddenItems }
-                val off = items.filter { it in hiddenItems }
-                items(onHome, key = { it.id }) { section -> SectionLine(section, first = section == onHome.firstOrNull()) }
+                val onHome = items.filter { it.key !in hiddenItems }
+                val off = items.filter { it.key in hiddenItems }
+                items(onHome, key = { it.key }) { row -> SectionLine(row, first = row == onHome.firstOrNull()) }
                 if (off.isNotEmpty()) {
                     item(key = "hiddenHeading") {
                         Text(
@@ -616,7 +650,7 @@ fun ArrangeHomeSheet(
                                 .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
                         )
                     }
-                    items(off, key = { it.id }) { section -> SectionLine(section, first = section == off.first()) }
+                    items(off, key = { it.key }) { row -> SectionLine(row, first = row == off.first()) }
                 }
             }
         }

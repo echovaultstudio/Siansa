@@ -46,7 +46,7 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
 **Cards** has one line, **Colour**, with the colour chosen; tap it to open the swatches, and again to fold them
-away. Under it, **Create a card** makes a card of your own, shown on Home in Your cards: **Songs or albums** (by rules,
+away. Under it, **Create a card** makes a card of your own, first on Home and its own line here: **Songs or albums** (by rules,
 a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
 [Your cards](#your-cards)).
 
@@ -103,8 +103,9 @@ added and Random picks in order. Sections of radios, playlists, genres, books an
 items listed (Shortcuts, For now, Siansa Beats' rows). Every section's cog works the same way,
 Shortcuts and Siansa Beats' rows too, and shows only the choices that do something for that row as it's set: a
 **Play button** has its look alone, an album row has no picture styles it can't show, and **Title**, **Descriptions**,
-**Names** and **Colour** are there only where they change the row. **Your cards** keep their own looks, set with each card: their cog has
-the title and colour, and **Your cards in Settings** opens **Settings › Home › Cards**.
+**Names** and **Colour** are there only where they change the row. **Your cards** are each a line of their own, by
+their names, tagged **Your card**: moved, shown and hidden like any row, and their cog opens the card's own page, where
+its look is set.
 
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
 two only when they sit well together, and otherwise **Glow**; an album keeps its cover. Or pick one for the row:
@@ -337,8 +338,8 @@ same day; Siansa tells you which one already has them.
 
 ## Your cards
 
-Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), shown on Home in its **Your cards** section
-(move it under Arrange Home; the cards' own order is set in Settings). **Add a custom card** or tap one to change it,
+Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), each a row of its own on Home: move it,
+show or hide it under Arrange Home like any row. A card you make goes first on Home, so you see it at once. **Add a custom card** or tap one to change it,
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
 "(copy)", right under it, and opens it to change:
 
