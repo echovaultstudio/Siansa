@@ -3,6 +3,26 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.7 — 2026-12-01
+
+### Fixed
+- Pinned shortcuts were gone after the app was closed and opened again, until another was pinned. They're read as Home opens.
+- A mix in Shortcuts (pinned, or filled in with Mixes) shows its covers.
+
+### Added
+- **Create a card** in Arrange Home: make a card of your own (songs or albums, or Siansa Beats' mixes) without going to Settings.
+- **Last month** on Home's On this day: a card of what you played most in the month just gone, beside A year ago today, this month last year and last year.
+- On this day's cog has **Cards**: switch each of its four cards on or off.
+- **Pin your own shortcuts.** The pin at the top of an album, playlist, mix, radio, book or your own card, and beside the heart on an artist's page, puts it in Shortcuts on Home, first. A mix is pinned by its kind: pin Rediscover, New for you or On repeat and its shortcut always opens the newest one.
+- Shortcuts' cog in Arrange Home lists what you pinned, to move up or down or remove, and has **Fill the rest with**: what you played last (as before), your mixes, your playlists, or nothing.
+
+### Changed
+- Arrange Home's card colours are one line, **Colour**, until you tap it: the swatches no longer fill the top of the page.
+- A row's cog in Arrange Home has a **Card type** instead of a Look with "As it is". Every row comes as one of the card types: Shortcuts as the Shortcut grid; Today's mix, For now, Your books and Your podcasts as **Big cards** (new in the list, for those rows); Siansa Beats' rows as the Carousel; every other row as Tiles. Your rows look as they did, and a row that came as tiles now also has Tiles' Size and Names.
+- Holding an album or a playlist on Home plays it in every card type that can be held, as its tiles always did.
+- A row's **Colour** in Arrange Home is the same list whatever its card type: As Home, Vivid, Teal, Plum, Ink, Ember, Moss, From its cover, By mood, Siansa and Mono. Before, a carousel offered four and tiles nine. Every card type now takes every colour: a plain card (a radio, a genre, Today's mix) can be By mood, Siansa or Mono, and painted pictures follow a card colour like Ember, so with Home's Colour set to one, they are painted in it too (pick **From its cover** for a row to keep its covers' colours).
+- **By mood** on a radio or a genre, which has no songs to read: the mood nearest its own colour.
+
 ## 1.8.6 — 2026-11-30
 
 ### Fixed

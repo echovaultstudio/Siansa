@@ -3,6 +3,10 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [1.8.7](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.7) — 2026-12-01
+
+- [#1484](https://github.com/echovaultstudio/Siansa/pull/1484) Siansa 1.8.7: dev into main (@Th3K1ngP1n)
+
 ## [1.8.6](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.6) — 2026-11-30
 
 - [#1473](https://github.com/echovaultstudio/Siansa/pull/1473) Cover rows: the page dots keep their room below (@Th3K1ngP1n)
