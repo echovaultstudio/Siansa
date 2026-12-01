@@ -56,8 +56,9 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
  * [beats] when Siansa Beats fills the row. [look] is the row's card type as shown ([HomeLook.of]): there's no "As it
  * is" (the owner, 30 Nov), so a row that comes as Tiles has what Tiles has.
  */
-fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false): RowOptions {
-    val kind = RowKind.of(section)
+fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
+    // What it's made of, when the section doesn't say: one of your cards is songs or albums (a cover each), or mixes.
+    kind: RowKind = RowKind.of(section)): RowOptions {
     // Shortcuts comes as the shortcut grid; For now from Siansa Beats as the carousel ([HomeLook.default]).
     val grid = look == HomeLook.GRID
     val carousel = look == HomeLook.CAROUSEL

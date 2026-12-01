@@ -103,6 +103,10 @@ val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
  * [play] plays the row's music; [songs] (when known) lets the button show ⏸ while they play. Without [openAll]
  * the first item stands in for the row.
  */
+/** Whether a row of [count] things in [look] is drawn as one big card: one thing in a look made for several. */
+internal fun standsAlone(look: HomeLook, count: Int): Boolean =
+    count == 1 && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID, HomeLook.GRID, HomeLook.BIG)
+
 @Composable
 fun HomeLookRow(
     look: HomeLook,
@@ -131,6 +135,16 @@ fun HomeLookRow(
     }
     if (items.isEmpty()) return
     val open = all ?: items.first().open
+    // A row of one thing (the owner, 1 Dec: "cards need to have proper design in case they only contain 1 item"): one
+    // tile at the left of an empty row, or a carousel of one, looked unfinished. It's the hero: the one thing big, the
+    // row's name over it, and Play.
+    if (standsAlone(look, items.size)) {
+        val graph = LocalGraph.current
+        val only = items.first()
+        val tint = rememberHeaderTint(only.mosaic.firstOrNull { it != null } ?: only.coverArt, only.title)
+        HomeHero(title, only, play, songs, tint) { list, shuffle -> graph.player.play(list, shuffle = shuffle) }
+        return
+    }
     when (look) {
         // Tiles take the row's Size (the owner, 21 Nov: every option for every card type). Big cards are drawn by the
         // rows that have them; any other row asked for them shows its tiles.

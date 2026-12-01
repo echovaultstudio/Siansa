@@ -994,6 +994,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Create a card's kinds (the owner, 30 Nov).
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
+            // A card's cog (the owner, 1 Dec): the sheet every row has, with its own part, Card, its name open.
+            Scene("card_cog") {
+                val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
+                    row = app.siansa.mix.CardRow(app.siansa.data.HomeLook.CAROUSEL))
+                app.siansa.ui.CardRowSheet(card, app.siansa.data.CardLook.DEFAULT, onChange = {}, onDismiss = {}, onContents = {}, sheet = false, opened = setOf("name"))
+            },
+            // A row of one thing (the owner, 1 Dec): one big card, in place of one tile, or a carousel of one.
+            Scene("row_of_one") {
+                val one = listOf(app.siansa.ui.HomeItem("o1", "Deep cuts with a name that runs on", "Unplayed songs from albums you love", open = {}))
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "one", "Your Sound", one, play = {})
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.LIST, "one-list", "A list of one", one)
+                }
+            },
             // Every row has the same cog (#1261); Shortcuts has a colour. Your cards each a row of their own, by their
             // names (the owner, 1 Dec), one hidden.
             Scene("arrange_home_every_row") {
