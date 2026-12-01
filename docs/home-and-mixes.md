@@ -294,8 +294,8 @@ flick through), **Tiles** is a row of tiles each with four of the mix's covers, 
 mixes by itself, from what you play, the time of day, the season and the light outside: change only what you want.
 The page has three parts, one line each:
 
-- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover, New for you, Deep cuts and Forgotten
-  artists. Each line has a switch
+- **Mixes**: For now and Made for you. **Your sound**: On repeat, Rediscover, New for you, Your sound (Siansa Beats
+  0.68 or newer: the songs nearest the sound of what you play most), Deep cuts and Forgotten artists. Each line has a switch
   and says **AUTO** while it's as it comes, **TUNED** once you've changed something of it.
 - **For all mixes**: **What's in a mix** (songs in a mix, how many you know, songs by one artist), **Leave out**
   (songs played lately, genres, artists), **Made around** (the part of the day, weekends, the dark, this time of year,
@@ -322,8 +322,8 @@ same day; Siansa tells you which one already has them.
 
 ## Made for you
 
-- **Your sound**: songs closest to the sound of the music you play most (AudioMuse-AI's sonic fingerprint; only
-  with AudioMuse-AI).
+- **Your sound**: songs closest to the sound of the music you play most found by Siansa Beats or
+  AudioMuse-AI, whichever you use for sound; its page says which).
 - **On repeat**: the songs you played most in the last 30 days, from your server's play counts, this phone and
   Koito or ListenBrainz when you use them. It opens straight away and checks your server for changes while
   the cog turns, like a playlist. Until there's enough to go on, it isn't shown.
@@ -437,6 +437,11 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 The chips at the top narrow the list down: **Playlists**, **Music**, **Mixes**, **Favourites**, **Your listening**
 and **Stations**. **Favourites** has Liked songs, your favourite albums and artists, and each radio you hearted.
 
+- **Mixes** lists the same mixes as Home. While **Siansa Beats** makes Home's mixes (Settings › Mixes › Home's
+  mixes), these are its mixes as it has them now, opened or not, under **For now**, **Made for you** and **More of
+  you**, with today's Today's mix under **Today**; the phone's own earlier mixes aren't listed (they come back when
+  you choose **This phone**). While the phone makes them, its own: **Made for you** and **Vibes**, the newest of each,
+  with **Today** and **Earlier**.
 - **Music** holds your albums, artists and songs; tap **Albums**, **Artists** or **Songs** under it to see one kind.
   **Songs** lists every song in the libraries you sync; tap one to play it and the songs after it.
 - **Stations** lists your radio stations ([Your Stations](stations.md)): your server's and the ones you added, each

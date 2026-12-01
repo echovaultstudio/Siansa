@@ -443,7 +443,8 @@ class MixGenerator(private val graph: AppGraph) {
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
             .filter { it.id !in skipped && it.id !in recent }
         val picked = capPerArtist(hits.map { it to it.similarity * (0.85 + Random.nextDouble() * 0.15) }, 3, 40)
-        return spreadArtists(resolveHits(picked)) to "The sound of what you play most, found by AudioMuse-AI"
+        // Named by who found it (the owner, 1 Dec: it said AudioMuse-AI with Siansa Beats in use).
+        return spreadArtists(resolveHits(picked)) to "The sound of what you play most, found by ${if (s.beatsSoundReady && app.siansa.net.BeatsSound.answers("/api/sonic_fingerprint/generate")) "Siansa Beats" else "AudioMuse-AI"}"
     }
 
     /**
