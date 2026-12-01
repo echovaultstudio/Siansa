@@ -107,4 +107,31 @@ class GridCheckTest {
         assertTrue(GridCheck.describe("a", holds, "b", GridCheck.Side(3, 1)).endsWith(": not enough kicks to tell"))
         assertTrue(GridCheck.describe("a", off, "b", off).endsWith("the grid of a and b is off: analyse them again in Siansa Beats, or mark the blend"))
     }
+
+    /**
+     * The two songs' drums, heard while their grids are held together (the owner, 1 Dec, from AudioMuse-AI's smart
+     * fade): each song's kicks off its own grid, against the other's. Apart more than 30 ms, they clash.
+     */
+    @Test fun drumsApartAreTheTwoGridsErrorsAgainstEachOther() {
+        val sure = GridCheck.MIN_KICKS
+        assertEquals(40L, GridCheck.apartMs(GridCheck.Side(sure, 5), GridCheck.Side(sure, 45)))
+        assertEquals(-35L, GridCheck.apartMs(GridCheck.Side(sure, 20), GridCheck.Side(sure, -15)))
+        // Both grids off by the same: the drums are together.
+        assertEquals(0L, GridCheck.apartMs(GridCheck.Side(sure, 25), GridCheck.Side(sure, 25)))
+        // Too few kicks on either side: nothing to say yet.
+        assertNull(GridCheck.apartMs(GridCheck.Side(sure - 1, 50), GridCheck.Side(sure, 0)))
+        assertNull(GridCheck.apartMs(GridCheck.Side(sure, 0), GridCheck.Side(0, null)))
+        assertTrue(GridCheck.clash(31L) && GridCheck.clash(-60L))
+        assertFalse(GridCheck.clash(30L) || GridCheck.clash(-12L) || GridCheck.clash(null))
+    }
+
+    /** Heard from the sound: a next song whose kicks come 45 ms after its grid clashes with an old song on its grid. */
+    @Test fun aWrongGridHeardInTheSoundClashes() {
+        val onGrid = GridCheck.side(heard(song(120.0, 500.0, 12.0)), grid(120.0, 500.0))
+        val late = GridCheck.side(heard(song(120.0, 545.0, 12.0, seed = 2)), grid(120.0, 500.0))
+        val near = GridCheck.side(heard(song(120.0, 508.0, 12.0, seed = 3)), grid(120.0, 500.0))
+        assertTrue(onGrid.sure && late.sure && near.sure)
+        assertTrue(GridCheck.clash(GridCheck.apartMs(onGrid, late)))
+        assertFalse(GridCheck.clash(GridCheck.apartMs(onGrid, near)))
+    }
 }
