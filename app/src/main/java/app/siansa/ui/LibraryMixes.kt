@@ -2,6 +2,7 @@ package app.siansa.ui
 
 import app.siansa.data.LATEST_MIX
 import app.siansa.data.Mix
+import app.siansa.data.cover
 import app.siansa.mix.MixGenerator
 import app.siansa.net.BeatsMixes
 
