@@ -118,8 +118,8 @@ object OnThisDay {
             list.month?.let { "${Month.of(it).getDisplayName(TextStyle.FULL, locale)}, last year" } ?: list.title,
             songCount(list.songIds.size), "1 YEAR AGO",
         )
-        // Last month's recap (the owner, 1 Dec): its month under it ("October 2026").
-        TimeListKind.LAST_MONTH.id -> Words("Last month", list.line, "LAST MONTH")
+        // Last month's recap (the owner, 1 Dec): its month under it, short so it fits a tall card in large text ("Nov 2026").
+        TimeListKind.LAST_MONTH.id -> Words("Last month", list.line.split(' ').let { p -> if (p.size == 2) "${p[0].take(3)} ${p[1]}" else list.line }, "LAST MONTH")
         else -> Words(list.title, songCount(list.songIds.size), "LAST YEAR")
     }
 

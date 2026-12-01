@@ -34,7 +34,7 @@ class OnThisDayTest {
 
     @Test fun lastMonthSaysItsMonth() {
         val words = OnThisDay.words(lastMonth, Locale.ENGLISH)
-        assertEquals(OnThisDay.Words("Last month", "October 2026", "LAST MONTH"), words)
+        assertEquals(OnThisDay.Words("Last month", "Oct 2026", "LAST MONTH"), words)
         // It's no day's card: no ring.
         assertEquals(false, OnThisDay.isNew(lastMonth))
     }
