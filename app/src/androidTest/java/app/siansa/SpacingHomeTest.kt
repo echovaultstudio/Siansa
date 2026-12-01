@@ -346,7 +346,7 @@ class SpacingHomeTest : SpacingCheck() {
             list(app.siansa.mix.TimeListKind.LAST_MONTH, "Last month", "OCT"), list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025"),
         ), app.siansa.mix.TIME_CARD_MAKE)
         var air = 0.dp
-        compose.setContent { SiansaTheme { air = app.siansa.ui.headingAir(); Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL,
+        compose.setContent { SiansaTheme { air = app.siansa.ui.headingAir(); Column(Modifier.testTag("top")) { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL,
             app.siansa.ui.ListeningActions({ emptyList() }, { _, _, _ -> }, {}, {}, {})) } } }
         val screen = compose.onRoot().getBoundsInRoot()
         val d = compose.density
@@ -355,7 +355,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Your listening: its left margin is the page margin", dp(whole.left) - screen.left, Space.Page, 1.dp)
         assertEven("Your listening: margins left and right", dp(whole.left) - screen.left, screen.right - dp(whole.right), 1.dp)
         // Its top where a title's letters would be (the owner, 1 Dec): Home's gap and the air above a title's letters.
-        assertEven("Your listening: the gap above it", dp(whole.top) - screen.top, app.siansa.ui.SECTION_GAP + air, 1.dp)
+        assertEven("Your listening: the gap above it", dp(whole.top - compose.onNodeWithTag("top").fetchSemanticsNode().boundsInRoot.top), app.siansa.ui.SECTION_GAP + air, 1.dp)
         val squares = compose.onAllNodesWithTag("listeningBack").fetchSemanticsNodes().map { it.boundsInRoot }
         assertEquals(4, squares.size)
         assertEven("Your listening: its lists' outer edges sit evenly", dp(squares.first().left - whole.left), dp(whole.right - squares.last().right), 1.dp)
@@ -739,8 +739,10 @@ class SpacingHomeTest : SpacingCheck() {
     /** A section shown without its title keeps the same gap above its row as a titled one has above its title (issue #961). */
     @Test fun aHiddenTitleKeepsTheGap() {
         var shown by androidx.compose.runtime.mutableStateOf(true)
+        var air = 0.dp
         compose.setContent {
             SiansaTheme {
+                air = app.siansa.ui.headingAir()
                 Column(Modifier.testTag("top")) {
                     androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalSectionTitleShown provides shown) {
                         app.siansa.ui.Shelf("Your evening", listOf(1, 2), key = { it }) { Box(Modifier.size(60.dp).testTag("tile")) }
@@ -753,7 +755,8 @@ class SpacingHomeTest : SpacingCheck() {
         compose.waitForIdle()
         val untitled = compose.onAllNodesWithTag("tile").onFirst().getBoundsInRoot().top - compose.onNodeWithTag("top").getBoundsInRoot().top
         assertTrue("the title takes no room once hidden", untitled < titled)
-        assertEven("Gap above the row, hidden title", untitled, app.siansa.ui.SECTION_GAP, 1.dp)
+        // To where the title's letters were (the owner, 1 Dec: a row with no title over it looked closer).
+        assertEven("Gap above the row, hidden title", untitled, app.siansa.ui.SECTION_GAP + air, 1.dp)
         assertTrue("no title text", compose.onAllNodes(hasText("Your evening")).fetchSemanticsNodes().isEmpty())
     }
 }
