@@ -648,6 +648,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, mood = true), onDismiss = {}) },
+            // Its cards switched on and off (the owner, 1 Dec): two of the four hidden.
+            Scene("on_this_day_cards_hidden") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(hidden = setOf("year_ago", "last_year")), onDismiss = {}) },
+            // Last month's recap beside the others (the owner, 1 Dec): its month under it.
+            Scene("on_this_day_last_month") {
+                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+                }
+                val lists = listOf(
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.DAY.id, "This day last year", "1 DEC", "1 December 2025", (1..12).map { "s$it" }, covers = listOf("d", "a", "c"), year = 2025, month = 12),
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_MONTH.id, "Last month", "NOV", "November 2026", (1..50).map { "s$it" }, covers = listOf("b", "c", "d"), year = 2026, month = 11),
+                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_YEAR.id, "Your 2025", "2025", "2025", (1..50).map { "s$it" }, covers = listOf("a", "b", "c"), year = 2025),
+                )
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                    Column { app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}) }
+                }
+            },
             // Without Siansa Beats or Koito (the owner, 29 Nov): the cog says what it needs.
             Scene("on_this_day_needs_beats") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(history = false), onDismiss = {}) },
             // With its artists' pictures (the owner, 27 Nov): round faces, scattered even on the year's card.
