@@ -41,6 +41,29 @@ enum class CardLook(val label: String, val hint: String) {
     CAROUSEL("Carousel", "Big covers to flick through, the one in the middle in focus"),
 }
 
+/**
+ * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]; the owner, 1 Dec).
+ * [colour] is the cards' colour by its name ("EMBER"), empty for Home's.
+ */
+@Serializable
+data class CardRow(
+    val look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.TILES,
+    val variant: app.siansa.data.LookVariant? = null,
+    val title: Boolean = true,
+    val lines: Boolean = true,
+    val gridSize: Int = PinnedCard.GRID_MOST,
+    val columns: Int = app.siansa.data.CoverGridSize.DEFAULT.columns,
+    val rows: Int = app.siansa.data.CoverGridSize.DEFAULT.rows,
+    val picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
+    val heroCardPicture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
+    val pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
+    val names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,
+    val size: app.siansa.data.CrateSize = app.siansa.data.CrateSize.BIG,
+    val colour: String = "",
+) {
+    val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
+}
+
 /** Where a custom card's songs come from. */
 enum class CardSource(val label: String, val hint: String) {
     LIBRARY("From your library", "Songs whose tags match: a genre, years, an artist, an album, words in the title, your favourites"),
@@ -107,7 +130,35 @@ data class PinnedCard(
     val noticeIcon: String = "",
     /** Whether a notice says how many it found before its words (the owner, 18 Nov: "so only the title is shown" when off). */
     val noticeCount: Boolean = true,
+    /**
+     * Its row on Home as any row's (the owner, 1 Dec: "custom cards need the same design as normal cards plus the
+     * extras"): its card type and that type's own choices, set under its cog. Null until something there is chosen:
+     * the row is then as [look] says ([homeLook]).
+     */
+    val row: CardRow? = null,
 ) {
+    /** The card type its row shows: the one chosen under its cog, else its old look's; a book card's is Cover rows. */
+    val homeLook: app.siansa.data.HomeLook
+        get() = if (contents.fromBooks) app.siansa.data.HomeLook.COVER_ROWS else row?.look ?: when (look) {
+            CardLook.TILES, CardLook.ALBUMS -> app.siansa.data.HomeLook.TILES
+            CardLook.BANNER -> app.siansa.data.HomeLook.BANNER
+            CardLook.LIST -> app.siansa.data.HomeLook.LIST
+            CardLook.BUTTON -> app.siansa.data.HomeLook.BUTTON
+            CardLook.COVER_ROWS -> app.siansa.data.HomeLook.COVER_ROWS
+            CardLook.GRID -> app.siansa.data.HomeLook.GRID
+            // A song card never had the carousel: it showed tiles.
+            CardLook.CAROUSEL -> if (source == CardSource.BEATS) app.siansa.data.HomeLook.CAROUSEL else app.siansa.data.HomeLook.TILES
+        }
+
+    /** Its row's choices: those made, else as it came (its old grid size kept). */
+    val homeRow: CardRow get() = row ?: CardRow(homeLook, gridSize = gridSize)
+
+    /**
+     * What it's made of, whatever its row looks like: its songs are made again only when this changes. An old Album row
+     * card's albums are found with its songs, so that look counts.
+     */
+    val contentKey: Int get() = copy(row = null, title = "", shown = true, look = if (look == CardLook.ALBUMS) look else CardLook.TILES, gridSize = GRID_MOST).hashCode()
+
     /** The icon a notice of this card shows: the one chosen, else an album for albums and a note for songs. */
     val noticeIconKey: String
         get() = noticeIcon.takeIf { it in NOTICE_ICONS } ?: if (contents == CardContents.ALBUMS) "album" else "song"
@@ -317,10 +368,14 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         AppLog.i("Cards", "Added custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
     }
 
-    /** Replaces the card with [card]'s id; its songs are made again next time it shows. */
+    /**
+     * Replaces the card with [card]'s id; its songs are made again next time it shows, when what it's made of changed
+     * ([PinnedCard.contentKey]): not for its name, or its row's look.
+     */
     suspend fun update(card: PinnedCard) {
-        json.update { list -> list.map { if (it.id == card.id) card.trimmed() else it } }
-        made.keys.removeAll { it.contains("-${card.id}-") }
+        var same = false
+        json.update { list -> list.map { if (it.id == card.id) card.trimmed().also { new -> same = new.contentKey == it.contentKey } else it } }
+        if (!same) made.keys.removeAll { it.contains("-${card.id}-") }
         AppLog.i("Cards", "Changed custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.detail})")
     }
 
@@ -357,7 +412,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         // A Siansa Beats card shows its mixes, not songs of its own.
         if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())
         val day = LocalDate.now()
-        val key = "$day-${card.id}-${card.hashCode()}-$round"
+        val key = "$day-${card.id}-${card.contentKey}-$round"
         made[key]?.let { return it }
         val started = System.currentTimeMillis()
         val random = Random(daySeed(card.id, day, round))

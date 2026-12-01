@@ -120,9 +120,11 @@ private fun BeatsMixesRow(key: String, title: String, mixes: List<CrateRecord>, 
     // Its title opens its mixes as a list, as every row's does (the owner, 30 Nov).
     val openRow = LocalOpenRow.current
     val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
-    when (look) {
-        HomeLook.TILES -> Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) }
-        HomeLook.CAROUSEL -> {
+    when {
+        // One mix alone is one big card, as any row of one thing (the owner, 1 Dec).
+        standsAlone(look, mixes.size) -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
+        look == HomeLook.TILES -> Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) }
+        look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (the owner, 17 Nov: no line under it).
             if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll), top = top)
             else SectionTitle(title, top = top)
@@ -130,17 +132,6 @@ private fun BeatsMixesRow(key: String, title: String, mixes: List<CrateRecord>, 
         }
         else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
     }
-}
-
-/** A Siansa Beats card's look on Home as a row's: its carousel, or the look of the same name. */
-internal fun beatsCardLook(look: app.siansa.mix.CardLook): HomeLook = when (look) {
-    app.siansa.mix.CardLook.CAROUSEL -> HomeLook.CAROUSEL
-    app.siansa.mix.CardLook.TILES, app.siansa.mix.CardLook.ALBUMS -> HomeLook.TILES
-    app.siansa.mix.CardLook.BANNER -> HomeLook.BANNER
-    app.siansa.mix.CardLook.LIST -> HomeLook.LIST
-    app.siansa.mix.CardLook.BUTTON -> HomeLook.BUTTON
-    app.siansa.mix.CardLook.COVER_ROWS -> HomeLook.COVER_ROWS
-    app.siansa.mix.CardLook.GRID -> HomeLook.GRID
 }
 
 /**
@@ -157,7 +148,7 @@ fun BeatsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
     val songs by seenState("beats-card-${card.id}", emptyMap<String, List<Song>>(), chosen) { chosen.associate { it.id to graph.library.songs(it.songIds) } }
     val mixes = chosen.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
     if (mixes.isEmpty()) return
-    BeatsMixesRow("pinned-${card.id}", card.title, mixes, beatsCardLook(card.look))
+    BeatsMixesRow("pinned-${card.id}", card.title, mixes, card.homeLook)
 }
 
 /** A shelf's mixes' songs, and the artists of a mix that has them (Forgotten artists), by mix id. */

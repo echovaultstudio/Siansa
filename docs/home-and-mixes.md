@@ -104,8 +104,12 @@ items listed (Shortcuts, For now, Siansa Beats' rows). Every section's cog works
 Shortcuts and Siansa Beats' rows too, and shows only the choices that do something for that row as it's set: a
 **Play button** has its look alone, an album row has no picture styles it can't show, and **Title**, **Descriptions**,
 **Names** and **Colour** are there only where they change the row. **Your cards** are each a line of their own, by
-their names, tagged **Your card**: moved, shown and hidden like any row, and their cog opens the card's own page, where
-its look is set.
+their names, tagged **Your card**: moved, shown and hidden like any row. A card's cog is the same sheet, with every
+choice a row has (card type, its layout and sizes, pictures, names, colour, title), and one part more, **Card**: its
+**Name**, and **Contents**, which opens the card's page (what it shows, where from, its rules).
+
+A row with **one thing** in it (a card with one mix, one album) is one big card, with the row's name over it and
+Play, whatever its card type: a single tile or a carousel of one isn't shown.
 
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
 two only when they sit well together, and otherwise **Glow**; an album keeps its cover. Or pick one for the row:

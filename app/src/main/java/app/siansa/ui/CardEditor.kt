@@ -96,6 +96,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
     }
     var problem by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var looking by remember { mutableStateOf(false) }
     val audioMuseReady = graph.settings.current.wordsReady
     val genres by loadState("card-genres") { if (graph.library.isSynced) graph.library.genres(40).map { it.name } else emptyList() }
     val labels by loadState("card-labels") { if (graph.library.isSynced) graph.library.labels(40) else emptyList() }
@@ -260,28 +261,11 @@ fun CardEditorScreen(nav: NavController, id: String) {
             }
 
             if (!c.notice) {
-            EditorHeading("Look on Home")
-            // An album card's tiles are its albums, so it has no separate album row.
-            val looks = when {
-                c.contents.fromBooks -> listOf(CardLook.COVER_ROWS)
-                c.contents == CardContents.ALBUMS -> CardLook.entries - CardLook.ALBUMS - CardLook.CAROUSEL
-                // Mixes: no album row; the carousel first, as Siansa Beats' own rows.
-                c.source == CardSource.BEATS -> listOf(CardLook.CAROUSEL) + (CardLook.entries - CardLook.ALBUMS - CardLook.CAROUSEL)
-                else -> CardLook.entries - CardLook.CAROUSEL
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                looks.forEach { look ->
-                    FilterChip(
-                        selected = c.look == look,
-                        onClick = { change(c.copy(look = look)) },
-                        label = { Text(lookLabel(look, c.contents)) },
-                        leadingIcon = { Icon(lookIcon(look), null, Modifier.size(18.dp)) },
-                        modifier = Modifier.testTag("look-${look.name}"),
-                    )
-                }
-            }
-            Hint(lookHint(c.look, c.contents))
-            if (c.look == CardLook.GRID) GridSizeChips(c.gridSize) { change(c.copy(gridSize = it)) }
+                // Its look on Home: the sheet every row has (the owner, 1 Dec), in place of the chips that were here.
+                EditorHeading("On Home")
+                val r = c.homeRow
+                ValueLine("Look", rowSummary(r.look, r.variant ?: app.siansa.data.LookVariant.of(r.look).firstOrNull(), r.picture), false, "cardLookLine") { looking = true }
+                if (looking) CardRowSheet(c, graph.settings.current.homeCardLook, onChange = { change(it) }, onDismiss = { looking = false })
             }
 
             problem?.let { ErrorText(it, Modifier.testTag("cardProblem")) }
@@ -299,10 +283,9 @@ fun CardEditorScreen(nav: NavController, id: String) {
     }
 }
 
+/** A part of the page, as a row's sheet has them (the owner, 1 Dec: the same design). */
 @Composable
-private fun EditorHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
-}
+private fun EditorHeading(text: String) = SheetPart(text)
 
 @OptIn(ExperimentalLayoutApi::class)
 /** The icons a notice can have, as chips ([NoticeIcons]); [chosen] "" is Auto. */
