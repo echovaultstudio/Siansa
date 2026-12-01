@@ -3,6 +3,21 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.8 — 2026-12-01
+
+### Fixed
+- A card with no title over it on Home (Your listening, a banner, a play button, Today's mix, a row with its title hidden) sat closer to the row above than a row with a title. Its gap is now measured the same way: to where a title's letters start.
+- Some mixes in Your Library had no cover when their first song had none: a mix now shows the first cover of its songs, and with none of them on the phone yet, its first song's cover from your server.
+- Your sound said it was found by AudioMuse-AI when Siansa Beats found it.
+- A Siansa Beats mix in Your Library was called a Vibe.
+
+### Changed
+- **Your cards are each a row of their own** in Arrange Home, by their names: move one anywhere on Home, hide it with its eye, and its cog opens the card. There's no **Your cards** row any more: your cards are where it was, shown, even if it was hidden.
+- A card you make goes first on Home, so you see it at once.
+- **Your Library's Mixes are Home's.** While Siansa Beats makes Home's mixes, Mixes lists Siansa Beats' mixes as it has them now (On repeat, Rediscover, New for you and the rest), opened or not, under For now, Made for you and More of you, with today's Today's mix. The phone's own earlier mixes aren't listed then; they're back when you choose This phone.
+- With Siansa Beats 0.68, More of you has a **Your sound** mix, and a Siansa Beats card can have it.
+- Mix settings lists Your sound, Deep cuts and Forgotten artists under Your sound, as Siansa Beats' own page does.
+
 ## 1.8.7 — 2026-12-01
 
 ### Fixed
