@@ -69,3 +69,20 @@ internal const val COVER_LOOK = 12
  * its first song alone was looked at, and a song without one, or not in the library yet, left the mix without).
  */
 internal fun firstCover(covers: List<String?>): String? = covers.firstOrNull { !it.isNullOrBlank() }
+
+/** Covers of songs the phone's library doesn't have yet, asked of the server once while the app runs: by song id. */
+private val serverCovers = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+/**
+ * A cover for song [id] from the server ([ask]) when the phone's copy of the library has none of a mix's songs, kept for
+ * the next time Your Library is built; null offline or when the server has none. The picture itself is kept by the
+ * picture cache once shown.
+ */
+internal suspend fun serverCover(id: String, offline: Boolean, ask: suspend () -> String?): String? {
+    serverCovers[id]?.let { return it }
+    if (offline) return null
+    val cover = try { ask() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }?.takeIf { it.isNotBlank() }
+    if (cover != null) serverCovers[id] = cover
+    else app.siansa.log.AppLog.d("Library", "No cover for a mix from the server (song $id)")
+    return cover
+}

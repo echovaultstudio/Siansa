@@ -69,6 +69,16 @@ class LibraryMixesTest {
         assertEquals("cb", libraryMixes(listOf(mix), null, beatsOn = false, today = today).single().cover)
     }
 
+    /** None of a mix's songs in the phone's copy: its first song's cover from the server, asked once, not offline. */
+    @Test fun aCoverTheLibraryHasntGotIsAskedOfTheServerOnce() = kotlinx.coroutines.runBlocking {
+        var asked = 0
+        assertEquals(null, serverCover("s-off", offline = true) { asked++; "c" })
+        assertEquals("al-1", serverCover("s-1", offline = false) { asked++; "al-1" })
+        assertEquals("al-1", serverCover("s-1", offline = false) { asked++; "other" })
+        assertEquals(null, serverCover("s-none", offline = false) { asked++; throw IllegalStateException("gone") })
+        assertEquals(2, asked)
+    }
+
     @Test fun aKeptMixSaysItsRow() {
         assertEquals(listOf("For now", "Made for you", "More of you", "More of you"), listOf("now-2", "daily-1", "repeat", "sound").map(::beatsRow))
         assertTrue(LIBRARY_MIX_TAGS.containsAll(listOf("Today", "For now", "Made for you", "More of you", "Vibes", "Earlier")))
