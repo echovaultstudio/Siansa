@@ -4,7 +4,8 @@
 
 Long-press a song (or use its menu) and pick **Start a mix**, or slide from the play button in now playing (see
 [Playback](playback.md#now-playing-and-the-mini-player)). The radio always starts with its song, then
-adds songs that sound like it and share its mood. When only a few are left, it finds more, so it keeps going.
+adds songs that sound like it and share its mood, from other albums than its own (the rest of its album only when
+nothing else is like it). When only a few are left, it finds more, so it keeps going.
 Playing anything else ends the radio.
 
 **Settings › Mixes › Radio wandering** sets how far it may wander:
