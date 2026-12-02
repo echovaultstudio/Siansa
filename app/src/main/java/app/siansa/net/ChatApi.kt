@@ -21,7 +21,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * One chat completion from the AI service set in Settings › Connections (issue #665: OpenRouter, OpenAI, Anthropic,
- * Google Gemini, Mistral, Groq, Hetzner, Ollama or another with the same API). Only small prompts are ever sent.
+ * Google Gemini, Mistral, Groq, Ollama or another with the same API, such as Hetzner's). Only small prompts are ever sent.
  */
 class ChatApi(
     private val http: OkHttpClient,
@@ -73,7 +73,12 @@ class ChatApi(
             put("model", model)
             put("temperature", 0.9)
             put("max_tokens", room)
-            if (quiet) put("chat_template_kwargs", buildJsonObject { put("enable_thinking", false); put("thinking", false) })
+            // Both ways there are: reasoning_effort, which Hetzner reads (GLM 5.3 Flash doesn't think at "low"), and the
+            // template's switch, which vLLM and the like read. A service ignores what it doesn't know.
+            if (quiet) {
+                put("reasoning_effort", "low")
+                put("chat_template_kwargs", buildJsonObject { put("enable_thinking", false); put("thinking", false) })
+            }
             putJsonArray("messages") {
                 addJsonObject { put("role", "system"); put("content", system) }
                 addJsonObject { put("role", "user"); put("content", user) }
@@ -89,8 +94,12 @@ class ChatApi(
             val json: JsonObject? = runCatching { AppJson.parseToJsonElement(body).jsonObject }.getOrNull()
             // Most send {"error": {"message": …}}; some a plain {"error": "…"}.
             val error = json?.obj("error")?.str("message") ?: (json?.get("error") as? JsonPrimitive)?.content
-            if (quiet && (code == 400 || code == 422) && Regex("chat_template_kwargs|enable_thinking|extra", RegexOption.IGNORE_CASE).containsMatchIn(error ?: body)) {
+            if (quiet && (code == 400 || code == 422) && Regex("chat_template_kwargs|enable_thinking|reasoning_effort|extra", RegexOption.IGNORE_CASE).containsMatchIn(error ?: body)) {
                 return Reply("", refused = true)
+            }
+            if (code == 401 && error?.contains("inference error", ignoreCase = true) == true) {
+                // Hetzner's way of saying the token works but the model isn't one it has: its console shows names, not ids.
+                throw ApiException("${provider.label}: the token works, but not this model: use its id, like zai-org/GLM-5.3-Flash")
             }
             if (!ok || error != null) throw ApiException("${provider.label}: ${error ?: "HTTP $code"}")
             val message = ((json?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject)?.obj("message")
