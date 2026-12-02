@@ -709,7 +709,7 @@ private fun CoverDownloadSection() {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
     Heading("Download all covers")
-    Hint("Covers and artist photos are kept on the phone as you see them. Download all covers fetches every one now, so browsing never waits and they're there offline; press it again after adding music. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, or the oldest covers are removed again.")
+    Hint("Covers and artist photos are kept on the phone as you see them, and new music gets its covers when Siansa finds it. Download all covers fetches every one now, so browsing never waits and they're there offline. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, or the oldest covers are removed again.")
     val download by CoverDownload.progress.collectAsStateWithLifecycle()
     // Check the network again once a download finishes.
     var wasRunning by remember { mutableStateOf(false) }

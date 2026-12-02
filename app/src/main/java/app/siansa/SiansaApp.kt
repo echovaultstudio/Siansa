@@ -16,6 +16,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.transitionFactory
 import kotlinx.coroutines.launch
+import app.siansa.data.SyncPhase
 import app.siansa.covers.CoverDownload
 
 /**
@@ -79,6 +80,12 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         MixWorker.schedule(this)
         // Covers are kept as they're shown; all of them at once only from Settings (no runs in the background).
         CoverDownload.noBackgroundRuns(this)
+        // Only what a sync found new gets its covers and artist photos fetched (the owner, 2 Dec).
+        graph.scope.launch {
+            graph.sync.progress.collect { p ->
+                if (p.phase == SyncPhase.DONE && p.newAlbums.isNotEmpty()) CoverDownload.startForNew(this@SiansaApp, graph, p.newAlbums)
+            }
+        }
     }
 
     /**

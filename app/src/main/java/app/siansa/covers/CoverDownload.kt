@@ -7,7 +7,10 @@ import android.net.RouteInfo
 import android.os.Build
 import androidx.work.WorkManager
 import app.siansa.AppGraph
+import app.siansa.data.Album
 import app.siansa.data.AppSettings
+import app.siansa.data.Artist
+import app.siansa.data.Song
 import app.siansa.log.AppLog
 import app.siansa.ui.AnimatedCovers
 import app.siansa.ui.LARGE_COVER
@@ -73,6 +76,24 @@ object CoverDownload {
     }
 
     /**
+     * After a sync found new albums ([albums]): their covers, their songs' covers and the photos of the artists on
+     * them, so new music has its pictures without anyone opening it (the owner, 2 Dec). Only those: nothing is
+     * looked up for the rest of the library. Where covers may not be downloaded now (Wi-Fi only, away from home) it
+     * says so in the log and they come when they're seen.
+     */
+    fun startForNew(context: Context, graph: AppGraph, albums: List<Album>) {
+        if (albums.isEmpty()) return
+        AppLog.i("Covers", "Covers of ${albums.size} new album(s) requested after the sync")
+        graph.scope.launch { runShared(context.applicationContext, graph, "${albums.size} new albums", albums) }
+    }
+
+    /** The library's artists ([all]) who have one of [albums] or a song among [songs]. */
+    internal fun artistsOf(all: List<Artist>, albums: List<Album>, songs: List<Song>): List<Artist> {
+        val ids = albums.mapNotNullTo(HashSet()) { it.artistId }.apply { songs.mapNotNullTo(this) { it.artistId } }
+        return all.filter { it.id in ids }
+    }
+
+    /**
      * Straight away, from Settings (issue #297): the Download all covers button. Says at once why it can't run on
      * this network.
      */
@@ -101,7 +122,7 @@ object CoverDownload {
     /**
      * The download itself runs in the app's own scope, once at a time, while the app is running.
      */
-    internal suspend fun runShared(context: Context, graph: AppGraph, why: String) {
+    internal suspend fun runShared(context: Context, graph: AppGraph, why: String, only: List<Album>? = null) {
         val current = synchronized(this) {
             // A stopped run isn't active any more but may still be letting go of its last covers: the new run
             // waits for it rather than running beside it (issue #301).
@@ -110,7 +131,7 @@ object CoverDownload {
                 previous?.join()
                 AppLog.i("Covers", "Cover download starting ($why)")
                 try {
-                    run(context.applicationContext, graph)
+                    run(context.applicationContext, graph, only)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     AppLog.i("Covers", "Cover download cancelled after ${_progress.value.done} of ${_progress.value.total}")
                     update { it.copy(running = false, note = "Stopped after ${it.done} of ${it.total}") }
@@ -248,7 +269,7 @@ object CoverDownload {
     internal fun update(block: (Progress) -> Progress) = _progress.update(block)
 
     /** Downloads what's missing. Returns normally when done, stopped, or off the home network. */
-    internal suspend fun run(context: Context, graph: AppGraph) = withContext(Dispatchers.IO) {
+    internal suspend fun run(context: Context, graph: AppGraph, only: List<Album>? = null) = withContext(Dispatchers.IO) {
         val settings = graph.settings.current
         whyNot(context, settings)?.let { reason ->
             AppLog.i("Covers", "Not downloading covers: $reason")
@@ -262,8 +283,11 @@ object CoverDownload {
         // Every artist, also those with no album of their own (the owner, 15 Nov: "it should fetch ALL"): an artist only
         // on a compilation or featured on a song has a page, and shows under Fans also like, but isn't in the library's
         // list of artists, so their photo was never fetched here.
-        val own = graph.library.artists()
-        val credited = app.siansa.data.Credits.everyone(graph.library.allSongs(), own.mapTo(HashSet()) { it.id })
+        // Of new albums ([only], after a sync): those albums, their songs, and the artists on them. Nothing else.
+        val all = graph.library.artists()
+        val songs = if (only == null) graph.library.allSongs() else graph.library.songsOfAlbums(only.map { it.id })
+        val own = if (only == null) all else artistsOf(all, only, songs)
+        val credited = app.siansa.data.Credits.everyone(songs, all.mapTo(HashSet()) { it.id })
             .map { app.siansa.data.Artist(it.id, it.name) }
         val artists = own + credited
         update { Progress(running = true, note = "Looking up artist photos…") }
@@ -271,13 +295,13 @@ object CoverDownload {
             if (done == of || done % 10 == 0) update { it.copy(running = true, note = "Looking up artist photos: $done of $of") }
         }
         update { it.copy(note = null) }
-        val albums = graph.library.albums("name").mapNotNull { it.coverArt }
+        val albums = (only ?: graph.library.albums("name")).mapNotNull { it.coverArt }
         // The ids just looked up, else the library's (it keeps the new ones too, for the next sync's sake).
         val fresh = graph.artistPhotos.covers.value
         val photos = artists.map { fresh[it.id] ?: it.coverArt ?: "ar-${it.id}" }
-        val playlists = graph.library.playlists().mapNotNull { it.coverArt }
+        val playlists = if (only == null) graph.library.playlists().mapNotNull { it.coverArt } else emptyList()
         val main = (albums + photos + playlists).distinctBy { CoverStore.canonical(it) }
-        val songCovers = songCoversToFetch(graph.library.songCoverIds(), main)
+        val songCovers = songCoversToFetch(if (only == null) graph.library.songCoverIds() else songs.mapNotNull { it.coverArt }.distinct(), main)
         val ids = main + songCovers
         // Albums' animations come too, where they're shown (the owner, 15 Nov: only stills of the big ones were kept).
         // Not where only so many are kept (the TV app): the oldest would go as the newest came, run after run.

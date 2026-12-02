@@ -1,5 +1,5 @@
 ### Changed
-- Covers are no longer fetched in the background. Siansa used to look up every artist on your server each time it
-  started (and once a day), which was tens of thousands of requests on a big library. Covers and artist photos are
-  now kept as you see them, and **Download all covers** (Settings › Storage) fetches every one when you press it.
-  Press it again after adding music. The "Download all covers" switch is gone; its two Wi-Fi switches stay.
+- Siansa no longer looks up every artist on your server each time it starts (and once a day): on a big library that
+  was tens of thousands of requests. Covers and artist photos are kept as you see them, and new albums get their
+  covers and their artists' photos when Siansa finds them. **Download all covers** (Settings › Storage) still fetches
+  every one, when you press it. The "Download all covers" switch is gone; its two Wi-Fi switches stay.
