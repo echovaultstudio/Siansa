@@ -178,9 +178,7 @@ data class AppSettings(
      * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
      */
     val dynamicColours: Boolean = false,
-    /** Download every album, artist and playlist cover in the background. */
-    val coverDownload: Boolean = false,
-    /** ...on any Wi-Fi, rather than only on the same local network as Navidrome. */
+    /** Download all covers (Settings): on any Wi-Fi, rather than only on the same local network as Navidrome. */
     val coverDownloadAnyWifi: Boolean = false,
     /** Covers only on Wi-Fi (never over a VPN or mobile data); off, on any connection (issue #299). */
     val coverDownloadWifiOnly: Boolean = true,
@@ -577,7 +575,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             "dynamic_colours",
             prefs.getBoolean("dynamic_player_colours", false) || prefs.getBoolean("dynamic_page_colours", false),
         ),
-        coverDownload = prefs.getBoolean("cover_download", false),
         coverDownloadAnyWifi = prefs.getBoolean("cover_download_any_wifi", false),
         coverDownloadWifiOnly = prefs.getBoolean("cover_download_wifi_only", true),
         // On in the TV app until switched off (issue #860): a TV is hard to repeat a problem on, so the log is
@@ -806,14 +803,14 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
 
+    /** Where Download all covers may run (Settings › Storage): on Wi-Fi only, and whether any Wi-Fi counts. */
     fun setCoverDownload(
-        on: Boolean,
         anyWifi: Boolean = _state.value.coverDownloadAnyWifi,
         wifiOnly: Boolean = _state.value.coverDownloadWifiOnly,
     ) {
-        prefs.edit().putBoolean("cover_download", on).putBoolean("cover_download_any_wifi", anyWifi)
+        prefs.edit().putBoolean("cover_download_any_wifi", anyWifi)
             .putBoolean("cover_download_wifi_only", wifiOnly).apply()
-        _state.value = _state.value.copy(coverDownload = on, coverDownloadAnyWifi = anyWifi, coverDownloadWifiOnly = wifiOnly)
+        _state.value = _state.value.copy(coverDownloadAnyWifi = anyWifi, coverDownloadWifiOnly = wifiOnly)
     }
 
     fun setDownloads(

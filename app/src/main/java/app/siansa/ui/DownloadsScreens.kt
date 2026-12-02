@@ -658,7 +658,7 @@ internal fun DownloadSettings(nav: NavController) {
         }
     }
     HorizontalDivider()
-    FoldSection("Covers on the phone", if (settings.coverDownload) "Download all covers on" else null) {
+    FoldSection("Covers on the phone", null) {
         CoverDownloadSection()
         // The image cache, with the covers it keeps (issue #780).
         ImageCacheSection()
@@ -709,7 +709,7 @@ private fun CoverDownloadSection() {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
     Heading("Download all covers")
-    Hint("Fetches every cover in the background, after each sync and once a day, so browsing never waits. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, below, so none are removed again.")
+    Hint("Covers and artist photos are kept on the phone as you see them, and new music gets its covers when Siansa finds it. Download all covers fetches every one now, so browsing never waits and they're there offline. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, or the oldest covers are removed again.")
     val download by CoverDownload.progress.collectAsStateWithLifecycle()
     // Check the network again once a download finishes.
     var wasRunning by remember { mutableStateOf(false) }
@@ -720,18 +720,13 @@ private fun CoverDownloadSection() {
     val network by loadState(refresh to settings.coverDownloadAnyWifi) {
         withContext(Dispatchers.IO) { CoverDownload.whyNot(context, graph.settings.current) }
     }
-    SwitchRow("Download all covers", settings.coverDownload) { on ->
-        graph.settings.setCoverDownload(on)
-        CoverDownload.schedule(context, graph.settings.current)
-        if (on) CoverDownload.startNow(context, graph) else CoverDownload.stop(context)
-    }
     SwitchRow("Download covers on Wi-Fi only", settings.coverDownloadWifiOnly) { on ->
-        graph.settings.setCoverDownload(settings.coverDownload, wifiOnly = on)
+        graph.settings.setCoverDownload(wifiOnly = on)
         refresh++
     }
     if (settings.coverDownloadWifiOnly) {
         SwitchRow("On any Wi-Fi, not just at home", settings.coverDownloadAnyWifi) { on ->
-            graph.settings.setCoverDownload(settings.coverDownload, anyWifi = on)
+            graph.settings.setCoverDownload(anyWifi = on)
             refresh++
         }
     }
@@ -768,7 +763,7 @@ private fun CoverDownloadSection() {
         OutlinedButton(onClick = {
             CoverDownload.startNow(context, graph)
             refresh++
-        }) { Text("Download covers now") }
+        }) { Text("Download all covers") }
     }
 }
 

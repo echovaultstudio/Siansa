@@ -198,6 +198,10 @@ class LibraryRepository(context: Context) {
         return primary.toAlbum().copy(ids = group.map { it.id })
     }
 
+    /** Every song of the albums [ids], as the library has them. */
+    suspend fun songsOfAlbums(ids: List<String>): List<Song> =
+        withContext(Dispatchers.IO) { ids.chunked(CHUNK).flatMap { dao.songsOfAlbums(it) }.map { it.toSong() } }
+
     /** Songs of an album and its copies in other libraries, without duplicates, in disc and track order. */
     suspend fun songsOf(album: Album): List<Song> {
         val ids = album.allIds

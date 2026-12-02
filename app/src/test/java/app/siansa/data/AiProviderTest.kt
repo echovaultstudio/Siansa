@@ -51,4 +51,38 @@ class AiProviderTest {
         assertTrue(p.contains("\"max_tokens\":300"))
         assertTrue(p.contains("\"role\":\"system\",\"content\":\"sys\""))
     }
+
+    // ---- models that think first (the owner's Hetzner, 2 Dec: an answer came, the titles didn't) ----
+
+    @Test fun otherIsAskedNotToThinkBothWaysTheRestNever() {
+        assertEquals("https://inference.hetzner.com/v1/chat/completions", aiCompletionsUrl(AiProvider.OTHER, "https://inference.hetzner.com/v1"))
+        assertEquals(listOf(AiProvider.OTHER), AiProvider.entries.filter { it.askNotToThink })
+        val quiet = ChatApi.payload("zai-org/GLM-5.3-Flash", "sys", "hi", quiet = true)
+        assertTrue(quiet.contains("\"reasoning_effort\":\"low\""))  // what Hetzner reads
+        assertTrue(quiet.contains("\"chat_template_kwargs\":{\"enable_thinking\":false,\"thinking\":false}"))  // what vLLM reads
+        val plain = ChatApi.payload("gpt-4.1-mini", "sys", "hi")
+        assertFalse(plain.contains("chat_template_kwargs") || plain.contains("reasoning_effort"))
+    }
+
+    @Test fun aModelHetznerDoesntHaveIsSaidPlainly() {
+        // The owner, 2 Dec: the console's "GLM 5.3 Flash" got "inference error: Unauthorized - unauthorized".
+        val e = runCatching { ChatApi.answer(AiProvider.OTHER, 401, false, """{"error":{"message":"inference error: Unauthorized - unauthorized"}}""") }.exceptionOrNull()
+        assertEquals("Other: the token works, but not this model: use its id, like zai-org/GLM-5.3-Flash", e?.message)
+    }
+
+    @Test fun thinkingInTheAnswerIsLeftOut() {
+        assertEquals("{\"title\":\"Copper Wires\"}" to true, ChatApi.withoutThinking("<think>Titles… maybe Copper</think>\n{\"title\":\"Copper Wires\"}\n"))
+        assertEquals("Hello" to false, ChatApi.withoutThinking("Hello\n"))
+        assertEquals("" to true, ChatApi.withoutThinking("<think>ran out while thinking"))
+        assertEquals("" to false, ChatApi.withoutThinking(null))
+    }
+
+    @Test fun aModelThatOnlyThoughtOrARefusedRequestIsToldApart() {
+        val onlyThought = """{"choices":[{"message":{"content":null,"reasoning_content":"Let me think"},"finish_reason":"length"}]}"""
+        assertEquals(ChatApi.Reply("", thought = true), ChatApi.reply(AiProvider.OTHER, 200, true, onlyThought, quiet = true))
+        val refused = """{"error":{"message":"Unrecognized request argument supplied: chat_template_kwargs"}}"""
+        assertTrue(ChatApi.reply(AiProvider.OTHER, 400, false, refused, quiet = true).refused)
+        // Not asked not to think: the same error is the service's own.
+        assertTrue(runCatching { ChatApi.reply(AiProvider.OTHER, 400, false, refused, quiet = false) }.exceptionOrNull() is ApiException)
+    }
 }
