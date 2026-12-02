@@ -43,6 +43,17 @@ fun continuousTopUpDue(
     !radioOn && !windingDown && !sleepFinishing
 
 /**
+ * Issue #1508: whether [album] by [artist] (and [albumId], when known) is the album [last] is on. Keep playing leaves that album's
+ * other songs out: carrying on from a song isn't the rest of its album, which is one tap away. The server's ids
+ * decide when both are known; else the album's name with the artist's, as two artists can both have a "Live".
+ */
+fun onAlbumOf(last: Song, album: String?, artist: String, albumId: String? = null): Boolean = when {
+    last.albumId != null && albumId != null -> last.albumId == albumId
+    last.album.isBlank() || album.isNullOrBlank() -> false
+    else -> last.album.trim().equals(album.trim(), ignoreCase = true) && last.artist.trim().equals(artist.trim(), ignoreCase = true)
+}
+
+/**
  * The shape of a DJ mix (issue #649): what the energy does over the next songs. Shown in the queue while a DJ
  * radio plays; changing it reorders the songs not yet played.
  */
@@ -492,7 +503,8 @@ fun likenessByRank(index: Int, size: Int): Double = if (size <= 1) 1.0 else 1.0 
 /**
  * Keep playing (issue #337): when only a song or so is left in the queue, songs like the last one are added so the
  * music doesn't stop. Steady adds them in the order they're alike; DJ orders them for smooth changes with
- * AudioMuse's tempo and key. Songs in the queue or played lately aren't added again.
+ * AudioMuse's tempo and key. Songs in the queue or played lately aren't added again, nor songs from the album it
+ * carries on from ([onAlbumOf]).
  */
 class ContinuousPlay(private val graph: AppGraph) {
     private var job: Job? = null
@@ -549,10 +561,13 @@ class ContinuousPlay(private val graph: AppGraph) {
             val queue = graph.player.state.value.queue.map { it.id }
             val lately = runCatching { graph.history.recent(RECENT) }.getOrDefault(emptyList()).map { it.id }
             val skip = HashSet<String>().apply { addAll(queue); addAll(lately); addAll(added); add(last.id) }
-            val hits = graph.sonic.similar(last.id, (POOL + skip.size).coerceAtMost(MAX_POOL))
+            val like = graph.sonic.similar(last.id, (POOL + skip.size).coerceAtMost(MAX_POOL))
                 .filter { it.id !in skip }
                 .distinctBy { it.id }
-                .take(POOL)
+            // Not the rest of the album it carries on from, unless that's all there is like it.
+            val elsewhere = like.filter { !onAlbumOf(last, it.album, it.artist) }
+            if (elsewhere.size < like.size) AppLog.d("KeepPlaying", "Left out ${like.size - elsewhere.size} songs from \"${last.album}\", the album it carries on from")
+            val hits = elsewhere.ifEmpty { like }.take(POOL)
             if (hits.isEmpty()) {
                 AppLog.i("KeepPlaying", "Nothing new like \"${last.title}\" to add")
                 return
@@ -575,6 +590,8 @@ class ContinuousPlay(private val graph: AppGraph) {
             val ids = if (dj) djIds(last, fitting, start = start) ?: fitting.take(TOP_UP).map { it.id } else fitting.take(TOP_UP).map { it.id }
             val byId = fitting.associateBy { it.id }
             var songs = graph.generator.resolveHits(ids.mapNotNull { byId[it] })
+            // Once more with the library's own album ids, for an answer that didn't name the album.
+            if (elsewhere.isNotEmpty()) songs = songs.filter { !onAlbumOf(last, it.album, it.artist, it.albumId) }
             // Also the ones only the server knew the length of.
             if (dj) songs = songs.filter { fitsDjMix(it.durationSec) }
             // Offline, or with "Only downloaded music" on, only songs on the phone can play.

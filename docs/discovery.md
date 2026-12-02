@@ -89,8 +89,9 @@ Without AudioMuse-AI, song radio uses Navidrome's similar songs, or Emby's Insta
 | **Steady** | Adds songs like the last one in the queue, so the music carries on in the same style. |
 | **DJ** | Adds songs like the last one and orders them for smooth changes: close tempo and keys that go together, shaped as the mix is (see above). Needs Siansa Beats. |
 
-Songs already in the queue or played lately aren't added again. Songs Siansa added by itself are marked in the
-queue.
+Songs already in the queue or played lately aren't added again, and neither are other songs from the album the
+last song is on: Keep playing carries on with music like it from elsewhere in your library. (Only when nothing else is
+like it do that album's songs come.) Songs Siansa added by itself are marked in the queue.
 
 ## Similar songs, albums and artists
 
