@@ -18,13 +18,27 @@ class AlbumCoversTest {
         assertEquals(listOf("mf-a1", "mf-b1"), albumCovers(songs, 2))
     }
 
-    @Test fun withoutAnAlbumIdItsNameAndArtistTellAlbumsApart() {
+    /** Issue #1514: copies of one album, each with an id of its own, show its picture once. */
+    @Test fun copiesOfOneAlbumWithIdsOfTheirOwnShowItsCoverOnce() {
         val songs = listOf(
-            song("1", "x1", album = "Live", artist = "One"),
-            song("2", "x2", album = " live ", artist = "one"),
-            song("3", "x3", album = "Live", artist = "Two"),
+            // The same album in two libraries.
+            song("1", "x1", albumId = "lib1", album = "NOW That's What I Call Music! 42", artist = "Fatboy Slim"),
+            song("2", "x2", albumId = "lib2", album = "Now That’s What I Call Music! 42", artist = "Moby"),
+            // Split by disc, or a deluxe edition.
+            song("3", "x3", albumId = "d1", album = "In Verses (CD1)", artist = "Karnivool"),
+            song("4", "x4", albumId = "d2", album = "In Verses - Disc 2", artist = "Karnivool"),
+            song("5", "x5", albumId = "d3", album = "In Verses [Deluxe]", artist = "Karnivool"),
+            song("6", "x6", albumId = "other", album = "Sound Awake", artist = "Karnivool"),
         )
-        assertEquals(listOf("x1", "x3"), albumCovers(songs))
+        assertEquals(listOf("x1", "x3", "x6"), albumCovers(songs))
+    }
+
+    @Test fun anAlbumsNameIsComparedWithoutEditionsDiscsOrPunctuation() {
+        assertEquals("in verses", albumNameKey("In Verses (Deluxe Edition)"))
+        assertEquals("in verses", albumNameKey("In Verses: CD 2"))
+        assertEquals("now that s what i call music 42", albumNameKey("NOW That's What I Call Music! 42"))
+        assertEquals(null, albumNameKey("  "))
+        assertEquals(null, albumNameKey(null))
     }
 
     @Test fun songsWithNothingKnownKeepTheirOwnCoversAndNoneAreEmpty() {

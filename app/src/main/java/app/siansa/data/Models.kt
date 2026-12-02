@@ -53,11 +53,39 @@ val Song.albumKey: String? get() = albumId?.removePrefix("al-")
     ?: cover
 
 /**
- * The covers of [songs] for a card of several: one for each album, in the songs' order, so the same picture isn't on a
- * card twice.
+ * An album's name as a card compares it (issue #1514): small letters, without what's in brackets ("(Deluxe)",
+ * "[Disc 2]") or a disc number at its end ("CD1", "- Disc 2"), and without punctuation. Copies of one album (in two
+ * libraries, or split by disc, each with an id of its own) then come out the same. Null for no name.
  */
-fun albumCovers(songs: List<Song>, n: Int = Int.MAX_VALUE): List<String> =
-    songs.filter { it.cover != null }.distinctBy { it.albumKey }.mapNotNull { it.cover }.distinct().take(n)
+fun albumNameKey(name: String?): String? {
+    var n = name?.lowercase() ?: return null
+    n = n.replace(Regex("""[(\[][^)\]]*[)\]]"""), " ")
+    n = n.replace(Regex("""[\s\-–:,]*(disc|disk|cd)\s*\d+\s*$"""), " ")
+    n = n.replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
+    return n.ifEmpty { null }
+}
+
+/**
+ * The covers of [songs] for a card of several: one for each album, in the songs' order, so the same picture isn't on a
+ * card twice. A song is left out when its album's id, or its album's name ([albumNameKey]), was on the card already:
+ * the same album in two libraries, or split by disc, has ids of its own and one picture (issue #1514).
+ */
+fun albumCovers(songs: List<Song>, n: Int = Int.MAX_VALUE): List<String> {
+    val ids = HashSet<String>()
+    val names = HashSet<String>()
+    val covers = LinkedHashSet<String>()
+    for (s in songs) {
+        if (covers.size >= n) break
+        val cover = s.cover ?: continue
+        val id = s.albumKey
+        val name = albumNameKey(s.album)
+        if ((id != null && id in ids) || (name != null && name in names) || cover in covers) continue
+        id?.let { ids += it }
+        name?.let { names += it }
+        covers += cover
+    }
+    return covers.toList()
+}
 
 @Serializable
 data class ArtistRef(val id: String, val name: String)
