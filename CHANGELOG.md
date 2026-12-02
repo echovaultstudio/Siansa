@@ -3,6 +3,19 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.11 — 2026-12-02
+
+### Fixed
+- AI models that think before they answer (such as GLM or Qwen) gave no titles: all of the answer went on thinking.
+  Services set up as **Other** (such as Hetzner's, at `https://inference.hetzner.com/v1`) are now asked not to think,
+  and thinking in an answer is left out. A model name Hetzner doesn't know is said plainly.
+
+### Changed
+- Siansa no longer looks up every artist on your server each time it starts (and once a day): on a big library that
+  was tens of thousands of requests. Covers and artist photos are kept as you see them, and new albums get their
+  covers and their artists' photos when Siansa finds them. **Download all covers** (Settings › Storage) still fetches
+  every one, when you press it. The "Download all covers" switch is gone; its two Wi-Fi switches stay.
+
 ## 1.8.10 — 2026-12-02
 
 ### Fixed
