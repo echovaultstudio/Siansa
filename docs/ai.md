@@ -24,10 +24,13 @@ hello.
 | **Google Gemini** | An API key from Google AI Studio. Usual model `gemini-2.5-flash`. |
 | **Mistral** | An API key from console.mistral.ai. Usual model `mistral-small-latest`. |
 | **Groq** | An API key from console.groq.com. Usual model `llama-3.3-70b-versatile`. |
+| **Hetzner** | An API token from Hetzner's console (AI inference), and a model's name as it lists them. GLM 5.3 Flash suits titles best. |
 | **Ollama** | Ollama on your own network: its address (like `192.168.1.10:11434`) and a model you've pulled. No key, and nothing leaves your network. |
 | **Other** | Any other service with an OpenAI-style API (LM Studio, LocalAI, vLLM…): its address, a key if it asks for one, and a model. |
 
-A small model is plenty: the answers are a title and a line or two.
+A small model is plenty: the answers are a title and a line or two. Some models think before they answer (GLM, Qwen):
+Hetzner and Other are asked not to, and any thinking in an answer is left out. If a model only ever thinks, Siansa says
+so: choose one without thinking.
 
 With it on, for each vibe or Flow description the AI writes:
 

@@ -51,4 +51,29 @@ class AiProviderTest {
         assertTrue(p.contains("\"max_tokens\":300"))
         assertTrue(p.contains("\"role\":\"system\",\"content\":\"sys\""))
     }
+
+    // ---- models that think first (the owner's Hetzner, 2 Dec: an answer came, the titles didn't) ----
+
+    @Test fun hetznerAndOtherAreAskedNotToThinkTheRestNever() {
+        assertEquals("https://inference.hetzner.com/v1/chat/completions", aiCompletionsUrl(AiProvider.HETZNER, ""))
+        assertEquals(listOf(AiProvider.HETZNER, AiProvider.OTHER), AiProvider.entries.filter { it.askNotToThink })
+        assertTrue(ChatApi.payload("GLM-5.3-Flash", "sys", "hi", quiet = true).contains("\"chat_template_kwargs\":{\"enable_thinking\":false,\"thinking\":false}"))
+        assertFalse(ChatApi.payload("gpt-4.1-mini", "sys", "hi").contains("chat_template_kwargs"))
+    }
+
+    @Test fun thinkingInTheAnswerIsLeftOut() {
+        assertEquals("{\"title\":\"Copper Wires\"}" to true, ChatApi.withoutThinking("<think>Titles… maybe Copper</think>\n{\"title\":\"Copper Wires\"}\n"))
+        assertEquals("Hello" to false, ChatApi.withoutThinking("Hello\n"))
+        assertEquals("" to true, ChatApi.withoutThinking("<think>ran out while thinking"))
+        assertEquals("" to false, ChatApi.withoutThinking(null))
+    }
+
+    @Test fun aModelThatOnlyThoughtOrARefusedRequestIsToldApart() {
+        val onlyThought = """{"choices":[{"message":{"content":null,"reasoning_content":"Let me think"},"finish_reason":"length"}]}"""
+        assertEquals(ChatApi.Reply("", thought = true), ChatApi.reply(AiProvider.HETZNER, 200, true, onlyThought, quiet = true))
+        val refused = """{"error":{"message":"Unrecognized request argument supplied: chat_template_kwargs"}}"""
+        assertTrue(ChatApi.reply(AiProvider.OTHER, 400, false, refused, quiet = true).refused)
+        // Not asked not to think: the same error is the service's own.
+        assertTrue(runCatching { ChatApi.reply(AiProvider.OTHER, 400, false, refused, quiet = false) }.exceptionOrNull() is ApiException)
+    }
 }

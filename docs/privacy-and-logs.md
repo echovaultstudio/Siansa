@@ -4,7 +4,7 @@
 
 Siansa has no account with us, no ads, no analytics and no tracking. We don't run a server that receives your
 data. Everything Siansa sends goes to services **you** set up or switch on: your music server, AudioMuse-AI, and
-optionally Audiobookshelf, the AI service you pick (OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama
+optionally Audiobookshelf, the AI service you pick (OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, Hetzner, or Ollama
 or another on your own network), Last.fm, ListenBrainz or Koito, Open-Meteo (weather), Deezer (artist photos), and the radio
 stations and podcast feeds you add in [Your Stations](stations.md). For a radio station's logo, Siansa asks
 [Radio Browser](https://www.radio-browser.info) (a free, open list of radio stations) with only the station's address
