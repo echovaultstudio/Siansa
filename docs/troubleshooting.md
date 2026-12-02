@@ -61,8 +61,8 @@ a grey square means Emby or Jellyfin has no cover on that album: give the album 
 
 Siansa shows the picture your server sends, and keeps it on the phone so it shows at once the next time.
 
-The cover download (Settings › Storage) doesn't ask your server again for a picture it had none of for a week;
-**Download covers now** asks for all of them at once. A page that shows the picture always asks.
+A page that shows the picture always asks your server for it. **Download all covers** (Settings › Storage) asks for
+every picture at once, when you press it.
 
 - **A blue disc or a star** (Navidrome) is Navidrome's own stand-in for a cover it doesn't have right now: the
   library is still being scanned, an artist's photo hasn't been fetched yet, or the song has no picture. Siansa

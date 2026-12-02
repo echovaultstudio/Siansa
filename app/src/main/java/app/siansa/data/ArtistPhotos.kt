@@ -29,6 +29,13 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
 
     private val answered = ConcurrentHashMap.newKeySet<String>()
 
+    private companion object {
+        /** Up to this many artists asked for: each new photo shows as it's found. */
+        const val AT_ONCE = 25
+        /** More than that: new photos are handed over this many at a time. */
+        const val TOGETHER = 200
+    }
+
     /** Whether [artistId]'s photo lookup has ended this run (it's looked up once): its picture won't change again. */
     fun lookedUp(artistId: String): Boolean = artistId in answered
 
@@ -40,6 +47,17 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
         val permits = Semaphore(3)
         val todo = artists.filter { done.add(it.id) }
         val finished = java.util.concurrent.atomic.AtomicInteger()
+        // New ids are handed to the screens together: one at a time, a run over the whole library copied the map and
+        // woke every screen that shows an artist 12,000 times (the owner's log, 2 Dec). A few artists (a row of Home)
+        // still show at once.
+        val found = ConcurrentHashMap<String, String>()
+        val together = if (todo.size <= AT_ONCE) 1 else TOGETHER
+        fun hand(all: Boolean) {
+            if (found.isEmpty() || (!all && found.size < together)) return
+            val batch = HashMap(found)
+            batch.keys.forEach { found.remove(it) }
+            _covers.update { it + batch }
+        }
         val changed = todo.map { artist ->
             async {
                 permits.withPermit {
@@ -49,7 +67,8 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
                         val fresh = source.artist(artist.id).artist.coverArt
                         if (newCover(artist.coverArt, fresh)) {
                             library.setArtistCover(artist.id, fresh!!)
-                            _covers.update { it + (artist.id to fresh) }
+                            found[artist.id] = fresh
+                            hand(all = false)
                             true
                         } else {
                             false
@@ -61,6 +80,7 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
                 }
             }
         }.awaitAll().count { it }
+        hand(all = true)
         if (changed > 0) {
             AppLog.i("Covers", "New photos for $changed of ${todo.size} artist(s) looked up")
         }
