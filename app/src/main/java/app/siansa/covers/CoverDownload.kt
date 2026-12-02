@@ -5,17 +5,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.RouteInfo
 import android.os.Build
-import androidx.work.Constraints
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkerParameters
 import app.siansa.AppGraph
-import app.siansa.SiansaApp
 import app.siansa.data.AppSettings
 import app.siansa.log.AppLog
 import app.siansa.ui.AnimatedCovers
@@ -42,7 +33,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import java.net.Inet4Address
 import java.net.InetAddress
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -69,67 +59,36 @@ object CoverDownload {
     val progress: StateFlow<Progress> = _progress.asStateFlow()
 
     private const val NOW = "cover-download"
-    internal const val DAILY = "cover-download-daily"
+    private const val DAILY = "cover-download-daily"
 
     /**
-     * Any connection: whether it's Wi-Fi at home is decided by [whyNot] when the run starts. Android's own
-     * "unmetered" condition was never met with a VPN on top of Wi-Fi (Android counts most VPNs as metered), so
-     * the download waited forever (issue #297).
+     * Takes away the background runs an older version scheduled (after each sync and once a day): each looked every
+     * artist up again, tens of thousands of requests to the server at every start of the app (the owner's log, 2 Dec).
+     * Covers are kept as they're shown; every cover at once only when asked for in Settings ([startNow]).
      */
-    private fun constraints() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-    /**
-     * In the background, as soon as there's a connection (after a sync). Replaces a request still waiting,
-     * so an old one can't hold up new ones; a run in progress carries on (see [runShared]).
-     */
-    fun start(context: Context) {
-        if (stoppedByUser) {
-            AppLog.i("Covers", "Cover download not started after the sync: it was stopped from Settings")
-            return
-        }
-        val request = OneTimeWorkRequestBuilder<CoverDownloadWorker>().setConstraints(constraints()).build()
-        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request)
-        AppLog.i("Covers", "Cover download requested")
+    fun noBackgroundRuns(context: Context) {
+        val work = WorkManager.getInstance(context)
+        work.cancelUniqueWork(NOW)
+        work.cancelUniqueWork(DAILY)
     }
 
     /**
-     * Straight away, from Settings (issue #297): the Download covers now button and switching it on. Says at once
-     * why it can't run on this network, instead of waiting for Android to start it.
+     * Straight away, from Settings (issue #297): the Download all covers button. Says at once why it can't run on
+     * this network.
      */
     fun startNow(context: Context, graph: AppGraph) {
         AppLog.i("Covers", "Cover download requested from Settings")
         // Asked for by hand: every picture, also those the server had none of this week.
         CoversMissing.clear(context.applicationContext)
-        stoppedByUser = false
         graph.scope.launch { runShared(context.applicationContext, graph, "from Settings") }
-    }
-
-    /** Daily runs on, or off, to match the setting. */
-    fun schedule(context: Context, settings: AppSettings) {
-        val work = WorkManager.getInstance(context)
-        if (!settings.coverDownload) {
-            work.cancelUniqueWork(DAILY)
-            return
-        }
-        // The first daily run waits a day: switching it on already starts a run now.
-        val request = PeriodicWorkRequestBuilder<CoverDownloadWorker>(1, TimeUnit.DAYS)
-            .addTag(DAILY)
-            .setInitialDelay(1, TimeUnit.DAYS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
-            .build()
-        // UPDATE: a daily run scheduled by an older version with the "unmetered" condition takes the new one.
-        work.enqueueUniquePeriodicWork(DAILY, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     /**
      * Stops a run in progress (the Stop button), straight away (issue #301): the covers downloading now are
      * cancelled mid-file (a half-downloaded cover isn't kept, so the next run fetches it again) and the page
-     * shows it stopped at once. Runs after syncs stay off until the user starts one again; the daily run
-     * still goes.
+     * shows it stopped at once.
      */
     fun stop(context: Context) {
-        stoppedByUser = true
-        WorkManager.getInstance(context).cancelUniqueWork(NOW)
         job?.takeIf { it.isActive }?.let {
             AppLog.i("Covers", "Cover download stopped from Settings")
             it.cancel()
@@ -137,16 +96,10 @@ object CoverDownload {
         }
     }
 
-    /** Stop was pressed: the runs after syncs wait until the user starts one again (or the app restarts). */
-    @Volatile var stoppedByUser = false
-        private set
-
     @Volatile private var job: kotlinx.coroutines.Job? = null
 
     /**
-     * The download itself runs in the app's own scope, once at a time. WorkManager only starts it (on
-     * Wi-Fi, after syncs, daily) and waits for it, so if Android stops the worker early (as it did after
-     * 9 seconds on a Samsung) the download carries on while the app is running instead of being lost.
+     * The download itself runs in the app's own scope, once at a time, while the app is running.
      */
     internal suspend fun runShared(context: Context, graph: AppGraph, why: String) {
         val current = synchronized(this) {
@@ -634,24 +587,5 @@ internal suspend fun <T> Call.executeCancellable(read: (okhttp3.Response) -> T):
     } finally {
         finished.set(true)
         watcher.cancel()
-    }
-}
-
-class CoverDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
-        val graph = (applicationContext as SiansaApp).graph
-        if (CoverDownload.stoppedByUser && CoverDownload.DAILY !in tags) {
-            AppLog.i("Covers", "Cover download not started: it was stopped from Settings")
-            return Result.success()
-        }
-        return try {
-            CoverDownload.runShared(applicationContext, graph, "on Wi-Fi, run ${runAttemptCount + 1}")
-            Result.success()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // Android stopped the worker; the download itself keeps going while the app runs.
-            val reason = if (android.os.Build.VERSION.SDK_INT >= 31) " (reason $stopReason)" else ""
-            AppLog.i("Covers", "Android stopped the cover download worker$reason; the download carries on while Siansa is running")
-            throw e
-        }
     }
 }
