@@ -25,10 +25,18 @@ enum class AiProvider(
         hint = "An API key from console.mistral.ai."),
     GROQ("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile",
         hint = "An API key from console.groq.com."),
+    HETZNER("Hetzner", "https://inference.hetzner.com/v1", "",
+        hint = "An API token from Hetzner's console (AI inference), and a model's name as it lists them: GLM 5.3 Flash suits titles best."),
     OLLAMA("Ollama", "", "llama3.2", needsKey = false,
         hint = "Ollama on your own network: its address, like 192.168.1.10:11434. No key, and nothing leaves your network."),
     OTHER("Other", "", "", needsKey = false,
         hint = "Any other service with an OpenAI-style API, like LM Studio, LocalAI or vLLM: its address, and a key if it asks for one.");
+
+    /**
+     * Its models may think before they answer (GLM, Qwen, Kolibri on vLLM), so it's asked not to; other providers
+     * refuse a field they don't know.
+     */
+    val askNotToThink: Boolean get() = this == HETZNER || this == OTHER
 
     /** The address is typed in (on your network, or another service), not the provider's own. */
     val ownAddress: Boolean get() = address.isEmpty()
