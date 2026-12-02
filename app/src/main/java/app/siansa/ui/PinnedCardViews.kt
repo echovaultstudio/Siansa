@@ -151,7 +151,7 @@ internal fun PinnedBanner(
                 .testTag("pinnedBanner"),
         ) {
             // The first three covers, each a little over the one before, like a fanned stack.
-            val covers = songs.mapNotNull { it.cover }.distinct().take(3)
+            val covers = app.siansa.data.albumCovers(songs, 3)
             Box(Modifier.align(Alignment.TopEnd).padding(Space.Medium)) {
                 covers.forEachIndexed { i, c ->
                     Cover(c, 300, Modifier.offset(x = (-(covers.size - 1 - i) * 36).dp, y = (i * 8).dp).size(80.dp), RoundedCornerShape(8.dp))  // spacing: exact (the fan)
