@@ -3,6 +3,12 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.8.10 — 2026-12-02
+
+### Fixed
+- The lock screen and the notification show what's playing. After a podcast or audiobook, they could show it again
+  (paused) while a song was playing.
+
 ## 1.8.9 — 2026-12-01
 
 ### Fixed

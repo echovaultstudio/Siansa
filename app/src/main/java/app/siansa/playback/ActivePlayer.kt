@@ -30,6 +30,22 @@ internal fun activeAfter(active: MiniFor, before: Players, now: Players): MiniFo
     else -> active
 }
 
+/**
+ * Whose notification (and so whose lock screen and quick settings player) shows: the one playing; with neither
+ * playing, the mini player's owner while it has something loaded, else whichever has. The service has one
+ * notification for its two sessions, and each session's news used to take it: a podcast paused an hour ago came
+ * back over the song that was playing (the owner's lock screen, 2 Dec). [active] is the mini player's owner.
+ */
+internal fun notificationFor(active: MiniFor, now: Players): MiniFor = when {
+    now.musicPlaying -> MiniFor.MUSIC
+    now.bookPlaying -> MiniFor.BOOK
+    active == MiniFor.MUSIC && now.musicLoaded -> MiniFor.MUSIC
+    active == MiniFor.BOOK && now.bookLoaded -> MiniFor.BOOK
+    now.musicLoaded -> MiniFor.MUSIC
+    now.bookLoaded -> MiniFor.BOOK
+    else -> MiniFor.NONE
+}
+
 /** The mini player to draw: the owner's, while it has something loaded. */
 fun miniShown(active: MiniFor, musicLoaded: Boolean, bookLoaded: Boolean): MiniFor = when (active) {
     MiniFor.MUSIC -> if (musicLoaded) MiniFor.MUSIC else MiniFor.NONE

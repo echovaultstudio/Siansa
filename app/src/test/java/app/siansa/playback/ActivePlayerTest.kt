@@ -79,4 +79,31 @@ class ActivePlayerTest {
         assertEquals(MiniFor.NONE, miniShown(MiniFor.BOOK, musicLoaded = true, bookLoaded = false))
         assertEquals(MiniFor.NONE, miniShown(MiniFor.NONE, musicLoaded = true, bookLoaded = true))
     }
+
+    // ---- whose notification shows (the lock screen), with one notification for the two players ----
+
+    @Test fun aPlayingSongKeepsTheLockScreenFromAPausedPodcast() {
+        // The owner's morning, 2 Dec: a podcast paused at 07:20, songs from 08:31; the lock screen showed the podcast.
+        val now = Players(musicLoaded = true, musicPlaying = true, bookLoaded = true, bookPlaying = false)
+        assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.MUSIC, now))
+        assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.BOOK, now)) // whatever the bar thinks: the sound decides
+    }
+
+    @Test fun aSongHeldBackForAMomentStillHasTheLockScreen() {
+        // Another app has the audio for a moment (navigation, a notification): the song isn't playing, the podcast neither.
+        val now = Players(musicLoaded = true, musicPlaying = false, bookLoaded = true, bookPlaying = false)
+        assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.MUSIC, now))
+        assertEquals(MiniFor.BOOK, notificationFor(MiniFor.BOOK, now)) // and a paused podcast keeps its own
+    }
+
+    @Test fun aPlayingPodcastHasItOverAPausedSong() {
+        val now = Players(musicLoaded = true, musicPlaying = false, bookLoaded = true, bookPlaying = true)
+        assertEquals(MiniFor.BOOK, notificationFor(MiniFor.MUSIC, now))
+    }
+
+    @Test fun withOneLoadedItsThatOnesAndWithNoneNobodys() {
+        assertEquals(MiniFor.BOOK, notificationFor(MiniFor.NONE, Players(false, false, true, false)))
+        assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.BOOK, Players(true, false, false, false)))
+        assertEquals(MiniFor.NONE, notificationFor(MiniFor.MUSIC, Players(false, false, false, false)))
+    }
 }
