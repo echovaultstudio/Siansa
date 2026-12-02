@@ -44,6 +44,21 @@ data class Song(
 /** The song's cover, or its album's when Navidrome didn't send one with the song. */
 val Song.cover: String? get() = coverArt ?: albumId?.let { "al-$it" }
 
+/**
+ * Which album [this] is on, for telling covers apart: its album id, else its album's name with its artist, else its own
+ * cover. Two songs of one album can each have a cover id of their own (Navidrome's are a song's), with one picture.
+ */
+val Song.albumKey: String? get() = albumId?.removePrefix("al-")
+    ?: album.trim().takeIf { it.isNotEmpty() }?.let { "${it.lowercase()}|${artist.trim().lowercase()}" }
+    ?: cover
+
+/**
+ * The covers of [songs] for a card of several: one for each album, in the songs' order, so the same picture isn't on a
+ * card twice.
+ */
+fun albumCovers(songs: List<Song>, n: Int = Int.MAX_VALUE): List<String> =
+    songs.filter { it.cover != null }.distinctBy { it.albumKey }.mapNotNull { it.cover }.distinct().take(n)
+
 @Serializable
 data class ArtistRef(val id: String, val name: String)
 

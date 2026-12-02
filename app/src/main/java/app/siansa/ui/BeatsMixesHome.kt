@@ -232,7 +232,7 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         Unit
     }
     // Each album's cover once: four different ones for the tile's square.
-    val covers = songs.mapNotNull { it.cover }.distinct().take(4)
+    val covers = app.siansa.data.albumCovers(songs, 4)
     return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
 }
 
