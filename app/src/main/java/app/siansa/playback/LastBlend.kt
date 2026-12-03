@@ -51,6 +51,8 @@ object LastBlend {
         /** The grid check (siansa-dev #63): how far each song's kicks landed off its grid (ms), when enough were heard. */
         val fromGridOffMs: Long? = null,
         val toGridOffMs: Long? = null,
+        /** Its drums heard this far apart (ms), so it was handed over early; null when they were together. */
+        val drumsApartMs: Long? = null,
         /** How the blend rode the EQ ([EqStyle]): "glide", "bass swap on the bar"… */
         val eqStyle: String? = null,
     ) {
@@ -74,6 +76,7 @@ object LastBlend {
                 toLockMs?.let { put("to_lock_ms", it) }
                 fromGridOffMs?.let { put("from_grid_off_ms", it) }
                 toGridOffMs?.let { put("to_grid_off_ms", it) }
+                drumsApartMs?.let { put("drums_apart_ms", it) }
             })
         }
     }
@@ -92,6 +95,12 @@ object LastBlend {
     fun eqStyle(label: String) {
         val now = last.value ?: return
         last.value = now.copy(eqStyle = label)
+    }
+
+    /** The blend just made had its drums [apartMs] apart and was handed over early ([GridCheck.apartMs]). */
+    fun drumsApart(apartMs: Long) {
+        val now = last.value ?: return
+        last.value = now.copy(drumsApartMs = apartMs)
     }
 
     fun gridChecked(from: GridCheck.Side, to: GridCheck.Side) {
@@ -141,7 +150,8 @@ object LastBlend {
             "Bad blend marked: ${report.fromId} into ${report.toId} (${report.technique}) · ${report.why} · " +
                 "started at ${report.atMs / 1000} s of the old song" +
                 (report.fromRhythm?.let { " · confidence out %.2f, in %.2f".format(java.util.Locale.ROOT, it, report.toRhythm ?: 0f) }.orEmpty()) +
-                (if (report.fromGridOffMs != null || report.toGridOffMs != null) " · kicks off the grid: out ${report.fromGridOffMs?.let { "$it ms" } ?: "?"}, in ${report.toGridOffMs?.let { "$it ms" } ?: "?"}" else ""),
+                (if (report.fromGridOffMs != null || report.toGridOffMs != null) " · kicks off the grid: out ${report.fromGridOffMs?.let { "$it ms" } ?: "?"}, in ${report.toGridOffMs?.let { "$it ms" } ?: "?"}" else "") +
+                (report.drumsApartMs?.let { " · drums $it ms apart: handed over early" }.orEmpty()),
             event = "crossfade.bad_blend", fields = mapOf("technique" to report.technique, "bars" to report.bars),
         )
         return try {

@@ -213,6 +213,10 @@ blend them the way a DJ mixes:
   blend.
   - Two songs are beat-matched only when Siansa Beats has a grid for both (or, without Siansa Beats, the plugin's
     readings for both): one with a grid and one without gets a short blend, never the two readings laid on each other.
+  - **The drums are checked as they play.** While the two songs play together, Siansa listens for each one's kicks.
+    If they land more than 30 ms apart (one song's grid is wrong, so the blend would sound like two drummers), the
+    blend is handed over in about four beats in place of playing on. Decided once, in the first half of the blend,
+    when enough kicks of both were heard; the log says "Drums apart".
   - A song whose beat comes in more than 8 seconds into it (an ambient intro) isn't beat-matched from there, which
     would skip its intro: it slides in under the old song from its start, and the old song is gone a bar before
     its beat comes in.
