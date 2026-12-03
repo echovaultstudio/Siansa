@@ -217,6 +217,7 @@ class PlaybackService : MediaLibraryService() {
             // Past the mix by design too: untouched, the mix is silent while the song plays, and that's no fault.
             bitstream = { soundSwitch?.isDirect == true || Passthrough.pastTheMix(bitstreamOut, exo.audioFormat?.sampleMimeType) },
             inDjRadio = { djPlayback(exo) },
+            advice = graph.blendAdvice,
         ).also { it.start() } else Crossfader(
             main = exo,
             handler = handler,
@@ -232,6 +233,7 @@ class PlaybackService : MediaLibraryService() {
                 soundSwitch?.isDirect != true },
             onLevel = { if (session?.player === phone) applyVolume(phone) },
             inDjRadio = { djPlayback(exo) },
+            advice = graph.blendAdvice,
         ).also { it.start() }
         exo.addAnalyticsListener(PlaybackDiagnostics(exo, this))
         exo.addAnalyticsListener(object : AnalyticsListener {

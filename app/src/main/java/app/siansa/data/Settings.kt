@@ -331,6 +331,11 @@ data class AppSettings(
     val crossfadeSeconds: Int = DEFAULT_CROSSFADE_SECONDS,
     /** How many bars a beat-matched blend aims at, apart from the crossfade length (issue #759). */
     val blendBars: Int = DEFAULT_BLEND_BARS,
+    /**
+     * Smart blends ask the AI set up on Siansa Beats which of the ways that fit about as well sounds most natural
+     * (issue #1522). Off by default; without an answer in time the app's own first choice plays.
+     */
+    val aiBlendPicks: Boolean = false,
     /** The shape of a DJ mix (issue #649): what the energy does over the next songs. */
     val mixShape: MixShape = DEFAULT_MIX_SHAPE,
     /** How far a DJ mix may stray from the last song, 0 (close neighbours only) to 100 (adventurous). */
@@ -661,6 +666,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
         untouchedPlayback = prefs.getBoolean("untouched_playback", false),
+        aiBlendPicks = prefs.getBoolean("ai_blend_picks", false),
         radioDrift = RadioDrift.parse(prefs.getString("radio_drift", null)),
         continuousPlay = ContinuousMode.parse(prefs.getString("continuous_play", null)),
         windDownSongs = prefs.getInt("wind_down_songs", AppSettings.DEFAULT_WIND_DOWN_SONGS)
@@ -1194,6 +1200,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         app.siansa.log.AppLog.i("Settings", "Your listening's colour: $id")
         prefs.edit().putString("listen_colour", id).apply()
         _state.value = _state.value.copy(listenColour = id)
+    }
+
+    fun setAiBlendPicks(on: Boolean) {
+        app.siansa.log.AppLog.i("Settings", "AI picks close blends: " + if (on) "on" else "off")
+        prefs.edit().putBoolean("ai_blend_picks", on).apply()
+        _state.value = _state.value.copy(aiBlendPicks = on)
     }
 
     fun setUntouchedPlayback(on: Boolean) {

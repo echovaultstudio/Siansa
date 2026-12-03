@@ -161,6 +161,11 @@ fun CrossfadeScreen(nav: NavController) {
                 }
                 // DJ blends on Siansa Beats' beat grids: here with the fades (the owner, 17 Nov), not on Beats' page.
                 BeatsUseSwitch(graph, app.siansa.data.BeatsUse.DJ)
+                // The AI's pick for close blends (issue #1522): Smart only, with Siansa Beats' AI.
+                if (settings.crossfade == CrossfadeMode.SMART) {
+                    val aiThere by app.siansa.net.BeatsSound.blendPicks.collectAsStateWithLifecycle()
+                    AiBlendPicksRow(settings.aiBlendPicks, aiThere, graph.settings::setAiBlendPicks)
+                }
                 if (settings.crossfade != CrossfadeMode.OFF) {
                     Hint(
                         // The TV app plays on the TV itself and has no sleep timer (issue #860).
@@ -186,6 +191,23 @@ fun CrossfadeScreen(nav: NavController) {
         }
     }
 }
+
+/**
+ * Let AI pick close blends (issue #1522): on only with Siansa Beats' AI there ([available]); without it, says what it
+ * needs and can't be switched on.
+ */
+@Composable
+internal fun AiBlendPicksRow(on: Boolean, available: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchRow(
+        "Let AI pick close blends",
+        if (available) AI_BLEND_PICKS_HINT else AI_BLEND_PICKS_NEEDS,
+        on && available,
+        tag = "aiBlendPicks",
+    ) { if (available) onChange(it) }
+}
+
+internal const val AI_BLEND_PICKS_HINT = "When two ways to blend fit about as well, the AI set up on Siansa Beats picks the one that sounds most natural. Only numbers about where the songs meet are sent, never their names. Without an answer in time, Smart picks as usual."
+internal const val AI_BLEND_PICKS_NEEDS = "Needs an AI service set up on Siansa Beats, on its Setup page."
 
 /** What the Fades section says folded: each fade's length, or that it's off. */
 internal fun fadesSummary(s: AppSettings): String = when {

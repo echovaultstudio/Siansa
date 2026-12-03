@@ -1658,6 +1658,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.PlaySlidesSettings(app.siansa.ui.PlaySlides(left = app.siansa.ui.PlaySlide.START_A_MIX)) {}
                 }
             },
+            // Let AI pick close blends (issue #1522): on, with Siansa Beats' AI; and without it, saying what it needs.
+            Scene("ai_blend_picks") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.AiBlendPicksRow(on = true, available = true) {}
+                    app.siansa.ui.AiBlendPicksRow(on = false, available = false) {}
+                }
+            },
             // Song radio's choices (issue #916): an icon and the name each, no descriptions; and the mixing docs link under
             // Crossfade and levelling.
             Scene("radio_choices_and_mixing_docs") {
