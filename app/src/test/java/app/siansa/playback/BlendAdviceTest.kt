@@ -22,7 +22,7 @@ class BlendAdviceTest {
     @Test fun theAisPickIsTakenAmongTheWaysThatFit() {
         var offered: List<TechniqueChoice> = emptyList()
         var told: Map<String, Double?> = emptyMap()
-        val choice = pick { ways, facts -> offered = ways; told = facts; Technique.FILTER_FADE }
+        val choice = pick(BlendAdvice.Advisor { ways, facts -> offered = ways; told = facts; Technique.FILTER_FADE })
         assertEquals(Technique.FILTER_FADE, choice.technique)
         assertTrue(choice.why.endsWith("(picked by AI)"))
         assertTrue(offered.size >= 2)
@@ -34,13 +34,13 @@ class BlendAdviceTest {
 
     @Test fun withoutAnAnswerOrAWayThatFitsTheFirstPlays() {
         val usual = pick(null)
-        assertEquals(usual, pick { _, _ -> null })
-        assertEquals(usual, pick { _, _ -> Technique.ECHO_OUT }) // not one of the ways that fit
+        assertEquals(usual, pick(BlendAdvice.Advisor { _, _ -> null }))
+        assertEquals(usual, pick(BlendAdvice.Advisor { _, _ -> Technique.ECHO_OUT })) // not one of the ways that fit
     }
 
     @Test fun aForcedBlendIsNeverAskedAbout() {
         var asked = false
-        val choice = pick({ _, _ -> asked = true; Technique.LONG_BLEND }, noRoom = true)
+        val choice = pick(BlendAdvice.Advisor { _, _ -> asked = true; Technique.LONG_BLEND }, noRoom = true)
         assertEquals(Technique.QUICK_SWAP, choice.technique)
         assertTrue(!asked)
     }
