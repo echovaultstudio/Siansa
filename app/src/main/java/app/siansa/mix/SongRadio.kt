@@ -90,6 +90,8 @@ class SongRadio(private val graph: AppGraph) {
     /** The reshape being worked out; a newer one replaces it, so the last shape picked is the one that lands. */
     private var reshaping: Job? = null
     private val heard = LinkedHashSet<String>()
+    /** The songs heard or queued as songs, not copies ([SongVersions], issue #1516): a live version isn't another song. */
+    private val heardSongs = HashSet<String>()
     private var topping = false
     private var topUps = 0
 
@@ -111,6 +113,8 @@ class SongRadio(private val graph: AppGraph) {
             graph.settings.setMixShape(shape)
             AppLog.i("SongRadio", "Starts as ${shape.label}")
         }
+        // Versions of the last radio's songs don't count against this one.
+        heardSongs.clear()
         val picked = if (mode == ContinuousMode.OFF) ContinuousMode.STEADY else mode
         graph.scope.launch {
             val started = System.currentTimeMillis()
@@ -139,6 +143,9 @@ class SongRadio(private val graph: AppGraph) {
                 }
                 this@SongRadio.mode = picked
                 heard.clear()
+                heardSongs.clear()
+                heardSongs += SongVersions.key(song.title, song.artist)
+                heardSongs += similar.map { SongVersions.key(it.title, it.artist) }
                 topUps = 0
                 heard += song.id
                 heard += similar.map { it.id }
@@ -194,6 +201,7 @@ class SongRadio(private val graph: AppGraph) {
                     // Songs left out may come back in a later top-up; the new ones count as heard.
                     heard -= reshapeLeftOut(mine.map { it.id }, arranged.map { it.id }).toSet()
                     heard += arranged.map { it.id }
+                    heardSongs += arranged.map { SongVersions.key(it.title, it.artist) }
                 }
             }
         }
@@ -209,6 +217,7 @@ class SongRadio(private val graph: AppGraph) {
         val queuedIds = queued.map { it.id }.toSet()
         val fresh = graph.generator.resolveHits(otherAlbums(like, listOfNotNull(playing, _seed.value)).filter { it.id != playing.id && it.id !in heard && it.id !in queuedIds })
             .filter { it.id != playing.id && it.id !in heard && it.id !in queuedIds }
+            .let { newSongs(it, queued + playing) }
             .distinctBy { it.id }
             .take(RESHAPE_POOL)
         val rank = reshapeLikeness(like.map { it.id })
@@ -239,7 +248,7 @@ class SongRadio(private val graph: AppGraph) {
                         val seed = _seed.value ?: return@collectLatest
                         val drift = graph.settings.current.radioDrift
                         val anchor = radioAnchor(drift, topUps++)
-                        val found = topUp(seed, current, anchor, if (steadyDj(mode)) TOP_UP * DJ_WIDER else TOP_UP).filter { it.id !in heard }
+                        val found = newSongs(topUp(seed, current, anchor, if (steadyDj(mode)) TOP_UP * DJ_WIDER else TOP_UP).filter { it.id !in heard })
                         // DJ carries on from the last song queued, for a smooth change into the new ones.
                         val tail = graph.player.state.value.queue.lastOrNull() ?: current
                         val more = arrange(mode, tail, found, count = TOP_UP, start = seed)
@@ -249,6 +258,7 @@ class SongRadio(private val graph: AppGraph) {
                                 "like \"${if (anchor == RadioAnchor.SEED) seed.title else current.title}\"",
                         )
                         heard += more.map { it.id }
+                        heardSongs += more.map { SongVersions.key(it.title, it.artist) }
                         if (more.isNotEmpty()) withContext(Dispatchers.Main) { graph.player.addAll(more, auto = true) }
                     } catch (e: Exception) {
                         AppLog.w("SongRadio", "Top-up failed: ${e.message}")
@@ -296,7 +306,17 @@ class SongRadio(private val graph: AppGraph) {
         return graph.generator.resolveHits(hits)
             .filter { it.id != song.id && it.id !in heard }
             .let { found -> if (hits.size < all.size) found.filter { f -> albums.none { onAlbumOf(it, f.album, f.artist, f.albumId) } } else found }
+            .let { newSongs(it, listOf(song)) }
             .take(count)
+    }
+
+    /**
+     * [songs] without other versions of a song heard, queued, or among [also] (issue #1516), and each song once: of
+     * "Aozora" and "Aozora (Live)" only the first.
+     */
+    private fun newSongs(songs: List<Song>, also: List<Song> = emptyList()): List<Song> {
+        val out = HashSet(heardSongs).apply { addAll(also.map { SongVersions.key(it.title, it.artist) }) }
+        return songs.filter { out.add(SongVersions.key(it.title, it.artist)) }
     }
 
     private companion object {

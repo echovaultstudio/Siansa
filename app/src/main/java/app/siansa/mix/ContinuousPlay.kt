@@ -558,12 +558,21 @@ class ContinuousPlay(private val graph: AppGraph) {
     private suspend fun topUp(mode: ContinuousMode, last: Song) {
         val started = System.currentTimeMillis()
         try {
-            val queue = graph.player.state.value.queue.map { it.id }
-            val lately = runCatching { graph.history.recent(RECENT) }.getOrDefault(emptyList()).map { it.id }
+            val queued = graph.player.state.value.queue
+            val queue = queued.map { it.id }
+            val heard = runCatching { graph.history.recent(RECENT) }.getOrDefault(emptyList())
+            val lately = heard.map { it.id }
             val skip = HashSet<String>().apply { addAll(queue); addAll(lately); addAll(added); add(last.id) }
+            // Nor another version of a song queued or played lately (issue #1516): "Aozora (Live)" after "Aozora".
+            val sameSongs = HashSet<String>().apply {
+                queued.forEach { add(SongVersions.key(it.title, it.artist)) }
+                heard.forEach { add(SongVersions.key(it.title, it.artist)) }
+                add(SongVersions.key(last.title, last.artist))
+            }
             val like = graph.sonic.similar(last.id, (POOL + skip.size).coerceAtMost(MAX_POOL))
                 .filter { it.id !in skip }
                 .distinctBy { it.id }
+                .filter { sameSongs.add(SongVersions.key(it.title, it.artist)) }
             // Not the rest of the album it carries on from, unless that's all there is like it.
             val elsewhere = like.filter { !onAlbumOf(last, it.album, it.artist) }
             if (elsewhere.size < like.size) AppLog.d("KeepPlaying", "Left out ${like.size - elsewhere.size} songs from \"${last.album}\", the album it carries on from")
