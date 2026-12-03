@@ -124,6 +124,8 @@ data class DjTrack(
     val families: Map<String, Double> = emptyMap(),
     /** Who measured [level] ([app.siansa.net.TrackFeatures.energySource]): two songs' levels compare only when it's the same. */
     val levelFrom: String? = null,
+    /** How it starts and ends, where it blends ([DjEnds]); null when Siansa Beats hasn't measured it. */
+    val ends: DjEnds? = null,
 )
 
 /**
@@ -425,13 +427,16 @@ fun transition(
     val sameArtist = from.artist.isNotBlank() && from.artist.equals(to.artist, ignoreCase = true)
     val s = surprise.coerceIn(0.0, 1.0)
     val halfDouble = rails?.halfDouble ?: true
-    val step = tempoMatch(from.tempo, to.tempo, halfDouble)
+    // Where the two songs meet: the end of one against the start of the next, the whole songs when not measured.
+    val step = tempoMatch(from.outTempo, to.inTempo, halfDouble)
     // Half the tempo score is the start's when the rails hold fully to it, none when they don't hold at all.
     val anchored = if (rails != null && start != null) 0.5 * rails.hold else 0.0
     val tempo = (1 - anchored) * step + anchored * tempoMatch(start?.tempo, to.tempo, halfDouble)
     var score = 0.45 * (1 - 0.6 * s) * to.likeness +
         0.35 * (1 - 0.5 * s) * tempo +
-        (rails?.keyWeight ?: 0.20) * keyMatch(camelot(from.key, from.scale), camelot(to.key, to.scale), lift = rails?.lift ?: false) -
+        (rails?.keyWeight ?: 0.20) * keyMatch(from.outKey, to.inKey, lift = rails?.lift ?: false) -
+        DjEnds.drop(from, to) +
+        DjEnds.SOUND_WEIGHT * (DjEnds.flow(from, to) - 0.5) -
         (if (sameArtist) 0.15 else 0.0) +
         0.4 * s * wild.coerceIn(0.0, 1.0)
     // Pulled towards the start's energy: on AudioMuse's own scale when both are known, else by rank among the songs.
@@ -458,6 +463,8 @@ const val LIFT_WEIGHT = 0.2
  * With [start] (the song a radio or Keep playing began from), a Steady vibes mix stays on its rails ([SteadyRails]):
  * only songs near the start in tempo and energy are picked, so fewer than [count] may come back. Without it (an
  * album's own mix, which plays every song) and for the other shapes, the order is as it was.
+ *
+ * A steady order is then made better where it's weakest ([polishOrder], issue #1520), unless [polish] is off.
  */
 fun djOrder(
     seed: DjTrack,
@@ -467,6 +474,7 @@ fun djOrder(
     surprise: Double = 0.0,
     random: kotlin.random.Random = kotlin.random.Random.Default,
     start: DjTrack? = null,
+    polish: Boolean = true,
 ): List<DjTrack> {
     val rails = if (start != null && shape == MixShape.STEADY) SteadyRails.of(surprise) else null
     val all = pool.filter { it.id != seed.id && it.id != start?.id }.distinctBy { it.id }
@@ -481,7 +489,11 @@ fun djOrder(
         left -= next
         tail = next
     }
-    return picked
+    // A shape aims each place at an energy, so moving songs would undo it; a steady order is made better where weakest.
+    if (!polish || shape != MixShape.STEADY) return picked
+    return polishOrder(seed, picked) { a, b ->
+        transition(a, b, surprise, wild[b.id] ?: 0.0, null, bright = false, rails = rails, start = start)
+    }
 }
 
 /** Each song's energy as its rank among [values] (0 the calmest, 1 the most energetic); null stays null. */
@@ -676,9 +688,12 @@ class ContinuousPlay(private val graph: AppGraph) {
         val genres = graph.beatsGenres.ofSongs(all).orEmpty()
         val energy = energyByRank(all.associateWith { features[it]?.drive }, all.associateWith { features[it]?.driveScale })
         fun lift(f: app.siansa.net.TrackFeatures?): Double? = f?.moods?.let { m -> listOfNotNull(m["happy"], m["party"]).takeIf { it.isNotEmpty() }?.average()?.coerceIn(0.0, 1.0) }
+        // How each song starts and ends (issue #1520), for the end of one against the start of the next.
+        val profiles = runCatching { graph.profiles.fetch(all) }.getOrNull().orEmpty()
         fun track(id: String, artist: String, likeness: Double): DjTrack {
             val f = features[id]
-            return DjTrack(id, artist, likeness, mixTempo(f?.tempo, genres[id]), f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale)
+            val tempo = mixTempo(f?.tempo, genres[id])
+            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, DjEnds.of(profiles[id], tempo))
         }
         val seed = track(last.id, last.artist, 1.0)
         val begun = start?.let { track(it.id, it.artist, 1.0) }
@@ -714,6 +729,8 @@ class ContinuousPlay(private val graph: AppGraph) {
                 // Each pick's tempo, key, energy (by rank, and AudioMuse's own), likeness and what it mainly is.
                 order.joinToString { t ->
                     "${t.tempo?.let { "%.0f".format(it) } ?: "?"} ${t.key.orEmpty()}${t.energy?.let { " e%.2f".format(it) } ?: ""}" +
+                        // Where it blends, when its ends were measured: the start's and the end's tempo.
+                        (t.ends?.let { " [%s>%s]".format(it.introTempo?.let { b -> "%.0f".format(b) } ?: "?", it.outroTempo?.let { b -> "%.0f".format(b) } ?: "?") } ?: "") +
                         "${t.level?.let { " (%.3f)".format(it) } ?: ""} l%.2f".format(t.likeness) + (mainFamily(t.families)?.let { " $it" } ?: "")
                 },
         )

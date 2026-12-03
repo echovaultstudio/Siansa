@@ -151,6 +151,20 @@ data class TrackProfile(
     /** AudioMuse-AI's key and scale (Siansa Beats (dev) plugin 0.3.0), for blends in key. */
     val key: String? = null,
     val scale: String? = null,
+    /**
+     * Siansa Beats: the key and scale of the song's first and last 30 seconds, where it blends; null when not
+     * measured or not clear. A song that changes key near its end blends by these, not by [key].
+     */
+    val introKey: String? = null,
+    val introScale: String? = null,
+    val outroKey: String? = null,
+    val outroScale: String? = null,
+    /**
+     * Siansa Beats: how each end sounds, its spectral shape (levels of a few bands about their mean); null when not
+     * measured. The end of one song and the start of another sound alike where the two point the same way.
+     */
+    val introSound: List<Double>? = null,
+    val outroSound: List<Double>? = null,
     /** Siansa Beats 0.60: where the vocals are at the ends (separated), or that it has none; null while not known. */
     val vocals: SongVocals? = null,
 ) {
@@ -249,6 +263,12 @@ object PluginProfiles {
             key = p.str("key")?.takeIf { it.isNotBlank() },
             scale = p.str("scale")?.takeIf { it.isNotBlank() },
             vocals = vocals(p),
+            introKey = p.str("intro_key")?.takeIf { it.isNotBlank() },
+            introScale = p.str("intro_scale")?.takeIf { it.isNotBlank() },
+            outroKey = p.str("outro_key")?.takeIf { it.isNotBlank() },
+            outroScale = p.str("outro_scale")?.takeIf { it.isNotBlank() },
+            introSound = numbers(p, "intro_sound"),
+            outroSound = numbers(p, "outro_sound"),
         )
     }
 
@@ -288,6 +308,12 @@ object PluginProfiles {
             bassBars = p.dbl("${prefix}_bass_bars")?.takeIf { it.isFinite() && it >= 0 }?.toInt(),
             energyDb = p.dbl("${prefix}_energy")?.takeIf { it.isFinite() },
         ).inDjRange()
+    }
+
+    /** A list of numbers, or null when it isn't one or any of it isn't a number. */
+    private fun numbers(p: JsonObject, key: String): List<Double>? {
+        val list = (p[key] as? kotlinx.serialization.json.JsonArray)?.takeIf { it.isNotEmpty() } ?: return null
+        return list.map { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null }
     }
 
     /** A list of ms (Siansa Beats' drops and breakdowns), empty when it isn't one. */

@@ -161,10 +161,13 @@ object TechniquePicker {
         return out + inc
     }
 
-    /** How well two songs' keys (AudioMuse-AI's) mix, or null when either isn't known. */
+    /**
+     * How well two songs' keys mix where they meet (issue #1520): the end of [a] against the start of [b] when Siansa
+     * Beats measured them, else the whole songs'; null when either isn't known.
+     */
     fun keys(a: TrackProfile?, b: TrackProfile?): Double? {
-        val x = camelot(a?.key, a?.scale) ?: return null
-        val y = camelot(b?.key, b?.scale) ?: return null
+        val x = (if (a?.outroKey != null) camelot(a.outroKey, a.outroScale) else null) ?: camelot(a?.key, a?.scale) ?: return null
+        val y = (if (b?.introKey != null) camelot(b.introKey, b.introScale) else null) ?: camelot(b?.key, b?.scale) ?: return null
         return keyMatch(x, y)
     }
 }
