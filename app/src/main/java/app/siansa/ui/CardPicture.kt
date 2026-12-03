@@ -356,10 +356,11 @@ private fun PosterPicture(paint: PicturePaint, covers: List<String>, title: Stri
         val roomy = wide >= COLOUR_MEDIUM
         Box(Modifier.fillMaxWidth().fillMaxHeight(if (named) POSTER_IMAGE else 1f)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(POSTER_HAIRLINE)) {  // spacing: exact (a hairline between covers)
+                // Three covers when it has them; fewer fill the space rather than show one twice (issue #1518).
                 draw(cover(0), px / 2, Modifier.weight(1.3f).fillMaxHeight(), RectangleShape, wash)
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(POSTER_HAIRLINE)) {  // spacing: exact (a hairline between covers)
+                if (covers.size >= 2) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(POSTER_HAIRLINE)) {  // spacing: exact (a hairline between covers)
                     draw(cover(1), px / 3, Modifier.weight(1f).fillMaxWidth(), RectangleShape, wash)
-                    draw(cover(2), px / 3, Modifier.weight(1f).fillMaxWidth(), RectangleShape, wash)
+                    if (covers.size >= 3) draw(cover(2), px / 3, Modifier.weight(1f).fillMaxWidth(), RectangleShape, wash)
                 }
             }
             if (named) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to accent)))
@@ -411,19 +412,27 @@ internal fun stickerSpots(kind: PictureStyle, seed: Int): List<StickerSpot> {
     return base.indices.map { i -> base[(i + turn) % base.size].let { StickerSpot(it.x, it.y, it.w, it.h, if (it.round) 0f else it.angle + jitter(i), it.round) } }
 }
 
+/** Each sticker of [kind] with its cover: as many as there are [covers], each cover once (issue #1518). */
+internal fun stickerCovers(kind: PictureStyle, seed: Int, covers: List<String>): List<Pair<StickerSpot, String>> {
+    val distinct = covers.distinct()
+    if (distinct.isEmpty()) return emptyList()
+    return stickerSpots(kind, seed).take(distinct.size).mapIndexed { i, spot -> spot to distinct[Math.floorMod(i + seed, distinct.size)] }
+}
+
 @Composable
 private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePaint, title: String, showName: Boolean, px: Int) {
     val draw = LocalCoverDraw.current
     val seed = title.hashCode()
-    val spots = remember(kind, seed) { stickerSpots(kind, seed) }
+    // As many stickers as it has covers, never one cover twice (issue #1518): a pile has five places, a card of three
+    // albums shows three.
+    val placed = remember(kind, seed, covers) { stickerCovers(kind, seed, covers) }
     val taped = kind == PictureStyle.TAPED
     BoxWithConstraints(Modifier.fillMaxSize().then(if (taped) Modifier.background(Brush.linearGradient(listOf(PAPER_LIGHT, PAPER_DARK))) else Modifier.meshFill(paint))) {
         val edge = max(STICKER_EDGE_LEAST.value, maxWidth.value / STICKER_EDGE_SHARE).dp
         val wide = maxWidth
         val high = maxHeight
-        spots.forEachIndexed { i, spot ->
+        placed.forEach { (spot, id) ->
             val shape = if (spot.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(3.dp)
-            val id = covers[Math.floorMod(i + seed, covers.size)]
             Box(
                 Modifier.offset(x = maxWidth * spot.x, y = maxHeight * spot.y).size(maxWidth * spot.w, maxHeight * spot.h)  // spacing: exact (a sticker's place)
                     .graphicsLayer { rotationZ = spot.angle },
