@@ -5,7 +5,9 @@
 Open a song's ⋮ menu and pick **Start a mix**, or slide from the play button in now playing (see
 [Playback](playback.md#now-playing-and-the-mini-player)). The radio always starts with its song, then
 adds songs that sound like it and share its mood, from other albums than its own (the rest of its album only when
-nothing else is like it). When only a few are left, it finds more, so it keeps going.
+nothing else is like it). It doesn't add another version of a song it already played or queued: a live,
+remastered, acoustic or demo version ("Aozora (Live)" after "Aozora"); a remix counts as its own song. When only a
+few are left, it finds more, so it keeps going.
 Playing anything else ends the radio.
 
 **Settings › Mixes › Radio wandering** sets how far it may wander:
@@ -92,7 +94,7 @@ Without AudioMuse-AI, song radio uses Navidrome's similar songs, or Emby's Insta
 
 Songs already in the queue or played lately aren't added again, and neither are other songs from the album the
 last song is on: Keep playing carries on with music like it from elsewhere in your library. (Only when nothing else is
-like it do that album's songs come.) Songs Siansa added by itself are marked in the queue.
+like it do that album's songs come.) Nor does it add another version (live, remastered and so on) of a song in the queue or played lately. Songs Siansa added by itself are marked in the queue.
 
 ## Similar songs, albums and artists
 
