@@ -103,6 +103,7 @@ import app.siansa.offline.Downloads
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
+import app.siansa.playback.BlendAdvice
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
 import app.siansa.playback.BookPlayer
@@ -350,6 +351,13 @@ class AppGraph(val app: Application) {
     /** A POST to the plugin's [pluginPath], or to Siansa Beats itself (as [siansaBeats]). */
     suspend fun siansaBeatsPost(pluginPath: String, body: String): JsonElement =
         if (settings.current.beatsReady) beats.post(BeatsApi.fromPlugin(pluginPath), body) else audioMuse.pluginPost(pluginPath, body)
+
+    /** The AI's pick for close DJ blends (issue #1522): asked of Siansa Beats' AI when the setting is on. */
+    val blendAdvice = BlendAdvice(
+        scope,
+        on = { settings.current.aiBlendPicks && settings.current.beatsReady && BeatsSound.blendPicks.value },
+        ask = { options, facts -> beats.blendPick(options, facts) },
+    )
 
     /** Song loudness and fade shapes for levelling and crossfades (issue #60). */
     val profiles = ProfileStore({ path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() })

@@ -98,6 +98,9 @@ object BeatsSound {
     private val hasPlans = MutableStateFlow(false)
     val plans: StateFlow<Boolean> = hasPlans.asStateFlow()
 
+    /** Whether Siansa Beats' AI picks among close DJ blends (0.76, issue #1522), as its capabilities last said. */
+    val blendPicks = MutableStateFlow(false)
+
     @Volatile
     var onPlans: ((Boolean) -> Unit)? = null
 

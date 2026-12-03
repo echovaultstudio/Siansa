@@ -79,8 +79,18 @@ object TechniquePicker {
         noRoom: Boolean = false,
         last: Technique? = null,
         vocals: Int? = null,
+        /** The AI's pick among ways that fit about as well (issue #1522); null: not asked. */
+        advisor: BlendAdvice.Advisor? = null,
     ): TechniqueChoice {
         val options = options(outgoing, incoming, speed, keys, incomingDrops, mix, mixIn, noRoom, vocals)
+        // Two or more ways that fit, none forced: the AI may pick among them, if it has answered.
+        if (advisor != null && options.none { it.forced }) {
+            val ways = options.distinctBy { it.technique }
+            if (ways.size >= 2) {
+                val picked = advisor.advise(ways.map { it.choice }, facts(outgoing, incoming, speed, keys, vocals))
+                ways.firstOrNull { it.technique == picked }?.let { return it.choice.copy(why = it.choice.why + " (picked by AI)") }
+            }
+        }
         // The first is the best fit; a change of technique only among the ones that fit as well (not a forced one).
         val first = options.first()
         if (first.technique == last && !first.forced) options.drop(1).firstOrNull { !it.forced && it.technique != last }?.let { return it.choice }
@@ -144,6 +154,23 @@ object TechniquePicker {
         if (!cooling && keysMix) fits(Technique.FILTER_FADE, 16, "for a change")
         return out
     }
+
+    /**
+     * Numbers about where two songs meet, for the AI's pick (issue #1522): no names. Null where not known; the bars
+     * without a voice are capped at 64 (none at all: no voices to meet).
+     */
+    fun facts(outgoing: BeatEnd, incoming: BeatEnd, speed: Float, keys: Double?, vocals: Int?): Map<String, Double?> = mapOf(
+        "tempo_out_bpm" to outgoing.bpm,
+        "tempo_in_bpm" to incoming.bpm,
+        "speed_change_percent" to (speed - 1.0) * 100,
+        "keys_mix_0_to_1" to keys,
+        "beat_sure_0_to_1" to minOf(outgoing.rhythm, incoming.rhythm).toDouble(),
+        "bars_without_bass_at_end" to outgoing.bassBars?.toDouble(),
+        "bars_without_bass_at_start" to incoming.bassBars?.toDouble(),
+        "end_loudness_db" to outgoing.energyDb,
+        "start_loudness_db" to incoming.energyDb,
+        "bars_without_voices_where_they_meet" to vocals?.let { minOf(it, 64).toDouble() },
+    )
 
     /** Fewer bars than this without a voice, both ends together: both sing right up to the change. */
     const val SINGING_EDGES_BARS = 4
