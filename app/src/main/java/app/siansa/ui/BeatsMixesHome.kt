@@ -231,8 +231,8 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         }
         Unit
     }
-    // Each album's cover once: four different ones for the tile's square.
-    val covers = app.siansa.data.albumCovers(songs, 4)
+    // Each album's cover once: up to six different ones, as a pile of stickers has five places (issue #1518).
+    val covers = app.siansa.data.albumCovers(songs, 6)
     return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
 }
 
