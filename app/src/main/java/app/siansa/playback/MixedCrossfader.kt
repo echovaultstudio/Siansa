@@ -995,7 +995,8 @@ internal object EngineFade {
         return base.copy(
             overlapMs = left, fadeInMs = minOf(base.fadeInMs, left).coerceAtLeast(Crossfade.MIN_FADE_IN_MS),
             beat = null, technique = null, filterHz = 0.0, echoBeatMs = null, buildUp = false,
-            why = "smart: a blend of what's left (%.1f s) after moving near the end · ${base.why}".format(java.util.Locale.ROOT, left / 1000.0),
+            // The blend's own why is added after formatting: it can hold a "%" ("+5.7 %"), which a format would read.
+            why = "smart: a blend of what's left (%.1f s) after moving near the end · ".format(java.util.Locale.ROOT, left / 1000.0) + base.why,
         )
     }
 
