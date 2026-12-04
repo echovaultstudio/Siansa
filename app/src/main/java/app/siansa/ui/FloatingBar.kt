@@ -245,13 +245,33 @@ class CoverFlight {
     /** The screen's height, which the sheet travels. */
     var heightPx: () -> Float = { 1f }
 
-    /** Whether the cover is on its way: the sheet between down and up, with both ends known. */
-    val flying: Boolean get() = coverFlies(progress(), mini, big, layer != null)
+    /**
+     * How far the player's panel has grown (0 the mini player … 1 the whole screen): it follows [progress] a moment
+     * behind, so the cover leads and the panel comes after it, both ways (the owner, 4 Dec).
+     */
+    var panel: () -> Float = { 0f }
+
+    /** The whole mini player at rest, on the screen, and its corners: where the panel grows from. */
+    var miniCard by mutableStateOf<Rect?>(null)
+    var miniCardCorner = 0f
+
+    /** Whether the cover is on its way: the sheet or its panel between down and up, with both ends known. */
+    val flying: Boolean get() = coverFlies(progress(), mini, big, layer != null) || coverFlies(panel(), mini, big, layer != null)
 
     /** Records the mini player's cover at [coords], only while the sheet is down (it shrinks as the sheet comes up). */
     fun miniAt(coords: LayoutCoordinates) {
         val on = root?.takeIf { it.isAttached } ?: return
-        if (progress() == 0f && coords.isAttached) mini = on.localBoundingBoxOf(coords)
+        if (progress() == 0f && panel() == 0f && coords.isAttached) mini = on.localBoundingBoxOf(coords)
+    }
+
+    /** Records the whole mini player at [coords] and its corners ([cornerPx]; below 0, half its height: a pill). */
+    fun miniCardAt(coords: LayoutCoordinates, cornerPx: Float) {
+        val on = root?.takeIf { it.isAttached } ?: return
+        if (progress() == 0f && panel() == 0f && coords.isAttached) {
+            val r = on.localBoundingBoxOf(coords)
+            miniCard = r
+            miniCardCorner = if (cornerPx < 0f) r.height / 2f else cornerPx
+        }
     }
 
     /** Records now playing's cover at [coords], against the sheet, so the sheet's own movement doesn't count. */
@@ -266,44 +286,44 @@ internal fun coverFlies(progress: Float, mini: Rect?, big: Rect?, drawn: Boolean
     drawn && mini != null && big != null && progress > 0f && progress < 1f && !mini.isEmpty && !big.isEmpty
 
 /**
- * Where the flying cover is at [progress] (the owner, 4 Dec: "Siansa separates the overlap and it looks sloppy"): it
- * rides in the sheet, at its place under the sheet's top edge, so cover and sheet move as one, and shrinks from now
- * playing's size to the mini player's as the sheet goes down. It reaches the mini player exactly when the sheet's top
- * edge does ([coverMeets]); below that it waits there while it hands over to the mini player's own cover.
- * [heightPx] is the screen's height.
+ * The player's panel at [panel] (0 … 1): it grows out of the whole mini player ([miniCard]) into the whole screen
+ * ([screen]), so the colour comes from where the mini player is, not from the bottom of the screen (the owner, 4 Dec).
  */
-internal fun flightRect(mini: Rect, big: Rect, progress: Float, heightPx: Float): Rect {
-    val meet = coverMeets(mini, heightPx)
-    if (progress <= meet) return mini
-    val u = ((progress - meet) / (1f - meet)).coerceIn(0f, 1f)
-    fun mix(a: Float, b: Float) = a + (b - a) * u
-    val sheetTop = (1f - progress) * heightPx
-    val top = sheetTop + mix(mini.top - (1f - meet) * heightPx, big.top)
-    val left = mix(mini.left, big.left)
-    return Rect(left, top, left + mix(mini.width, big.width), top + mix(mini.height, big.height))
+internal fun panelRect(miniCard: Rect, screen: Rect, panel: Float): Rect {
+    val t = panelEase(panel)
+    fun mix(a: Float, b: Float) = a + (b - a) * t
+    return Rect(mix(miniCard.left, screen.left), mix(miniCard.top, screen.top), mix(miniCard.right, screen.right), mix(miniCard.bottom, screen.bottom))
 }
 
-/** How far up the sheet is when its top edge reaches the mini player's cover: where the flying cover lands. */
-internal fun coverMeets(mini: Rect, heightPx: Float): Float =
-    (1f - mini.top / heightPx.coerceAtLeast(1f)).coerceIn(MEET_LEAST, MEET_MOST)
+/** The panel's corners at [panel]: the mini player's at first, square once it fills the screen. */
+internal fun panelCorner(miniCorner: Float, panel: Float): Float = miniCorner * (1f - panelEase(panel))
 
-/** How far along the way the cover is between the mini player (0) and now playing (1), for its corners. */
-internal fun flightShare(mini: Rect, progress: Float, heightPx: Float): Float {
-    val meet = coverMeets(mini, heightPx)
-    return ((progress - meet) / (1f - meet)).coerceIn(0f, 1f)
+/** The panel's growth: soft at both ends, so it settles behind the cover rather than racing it. */
+internal fun panelEase(panel: Float): Float {
+    val p = panel.coerceIn(0f, 1f)
+    return p * p * (3f - 2f * p)
 }
 
 /**
- * The flying cover's opacity: while the sheet is below the mini player, the cover sits on the mini player's and fades
- * in over it (and out coming back), so it hands over to the mini player's still cover (an animated cover's first
- * frame) in place, without a jump.
+ * Where the flying cover is at [progress]: from the mini player's cover ([mini]) to now playing's ([big]) as it sits
+ * in the panel right now (its top at [panelTop]), following the finger. The cover goes first; the panel, a moment
+ * behind, grows around it (the owner, 4 Dec: "the cover size changes first and the panel comes nicely behind it").
  */
-internal fun flightAlpha(progress: Float, mini: Rect, heightPx: Float): Float =
-    (progress / coverMeets(mini, heightPx)).coerceIn(0f, 1f)
+internal fun flightRect(mini: Rect, big: Rect, progress: Float, panelTop: Float): Rect {
+    val t = progress.coerceIn(0f, 1f)
+    val target = big.translate(0f, panelTop)
+    fun mix(a: Float, b: Float) = a + (b - a) * t
+    return Rect(mix(mini.left, target.left), mix(mini.top, target.top), mix(mini.right, target.right), mix(mini.bottom, target.bottom))
+}
+
+/**
+ * The flying cover's opacity: it fades in over the first steps away from the mini player (and out over the last
+ * coming back), so it hands over to the mini player's still cover (an animated cover's first frame) without a jump.
+ */
+internal fun flightAlpha(progress: Float): Float = (progress / FLIGHT_FADE).coerceIn(0f, 1f)
 
 /** The mini player's own cover, which steps aside as the flying one takes over. */
-internal fun miniCoverAlpha(progress: Float, flies: Boolean, mini: Rect?, heightPx: Float): Float =
-    if (flies && mini != null) 1f - flightAlpha(progress, mini, heightPx) else 1f
+internal fun miniCoverAlpha(progress: Float, flies: Boolean): Float = if (flies) 1f - flightAlpha(progress) else 1f
 
 /** Draws the flying cover: [layer] scaled from [big]'s size into [at], its corners rounded by [cornerPx]. */
 internal fun DrawScope.drawFlight(layer: GraphicsLayer, big: Rect, at: Rect, cornerPx: Float) {
@@ -373,9 +393,11 @@ private const val UP_NEXT_SHOWN = 5
 private val UP_NEXT_ROW = 56.dp
 private val UP_NEXT_COVER = 40.dp
 
-/** The flying cover lands between these shares of the sheet's way, whatever the mini player's place. */
-private const val MEET_LEAST = 0.05f
-private const val MEET_MOST = 0.6f
+/** How much of the way the flying cover takes to fade in, and out coming back. */
+internal const val FLIGHT_FADE = 0.06f
+
+/** How the panel follows the cover: a moment behind, settling softly. */
+internal val PanelFollow = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 380f)
 
 /** The mini player's cover corners, and now playing's: the flying cover's corners go from one to the other. */
 internal val MINI_COVER_CORNER = 6.dp

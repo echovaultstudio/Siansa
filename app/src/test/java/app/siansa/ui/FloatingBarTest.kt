@@ -31,25 +31,26 @@ class FloatingBarTest {
         assertEquals(false to 5f, foldAfter(false, 5f, 0f, 48f, 24f))
     }
 
-    @Test fun theCoverRidesInTheSheetAndLandsOnTheMiniPlayerWhenTheSheetsEdgeDoes() {
-        val height = 2400f
+    @Test fun thePanelGrowsOutOfTheMiniPlayerIntoTheScreen() {
+        val screen = Rect(0f, 0f, 1080f, 2400f)
+        val card = Rect(24f, 2000f, 1056f, 2150f)
+        assertEquals(card, panelRect(card, screen, 0f))
+        assertEquals(screen, panelRect(card, screen, 1f))
+        val half = panelRect(card, screen, 0.5f)
+        assertTrue("it rises from the mini player, not from the screen's bottom", half.bottom < screen.bottom && half.top < card.top)
+        assertEquals(40f, panelCorner(40f, 0f), 0f)
+        assertEquals(0f, panelCorner(40f, 1f), 0f)
+    }
+
+    @Test fun theCoverGoesFromTheMiniPlayersToNowPlayingsAsItSitsInThePanel() {
         val mini = Rect(40f, 2040f, 150f, 2150f)
         val big = Rect(60f, 300f, 1020f, 1260f)
-        val meet = coverMeets(mini, height)
-        assertEquals(0.15f, meet, 1e-6f) // the sheet's top edge is at the mini player's cover
-        assertEquals(mini, flightRect(mini, big, 0f, height))
-        assertEquals(mini, flightRect(mini, big, meet, height))
-        assertEquals(big, flightRect(mini, big, 1f, height))
-        // On its way it keeps its place under the sheet's moving edge: one piece with the sheet, never ahead of it.
-        val p = 0.6f
-        val at = flightRect(mini, big, p, height)
-        val sheetTop = (1f - p) * height
-        assertTrue("inside the sheet", at.top >= sheetTop)
-        assertTrue("smaller than now playing's, bigger than the mini player's", at.width < big.width && at.width > mini.width)
-        // Just above the meeting point it's just above the mini player: no jump.
-        val near = flightRect(mini, big, meet + 0.001f, height)
-        assertEquals(mini.top, near.top, 6f)
-        assertEquals(mini.width, near.width, 2f)
+        assertEquals(mini, flightRect(mini, big, 0f, panelTop = 2000f))
+        assertEquals(big, flightRect(mini, big, 1f, panelTop = 0f))
+        // The panel a moment behind (its top lower): the cover lands where now playing's cover is in it right now.
+        assertEquals(big.translate(0f, 120f), flightRect(mini, big, 1f, panelTop = 120f))
+        val half = flightRect(mini, big, 0.5f, panelTop = 600f)
+        assertTrue(half.width > mini.width && half.width < big.width)
     }
 
     @Test fun itFliesOnlyBetweenTheEndsWithBothPlacesKnown() {
@@ -63,18 +64,13 @@ class FloatingBarTest {
         assertFalse("nothing measured yet", coverFlies(0.5f, mini, Rect.Zero, true))
     }
 
-    @Test fun atTheMiniPlayerTheFlyingCoverHandsOverToItsStillInPlace() {
-        val height = 2400f
-        val mini = Rect(40f, 2040f, 150f, 2150f)
-        val meet = coverMeets(mini, height)
-        assertEquals(0f, flightAlpha(0f, mini, height), 0f)
-        assertEquals(1f, flightAlpha(meet, mini, height), 1e-6f)
-        assertEquals(1f, flightAlpha(0.6f, mini, height), 0f)
-        assertEquals(1f, miniCoverAlpha(0.6f, flies = false, mini = mini, heightPx = height), 0f)
-        assertEquals(0f, miniCoverAlpha(0.6f, flies = true, mini = mini, heightPx = height), 0f)
-        assertEquals(0.5f, miniCoverAlpha(meet / 2, flies = true, mini = mini, heightPx = height), 1e-6f)
-        assertEquals(0f, flightShare(mini, meet, height), 0f)
-        assertEquals(1f, flightShare(mini, 1f, height), 0f)
+    @Test fun atTheMiniPlayerTheFlyingCoverHandsOverToItsStill() {
+        assertEquals(0f, flightAlpha(0f), 0f)
+        assertEquals(1f, flightAlpha(FLIGHT_FADE), 1e-6f)
+        assertEquals(1f, flightAlpha(0.6f), 0f)
+        assertEquals(1f, miniCoverAlpha(0.6f, flies = false), 0f)
+        assertEquals(0f, miniCoverAlpha(0.6f, flies = true), 0f)
+        assertEquals(1f - flightAlpha(0.03f), miniCoverAlpha(0.03f, flies = true), 1e-6f)
     }
 
     @Test fun upNextIsTheSongsAfterThisOneInTheirOrder() {
