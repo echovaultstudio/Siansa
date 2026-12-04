@@ -23,8 +23,39 @@ data class DjEnds(
     /** How each end sounds: its spectral shape ([TrackProfile.introSound]); null when not measured. */
     val introSound: List<Double>? = null,
     val outroSound: List<Double>? = null,
+    /**
+     * How this song's end meets each other song's start by their neural fingerprints (issue #1527): by song id, 0..1
+     * against the others it was asked with ([meets]); null when not asked or Siansa Beats has none.
+     */
+    val meets: Map<String, Double>? = null,
 ) {
     companion object {
+        /** [ends] with [meets] (issue #1527); a song without measured ends gets ends of just that. */
+        fun joined(ends: DjEnds?, meets: Map<String, Double>?): DjEnds? =
+            if (meets.isNullOrEmpty()) ends else (ends ?: DjEnds()).copy(meets = meets)
+
+        /**
+         * What the sound of where [from] meets [to] adds to a join: by the fingerprints ([MEET_WEIGHT]) when Siansa
+         * Beats has them for the pair, else by the ends' spectral shapes ([SOUND_WEIGHT]); 0 when neither is known.
+         */
+        fun sound(from: DjTrack, to: DjTrack): Double =
+            (if (from.ends?.meets?.containsKey(to.id) == true) MEET_WEIGHT else SOUND_WEIGHT) * (flow(from, to) - 0.5)
+
+        /** How much the fingerprints of where the songs meet count, next to likeness (0.45), tempo (0.35), key (0.2). */
+        const val MEET_WEIGHT = 0.35
+
+        /**
+         * Siansa Beats' [app.siansa.net.BeatsApi.Meet]s as each song's end against the others' starts, each spread
+         * over 0..1 among the starts it was asked with: the fingerprints of two different songs are never alike in
+         * themselves, so what counts is which start this end meets best. A song with one start asked gets 0.5.
+         */
+        fun meets(found: List<app.siansa.net.BeatsApi.Meet>): Map<String, Map<String, Double>> =
+            found.groupBy { it.from }.mapValues { (_, list) ->
+                val low = list.minOf { it.score }
+                val high = list.maxOf { it.score }
+                list.associate { it.to to if (high - low < 1e-9) 0.5 else (it.score - low) / (high - low) }
+            }
+
         /** How much the sound of the two ends counts in a join, next to likeness (0.45), tempo (0.35) and key (0.2). */
         const val SOUND_WEIGHT = 0.25
 
@@ -33,6 +64,7 @@ data class DjEnds(
          * 0.5 when either isn't measured, so a song without it is neither favoured nor held back.
          */
         fun flow(from: DjTrack, to: DjTrack): Double {
+            from.ends?.meets?.get(to.id)?.let { return it } // the fingerprints, when Siansa Beats has them (issue #1527)
             val a = from.ends?.outroSound ?: return 0.5
             val b = to.ends?.introSound ?: return 0.5
             if (a.size != b.size) return 0.5

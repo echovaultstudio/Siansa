@@ -68,6 +68,30 @@ class DjEndsTest {
     }
 
     @Test
+    fun theFingerprintsSayWhichStartAnEndMeetsBest() {
+        // Two different songs' fingerprints are never alike in themselves: each end's are spread over the starts asked.
+        val found = listOf(
+            app.siansa.net.BeatsApi.Meet("a", "b", 0.31, 200_000, 4_000),
+            app.siansa.net.BeatsApi.Meet("a", "c", 0.11, 201_000, 0),
+            app.siansa.net.BeatsApi.Meet("a", "d", 0.21, 199_000, 2_000),
+            app.siansa.net.BeatsApi.Meet("b", "a", 0.4, 180_000, 1_000),
+        )
+        val meets = DjEnds.meets(found)
+        assertEquals(1.0, meets["a"]!!["b"]!!, 1e-9)
+        assertEquals(0.0, meets["a"]!!["c"]!!, 1e-9)
+        assertEquals(0.5, meets["a"]!!["d"]!!, 1e-9)
+        assertEquals(0.5, meets["b"]!!["a"]!!, 1e-9) // one start asked
+        // They outweigh the spectral shapes, and a song without measured ends still gets them.
+        val a = DjTrack("a", tempo = 120.0, ends = DjEnds.joined(DjEnds(outroSound = listOf(1.0, -1.0)), meets["a"]))
+        val b = DjTrack("b", tempo = 120.0, ends = DjEnds(introSound = listOf(-1.0, 1.0)))
+        val c = DjTrack("c", tempo = 120.0, ends = DjEnds(introSound = listOf(1.0, -1.0)))
+        assertTrue(transition(a, b) > transition(a, c))
+        assertEquals(DjEnds.MEET_WEIGHT * 0.5, DjEnds.sound(a, b), 1e-9)
+        assertEquals(mapOf("x" to 1.0), DjEnds.joined(null, mapOf("x" to 1.0))!!.meets)
+        assertNull(DjEnds.joined(null, null))
+    }
+
+    @Test
     fun theProfileCarriesEachEndsKeyAndSound() {
         val p = app.siansa.playback.PluginProfiles.parse(
             """{"schema_version":1,"profiles":[{"track_id":"t","ref_lufs":-9,"start_ramp":"","end_ramp":"",
