@@ -34,6 +34,9 @@ enum class TopBarStyle(val label: String, val hint: String) {
 /** The floating bar's glass to begin with: a little of the page shows through, blurred. */
 const val FLOATING_GLASS_DEFAULT = 30
 
+/** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
+const val FLOATING_MINI_SIZE_DEFAULT = 50
+
 /** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
 enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
@@ -262,6 +265,10 @@ data class AppSettings(
      * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
      */
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
+    /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one) (the owner, 4 Dec). */
+    val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
+    /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
+    val floatingMiniGlass: Int = 0,
     /** Home's menu, top to bottom (issue #872). */
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
@@ -653,6 +660,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingFold = prefs.getBoolean("floating_fold", true),
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
         floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
+        floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
+        floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
@@ -1070,6 +1079,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val kept = percent.coerceIn(0, 100)
         prefs.edit().putInt("floating_glass", kept).apply()
         _state.value = _state.value.copy(floatingGlass = kept)
+    }
+
+    fun setFloatingMiniSize(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_size", kept).apply()
+        _state.value = _state.value.copy(floatingMiniSize = kept)
+    }
+
+    fun setFloatingMiniGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_glass", kept).apply()
+        _state.value = _state.value.copy(floatingMiniGlass = kept)
     }
 
     fun setFloatingSwipe(on: Boolean) {

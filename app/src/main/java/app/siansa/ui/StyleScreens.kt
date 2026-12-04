@@ -342,6 +342,10 @@ fun NavBarStyleScreen(nav: NavController) {
                 onSwipe = { graph.settings.setFloatingSwipe(it) },
                 glass = settings.floatingGlass,
                 onGlass = { graph.settings.setFloatingGlass(it) },
+                miniSize = settings.floatingMiniSize,
+                onMiniSize = { graph.settings.setFloatingMiniSize(it) },
+                miniGlass = settings.floatingMiniGlass,
+                onMiniGlass = { graph.settings.setFloatingMiniGlass(it) },
                 blurs = canBlur,
             )
             Spacer(Modifier.height(Space.Section))
@@ -378,6 +382,11 @@ internal fun NavBarChoice(
     onFold: (Boolean) -> Unit,
     onSwipe: (Boolean) -> Unit,
     onGlass: (Int) -> Unit = {},
+    /** The mini player's size, 0 (slim) to 100 (as tall as the classic one), and how see-through it is. */
+    miniSize: Int = app.siansa.data.FLOATING_MINI_SIZE_DEFAULT,
+    onMiniSize: (Int) -> Unit = {},
+    miniGlass: Int = 0,
+    onMiniGlass: (Int) -> Unit = {},
     /** Whether the phone blurs behind the glass (Android 12 and newer); without, it's only see-through. */
     blurs: Boolean = true,
 ) {
@@ -414,6 +423,23 @@ internal fun NavBarChoice(
                 onChange = onSwipe,
             )
             GlassRow(glass, blurs, onGlass)
+            PercentRow(
+                "Mini player size",
+                "From slim to as tall as the classic one",
+                miniSize,
+                tag = "floatingMiniSize",
+                label = { when (it) { 0 -> "Slim"; 100 -> "Full"; else -> "$it %" } },
+                onDone = onMiniSize,
+            )
+            PercentRow(
+                "Mini player glass",
+                if (blurs) "How much of the page shows through the mini player, blurred like frosted glass"
+                else "How much of the page shows through the mini player",
+                miniGlass,
+                tag = "floatingMiniGlass",
+                label = { if (it == 0) "Solid" else "$it %" },
+                onDone = onMiniGlass,
+            )
         }
     }
 }
@@ -423,16 +449,23 @@ internal fun NavBarChoice(
  * Saved when the slider is let go.
  */
 @Composable
-internal fun GlassRow(percent: Int, blurs: Boolean, onDone: (Int) -> Unit) {
+internal fun GlassRow(percent: Int, blurs: Boolean, onDone: (Int) -> Unit) = PercentRow(
+    "Glass",
+    if (blurs) "How much of the page shows through the bar, blurred like frosted glass"
+    else "How much of the page shows through the bar (this phone doesn't blur it: Android 12 or newer does)",
+    percent,
+    tag = "floatingGlass",
+    label = { if (it == 0) "Solid" else "$it %" },
+    onDone = onDone,
+)
+
+/** A slider from 0 to 100 % in steps of ten, its value [label]led beside it; saved when let go. */
+@Composable
+internal fun PercentRow(title: String, hint: String, percent: Int, tag: String, label: (Int) -> String, onDone: (Int) -> Unit) {
     var value by remember(percent) { androidx.compose.runtime.mutableFloatStateOf(percent.toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag("floatingGlass")) {
-        Text("Glass", style = MaterialTheme.typography.bodyLarge)
-        Text(
-            if (blurs) "How much of the page shows through the bar, blurred like frosted glass"
-            else "How much of the page shows through the bar (this phone doesn't blur it: Android 12 or newer does)",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column(Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag(tag)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Slider(
                 value = value,
@@ -440,10 +473,10 @@ internal fun GlassRow(percent: Int, blurs: Boolean, onDone: (Int) -> Unit) {
                 onValueChangeFinished = { onDone(value.toInt()) },
                 valueRange = 0f..100f,
                 steps = (100 / GLASS_STEP.toInt()) - 1,
-                modifier = Modifier.weight(1f).testTag("floatingGlassSlider"),
+                modifier = Modifier.weight(1f).testTag("${tag}Slider"),
             )
             Spacer(Modifier.width(Space.Medium))
-            Text(if (value.toInt() == 0) "Solid" else "${value.toInt()} %", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("floatingGlassValue"))
+            Text(label(value.toInt()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("${tag}Value"))
         }
     }
 }

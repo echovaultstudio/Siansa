@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.siansa.data.NavTab
@@ -424,5 +425,56 @@ internal val BIG_COVER_CORNER = 10.dp
 /** The cover on its way between the mini player and now playing, for both ends to find ([CoverFlight]). */
 val LocalCoverFlight = androidx.compose.runtime.staticCompositionLocalOf { CoverFlight() }
 
-/** The floating bar's mini player: swiped for songs ([swipe]), held for Up next ([onHold]), [leading] at its left. */
-internal class FloatingMini(val swipe: Boolean, val onHold: () -> Unit, val leading: @Composable () -> Unit)
+/**
+ * The floating bar's mini player: swiped for songs ([swipe]), held for Up next ([onHold]), [leading] at its left;
+ * [size] from slim (0) to the classic one's (1), and [glass] how see-through it is over the blurred [backdrop].
+ */
+internal class FloatingMini(
+    val swipe: Boolean,
+    val onHold: () -> Unit,
+    val leading: @Composable () -> Unit,
+    val size: Float = 0f,
+    val glass: Float = 0f,
+    val backdrop: Backdrop? = null,
+)
+
+/** The floating mini player's height, cover and buttons at [size] (0 slim, 1 the classic one's). */
+internal class MiniSize(val height: Dp, val cover: Dp, val button: Dp, val big: Boolean)
+
+internal fun miniSize(size: Float): MiniSize {
+    val t = size.coerceIn(0f, 1f)
+    fun between(a: Dp, b: Dp) = a + (b - a) * t
+    return MiniSize(
+        between(MINI_SLIM_HEIGHT, MINI_FULL_HEIGHT),
+        between(MINI_SLIM_COVER, MINI_COVER),
+        between(MINI_SLIM_BUTTON, MINI_BUTTON),
+        big = t >= 0.5f,
+    )
+}
+
+/** The floating mini player's background behind see-through [glass] (0 to 1): solid at 0, a thin tint at 1. */
+internal fun miniGlassAlpha(glass: Float): Float = 1f - (1f - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
+
+/**
+ * The mini player's background from its cover's [tone]: darkened so white text stays readable, but never near black,
+ * so a dark cover still gives a coloured bar that stands out from the page (the owner, 4 Dec).
+ */
+internal fun miniBackground(tone: Color): Color {
+    val c = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
+    val max = maxOf(c.red, c.green, c.blue)
+    val min = minOf(c.red, c.green, c.blue)
+    val light = (max + min) / 2f
+    if (light >= MINI_LEAST_LIGHT) return c
+    val d = max - min
+    val saturation = if (d == 0f) 0f else d / (1f - kotlin.math.abs(2f * light - 1f))
+    val hue = when {
+        d == 0f -> 0f
+        max == c.red -> 60f * (((c.green - c.blue) / d).mod(6f))
+        max == c.green -> 60f * ((c.blue - c.red) / d + 2f)
+        else -> 60f * ((c.red - c.green) / d + 4f)
+    }
+    return Color.hsl(hue, saturation.coerceIn(0f, 1f), MINI_LEAST_LIGHT)
+}
+
+/** The least lightness of the mini player's background. */
+internal const val MINI_LEAST_LIGHT = 0.2f
