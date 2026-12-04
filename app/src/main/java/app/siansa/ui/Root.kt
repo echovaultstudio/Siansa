@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -642,7 +643,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
-                    .then(if (slim) Modifier.height(MINI_SLIM_HEIGHT).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
+                    .then(if (slim) Modifier.heightIn(min = MINI_SLIM_HEIGHT).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 floating?.leading?.invoke()

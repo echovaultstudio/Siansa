@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -1589,7 +1590,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("mini_slim") {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
                     Row(
-                        Modifier.padding(Space.Medium).fillMaxWidth().height(app.siansa.ui.MINI_SLIM_HEIGHT)
+                        Modifier.padding(Space.Medium).fillMaxWidth().heightIn(min = app.siansa.ui.MINI_SLIM_HEIGHT)
                             .clip(app.siansa.ui.FloatingShape).background(Color(0xFF3B2A1E)).padding(horizontal = Space.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
