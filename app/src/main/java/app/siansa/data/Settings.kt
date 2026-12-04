@@ -34,7 +34,7 @@ enum class TopBarStyle(val label: String, val hint: String) {
 /** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
 enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
-    FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it");
+    FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
 
     companion object {
         fun of(id: String?): NavBarStyle = entries.firstOrNull { it.id == id } ?: CLASSIC

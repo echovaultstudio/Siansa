@@ -176,8 +176,9 @@ player floating just above it. Floating has three switches:
 - **Names under the icons** (on at first): off shows the icons alone.
 - **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
   page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
-- **Swipe the mini player for songs** (on at first): left for the next song, right for the one before. Hold the mini
-  player for **Up next**: the next five songs just above it; tap one to play it.
+- **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
+
+With Floating, hold the mini player for **Up next**: the next five songs just above it; tap one to play it.
 
 The tabs, in their order on the bar: hold a row and drag it; tap the eye to show or hide it. Settings always stays.
 

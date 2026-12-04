@@ -400,7 +400,7 @@ internal fun NavBarChoice(
             )
             SwitchRow(
                 "Swipe the mini player for songs",
-                "Left for the next song, right for the one before. Hold it for Up next",
+                "Left for the next song, right for the one before",
                 swipe,
                 tag = "floatingSwipe",
                 onChange = onSwipe,

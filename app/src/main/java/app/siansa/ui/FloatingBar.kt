@@ -76,14 +76,23 @@ internal fun FloatingTabs(shown: List<NavTab>, current: String, labels: Boolean,
                 Modifier
                     .weight(1f)
                     .height(FLOATING_ITEM_HEIGHT)
-                    .clip(FloatingShape)
-                    .background(if (selected) Accent.copy(alpha = FLOATING_SELECTED_ALPHA) else Color.Transparent)
+                    .clip(RoundedCornerShape(Corner.Card))
                     .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
                     .testTag("floatingTab-${tab.route}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(tab.icon(), if (labels) null else tab.label, tint = tint)
+                // The open tab's pill is behind its icon alone, so a long name is never cut by its round ends.
+                Box(
+                    Modifier
+                        .size(FLOATING_PILL_WIDTH, if (labels) FLOATING_PILL_HEIGHT else FLOATING_PILL_HEIGHT_ALONE)
+                        .clip(FloatingShape)
+                        .background(if (selected) Accent.copy(alpha = FLOATING_SELECTED_ALPHA) else Color.Transparent)
+                        .testTag(if (selected) "floatingTabPill" else "floatingTabIcon"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(tab.icon(), if (labels) null else tab.label, tint = tint)
+                }
                 if (labels) {
                     WholeWordsText(
                         tab.label,
@@ -272,6 +281,9 @@ internal val FloatingShape = RoundedCornerShape(percent = 50)
 
 internal val FLOATING_BAR_HEIGHT = 64.dp
 private val FLOATING_ITEM_HEIGHT = 56.dp
+private val FLOATING_PILL_WIDTH = 56.dp
+private val FLOATING_PILL_HEIGHT = 30.dp
+private val FLOATING_PILL_HEIGHT_ALONE = 40.dp
 private val FLOATING_SHADOW = 8.dp
 private val FLOATING_BORDER = 1.dp
 private const val FLOATING_SURFACE_ALPHA = 0.94f

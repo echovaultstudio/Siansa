@@ -782,7 +782,9 @@ class SpacingHomeTest : SpacingCheck() {
             val widths = tabs.map { it.right - it.left }
             widths.forEach { assertEven("Tab width, names $named", widths.first(), it, 1.dp) }
             val lit = tabs.first()
-            assertEven("Room above and below the lit tab, names $named", lit.top - bar.top, bar.bottom - lit.bottom, 1.dp)
+            assertEven("Room above and below the tab, names $named", lit.top - bar.top, bar.bottom - lit.bottom, 1.dp)
+            val pill = compose.onNodeWithTag("floatingTabPill", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("The lit pill centred in its tab, names $named", pill.left - lit.left, lit.right - pill.right, 1.dp)
         }
     }
 }
