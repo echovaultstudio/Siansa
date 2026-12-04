@@ -170,8 +170,8 @@ top of Home.
 
 ## Navigation
 
-**Bar**: **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page with a slim mini
-player (a third less tall, the progress line along its bottom) floating just above it. Floating has three switches:
+**Bar**: **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page with a one-line mini
+player (the progress line along its bottom) floating just above it. Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
 - **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
@@ -179,6 +179,12 @@ player (a third less tall, the progress line along its bottom) floating just abo
 - **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
 - **Glass** (30 % at first): how much of the page shows through the bar, from **Solid** to 100 %. On Android 12 and
   newer the page behind it is blurred like frosted glass; on older phones the bar is only see-through.
+- **Mini player size** (50 % at first): from **Slim**, a third less tall than the classic mini player, to **Full**,
+  as tall as it.
+- **Mini player glass** (**Solid** at first): how much of the page shows through the mini player, blurred like the
+  bar's glass.
+
+The mini player takes the colour of the song's cover. A very dark cover gives a dark, but never black, mini player.
 
 With Floating, hold the mini player for **Up next**: the next five songs just above it; tap one to play it.
 

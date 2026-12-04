@@ -84,7 +84,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -261,6 +261,7 @@ fun SiansaRoot() {
     var barPadding by remember { mutableStateOf(0.dp) }
     // The floating bar's frosted glass (the owner, 4 Dec): the page behind it, blurred.
     val glass = if (floating) appSettings.floatingGlass / 100f else 0f
+    val miniGlass = if (floating) appSettings.floatingMiniGlass / 100f else 0f
     val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val glassLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val backdrop = remember(pageLayer, glassLayer) { Backdrop(pageLayer, glassLayer) }
@@ -319,6 +320,9 @@ fun SiansaRoot() {
                                 Box(m.sheetDragUp(sheet)) {
                                     MiniPlayer(player, onOpen = { upNextOpen = false; sheet.open() }, floating = FloatingMini(
                                         swipe = appSettings.floatingSwipe,
+                                        size = appSettings.floatingMiniSize / 100f,
+                                        glass = miniGlass,
+                                        backdrop = backdrop.takeIf { miniGlass > 0f && canBlur },
                                         onHold = { upNextOpen = !upNextOpen },
                                         leading = {
                                             if (folded) {
@@ -376,7 +380,7 @@ fun SiansaRoot() {
                 // The page runs on under the see-through bottom bar; scrolling pages pad their end with
                 // LocalBottomBarPadding so nothing is stuck behind it.
                 modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
-                    if (glass > 0f && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
+                    if ((glass > 0f || miniGlass > 0f) && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
                 ),
                 // Quick cross-fades between pages instead of the default slow ones.
                 enterTransition = { fadeIn(tween(140)) },
@@ -582,18 +586,30 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     val song = state.current ?: return
     // Tinted with the cover's colour, like now playing, and darkened so white text stays readable.
     val tone = rememberCoverColor(song.cover)
-    val background = lerp(tone, Color.Black, 0.45f)
+    val background = miniBackground(tone)
     val shape = if (floating != null) FloatingShape else RoundedCornerShape(MINI_CARD_CORNER)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
         val cardCorner = if (floating != null) -1f else with(LocalDensity.current) { MINI_CARD_CORNER.toPx() }
-        // The floating bar's mini player is slim (the owner, 4 Dec: a third less tall): one [MINI_SLIM_HEIGHT] line,
-        // its buttons without the extra touch margin, and the progress line inside it along its bottom.
+        // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Navigation ›
+        // Mini player size; the owner, 4 Dec), its buttons without the extra touch margin, and the progress line inside
+        // it along its bottom. It can be see-through, over the page blurred like the bar's glass.
         val slim = floating != null
-        Box(Modifier.onGloballyPositioned { flight.miniCardAt(it, cardCorner) }.clip(shape).background(background)) {
+        val dims = miniSize(floating?.size ?: 1f)
+        val tint = background.copy(alpha = miniGlassAlpha(floating?.glass ?: 0f))
+        val at = remember { floatArrayOf(0f, 0f) }
+        Box(
+            Modifier
+                .onGloballyPositioned { flight.miniCardAt(it, cardCorner); val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+                .clip(shape)
+                .drawBehind {
+                    if ((floating?.glass ?: 0f) > 0f) floating?.backdrop?.drawBehindAt(this, at[0], at[1])
+                    drawRect(tint)
+                },
+        ) {
           CompositionLocalProvider(
               androidx.compose.material3.LocalMinimumInteractiveComponentSize provides
-                  if (slim) MINI_SLIM_BUTTON else androidx.compose.material3.LocalMinimumInteractiveComponentSize.current,
+                  if (slim) dims.button else androidx.compose.material3.LocalMinimumInteractiveComponentSize.current,
           ) {
           Column {
             // Swipe the song left for the next one, right for the one before (issue #310): it follows the finger,
@@ -643,13 +659,13 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
-                    .then(if (slim) Modifier.heightIn(min = MINI_SLIM_HEIGHT).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
+                    .then(if (slim) Modifier.heightIn(min = dims.height).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 floating?.leading?.invoke()
                 MiniSong(
                     song.title, song.artist, dragged = { drag.value }, barWidth = barWidth, modifier = Modifier.weight(1f),
-                    coverSize = if (slim) MINI_SLIM_COVER else MINI_COVER, slim = slim,
+                    coverSize = if (slim) dims.cover else MINI_COVER, slim = slim && !dims.big,
                     cover = {
                         Cover(
                             song.cover, 150,
@@ -663,7 +679,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                 // The buttons and their order are set in Settings › Player › Mini player (issue #346).
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
-                    MiniPlayerButton(button, state, song, onOpen, size = if (slim) MINI_SLIM_BUTTON else MINI_BUTTON, onStop = {
+                    MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         graph.player.stop()
                     })
@@ -816,8 +832,11 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
 private val FOLD_AFTER = 48.dp
 private val UNFOLD_AFTER = 24.dp
 
-/** The mini player's height in the floating bar (a third less than the classic one's), its cover and its buttons. */
+/** The floating mini player's slimmest height (a third less than the classic one's), its cover and its buttons. */
 internal val MINI_SLIM_HEIGHT = 44.dp
+
+/** The floating mini player at its fullest: as tall as the classic one. */
+internal val MINI_FULL_HEIGHT = 64.dp
 internal val MINI_SLIM_COVER = 32.dp
 internal val MINI_SLIM_BUTTON = 40.dp
 

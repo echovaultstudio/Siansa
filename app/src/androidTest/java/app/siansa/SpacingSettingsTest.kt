@@ -462,4 +462,20 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Fades: the values end at the row's edge", inValue.right, inRow.right, 1.dp)
         assertEven("Fades: both values end alike", inValue.right, outValue.right, 1.dp)
     }
+
+    /** The floating bar's three sliders (Glass, Mini player size, Mini player glass) sit one even gap apart (the owner, 4 Dec). */
+    @Test fun floatingBarSlidersAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.NavBarChoice(
+                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
+                    onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                )
+            }
+        }
+        val glass = compose.onNodeWithTag("floatingGlass").getBoundsInRoot()
+        val size = compose.onNodeWithTag("floatingMiniSize").getBoundsInRoot()
+        val miniGlass = compose.onNodeWithTag("floatingMiniGlass").getBoundsInRoot()
+        assertEven("Glass to mini player size", size.top - glass.bottom, miniGlass.top - size.bottom, tolerance = 1.dp)
+    }
 }

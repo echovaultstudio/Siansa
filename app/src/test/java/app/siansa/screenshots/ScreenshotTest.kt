@@ -280,7 +280,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
             Scene("nav_bar_choice") {
                 app.siansa.ui.NavBarChoice(
-                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30,
+                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
                     onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
                 )
             },
@@ -1587,20 +1587,27 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The floating bar's slim mini player (the owner, 4 Dec: a third less tall): its 44 dp line, a long title cut.
+            // The floating mini player at its three sizes (the owner, 4 Dec): slim, halfway and full, on a warm, a dark and
+            // a black cover's colour; the dark ones lifted so the bar never goes near black.
             Scene("mini_slim") {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                    Row(
-                        Modifier.padding(Space.Medium).fillMaxWidth().heightIn(min = app.siansa.ui.MINI_SLIM_HEIGHT)
-                            .clip(app.siansa.ui.FloatingShape).background(Color(0xFF3B2A1E)).padding(horizontal = Space.Small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        app.siansa.ui.MiniSong(
-                            "Mauro Picotto in the Mix: Metamorphosis, Disc Two", "Various Artists and Friends",
-                            dragged = { 0f }, barWidth = 1000, modifier = Modifier.weight(1f),
-                            coverSize = app.siansa.ui.MINI_SLIM_COVER, slim = true,
-                            cover = { Box(it.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(Color(0xFFD4813A))) },
-                        )
-                        repeat(2) { Box(Modifier.size(app.siansa.ui.MINI_SLIM_BUTTON).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
+                    Column {
+                        listOf(0f to Color(0xFFD4813A), 0.5f to Color(0xFF0E2A2A), 1f to Color.Black).forEach { (size, cover) ->
+                            val dims = app.siansa.ui.miniSize(size)
+                            Row(
+                                Modifier.padding(Space.Medium).fillMaxWidth().heightIn(min = dims.height)
+                                    .clip(app.siansa.ui.FloatingShape).background(app.siansa.ui.miniBackground(cover)).padding(horizontal = Space.Small),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                app.siansa.ui.MiniSong(
+                                    "Mauro Picotto in the Mix: Metamorphosis, Disc Two", "Various Artists and Friends",
+                                    dragged = { 0f }, barWidth = 1000, modifier = Modifier.weight(1f),
+                                    coverSize = dims.cover, slim = !dims.big,
+                                    cover = { Box(it.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(cover)) },
+                                )
+                                repeat(2) { Box(Modifier.size(dims.button).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
+                            }
+                        }
                     }
                 }
             },
