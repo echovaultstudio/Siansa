@@ -307,7 +307,7 @@ fun SiansaRoot() {
                         current = currentTab,
                         labels = appSettings.floatingLabels,
                         folded = folded && shown == app.siansa.playback.MiniFor.MUSIC,
-                        sheetProgress = { maxOf(sheet.progress.value, bookSheet.progress.value) },
+                        sheetProgress = { maxOf(panel.value, bookSheet.progress.value) },
                         onTab = { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
@@ -343,8 +343,8 @@ fun SiansaRoot() {
                         val active by graph.activePlayer.state.collectAsStateWithLifecycle()
                         Box(
                             Modifier.graphicsLayer {
-                                // Fades and recedes as a sheet comes up over it (#600), so the two become one.
-                                val p = maxOf(sheet.progress.value, bookSheet.progress.value)
+                                // Fades and recedes as the player's panel opens out of it (#600; the owner, 4 Dec), so the two become one.
+                                val p = maxOf(panel.value, bookSheet.progress.value)
                                 alpha = miniAlpha(p)
                                 val s = miniScale(p)
                                 scaleX = s; scaleY = s
@@ -441,16 +441,16 @@ fun SiansaRoot() {
                             val corner = sheetCornerPx(p, size.height, cornerMaxPx)
                             shape = RoundedCornerShape(topStart = corner, topEnd = corner)
                         } else {
-                            // The panel grows out of the mini player into the whole screen; now playing moves down with
-                            // its top edge, and only what's inside the panel shows.
+                            // The panel grows out of the mini player into the whole screen (the owner, 4 Dec). Now
+                            // playing stays where it will be; the panel is a window onto it that opens around the mini
+                            // player, so nothing in it moves and the cover lands exactly on its place.
                             val card = panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), p)
-                            translationY = card.top
                             val corner = panelCorner(flight.miniCardCorner, p)
                             shape = androidx.compose.foundation.shape.GenericShape { _, _ ->
-                                addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, 0f, card.right, card.height, corner, corner))
+                                addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, card.top, card.right, card.bottom, corner, corner))
                             }
                         }
-                        alpha = sheetAlpha(p)
+                        alpha = if (from == null || from.isEmpty) sheetAlpha(p) else panelAlpha(p)
                         clip = true
                     },
             ) {
@@ -476,9 +476,9 @@ fun SiansaRoot() {
                     if (mini != null && big != null && layer != null) {
                         val p = sheet.progress.value
                         val from = flight.miniCard
-                        val panelTop = if (from == null || from.isEmpty) (1f - panel.value) * size.height
-                            else panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), panel.value).top
-                        drawFlight(layer, big, flightRect(mini, big, p, panelTop), miniCorner + (bigCorner - miniCorner) * p)
+                        // Now playing slides only when there's no mini player to grow from.
+                        val shift = if (from == null || from.isEmpty) (1f - panel.value) * size.height else 0f
+                        drawFlight(layer, big, flightRect(mini, big, p, shift), miniCorner + (bigCorner - miniCorner) * coverEase(p))
                     }
                 }
             }
