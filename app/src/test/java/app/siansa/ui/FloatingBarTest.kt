@@ -42,15 +42,23 @@ class FloatingBarTest {
         assertEquals(0f, panelCorner(40f, 1f), 0f)
     }
 
-    @Test fun theCoverGoesFromTheMiniPlayersToNowPlayingsAsItSitsInThePanel() {
+    @Test fun theCoverGoesFromTheMiniPlayersToNowPlayingsOwnPlace() {
         val mini = Rect(40f, 2040f, 150f, 2150f)
         val big = Rect(60f, 300f, 1020f, 1260f)
-        assertEquals(mini, flightRect(mini, big, 0f, panelTop = 2000f))
-        assertEquals(big, flightRect(mini, big, 1f, panelTop = 0f))
-        // The panel a moment behind (its top lower): the cover lands where now playing's cover is in it right now.
-        assertEquals(big.translate(0f, 120f), flightRect(mini, big, 1f, panelTop = 120f))
-        val half = flightRect(mini, big, 0.5f, panelTop = 600f)
-        assertTrue(half.width > mini.width && half.width < big.width)
+        assertEquals(mini, flightRect(mini, big, 0f, shift = 0f))
+        assertEquals(big, flightRect(mini, big, 1f, shift = 0f))
+        // Sliding in from the bottom (no mini player to grow from), it lands where now playing's cover is right now.
+        assertEquals(big.translate(0f, 120f), flightRect(mini, big, 1f, shift = 120f))
+        // Quick at first: past halfway in size at half the way.
+        val half = flightRect(mini, big, 0.5f, shift = 0f)
+        assertTrue(half.width > (mini.width + big.width) / 2 && half.width < big.width)
+    }
+
+    @Test fun thePanelFadesInAsItOpensAndOutAsItCloses() {
+        assertEquals(0f, panelAlpha(0f), 0f)
+        assertEquals(1f, panelAlpha(PANEL_FADE), 1e-6f)
+        assertEquals(1f, panelAlpha(1f), 0f)
+        assertTrue(panelAlpha(PANEL_FADE / 2) in 0.4f..0.6f)
     }
 
     @Test fun itFliesOnlyBetweenTheEndsWithBothPlacesKnown() {
