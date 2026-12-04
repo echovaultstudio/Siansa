@@ -31,14 +31,25 @@ class FloatingBarTest {
         assertEquals(false to 5f, foldAfter(false, 5f, 0f, 48f, 24f))
     }
 
-    @Test fun theCoverGlidesFromTheMiniPlayerToNowPlaying() {
-        val mini = Rect(20f, 1800f, 130f, 1910f)
+    @Test fun theCoverRidesInTheSheetAndLandsOnTheMiniPlayerWhenTheSheetsEdgeDoes() {
+        val height = 2400f
+        val mini = Rect(40f, 2040f, 150f, 2150f)
         val big = Rect(60f, 300f, 1020f, 1260f)
-        assertEquals(mini, flightRect(mini, big, 0f))
-        assertEquals(big, flightRect(mini, big, 1f))
-        val half = flightRect(mini, big, 0.5f)
-        assertTrue("past halfway at half: it leaves quickly", half.top < (mini.top + big.top) / 2)
-        assertTrue(half.width > mini.width && half.width < big.width)
+        val meet = coverMeets(mini, height)
+        assertEquals(0.15f, meet, 1e-6f) // the sheet's top edge is at the mini player's cover
+        assertEquals(mini, flightRect(mini, big, 0f, height))
+        assertEquals(mini, flightRect(mini, big, meet, height))
+        assertEquals(big, flightRect(mini, big, 1f, height))
+        // On its way it keeps its place under the sheet's moving edge: one piece with the sheet, never ahead of it.
+        val p = 0.6f
+        val at = flightRect(mini, big, p, height)
+        val sheetTop = (1f - p) * height
+        assertTrue("inside the sheet", at.top >= sheetTop)
+        assertTrue("smaller than now playing's, bigger than the mini player's", at.width < big.width && at.width > mini.width)
+        // Just above the meeting point it's just above the mini player: no jump.
+        val near = flightRect(mini, big, meet + 0.001f, height)
+        assertEquals(mini.top, near.top, 6f)
+        assertEquals(mini.width, near.width, 2f)
     }
 
     @Test fun itFliesOnlyBetweenTheEndsWithBothPlacesKnown() {
@@ -52,13 +63,18 @@ class FloatingBarTest {
         assertFalse("nothing measured yet", coverFlies(0.5f, mini, Rect.Zero, true))
     }
 
-    @Test fun atTheMiniPlayerTheFlyingCoverHandsOverToItsStill() {
-        assertEquals(0f, flightAlpha(0f), 0f)
-        assertEquals(1f, flightAlpha(FLIGHT_FADE), 1e-6f)
-        assertEquals(1f, flightAlpha(0.6f), 0f)
-        assertEquals(1f, miniCoverAlpha(0.6f, flies = false), 0f)
-        assertEquals(0f, miniCoverAlpha(0.6f, flies = true), 0f)
-        assertEquals(1f - flightAlpha(0.05f), miniCoverAlpha(0.05f, flies = true), 1e-6f)
+    @Test fun atTheMiniPlayerTheFlyingCoverHandsOverToItsStillInPlace() {
+        val height = 2400f
+        val mini = Rect(40f, 2040f, 150f, 2150f)
+        val meet = coverMeets(mini, height)
+        assertEquals(0f, flightAlpha(0f, mini, height), 0f)
+        assertEquals(1f, flightAlpha(meet, mini, height), 1e-6f)
+        assertEquals(1f, flightAlpha(0.6f, mini, height), 0f)
+        assertEquals(1f, miniCoverAlpha(0.6f, flies = false, mini = mini, heightPx = height), 0f)
+        assertEquals(0f, miniCoverAlpha(0.6f, flies = true, mini = mini, heightPx = height), 0f)
+        assertEquals(0.5f, miniCoverAlpha(meet / 2, flies = true, mini = mini, heightPx = height), 1e-6f)
+        assertEquals(0f, flightShare(mini, meet, height), 0f)
+        assertEquals(1f, flightShare(mini, 1f, height), 0f)
     }
 
     @Test fun upNextIsTheSongsAfterThisOneInTheirOrder() {
