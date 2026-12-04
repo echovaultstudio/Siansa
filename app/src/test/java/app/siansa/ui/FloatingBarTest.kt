@@ -74,4 +74,11 @@ class FloatingBarTest {
         assertEquals(NavBarStyle.CLASSIC, NavBarStyle.of(null))
         assertEquals(NavBarStyle.CLASSIC, NavBarStyle.of("something old"))
     }
+
+    @Test fun theGlassGoesFromSolidToAThinTint() {
+        assertEquals(FLOATING_SURFACE_ALPHA, glassSurfaceAlpha(0f), 0f)
+        assertEquals(GLASS_CLEAREST, glassSurfaceAlpha(1f), 1e-6f)
+        assertTrue(glassSurfaceAlpha(0.3f) < FLOATING_SURFACE_ALPHA && glassSurfaceAlpha(0.3f) > GLASS_CLEAREST)
+        assertEquals("out of range is kept in it", GLASS_CLEAREST, glassSurfaceAlpha(2f), 1e-6f)
+    }
 }

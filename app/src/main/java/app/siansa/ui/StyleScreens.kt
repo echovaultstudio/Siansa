@@ -340,6 +340,9 @@ fun NavBarStyleScreen(nav: NavController) {
                 onLabels = { graph.settings.setFloatingLabels(it) },
                 onFold = { graph.settings.setFloatingFold(it) },
                 onSwipe = { graph.settings.setFloatingSwipe(it) },
+                glass = settings.floatingGlass,
+                onGlass = { graph.settings.setFloatingGlass(it) },
+                blurs = canBlur,
             )
             Spacer(Modifier.height(Space.Section))
             StyleHint("Hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Settings always stays.")
@@ -367,11 +370,16 @@ internal fun NavBarChoice(
     labels: Boolean,
     fold: Boolean,
     swipe: Boolean,
+    /** How see-through the floating bar is, 0 to 100. */
+    glass: Int = 0,
     edge: androidx.compose.ui.unit.Dp = Space.Page,
     onStyle: (app.siansa.data.NavBarStyle) -> Unit,
     onLabels: (Boolean) -> Unit,
     onFold: (Boolean) -> Unit,
     onSwipe: (Boolean) -> Unit,
+    onGlass: (Int) -> Unit = {},
+    /** Whether the phone blurs behind the glass (Android 12 and newer); without, it's only see-through. */
+    blurs: Boolean = true,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = edge).testTag("navBarChoice")) {
         Text("Bar", style = MaterialTheme.typography.titleMedium)
@@ -405,9 +413,43 @@ internal fun NavBarChoice(
                 tag = "floatingSwipe",
                 onChange = onSwipe,
             )
+            GlassRow(glass, blurs, onGlass)
         }
     }
 }
+
+/**
+ * The floating bar's glass (the owner, 4 Dec): from solid (0 %) to see-through (100 %), the page behind it blurred.
+ * Saved when the slider is let go.
+ */
+@Composable
+internal fun GlassRow(percent: Int, blurs: Boolean, onDone: (Int) -> Unit) {
+    var value by remember(percent) { androidx.compose.runtime.mutableFloatStateOf(percent.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag("floatingGlass")) {
+        Text("Glass", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            if (blurs) "How much of the page shows through the bar, blurred like frosted glass"
+            else "How much of the page shows through the bar (this phone doesn't blur it: Android 12 or newer does)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Slider(
+                value = value,
+                onValueChange = { value = kotlin.math.round(it / GLASS_STEP) * GLASS_STEP },
+                onValueChangeFinished = { onDone(value.toInt()) },
+                valueRange = 0f..100f,
+                steps = (100 / GLASS_STEP.toInt()) - 1,
+                modifier = Modifier.weight(1f).testTag("floatingGlassSlider"),
+            )
+            Spacer(Modifier.width(Space.Medium))
+            Text(if (value.toInt() == 0) "Solid" else "${value.toInt()} %", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("floatingGlassValue"))
+        }
+    }
+}
+
+/** The glass slider's step, in percent. */
+private const val GLASS_STEP = 10f
 
 /** How many shortcuts Home shows, 2 to 8, two to a row (issue #934). */
 @Composable

@@ -31,6 +31,9 @@ enum class TopBarStyle(val label: String, val hint: String) {
     }
 }
 
+/** The floating bar's glass to begin with: a little of the page shows through, blurred. */
+const val FLOATING_GLASS_DEFAULT = 30
+
 /** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
 enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
@@ -254,6 +257,11 @@ data class AppSettings(
     val floatingFold: Boolean = true,
     /** The floating bar's mini player: swiped left for the next song, right for the one before. */
     val floatingSwipe: Boolean = true,
+    /**
+     * How much of the page shows through the floating bar, 0 to 100 (the owner, 4 Dec): 0 solid, higher more
+     * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
+     */
+    val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
     /** Home's menu, top to bottom (issue #872). */
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
@@ -644,6 +652,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingLabels = prefs.getBoolean("floating_labels", true),
         floatingFold = prefs.getBoolean("floating_fold", true),
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
+        floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
@@ -1055,6 +1064,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setFloatingFold(on: Boolean) {
         prefs.edit().putBoolean("floating_fold", on).apply()
         _state.value = _state.value.copy(floatingFold = on)
+    }
+
+    fun setFloatingGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_glass", kept).apply()
+        _state.value = _state.value.copy(floatingGlass = kept)
     }
 
     fun setFloatingSwipe(on: Boolean) {

@@ -39,6 +39,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -54,15 +58,32 @@ import app.siansa.playback.PlayerState
  * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
  */
 @Composable
-internal fun FloatingTabs(shown: List<NavTab>, current: String, labels: Boolean, onTab: (NavTab) -> Unit, modifier: Modifier = Modifier) {
+internal fun FloatingTabs(
+    shown: List<NavTab>,
+    current: String,
+    labels: Boolean,
+    onTab: (NavTab) -> Unit,
+    modifier: Modifier = Modifier,
+    /** How see-through it is, 0 to 1 (Settings › Navigation › Glass). */
+    glass: Float = 0f,
+    /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
+    backdrop: Backdrop? = null,
+) {
     val scheme = MaterialTheme.colorScheme
+    val surface = scheme.surfaceContainerHigh.copy(alpha = glassSurfaceAlpha(glass))
+    val at = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
     Row(
         modifier
             .fillMaxWidth()
             .height(FLOATING_BAR_HEIGHT)
-            .shadow(FLOATING_SHADOW, FloatingShape)
+            // A see-through bar would show its own shadow through it: the shadow fades as the glass clears.
+            .shadow(FLOATING_SHADOW * (1f - glass), FloatingShape)
             .clip(FloatingShape)
-            .background(scheme.surfaceContainerHigh.copy(alpha = FLOATING_SURFACE_ALPHA))
+            .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+            .drawBehind {
+                backdrop?.drawBehindAt(this, at[0], at[1])
+                drawRect(surface)
+            }
             .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA), FloatingShape)
             .padding(horizontal = Space.Tight)
             .testTag("floatingTabs"),
@@ -276,6 +297,42 @@ internal fun DrawScope.drawFlight(layer: GraphicsLayer, big: Rect, at: Rect, cor
     }
 }
 
+/**
+ * The page behind the floating bar, for its frosted glass (the owner, 4 Dec): the page is drawn into [page] as it is
+ * drawn anyway, and the strip the bar floats over into [glass], blurred on the graphics chip. The bar draws [glass]
+ * under its tint. Android 12 and newer blur; before, there's no blur and the bar is only see-through.
+ */
+class Backdrop(val page: GraphicsLayer, val glass: GraphicsLayer) {
+    /** The page's place on the screen, and the top of the strip kept in [glass], against the page. */
+    var pageX = 0f
+    var pageY = 0f
+    var stripTop = 0f
+
+    /** Whether there's a blurred strip to draw: only where the phone can blur. */
+    var ready = false
+
+    /** Draws the blurred strip into [scope], a bar whose top left is at ([x], [y]) on the screen. */
+    fun drawBehindAt(scope: DrawScope, x: Float, y: Float) {
+        if (!ready) return
+        with(scope) { translate(pageX - x, pageY + stripTop - y) { drawLayer(glass) } }
+    }
+}
+
+/** Whether this phone blurs what's behind the glass (Android 12 and newer). */
+internal val canBlur: Boolean get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+
+/**
+ * The floating bar's tint at [glass] (0 to 1): nearly solid at 0, as it was; at 1 a thin tint over the blurred page,
+ * still dark or light enough for its icons and names.
+ */
+internal fun glassSurfaceAlpha(glass: Float): Float = FLOATING_SURFACE_ALPHA - (FLOATING_SURFACE_ALPHA - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
+
+/** The tint at the clearest glass. */
+internal const val GLASS_CLEAREST = 0.4f
+
+/** How much the page behind the glass is blurred. */
+internal val GLASS_BLUR = 24.dp
+
 /** The corners of the floating bar, its tabs' pills and the mini player above it: fully round. */
 internal val FloatingShape = RoundedCornerShape(percent = 50)
 
@@ -286,7 +343,7 @@ private val FLOATING_PILL_HEIGHT = 30.dp
 private val FLOATING_PILL_HEIGHT_ALONE = 40.dp
 private val FLOATING_SHADOW = 8.dp
 private val FLOATING_BORDER = 1.dp
-private const val FLOATING_SURFACE_ALPHA = 0.94f
+internal const val FLOATING_SURFACE_ALPHA = 0.94f
 private const val FLOATING_BORDER_ALPHA = 0.5f
 private const val FLOATING_SELECTED_ALPHA = 0.14f
 private const val FOLDED_TAB_ALPHA = 0.16f

@@ -253,6 +253,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
                 }
             },
+            // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
+            Scene("floating_tabs_glass") {
+                Box {
+                    Row(Modifier.matchParentSize()) {
+                        listOf(Color(0xFFE53935), Color(0xFFFFD54F), Color(0xFF1E88E5), Color(0xFF43A047)).forEach { c ->
+                            Box(Modifier.weight(1f).fillMaxSize().background(c))
+                        }
+                    }
+                    Box(Modifier.padding(Space.Medium)) {
+                        app.siansa.ui.FloatingTabs(NavTab.default, "search", labels = true, onTab = {}, glass = 0.7f)
+                    }
+                }
+            },
             // The floating mini player held: Up next above it, a long title cut with "…".
             Scene("mini_up_next") {
                 val songs = listOf("Now", "Wait Till It's Over", "An unbelievably long song title for a rainy evening drive", "Paigons", "Mark Q")
@@ -266,7 +279,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
             Scene("nav_bar_choice") {
                 app.siansa.ui.NavBarChoice(
-                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false,
+                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30,
                     onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
                 )
             },
