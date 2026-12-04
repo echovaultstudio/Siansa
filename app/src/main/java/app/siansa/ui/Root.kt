@@ -9,6 +9,9 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import app.siansa.data.NavTab
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
@@ -39,7 +42,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.cover
 import android.Manifest
@@ -204,12 +206,15 @@ fun SiansaRoot() {
     val flight = remember { CoverFlight() }
     flight.progress = { sheet.progress.value }
     flight.heightPx = { sheet.heightPx }
-    // The player's panel follows the sheet a moment behind (the owner, 4 Dec): the cover goes first, the panel grows
-    // around it after, both ways.
-    val panel = remember { Animatable(0f) }
-    flight.panel = { panel.value }
-    LaunchedEffect(sheet, panel) {
-        androidx.compose.runtime.snapshotFlow { sheet.progress.value }.collectLatest { target -> panel.animateTo(target, PanelFollow) }
+    // The player's panel opens with the sheet itself, in one motion with the cover (the owner, 4 Dec: a panel
+    // following a moment behind left the page showing and then splashed open).
+    val panel = sheet.progress
+    flight.panel = { sheet.progress.value }
+    // Now playing is put together as soon as a finger touches the mini player, so the first frames of opening don't
+    // wait for it; nobody sees or touches it until the sheet opens. Let go of if it doesn't open soon.
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(warm, sheet.isVisible) {
+        if (warm && !sheet.isVisible) { kotlinx.coroutines.delay(WARM_MS); warm = false }
     }
     val player by graph.player.state.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
@@ -317,7 +322,7 @@ fun SiansaRoot() {
                         },
                         mini = when (shown) {
                             app.siansa.playback.MiniFor.MUSIC -> { m ->
-                                Box(m.sheetDragUp(sheet)) {
+                                Box(m.warmOnTouch { warm = true }.sheetDragUp(sheet)) {
                                     MiniPlayer(player, onOpen = { upNextOpen = false; sheet.open() }, floating = FloatingMini(
                                         swipe = appSettings.floatingSwipe,
                                         size = appSettings.floatingMiniSize / 100f,
@@ -356,7 +361,7 @@ fun SiansaRoot() {
                             },
                         ) {
                             when (app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null)) {
-                                app.siansa.playback.MiniFor.MUSIC -> Box(Modifier.sheetDragUp(sheet)) { MiniPlayer(player, onOpen = { sheet.open() }) }
+                                app.siansa.playback.MiniFor.MUSIC -> Box(Modifier.warmOnTouch { warm = true }.sheetDragUp(sheet)) { MiniPlayer(player, onOpen = { sheet.open() }) }
                                 app.siansa.playback.MiniFor.BOOK -> Box(Modifier.sheetDragUp(bookSheet)) { BookMiniPlayer(bookState) { bookSheet.open() } }
                                 app.siansa.playback.MiniFor.NONE -> Unit
                             }
@@ -432,10 +437,15 @@ fun SiansaRoot() {
                 }
             }
         }
-        if (sheet.isVisible || panel.value > 0f) {
+        if (sheet.isVisible || warm) {
             Box(
                 Modifier
                     .fillMaxSize()
+                    // Put together ahead but placed only once it opens: until then it's neither drawn nor touched.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) { if (sheet.isVisible) placeable.place(0, 0) }
+                    }
                     .graphicsLayer {
                         val p = panel.value
                         val from = flight.miniCard
@@ -471,7 +481,7 @@ fun SiansaRoot() {
                 val bigCorner = with(density) { BIG_COVER_CORNER.toPx() }
                 androidx.compose.foundation.Canvas(
                     Modifier.fillMaxSize().graphicsLayer {
-                        alpha = flightAlpha(maxOf(sheet.progress.value, panel.value))
+                        alpha = flightAlpha(sheet.progress.value)
                     }.testTag("coverFlight"),
                 ) {
                     val mini = flight.mini
@@ -490,6 +500,17 @@ fun SiansaRoot() {
       }
     }
 }
+
+/** Calls [onDown] as soon as a finger touches, without taking the touch from anything else. */
+private fun Modifier.warmOnTouch(onDown: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+        onDown()
+    }
+}
+
+/** How long now playing stays put together after a touch on the mini player that doesn't open it. */
+private const val WARM_MS = 2500L
 
 /**
  * Dragging up on a mini player pulls its sheet up with the finger (#600); let go and it opens or springs back,
@@ -659,7 +680,11 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
-                    .then(if (slim) Modifier.heightIn(min = dims.height).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
+                    .then(
+                        // The cover sits further in from the pill's round end, with room around it (the owner, 4 Dec).
+                        if (slim) Modifier.heightIn(min = dims.height).padding(start = if (dims.big) Space.Page else Space.Medium, end = Space.Small)
+                        else Modifier.padding(Space.Small),
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 floating?.leading?.invoke()

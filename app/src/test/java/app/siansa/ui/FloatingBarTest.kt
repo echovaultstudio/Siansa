@@ -54,6 +54,22 @@ class FloatingBarTest {
         assertTrue(half.width > (mini.width + big.width) / 2 && half.width < big.width)
     }
 
+    @Test fun theCoverAndThePanelOpenAsOneMotion() {
+        // The panel no longer trails the cover (the owner, 4 Dec): at every step the cover is inside the panel.
+        val screen = Rect(0f, 0f, 1080f, 2340f)
+        val card = Rect(24f, 2000f, 1056f, 2132f)
+        val mini = Rect(40f, 2012f, 148f, 2120f)
+        val big = Rect(60f, 300f, 1020f, 1260f)
+        for (step in 0..20) {
+            val p = step / 20f
+            val panel = panelRect(card, screen, p)
+            val cover = flightRect(mini, big, p, shift = 0f)
+            assertTrue("at $p the cover $cover is inside the panel $panel",
+                cover.left >= panel.left && cover.top >= panel.top && cover.right <= panel.right && cover.bottom <= panel.bottom)
+        }
+        assertEquals(coverEase(0.3f), panelEase(0.3f), 0f)
+    }
+
     @Test fun thePanelFadesInAsItOpensAndOutAsItCloses() {
         assertEquals(0f, panelAlpha(0f), 0f)
         assertEquals(1f, panelAlpha(PANEL_FADE), 1e-6f)

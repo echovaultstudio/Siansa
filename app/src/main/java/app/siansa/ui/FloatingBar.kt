@@ -246,10 +246,7 @@ class CoverFlight {
     /** The screen's height, which the sheet travels. */
     var heightPx: () -> Float = { 1f }
 
-    /**
-     * How far the player's panel has grown (0 the mini player … 1 the whole screen): it follows [progress] a moment
-     * behind, so the cover leads and the panel comes after it, both ways (the owner, 4 Dec).
-     */
+    /** How far the player's panel has grown (0 the mini player … 1 the whole screen): with the sheet, as one motion. */
     var panel: () -> Float = { 0f }
 
     /** The whole mini player at rest, on the screen, and its corners: where the panel grows from. */
@@ -299,11 +296,11 @@ internal fun panelRect(miniCard: Rect, screen: Rect, panel: Float): Rect {
 /** The panel's corners at [panel]: the mini player's at first, square once it fills the screen. */
 internal fun panelCorner(miniCorner: Float, panel: Float): Float = miniCorner * (1f - panelEase(panel))
 
-/** The panel's growth: soft at both ends, so it settles behind the cover rather than racing it. */
-internal fun panelEase(panel: Float): Float {
-    val p = panel.coerceIn(0f, 1f)
-    return p * p * (3f - 2f * p)
-}
+/**
+ * The panel's growth: the cover's own ease, so the two open as one motion (the owner, 4 Dec) and the cover is inside
+ * the panel all the way.
+ */
+internal fun panelEase(panel: Float): Float = coverEase(panel)
 
 /**
  * Where the flying cover is at [progress]: from the mini player's cover ([mini]) to now playing's ([big], moved down
@@ -333,7 +330,7 @@ internal fun panelAlpha(panel: Float): Float {
 }
 
 /** How much of the panel's way it takes to fade in. */
-internal const val PANEL_FADE = 0.25f
+internal const val PANEL_FADE = 0.1f
 
 /**
  * The flying cover's opacity: it fades in over the first steps away from the mini player (and out over the last
@@ -414,9 +411,6 @@ private val UP_NEXT_COVER = 40.dp
 
 /** How much of the way the flying cover takes to fade in, and out coming back. */
 internal const val FLIGHT_FADE = 0.06f
-
-/** How the panel follows the cover: a moment behind, settling softly. */
-internal val PanelFollow = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 500f)
 
 /** The mini player's cover corners, and now playing's: the flying cover's corners go from one to the other. */
 internal val MINI_COVER_CORNER = 6.dp
