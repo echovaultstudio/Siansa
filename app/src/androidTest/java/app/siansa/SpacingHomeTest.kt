@@ -760,4 +760,29 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Gap above the row, hidden title", untitled, app.siansa.ui.SECTION_GAP + air, 1.dp)
         assertTrue("no title text", compose.onAllNodes(hasText("Your evening")).fetchSemanticsNodes().isEmpty())
     }
+
+    /**
+     * The floating bar (the owner, 4 Dec): every tab the same width, and the lit tab's pill with the same room above
+     * and below it inside the bar, with names and without.
+     */
+    @Test fun floatingTabsAreEvenlySpaced() {
+        var labels by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            SiansaTheme {
+                Box(Modifier.width(360.dp)) {
+                    app.siansa.ui.FloatingTabs(app.siansa.data.NavTab.default, "home", labels = labels, onTab = {})
+                }
+            }
+        }
+        listOf(true, false).forEach { named ->
+            labels = named
+            compose.waitForIdle()
+            val bar = compose.onNodeWithTag("floatingTabs").getBoundsInRoot()
+            val tabs = app.siansa.data.NavTab.default.map { compose.onNodeWithTag("floatingTab-${it.route}").getBoundsInRoot() }
+            val widths = tabs.map { it.right - it.left }
+            widths.forEach { assertEven("Tab width, names $named", widths.first(), it, 1.dp) }
+            val lit = tabs.first()
+            assertEven("Room above and below the lit tab, names $named", lit.top - bar.top, bar.bottom - lit.bottom, 1.dp)
+        }
+    }
 }

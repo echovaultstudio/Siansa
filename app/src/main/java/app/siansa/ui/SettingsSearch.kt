@@ -94,6 +94,7 @@ object SettingsIndex {
         SettingEntry("DJ mix bar", "Player", "settings/now-playing", "dj-mix-bar", "order places steady vibes build euphoric wind down"),
         SettingEntry("Mini player", "Player", "settings/now-playing", "mini-player", "buttons order play next add to playlist like"),
         SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", words = "tabs navigation nav bar order hide"),
+        SettingEntry("Floating bar", "Navigation", "settings/bottom-bar", words = "classic floating rounded pill bar shrink scrolling fold names labels icons swipe mini player up next"),
         SettingEntry("When a song counts", "Scrobbling", "settings/scrobbling", "when-a-song-counts", "percent minutes scrobble"),
         SettingEntry("Your server", "Scrobbling", "settings/scrobbling", "your-server", "play count record plays"),
         SettingEntry("Last.fm scrobbling", "Scrobbling", "settings/scrobbling", "last-fm", "sign in"),

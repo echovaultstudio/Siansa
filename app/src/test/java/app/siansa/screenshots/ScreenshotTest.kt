@@ -243,6 +243,33 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     BottomTabs(NavTab.default, "home") {}
                 }
             },
+            // The floating bar (the owner, 4 Dec): names under the icons, and icons only, with a long tab name.
+            Scene("floating_tabs") {
+                Column(
+                    Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface))).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
+                    app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
+                }
+            },
+            // The floating mini player held: Up next above it, a long title cut with "…".
+            Scene("mini_up_next") {
+                val songs = listOf("Now", "Wait Till It's Over", "An unbelievably long song title for a rainy evening drive", "Paigons", "Mark Q")
+                    .mapIndexed { i, title -> app.siansa.data.Song(id = "u$i", title = title, artist = "Artist $i") }
+                Box(Modifier.padding(Space.Medium)) {
+                    app.siansa.ui.MiniUpNext(app.siansa.playback.PlayerState(queue = songs, index = 0), onPick = {}) { _, m ->
+                        Box(m.clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF5B3FD0)))
+                    }
+                }
+            },
+            // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
+            Scene("nav_bar_choice") {
+                app.siansa.ui.NavBarChoice(
+                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false,
+                    onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                )
+            },
             // Now playing's cards take the cover's colour (#717): what a bright, a dark, a black-and-white and a colourless
             // cover give, each card on the page's colour under it, with the cards' white text.
             Scene("player_card_colours") {

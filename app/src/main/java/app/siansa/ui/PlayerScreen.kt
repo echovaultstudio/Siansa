@@ -118,6 +118,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
@@ -659,6 +660,18 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
     val offset = remember { Animatable(0f) }
     val currentId by rememberUpdatedState(song?.id)
     val blur by androidx.compose.animation.core.animateDpAsState(slideBlur(slideLabel), label = "coverBlur")
+    // The cover that glides to and from the mini player (CoverFlight; the owner, 4 Dec) is this one, drawn again from
+    // its layer: here it only steps aside while that one is on its way, its look otherwise as it was.
+    val flight = LocalCoverFlight.current
+    val flightLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    androidx.compose.runtime.DisposableEffect(flight, flightLayer) {
+        flight.layer = flightLayer
+        onDispose {
+            if (flight.layer === flightLayer) flight.layer = null
+            flight.big = null
+        }
+    }
+    val flying by remember(flight) { androidx.compose.runtime.derivedStateOf { flight.flying } }
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
         val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
 
@@ -678,7 +691,7 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                     translationX = offset.value
                     alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f
                 }
-                .shadow(24.dp, RoundedCornerShape(10.dp))
+                .shadow(if (flying) 0.dp else 24.dp, RoundedCornerShape(10.dp))
                 .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment(RoundedCornerShape(10.dp))) else Modifier)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -699,6 +712,11 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                     }
                 }
                 .clickable(enabled = song?.albumId != null, onClick = onTap)
+                .onGloballyPositioned { flight.bigAt(it) }
+                .drawWithContent {
+                    flightLayer.record { this@drawWithContent.drawContent() }
+                    if (!flight.flying) drawLayer(flightLayer)
+                }
         BigCover(song?.cover, song?.albumId, coverModifier, RoundedCornerShape(10.dp))
         SlideCoverLabel(slideLabel, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
     }

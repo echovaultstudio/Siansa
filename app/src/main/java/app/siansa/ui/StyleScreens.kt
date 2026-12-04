@@ -331,6 +331,17 @@ fun NavBarStyleScreen(nav: NavController) {
         actions = { TextButton(onClick = { save(NavTab.default) }, enabled = shown != NavTab.default) { Text("Reset") } },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            NavBarChoice(
+                settings.navBarStyle, settings.floatingLabels, settings.floatingFold, settings.floatingSwipe,
+                onStyle = { style ->
+                    AppLog.i("Style", "Bottom bar: ${style.id}")
+                    graph.settings.setNavBarStyle(style)
+                },
+                onLabels = { graph.settings.setFloatingLabels(it) },
+                onFold = { graph.settings.setFloatingFold(it) },
+                onSwipe = { graph.settings.setFloatingSwipe(it) },
+            )
+            Spacer(Modifier.height(Space.Section))
             StyleHint("Hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Settings always stays.")
             ArrangeList(
                 order = arrangeOrder(shown, NavTab.entries),
@@ -341,6 +352,58 @@ fun NavBarStyleScreen(nav: NavController) {
                 canHide = { it !in NavTab.required },
                 canShowMore = shown.size < NavTab.MAX,
                 onChange = { order, on -> save(shownInOrder(order, on)) },
+            )
+        }
+    }
+}
+
+/**
+ * The bottom bar's look (the owner, 4 Dec): Classic, fixed along the bottom, or Floating, a rounded bar over the page
+ * with the mini player above it; the floating bar's three switches show under it.
+ */
+@Composable
+internal fun NavBarChoice(
+    selected: app.siansa.data.NavBarStyle,
+    labels: Boolean,
+    fold: Boolean,
+    swipe: Boolean,
+    edge: androidx.compose.ui.unit.Dp = Space.Page,
+    onStyle: (app.siansa.data.NavBarStyle) -> Unit,
+    onLabels: (Boolean) -> Unit,
+    onFold: (Boolean) -> Unit,
+    onSwipe: (Boolean) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = edge).testTag("navBarChoice")) {
+        Text("Bar", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(Space.Small))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+            app.siansa.data.NavBarStyle.entries.forEach { style ->
+                androidx.compose.material3.FilterChip(
+                    selected = selected == style,
+                    onClick = { if (style != selected) onStyle(style) },
+                    label = { Text(style.label) },
+                    modifier = Modifier.testTag("navBar-${style.name}"),
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.Small))
+        Text(selected.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (selected == app.siansa.data.NavBarStyle.FLOATING) {
+            Spacer(Modifier.height(Space.Small))
+            SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
+            SwitchRow(
+                "Shrink while scrolling",
+                "Scrolling down folds the bar into the mini player; scrolling up brings it back",
+                fold,
+                tag = "floatingFold",
+                onChange = onFold,
+            )
+            SwitchRow(
+                "Swipe the mini player for songs",
+                "Left for the next song, right for the one before. Hold it for Up next",
+                swipe,
+                tag = "floatingSwipe",
+                onChange = onSwipe,
             )
         }
     }
