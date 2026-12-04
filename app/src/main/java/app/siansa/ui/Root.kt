@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.cover
 import android.Manifest
@@ -204,13 +203,10 @@ fun SiansaRoot() {
     val flight = remember { CoverFlight() }
     flight.progress = { sheet.progress.value }
     flight.heightPx = { sheet.heightPx }
-    // The player's panel follows the sheet a moment behind (the owner, 4 Dec): the cover goes first, the panel grows
-    // around it after, both ways.
-    val panel = remember { Animatable(0f) }
-    flight.panel = { panel.value }
-    LaunchedEffect(sheet, panel) {
-        androidx.compose.runtime.snapshotFlow { sheet.progress.value }.collectLatest { target -> panel.animateTo(target, PanelFollow) }
-    }
+    // The player's panel opens with the sheet itself, in one motion with the cover (the owner, 4 Dec: a panel
+    // following a moment behind left the page showing and then splashed open).
+    val panel = sheet.progress
+    flight.panel = { sheet.progress.value }
     val player by graph.player.state.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -432,7 +428,7 @@ fun SiansaRoot() {
                 }
             }
         }
-        if (sheet.isVisible || panel.value > 0f) {
+        if (sheet.isVisible) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -471,7 +467,7 @@ fun SiansaRoot() {
                 val bigCorner = with(density) { BIG_COVER_CORNER.toPx() }
                 androidx.compose.foundation.Canvas(
                     Modifier.fillMaxSize().graphicsLayer {
-                        alpha = flightAlpha(maxOf(sheet.progress.value, panel.value))
+                        alpha = flightAlpha(sheet.progress.value)
                     }.testTag("coverFlight"),
                 ) {
                     val mini = flight.mini
@@ -659,7 +655,11 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
-                    .then(if (slim) Modifier.heightIn(min = dims.height).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
+                    .then(
+                        // The cover sits further in from the pill's round end, with room around it (the owner, 4 Dec).
+                        if (slim) Modifier.heightIn(min = dims.height).padding(start = if (dims.big) Space.Page else Space.Medium, end = Space.Small)
+                        else Modifier.padding(Space.Small),
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 floating?.leading?.invoke()
