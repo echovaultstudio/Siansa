@@ -27,6 +27,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
@@ -245,6 +249,12 @@ fun SiansaRoot() {
     var folded by remember { mutableStateOf(false) }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
+    // The floating bar's frosted glass (the owner, 4 Dec): the page behind it, blurred.
+    val glass = if (floating) appSettings.floatingGlass / 100f else 0f
+    val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val glassLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val backdrop = remember(pageLayer, glassLayer) { Backdrop(pageLayer, glassLayer) }
+    val blurPx = with(LocalDensity.current) { GLASS_BLUR.toPx() }
     val density = LocalDensity.current
     val foldPx = with(density) { FOLD_AFTER.toPx() }
     val unfoldPx = with(density) { UNFOLD_AFTER.toPx() }
@@ -281,6 +291,8 @@ fun SiansaRoot() {
                     val active by graph.activePlayer.state.collectAsStateWithLifecycle()
                     val shown = app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null)
                     FloatingBottomBar(
+                        glass = glass,
+                        backdrop = backdrop.takeIf { glass > 0f && canBlur },
                         tabs = appSettings.navTabs,
                         current = currentTab,
                         labels = appSettings.floatingLabels,
@@ -353,7 +365,9 @@ fun SiansaRoot() {
                 startDestination = "home",
                 // The page runs on under the see-through bottom bar; scrolling pages pad their end with
                 // LocalBottomBarPadding so nothing is stuck behind it.
-                modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll),
+                modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
+                    if (glass > 0f && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
+                ),
                 // Quick cross-fades between pages instead of the default slow ones.
                 enterTransition = { fadeIn(tween(140)) },
                 exitTransition = { fadeOut(tween(90)) },
@@ -483,6 +497,8 @@ fun NavHostController.backToTabTop(route: String) {
  */
 @Composable
 private fun FloatingBottomBar(
+    glass: Float,
+    backdrop: Backdrop?,
     tabs: List<NavTab>,
     current: String,
     labels: Boolean,
@@ -495,7 +511,8 @@ private fun FloatingBottomBar(
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
     Column(
         Modifier
-            .background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))
+            // The fade behind clears with the glass, so the page shows through the bar.
+            .background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface).map { (at, c) -> at to c.copy(alpha = c.alpha * (1f - glass)) }.toTypedArray()))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
@@ -518,6 +535,8 @@ private fun FloatingBottomBar(
         }
         FloatingTabs(
             tabs, current, labels,
+            glass = glass,
+            backdrop = backdrop,
             onTab = { if (!folded) onTab(it) },
             modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
         )
@@ -727,6 +746,26 @@ private fun AskForNotifications() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
+
+/**
+ * Keeps the page as it's drawn for the floating bar's glass (the owner, 4 Dec): the whole page into [Backdrop.page],
+ * and the strip at its bottom the bar floats over ([stripPx] tall) into [Backdrop.glass], blurred by [blurPx] on the
+ * graphics chip. The page itself is drawn as always.
+ */
+private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compose.ui.unit.Density.() -> Float, blurPx: Float): Modifier =
+    onGloballyPositioned { val p = it.positionInRoot(); backdrop.pageX = p.x; backdrop.pageY = p.y }
+        .drawWithContent {
+            backdrop.page.record { this@drawWithContent.drawContent() }
+            drawLayer(backdrop.page)
+            val strip = stripPx().coerceIn(1f, size.height)
+            val top = size.height - strip
+            backdrop.stripTop = top
+            backdrop.glass.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx, blurPx, androidx.compose.ui.graphics.TileMode.Clamp)
+            backdrop.glass.record(size = androidx.compose.ui.unit.IntSize(size.width.toInt(), strip.toInt())) {
+                translate(0f, -top) { drawLayer(backdrop.page) }
+            }
+            backdrop.ready = true
+        }
 
 /** How far a page scrolls down before the floating bar folds, and up before it comes back. */
 private val FOLD_AFTER = 48.dp

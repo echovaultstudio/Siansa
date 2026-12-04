@@ -177,6 +177,8 @@ player floating just above it. Floating has three switches:
 - **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
   page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
 - **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
+- **Glass** (30 % at first): how much of the page shows through the bar, from **Solid** to 100 %. On Android 12 and
+  newer the page behind it is blurred like frosted glass; on older phones the bar is only see-through.
 
 With Floating, hold the mini player for **Up next**: the next five songs just above it; tap one to play it.
 
