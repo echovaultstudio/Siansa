@@ -201,6 +201,7 @@ fun SiansaRoot() {
     // The cover that glides between the mini player and now playing (the owner, 4 Dec), following this sheet.
     val flight = remember { CoverFlight() }
     flight.progress = { sheet.progress.value }
+    flight.heightPx = { sheet.heightPx }
     val player by graph.player.state.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -443,14 +444,16 @@ fun SiansaRoot() {
                 val miniCorner = with(density) { MINI_COVER_CORNER.toPx() }
                 val bigCorner = with(density) { BIG_COVER_CORNER.toPx() }
                 androidx.compose.foundation.Canvas(
-                    Modifier.fillMaxSize().graphicsLayer { alpha = flightAlpha(sheet.progress.value) }.testTag("coverFlight"),
+                    Modifier.fillMaxSize().graphicsLayer {
+                        alpha = flight.mini?.let { flightAlpha(sheet.progress.value, it, size.height) } ?: 0f
+                    }.testTag("coverFlight"),
                 ) {
                     val mini = flight.mini
                     val big = flight.big
                     val layer = flight.layer
                     if (mini != null && big != null && layer != null) {
                         val p = sheet.progress.value
-                        drawFlight(layer, big, flightRect(mini, big, p), miniCorner + (bigCorner - miniCorner) * flightEase(p))
+                        drawFlight(layer, big, flightRect(mini, big, p, size.height), miniCorner + (bigCorner - miniCorner) * flightShare(mini, p, size.height))
                     }
                 }
             }
@@ -617,7 +620,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             song.cover, 150,
                             // Where the gliding cover lands; it steps aside while that one is on its way.
                             it.onGloballyPositioned { c -> flight.miniAt(c) }
-                                .graphicsLayer { alpha = miniCoverAlpha(flight.progress(), flight.flying) },
+                                .graphicsLayer { alpha = miniCoverAlpha(flight.progress(), flight.flying, flight.mini, flight.heightPx()) },
                             RoundedCornerShape(MINI_COVER_CORNER),
                         )
                     },
