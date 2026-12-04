@@ -31,6 +31,16 @@ enum class TopBarStyle(val label: String, val hint: String) {
     }
 }
 
+/** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
+enum class NavBarStyle(val id: String, val label: String, val hint: String) {
+    CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
+    FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
+
+    companion object {
+        fun of(id: String?): NavBarStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
 /** "Your colour" starts as a teal until someone picks their own (issue #148). */
 const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 
@@ -233,6 +243,17 @@ data class AppSettings(
     /** Settings › Player and Navigation (issue #346): the mini player's buttons, the bottom bar's tabs, and now playing's lyrics button. */
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
+    /**
+     * The bottom bar's look (Settings › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
+     * bar floating over the page with the mini player above it ([NavBarStyle]).
+     */
+    val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
+    /** The floating bar: names under its icons; off, icons only. */
+    val floatingLabels: Boolean = true,
+    /** The floating bar folds into the mini player while a page scrolls down, and comes back as it scrolls up. */
+    val floatingFold: Boolean = true,
+    /** The floating bar's mini player: swiped left for the next song, right for the one before. */
+    val floatingSwipe: Boolean = true,
     /** Home's menu, top to bottom (issue #872). */
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
@@ -619,6 +640,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
+        navBarStyle = NavBarStyle.of(prefs.getString("nav_bar_style", null)),
+        floatingLabels = prefs.getBoolean("floating_labels", true),
+        floatingFold = prefs.getBoolean("floating_fold", true),
+        floatingSwipe = prefs.getBoolean("floating_swipe", true),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
@@ -1015,6 +1040,26 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val kept = NavTab.parse(NavTab.format(tabs))
         prefs.edit().putString("nav_tabs", NavTab.format(kept)).apply()
         _state.value = _state.value.copy(navTabs = kept)
+    }
+
+    fun setNavBarStyle(style: NavBarStyle) {
+        prefs.edit().putString("nav_bar_style", style.id).apply()
+        _state.value = _state.value.copy(navBarStyle = style)
+    }
+
+    fun setFloatingLabels(on: Boolean) {
+        prefs.edit().putBoolean("floating_labels", on).apply()
+        _state.value = _state.value.copy(floatingLabels = on)
+    }
+
+    fun setFloatingFold(on: Boolean) {
+        prefs.edit().putBoolean("floating_fold", on).apply()
+        _state.value = _state.value.copy(floatingFold = on)
+    }
+
+    fun setFloatingSwipe(on: Boolean) {
+        prefs.edit().putBoolean("floating_swipe", on).apply()
+        _state.value = _state.value.copy(floatingSwipe = on)
     }
 
     fun setTopBar(style: TopBarStyle) {

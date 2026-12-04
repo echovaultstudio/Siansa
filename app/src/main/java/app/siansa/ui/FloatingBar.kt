@@ -1,0 +1,309 @@
+package app.siansa.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.siansa.data.NavTab
+import app.siansa.data.cover
+import app.siansa.playback.PlayerState
+
+/**
+ * The floating bar (Settings › Navigation › Floating; the owner, 4 Dec): the tabs in a rounded bar over the page,
+ * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
+ */
+@Composable
+internal fun FloatingTabs(shown: List<NavTab>, current: String, labels: Boolean, onTab: (NavTab) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(FLOATING_BAR_HEIGHT)
+            .shadow(FLOATING_SHADOW, FloatingShape)
+            .clip(FloatingShape)
+            .background(scheme.surfaceContainerHigh.copy(alpha = FLOATING_SURFACE_ALPHA))
+            .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA), FloatingShape)
+            .padding(horizontal = Space.Tight)
+            .testTag("floatingTabs"),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        shown.forEach { tab ->
+            val selected = current == tab.route
+            val tint = if (selected) Accent else scheme.onSurfaceVariant
+            Column(
+                Modifier
+                    .weight(1f)
+                    .height(FLOATING_ITEM_HEIGHT)
+                    .clip(RoundedCornerShape(Corner.Card))
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
+                    .testTag("floatingTab-${tab.route}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                // The open tab's pill is behind its icon alone, so a long name is never cut by its round ends.
+                Box(
+                    Modifier
+                        .size(FLOATING_PILL_WIDTH, if (labels) FLOATING_PILL_HEIGHT else FLOATING_PILL_HEIGHT_ALONE)
+                        .clip(FloatingShape)
+                        .background(if (selected) Accent.copy(alpha = FLOATING_SELECTED_ALPHA) else Color.Transparent)
+                        .testTag(if (selected) "floatingTabPill" else "floatingTabIcon"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(tab.icon(), if (labels) null else tab.label, tint = tint)
+                }
+                if (labels) {
+                    WholeWordsText(
+                        tab.label,
+                        MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold),
+                        color = tint,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The open page's icon at the left of the folded mini player: tap it and the bar unfolds. Same height as the mini
+ * player's cover, so the folded pill keeps its size.
+ */
+@Composable
+internal fun FoldedTab(tab: NavTab?, onUnfold: () -> Unit) {
+    if (tab == null) return
+    Box(
+        Modifier
+            .size(MINI_FOLDED_TAB)
+            .clip(FloatingShape)
+            .background(Color.White.copy(alpha = FOLDED_TAB_ALPHA))
+            .clickable(onClickLabel = "Show the tabs", onClick = onUnfold)
+            .testTag("foldedTab"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(tab.icon(), tab.label, tint = Color.White)
+    }
+}
+
+/**
+ * Held mini player's Up next (the owner, 4 Dec): the next few songs in a card just above the mini player; tap one to
+ * play it, tap outside to close. All of the queue is in now playing.
+ */
+@Composable
+internal fun MiniUpNext(
+    state: PlayerState,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    cover: @Composable (app.siansa.data.Song, Modifier) -> Unit = { song, m -> Cover(song.cover, 150, m, RoundedCornerShape(Corner.Piece)) },
+) {
+    val next = upNext(state, UP_NEXT_SHOWN)
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .fillMaxWidth()
+            .shadow(FLOATING_SHADOW, RoundedCornerShape(Corner.Card))
+            .clip(RoundedCornerShape(Corner.Card))
+            .background(scheme.surfaceContainerHigh)
+            .padding(vertical = Space.Small)
+            .testTag("miniUpNext"),
+    ) {
+        Text(
+            if (next.isEmpty()) "Nothing after this song" else "Up next",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
+        )
+        next.forEach { (index, song) ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = UP_NEXT_ROW)
+                    .clickable(onClickLabel = "Play ${song.title}") { onPick(index) }
+                    .padding(horizontal = Space.Page, vertical = Space.Tight)
+                    .testTag("miniUpNextRow"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                cover(song, Modifier.size(UP_NEXT_COVER))
+                Spacer(Modifier.width(Space.Medium))
+                Column(Modifier.weight(1f)) {
+                    Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** The next [most] songs after the one playing, each with its place in the queue, in the order they'll play. */
+internal fun upNext(state: PlayerState, most: Int): List<Pair<Int, app.siansa.data.Song>> =
+    state.queue.withIndex().drop(state.index + 1).take(most).map { it.index to it.value }
+
+/**
+ * Whether the floating bar is folded after a page scrolled by [dy] px (negative: the page moves up, so the reader
+ * goes down). [run] is how far it has gone the same way so far; a change of way starts a new run. It folds after
+ * [foldPx] down and unfolds after [unfoldPx] up, so a little jitter doesn't flap it. Returns the new fold and run.
+ */
+internal fun foldAfter(folded: Boolean, run: Float, dy: Float, foldPx: Float, unfoldPx: Float): Pair<Boolean, Float> {
+    if (dy == 0f) return folded to run
+    val same = (run <= 0f && dy < 0f) || (run >= 0f && dy > 0f)
+    val now = if (same) run + dy else dy
+    return when {
+        !folded && now <= -foldPx -> true to 0f
+        folded && now >= unfoldPx -> false to 0f
+        else -> folded to now
+    }
+}
+
+/**
+ * The playing song's cover on its way between the mini player and now playing (the owner, 4 Dec): one picture that
+ * grows from the mini player's cover into now playing's big cover as the sheet comes up, and shrinks back as it goes
+ * down, following the finger. It's now playing's own cover, drawn again here from the same [layer]: an animated cover
+ * keeps moving on its way, and nothing is loaded or decoded twice. Now playing's look doesn't change: its cover only
+ * steps aside while this one is on its way.
+ */
+class CoverFlight {
+    /** The screen's own place, which both covers are measured against. */
+    var root: LayoutCoordinates? = null
+
+    /** Now playing's place inside its sheet: where its cover sits when the sheet is all the way up. */
+    var sheet: LayoutCoordinates? = null
+
+    /** The mini player's cover at rest, on the screen; null while no music mini player shows. */
+    var mini by mutableStateOf<Rect?>(null)
+
+    /** Now playing's cover, the sheet all the way up; null while it isn't drawn. */
+    var big by mutableStateOf<Rect?>(null)
+
+    /** Now playing's cover as last drawn. */
+    var layer by mutableStateOf<GraphicsLayer?>(null)
+
+    /** How far up the sheet is (0 down … 1 up); set by the screen that has the sheet. */
+    var progress: () -> Float = { 0f }
+
+    /** Whether the cover is on its way: the sheet between down and up, with both ends known. */
+    val flying: Boolean get() = coverFlies(progress(), mini, big, layer != null)
+
+    /** Records the mini player's cover at [coords], only while the sheet is down (it shrinks as the sheet comes up). */
+    fun miniAt(coords: LayoutCoordinates) {
+        val on = root?.takeIf { it.isAttached } ?: return
+        if (progress() == 0f && coords.isAttached) mini = on.localBoundingBoxOf(coords)
+    }
+
+    /** Records now playing's cover at [coords], against the sheet, so the sheet's own movement doesn't count. */
+    fun bigAt(coords: LayoutCoordinates) {
+        val on = sheet?.takeIf { it.isAttached } ?: return
+        if (coords.isAttached) big = on.localBoundingBoxOf(coords)
+    }
+}
+
+/** Whether the cover flies at [progress]: between the ends, with both covers' places and a picture to draw. */
+internal fun coverFlies(progress: Float, mini: Rect?, big: Rect?, drawn: Boolean): Boolean =
+    drawn && mini != null && big != null && progress > 0f && progress < 1f && !mini.isEmpty && !big.isEmpty
+
+/** Where the flying cover is at [progress]: from [mini] (0) to [big] (1), eased so it leaves quickly and lands softly. */
+internal fun flightRect(mini: Rect, big: Rect, progress: Float): Rect {
+    val t = flightEase(progress)
+    fun mix(a: Float, b: Float) = a + (b - a) * t
+    return Rect(mix(mini.left, big.left), mix(mini.top, big.top), mix(mini.right, big.right), mix(mini.bottom, big.bottom))
+}
+
+/** The flight's easing: a gentle ease-out, so the cover follows the finger closely and settles without a jolt. */
+internal fun flightEase(progress: Float): Float {
+    val p = progress.coerceIn(0f, 1f)
+    return 1f - (1f - p) * (1f - p)
+}
+
+/**
+ * The flying cover's opacity: it fades in over the first part of the way and out over the same part coming back, so
+ * at the mini player it hands over to the mini player's still cover (an animated cover's first frame) without a jump.
+ */
+internal fun flightAlpha(progress: Float): Float = (progress / FLIGHT_FADE).coerceIn(0f, 1f)
+
+/** The mini player's own cover, which steps aside as the flying one takes over. */
+internal fun miniCoverAlpha(progress: Float, flies: Boolean): Float = if (flies) 1f - flightAlpha(progress) else 1f
+
+/** Draws the flying cover: [layer] scaled from [big]'s size into [at], its corners rounded by [cornerPx]. */
+internal fun DrawScope.drawFlight(layer: GraphicsLayer, big: Rect, at: Rect, cornerPx: Float) {
+    val sx = at.width / big.width.coerceAtLeast(1f)
+    val sy = at.height / big.height.coerceAtLeast(1f)
+    val clip = Path().apply { addRoundRect(RoundRect(at, CornerRadius(cornerPx))) }
+    clipPath(clip) {
+        withTransform({
+            translate(at.left, at.top)
+            scale(sx, sy, pivot = Offset.Zero)
+        }) { drawLayer(layer) }
+    }
+}
+
+/** The corners of the floating bar, its tabs' pills and the mini player above it: fully round. */
+internal val FloatingShape = RoundedCornerShape(percent = 50)
+
+internal val FLOATING_BAR_HEIGHT = 64.dp
+private val FLOATING_ITEM_HEIGHT = 56.dp
+private val FLOATING_PILL_WIDTH = 56.dp
+private val FLOATING_PILL_HEIGHT = 30.dp
+private val FLOATING_PILL_HEIGHT_ALONE = 40.dp
+private val FLOATING_SHADOW = 8.dp
+private val FLOATING_BORDER = 1.dp
+private const val FLOATING_SURFACE_ALPHA = 0.94f
+private const val FLOATING_BORDER_ALPHA = 0.5f
+private const val FLOATING_SELECTED_ALPHA = 0.14f
+private const val FOLDED_TAB_ALPHA = 0.16f
+internal val MINI_FOLDED_TAB = 44.dp
+private const val UP_NEXT_SHOWN = 5
+private val UP_NEXT_ROW = 56.dp
+private val UP_NEXT_COVER = 40.dp
+
+/** How much of the way the flying cover takes to fade in, and out coming back. */
+internal const val FLIGHT_FADE = 0.12f
+
+/** The mini player's cover corners, and now playing's: the flying cover's corners go from one to the other. */
+internal val MINI_COVER_CORNER = 6.dp
+internal val BIG_COVER_CORNER = 10.dp
+
+/** The cover on its way between the mini player and now playing, for both ends to find ([CoverFlight]). */
+val LocalCoverFlight = androidx.compose.runtime.staticCompositionLocalOf { CoverFlight() }
+
+/** The floating bar's mini player: swiped for songs ([swipe]), held for Up next ([onHold]), [leading] at its left. */
+internal class FloatingMini(val swipe: Boolean, val onHold: () -> Unit, val leading: @Composable () -> Unit)
