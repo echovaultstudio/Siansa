@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -586,7 +587,15 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
         val cardCorner = if (floating != null) -1f else with(LocalDensity.current) { MINI_CARD_CORNER.toPx() }
-        Column(Modifier.onGloballyPositioned { flight.miniCardAt(it, cardCorner) }.clip(shape).background(background)) {
+        // The floating bar's mini player is slim (the owner, 4 Dec: a third less tall): one [MINI_SLIM_HEIGHT] line,
+        // its buttons without the extra touch margin, and the progress line inside it along its bottom.
+        val slim = floating != null
+        Box(Modifier.onGloballyPositioned { flight.miniCardAt(it, cardCorner) }.clip(shape).background(background)) {
+          CompositionLocalProvider(
+              androidx.compose.material3.LocalMinimumInteractiveComponentSize provides
+                  if (slim) MINI_SLIM_BUTTON else androidx.compose.material3.LocalMinimumInteractiveComponentSize.current,
+          ) {
+          Column {
             // Swipe the song left for the next one, right for the one before (issue #310): it follows the finger,
             // and springs back when let go short of a quarter of the bar.
             val scope = rememberCoroutineScope()
@@ -634,12 +643,13 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
-                    .padding(horizontal = if (floating != null) Space.Medium else Space.Small, vertical = Space.Small),
+                    .then(if (slim) Modifier.heightIn(min = MINI_SLIM_HEIGHT).padding(horizontal = Space.Small) else Modifier.padding(Space.Small)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 floating?.leading?.invoke()
                 MiniSong(
                     song.title, song.artist, dragged = { drag.value }, barWidth = barWidth, modifier = Modifier.weight(1f),
+                    coverSize = if (slim) MINI_SLIM_COVER else MINI_COVER, slim = slim,
                     cover = {
                         Cover(
                             song.cover, 150,
@@ -653,13 +663,17 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                 // The buttons and their order are set in Settings › Player › Mini player (issue #346).
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
-                    MiniPlayerButton(button, state, song, onOpen, onStop = {
+                    MiniPlayerButton(button, state, song, onOpen, size = if (slim) MINI_SLIM_BUTTON else MINI_BUTTON, onStop = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         graph.player.stop()
                     })
                 }
             }
-            MiniProgress(state.durationMs, if (floating != null) Space.Section else Space.Small)
+            if (!slim) MiniProgress(state.durationMs, Space.Small)
+          }
+          // Slim: the progress line along the pill's bottom, inside it, adding nothing to its height.
+          if (slim) Box(Modifier.align(Alignment.BottomCenter)) { MiniProgress(state.durationMs, Space.Section) }
+          }
         }
       }
     }
@@ -678,11 +692,14 @@ internal fun MiniSong(
     dragged: () -> Float,
     barWidth: Int,
     modifier: Modifier = Modifier,
+    coverSize: Dp = MINI_COVER,
+    /** The slim mini player's smaller title, so title and artist fit its one line. */
+    slim: Boolean = false,
     cover: @Composable (Modifier) -> Unit,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        cover(Modifier.size(44.dp).testTag("miniCover"))
-        Spacer(Modifier.width(Space.Medium))
+        cover(Modifier.size(coverSize).testTag("miniCover"))
+        Spacer(Modifier.width(if (slim) Space.Small else Space.Medium))
         // Clipped to their own place: the words slide out under the cover's edge and the buttons', not across them.
         Box(Modifier.weight(1f).clipToBounds()) {
             Column(
@@ -694,7 +711,7 @@ internal fun MiniSong(
                     }
                     .testTag("miniWords"),
             ) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = if (slim) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     artist,
                     style = MaterialTheme.typography.bodySmall,
@@ -707,16 +724,16 @@ internal fun MiniSong(
     }
 }
 
-/** One of the mini player's buttons (issue #346); each sits in a 48 dp slot, so they stay evenly spaced. */
+/** One of the mini player's buttons (issue #346); each sits in a [size] slot (48 dp, 40 in the slim one), so they stay evenly spaced. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.siansa.data.Song, onOpen: () -> Unit, onStop: () -> Unit) {
+private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.siansa.data.Song, onOpen: () -> Unit, size: Dp = MINI_BUTTON, onStop: () -> Unit) {
     val graph = LocalGraph.current
     when (button) {
         // Tap to play or pause; press and hold to stop and clear the queue.
         MiniButton.PLAY -> Box(
             Modifier
-                .size(48.dp)
+                .size(size)
                 .clip(CircleShape)
                 .combinedClickable(onClick = { graph.player.togglePlay() }, onLongClick = onStop),
             contentAlignment = Alignment.Center,
@@ -798,6 +815,15 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
 /** How far a page scrolls down before the floating bar folds, and up before it comes back. */
 private val FOLD_AFTER = 48.dp
 private val UNFOLD_AFTER = 24.dp
+
+/** The mini player's height in the floating bar (a third less than the classic one's), its cover and its buttons. */
+internal val MINI_SLIM_HEIGHT = 44.dp
+internal val MINI_SLIM_COVER = 32.dp
+internal val MINI_SLIM_BUTTON = 40.dp
+
+/** The classic mini player's cover and buttons. */
+internal val MINI_COVER = 44.dp
+internal val MINI_BUTTON = 48.dp
 
 /** The classic mini player's corners, which the player's panel grows from. */
 private val MINI_CARD_CORNER = 10.dp
