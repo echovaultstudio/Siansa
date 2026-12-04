@@ -293,7 +293,7 @@ fun HomeScreen(nav: NavController) {
     val pinCovers by produceState(emptyMap<String, List<String?>>(), beatsAnswer) {
         val made = beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }
         value = withContext(Dispatchers.IO) {
-            made.associate { mix -> "beats-${mix.id}" to graph.library.songs(mix.songIds.take(PIN_COVERS)).map { it.cover }.distinct() }
+            made.associate { mix -> "beats-${mix.id}" to app.siansa.data.albumCovers(graph.library.songs(mix.songIds.take(PIN_COVERS))) }
         }
     }
     val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
@@ -370,14 +370,14 @@ fun HomeScreen(nav: NavController) {
             applicable.filter { aiMixes && row == HomeSection.MADE_FOR_YOU }.forEach { selector ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == selector.id }
                 add(HomeItem(selector.id, mix?.title ?: "${selector.name} mix", madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make today's mix"),
-                    mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) }, mosaic = mix?.songs?.map { it.cover }.orEmpty(), songs = mix?.songs.orEmpty()))
+                    mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
             MixRules.personalIn(row).filter { kind ->
                 MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
             }.forEach { kind ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == kind.id }
                 add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make it"),
-                    mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) }, mosaic = mix?.songs?.map { it.cover }.orEmpty(), songs = mix?.songs.orEmpty()))
+                    mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
             customCards.orEmpty().filter { row == HomeSection.MADE_FOR_YOU }.forEach { card -> add(HomeItem(card.id, card.title, open = { nav.navigate("card/${card.id}") })) }
         }
@@ -532,7 +532,7 @@ fun HomeScreen(nav: NavController) {
                         fun kindOf(r: RecentPlay) = r.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
                         fun latestKept(r: RecentPlay) = kindOf(r)?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
                         // Its covers, for a picture of several: Siansa Beats' newest, else the newest kept one's.
-                        fun pinMosaic(r: RecentPlay): List<String?> = kindOf(r)?.let { pinCovers[it] }?.takeIf { it.isNotEmpty() } ?: latestKept(r)?.songs?.map { it.cover }.orEmpty()
+                        fun pinMosaic(r: RecentPlay): List<String?> = kindOf(r)?.let { pinCovers[it] }?.takeIf { it.isNotEmpty() } ?: app.siansa.data.albumCovers(latestKept(r)?.songs.orEmpty())
                         fun colorsOf(r: RecentPlay) = if (r.route == "liked") Color(0xFF4B2BD6) to Color(0xFF8FD3C8) else generatedCoverColors(r.route) ?: tileColors(r.title)
                         // A radio's (or another page whose cover Siansa draws) is its own cover, in its colours, never one
                         // of its songs' (the owner, 10 Nov), also for shortcuts noted before.
@@ -556,7 +556,7 @@ fun HomeScreen(nav: NavController) {
                                     // A mix's songs, for the row's Colours (By mood) and Pictures.
                                     val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
-                                        songIds = songs.map { it.id }, covers = songs.map { it.cover }.ifEmpty { pinMosaic(r) })
+                                        songIds = songs.map { it.id }, covers = app.siansa.data.albumCovers(songs).ifEmpty { pinMosaic(r) })
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row (the owner, 30 Nov).
@@ -572,7 +572,7 @@ fun HomeScreen(nav: NavController) {
                         when {
                             mix != null && look != HomeLook.BIG -> HomeLookRow(
                                 look, "today", "Today's mix",
-                                listOf(HomeItem(mix.id, mix.title, "${mix.songs.size} tracks", mix.songs.firstOrNull()?.coverArt, open = { nav.navigate("mix/${mix.id}") }, mosaic = mix.songs.map { it.cover }, songs = mix.songs)),
+                                listOf(HomeItem(mix.id, mix.title, "${mix.songs.size} tracks", mix.songs.firstOrNull()?.coverArt, open = { nav.navigate("mix/${mix.id}") }, mosaic = app.siansa.data.albumCovers(mix.songs), songs = mix.songs)),
                                 play = {
                                     graph.mixResume.play(mix)
                                     graph.scope.launch { graph.recentPlays.note("mix/${mix.id}", mix.title, mix.songs.firstOrNull()?.cover) }
@@ -873,7 +873,7 @@ private fun HeroMix(
     ) {
         Column(Modifier.padding(Space.Page)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CardPicture(mix.songs.map { it.cover }, null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))
+                CardPicture(app.siansa.data.albumCovers(mix.songs), null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))
                 Spacer(Modifier.width(Space.Page))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -944,7 +944,7 @@ private fun BuildingCard() {
 }
 
 @Composable
-fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(mix.songs.mapNotNull { it.cover }, modifier)
+fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
 
 /** Four of [covers] in a square, two by two (one when there are fewer than four). */
 @Composable

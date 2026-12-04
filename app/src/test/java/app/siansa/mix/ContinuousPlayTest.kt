@@ -119,4 +119,20 @@ class ContinuousPlayTest {
         assertTrue(continuousHint(ContinuousMode.DJ, audioMuseReady = true, djProblem = "Needs Siansa Beats 0.25").contains("doesn't have the songs' sound yet"))
         assertEquals(ContinuousMode.STEADY.hint, continuousHint(ContinuousMode.STEADY, audioMuseReady = false))
     }
+
+    /** Issue #1508: Keep playing leaves out the rest of the album it carries on from. */
+    @Test fun theAlbumItCarriesOnFromIsKnownByItsIdOrItsNameAndArtist() {
+        val last = app.siansa.data.Song("s1", "Third song", artist = "The Band", album = "Long Player", albumId = "al-1")
+        // The server's ids decide when both are known, whatever the names say.
+        assertTrue(onAlbumOf(last, "Long Player (Deluxe)", "The Band", albumId = "al-1"))
+        assertFalse(onAlbumOf(last, "Long Player", "The Band", albumId = "al-2"))
+        // A similar-songs answer names the album, without its id.
+        assertTrue(onAlbumOf(last, " long player ", "the band"))
+        assertFalse(onAlbumOf(last, "Earlier Record", "The Band"))
+        // Two artists can both have an album of that name.
+        assertFalse(onAlbumOf(last, "Long Player", "Somebody Else"))
+        // Nothing is known about the album: the song stays.
+        assertFalse(onAlbumOf(last, null, "The Band"))
+        assertFalse(onAlbumOf(last.copy(album = "", albumId = null), "", "The Band"))
+    }
 }

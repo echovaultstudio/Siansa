@@ -118,9 +118,9 @@ that move: **Aura** (its colours drifting like light through water, slow for a c
 name big at the foot), **Frost** (its cover blurred and slowly breathing, the sleeve floating on it, its name and main
 artists on glass) and **Poster** (three of its covers washed in one bold colour, its name in heavy type with its
 artists), and three made of its covers: **Stickers** (stuck on at angles, with white edges), **Taped** (taped on paper,
-its name on a label) and **Cut-outs** (circles and squares, like a scrapbook). Where each sticker sits comes from the card itself, so no two look
+its name on a label) and **Cut-outs** (circles and squares, like a scrapbook). Each album shows once: a mix of three albums has three stickers. Where each sticker sits comes from the card itself, so no two look
 the same and one always looks the same. A card without enough covers for its style shows one cover, or Aura when it has
-none. An artist keeps its round photo.
+none. A card's covers are each a different album: two songs from one album show its cover once, also when the album is in two libraries or split into discs. An artist keeps its round photo.
 
 **Show descriptions**, for every row: off hides the small line on or under each of its cards (what's in a mix, an album's artist), whatever its look. Names stay.
 

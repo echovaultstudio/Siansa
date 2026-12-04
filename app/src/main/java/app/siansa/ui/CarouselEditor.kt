@@ -64,7 +64,7 @@ fun CarouselPanel(nav: NavController) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("${c.title} · %02d:00–%02d:00".format(c.startHour, c.endHour), style = MaterialTheme.typography.bodyLarge)
+                        Text(c.title + " · %02d:00–%02d:00".format(c.startHour, c.endHour), style = MaterialTheme.typography.bodyLarge)
                         // Which days (issue #512): "All week", "Weekdays", "Sat, Sun"…
                         Hint(if (c.days.isEmpty()) "All week" else daysLabel(c.days))
                         Hint(c.usable.joinToString(" · ") { it.name })

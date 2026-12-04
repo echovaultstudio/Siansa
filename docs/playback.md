@@ -201,6 +201,11 @@ blend them the way a DJ mixes:
     slides in under the old song instead.
   - **Bass swap**, 16 bars: the usual. Never the same technique twice running when another fits as well.
   - Fixed always uses the bass swap over the bars set. The log says which was picked and why ("smart: …").
+  - **Let AI pick close blends** (off by default; needs an AI service set up on Siansa Beats): when two or more ways
+    fit about as well, the AI picks the one that sounds most natural. It's asked a minute ahead, told only numbers
+    about where the songs meet (tempos, how well the keys mix, how sure the beat is, the bars without bass or voices,
+    how loud each end is), never their names. Without an answer in time, Smart picks as above. The log says "(picked
+    by AI)".
 - **Siansa Beats**: each end of a song is read from where its beat locks onto its grid (the first and
   last 4 bars it all keeps to). A blend stays inside that, and an end needs 80 % of its beats on the grid there to be
   beat-matched, and 80 % of them sitting on the grid. A track cut from a mixed CD carries the DJ's own changeovers at

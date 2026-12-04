@@ -49,6 +49,39 @@ class BeatsApi(
         post(PLAN, kotlinx.serialization.json.buildJsonObject { put("brief", kotlinx.serialization.json.JsonPrimitive(brief)) }.toString())
             as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected plan")
 
+    /** How the end of one song meets the start of another, by the ends' neural fingerprints (Siansa Beats 0.78). */
+    data class Meet(val from: String, val to: String, val score: Double, val outMs: Long, val inMs: Long)
+
+    /**
+     * How the end of each of [from] meets the start of each of [to] (issue #1527, `POST /api/v1/meet`): only pairs whose
+     * ends both have fingerprints. At most [MEET_MOST] on each side.
+     */
+    suspend fun meet(from: List<String>, to: List<String>): List<Meet> {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("from", kotlinx.serialization.json.JsonArray(from.take(MEET_MOST).map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            put("to", kotlinx.serialization.json.JsonArray(to.take(MEET_MOST).map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        }
+        val answer = post(MEET, body.toString()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
+        return (answer["pairs"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e ->
+            val p = e as? JsonObject ?: return@mapNotNull null
+            Meet(
+                p.str("from") ?: return@mapNotNull null, p.str("to") ?: return@mapNotNull null,
+                p.dbl("score") ?: return@mapNotNull null,
+                p.dbl("out_ms")?.toLong() ?: 0L, p.dbl("in_ms")?.toLong() ?: 0L,
+            )
+        }
+    }
+
+    /**
+     * Which of [options] (each `{"id", "technique", "bars", "why"}`) the AI set up on Siansa Beats picks for one blend
+     * (0.76, issue #1522), told [facts] about where the two songs meet; null when its answer isn't one of them.
+     */
+    suspend fun blendPick(options: kotlinx.serialization.json.JsonArray, facts: JsonObject): Int? {
+        val body = kotlinx.serialization.json.buildJsonObject { put("options", options); put("facts", facts) }
+        val answer = post(BLEND_PICK, body.toString()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected pick")
+        return answer.int("pick")
+    }
+
     /** What this Siansa Beats can do and how far it is ([Capabilities]), for the songs of the server this app plays from. */
     suspend fun capabilities(): Capabilities {
         val all = Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer"))
@@ -75,6 +108,7 @@ class BeatsApi(
         BeatsSound.traits(caps.traits)
         BeatsSound.mixes(caps.mixes)
         BeatsSound.plans(caps.plans)
+        BeatsSound.blendPicks.value = caps.blendPicks
         val id = serverFor(caps.servers, s.sourceKind, s.navidromeUrl, s.navidromeUser)
         if (chosen[key(s)]?.id != id || !chosen.containsKey(key(s))) {
             AppLog.i("Beats", if (id != null) "Siansa Beats is asked for its server \"$id\" for ${s.navidromeUser.ifBlank { "this login" }} (${caps.servers.size} there)"
@@ -154,6 +188,8 @@ class BeatsApi(
         val mixes: Boolean = false,
         /** Whether it plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`). */
         val plans: Boolean = false,
+        /** Whether its AI picks among DJ blends that fit about as well (0.76, `POST /api/v1/blend-pick`). */
+        val blendPicks: Boolean = false,
     ) {
         companion object {
             fun parse(body: JsonObject): Capabilities {
@@ -176,6 +212,7 @@ class BeatsApi(
                     traits = feature("traits")?.get("available")?.toString() == "true",
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",
+                    blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
                     musicServer = (body["music_server"] as? JsonObject)?.str("kind"),
                     serverId = (body["music_server"] as? JsonObject)?.str("id"),
                     servers = (body["servers"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
@@ -199,6 +236,10 @@ class BeatsApi(
     companion object {
         const val CAPABILITIES = "/api/v1/capabilities"
         const val PLAN = "/api/v1/plan"
+        const val BLEND_PICK = "/api/v1/blend-pick"
+        const val MEET = "/api/v1/meet"
+        /** Songs on each side of one meet question, as Siansa Beats allows. */
+        const val MEET_MOST = 120
         private const val SIMILAR = "/api/v1/similar/"
         /** How long after Siansa Beats couldn't be asked which servers it reads before it's asked again. */
         const val AGAIN_MS = 60_000L

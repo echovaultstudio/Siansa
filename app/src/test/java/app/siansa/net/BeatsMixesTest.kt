@@ -70,6 +70,9 @@ class BeatsMixesTest {
         // Kept by Siansa Beats' key, so a morning mix isn't overwritten by the evening's; its page has the artists too.
         assertEquals("beats-2026-11-17-early-weekdays-now-1", app.siansa.ui.beatsMixId(first, "2026-11-17"))
         assertEquals("Slow synths and hazy voices. Like A, B and C.", app.siansa.ui.beatsMixDescription(first))
+        // A why that only says the line again isn't said twice (Your sound).
+        val sound = first.copy(about = "The sound of what you play most", why = "The songs nearest the sound of what you play most.")
+        assertEquals("The sound of what you play most", app.siansa.ui.beatsMixDescription(sound))
         // From an older Siansa Beats: no line, no key, no days.
         val old = got.shelves[1].mixes.single().copy(about = "", key = "", genres = listOf("Rock", "Indie", "Pop"))
         assertEquals("Rock, Indie", old.caption)

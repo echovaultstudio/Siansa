@@ -83,15 +83,21 @@ object AlbumDjMix {
         // Siansa Dev's experiment: the tempo of each song's beat grid (Siansa Beats', through Siansa Beats (dev),
         // counted as a DJ counts: drum and bass at 174 where AudioMuse often reads 87) orders the mix, AudioMuse's
         // for the songs without one.
-        val gridTempo = runCatching { graph.profiles.fetch(album.map { it.id }) }.getOrNull().orEmpty()
-            .mapValues { (_, p) -> (p.outro ?: p.intro)?.bpm }.filterValues { it != null }
+        val profiles = runCatching { graph.profiles.fetch(album.map { it.id }) }.getOrNull().orEmpty()
+        val gridTempo = profiles.mapValues { (_, p) -> (p.outro ?: p.intro)?.bpm }.filterValues { it != null }
         if (gridTempo.isNotEmpty()) {
             AppLog.i("AlbumMix", "Tempo from the beat grids for ${gridTempo.size} of ${album.size} songs")
         }
         val energy = energyByRank(album.associate { it.id to features[it.id]?.drive }, album.associate { it.id to features[it.id]?.driveScale })
+        // How each end meets each start by their fingerprints (issue #1527), for albums Siansa Beats can answer at once.
+        val ids = album.map { it.id }
+        val meets = if (ids.size > app.siansa.net.BeatsApi.MEET_MOST) emptyMap() else DjEnds.meets(
+            runCatching { graph.beats.meet(ids, ids) }.getOrNull().orEmpty())
         val tracks = album.map { s ->
             val f = features[s.id]
-            DjTrack(s.id, s.artist, 1.0, gridTempo[s.id] ?: f?.tempo, f?.key, f?.scale, energy[s.id])
+            val tempo = gridTempo[s.id] ?: f?.tempo
+            // How it starts and ends (issue #1520): each change matches the end of one song with the next one's start.
+            DjTrack(s.id, s.artist, 1.0, tempo, f?.key, f?.scale, energy[s.id], ends = DjEnds.joined(DjEnds.of(profiles[s.id], tempo), meets[s.id]))
         }
         val byId = album.associateBy { it.id }
         return pickAlbumOrder(tracks, Random.Default, lastFirst).mapNotNull { byId[it.id] }
@@ -112,8 +118,19 @@ fun albumMixPlaying(queue: List<Song>, songs: List<Song>, mix: List<String>): Bo
  * change from the one before; best blending first ([flowScore]). All songs, each once.
  */
 internal fun albumOrders(tracks: List<DjTrack>): List<List<DjTrack>> =
-    startsOf(tracks).map { start -> listOf(start) + djOrder(start, tracks, tracks.size - 1) }
+    startsOf(tracks).map { start -> polished(listOf(start) + djOrder(start, tracks, tracks.size - 1, polish = false)) }
         .sortedByDescending { flowScore(it) }
+
+/**
+ * [order] made better where it blends worst ([polishOrder], issue #1520), its first song staying first; as it is when
+ * longer than [POLISH_MOST] songs, which would take too long for every start.
+ */
+internal fun polished(order: List<DjTrack>): List<DjTrack> =
+    if (order.size < 4 || order.size > POLISH_MOST) order
+    else listOf(order.first()) + polishOrder(order.first(), order.drop(1), ::flowJoin)
+
+/** An album or playlist order longer than this isn't polished ([polished]). */
+internal const val POLISH_MOST = 60
 
 /**
  * The songs an order may start from: every one on an album; on a long playlist [MAX_STARTS] spread evenly through it,
@@ -170,4 +187,9 @@ private const val ORDER_MAX_CHOICES = 5
 
 /** How well an order blends: its changes' tempo and key, added up (likeness and artists don't count within one album). */
 internal fun flowScore(order: List<DjTrack>): Double =
-    order.zipWithNext().sumOf { (a, b) -> 0.6 * tempoMatch(a.tempo, b.tempo) + 0.4 * keyMatch(camelot(a.key, a.scale), camelot(b.key, b.scale)) }
+    order.zipWithNext().sumOf { (a, b) -> flowJoin(a, b) }
+
+/** How well [a] flows into [b] in an album's DJ mix: the end of one against the start of the other (issue #1520). */
+internal fun flowJoin(a: DjTrack, b: DjTrack): Double =
+    0.6 * tempoMatch(a.outTempo, b.inTempo) + 0.4 * keyMatch(a.outKey, b.inKey) - DjEnds.drop(a, b) +
+        DjEnds.sound(a, b)

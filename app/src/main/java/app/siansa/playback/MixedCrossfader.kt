@@ -50,6 +50,8 @@ internal class MixedCrossfader(
     private val sleepLevel: () -> Float,
     private val allowed: () -> Boolean,
     private val inDjRadio: () -> Boolean = { false },
+    /** The AI's pick for close blends (issue #1522), asked ahead of each blend; null: never asked. */
+    private val advice: BlendAdvice? = null,
     /** Whether the song playing goes to the receiver as a bitstream (TV passthrough), past the mix (issue #939). */
     private val bitstream: () -> Boolean = { false },
     private val onLevel: () -> Unit,
@@ -182,6 +184,20 @@ internal class MixedCrossfader(
         val beatLook = if (beatMatch) max(maxMs, profiles.cached(item.mediaId)?.outro?.let { BeatMatch.maxMsFor(it, TechniquePicker.lookBars(s.crossfade == CrossfadeMode.SMART, blending.blendBars)) } ?: 0L) else maxMs
         // A blend after the last beat can be longer than the setting: it's planned early enough for that.
         val lookMs = if (s.crossfade == CrossfadeMode.SMART && profiles.cached(item.mediaId)?.beatsUntilMs != null) max(beatLook, Crossfade.AFTER_BEAT_MAX_MS) else beatLook
+        // The AI's pick for close blends (issue #1522): asked ahead, with a dry run of the plan, so its answer is in by then.
+        if (advice != null && duration - cut - position <= lookMs + LEAD_MS + PREPARE_MS + BlendAdvice.AHEAD_MS) {
+            val nextItem = main.getMediaItemAt(nextIndex)
+            advice.ahead(item.mediaId, nextItem.mediaId)?.let { ahead ->
+                val current = item.toSong()
+                val next = nextItem.toSong()
+                Crossfade.plan(
+                    mode = s.crossfade, maxMs = maxMs, current = current, next = next, currentDurationMs = duration,
+                    nextDurationMs = next.durationSec * 1000L, currentProfile = profiles.cached(current.id),
+                    nextProfile = profiles.cached(next.id), beatMatch = beatMatch, blendBars = blending.blendBars,
+                    lastTechnique = lastTechnique, profilesUsed = profiles.active, advisor = ahead,
+                )
+            }
+        }
         if (duration - cut - position > lookMs + LEAD_MS + PREPARE_MS) {
             if (phase == Phase.READY) disarm()
             return LOOK_MS
@@ -203,6 +219,7 @@ internal class MixedCrossfader(
                 blendBars = blending.blendBars,
                 lastTechnique = lastTechnique,
                 profilesUsed = profiles.active,
+                advisor = advice?.advisor(current.id, next.id),
             )
             if (planned == null) {
                 val why = Crossfade.whyNoFade(s.crossfade, maxMs, current, next, profiles.cached(current.id), profiles.cached(next.id), beatMatch)
@@ -995,7 +1012,8 @@ internal object EngineFade {
         return base.copy(
             overlapMs = left, fadeInMs = minOf(base.fadeInMs, left).coerceAtLeast(Crossfade.MIN_FADE_IN_MS),
             beat = null, technique = null, filterHz = 0.0, echoBeatMs = null, buildUp = false,
-            why = "smart: a blend of what's left (%.1f s) after moving near the end · ${base.why}".format(java.util.Locale.ROOT, left / 1000.0),
+            // The blend's own why is added after formatting: it can hold a "%" ("+5.7 %"), which a format would read.
+            why = "smart: a blend of what's left (%.1f s) after moving near the end · ".format(java.util.Locale.ROOT, left / 1000.0) + base.why,
         )
     }
 

@@ -56,7 +56,7 @@ object SettingsIndex {
         SettingEntry("Equaliser", "Playback", "settings/equaliser", words = "eq bands preset bass pre-amp"),
         SettingEntry("Levelling", "Playback", "settings/sound", "levelling", "loudness volume LUFS replaygain target track album"),
         SettingEntry("Where loudness and fades come from", "Playback", "settings/sound", words = "tags siansa beats plugin measured source"),
-        SettingEntry("Crossfade and DJ blends", "Playback", "settings/sound", "crossfade-dj-blends", "fade blend smart fixed DJ bars"),
+        SettingEntry("Crossfade and DJ blends", "Playback", "settings/sound", "crossfade-dj-blends", "fade blend smart fixed DJ bars AI pick close blends"),
         SettingEntry("Radio wandering", "Mixes", "settings/radios", "radio-wandering", "song radio drift stay close wander"),
         SettingEntry("When the queue ends", "Mixes", "settings/radios", "when-the-queue-ends", "keep playing continuous steady DJ off"),
         SettingEntry("Wind down", "Mixes", "settings/radios", "wind-down", "calm sleep timer songs"),

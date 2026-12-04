@@ -70,6 +70,13 @@ fun nearSeed(likeCurrent: List<String>, likeSeed: Collection<String>, heard: Set
  * playing, as far as [RadioDrift] allows. Without AudioMuse, Navidrome's similar songs are used. Playing
  * anything else ends the radio.
  */
+/**
+ * [hits] without songs from the albums of [songs] (the owner, 2 Dec, issue #1512): a radio from a song carries on with
+ * music like it from elsewhere, not the rest of its album. All of [hits] when nothing else is left.
+ */
+fun otherAlbums(hits: List<app.siansa.net.ClapHit>, songs: List<Song>): List<app.siansa.net.ClapHit> =
+    hits.filter { h -> songs.none { onAlbumOf(it, h.album, h.artist) } }.ifEmpty { hits }
+
 class SongRadio(private val graph: AppGraph) {
     private val _seed = MutableStateFlow<Song?>(null)
     /** The song the radio started from, or null when no radio is on. */
@@ -83,6 +90,8 @@ class SongRadio(private val graph: AppGraph) {
     /** The reshape being worked out; a newer one replaces it, so the last shape picked is the one that lands. */
     private var reshaping: Job? = null
     private val heard = LinkedHashSet<String>()
+    /** The songs heard or queued as songs, not copies ([SongVersions], issue #1516): a live version isn't another song. */
+    private val heardSongs = HashSet<String>()
     private var topping = false
     private var topUps = 0
 
@@ -104,13 +113,15 @@ class SongRadio(private val graph: AppGraph) {
             graph.settings.setMixShape(shape)
             AppLog.i("SongRadio", "Starts as ${shape.label}")
         }
+        // Versions of the last radio's songs don't count against this one.
+        heardSongs.clear()
         val picked = if (mode == ContinuousMode.OFF) ContinuousMode.STEADY else mode
         graph.scope.launch {
             val started = System.currentTimeMillis()
             // A steady DJ mix picks its songs from a wider lot (the owner, 12 Nov): on its rails, only the ones near
             // the first song in tempo and energy may play, and 30 alike held too few of them.
             val wide = steadyDj(picked)
-            val similar = runCatching { arrange(picked, song, find(song, if (wide) START * DJ_WIDER else START), count = START, start = song) }
+            val similar = runCatching { arrange(picked, song, find(song, if (wide) START * DJ_WIDER else START, seed = song), count = START, start = song) }
                 .onFailure { AppLog.w("SongRadio", "Couldn't find similar songs: ${it.message}") }
                 .getOrDefault(emptyList())
             if (similar.isEmpty()) {
@@ -132,6 +143,9 @@ class SongRadio(private val graph: AppGraph) {
                 }
                 this@SongRadio.mode = picked
                 heard.clear()
+                heardSongs.clear()
+                heardSongs += SongVersions.key(song.title, song.artist)
+                heardSongs += similar.map { SongVersions.key(it.title, it.artist) }
                 topUps = 0
                 heard += song.id
                 heard += similar.map { it.id }
@@ -187,6 +201,7 @@ class SongRadio(private val graph: AppGraph) {
                     // Songs left out may come back in a later top-up; the new ones count as heard.
                     heard -= reshapeLeftOut(mine.map { it.id }, arranged.map { it.id }).toSet()
                     heard += arranged.map { it.id }
+                    heardSongs += arranged.map { SongVersions.key(it.title, it.artist) }
                 }
             }
         }
@@ -200,8 +215,9 @@ class SongRadio(private val graph: AppGraph) {
     private suspend fun reshapePicks(playing: Song, after: Song, queued: List<Song>): Pair<List<Song>, Int> {
         val like = graph.sonic.similar(playing.id, (RESHAPE_POOL + heard.size).coerceAtMost(MAX_POOL))
         val queuedIds = queued.map { it.id }.toSet()
-        val fresh = graph.generator.resolveHits(like.filter { it.id != playing.id && it.id !in heard && it.id !in queuedIds })
+        val fresh = graph.generator.resolveHits(otherAlbums(like, listOfNotNull(playing, _seed.value)).filter { it.id != playing.id && it.id !in heard && it.id !in queuedIds })
             .filter { it.id != playing.id && it.id !in heard && it.id !in queuedIds }
+            .let { newSongs(it, queued + playing) }
             .distinctBy { it.id }
             .take(RESHAPE_POOL)
         val rank = reshapeLikeness(like.map { it.id })
@@ -232,7 +248,7 @@ class SongRadio(private val graph: AppGraph) {
                         val seed = _seed.value ?: return@collectLatest
                         val drift = graph.settings.current.radioDrift
                         val anchor = radioAnchor(drift, topUps++)
-                        val found = topUp(seed, current, anchor, if (steadyDj(mode)) TOP_UP * DJ_WIDER else TOP_UP).filter { it.id !in heard }
+                        val found = newSongs(topUp(seed, current, anchor, if (steadyDj(mode)) TOP_UP * DJ_WIDER else TOP_UP).filter { it.id !in heard })
                         // DJ carries on from the last song queued, for a smooth change into the new ones.
                         val tail = graph.player.state.value.queue.lastOrNull() ?: current
                         val more = arrange(mode, tail, found, count = TOP_UP, start = seed)
@@ -242,6 +258,7 @@ class SongRadio(private val graph: AppGraph) {
                                 "like \"${if (anchor == RadioAnchor.SEED) seed.title else current.title}\"",
                         )
                         heard += more.map { it.id }
+                        heardSongs += more.map { SongVersions.key(it.title, it.artist) }
                         if (more.isNotEmpty()) withContext(Dispatchers.Main) { graph.player.addAll(more, auto = true) }
                     } catch (e: Exception) {
                         AppLog.w("SongRadio", "Top-up failed: ${e.message}")
@@ -262,7 +279,8 @@ class SongRadio(private val graph: AppGraph) {
             val likeSeed = graph.sonic.similar(seed.id, (heard.size + 200).coerceAtMost(MAX_POOL))
             val likeCurrent = graph.sonic.similar(current.id, maxOf(80, count * 2))
             val byId = (likeSeed + likeCurrent).associateBy { it.id }
-            val ids = nearSeed(likeCurrent.map { it.id }, likeSeed.map { it.id }, heard + current.id, count)
+            val albums = listOf(seed, current)
+            val ids = nearSeed(otherAlbums(likeCurrent, albums).map { it.id }, otherAlbums(likeSeed, albums).map { it.id }, heard + current.id, count)
             if (ids != null) graph.generator.resolveHits(ids.mapNotNull { byId[it] }) else find(seed, count)
         }
     }
@@ -277,13 +295,28 @@ class SongRadio(private val graph: AppGraph) {
     /** Whether the radio is a DJ mix in Steady vibes: the one that stays on its rails, and so picks from more songs. */
     private fun steadyDj(mode: ContinuousMode): Boolean = mode == ContinuousMode.DJ && graph.settings.current.mixShape == MixShape.STEADY
 
-    private suspend fun find(song: Song, count: Int): List<Song> {
-        // Asks for enough to have [count] left after leaving out what's been heard (the seed's list repeats).
-        val hits = graph.sonic.similar(song.id, (count + 10 + heard.size).coerceAtMost(MAX_POOL))
-        // Matched by name (AudioMuse on another server), a song has this server's id only once resolved.
-        return graph.generator.resolveHits(hits.filter { it.id != song.id && it.id !in heard })
+    private suspend fun find(song: Song, count: Int, seed: Song? = _seed.value): List<Song> {
+        // Asks for enough to have [count] left after leaving out what's been heard (the seed's list repeats), and
+        // the albums it carries on from.
+        val albums = listOfNotNull(song, seed).distinctBy { it.id }
+        val all = graph.sonic.similar(song.id, (count + 10 + heard.size + ALBUM_ROOM).coerceAtMost(MAX_POOL))
             .filter { it.id != song.id && it.id !in heard }
+        val hits = otherAlbums(all, albums)
+        // Matched by name (AudioMuse on another server), a song has this server's id only once resolved.
+        return graph.generator.resolveHits(hits)
+            .filter { it.id != song.id && it.id !in heard }
+            .let { found -> if (hits.size < all.size) found.filter { f -> albums.none { onAlbumOf(it, f.album, f.artist, f.albumId) } } else found }
+            .let { newSongs(it, listOf(song)) }
             .take(count)
+    }
+
+    /**
+     * [songs] without other versions of a song heard, queued, or among [also] (issue #1516), and each song once: of
+     * "Aozora" and "Aozora (Live)" only the first.
+     */
+    private fun newSongs(songs: List<Song>, also: List<Song> = emptyList()): List<Song> {
+        val out = HashSet(heardSongs).apply { addAll(also.map { SongVersions.key(it.title, it.artist) }) }
+        return songs.filter { out.add(SongVersions.key(it.title, it.artist)) }
     }
 
     private companion object {
@@ -295,5 +328,7 @@ class SongRadio(private val graph: AppGraph) {
         const val MAX_POOL = 500
         /** New songs a reshape looks at, beside the ones queued (issue #786). */
         const val RESHAPE_POOL = 30
+        /** More asked for, as the albums it carries on from are left out of the answer. */
+        const val ALBUM_ROOM = 20
     }
 }

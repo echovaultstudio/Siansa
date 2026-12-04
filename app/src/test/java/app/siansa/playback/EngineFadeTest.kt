@@ -56,4 +56,11 @@ class EngineFadeTest {
         assertNull(EngineFade.whatsLeft(matched, 300_000, 294_000, 2_500, 1_500))
         assertNull(EngineFade.whatsLeft(FadePlan(400, 150, "cold", 0, coldEnd = true), 300_000, 286_000, 2_500, 1_500))
     }
+
+    @Test fun aBlendWhoseWhyHoldsAPercentIsKeptWhole() {
+        // The owner's crash (3 Dec): moved near the end of a beat-matched blend "(+5.7 %)", the % was read as a format.
+        val why = "smart: quick swap (the beat is only 84 % sure) · beat-matched 132.0 → 139.5 BPM (+5.7 %)"
+        val left = EngineFade.whatsLeft(FadePlan(12_000, 3_000, why, 0), 300_000, 286_000, 2_500, 1_500)!!
+        assertEquals("smart: a blend of what's left (9.0 s) after moving near the end · $why", left.why)
+    }
 }
