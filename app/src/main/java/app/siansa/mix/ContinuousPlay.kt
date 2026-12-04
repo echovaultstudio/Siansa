@@ -436,7 +436,7 @@ fun transition(
         0.35 * (1 - 0.5 * s) * tempo +
         (rails?.keyWeight ?: 0.20) * keyMatch(from.outKey, to.inKey, lift = rails?.lift ?: false) -
         DjEnds.drop(from, to) +
-        DjEnds.SOUND_WEIGHT * (DjEnds.flow(from, to) - 0.5) -
+        DjEnds.sound(from, to) -
         (if (sameArtist) 0.15 else 0.0) +
         0.4 * s * wild.coerceIn(0.0, 1.0)
     // Pulled towards the start's energy: on AudioMuse's own scale when both are known, else by rank among the songs.
@@ -690,10 +690,15 @@ class ContinuousPlay(private val graph: AppGraph) {
         fun lift(f: app.siansa.net.TrackFeatures?): Double? = f?.moods?.let { m -> listOfNotNull(m["happy"], m["party"]).takeIf { it.isNotEmpty() }?.average()?.coerceIn(0.0, 1.0) }
         // How each song starts and ends (issue #1520), for the end of one against the start of the next.
         val profiles = runCatching { graph.profiles.fetch(all) }.getOrNull().orEmpty()
+        // How each end meets each start by their fingerprints (issue #1527), the songs most alike first.
+        val most = app.siansa.net.BeatsApi.MEET_MOST
+        val meets = DjEnds.meets(runCatching { graph.beats.meet(all.take(most), all.take(most)) }
+            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty())
         fun track(id: String, artist: String, likeness: Double): DjTrack {
             val f = features[id]
             val tempo = mixTempo(f?.tempo, genres[id])
-            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, DjEnds.of(profiles[id], tempo))
+            val ends = DjEnds.joined(DjEnds.of(profiles[id], tempo), meets[id])
+            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends)
         }
         val seed = track(last.id, last.artist, 1.0)
         val begun = start?.let { track(it.id, it.artist, 1.0) }

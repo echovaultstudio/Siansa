@@ -89,11 +89,15 @@ object AlbumDjMix {
             AppLog.i("AlbumMix", "Tempo from the beat grids for ${gridTempo.size} of ${album.size} songs")
         }
         val energy = energyByRank(album.associate { it.id to features[it.id]?.drive }, album.associate { it.id to features[it.id]?.driveScale })
+        // How each end meets each start by their fingerprints (issue #1527), for albums Siansa Beats can answer at once.
+        val ids = album.map { it.id }
+        val meets = if (ids.size > app.siansa.net.BeatsApi.MEET_MOST) emptyMap() else DjEnds.meets(
+            runCatching { graph.beats.meet(ids, ids) }.getOrNull().orEmpty())
         val tracks = album.map { s ->
             val f = features[s.id]
             val tempo = gridTempo[s.id] ?: f?.tempo
             // How it starts and ends (issue #1520): each change matches the end of one song with the next one's start.
-            DjTrack(s.id, s.artist, 1.0, tempo, f?.key, f?.scale, energy[s.id], ends = DjEnds.of(profiles[s.id], tempo))
+            DjTrack(s.id, s.artist, 1.0, tempo, f?.key, f?.scale, energy[s.id], ends = DjEnds.joined(DjEnds.of(profiles[s.id], tempo), meets[s.id]))
         }
         val byId = album.associateBy { it.id }
         return pickAlbumOrder(tracks, Random.Default, lastFirst).mapNotNull { byId[it.id] }
@@ -188,4 +192,4 @@ internal fun flowScore(order: List<DjTrack>): Double =
 /** How well [a] flows into [b] in an album's DJ mix: the end of one against the start of the other (issue #1520). */
 internal fun flowJoin(a: DjTrack, b: DjTrack): Double =
     0.6 * tempoMatch(a.outTempo, b.inTempo) + 0.4 * keyMatch(a.outKey, b.inKey) - DjEnds.drop(a, b) +
-        DjEnds.SOUND_WEIGHT * (DjEnds.flow(a, b) - 0.5)
+        DjEnds.sound(a, b)
