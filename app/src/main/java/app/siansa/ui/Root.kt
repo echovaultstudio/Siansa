@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.cover
 import android.Manifest
@@ -202,6 +203,13 @@ fun SiansaRoot() {
     val flight = remember { CoverFlight() }
     flight.progress = { sheet.progress.value }
     flight.heightPx = { sheet.heightPx }
+    // The player's panel follows the sheet a moment behind (the owner, 4 Dec): the cover goes first, the panel grows
+    // around it after, both ways.
+    val panel = remember { Animatable(0f) }
+    flight.panel = { panel.value }
+    LaunchedEffect(sheet, panel) {
+        androidx.compose.runtime.snapshotFlow { sheet.progress.value }.collectLatest { target -> panel.animateTo(target, PanelFollow) }
+    }
     val player by graph.player.state.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -419,16 +427,29 @@ fun SiansaRoot() {
                 }
             }
         }
-        if (sheet.isVisible) {
+        if (sheet.isVisible || panel.value > 0f) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val p = sheet.progress.value
-                        translationY = (1f - p) * size.height
+                        val p = panel.value
+                        val from = flight.miniCard
+                        if (from == null || from.isEmpty) {
+                            // No mini player to grow from (opened from elsewhere): up from the bottom, as before.
+                            translationY = (1f - p) * size.height
+                            val corner = sheetCornerPx(p, size.height, cornerMaxPx)
+                            shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                        } else {
+                            // The panel grows out of the mini player into the whole screen; now playing moves down with
+                            // its top edge, and only what's inside the panel shows.
+                            val card = panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), p)
+                            translationY = card.top
+                            val corner = panelCorner(flight.miniCardCorner, p)
+                            shape = androidx.compose.foundation.shape.GenericShape { _, _ ->
+                                addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, 0f, card.right, card.height, corner, corner))
+                            }
+                        }
                         alpha = sheetAlpha(p)
-                        val corner = sheetCornerPx(p, size.height, cornerMaxPx)
-                        shape = RoundedCornerShape(topStart = corner, topEnd = corner)
                         clip = true
                     },
             ) {
@@ -445,7 +466,7 @@ fun SiansaRoot() {
                 val bigCorner = with(density) { BIG_COVER_CORNER.toPx() }
                 androidx.compose.foundation.Canvas(
                     Modifier.fillMaxSize().graphicsLayer {
-                        alpha = flight.mini?.let { flightAlpha(sheet.progress.value, it, size.height) } ?: 0f
+                        alpha = flightAlpha(maxOf(sheet.progress.value, panel.value))
                     }.testTag("coverFlight"),
                 ) {
                     val mini = flight.mini
@@ -453,7 +474,10 @@ fun SiansaRoot() {
                     val layer = flight.layer
                     if (mini != null && big != null && layer != null) {
                         val p = sheet.progress.value
-                        drawFlight(layer, big, flightRect(mini, big, p, size.height), miniCorner + (bigCorner - miniCorner) * flightShare(mini, p, size.height))
+                        val from = flight.miniCard
+                        val panelTop = if (from == null || from.isEmpty) (1f - panel.value) * size.height
+                            else panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), panel.value).top
+                        drawFlight(layer, big, flightRect(mini, big, p, panelTop), miniCorner + (bigCorner - miniCorner) * p)
                     }
                 }
             }
@@ -558,10 +582,11 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     // Tinted with the cover's colour, like now playing, and darkened so white text stays readable.
     val tone = rememberCoverColor(song.cover)
     val background = lerp(tone, Color.Black, 0.45f)
-    val shape = if (floating != null) FloatingShape else RoundedCornerShape(10.dp)
+    val shape = if (floating != null) FloatingShape else RoundedCornerShape(MINI_CARD_CORNER)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Column(Modifier.clip(shape).background(background)) {
+        val cardCorner = if (floating != null) -1f else with(LocalDensity.current) { MINI_CARD_CORNER.toPx() }
+        Column(Modifier.onGloballyPositioned { flight.miniCardAt(it, cardCorner) }.clip(shape).background(background)) {
             // Swipe the song left for the next one, right for the one before (issue #310): it follows the finger,
             // and springs back when let go short of a quarter of the bar.
             val scope = rememberCoroutineScope()
@@ -620,7 +645,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                             song.cover, 150,
                             // Where the gliding cover lands; it steps aside while that one is on its way.
                             it.onGloballyPositioned { c -> flight.miniAt(c) }
-                                .graphicsLayer { alpha = miniCoverAlpha(flight.progress(), flight.flying, flight.mini, flight.heightPx()) },
+                                .graphicsLayer { alpha = miniCoverAlpha(maxOf(flight.progress(), flight.panel()), flight.flying) },
                             RoundedCornerShape(MINI_COVER_CORNER),
                         )
                     },
@@ -773,6 +798,9 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
 /** How far a page scrolls down before the floating bar folds, and up before it comes back. */
 private val FOLD_AFTER = 48.dp
 private val UNFOLD_AFTER = 24.dp
+
+/** The classic mini player's corners, which the player's panel grows from. */
+private val MINI_CARD_CORNER = 10.dp
 
 /** How long the floating bar takes to fold or unfold. */
 private const val FOLD_MS = 220
