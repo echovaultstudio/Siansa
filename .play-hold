@@ -1,0 +1,4 @@
+Google Play releases held back (the owner, 4 Dec 2026): the last Google Play build is still in review, so this release
+goes to the F-Droid repo only. While this file is on main, releases skip the Google Play upload. Delete it to send
+releases to Google Play again; an earlier release's bundle can be sent with Actions › Google Play › Run workflow
+(within 30 days of its build).
