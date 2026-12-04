@@ -1585,6 +1585,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The floating bar's slim mini player (the owner, 4 Dec: a third less tall): its 44 dp line, a long title cut.
+            Scene("mini_slim") {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                    Row(
+                        Modifier.padding(Space.Medium).fillMaxWidth().height(app.siansa.ui.MINI_SLIM_HEIGHT)
+                            .clip(app.siansa.ui.FloatingShape).background(Color(0xFF3B2A1E)).padding(horizontal = Space.Small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        app.siansa.ui.MiniSong(
+                            "Mauro Picotto in the Mix: Metamorphosis, Disc Two", "Various Artists and Friends",
+                            dragged = { 0f }, barWidth = 1000, modifier = Modifier.weight(1f),
+                            coverSize = app.siansa.ui.MINI_SLIM_COVER, slim = true,
+                            cover = { Box(it.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(Color(0xFFD4813A))) },
+                        )
+                        repeat(2) { Box(Modifier.size(app.siansa.ui.MINI_SLIM_BUTTON).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
+                    }
+                }
+            },
             // The glass title bar on an artist's page (the owner, 15 Nov): the name at rest on the picture, riding up with
             // the page, going under the bar (it fades as the bar's wash comes in), and gone, with the name small in the
             // middle of the bar. A long name too: cut off in the bar, never under the back arrow.

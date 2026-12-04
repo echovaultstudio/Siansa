@@ -170,8 +170,8 @@ top of Home.
 
 ## Navigation
 
-**Bar**: **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page with the mini
-player floating just above it. Floating has three switches:
+**Bar**: **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page with a slim mini
+player (a third less tall, the progress line along its bottom) floating just above it. Floating has three switches:
 
 - **Names under the icons** (on at first): off shows the icons alone.
 - **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
