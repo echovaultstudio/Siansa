@@ -3,6 +3,35 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.9.0 — 2026-12-04
+
+### Fixed
+- A mix card made of several covers no longer shows the same album's cover twice. (#1510)
+- Cards of several covers no longer show one album's cover twice when the album is in more than one library or split
+  into discs. (#1514)
+- Sticker, Taped, Cut-outs and Poster pictures no longer show one cover twice: a mix of three albums shows three
+  covers. (#1518)
+- The app no longer closes when you move to near the end of a song while a sped-up or slowed-down DJ blend is lined up.
+- Your sound's page no longer says what it is twice.
+
+### Added
+- Let AI pick close blends: when Smart blends find two or more ways to mix songs that fit about as well, the AI set up
+  on Siansa Beats can pick the one that sounds most natural. Off by default, under Crossfade and DJ blends. Only
+  numbers about the songs are sent, never their names.
+
+### Changed
+- Keep playing no longer adds other songs from the album the last song is on: it carries on with music like it from
+  elsewhere in your library. (#1508)
+- A song radio no longer adds other songs from the album it starts from: it carries on with music like the song from
+  elsewhere in your library. (#1512)
+- Mixes and Keep playing leave out other versions of a song already played or queued: no "Aozora (Live)" or
+  "Aozora (Remastered)" after "Aozora". A remix still counts as its own song. Works best with Siansa Beats 0.73.0. (#1516)
+- DJ mixes match the end of one song with the start of the next: tempo, key, sound and loudness where the two songs meet,
+  not the whole songs. A song with a slow intro or a calm outro now lands next to songs that fit it, and the weakest
+  changes in a mix are mended by moving a song or two.
+- DJ mixes pick the next song by how its start sounds against the end of the one before, from Siansa Beats' new
+  fingerprints of each song's ends (Siansa Beats 0.78 or newer).
+
 ## 1.8.11 — 2026-12-02
 
 ### Fixed
