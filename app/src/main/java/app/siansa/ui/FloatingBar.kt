@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -54,13 +55,13 @@ internal fun FloatingTabs(
     labels: Boolean,
     onTab: (NavTab) -> Unit,
     modifier: Modifier = Modifier,
-    /** How see-through it is, 0 to 1 (Settings › Navigation › Glass). */
+    /** How see-through it is, 0 to 1 (Settings › Navigation › Opacity, as 100 % less this). */
     glass: Float = 0f,
     /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
     backdrop: Backdrop? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val surface = scheme.surfaceContainerHigh.copy(alpha = glassSurfaceAlpha(glass))
+    val surface = floatingBarColor(scheme).copy(alpha = glassSurfaceAlpha(glass))
     val at = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
     Row(
         modifier
@@ -75,7 +76,8 @@ internal fun FloatingTabs(
                 drawRect(surface)
                 drawGlassSheen(glass, FLOATING_BORDER.toPx())
             }
-            .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA), FloatingShape)
+            // Solid, it's a plain black bar with no rim, as the phone's own (the owner, 5 Dec); the rim comes with the glass.
+            .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA * glass.coerceIn(0f, 1f)), FloatingShape)
             .padding(horizontal = Space.Tight)
             .testTag("floatingTabs"),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -239,10 +241,21 @@ internal val canBlur: Boolean get() = android.os.Build.VERSION.SDK_INT >= androi
  * The floating bar's tint at [glass] (0 to 1): nearly solid at 0, as it was; at 1 a thin tint over the blurred page,
  * still dark or light enough for its icons and names.
  */
-internal fun glassSurfaceAlpha(glass: Float): Float = FLOATING_SURFACE_ALPHA - (FLOATING_SURFACE_ALPHA - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
+internal fun glassSurfaceAlpha(glass: Float): Float = 1f - (1f - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
+
+/**
+ * The floating bar's colour: black in the dark theme, as the phone's own launcher bar when solid (the owner, 5 Dec),
+ * so at full opacity it's truly black and as glass it darkens the page rather than whitening it; the theme's light
+ * surface in the light theme.
+ */
+internal fun floatingBarColor(scheme: androidx.compose.material3.ColorScheme): Color =
+    if (scheme.background.luminance() < 0.5f) FLOATING_BAR_BLACK else scheme.surfaceContainerHigh
+
+/** The floating bar's black. */
+internal val FLOATING_BAR_BLACK = Color(0xFF0B0B0D)
 
 /** The tint at the clearest glass. */
-internal const val GLASS_CLEAREST = 0.4f
+internal const val GLASS_CLEAREST = 0.35f
 
 /** How much the page behind the glass is blurred. */
 internal val GLASS_BLUR = 36.dp
@@ -257,7 +270,6 @@ private val FLOATING_PILL_HEIGHT = 30.dp
 private val FLOATING_PILL_HEIGHT_ALONE = 40.dp
 private val FLOATING_SHADOW = 8.dp
 private val FLOATING_BORDER = 1.dp
-internal const val FLOATING_SURFACE_ALPHA = 0.94f
 private const val FLOATING_BORDER_ALPHA = 0.5f
 private const val FLOATING_SELECTED_ALPHA = 0.14f
 private const val FOLDED_TAB_ALPHA = 0.16f
@@ -290,10 +302,11 @@ internal fun DrawScope.drawGlassSheen(glass: Float, rimPx: Float) {
     )
 }
 
-internal const val GLASS_SHEEN_TOP = 0.18f
-internal const val GLASS_SHEEN_BOTTOM = 0.03f
-internal const val GLASS_RIM_TOP = 0.6f
-internal const val GLASS_RIM_BOTTOM = 0.14f
+// A faint light on the glass, not a white wash (the owner, 5 Dec: less white hue at full glass).
+internal const val GLASS_SHEEN_TOP = 0.06f
+internal const val GLASS_SHEEN_BOTTOM = 0.01f
+internal const val GLASS_RIM_TOP = 0.25f
+internal const val GLASS_RIM_BOTTOM = 0.06f
 
 /**
  * The floating bar's mini player: swiped for songs ([swipe]), held for Up next ([onHold]), [leading] at its left;

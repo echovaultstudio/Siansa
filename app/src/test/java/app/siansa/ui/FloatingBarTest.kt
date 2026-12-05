@@ -44,11 +44,26 @@ class FloatingBarTest {
         assertEquals(NavBarStyle.CLASSIC, NavBarStyle.of("something old"))
     }
 
-    @Test fun theGlassGoesFromSolidToAThinTint() {
-        assertEquals(FLOATING_SURFACE_ALPHA, glassSurfaceAlpha(0f), 0f)
+    @Test fun theGlassGoesFromFullySolidToAThinTint() {
+        // Solid is truly solid (the owner, 5 Dec: it wasn't).
+        assertEquals(1f, glassSurfaceAlpha(0f), 0f)
         assertEquals(GLASS_CLEAREST, glassSurfaceAlpha(1f), 1e-6f)
-        assertTrue(glassSurfaceAlpha(0.3f) < FLOATING_SURFACE_ALPHA && glassSurfaceAlpha(0.3f) > GLASS_CLEAREST)
+        assertTrue(glassSurfaceAlpha(0.3f) < 1f && glassSurfaceAlpha(0.3f) > GLASS_CLEAREST)
         assertEquals("out of range is kept in it", GLASS_CLEAREST, glassSurfaceAlpha(2f), 1e-6f)
+    }
+
+    @Test fun theBarIsBlackInTheDarkThemeAndTheSurfaceInTheLight() {
+        assertEquals(FLOATING_BAR_BLACK, floatingBarColor(androidx.compose.material3.darkColorScheme()))
+        val light = androidx.compose.material3.lightColorScheme()
+        assertEquals(light.surfaceContainerHigh, floatingBarColor(light))
+    }
+
+    @Test fun opacityIsTheGlassTheOtherWayRound() {
+        assertEquals(100, opacityOf(0))
+        assertEquals(70, opacityOf(30))
+        assertEquals(0, opacityOf(100))
+        assertEquals("out of range is kept in it", 100, opacityOf(-5))
+        for (g in 0..100 step 10) assertEquals(g, opacityOf(opacityOf(g)))
     }
 
     @Test fun theMiniPlayerGoesFromSlimToTheClassicOnesSize() {
