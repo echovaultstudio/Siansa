@@ -188,7 +188,7 @@ fun SearchScreen(nav: NavController) {
     val sheet = LocalPlayerSheet.current
     BackHandler(enabled = active && !sheet.isOpen) { leaveSearch() }
 
-    Screen(title = "Search", nav = null) { padding ->
+    Screen(title = "Search", nav = null, behindBar = true) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             // Rounder, on a slightly lighter grey than the page (issue #373).
             OutlinedTextField(

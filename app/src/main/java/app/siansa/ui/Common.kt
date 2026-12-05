@@ -510,12 +510,17 @@ fun PrefetchCovers(firstVisible: Int, visibleCount: Int, covers: List<String?>, 
     }
 }
 
-/** A screen with a top bar, optional back arrow and actions. */
+/**
+ * A screen with a top bar, optional back arrow and actions. [behindBar]: the page runs on behind and below the bottom
+ * bar, its scrolling content ending with [bottomBarPadding] itself (the owner, 5 Dec: Search stopped in a black box
+ * above the floating bar). Otherwise the page ends above the bar.
+ */
 @Composable
 fun Screen(
     title: String,
     nav: NavController?,
     actions: @Composable () -> Unit = {},
+    behindBar: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -533,8 +538,8 @@ fun Screen(
             )
         },
     ) { padding ->
-        // Settings-style pages end above the see-through bottom bar.
-        Box(Modifier.padding(bottom = LocalBottomBarPadding.current)) { content(padding) }
+        // Settings-style pages end above the see-through bottom bar; a page that pads its own end runs on behind it.
+        Box(Modifier.padding(bottom = if (behindBar) 0.dp else LocalBottomBarPadding.current)) { content(padding) }
     }
 }
 
