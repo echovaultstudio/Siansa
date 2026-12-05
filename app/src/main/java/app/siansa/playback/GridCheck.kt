@@ -36,6 +36,19 @@ object GridCheck {
         return Side(offsets.size, middle.roundToLong())
     }
 
+    /**
+     * How far apart the two songs' drums are heard (ms, the next song's later when positive), while the engine holds
+     * their grids together: each song's kicks off its own grid, the one against the other. Null until both are [Side.sure].
+     *
+     * A wrong grid on either side puts the drums that far apart however exactly the grids are held (AudioMuse-AI
+     * 3.7.6's smart fade checks its beat lock on the sound for this: 3 of its 5 beat mixes played their drums 64 to
+     * 181 ms apart before it did).
+     */
+    fun apartMs(from: Side, to: Side): Long? = if (from.sure && to.sure) to.offMs!! - from.offMs!! else null
+
+    /** Whether drums [apartMs] apart clash: more than [APART_MS], about where two hits stop sounding as one. */
+    fun clash(apartMs: Long?): Boolean = apartMs != null && abs(apartMs) > APART_MS
+
     /** The log's line for a blend from [fromId] into [toId]. */
     fun describe(fromId: String, from: Side, toId: String, to: Side): String {
         val off = listOfNotNull(fromId.takeIf { from.off }, toId.takeIf { to.off })
@@ -49,6 +62,8 @@ object GridCheck {
 
     /** Kicks further than this from their grid are heard as out (DJs keep within 10 to 20 ms). */
     const val OFF_MS = 20L
+    /** Two songs' drums further apart than this clash: the blend is handed over at once ([apartMs]). */
+    const val APART_MS = 30L
     /** At least this many kicks near the grid's beats before a grid is called off or holding. */
     const val MIN_KICKS = 8
     /**
