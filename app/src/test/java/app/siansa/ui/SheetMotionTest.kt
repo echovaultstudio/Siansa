@@ -27,11 +27,11 @@ class SheetMotionTest {
         assertFalse("the same flick up from closed doesn't open", sheetShouldOpen(wasOpen = false, progress = 0.03f, velocityPxPerSec = -900f))
     }
 
-    @Test fun onItsWayDownThePlayerFadesWithTheWay() {
-        assertEquals(1f, sheetCloseAlpha(1f), 0f)
-        assertEquals(0.5f, sheetCloseAlpha(0.625f), 0.001f)
-        assertEquals(0f, sheetCloseAlpha(0.25f), 0f)
-        assertEquals(0f, sheetCloseAlpha(0f), 0f)
+    @Test fun onItsWayDownTheCardSlidesOffTheBottomWithTheWay() {
+        assertEquals(0f, sheetSlidePx(1f, 2000f), 0f)
+        assertEquals(1000f, sheetSlidePx(0.5f, 2000f), 0.001f)
+        assertEquals(2000f, sheetSlidePx(0f, 2000f), 0f)
+        assertEquals(2000f, sheetSlidePx(-0.1f, 2000f), 0f)
     }
 
     @Test fun theMiniPlayerFadesAndRecedesOverTheFirstPartOfTheWay() {

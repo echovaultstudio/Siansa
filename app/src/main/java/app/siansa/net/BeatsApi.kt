@@ -109,6 +109,7 @@ class BeatsApi(
         BeatsSound.mixes(caps.mixes)
         BeatsSound.plans(caps.plans)
         BeatsSound.blendPicks.value = caps.blendPicks
+        BeatsSound.meets.value = caps.meet
         val id = serverFor(caps.servers, s.sourceKind, s.navidromeUrl, s.navidromeUser)
         if (chosen[key(s)]?.id != id || !chosen.containsKey(key(s))) {
             AppLog.i("Beats", if (id != null) "Siansa Beats is asked for its server \"$id\" for ${s.navidromeUser.ifBlank { "this login" }} (${caps.servers.size} there)"
@@ -190,6 +191,8 @@ class BeatsApi(
         val plans: Boolean = false,
         /** Whether its AI picks among DJ blends that fit about as well (0.76, `POST /api/v1/blend-pick`). */
         val blendPicks: Boolean = false,
+        /** Whether it tells where two songs' ends meet by their fingerprints (0.78, `POST /api/v1/meet`). */
+        val meet: Boolean = false,
     ) {
         companion object {
             fun parse(body: JsonObject): Capabilities {
@@ -213,6 +216,7 @@ class BeatsApi(
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",
                     blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
+                    meet = feature("meet")?.get("available")?.toString() == "true",
                     musicServer = (body["music_server"] as? JsonObject)?.str("kind"),
                     serverId = (body["music_server"] as? JsonObject)?.str("id"),
                     servers = (body["servers"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->

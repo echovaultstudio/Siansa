@@ -65,6 +65,8 @@ Tempo and key are taken **where the songs meet**: the end of one song against th
 Beats measures them (the first and last 30 seconds). A song with a slow intro or a calm outro is matched by those,
 not by its middle. How the two ends sound counts too. With Siansa Beats 0.78 or newer, each end has a neural fingerprint of
 its sound, second by second, and Siansa asks which of the songs that could come next starts most like this one ends.
+The same answer says where in the two ends they sound most alike, and a beat-matched blend is laid there
+([Playback](playback.md)).
 Without fingerprints, the ends' overall sound (bass-heavy, bright, full or thin) is compared instead. A song still going at full level into one that starts quiet counts against the change, as the
 mix would seem to drop there. Without those measures, the whole songs' tempo and key are used.
 

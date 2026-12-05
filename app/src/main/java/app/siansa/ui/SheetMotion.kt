@@ -28,8 +28,9 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
     var heightPx: Float = 1f
 
     /**
-     * Whether it's on its way down from open: pulled down or closing. Everything on it but the cover then fades with
-     * the way (the owner, 5 Dec); it stays so until it settles, so a pull that springs back fades back in smoothly.
+     * Whether it's on its way down from open: pulled down or closing. The card then slides down with the finger, off the
+     * bottom of the screen ([sheetSlidePx]; the owner, 5 Dec); it stays so until it settles, so a pull that springs
+     * back slides back up the same way.
      */
     var closing by mutableStateOf(false)
         private set
@@ -105,7 +106,8 @@ fun sheetAlpha(progress: Float): Float = 0.6f + 0.4f * sheetContentAlpha(progres
 fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playerCardCornerPx((1f - progress) * heightPx, maxPx)
 
 /**
- * The player's opacity on its way down: everything on it but the cover (which flies on its own) fades with the way,
- * half gone at about two thirds and gone by a quarter, so only the cover is left to land in the mini player.
+ * How far the player card has gone down the screen at [progress], in px: none when open, the whole [heightPx] when
+ * closed. On its way down the card goes with the finger, off the bottom, whole (the owner, 5 Dec), while only the
+ * cover flies into the mini player.
  */
-fun sheetCloseAlpha(progress: Float): Float = ((progress - 0.25f) / 0.75f).coerceIn(0f, 1f)
+fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx
