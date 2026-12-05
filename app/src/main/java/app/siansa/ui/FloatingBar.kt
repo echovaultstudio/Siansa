@@ -84,6 +84,7 @@ internal fun FloatingTabs(
             .drawBehind {
                 backdrop?.drawBehindAt(this, at[0], at[1])
                 drawRect(surface)
+                drawGlassSheen(glass, FLOATING_BORDER.toPx())
             }
             .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA), FloatingShape)
             .padding(horizontal = Space.Tight)
@@ -388,7 +389,7 @@ internal fun glassSurfaceAlpha(glass: Float): Float = FLOATING_SURFACE_ALPHA - (
 internal const val GLASS_CLEAREST = 0.4f
 
 /** How much the page behind the glass is blurred. */
-internal val GLASS_BLUR = 24.dp
+internal val GLASS_BLUR = 36.dp
 
 /** The corners of the floating bar, its tabs' pills and the mini player above it: fully round. */
 internal val FloatingShape = RoundedCornerShape(percent = 50)
