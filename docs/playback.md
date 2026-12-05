@@ -27,7 +27,8 @@ hi-res song is converted to 44.1 kHz there (you won't hear it, but it isn't the 
 While Untouched playback is on:
 
 - **Crossfades and DJ blends are off**, as nothing can be blended on the way out. Songs play back to back, and albums
-  stay gapless.
+  stay gapless. **Crossfade & DJ blends** can still be set: they're what a DJ mix uses once it has paused Untouched
+  playback (below). Its summary says "DJ mixes only" meanwhile. With crossfade **Off**, a DJ mix isn't blended either.
 - **Starting a DJ mix asks first**: "DJ mix pauses Untouched playback", with **Pause it and start**. Say yes and
   Untouched playback is set aside for that mix only: the song stops for a moment and the mix starts, blended. The
   switch stays on (it says "Paused for the DJ mix that's playing" under it), and when you play something that isn't a
@@ -179,7 +180,12 @@ blend them the way a DJ mixes:
   phrase, 16 bars two, 4 bars half of one), and the song going out is let go
   at the end of a phrase: a short last part-phrase (less than half a phrase) isn't played, so both songs' phrases
   end together. Without phrases, the blend starts on a bar of the song going out, the next song starts on its first
-  downbeat, and the blend is the Blend length in whole bars. Either way the next song plays a touch faster or slower (up
+  downbeat, and the blend is the Blend length in whole bars. **With Siansa Beats' fingerprints** (0.78 or newer), the
+  blend is laid where the two songs sound most alike: the moment of the old song's end and of the next song's start
+  that match best are put on each other, each moved to its nearest phrase start (or bar), and the blend starts that
+  many whole phrases earlier. When the Blend length doesn't reach back to the next song's first phrase, it comes in on
+  a later phrase of its intro. A place too far from the old song's end for the Blend length, a drop swap, or a mixed
+  CD's track is laid as above. Either way the next song plays a touch faster or slower (up
   to 8 %) so its beats keep time with the old song's, matched to the old song as it plays. After the blend the song
   keeps that speed to its end, as a DJ leaves the deck's tempo where it is: nothing glides. A song matched more than
   2 % off its own speed eases back to 2 % over about 25 seconds, in small steps, so a long mix never wanders off. A
@@ -201,6 +207,11 @@ blend them the way a DJ mixes:
     slides in under the old song instead.
   - **Bass swap**, 16 bars: the usual. Never the same technique twice running when another fits as well.
   - Fixed always uses the bass swap over the bars set. The log says which was picked and why ("smart: …").
+  - **Let AI pick close blends** (off by default; needs an AI service set up on Siansa Beats): when two or more ways
+    fit about as well, the AI picks the one that sounds most natural. It's asked a minute ahead, told only numbers
+    about where the songs meet (tempos, how well the keys mix, how sure the beat is, the bars without bass or voices,
+    how loud each end is), never their names. Without an answer in time, Smart picks as above. The log says "(picked
+    by AI)".
 - **Siansa Beats**: each end of a song is read from where its beat locks onto its grid (the first and
   last 4 bars it all keeps to). A blend stays inside that, and an end needs 80 % of its beats on the grid there to be
   beat-matched, and 80 % of them sitting on the grid. A track cut from a mixed CD carries the DJ's own changeovers at
@@ -309,8 +320,11 @@ band saves it as your Custom preset. Not used while casting.
 
 Tap the mini player, or swipe up on it, to open now playing; swipe down on now playing, or tap ⌄, to close it.
 Both follow your finger, and let go wherever you like: a hard swipe finishes quickly, a gentle one settles, and
-a short pull springs back. The mini player fades away as the player rises and comes back as it goes. The book
-player opens and closes the same way.
+a short pull springs back. Closing takes less: a small pull down or a light flick is enough. The player is one card
+that comes up from the bottom of the screen with its top edge under your finger, turning gently from see-through to
+solid over the first part of the way, so it fades in over the mini player and the bar as it passes them, while the page
+behind dims. Swipe down and it goes back off the bottom the same way. The book and podcast player open and close the
+same way; with the floating bar their mini player is a floating glass one too.
 
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or
 one made on the phone), **Playing from playlist**, **Playing from radio**, **Playing from artist**, or **Playing from

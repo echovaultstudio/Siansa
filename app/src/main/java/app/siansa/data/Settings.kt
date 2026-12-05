@@ -31,6 +31,22 @@ enum class TopBarStyle(val label: String, val hint: String) {
     }
 }
 
+/** The floating bar's glass to begin with: a little of the page shows through, blurred. */
+const val FLOATING_GLASS_DEFAULT = 30
+
+/** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
+const val FLOATING_MINI_SIZE_DEFAULT = 50
+
+/** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
+enum class NavBarStyle(val id: String, val label: String, val hint: String) {
+    CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
+    FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
+
+    companion object {
+        fun of(id: String?): NavBarStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
 /** "Your colour" starts as a teal until someone picks their own (issue #148). */
 const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 
@@ -178,9 +194,7 @@ data class AppSettings(
      * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
      */
     val dynamicColours: Boolean = false,
-    /** Download every album, artist and playlist cover in the background. */
-    val coverDownload: Boolean = false,
-    /** ...on any Wi-Fi, rather than only on the same local network as Navidrome. */
+    /** Download all covers (Settings): on any Wi-Fi, rather than only on the same local network as Navidrome. */
     val coverDownloadAnyWifi: Boolean = false,
     /** Covers only on Wi-Fi (never over a VPN or mobile data); off, on any connection (issue #299). */
     val coverDownloadWifiOnly: Boolean = true,
@@ -235,6 +249,26 @@ data class AppSettings(
     /** Settings › Player and Navigation (issue #346): the mini player's buttons, the bottom bar's tabs, and now playing's lyrics button. */
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
+    /**
+     * The bottom bar's look (Settings › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
+     * bar floating over the page with the mini player above it ([NavBarStyle]).
+     */
+    val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
+    /** The floating bar: names under its icons; off, icons only. */
+    val floatingLabels: Boolean = true,
+    /** The floating bar folds into the mini player while a page scrolls down, and comes back as it scrolls up. */
+    val floatingFold: Boolean = true,
+    /** The floating bar's mini player: swiped left for the next song, right for the one before. */
+    val floatingSwipe: Boolean = true,
+    /**
+     * How much of the page shows through the floating bar, 0 to 100 (the owner, 4 Dec): 0 solid, higher more
+     * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
+     */
+    val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
+    /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one) (the owner, 4 Dec). */
+    val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
+    /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
+    val floatingMiniGlass: Int = 0,
     /** Home's menu, top to bottom (issue #872). */
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
@@ -333,6 +367,11 @@ data class AppSettings(
     val crossfadeSeconds: Int = DEFAULT_CROSSFADE_SECONDS,
     /** How many bars a beat-matched blend aims at, apart from the crossfade length (issue #759). */
     val blendBars: Int = DEFAULT_BLEND_BARS,
+    /**
+     * Smart blends ask the AI set up on Siansa Beats which of the ways that fit about as well sounds most natural
+     * (issue #1522). Off by default; without an answer in time the app's own first choice plays.
+     */
+    val aiBlendPicks: Boolean = false,
     /** The shape of a DJ mix (issue #649): what the energy does over the next songs. */
     val mixShape: MixShape = DEFAULT_MIX_SHAPE,
     /** How far a DJ mix may stray from the last song, 0 (close neighbours only) to 100 (adventurous). */
@@ -577,7 +616,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             "dynamic_colours",
             prefs.getBoolean("dynamic_player_colours", false) || prefs.getBoolean("dynamic_page_colours", false),
         ),
-        coverDownload = prefs.getBoolean("cover_download", false),
         coverDownloadAnyWifi = prefs.getBoolean("cover_download_any_wifi", false),
         coverDownloadWifiOnly = prefs.getBoolean("cover_download_wifi_only", true),
         // On in the TV app until switched off (issue #860): a TV is hard to repeat a problem on, so the log is
@@ -617,6 +655,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
+        navBarStyle = NavBarStyle.of(prefs.getString("nav_bar_style", null)),
+        floatingLabels = prefs.getBoolean("floating_labels", true),
+        floatingFold = prefs.getBoolean("floating_fold", true),
+        floatingSwipe = prefs.getBoolean("floating_swipe", true),
+        floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
+        floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
+        floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
@@ -664,6 +709,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
         untouchedPlayback = prefs.getBoolean("untouched_playback", false),
+        aiBlendPicks = prefs.getBoolean("ai_blend_picks", false),
         radioDrift = RadioDrift.parse(prefs.getString("radio_drift", null)),
         continuousPlay = ContinuousMode.parse(prefs.getString("continuous_play", null)),
         windDownSongs = prefs.getInt("wind_down_songs", AppSettings.DEFAULT_WIND_DOWN_SONGS)
@@ -806,14 +852,14 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
 
+    /** Where Download all covers may run (Settings › Storage): on Wi-Fi only, and whether any Wi-Fi counts. */
     fun setCoverDownload(
-        on: Boolean,
         anyWifi: Boolean = _state.value.coverDownloadAnyWifi,
         wifiOnly: Boolean = _state.value.coverDownloadWifiOnly,
     ) {
-        prefs.edit().putBoolean("cover_download", on).putBoolean("cover_download_any_wifi", anyWifi)
+        prefs.edit().putBoolean("cover_download_any_wifi", anyWifi)
             .putBoolean("cover_download_wifi_only", wifiOnly).apply()
-        _state.value = _state.value.copy(coverDownload = on, coverDownloadAnyWifi = anyWifi, coverDownloadWifiOnly = wifiOnly)
+        _state.value = _state.value.copy(coverDownloadAnyWifi = anyWifi, coverDownloadWifiOnly = wifiOnly)
     }
 
     fun setDownloads(
@@ -1014,6 +1060,44 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(navTabs = kept)
     }
 
+    fun setNavBarStyle(style: NavBarStyle) {
+        prefs.edit().putString("nav_bar_style", style.id).apply()
+        _state.value = _state.value.copy(navBarStyle = style)
+    }
+
+    fun setFloatingLabels(on: Boolean) {
+        prefs.edit().putBoolean("floating_labels", on).apply()
+        _state.value = _state.value.copy(floatingLabels = on)
+    }
+
+    fun setFloatingFold(on: Boolean) {
+        prefs.edit().putBoolean("floating_fold", on).apply()
+        _state.value = _state.value.copy(floatingFold = on)
+    }
+
+    fun setFloatingGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_glass", kept).apply()
+        _state.value = _state.value.copy(floatingGlass = kept)
+    }
+
+    fun setFloatingMiniSize(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_size", kept).apply()
+        _state.value = _state.value.copy(floatingMiniSize = kept)
+    }
+
+    fun setFloatingMiniGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_glass", kept).apply()
+        _state.value = _state.value.copy(floatingMiniGlass = kept)
+    }
+
+    fun setFloatingSwipe(on: Boolean) {
+        prefs.edit().putBoolean("floating_swipe", on).apply()
+        _state.value = _state.value.copy(floatingSwipe = on)
+    }
+
     fun setTopBar(style: TopBarStyle) {
         prefs.edit().putString("top_bar", style.name).apply()
         _state.value = _state.value.copy(topBar = style)
@@ -1197,6 +1281,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         app.siansa.log.AppLog.i("Settings", "Your listening's colour: $id")
         prefs.edit().putString("listen_colour", id).apply()
         _state.value = _state.value.copy(listenColour = id)
+    }
+
+    fun setAiBlendPicks(on: Boolean) {
+        app.siansa.log.AppLog.i("Settings", "AI picks close blends: " + if (on) "on" else "off")
+        prefs.edit().putBoolean("ai_blend_picks", on).apply()
+        _state.value = _state.value.copy(aiBlendPicks = on)
     }
 
     fun setUntouchedPlayback(on: Boolean) {

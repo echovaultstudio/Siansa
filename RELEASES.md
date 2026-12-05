@@ -3,6 +3,23 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [1.9.0](https://github.com/echovaultstudio/Siansa/releases/tag/v1.9.0) — 2026-12-04
+
+- [#1526](https://github.com/echovaultstudio/Siansa/pull/1526) Hold releases while the last Play build is in review (@Th3K1ngP1n)
+- [#1532](https://github.com/echovaultstudio/Siansa/pull/1532) Siansa 1.9.0: dev into main (F-Droid only) (@Th3K1ngP1n)
+
+## [1.8.11](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.11) — 2026-12-02
+
+- [#1507](https://github.com/echovaultstudio/Siansa/pull/1507) Siansa 1.8.11: dev into main (@Th3K1ngP1n)
+
+## [1.8.10](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.10) — 2026-12-02
+
+- [#1500](https://github.com/echovaultstudio/Siansa/pull/1500) The lock screen shows what's playing, not a podcast paused earlier (@Th3K1ngP1n)
+
+## [1.8.9](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.9) — 2026-12-01
+
+- [#1498](https://github.com/echovaultstudio/Siansa/pull/1498) Siansa 1.8.9: dev into main (@Th3K1ngP1n)
+
 ## [1.8.8](https://github.com/echovaultstudio/Siansa/releases/tag/v1.8.8) — 2026-12-01
 
 - [#1493](https://github.com/echovaultstudio/Siansa/pull/1493) Siansa 1.8.8: dev into main, with the card spacing fix (@Th3K1ngP1n)

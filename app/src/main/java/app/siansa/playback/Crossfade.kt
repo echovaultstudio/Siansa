@@ -337,6 +337,10 @@ object Crossfade {
          * its beat isn't known, and Smart blends it short. Without them (song tags), Smart is the crossfade length.
          */
         profilesUsed: Boolean = false,
+        /** The AI's pick among close blends (issue #1522), when it's asked. */
+        advisor: BlendAdvice.Advisor? = null,
+        /** Where the two songs sound most alike, by Siansa Beats' fingerprints: where a beat-matched blend is laid. */
+        meet: BeatMatch.MeetPoint? = null,
     ): FadePlan? {
         if (mode == CrossfadeMode.OFF || maxMs <= 0) return null
         // An album playing in order stays gapless, Smart or Fixed (the owner, 9 Nov).
@@ -385,7 +389,7 @@ object Crossfade {
         val choice = if (mode == CrossfadeMode.SMART && matchable && beatMatch && speed != null && fromBeats) {
             TechniquePicker.pick(outro!!, intro!!, speed, TechniquePicker.keys(currentProfile, nextProfile), nextProfile?.dropsMs.orEmpty(),
                 mix = currentMix, mixIn = nextMix && !currentMix, noRoom = noRoom, last = lastTechnique,
-                vocals = TechniquePicker.vocalRoom(currentProfile?.vocals, nextProfile?.vocals))
+                vocals = TechniquePicker.vocalRoom(currentProfile?.vocals, nextProfile?.vocals), advisor = advisor)
         } else null
         val matched = if (matchable && beatMatch && currentDurationMs > 0 && currentMix) {
             // The song going out is a mixed CD's track: its end holds the CD's own blend, so a short swap at its very end,
@@ -399,7 +403,9 @@ object Crossfade {
                 val start = drop - bars * intro.beatLengthMs * BeatMatch.BEATS_PER_BAR
                 intro.copy(beatMs = start, barMs = start, phraseMs = start, phraseBars = intro.phraseBars ?: BeatMatch.ASSUMED_PHRASE_BARS)
             } ?: intro
-            BeatMatch.plan(outro, into, endMs, BeatMatch.maxMsFor(outro, bars))
+            // Where the two sound most alike (the fingerprints), unless a drop swap or a mixed CD's track sets the place.
+            val alike = meet?.takeIf { into === intro && !nextMix }
+            BeatMatch.plan(outro, into, endMs, BeatMatch.maxMsFor(outro, bars), alike)
                 ?: if (into !== intro) BeatMatch.plan(outro, intro, endMs, BeatMatch.maxMsFor(outro, bars)) else null
         } else null
         val technique = when {

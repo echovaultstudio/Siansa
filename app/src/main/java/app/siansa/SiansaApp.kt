@@ -15,11 +15,9 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.transitionFactory
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import app.siansa.covers.CoverDownload
 import app.siansa.data.SyncPhase
+import app.siansa.covers.CoverDownload
 
 /**
  * The image cache size the image loader was built with at start (issue #780): a different size picked since applies
@@ -80,11 +78,12 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
             if (graph.settings.current.navidromeReady) graph.sync.start(quiet = true)
         }
         MixWorker.schedule(this)
-        CoverDownload.schedule(this, graph.settings.current)
-        // After each library sync, fetch the covers of anything new (when downloading all covers is on).
+        // Covers are kept as they're shown; all of them at once only from Settings (no runs in the background).
+        CoverDownload.noBackgroundRuns(this)
+        // Only what a sync found new gets its covers and artist photos fetched (the owner, 2 Dec).
         graph.scope.launch {
-            graph.sync.progress.map { it.phase }.distinctUntilChanged().collect { phase ->
-                if (phase == SyncPhase.DONE && graph.settings.current.coverDownload) CoverDownload.start(this@SiansaApp)
+            graph.sync.progress.collect { p ->
+                if (p.phase == SyncPhase.DONE && p.newAlbums.isNotEmpty()) CoverDownload.startForNew(this@SiansaApp, graph, p.newAlbums)
             }
         }
     }
@@ -185,7 +184,7 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
             "crossfade ${s.crossfade.name.lowercase()} ${s.crossfadeSeconds} s, beat-matched in DJ playback, ${s.blendBars} bars",
             if (BuildConfig.TV_APP) app.siansa.data.StorageBudget.ofTv(this).let { "song cache ${it.songsMb} MB, image cache ${it.picturesMb} MB, animated covers kept ${it.animatedMb} MB" }
             else "song cache ${mb(s.songCacheMb)}, image cache ${mb(s.imageCacheMb)}",
-            "animated covers ${if (s.animatedCovers) "on" else "off"}, download all covers ${if (s.coverDownload) (if (s.coverDownloadAnyWifi) "any Wi-Fi" else "home") else "off"}",
+            "animated covers ${if (s.animatedCovers) "on" else "off"}, all covers downloaded on ${if (!s.coverDownloadWifiOnly) "any connection" else if (s.coverDownloadAnyWifi) "any Wi-Fi" else "home Wi-Fi"}",
             "scrobbling: " + listOfNotNull("Navidrome".takeIf { s.scrobbleNavidrome }, "Siansa Beats".takeIf { with(app.siansa.net.BeatsListens) { s.scrobbleBeats && s.beatsReady } }, "Last.fm".takeIf { s.lastFmReady }, "ListenBrainz/Koito".takeIf { s.listenBrainzReady }).joinToString(", ").ifEmpty { "off" },
         ).joinToString(" · ")
     }

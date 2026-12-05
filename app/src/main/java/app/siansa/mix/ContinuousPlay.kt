@@ -43,6 +43,17 @@ fun continuousTopUpDue(
     !radioOn && !windingDown && !sleepFinishing
 
 /**
+ * Issue #1508: whether [album] by [artist] (and [albumId], when known) is the album [last] is on. Keep playing leaves that album's
+ * other songs out: carrying on from a song isn't the rest of its album, which is one tap away. The server's ids
+ * decide when both are known; else the album's name with the artist's, as two artists can both have a "Live".
+ */
+fun onAlbumOf(last: Song, album: String?, artist: String, albumId: String? = null): Boolean = when {
+    last.albumId != null && albumId != null -> last.albumId == albumId
+    last.album.isBlank() || album.isNullOrBlank() -> false
+    else -> last.album.trim().equals(album.trim(), ignoreCase = true) && last.artist.trim().equals(artist.trim(), ignoreCase = true)
+}
+
+/**
  * The shape of a DJ mix (issue #649): what the energy does over the next songs. Shown in the queue while a DJ
  * radio plays; changing it reorders the songs not yet played.
  */
@@ -113,6 +124,8 @@ data class DjTrack(
     val families: Map<String, Double> = emptyMap(),
     /** Who measured [level] ([app.siansa.net.TrackFeatures.energySource]): two songs' levels compare only when it's the same. */
     val levelFrom: String? = null,
+    /** How it starts and ends, where it blends ([DjEnds]); null when Siansa Beats hasn't measured it. */
+    val ends: DjEnds? = null,
 )
 
 /**
@@ -414,13 +427,16 @@ fun transition(
     val sameArtist = from.artist.isNotBlank() && from.artist.equals(to.artist, ignoreCase = true)
     val s = surprise.coerceIn(0.0, 1.0)
     val halfDouble = rails?.halfDouble ?: true
-    val step = tempoMatch(from.tempo, to.tempo, halfDouble)
+    // Where the two songs meet: the end of one against the start of the next, the whole songs when not measured.
+    val step = tempoMatch(from.outTempo, to.inTempo, halfDouble)
     // Half the tempo score is the start's when the rails hold fully to it, none when they don't hold at all.
     val anchored = if (rails != null && start != null) 0.5 * rails.hold else 0.0
     val tempo = (1 - anchored) * step + anchored * tempoMatch(start?.tempo, to.tempo, halfDouble)
     var score = 0.45 * (1 - 0.6 * s) * to.likeness +
         0.35 * (1 - 0.5 * s) * tempo +
-        (rails?.keyWeight ?: 0.20) * keyMatch(camelot(from.key, from.scale), camelot(to.key, to.scale), lift = rails?.lift ?: false) -
+        (rails?.keyWeight ?: 0.20) * keyMatch(from.outKey, to.inKey, lift = rails?.lift ?: false) -
+        DjEnds.drop(from, to) +
+        DjEnds.sound(from, to) -
         (if (sameArtist) 0.15 else 0.0) +
         0.4 * s * wild.coerceIn(0.0, 1.0)
     // Pulled towards the start's energy: on AudioMuse's own scale when both are known, else by rank among the songs.
@@ -447,6 +463,8 @@ const val LIFT_WEIGHT = 0.2
  * With [start] (the song a radio or Keep playing began from), a Steady vibes mix stays on its rails ([SteadyRails]):
  * only songs near the start in tempo and energy are picked, so fewer than [count] may come back. Without it (an
  * album's own mix, which plays every song) and for the other shapes, the order is as it was.
+ *
+ * A steady order is then made better where it's weakest ([polishOrder], issue #1520), unless [polish] is off.
  */
 fun djOrder(
     seed: DjTrack,
@@ -456,6 +474,7 @@ fun djOrder(
     surprise: Double = 0.0,
     random: kotlin.random.Random = kotlin.random.Random.Default,
     start: DjTrack? = null,
+    polish: Boolean = true,
 ): List<DjTrack> {
     val rails = if (start != null && shape == MixShape.STEADY) SteadyRails.of(surprise) else null
     val all = pool.filter { it.id != seed.id && it.id != start?.id }.distinctBy { it.id }
@@ -470,7 +489,11 @@ fun djOrder(
         left -= next
         tail = next
     }
-    return picked
+    // A shape aims each place at an energy, so moving songs would undo it; a steady order is made better where weakest.
+    if (!polish || shape != MixShape.STEADY) return picked
+    return polishOrder(seed, picked) { a, b ->
+        transition(a, b, surprise, wild[b.id] ?: 0.0, null, bright = false, rails = rails, start = start)
+    }
 }
 
 /** Each song's energy as its rank among [values] (0 the calmest, 1 the most energetic); null stays null. */
@@ -492,7 +515,8 @@ fun likenessByRank(index: Int, size: Int): Double = if (size <= 1) 1.0 else 1.0 
 /**
  * Keep playing (issue #337): when only a song or so is left in the queue, songs like the last one are added so the
  * music doesn't stop. Steady adds them in the order they're alike; DJ orders them for smooth changes with
- * AudioMuse's tempo and key. Songs in the queue or played lately aren't added again.
+ * AudioMuse's tempo and key. Songs in the queue or played lately aren't added again, nor songs from the album it
+ * carries on from ([onAlbumOf]).
  */
 class ContinuousPlay(private val graph: AppGraph) {
     private var job: Job? = null
@@ -546,13 +570,25 @@ class ContinuousPlay(private val graph: AppGraph) {
     private suspend fun topUp(mode: ContinuousMode, last: Song) {
         val started = System.currentTimeMillis()
         try {
-            val queue = graph.player.state.value.queue.map { it.id }
-            val lately = runCatching { graph.history.recent(RECENT) }.getOrDefault(emptyList()).map { it.id }
+            val queued = graph.player.state.value.queue
+            val queue = queued.map { it.id }
+            val heard = runCatching { graph.history.recent(RECENT) }.getOrDefault(emptyList())
+            val lately = heard.map { it.id }
             val skip = HashSet<String>().apply { addAll(queue); addAll(lately); addAll(added); add(last.id) }
-            val hits = graph.sonic.similar(last.id, (POOL + skip.size).coerceAtMost(MAX_POOL))
+            // Nor another version of a song queued or played lately (issue #1516): "Aozora (Live)" after "Aozora".
+            val sameSongs = HashSet<String>().apply {
+                queued.forEach { add(SongVersions.key(it.title, it.artist)) }
+                heard.forEach { add(SongVersions.key(it.title, it.artist)) }
+                add(SongVersions.key(last.title, last.artist))
+            }
+            val like = graph.sonic.similar(last.id, (POOL + skip.size).coerceAtMost(MAX_POOL))
                 .filter { it.id !in skip }
                 .distinctBy { it.id }
-                .take(POOL)
+                .filter { sameSongs.add(SongVersions.key(it.title, it.artist)) }
+            // Not the rest of the album it carries on from, unless that's all there is like it.
+            val elsewhere = like.filter { !onAlbumOf(last, it.album, it.artist) }
+            if (elsewhere.size < like.size) AppLog.d("KeepPlaying", "Left out ${like.size - elsewhere.size} songs from \"${last.album}\", the album it carries on from")
+            val hits = elsewhere.ifEmpty { like }.take(POOL)
             if (hits.isEmpty()) {
                 AppLog.i("KeepPlaying", "Nothing new like \"${last.title}\" to add")
                 return
@@ -575,6 +611,8 @@ class ContinuousPlay(private val graph: AppGraph) {
             val ids = if (dj) djIds(last, fitting, start = start) ?: fitting.take(TOP_UP).map { it.id } else fitting.take(TOP_UP).map { it.id }
             val byId = fitting.associateBy { it.id }
             var songs = graph.generator.resolveHits(ids.mapNotNull { byId[it] })
+            // Once more with the library's own album ids, for an answer that didn't name the album.
+            if (elsewhere.isNotEmpty()) songs = songs.filter { !onAlbumOf(last, it.album, it.artist, it.albumId) }
             // Also the ones only the server knew the length of.
             if (dj) songs = songs.filter { fitsDjMix(it.durationSec) }
             // Offline, or with "Only downloaded music" on, only songs on the phone can play.
@@ -650,9 +688,18 @@ class ContinuousPlay(private val graph: AppGraph) {
         val genres = graph.beatsGenres.ofSongs(all).orEmpty()
         val energy = energyByRank(all.associateWith { features[it]?.drive }, all.associateWith { features[it]?.driveScale })
         fun lift(f: app.siansa.net.TrackFeatures?): Double? = f?.moods?.let { m -> listOfNotNull(m["happy"], m["party"]).takeIf { it.isNotEmpty() }?.average()?.coerceIn(0.0, 1.0) }
+        // How each song starts and ends (issue #1520), for the end of one against the start of the next.
+        val profiles = runCatching { graph.profiles.fetch(all) }.getOrNull().orEmpty()
+        // How each end meets each start by their fingerprints (issue #1527), the songs most alike first.
+        val most = app.siansa.net.BeatsApi.MEET_MOST
+        val meets = DjEnds.meets(runCatching { graph.beats.meet(all.take(most), all.take(most)) }
+            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty()
+            .also(graph.meetPoints::remember))
         fun track(id: String, artist: String, likeness: Double): DjTrack {
             val f = features[id]
-            return DjTrack(id, artist, likeness, mixTempo(f?.tempo, genres[id]), f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale)
+            val tempo = mixTempo(f?.tempo, genres[id])
+            val ends = DjEnds.joined(DjEnds.of(profiles[id], tempo), meets[id])
+            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends)
         }
         val seed = track(last.id, last.artist, 1.0)
         val begun = start?.let { track(it.id, it.artist, 1.0) }
@@ -688,6 +735,8 @@ class ContinuousPlay(private val graph: AppGraph) {
                 // Each pick's tempo, key, energy (by rank, and AudioMuse's own), likeness and what it mainly is.
                 order.joinToString { t ->
                     "${t.tempo?.let { "%.0f".format(it) } ?: "?"} ${t.key.orEmpty()}${t.energy?.let { " e%.2f".format(it) } ?: ""}" +
+                        // Where it blends, when its ends were measured: the start's and the end's tempo.
+                        (t.ends?.let { " [%s>%s]".format(it.introTempo?.let { b -> "%.0f".format(b) } ?: "?", it.outroTempo?.let { b -> "%.0f".format(b) } ?: "?") } ?: "") +
                         "${t.level?.let { " (%.3f)".format(it) } ?: ""} l%.2f".format(t.likeness) + (mainFamily(t.families)?.let { " $it" } ?: "")
                 },
         )

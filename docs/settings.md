@@ -51,7 +51,7 @@ its own page. A service's page has its switch (off: left alone and shown nowhere
   [Audiobooks and podcasts](books.md).
 - **Last.fm** and **ListenBrainz / Koito**: set on [Scrobbling](#scrobbling).
 - **AI** (optional): which service writes Today's mix, Flow's words and the mood radios (OpenRouter, OpenAI,
-  Anthropic, Google Gemini, Mistral, Groq, Ollama or another), its key and its model. Not listed while Siansa Beats'
+  Anthropic, Google Gemini, Mistral, Groq, Ollama or another, such as Hetzner), its key and its model. Not listed while Siansa Beats'
   own AI does this (Siansa Beats 0.57 or newer, with AI set up on its page). See [AI features](ai.md).
 
 **For the best Siansa**, under the list: a line per service, ✓ when it's on and answers, ✕ when it doesn't (with
@@ -64,7 +64,7 @@ How music sounds and plays.
 | Setting | What it does |
 |---|---|
 | **Streaming quality** | Original or Opus 96–320 kbit/s, on Wi-Fi and on mobile data, each from a drop-down. |
-| **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades, DJ blends and the equaliser are off while it's on. See [Playback](playback.md#untouched-playback). |
+| **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, then blends as set under Crossfade & DJ blends, which can be changed either way. See [Playback](playback.md#untouched-playback). |
 | **Equaliser** | Ten bands, presets and a pre-amp, on its own page. |
 | **Where loudness and fades come from** | The songs' tags, or Siansa Beats (the Siansa plugin on AudioMuse-AI before it). |
 | **Levelling** | Smart, Track, Album or Off, and the target (−18 or −14 LUFS). |
@@ -98,7 +98,7 @@ What you hear over the network, what it costs in data, and how well Siansa plays
 | **Load songs ahead** | How many songs to load ahead, on Wi-Fi and on mobile data (0–5). |
 | **Song cache** | Keeps songs as they play, up to the size chosen, with **Clear song cache**. **Off** keeps no song once it has played (from the next song); then up to 3 songs are loaded ahead, each held only until it plays. A new size applies after a restart. |
 | **Downloads** | **Your downloads** (what's on the phone, opening the list to add or remove music), **Download on Wi-Fi only**, the download quality (a drop-down), the storage limit and **Remove all downloads**. See [Playback](playback.md#downloads). |
-| **Covers on the phone** | **Download all covers** (every album, artist, playlist, song and disc cover, at the small size lists use and the big one now playing shows, and albums' animated covers whole while **Animated covers** is on, which can be 100 MB each; it looks each artist up first, also artists who are only credited on songs (a compilation, a featured singer), and at the end asks again every half minute, for up to ten minutes, for photos the server is still fetching (Navidrome gets them from Apple Music or Deezer a few at a time; those it has none for yet are counted apart, and the next run asks again), so their photo is downloaded even when Navidrome found it after your library was last read; with a limit on the image cache, give it room for them all), and the **Image cache** (its size on a slider, 100 MB to 5 GB or no limit, and **Clear image cache**; a new size applies after a restart). |
+| **Covers on the phone** | Covers and artist photos are kept on the phone as you see them, and when Siansa finds new albums on your server it fetches their covers, their songs' covers and their artists' photos (only those; where covers may not be downloaded then, they come when you see them). **Download all covers** fetches every one now, when you press it: every album, artist, playlist, song and disc cover, at the small size lists use and the big one now playing shows, and albums' animated covers whole while **Animated covers** is on, which can be 100 MB each; it looks each artist up first, also artists who are only credited on songs (a compilation, a featured singer), and at the end asks again every half minute, for up to ten minutes, for photos the server is still fetching (Navidrome gets them from Apple Music or Deezer a few at a time; those it has none for yet are counted apart, and pressing it again asks again), so their photo is downloaded even when Navidrome found it after your library was last read; with a limit on the image cache, give it room for them all. Two switches say where it may run: on Wi-Fi only, and on any Wi-Fi or only at home. And the **Image cache** (its size on a slider, 100 MB to 5 GB or no limit, and **Clear image cache**; a new size applies after a restart). |
 | **Library on the phone** | What the library database takes. The log is under [Help](#help). |
 
 The downloads themselves are also in Your Library (the download button at the top), with **Add music**,
@@ -169,6 +169,25 @@ top of Home.
   **Play or pause**, **Next song** and **Add to playlist**.
 
 ## Navigation
+
+**Bar**: **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page with a one-line mini
+player (the progress line along its bottom) floating just above it. Floating has these settings:
+
+- **Names under the icons** (on at first): off shows the icons alone.
+- **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
+  page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
+- **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
+- **Glass** (30 % at first): how much of the page shows through the bar, from **Solid** to 100 %. On Android 12 and
+  newer the page behind it is blurred like frosted glass, lit along its top edge; on older phones the bar is only
+  see-through.
+- **Mini player size** (50 % at first): from **Slim**, a third less tall than the classic mini player, to **Full**,
+  as tall as it.
+- **Mini player glass** (**Solid** at first): how much of the page shows through the mini player, blurred like the
+  bar's glass.
+
+The mini player takes the colour of the song's cover. A very dark cover gives a dark, but never black, mini player.
+
+With Floating, hold the mini player for **Up next**: the next five songs just above it; tap one to play it.
 
 The tabs, in their order on the bar: hold a row and drag it; tap the eye to show or hide it. Settings always stays.
 

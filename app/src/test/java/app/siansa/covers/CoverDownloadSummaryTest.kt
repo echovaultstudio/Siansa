@@ -109,4 +109,24 @@ class CoverDownloadSummaryTest {
             assertEquals("$server", server.name == "Navidrome", CoverDownload.bringsAnimation(if (server.name == "Navidrome") "al-$artist" else artist, animations = true, onlyStill = true))
         }
     }
+
+    // ---- after a sync: only what's new (the owner, 2 Dec) ----
+
+    @Test fun onlyTheArtistsOnNewMusicAreLookedUp() {
+        val all = listOf(app.siansa.data.Artist("a1", "Ana"), app.siansa.data.Artist("a2", "Bo"), app.siansa.data.Artist("a3", "Cy"))
+        val albums = listOf(app.siansa.data.Album(id = "al1", name = "Up", artist = "Ana", artistId = "a1"))
+        val songs = listOf(
+            app.siansa.data.Song(id = "s1", title = "Lift", artistId = "a1", albumId = "al1"),
+            app.siansa.data.Song(id = "s2", title = "Rise", artistId = "a3", albumId = "al1"), // a guest with albums of their own
+        )
+        assertEquals(listOf("a1", "a3"), CoverDownload.artistsOf(all, albums, songs).map { it.id })
+        assertTrue(CoverDownload.artistsOf(all, emptyList(), emptyList()).isEmpty())
+    }
+
+    @Test fun aSyncsNewAlbumsAreTheOnesItAddedUnlessItReadEverything() {
+        val added = listOf(app.siansa.data.Album(id = "al1", name = "Up"))
+        assertEquals(added, app.siansa.data.newSince(added, full = false))
+        // A first or full read: every album is "new". That's Download all covers' job, not the sync's.
+        assertTrue(app.siansa.data.newSince(added, full = true).isEmpty())
+    }
 }

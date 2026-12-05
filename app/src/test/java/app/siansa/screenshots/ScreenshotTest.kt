@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -243,6 +244,46 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     BottomTabs(NavTab.default, "home") {}
                 }
             },
+            // The floating bar (the owner, 4 Dec): names under the icons, and icons only, with a long tab name.
+            Scene("floating_tabs") {
+                Column(
+                    Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface))).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
+                    app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
+                }
+            },
+            // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
+            Scene("floating_tabs_glass") {
+                Box {
+                    Row(Modifier.matchParentSize()) {
+                        listOf(Color(0xFFE53935), Color(0xFFFFD54F), Color(0xFF1E88E5), Color(0xFF43A047)).forEach { c ->
+                            Box(Modifier.weight(1f).fillMaxSize().background(c))
+                        }
+                    }
+                    Box(Modifier.padding(Space.Medium)) {
+                        app.siansa.ui.FloatingTabs(NavTab.default, "search", labels = true, onTab = {}, glass = 0.7f)
+                    }
+                }
+            },
+            // The floating mini player held: Up next above it, a long title cut with "…".
+            Scene("mini_up_next") {
+                val songs = listOf("Now", "Wait Till It's Over", "An unbelievably long song title for a rainy evening drive", "Paigons", "Mark Q")
+                    .mapIndexed { i, title -> app.siansa.data.Song(id = "u$i", title = title, artist = "Artist $i") }
+                Box(Modifier.padding(Space.Medium)) {
+                    app.siansa.ui.MiniUpNext(app.siansa.playback.PlayerState(queue = songs, index = 0), onPick = {}) { _, m ->
+                        Box(m.clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF5B3FD0)))
+                    }
+                }
+            },
+            // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
+            Scene("nav_bar_choice") {
+                app.siansa.ui.NavBarChoice(
+                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
+                    onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                )
+            },
             // Now playing's cards take the cover's colour (#717): what a bright, a dark, a black-and-white and a colourless
             // cover give, each card on the page's colour under it, with the cards' white text.
             Scene("player_card_colours") {
@@ -393,7 +434,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.PageLink("Equaliser", app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock"), "soundEqualiser") {}
                     androidx.compose.material3.HorizontalDivider()
                     app.siansa.ui.FoldSection("Crossfade & DJ blends", app.siansa.ui.crossfadeFoldSummary(on), startOpen = true) {
-                        app.siansa.ui.Hint("Untouched playback is on, so songs play back to back with nothing blended. Switch it off above to use crossfades and DJ blends.")
+                        app.siansa.ui.Hint(app.siansa.ui.untouchedBlendsHint(on)!!)
+                        app.siansa.ui.CrossfadeModeRow(on.crossfade) {}
                     }
                 }
             },
@@ -1545,6 +1587,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The floating bar's slim mini player (the owner, 4 Dec: a third less tall): its 44 dp line, a long title cut.
+            // The floating mini player at its three sizes (the owner, 4 Dec): slim, halfway and full, on a warm, a dark and
+            // a black cover's colour; the dark ones lifted so the bar never goes near black.
+            Scene("mini_slim") {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                    Column {
+                        listOf(0f to Color(0xFFD4813A), 0.5f to Color(0xFF0E2A2A), 1f to Color.Black).forEach { (size, cover) ->
+                            val dims = app.siansa.ui.miniSize(size)
+                            Row(
+                                Modifier.padding(Space.Medium).fillMaxWidth().heightIn(min = dims.height)
+                                    .clip(app.siansa.ui.FloatingShape).background(app.siansa.ui.miniBackground(cover)).padding(horizontal = Space.Small),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                app.siansa.ui.MiniSong(
+                                    "Mauro Picotto in the Mix: Metamorphosis, Disc Two", "Various Artists and Friends",
+                                    dragged = { 0f }, barWidth = 1000, modifier = Modifier.weight(1f),
+                                    coverSize = dims.cover, slim = !dims.big,
+                                    cover = { Box(it.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(cover)) },
+                                )
+                                repeat(2) { Box(Modifier.size(dims.button).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
+                            }
+                        }
+                    }
+                }
+            },
             // The glass title bar on an artist's page (the owner, 15 Nov): the name at rest on the picture, riding up with
             // the page, going under the bar (it fades as the bar's wash comes in), and gone, with the name small in the
             // middle of the bar. A long name too: cut off in the bar, never under the back arrow.
@@ -1656,6 +1723,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("play_slides_settings") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.PlaySlidesSettings(app.siansa.ui.PlaySlides(left = app.siansa.ui.PlaySlide.START_A_MIX)) {}
+                }
+            },
+            // Let AI pick close blends (issue #1522): on, with Siansa Beats' AI; and without it, saying what it needs.
+            Scene("ai_blend_picks") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.AiBlendPicksRow(on = true, available = true) {}
+                    app.siansa.ui.AiBlendPicksRow(on = false, available = false) {}
                 }
             },
             // Song radio's choices (issue #916): an icon and the name each, no descriptions; and the mixing docs link under

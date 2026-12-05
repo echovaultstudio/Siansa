@@ -217,6 +217,8 @@ class PlaybackService : MediaLibraryService() {
             // Past the mix by design too: untouched, the mix is silent while the song plays, and that's no fault.
             bitstream = { soundSwitch?.isDirect == true || Passthrough.pastTheMix(bitstreamOut, exo.audioFormat?.sampleMimeType) },
             inDjRadio = { djPlayback(exo) },
+            advice = graph.blendAdvice,
+            meets = graph.meetPoints,
         ).also { it.start() } else Crossfader(
             main = exo,
             handler = handler,
@@ -232,6 +234,8 @@ class PlaybackService : MediaLibraryService() {
                 soundSwitch?.isDirect != true },
             onLevel = { if (session?.player === phone) applyVolume(phone) },
             inDjRadio = { djPlayback(exo) },
+            advice = graph.blendAdvice,
+            meets = graph.meetPoints,
         ).also { it.start() }
         exo.addAnalyticsListener(PlaybackDiagnostics(exo, this))
         exo.addAnalyticsListener(object : AnalyticsListener {
@@ -891,6 +895,29 @@ class PlaybackService : MediaLibraryService() {
      * already in the foreground then; the notification catches up when the sound is playing again.
      */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // One notification for two sessions: it's always the one's that is playing (or played last), whichever
+        // session has news, so the lock screen never shows a paused podcast over a playing song.
+        val shown = notificationSession()
+        if (shown != null && shown !== session) {
+            AppLog.d("Player", "Notification stays with ${if (shown === books?.session) "the book" else "the music"}: news from the other player")
+            return showNotification(shown, startInForegroundRequired)
+        }
+        showNotification(session, startInForegroundRequired)
+    }
+
+    /** The session the notification is for now ([notificationFor]); null when there's only the one asking. */
+    private fun notificationSession(): MediaSession? {
+        val book = books ?: return null
+        val music = session ?: return null
+        val now = Players(music.player.mediaItemCount > 0, music.player.isPlaying, book.player.mediaItemCount > 0, book.player.isPlaying)
+        return when (notificationFor(graph.activePlayer.state.value, now)) {
+            MiniFor.MUSIC -> music
+            MiniFor.BOOK -> book.session
+            MiniFor.NONE -> null
+        }
+    }
+
+    private fun showNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         val info = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
         if (!mayStartForeground(startInForegroundRequired, session.player.isPlaying, info.importance)) {
             AppLog.d("Player", "Notification left as it is while waiting for data in the background")

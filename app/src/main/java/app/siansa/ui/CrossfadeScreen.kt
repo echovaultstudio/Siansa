@@ -143,11 +143,9 @@ fun CrossfadeScreen(nav: NavController) {
             }
             HorizontalDivider()
             FoldSection("Crossfade & DJ blends", crossfadeFoldSummary(settings)) {
-                // Untouched, a song goes straight to the phone's output: there's nothing to blend it with.
-                if (settings.untouchedPlayback) {
-                    Hint("Untouched playback is on, so songs play back to back with nothing blended. Switch it off above to use crossfades and DJ blends.")
-                    return@FoldSection
-                }
+                // Untouched, a song goes straight to the phone's output and isn't blended, but a DJ mix pauses it and
+                // blends with these settings, so they can still be set (the owner, 5 Dec).
+                untouchedBlendsHint(settings)?.let { Hint(it) }
                 CrossfadeModeRow(settings.crossfade) { graph.settings.setCrossfade(mode = it) }
                 Hint(crossfadeHint(settings))
                 // Smart decides every change; only Fixed has a length and bars to set (the owner, 9 Nov).
@@ -161,6 +159,11 @@ fun CrossfadeScreen(nav: NavController) {
                 }
                 // DJ blends on Siansa Beats' beat grids: here with the fades (the owner, 17 Nov), not on Beats' page.
                 BeatsUseSwitch(graph, app.siansa.data.BeatsUse.DJ)
+                // The AI's pick for close blends (issue #1522): Smart only, with Siansa Beats' AI.
+                if (settings.crossfade == CrossfadeMode.SMART) {
+                    val aiThere by app.siansa.net.BeatsSound.blendPicks.collectAsStateWithLifecycle()
+                    AiBlendPicksRow(settings.aiBlendPicks, aiThere, graph.settings::setAiBlendPicks)
+                }
                 if (settings.crossfade != CrossfadeMode.OFF) {
                     Hint(
                         // The TV app plays on the TV itself and has no sleep timer (issue #860).
@@ -186,6 +189,23 @@ fun CrossfadeScreen(nav: NavController) {
         }
     }
 }
+
+/**
+ * Let AI pick close blends (issue #1522): on only with Siansa Beats' AI there ([available]); without it, says what it
+ * needs and can't be switched on.
+ */
+@Composable
+internal fun AiBlendPicksRow(on: Boolean, available: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchRow(
+        "Let AI pick close blends",
+        if (available) AI_BLEND_PICKS_HINT else AI_BLEND_PICKS_NEEDS,
+        on && available,
+        tag = "aiBlendPicks",
+    ) { if (available) onChange(it) }
+}
+
+internal const val AI_BLEND_PICKS_HINT = "When two ways to blend fit about as well, the AI set up on Siansa Beats picks the one that sounds most natural. Only numbers about where the songs meet are sent, never their names. Without an answer in time, Smart picks as usual."
+internal const val AI_BLEND_PICKS_NEEDS = "Needs an AI service set up on Siansa Beats, on its Setup page."
 
 /** What the Fades section says folded: each fade's length, or that it's off. */
 internal fun fadesSummary(s: AppSettings): String = when {
@@ -273,7 +293,21 @@ internal fun crossfadeLengthHint(s: AppSettings): String? =
 internal fun untouchedHint(s: AppSettings): String = if (s.untouchedPlayback && s.untouchedPaused) DjNeedsBlends.PAUSED else UNTOUCHED_HINT
 
 internal const val UNTOUCHED_HINT = "Plays each song at its own sample rate and bit depth, straight to your phone's sound output. " +
-    "Crossfades, DJ blends and the equaliser are off while it's on, and starting a DJ mix asks to turn it off. Switching it pauses the song for a moment."
+    "Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, and then blends as set under " +
+    "Crossfade & DJ blends. Switching it pauses the song for a moment."
+
+/**
+ * At the top of Crossfade & DJ blends while Untouched playback is on: when its settings are used (the owner, 5 Dec: they
+ * couldn't be changed, though a DJ mix pauses Untouched playback and blends with them). Null when it's off.
+ */
+internal fun untouchedBlendsHint(s: AppSettings): String? = when {
+    !s.untouchedPlayback -> null
+    s.untouchedPaused -> "Untouched playback is paused for the DJ mix that's playing, so these settings are in use now."
+    s.crossfade == CrossfadeMode.OFF -> "Untouched playback is on, so songs play back to back. With crossfade Off, DJ mixes aren't blended either: " +
+        "pick Smart or Fixed to blend them. Starting a DJ mix asks to pause Untouched playback for the mix."
+    else -> "Untouched playback is on, so songs play back to back. These settings are used in DJ mixes: starting one asks to pause " +
+        "Untouched playback for the mix, and it comes back on when you play something else."
+}
 
 /** The Equaliser's line on the Playback page: it can't work on sound that goes out untouched. */
 internal fun equaliserSummary(s: AppSettings, on: Boolean, preset: String): String = when {
@@ -282,11 +316,11 @@ internal fun equaliserSummary(s: AppSettings, on: Boolean, preset: String): Stri
     else -> "Off"
 }
 
-internal fun crossfadeFoldSummary(s: AppSettings): String = if (s.untouchedPlayback) "Off while Untouched playback is on" else when (s.crossfade) {
+internal fun crossfadeFoldSummary(s: AppSettings): String = when (s.crossfade) {
     CrossfadeMode.OFF -> "Off"
     CrossfadeMode.SMART -> "Smart"
     CrossfadeMode.FIXED -> "Fixed · ${s.crossfadeSeconds} s" + if (s.loudnessSource == LoudnessSource.PLUGIN) " · ${s.blendBars} bars" else ""
-}
+} + if (s.untouchedNow && s.crossfade != CrossfadeMode.OFF) " · DJ mixes only, while Untouched playback is on" else ""
 
 internal fun crossfadeHint(s: AppSettings): String = when (s.crossfade) {
     CrossfadeMode.OFF -> "Songs play back to back, with no gap."

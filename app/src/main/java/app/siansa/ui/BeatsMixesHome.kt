@@ -231,8 +231,8 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         }
         Unit
     }
-    // Each album's cover once: four different ones for the tile's square.
-    val covers = songs.mapNotNull { it.cover }.distinct().take(4)
+    // Each album's cover once: up to six different ones, as a pile of stickers has five places (issue #1518).
+    val covers = app.siansa.data.albumCovers(songs, 6)
     return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
 }
 
@@ -258,6 +258,13 @@ internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays:
 internal fun beatsMixId(mix: BeatsMixes.BeatsMix, today: String): String =
     "beats-" + mix.key.ifBlank { "$today-${mix.id}" }
 
-/** A Siansa Beats mix's page says what's in it and the artists it's like. */
-internal fun beatsMixDescription(mix: BeatsMixes.BeatsMix): String =
-    listOf(mix.about, mix.why).filter { it.isNotBlank() }.joinToString(". ").ifBlank { "Made by Siansa Beats from your listening" }
+/**
+ * A Siansa Beats mix's page says what's in it and the artists it's like: its line, then why it was made, unless the why
+ * only says the line again (Your sound's "The songs nearest the sound of what you play most").
+ */
+internal fun beatsMixDescription(mix: BeatsMixes.BeatsMix): String {
+    fun plain(s: String) = s.trim().trimEnd('.', '!', ' ').lowercase()
+    val about = plain(mix.about)
+    val why = mix.why.takeUnless { about.isNotEmpty() && (about in plain(it) || plain(it) in about) }.orEmpty()
+    return listOf(mix.about, why).filter { it.isNotBlank() }.joinToString(". ").ifBlank { "Made by Siansa Beats from your listening" }
+}

@@ -40,6 +40,8 @@ data class SyncProgress(
     val songsExpected: Int = 0,
     val merged: Int = 0,
     val changedAlbums: Int = -1,
+    /** The albums this sync found that weren't here before; none after a first or full read (that's all of them). */
+    val newAlbums: List<Album> = emptyList(),
     val upToDate: Boolean = false,
     val quiet: Boolean = false,
     val error: String? = null,
@@ -213,6 +215,7 @@ class LibrarySync(
                 songs = status?.songs ?: it.songs,
                 songsExpected = status?.songs ?: it.songsExpected,
                 merged = merged,
+                newAlbums = newSince(added, full),
             )
         }
     }
@@ -254,6 +257,12 @@ class LibrarySync(
 }
 
 /** What the phone keeps after a sync: every library on the server, by id (issue #376). */
+/**
+ * The albums to fetch covers for after a sync: the ones it [added], unless it read the whole library ([full]: a first
+ * sync, a forced one, other libraries chosen), where "new" is everything and Download all covers is the way.
+ */
+internal fun newSince(added: List<Album>, full: Boolean): List<Album> = if (full) emptyList() else added
+
 internal fun syncScope(all: List<MusicFolder>): String = "all:" + all.map { it.id }.sorted().joinToString(",")
 
 /** Of [newest], the albums the phone doesn't have ([known] says which it does), in Navidrome's order (issue #393). */

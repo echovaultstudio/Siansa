@@ -165,7 +165,7 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
                 },
                 mix?.songs?.firstOrNull()?.coverArt, tileColors(selector.id.substringBeforeLast("-v") + i),
                 open = { if (mix != null) nav.navigate("mix/${mix.id}") else make(i, open = true) },
-                mosaic = mix?.songs?.map { it.cover }.orEmpty(),
+                mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()),
                 // Its songs, so a hero or a card can play and shuffle it once it's made.
                 songs = mix?.songs.orEmpty(),
             )

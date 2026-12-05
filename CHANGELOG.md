@@ -3,6 +3,63 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.9.0 — 2026-12-04
+
+### Fixed
+- A mix card made of several covers no longer shows the same album's cover twice. (#1510)
+- Cards of several covers no longer show one album's cover twice when the album is in more than one library or split
+  into discs. (#1514)
+- Sticker, Taped, Cut-outs and Poster pictures no longer show one cover twice: a mix of three albums shows three
+  covers. (#1518)
+- The app no longer closes when you move to near the end of a song while a sped-up or slowed-down DJ blend is lined up.
+- Your sound's page no longer says what it is twice.
+
+### Added
+- Let AI pick close blends: when Smart blends find two or more ways to mix songs that fit about as well, the AI set up
+  on Siansa Beats can pick the one that sounds most natural. Off by default, under Crossfade and DJ blends. Only
+  numbers about the songs are sent, never their names.
+
+### Changed
+- Keep playing no longer adds other songs from the album the last song is on: it carries on with music like it from
+  elsewhere in your library. (#1508)
+- A song radio no longer adds other songs from the album it starts from: it carries on with music like the song from
+  elsewhere in your library. (#1512)
+- Mixes and Keep playing leave out other versions of a song already played or queued: no "Aozora (Live)" or
+  "Aozora (Remastered)" after "Aozora". A remix still counts as its own song. Works best with Siansa Beats 0.73.0. (#1516)
+- DJ mixes match the end of one song with the start of the next: tempo, key, sound and loudness where the two songs meet,
+  not the whole songs. A song with a slow intro or a calm outro now lands next to songs that fit it, and the weakest
+  changes in a mix are mended by moving a song or two.
+- DJ mixes pick the next song by how its start sounds against the end of the one before, from Siansa Beats' new
+  fingerprints of each song's ends (Siansa Beats 0.78 or newer).
+
+## 1.8.11 — 2026-12-02
+
+### Fixed
+- AI models that think before they answer (such as GLM or Qwen) gave no titles: all of the answer went on thinking.
+  Services set up as **Other** (such as Hetzner's, at `https://inference.hetzner.com/v1`) are now asked not to think,
+  and thinking in an answer is left out. A model name Hetzner doesn't know is said plainly.
+
+### Changed
+- Siansa no longer looks up every artist on your server each time it starts (and once a day): on a big library that
+  was tens of thousands of requests. Covers and artist photos are kept as you see them, and new albums get their
+  covers and their artists' photos when Siansa finds them. **Download all covers** (Settings › Storage) still fetches
+  every one, when you press it. The "Download all covers" switch is gone; its two Wi-Fi switches stay.
+
+## 1.8.10 — 2026-12-02
+
+### Fixed
+- The lock screen and the notification show what's playing. After a podcast or audiobook, they could show it again
+  (paused) while a song was playing.
+
+## 1.8.9 — 2026-12-01
+
+### Fixed
+- A card of your own set to a smaller look left a big gap under it on Home for a few seconds. It's that size at once.
+
+### Changed
+- **A card of your own has the same cog as any row** in Arrange Home: card type and its layout, sizes, pictures, names, colour and title, plus its own part, **Card**, with its name and its contents. On Home it's drawn as any row of that card type. Cards you have keep their look.
+- A row with only one thing in it (a card with one mix, one album) is one big card with Play, in place of a single tile or a carousel of one.
+
 ## 1.8.8 — 2026-12-01
 
 ### Fixed

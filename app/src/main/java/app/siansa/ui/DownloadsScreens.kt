@@ -184,7 +184,7 @@ fun DownloadsScreen(nav: NavController) {
     val used = list.done.sumOf { it.bytes }
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }
 
-    Screen(title = "Downloads", nav = nav) { padding ->
+    Screen(title = "Downloads", nav = nav, behindBar = true) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -353,7 +353,7 @@ fun DownloadPickerScreen(nav: NavController) {
     }
     val toggle: (OfflineItem) -> Unit = { item -> if (item.key in ids.items) graph.downloads.drop(item.key) else graph.downloads.choose(item) }
 
-    Screen(title = "Add music", nav = nav) { padding ->
+    Screen(title = "Add music", nav = nav, behindBar = true) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -498,7 +498,7 @@ fun DownloadedSongsScreen(nav: NavController) {
     LaunchedEffect(list.done) { selected = selected intersect list.done.mapTo(HashSet()) { it.song.id } }
     val selectedBytes = list.done.filter { it.song.id in selected }.sumOf { it.bytes }
 
-    Screen(title = "Downloaded songs", nav = nav) { padding ->
+    Screen(title = "Downloaded songs", nav = nav, behindBar = true) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text(
@@ -658,7 +658,7 @@ internal fun DownloadSettings(nav: NavController) {
         }
     }
     HorizontalDivider()
-    FoldSection("Covers on the phone", if (settings.coverDownload) "Download all covers on" else null) {
+    FoldSection("Covers on the phone", null) {
         CoverDownloadSection()
         // The image cache, with the covers it keeps (issue #780).
         ImageCacheSection()
@@ -709,7 +709,7 @@ private fun CoverDownloadSection() {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
     Heading("Download all covers")
-    Hint("Fetches every cover in the background, after each sync and once a day, so browsing never waits. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, below, so none are removed again.")
+    Hint("Covers and artist photos are kept on the phone as you see them, and new music gets its covers when Siansa finds it. Download all covers fetches every one now, so browsing never waits and they're there offline. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, or the oldest covers are removed again.")
     val download by CoverDownload.progress.collectAsStateWithLifecycle()
     // Check the network again once a download finishes.
     var wasRunning by remember { mutableStateOf(false) }
@@ -720,18 +720,13 @@ private fun CoverDownloadSection() {
     val network by loadState(refresh to settings.coverDownloadAnyWifi) {
         withContext(Dispatchers.IO) { CoverDownload.whyNot(context, graph.settings.current) }
     }
-    SwitchRow("Download all covers", settings.coverDownload) { on ->
-        graph.settings.setCoverDownload(on)
-        CoverDownload.schedule(context, graph.settings.current)
-        if (on) CoverDownload.startNow(context, graph) else CoverDownload.stop(context)
-    }
     SwitchRow("Download covers on Wi-Fi only", settings.coverDownloadWifiOnly) { on ->
-        graph.settings.setCoverDownload(settings.coverDownload, wifiOnly = on)
+        graph.settings.setCoverDownload(wifiOnly = on)
         refresh++
     }
     if (settings.coverDownloadWifiOnly) {
         SwitchRow("On any Wi-Fi, not just at home", settings.coverDownloadAnyWifi) { on ->
-            graph.settings.setCoverDownload(settings.coverDownload, anyWifi = on)
+            graph.settings.setCoverDownload(anyWifi = on)
             refresh++
         }
     }
@@ -768,7 +763,7 @@ private fun CoverDownloadSection() {
         OutlinedButton(onClick = {
             CoverDownload.startNow(context, graph)
             refresh++
-        }) { Text("Download covers now") }
+        }) { Text("Download all covers") }
     }
 }
 

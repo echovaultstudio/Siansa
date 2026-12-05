@@ -25,9 +25,11 @@ hello.
 | **Mistral** | An API key from console.mistral.ai. Usual model `mistral-small-latest`. |
 | **Groq** | An API key from console.groq.com. Usual model `llama-3.3-70b-versatile`. |
 | **Ollama** | Ollama on your own network: its address (like `192.168.1.10:11434`) and a model you've pulled. No key, and nothing leaves your network. |
-| **Other** | Any other service with an OpenAI-style API (LM Studio, LocalAI, vLLM…): its address, a key if it asks for one, and a model. |
+| **Other** | Any other service with an OpenAI-style API (Hetzner, LM Studio, LocalAI, vLLM…): its address, a key if it asks for one, and a model's id. For Hetzner: `https://inference.hetzner.com/v1`, an inference token from its console (it starts with `hit_`), and `zai-org/GLM-5.3-Flash` (the console's "GLM 5.3 Flash"), which suits titles best. |
 
-A small model is plenty: the answers are a title and a line or two.
+A small model is plenty: the answers are a title and a line or two. Some models think before they answer (GLM, Qwen):
+Other is asked not to, both ways there are, and any thinking in an answer is left out. If a model only ever thinks, Siansa says
+so: choose one without thinking.
 
 With it on, for each vibe or Flow description the AI writes:
 

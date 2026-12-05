@@ -219,6 +219,8 @@ object BeatMatch {
         val cutMs: Long = 0L,
         /** Why the two were lined up this way (how many phrases and why, or why not phrase on phrase), for [aligned]. */
         val chosen: String? = null,
+        /** Laid where the two songs sound most alike, by Siansa Beats' fingerprints ([fingerprinted]). */
+        val fingerprinted: Boolean = false,
     ) {
         /**
          * For the log (the plan after the 12 Nov sessions: "wrong phrase" must be seen in the log): which point of
@@ -269,10 +271,11 @@ object BeatMatch {
     /** Whole bars in [overlapMs], to within a tenth of a beat (7.68 s at 125 BPM is 4 bars, not 3.99). */
     fun wholeBars(overlapMs: Double, barMs: Double): Int = floor((overlapMs + barMs / BEATS_PER_BAR / 10) / barMs).toInt()
 
-    fun plan(outgoing: BeatEnd, incoming: BeatEnd, endMs: Long, maxMs: Long): Plan? {
+    fun plan(outgoing: BeatEnd, incoming: BeatEnd, endMs: Long, maxMs: Long, meet: MeetPoint? = null): Plan? {
         if (!outgoing.matchable || !incoming.matchableAsIntro || endMs <= 0) return null
         val speed = speed(outgoing, incoming) ?: return null
         val bar = outgoing.beatLengthMs * BEATS_PER_BAR
+        meet?.let { fingerprinted(outgoing, incoming, endMs, maxMs, speed, bar, it) }?.let { return it }
         phrased(outgoing, incoming, endMs, maxMs, speed, bar)?.let { return it }
         val bars = BAR_CHOICES.firstOrNull { it * bar <= maxMs } ?: return null
         val onBars = outgoing.barMs != null && incoming.barMs != null
@@ -358,6 +361,62 @@ object BeatMatch {
 
     /** A mixed CD's track swaps in this many bars at its very end ([mixSwap]). */
     const val MIX_SWAP_BARS = 2
+
+    /**
+     * Where the end of one song and the start of the next sound most alike, by their neural fingerprints (Siansa Beats
+     * 0.78, `POST /api/v1/meet`): the 4-second window of the old song's last half minute starting at [outMs], and the
+     * new song's starting at [inMs], both in each song's own time; [score] is how alike (cosine).
+     */
+    data class MeetPoint(val outMs: Long, val inMs: Long, val score: Double)
+
+    /**
+     * Where the blend happens, by the fingerprints ([MeetPoint], the owner, 5 Dec: until now they only chose which song
+     * comes next): the two places that sound most alike are laid on each other, each snapped to its song's nearest
+     * phrase start (bar, when either has no phrases), so they play together. The blend then starts that many whole
+     * phrases (bars) earlier, as many as fit [maxMs], and runs to the old song's end, let go at the end of a phrase as
+     * [phrased] does. Where the new song's place is past its first phrase and not all of that fits, it comes in on a
+     * later phrase start of its intro: the part before is left out.
+     *
+     * Null when there's no grid to snap to at both ends, or the old song's place is too far from its end for the blend
+     * length: then the blend is planned as before.
+     */
+    internal fun fingerprinted(outgoing: BeatEnd, incoming: BeatEnd, endMs: Long, maxMs: Long, speed: Float, bar: Double, meet: MeetPoint): Plan? {
+        val phrases = outgoing.phraseMs != null && incoming.phraseMs != null && outgoing.phraseBars != null && incoming.phraseBars != null
+        val phraseBars = if (phrases) maxOf(outgoing.phraseBars!!, incoming.phraseBars!!) else null
+        val gridOut = (if (phrases) outgoing.phraseMs else outgoing.barMs) ?: return null
+        val gridIn = (if (phrases) incoming.phraseMs else incoming.barMs) ?: return null
+        if (gridOut < 0 || gridIn < 0) return null
+        val unit = (phraseBars ?: 1) * bar  // the old song's ms
+        val unitIn = unit * speed  // the same stretch in the new song's own ms
+        val slack = outgoing.beatLengthMs
+        // The old song is let go at the end of a phrase, as [phrased] does (a last part-phrase under half one is left out).
+        val last = gridOut + floor((endMs - gridOut) / unit) * unit
+        val rest = endMs - last
+        val cut = if (phrases && rest < unit / 2) rest else 0.0
+        val blendEnd = endMs - cut
+        // The two places, on their grids; the old song's inside the blend, the new song's at or after its first phrase.
+        var at = gridOut + Math.round((meet.outMs - gridOut) / unit) * unit
+        while (at >= blendEnd - bar / 2 && at - unit > 0) at -= unit
+        val steps = Math.round((meet.inMs - gridIn) / unitIn).coerceAtLeast(0L)
+        val into = gridIn + steps * unitIn
+        if (at <= 0 || blendEnd - at > maxMs + slack) return null
+        // The most whole units before the two places that fit: the new song from as early in its intro as there's room.
+        val back = (steps downTo 0L).firstOrNull { k -> at - k * unit > 0 && blendEnd - (at - k * unit) <= maxMs + slack } ?: return null
+        val start = at - back * unit
+        val incomingStart = into - back * unitIn
+        val overlap = blendEnd - start
+        if (overlap < bar - slack) return null
+        val unitName = if (phraseBars != null) "$phraseBars-bar phrase" else "bar"
+        val skipped = steps - back
+        val chosen = "fingerprints: the old song at ${clock(meet.outMs)} sounds most like the new one at ${clock(meet.inMs)} " +
+            "(%.2f), laid on each other at ${clock(at.roundToLong())} and ${clock(into.roundToLong())}".format(java.util.Locale.ROOT, meet.score) +
+            (if (skipped > 0) "; the new song comes in $skipped ${unitName}${if (skipped == 1L) "" else "s"} into its intro, as the whole of it doesn't fit" else "") +
+            (if (cut > 0) "; its last %.1f s, under half a phrase, are left out".format(java.util.Locale.ROOT, cut / 1000.0) else "")
+        return Plan(
+            start.roundToLong(), overlap.roundToLong(), incomingStart.roundToLong(), speed, wholeBars(overlap, bar), onBars = true,
+            outgoing, incoming, phraseBars = phraseBars, cutMs = cut.roundToLong(), chosen = chosen, fingerprinted = true,
+        )
+    }
 
     /** A place in a song for the log: "4:45.0". */
     internal fun clock(ms: Long): String = "%d:%04.1f".format(java.util.Locale.ROOT, ms / 60_000, (ms % 60_000) / 1000.0)
