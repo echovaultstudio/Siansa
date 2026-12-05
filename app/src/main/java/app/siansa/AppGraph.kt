@@ -104,6 +104,7 @@ import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
 import app.siansa.playback.BlendAdvice
+import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
 import app.siansa.playback.BookPlayer
@@ -360,7 +361,7 @@ class AppGraph(val app: Application) {
     )
 
     /** Where DJ blends are laid, by Siansa Beats' fingerprints (the owner, 5 Dec): asked ahead of each blend. */
-    val meetPoints = app.siansa.playback.MeetPoints(
+    val meetPoints = MeetPoints(
         scope,
         on = { settings.current.beatsReady && settings.current.beatsFor(BeatsUse.DJ) && BeatsSound.meets.value },
         ask = { from, to -> beats.meet(from, to) },
