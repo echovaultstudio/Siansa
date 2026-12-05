@@ -648,6 +648,8 @@ internal class MixedCrossfader(
             if (from.off || to.off) AppLog.w("Crossfade", line, event = "crossfade.grid_off", fields = mapOf("from_off_ms" to from.offMs, "to_off_ms" to to.offMs))
             else AppLog.i("Crossfade", line)
             LastBlend.gridChecked(from, to)
+            // An end heard off its grid goes to Siansa Beats, which fixes it once (0.80, the owner, 5 Dec).
+            GridReports.add(GridReports.of(outgoing, from, beat.outgoing, incomingId, to, beat.incoming))
         }
         tMix?.kicks = null
         mainMix.kicks = null
