@@ -561,8 +561,6 @@ internal fun BookMiniPlayer(
     state: BookPlayerState,
     /** With the floating bar: a glass pill like the music one (the owner, 5 Dec), not the classic card. */
     floating: FloatingMini? = null,
-    /** Where it is, for its player to grow out of. */
-    onPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = {},
     onOpen: () -> Unit,
 ) {
     val graph = LocalGraph.current
@@ -579,7 +577,7 @@ internal fun BookMiniPlayer(
                 val tint = background.copy(alpha = miniGlassAlpha(floating.glass))
                 Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { onPlaced(it); val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+                    .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
                     .clip(FloatingShape)
                     .drawBehind {
                         if (floating.glass > 0f) floating.backdrop?.drawBehindAt(this, at[0], at[1])

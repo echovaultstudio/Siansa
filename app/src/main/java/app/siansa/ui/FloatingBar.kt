@@ -20,19 +20,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawBehind
@@ -212,31 +207,6 @@ internal fun foldAfter(folded: Boolean, run: Float, dy: Float, foldPx: Float, un
     }
 }
 
-/**
- * Where the mini player is at rest, on the screen, for now playing to grow out of and shrink back into (the owner,
- * 5 Dec: the morph). Recorded only while the player is down, as the mini player recedes while it comes up.
- */
-class MiniPlace {
-    /** The screen's own place, which the mini player is measured against. */
-    var root: LayoutCoordinates? = null
-
-    /** How far up the player is (0 down … 1 up); set by the screen that has it. */
-    var progress: () -> Float = { 0f }
-
-    /** The whole mini player at rest, on the screen, and its corners; null while none shows. */
-    var miniCard by mutableStateOf<Rect?>(null)
-    var miniCardCorner = 0f
-
-    /** Records the whole mini player at [coords], with its corners [cornerPx] (below 0: fully round). */
-    fun miniCardAt(coords: LayoutCoordinates, cornerPx: Float) {
-        val on = root?.takeIf { it.isAttached } ?: return
-        if (progress() == 0f && coords.isAttached) {
-            val r = on.localBoundingBoxOf(coords)
-            miniCard = r
-            miniCardCorner = if (cornerPx < 0f) r.height / 2f else cornerPx
-        }
-    }
-}
 
 /**
  * The page behind the floating bar, for its frosted glass (the owner, 4 Dec): the page is drawn into [page] as it is
@@ -299,8 +269,31 @@ private val UP_NEXT_COVER = 40.dp
 /** The mini player's cover corners. */
 internal val MINI_COVER_CORNER = 6.dp
 
-/** Where the mini player is, for now playing to grow out of ([MiniPlace]). */
-val LocalMiniPlace = androidx.compose.runtime.staticCompositionLocalOf { MiniPlace() }
+/**
+ * The frosted glass's light: a sheen from the top down and a bright rim, lit from above, over a bar or mini player
+ * [glass] see-through (0 none, 1 clearest).
+ */
+internal fun DrawScope.drawGlassSheen(glass: Float, rimPx: Float) {
+    if (glass <= 0f) return
+    val g = glass.coerceIn(0f, 1f)
+    drawRoundRect(
+        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = GLASS_SHEEN_TOP * g), Color.White.copy(alpha = GLASS_SHEEN_BOTTOM * g))),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+    )
+    val half = rimPx / 2f
+    drawRoundRect(
+        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = GLASS_RIM_TOP * g), Color.White.copy(alpha = GLASS_RIM_BOTTOM * g))),
+        topLeft = androidx.compose.ui.geometry.Offset(half, half),
+        size = androidx.compose.ui.geometry.Size(size.width - rimPx, size.height - rimPx),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius((size.height - rimPx) / 2f),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(rimPx),
+    )
+}
+
+internal const val GLASS_SHEEN_TOP = 0.18f
+internal const val GLASS_SHEEN_BOTTOM = 0.03f
+internal const val GLASS_RIM_TOP = 0.6f
+internal const val GLASS_RIM_BOTTOM = 0.14f
 
 /**
  * The floating bar's mini player: swiped for songs ([swipe]), held for Up next ([onHold]), [leading] at its left;
