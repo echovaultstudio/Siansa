@@ -435,9 +435,12 @@ fun SiansaRoot() {
                     .graphicsLayer {
                         val p = panel.value
                         val from = flight.miniCard
-                        if (from == null || from.isEmpty) {
-                            // No mini player to grow from (opened from elsewhere): up from the bottom, as before.
-                            translationY = (1f - p) * size.height
+                        if (from == null || from.isEmpty || sheet.closing) {
+                            // No mini player to grow from (opened from elsewhere): up from the bottom, as before. On
+                            // its way down the card goes with the finger, off the bottom of the screen, while only
+                            // the cover flies into the mini player (the owner, 5 Dec: "the player card itself should
+                            // disappear downwards with the motion", not fade where it is).
+                            translationY = sheetSlidePx(p, size.height)
                             val corner = sheetCornerPx(p, size.height, cornerMaxPx)
                             shape = RoundedCornerShape(topStart = corner, topEnd = corner)
                         } else {
@@ -450,8 +453,11 @@ fun SiansaRoot() {
                                 addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, card.top, card.right, card.bottom, corner, corner))
                             }
                         }
-                        alpha = (if (from == null || from.isEmpty) sheetAlpha(p) else panelAlpha(p)) *
-                            (if (sheet.closing) sheetCloseAlpha(p) else 1f)
+                        alpha = when {
+                            sheet.closing -> 1f
+                            from == null || from.isEmpty -> sheetAlpha(p)
+                            else -> panelAlpha(p)
+                        }
                         clip = true
                     },
             ) {
@@ -477,8 +483,9 @@ fun SiansaRoot() {
                     if (mini != null && big != null && layer != null) {
                         val p = sheet.progress.value
                         val from = flight.miniCard
-                        // Now playing slides only when there's no mini player to grow from.
-                        val shift = if (from == null || from.isEmpty) (1f - panel.value) * size.height else 0f
+                        // Now playing slides when there's no mini player to grow from, and on its way down: the cover
+                        // leaves from where the sliding card has taken it.
+                        val shift = if (from == null || from.isEmpty || sheet.closing) sheetSlidePx(panel.value, size.height) else 0f
                         drawFlight(layer, big, flightRect(mini, big, p, shift), miniCorner + (bigCorner - miniCorner) * coverEase(p))
                     }
                 }
