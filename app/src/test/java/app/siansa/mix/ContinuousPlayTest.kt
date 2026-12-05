@@ -159,4 +159,20 @@ class ContinuousPlayTest {
         ).map { it.id }
         assertEquals(listOf("up", "on", "down"), order)
     }
+
+    @Test fun aMixTakesAtMostOneMixedAlbumsTrackInFive() {
+        // The owner's drum and bass mix, 5 Dec: half its songs were cut from mixed albums.
+        val pool = (1..6).map { DjTrack("cd$it", likeness = 1.0, tempo = 174.0, mixTrack = true) } +
+            (1..6).map { DjTrack("song$it", likeness = 0.6, tempo = 174.0) }
+        val order = djOrder(DjTrack("seed", tempo = 174.0), pool, 7, polish = false)
+        val mixed = order.withIndex().filter { it.value.mixTrack }.map { it.index }
+        assertTrue("one taken: $mixed", mixed.isNotEmpty())
+        assertTrue("never closer than five apart: $mixed", mixed.zipWithNext().all { (a, b) -> b - a >= MIX_ALBUM_GAP })
+        assertTrue(mixAlbumsSpaced(listOf(DjTrack("seed")) + order))
+        // Only mixed albums' tracks left: still a mix, not none.
+        assertEquals(3, djOrder(DjTrack("seed"), (1..3).map { DjTrack("cd$it", mixTrack = true) }, 3, polish = false).size)
+        // Right after the seed's own mixed album's track, it waits.
+        assertFalse(mixAlbumRoom(listOf(DjTrack("seed", mixTrack = true)), DjTrack("cd", mixTrack = true)))
+        assertTrue(mixAlbumRoom(listOf(DjTrack("seed", mixTrack = true)) + (1..4).map { DjTrack("s$it") }, DjTrack("cd", mixTrack = true)))
+    }
 }

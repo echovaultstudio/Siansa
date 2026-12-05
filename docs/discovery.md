@@ -62,6 +62,11 @@ heard as the pitch moving. Surprises loosen this too.
 
 A DJ mix also never plays one song twice: not another version and not a remix, so "Free (Hoax Remix)" doesn't
 follow "Free".
+
+Tracks cut from a DJ's mixed album are kept to at most one in five songs. A track counts as one when its title or
+album says so ("(Mixed)", "DJ Mix", "Mixed by", "Continuous Mix") or when Siansa Beats hears it at full volume at both
+ends, with the DJ's blend baked in. Such a track can only be blended in its last two bars, which sounds rushed when
+it happens often. When nothing else fits, the mix still takes them.
 | **Held to the first song** | strongly | loosely | a little | not at all: the mix can travel |
 | **Keys** | count most | a lift up a tone counts too | as before | count least |
 

@@ -623,8 +623,11 @@ object Crossfade {
         else -> 0f to 0.5f
     }
 
-    fun continuousMix(song: Song): Boolean {
-        val text = "${song.title} ${song.album}".lowercase(java.util.Locale.ROOT)
+    fun continuousMix(song: Song): Boolean = continuousMix(song.title, song.album)
+
+    /** Whether a song's [title] or [album] says it's cut from a DJ's continuous mix ("(Mixed)", "DJ Mix", "Mixed by"…). */
+    fun continuousMix(title: String?, album: String?): Boolean {
+        val text = "${title.orEmpty()} ${album.orEmpty()}".lowercase(java.util.Locale.ROOT)
         return MIX_MARKS.any { it in text }
     }
 
