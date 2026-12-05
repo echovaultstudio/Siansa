@@ -13,13 +13,25 @@ class SheetMotionTest {
         assertTrue(sheetShouldOpen(wasOpen = false, progress = 0.05f, velocityPxPerSec = -3000f))
     }
 
-    @Test fun aGentleReleaseGoesOnPastAFifthOfTheWay() {
-        // Open, dragged down a little: back up. Dragged down past 22 %: closes.
-        assertTrue(sheetShouldOpen(wasOpen = true, progress = 0.9f, velocityPxPerSec = 100f))
-        assertFalse(sheetShouldOpen(wasOpen = true, progress = 0.7f, velocityPxPerSec = 100f))
+    @Test fun aGentleReleaseGoesOnPastAPoint() {
+        // Open, dragged down a little: back up. Dragged down past 10 % (the owner, 5 Dec): closes.
+        assertTrue(sheetShouldOpen(wasOpen = true, progress = 0.95f, velocityPxPerSec = 100f))
+        assertFalse(sheetShouldOpen(wasOpen = true, progress = 0.85f, velocityPxPerSec = 100f))
         // Closed, the mini player pulled up a little: back down. Past 22 %: opens.
         assertFalse(sheetShouldOpen(wasOpen = false, progress = 0.1f, velocityPxPerSec = -100f))
         assertTrue(sheetShouldOpen(wasOpen = false, progress = 0.3f, velocityPxPerSec = -100f))
+    }
+
+    @Test fun aSwipeDownClosesAtLessSpeedThanASwipeUpOpens() {
+        assertFalse("a moderate flick down closes", sheetShouldOpen(wasOpen = true, progress = 0.97f, velocityPxPerSec = 900f))
+        assertFalse("the same flick up from closed doesn't open", sheetShouldOpen(wasOpen = false, progress = 0.03f, velocityPxPerSec = -900f))
+    }
+
+    @Test fun onItsWayDownThePlayerFadesWithTheWay() {
+        assertEquals(1f, sheetCloseAlpha(1f), 0f)
+        assertEquals(0.5f, sheetCloseAlpha(0.625f), 0.001f)
+        assertEquals(0f, sheetCloseAlpha(0.25f), 0f)
+        assertEquals(0f, sheetCloseAlpha(0f), 0f)
     }
 
     @Test fun theMiniPlayerFadesAndRecedesOverTheFirstPartOfTheWay() {

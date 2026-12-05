@@ -310,10 +310,11 @@ band saves it as your Custom preset. Not used while casting.
 
 Tap the mini player, or swipe up on it, to open now playing; swipe down on now playing, or tap ⌄, to close it.
 Both follow your finger, and let go wherever you like: a hard swipe finishes quickly, a gentle one settles, and
-a short pull springs back. The mini player fades away as the player rises and comes back as it goes, and its cover
+a short pull springs back. Closing takes less: a small pull down or a light flick is enough. The mini player fades away as the player rises and comes back as it goes, and its cover
 glides with your finger: on the way up it grows out of the mini player into now playing's big cover, and the
 player opens out of the mini player with it, in one motion, with everything in it already in its place; on
-the way down the two shrink back into the mini player together. An animated cover keeps moving on its way and lands on its first frame, as the mini player shows it;
+the way down the two shrink back into the mini player together, and everything but the cover fades as it goes, so
+only the cover lands in the mini player. An animated cover keeps moving on its way and lands on its first frame, as the mini player shows it;
 with no cover, the stand-in glides the same way. The book player opens and closes the same way.
 
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or

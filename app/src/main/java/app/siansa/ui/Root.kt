@@ -450,7 +450,8 @@ fun SiansaRoot() {
                                 addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, card.top, card.right, card.bottom, corner, corner))
                             }
                         }
-                        alpha = if (from == null || from.isEmpty) sheetAlpha(p) else panelAlpha(p)
+                        alpha = (if (from == null || from.isEmpty) sheetAlpha(p) else panelAlpha(p)) *
+                            (if (sheet.closing) sheetCloseAlpha(p) else 1f)
                         clip = true
                     },
             ) {
