@@ -252,6 +252,10 @@ fun SiansaRoot() {
     // The floating bar (Settings › Navigation; the owner, 4 Dec): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
     val floating = appSettings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
+    // The floating book or podcast mini player's place, for its player to grow out of (the owner, 5 Dec); none with
+    // the classic bar, where it comes up from the bottom.
+    val bookCard = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    LaunchedEffect(floating) { if (!floating) bookCard.value = null }
     var folded by remember { mutableStateOf(false) }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
@@ -329,7 +333,23 @@ fun SiansaRoot() {
                                     ))
                                 }
                             }
-                            app.siansa.playback.MiniFor.BOOK -> { m -> Box(m.sheetDragUp(bookSheet)) { BookMiniPlayer(bookState) { bookSheet.open() } } }
+                            app.siansa.playback.MiniFor.BOOK -> { m ->
+                                Box(m.sheetDragUp(bookSheet)) {
+                                    BookMiniPlayer(
+                                        bookState,
+                                        floating = FloatingMini(
+                                            swipe = false, onHold = {}, leading = {},
+                                            size = appSettings.floatingMiniSize / 100f,
+                                            glass = miniGlass,
+                                            backdrop = backdrop.takeIf { miniGlass > 0f && canBlur },
+                                        ),
+                                        onPlaced = { c ->
+                                            val root = flight.root
+                                            if (root != null && root.isAttached && c.isAttached && bookSheet.progress.value == 0f) bookCard.value = root.localBoundingBoxOf(c)
+                                        },
+                                    ) { bookSheet.open() }
+                                }
+                            }
                             app.siansa.playback.MiniFor.NONE -> null
                         },
                     )
@@ -410,62 +430,63 @@ fun SiansaRoot() {
         // Each sheet is one card moved by its progress (#600): below the screen at 0, filling it at 1, its top
         // corners rounding as it leaves the top and its content fading in over the first part of the way.
         val cornerMaxPx = with(LocalDensity.current) { 28.dp.toPx() }
+        val morphShadowPx = with(LocalDensity.current) { MORPH_SHADOW.toPx() }
         if (bookSheet.isVisible) {
+            // Books and podcasts grow out of the floating mini player too (the owner, 5 Dec).
+            val from = bookCard.value
+            val morph = from != null && !from.isEmpty
+            val veil = androidx.compose.ui.graphics.lerp(rememberCoverColor(bookLoaded.book?.cover), Color.Black, 0.45f)
+            if (morph) Box(Modifier.fillMaxSize().graphicsLayer { alpha = morphDimAlpha(bookSheet.progress.value) }.background(Color.Black))
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer {
-                        val p = bookSheet.progress.value
-                        translationY = (1f - p) * size.height
-                        alpha = sheetAlpha(p)
-                        val corner = sheetCornerPx(p, size.height, cornerMaxPx)
-                        shape = RoundedCornerShape(topStart = corner, topEnd = corner)
-                        clip = true
-                    },
+                    .then(
+                        if (morph) Modifier.morphFrom({ bookSheet.progress.value }, { bookCard.value ?: from!! }, { (bookCard.value ?: from!!).height / 2f }, morphShadowPx)
+                        else Modifier.graphicsLayer {
+                            val p = bookSheet.progress.value
+                            translationY = (1f - p) * size.height
+                            alpha = sheetAlpha(p)
+                            val corner = sheetCornerPx(p, size.height, cornerMaxPx)
+                            shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                            clip = true
+                        },
+                    ),
             ) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     BookPlayerScreen(nav, onClose = { bookSheet.close() })
                 }
+                if (morph) Box(Modifier.fillMaxSize().graphicsLayer { alpha = morphVeilAlpha(bookSheet.progress.value) }.background(veil))
             }
         }
         if (sheet.isVisible) {
+            // The mini player grows into now playing and shrinks back into it (the owner, 5 Dec: idea B, the morph;
+            // see PlayerMorph.kt). Opened with no mini player to grow from, it comes up from the bottom as before.
+            val from = flight.miniCard
+            val morph = from != null && !from.isEmpty
+            val veil = miniBackground(rememberCoverColor(player.current?.cover))
+            if (morph) Box(Modifier.fillMaxSize().graphicsLayer { alpha = morphDimAlpha(panel.value) }.background(Color.Black))
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer {
-                        val p = panel.value
-                        val from = flight.miniCard
-                        if (from == null || from.isEmpty || sheet.closing) {
-                            // No mini player to grow from (opened from elsewhere): up from the bottom, as before. On
-                            // its way down the card goes with the finger, off the bottom of the screen, while only
-                            // the cover flies into the mini player (the owner, 5 Dec: "the player card itself should
-                            // disappear downwards with the motion", not fade where it is).
+                    .then(
+                        if (morph) Modifier.morphFrom({ panel.value }, { flight.miniCard ?: from!! }, { flight.miniCardCorner }, morphShadowPx)
+                        else Modifier.graphicsLayer {
+                            val p = panel.value
                             translationY = sheetSlidePx(p, size.height)
                             val corner = sheetCornerPx(p, size.height, cornerMaxPx)
                             shape = RoundedCornerShape(topStart = corner, topEnd = corner)
-                        } else {
-                            // The panel grows out of the mini player into the whole screen (the owner, 4 Dec). Now
-                            // playing stays where it will be; the panel is a window onto it that opens around the mini
-                            // player, so nothing in it moves and the cover lands exactly on its place.
-                            val card = panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), p)
-                            val corner = panelCorner(flight.miniCardCorner, p)
-                            shape = androidx.compose.foundation.shape.GenericShape { _, _ ->
-                                addRoundRect(androidx.compose.ui.geometry.RoundRect(card.left, card.top, card.right, card.bottom, corner, corner))
-                            }
-                        }
-                        alpha = when {
-                            sheet.closing -> 1f
-                            from == null || from.isEmpty -> sheetAlpha(p)
-                            else -> panelAlpha(p)
-                        }
-                        clip = true
-                    },
+                            alpha = if (sheet.closing) 1f else sheetAlpha(p)
+                            clip = true
+                        },
+                    ),
             ) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxSize().onGloballyPositioned { flight.sheet = it }) {
                         PlayerScreen(nav, onClose = { sheet.close() })
                     }
                 }
+                // The mini player's colour over now playing at first, clearing as it grows, so one becomes the other.
+                if (morph) Box(Modifier.fillMaxSize().graphicsLayer { alpha = morphVeilAlpha(panel.value) }.background(veil))
             }
             // The playing song's cover on its way between the mini player and now playing (the owner, 4 Dec).
             val flies by remember(flight) { androidx.compose.runtime.derivedStateOf { flight.flying } }
@@ -483,10 +504,12 @@ fun SiansaRoot() {
                     if (mini != null && big != null && layer != null) {
                         val p = sheet.progress.value
                         val from = flight.miniCard
-                        // Now playing slides when there's no mini player to grow from, and on its way down: the cover
-                        // leaves from where the sliding card has taken it.
-                        val shift = if (from == null || from.isEmpty || sheet.closing) sheetSlidePx(panel.value, size.height) else 0f
-                        drawFlight(layer, big, flightRect(mini, big, p, shift), miniCorner + (bigCorner - miniCorner) * coverEase(p))
+                        // Growing out of the mini player, the cover's place grows with the shape; coming up from the
+                        // bottom, it's moved down with now playing.
+                        val to = if (from != null && !from.isEmpty) {
+                            bigInCard(big, panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), panel.value), size.width)
+                        } else big.translate(0f, sheetSlidePx(panel.value, size.height))
+                        drawFlight(layer, big, flightRect(mini, to, p, 0f), miniCorner + (bigCorner - miniCorner) * coverEase(p))
                     }
                 }
             }
@@ -574,7 +597,12 @@ private fun FloatingBottomBar(
             glass = glass,
             backdrop = backdrop,
             onTab = { if (!folded) onTab(it) },
-            modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
+            // As now playing grows out of the mini player, the tabs sink and fade away beneath it (the owner, 5 Dec).
+            modifier = Modifier.graphicsLayer {
+                val p = sheetProgress()
+                alpha = (1f - fold) * tabsAwayAlpha(p)
+                translationY = shiftPx * (fold * FOLD_SINK + tabsSink(p))
+            },
         )
     }
 }
@@ -609,6 +637,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                 .drawBehind {
                     if ((floating?.glass ?: 0f) > 0f) floating?.backdrop?.drawBehindAt(this, at[0], at[1])
                     drawRect(tint)
+                    if (floating != null) drawGlassSheen(floating.glass, 1.dp.toPx())
                 },
         ) {
           CompositionLocalProvider(
