@@ -27,14 +27,26 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
     /** The screen's height, so a speed in px/s can be turned into progress. */
     var heightPx: Float = 1f
 
+    /**
+     * Whether it's on its way down from open: pulled down or closing. Everything on it but the cover then fades with
+     * the way (the owner, 5 Dec); it stays so until it settles, so a pull that springs back fades back in smoothly.
+     */
+    var closing by mutableStateOf(false)
+        private set
+
     /** Whether there's anything to draw: open, or still on its way out. */
     val isVisible: Boolean get() = isOpen || progress.value > 0f
 
     fun open(velocityPxPerSec: Float = 0f) { isOpen = true; settleTo(1f, velocityPxPerSec) }
-    fun close(velocityPxPerSec: Float = 0f) { isOpen = false; settleTo(0f, velocityPxPerSec) }
+    fun close(velocityPxPerSec: Float = 0f) {
+        if (progress.value > 0f) closing = true
+        isOpen = false
+        settleTo(0f, velocityPxPerSec)
+    }
 
     /** The finger moved [dyPx] (down is positive): the sheet follows it. */
     fun dragBy(dyPx: Float) {
+        if (isOpen && dyPx > 0f) closing = true
         val next = (progress.value - dyPx / heightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
         scope.launch { progress.snapTo(next) }
     }
@@ -46,25 +58,31 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 
     private fun settleTo(target: Float, velocityPxPerSec: Float) {
         val initial = -velocityPxPerSec / heightPx.coerceAtLeast(1f)
-        scope.launch { progress.animateTo(target, SheetSpring, initialVelocity = initial) }
+        scope.launch {
+            progress.animateTo(target, SheetSpring, initialVelocity = initial)
+            closing = false
+        }
     }
 }
 
 /** How fast a swipe has to be to decide on its own, in px/s. */
 const val SHEET_FLING_PX_PER_SEC = 1400f
 
+/** A swipe down closes sooner: this fast is enough (the owner, 5 Dec: more sensitive). */
+const val SHEET_CLOSE_FLING_PX_PER_SEC = 700f
+
 /** A soft spring, nearly critically damped: quick, no bounce, and it takes the finger's speed. */
 val SheetSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Whether the sheet opens when the finger lets go: a fast swipe decides by its direction; otherwise it goes
- * on past a point: an open sheet closes once dragged down more than 22 %, a closed one opens once dragged up
- * more than 22 %, so a short pull springs back where it came from.
+ * on past a point: an open sheet closes once dragged down more than 10 % (the owner, 5 Dec: more sensitive), a
+ * closed one opens once dragged up more than 22 %, so a short pull springs back where it came from.
  */
 fun sheetShouldOpen(wasOpen: Boolean, progress: Float, velocityPxPerSec: Float): Boolean = when {
     velocityPxPerSec < -SHEET_FLING_PX_PER_SEC -> true
-    velocityPxPerSec > SHEET_FLING_PX_PER_SEC -> false
-    wasOpen -> progress > 0.78f
+    velocityPxPerSec > SHEET_CLOSE_FLING_PX_PER_SEC -> false
+    wasOpen -> progress > 0.9f
     else -> progress > 0.22f
 }
 
@@ -85,3 +103,9 @@ fun sheetAlpha(progress: Float): Float = 0.6f + 0.4f * sheetContentAlpha(progres
 
 /** The sheet's top corners: square when it fills the screen, rounding (up to [maxPx]) as it leaves the top. */
 fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playerCardCornerPx((1f - progress) * heightPx, maxPx)
+
+/**
+ * The player's opacity on its way down: everything on it but the cover (which flies on its own) fades with the way,
+ * half gone at about two thirds and gone by a quarter, so only the cover is left to land in the mini player.
+ */
+fun sheetCloseAlpha(progress: Float): Float = ((progress - 0.25f) / 0.75f).coerceIn(0f, 1f)
