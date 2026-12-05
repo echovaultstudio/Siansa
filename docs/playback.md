@@ -27,7 +27,8 @@ hi-res song is converted to 44.1 kHz there (you won't hear it, but it isn't the 
 While Untouched playback is on:
 
 - **Crossfades and DJ blends are off**, as nothing can be blended on the way out. Songs play back to back, and albums
-  stay gapless.
+  stay gapless. **Crossfade & DJ blends** can still be set: they're what a DJ mix uses once it has paused Untouched
+  playback (below). Its summary says "DJ mixes only" meanwhile. With crossfade **Off**, a DJ mix isn't blended either.
 - **Starting a DJ mix asks first**: "DJ mix pauses Untouched playback", with **Pause it and start**. Say yes and
   Untouched playback is set aside for that mix only: the song stops for a moment and the mix starts, blended. The
   switch stays on (it says "Paused for the DJ mix that's playing" under it), and when you play something that isn't a

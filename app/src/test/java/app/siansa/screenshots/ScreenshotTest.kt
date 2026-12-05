@@ -434,7 +434,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.PageLink("Equaliser", app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock"), "soundEqualiser") {}
                     androidx.compose.material3.HorizontalDivider()
                     app.siansa.ui.FoldSection("Crossfade & DJ blends", app.siansa.ui.crossfadeFoldSummary(on), startOpen = true) {
-                        app.siansa.ui.Hint("Untouched playback is on, so songs play back to back with nothing blended. Switch it off above to use crossfades and DJ blends.")
+                        app.siansa.ui.Hint(app.siansa.ui.untouchedBlendsHint(on)!!)
+                        app.siansa.ui.CrossfadeModeRow(on.crossfade) {}
                     }
                 }
             },
