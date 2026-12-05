@@ -104,6 +104,7 @@ import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
 import app.siansa.playback.BlendAdvice
+import app.siansa.playback.GridReports
 import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
@@ -341,6 +342,11 @@ class AppGraph(val app: Application) {
             if (user == Users.active) settings.current else guests.settingsOf(user).current
         },
     ) { settings.current }
+
+    init {
+        // The grid check's ends heard off their grid, to Siansa Beats to fix (0.80).
+        GridReports.start(scope) { body -> beats.post(GridReports.PATH, body) }
+    }
 
     /**
      * A GET of the Siansa Beats (dev) plugin's [pluginPath], answered by Siansa Beats itself when it's set up (its v1

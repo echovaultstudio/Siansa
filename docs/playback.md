@@ -228,6 +228,10 @@ blend them the way a DJ mixes:
     If they land more than 30 ms apart (one song's grid is wrong, so the blend would sound like two drummers), the
     blend is handed over in about four beats in place of playing on. Decided once, in the first half of the blend,
     when enough kicks of both were heard; the log says "Drums apart".
+  - **A wrong grid gets fixed, once.** A song whose kicks land more than 20 ms off its grid is reported to Siansa
+    Beats. Once that's happened in blends with two different songs, Siansa Beats fixes that end of the song: it moves
+    the grid when the reports agree, or analyses the song again when they don't. If it's still off after that, that
+    end gets a short blend without beat-matching from then on. Each end is fixed only once, so nothing repeats.
   - A song whose beat comes in more than 8 seconds into it (an ambient intro) isn't beat-matched from there, which
     would skip its intro: it slides in under the old song from its start, and the old song is gone a bar before
     its beat comes in.
