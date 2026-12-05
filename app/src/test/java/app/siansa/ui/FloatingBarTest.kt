@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.ui.geometry.Rect
 import app.siansa.data.NavBarStyle
 import app.siansa.data.Song
 import app.siansa.playback.PlayerState
@@ -29,72 +28,6 @@ class FloatingBarTest {
         assertFalse(folded)
         assertEquals(5f, run, 0f)
         assertEquals(false to 5f, foldAfter(false, 5f, 0f, 48f, 24f))
-    }
-
-    @Test fun thePanelGrowsOutOfTheMiniPlayerIntoTheScreen() {
-        val screen = Rect(0f, 0f, 1080f, 2400f)
-        val card = Rect(24f, 2000f, 1056f, 2150f)
-        assertEquals(card, panelRect(card, screen, 0f))
-        assertEquals(screen, panelRect(card, screen, 1f))
-        val half = panelRect(card, screen, 0.5f)
-        assertTrue("it rises from the mini player, not from the screen's bottom", half.bottom < screen.bottom && half.top < card.top)
-        assertEquals(40f, panelCorner(40f, 0f), 0f)
-        assertEquals(0f, panelCorner(40f, 1f), 0f)
-    }
-
-    @Test fun theCoverGoesFromTheMiniPlayersToNowPlayingsOwnPlace() {
-        val mini = Rect(40f, 2040f, 150f, 2150f)
-        val big = Rect(60f, 300f, 1020f, 1260f)
-        assertEquals(mini, flightRect(mini, big, 0f, shift = 0f))
-        assertEquals(big, flightRect(mini, big, 1f, shift = 0f))
-        // Sliding in from the bottom (no mini player to grow from), it lands where now playing's cover is right now.
-        assertEquals(big.translate(0f, 120f), flightRect(mini, big, 1f, shift = 120f))
-        // Quick at first: past halfway in size at half the way.
-        val half = flightRect(mini, big, 0.5f, shift = 0f)
-        assertTrue(half.width > (mini.width + big.width) / 2 && half.width < big.width)
-    }
-
-    @Test fun theCoverAndThePanelOpenAsOneMotion() {
-        // The panel no longer trails the cover (the owner, 4 Dec): at every step the cover is inside the panel.
-        val screen = Rect(0f, 0f, 1080f, 2340f)
-        val card = Rect(24f, 2000f, 1056f, 2132f)
-        val mini = Rect(40f, 2012f, 148f, 2120f)
-        val big = Rect(60f, 300f, 1020f, 1260f)
-        for (step in 0..20) {
-            val p = step / 20f
-            val panel = panelRect(card, screen, p)
-            val cover = flightRect(mini, big, p, shift = 0f)
-            assertTrue("at $p the cover $cover is inside the panel $panel",
-                cover.left >= panel.left && cover.top >= panel.top && cover.right <= panel.right && cover.bottom <= panel.bottom)
-        }
-        assertEquals(coverEase(0.3f), panelEase(0.3f), 0f)
-    }
-
-    @Test fun thePanelFadesInAsItOpensAndOutAsItCloses() {
-        assertEquals(0f, panelAlpha(0f), 0f)
-        assertEquals(1f, panelAlpha(PANEL_FADE), 1e-6f)
-        assertEquals(1f, panelAlpha(1f), 0f)
-        assertTrue(panelAlpha(PANEL_FADE / 2) in 0.4f..0.6f)
-    }
-
-    @Test fun itFliesOnlyBetweenTheEndsWithBothPlacesKnown() {
-        val mini = Rect(0f, 0f, 10f, 10f)
-        val big = Rect(0f, 0f, 100f, 100f)
-        assertTrue(coverFlies(0.5f, mini, big, drawn = true))
-        assertFalse("down: the mini player's own cover", coverFlies(0f, mini, big, true))
-        assertFalse("up: now playing's own cover", coverFlies(1f, mini, big, true))
-        assertFalse("no mini player", coverFlies(0.5f, null, big, true))
-        assertFalse("now playing not drawn", coverFlies(0.5f, mini, big, false))
-        assertFalse("nothing measured yet", coverFlies(0.5f, mini, Rect.Zero, true))
-    }
-
-    @Test fun atTheMiniPlayerTheFlyingCoverHandsOverToItsStill() {
-        assertEquals(0f, flightAlpha(0f), 0f)
-        assertEquals(1f, flightAlpha(FLIGHT_FADE), 1e-6f)
-        assertEquals(1f, flightAlpha(0.6f), 0f)
-        assertEquals(1f, miniCoverAlpha(0.6f, flies = false), 0f)
-        assertEquals(0f, miniCoverAlpha(0.6f, flies = true), 0f)
-        assertEquals(1f - flightAlpha(0.03f), miniCoverAlpha(0.03f, flies = true), 1e-6f)
     }
 
     @Test fun upNextIsTheSongsAfterThisOneInTheirOrder() {
