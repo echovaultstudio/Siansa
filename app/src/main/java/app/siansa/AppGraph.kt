@@ -359,6 +359,13 @@ class AppGraph(val app: Application) {
         ask = { options, facts -> beats.blendPick(options, facts) },
     )
 
+    /** Where DJ blends are laid, by Siansa Beats' fingerprints (the owner, 5 Dec): asked ahead of each blend. */
+    val meetPoints = app.siansa.playback.MeetPoints(
+        scope,
+        on = { settings.current.beatsReady && settings.current.beatsFor(BeatsUse.DJ) && BeatsSound.meets.value },
+        ask = { from, to -> beats.meet(from, to) },
+    )
+
     /** Song loudness and fade shapes for levelling and crossfades (issue #60). */
     val profiles = ProfileStore({ path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() })
     /** The genres Siansa Beats hears and their songs, when it's there; the songs' tags otherwise. */

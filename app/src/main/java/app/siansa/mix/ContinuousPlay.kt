@@ -693,7 +693,8 @@ class ContinuousPlay(private val graph: AppGraph) {
         // How each end meets each start by their fingerprints (issue #1527), the songs most alike first.
         val most = app.siansa.net.BeatsApi.MEET_MOST
         val meets = DjEnds.meets(runCatching { graph.beats.meet(all.take(most), all.take(most)) }
-            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty())
+            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty()
+            .also(graph.meetPoints::remember))
         fun track(id: String, artist: String, likeness: Double): DjTrack {
             val f = features[id]
             val tempo = mixTempo(f?.tempo, genres[id])

@@ -218,6 +218,7 @@ class PlaybackService : MediaLibraryService() {
             bitstream = { soundSwitch?.isDirect == true || Passthrough.pastTheMix(bitstreamOut, exo.audioFormat?.sampleMimeType) },
             inDjRadio = { djPlayback(exo) },
             advice = graph.blendAdvice,
+            meets = graph.meetPoints,
         ).also { it.start() } else Crossfader(
             main = exo,
             handler = handler,
@@ -234,6 +235,7 @@ class PlaybackService : MediaLibraryService() {
             onLevel = { if (session?.player === phone) applyVolume(phone) },
             inDjRadio = { djPlayback(exo) },
             advice = graph.blendAdvice,
+            meets = graph.meetPoints,
         ).also { it.start() }
         exo.addAnalyticsListener(PlaybackDiagnostics(exo, this))
         exo.addAnalyticsListener(object : AnalyticsListener {

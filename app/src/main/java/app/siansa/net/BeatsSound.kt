@@ -101,6 +101,9 @@ object BeatsSound {
     /** Whether Siansa Beats' AI picks among close DJ blends (0.76, issue #1522), as its capabilities last said. */
     val blendPicks = MutableStateFlow(false)
 
+    /** Whether Siansa Beats tells where two songs meet by their fingerprints (0.78), as its capabilities last said. */
+    val meets = MutableStateFlow(false)
+
     @Volatile
     var onPlans: ((Boolean) -> Unit)? = null
 
