@@ -126,7 +126,22 @@ data class DjTrack(
     val levelFrom: String? = null,
     /** How it starts and ends, where it blends ([DjEnds]); null when Siansa Beats hasn't measured it. */
     val ends: DjEnds? = null,
+    /**
+     * Cut from a DJ's mixed album: its name says so ("(Mixed)", "DJ Mix"…), or Siansa Beats heard it at full volume at
+     * both ends, the DJ's blend baked in. A mix takes few of these ([MIX_ALBUM_GAP]).
+     */
+    val mixTrack: Boolean = false,
 )
+
+/**
+ * At most one song in this many in a DJ mix is cut from a mixed album (the owner, 5 Dec: half the songs were, each
+ * blended in its last two bars, which sounded rushed): one such song, then at least this many others before the next.
+ */
+const val MIX_ALBUM_GAP = 5
+
+/** Whether [next] may follow [sequence] (the mix so far, oldest first): no mixed-album track within [MIX_ALBUM_GAP]. */
+fun mixAlbumRoom(sequence: List<DjTrack>, next: DjTrack): Boolean =
+    !next.mixTrack || sequence.takeLast(MIX_ALBUM_GAP - 1).none { it.mixTrack }
 
 /**
  * A key on the Camelot wheel DJs mix by: 1..12 with A for minor and B for major ("8A" is A minor, "8B" C major).
@@ -514,7 +529,9 @@ fun djOrder(
     var way = 0
     while (picked.size < count && left.isNotEmpty()) {
         val target = shape.target(seed.energy, picked.size)
-        val next = left.maxBy {
+        // A mixed album's track only with room since the last one; any song when nothing else is left.
+        val open = left.filter { mixAlbumRoom(listOf(seed) + picked, it) }.ifEmpty { left }
+        val next = open.maxBy {
             transition(tail, it, surprise, wild[it.id] ?: 0.0, target, bright = shape == MixShape.EUPHORIC, rails = rails, start = start) -
                 // Not straight back the way it came (the owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM).
                 (if (way != 0 && tempoWay(tail.tempo, it.tempo) == -way) (1 - surprise.coerceIn(0.0, 1.0)) * TURN_PENALTY else 0.0)
@@ -526,10 +543,15 @@ fun djOrder(
     }
     // A shape aims each place at an energy, so moving songs would undo it; a steady order is made better where weakest.
     if (!polish || shape != MixShape.STEADY) return picked
-    return polishOrder(seed, picked) { a, b ->
+    val polished = polishOrder(seed, picked) { a, b ->
         transition(a, b, surprise, wild[b.id] ?: 0.0, null, bright = false, rails = rails, start = start)
     }
+    // Not when it brings two mixed albums' tracks closer than [MIX_ALBUM_GAP].
+    return if (mixAlbumsSpaced(listOf(seed) + polished) || !mixAlbumsSpaced(listOf(seed) + picked)) polished else picked
 }
+
+/** Whether no two mixed albums' tracks in [sequence] are closer than [MIX_ALBUM_GAP]. */
+fun mixAlbumsSpaced(sequence: List<DjTrack>): Boolean = sequence.indices.all { i -> mixAlbumRoom(sequence.take(i), sequence[i]) }
 
 /** Each song's energy as its rank among [values] (0 the calmest, 1 the most energetic); null stays null. */
 fun energyByRank(values: Map<String, Double?>, sources: Map<String, String?> = emptyMap()): Map<String, Double?> {
@@ -735,15 +757,19 @@ class ContinuousPlay(private val graph: AppGraph) {
         val meets = DjEnds.meets(runCatching { graph.beats.meet(all.take(most), all.take(most)) }
             .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty()
             .also(graph.meetPoints::remember))
-        fun track(id: String, artist: String, likeness: Double): DjTrack {
+        fun track(id: String, artist: String, likeness: Double, title: String?, album: String?): DjTrack {
             val f = features[id]
             val tempo = mixTempo(f?.tempo, genres[id])
             val ends = DjEnds.joined(DjEnds.of(profiles[id], tempo), meets[id])
-            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends)
+            val mixTrack = app.siansa.playback.Crossfade.continuousMix(title, album) || profiles[id]?.mixTrack == true
+            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends, mixTrack)
         }
-        val seed = track(last.id, last.artist, 1.0)
-        val begun = start?.let { track(it.id, it.artist, 1.0) }
-        val pool = hits.mapIndexed { i, hit -> track(hit.id, hit.artist, likeness?.invoke(hit.id) ?: likenessByRank(i, hits.size)) }
+        val seed = track(last.id, last.artist, 1.0, last.title, last.album)
+        val begun = start?.let { track(it.id, it.artist, 1.0, it.title, it.album) }
+        val pool = hits.mapIndexed { i, hit -> track(hit.id, hit.artist, likeness?.invoke(hit.id) ?: likenessByRank(i, hits.size), hit.title, hit.album) }
+        pool.count { it.mixTrack }.takeIf { it > 0 }?.let {
+            AppLog.i("KeepPlaying", "DJ: $it of ${pool.size} on offer are cut from mixed albums: at most one in $MIX_ALBUM_GAP is taken")
+        }
         val settings = graph.settings.current
         val shape = settings.mixShape
         val surprise = settings.mixSurprise / 100.0
