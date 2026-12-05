@@ -339,6 +339,8 @@ object Crossfade {
         profilesUsed: Boolean = false,
         /** The AI's pick among close blends (issue #1522), when it's asked. */
         advisor: BlendAdvice.Advisor? = null,
+        /** Where the two songs sound most alike, by Siansa Beats' fingerprints: where a beat-matched blend is laid. */
+        meet: BeatMatch.MeetPoint? = null,
     ): FadePlan? {
         if (mode == CrossfadeMode.OFF || maxMs <= 0) return null
         // An album playing in order stays gapless, Smart or Fixed (the owner, 9 Nov).
@@ -401,7 +403,9 @@ object Crossfade {
                 val start = drop - bars * intro.beatLengthMs * BeatMatch.BEATS_PER_BAR
                 intro.copy(beatMs = start, barMs = start, phraseMs = start, phraseBars = intro.phraseBars ?: BeatMatch.ASSUMED_PHRASE_BARS)
             } ?: intro
-            BeatMatch.plan(outro, into, endMs, BeatMatch.maxMsFor(outro, bars))
+            // Where the two sound most alike (the fingerprints), unless a drop swap or a mixed CD's track sets the place.
+            val alike = meet?.takeIf { into === intro && !nextMix }
+            BeatMatch.plan(outro, into, endMs, BeatMatch.maxMsFor(outro, bars), alike)
                 ?: if (into !== intro) BeatMatch.plan(outro, intro, endMs, BeatMatch.maxMsFor(outro, bars)) else null
         } else null
         val technique = when {
