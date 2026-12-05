@@ -539,8 +539,8 @@ private fun FloatingBottomBar(
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
     Column(
         Modifier
-            // The fade behind clears with the glass, so the page shows through the bar.
-            .background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface).map { (at, c) -> at to c.copy(alpha = c.alpha * (1f - glass)) }.toTypedArray()))
+            // No fade band behind it (the owner, 5 Dec): the page runs on behind and below the floating bar and its
+            // mini player, which carry their own surfaces.
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
