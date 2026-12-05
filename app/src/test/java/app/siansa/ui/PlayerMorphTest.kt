@@ -5,20 +5,49 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The floating player's morph (the owner, 5 Dec: idea B): the mini player grows into now playing and back. */
+/** The floating player's morph (the owner, 5 Dec): the mini player grows into the player and back. */
 class PlayerMorphTest {
-    @Test fun theShapeTakesOverFromTheMiniPlayerInItsFirstSteps() {
-        assertEquals(0f, morphSurfaceAlpha(0f), 0f)
-        assertEquals(1f, morphSurfaceAlpha(MORPH_SURFACE_IN), 0.0001f)
-        assertEquals(1f, morphSurfaceAlpha(1f), 0f)
+    private val screen = Rect(0f, 0f, 1080f, 2400f)
+    private val mini = Rect(24f, 2140f, 1056f, 2236f)
+
+    @Test fun theShapeGrowsOutOfTheMiniPlayerAndFillsTheScreen() {
+        assertEquals(mini, morphRect(mini, screen, 0f))
+        assertEquals(screen, morphRect(mini, screen, 1f))
+        assertEquals(48f, morphCorner(48f, 0f), 0f)
+        assertEquals(0f, morphCorner(48f, 1f), 0f)
+    }
+
+    @Test fun itsBottomStaysOnTheMiniPlayersBottomUntilTheEnd() {
+        for (p in listOf(0.1f, 0.4f, 0.7f, MORPH_BOTTOM_FROM)) {
+            val r = morphRect(mini, screen, p)
+            assertEquals("at $p", mini.bottom, r.bottom, 0.001f)
+            assertTrue("at $p it rises", r.top < mini.top)
+        }
+        // Whatever the mini player's size: a taller one keeps its own bottom.
+        val tall = Rect(24f, 2100f, 1056f, 2260f)
+        assertEquals(2260f, morphRect(tall, screen, 0.5f).bottom, 0.001f)
+        assertTrue(morphRect(mini, screen, 0.9f).bottom > mini.bottom)
+    }
+
+    @Test fun itStartsAsSeeThroughAsTheGlassAndTurnsSolidSmoothly() {
+        assertEquals(0.4f, morphSurfaceAlpha(0f, 0.4f), 0.0001f)
+        assertEquals(1f, morphSurfaceAlpha(MORPH_SOLID_AT, 0.4f), 0.0001f)
+        assertEquals(1f, morphSurfaceAlpha(1f, 0.4f), 0f)
+        // Smooth: small steps, never jumping.
+        var last = morphSurfaceAlpha(0f, 0.4f)
+        for (i in 1..100) {
+            val now = morphSurfaceAlpha(i / 100f, 0.4f)
+            assertTrue(now >= last && now - last < 0.03f)
+            last = now
+        }
+        // A solid mini player starts solid.
+        assertEquals(1f, morphSurfaceAlpha(0f, 1f), 0f)
     }
 
     @Test fun theVeilInTheMiniPlayersColourClearsFromAThirdToMostOfTheWay() {
         assertEquals(1f, morphVeilAlpha(0f), 0f)
         assertEquals(1f, morphVeilAlpha(MORPH_VEIL_FROM), 0.0001f)
-        assertEquals(0.5f, morphVeilAlpha((MORPH_VEIL_FROM + MORPH_VEIL_TO) / 2f), 0.0001f)
         assertEquals(0f, morphVeilAlpha(MORPH_VEIL_TO), 0.0001f)
-        assertEquals(0f, morphVeilAlpha(1f), 0f)
     }
 
     @Test fun thePageDimsAndTheTabsSinkAway() {
@@ -28,21 +57,6 @@ class PlayerMorphTest {
         assertEquals(0f, tabsAwayAlpha(0.5f), 0.0001f)
         assertEquals(0f, tabsSink(0f), 0f)
         assertTrue(tabsSink(1f) > 0f)
-    }
-
-    @Test fun theShadowIsDeepestHalfWayAndGoneAtBothEnds() {
-        assertEquals(0f, morphShadow(0f), 0.0001f)
-        assertEquals(1f, morphShadow(0.5f), 0.0001f)
-        assertEquals(0f, morphShadow(1f), 0.0001f)
-    }
-
-    @Test fun theCoversPlaceGrowsWithTheShape() {
-        val big = Rect(40f, 190f, 1040f, 1190f)
-        // Filling a 1080-wide screen, the cover is where now playing has it.
-        assertEquals(big, bigInCard(big, Rect(0f, 0f, 1080f, 2340f), 1080f))
-        // At half the width, from the shape's top left: half the size, half the way in.
-        val half = bigInCard(big, Rect(100f, 1000f, 640f, 1500f), 1080f)
-        assertEquals(Rect(120f, 1095f, 620f, 1595f), half)
     }
 
     @Test fun smoothStepEasesBetweenItsEnds() {

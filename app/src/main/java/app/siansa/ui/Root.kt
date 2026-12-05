@@ -199,14 +199,10 @@ fun SiansaRoot() {
     val sheetScope = rememberCoroutineScope()
     val sheet = remember { PlayerSheet(sheetScope) }
     val bookSheet = remember { PlayerSheet(sheetScope) }
-    // The cover that glides between the mini player and now playing (the owner, 4 Dec), following this sheet.
-    val flight = remember { CoverFlight() }
+    // Where the mini player is, for now playing to grow out of (the owner, 5 Dec).
+    val flight = remember { MiniPlace() }
     flight.progress = { sheet.progress.value }
-    flight.heightPx = { sheet.heightPx }
-    // The player's panel opens with the sheet itself, in one motion with the cover (the owner, 4 Dec: a panel
-    // following a moment behind left the page showing and then splashed open).
     val panel = sheet.progress
-    flight.panel = { sheet.progress.value }
     val player by graph.player.state.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -290,7 +286,7 @@ fun SiansaRoot() {
     LaunchedEffect(route, canFold) { if (!canFold || route != null) folded = false }
     LaunchedEffect(sheet.isOpen, player.hasMedia) { if (sheet.isOpen || !player.hasMedia) upNextOpen = false }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalPlayerSheet provides sheet, LocalBookSheet provides bookSheet, LocalCoverFlight provides flight) {
+    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalPlayerSheet provides sheet, LocalBookSheet provides bookSheet, LocalMiniPlace provides flight) {
       // The sheets need the screen's height before they're drawn, for a drag on the mini player (#600).
       Box(Modifier.fillMaxSize().onGloballyPositioned { flight.root = it }.onSizeChanged { val h = it.height.toFloat().coerceAtLeast(1f); sheet.heightPx = h; bookSheet.heightPx = h }) {
         Scaffold(
@@ -309,6 +305,7 @@ fun SiansaRoot() {
                         labels = appSettings.floatingLabels,
                         folded = folded && shown == app.siansa.playback.MiniFor.MUSIC,
                         sheetProgress = { maxOf(panel.value, bookSheet.progress.value) },
+                        onTop = { backdrop.barTop = it },
                         onTab = { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
@@ -430,7 +427,6 @@ fun SiansaRoot() {
         // Each sheet is one card moved by its progress (#600): below the screen at 0, filling it at 1, its top
         // corners rounding as it leaves the top and its content fading in over the first part of the way.
         val cornerMaxPx = with(LocalDensity.current) { 28.dp.toPx() }
-        val morphShadowPx = with(LocalDensity.current) { MORPH_SHADOW.toPx() }
         if (bookSheet.isVisible) {
             // Books and podcasts grow out of the floating mini player too (the owner, 5 Dec).
             val from = bookCard.value
@@ -441,7 +437,7 @@ fun SiansaRoot() {
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (morph) Modifier.morphFrom({ bookSheet.progress.value }, { bookCard.value ?: from!! }, { (bookCard.value ?: from!!).height / 2f }, morphShadowPx)
+                        if (morph) Modifier.morphFrom({ bookSheet.progress.value }, { bookCard.value ?: from!! }, { (bookCard.value ?: from!!).height / 2f }, { miniGlassAlpha(miniGlass) })
                         else Modifier.graphicsLayer {
                             val p = bookSheet.progress.value
                             translationY = (1f - p) * size.height
@@ -469,7 +465,7 @@ fun SiansaRoot() {
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (morph) Modifier.morphFrom({ panel.value }, { flight.miniCard ?: from!! }, { flight.miniCardCorner }, morphShadowPx)
+                        if (morph) Modifier.morphFrom({ panel.value }, { flight.miniCard ?: from!! }, { flight.miniCardCorner }, { if (floating) miniGlassAlpha(miniGlass) else 1f })
                         else Modifier.graphicsLayer {
                             val p = panel.value
                             translationY = sheetSlidePx(p, size.height)
@@ -481,37 +477,10 @@ fun SiansaRoot() {
                     ),
             ) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { flight.sheet = it }) {
-                        PlayerScreen(nav, onClose = { sheet.close() })
-                    }
+                    PlayerScreen(nav, onClose = { sheet.close() })
                 }
                 // The mini player's colour over now playing at first, clearing as it grows, so one becomes the other.
                 if (morph) Box(Modifier.fillMaxSize().graphicsLayer { alpha = morphVeilAlpha(panel.value) }.background(veil))
-            }
-            // The playing song's cover on its way between the mini player and now playing (the owner, 4 Dec).
-            val flies by remember(flight) { androidx.compose.runtime.derivedStateOf { flight.flying } }
-            if (flies) {
-                val miniCorner = with(density) { MINI_COVER_CORNER.toPx() }
-                val bigCorner = with(density) { BIG_COVER_CORNER.toPx() }
-                androidx.compose.foundation.Canvas(
-                    Modifier.fillMaxSize().graphicsLayer {
-                        alpha = flightAlpha(sheet.progress.value)
-                    }.testTag("coverFlight"),
-                ) {
-                    val mini = flight.mini
-                    val big = flight.big
-                    val layer = flight.layer
-                    if (mini != null && big != null && layer != null) {
-                        val p = sheet.progress.value
-                        val from = flight.miniCard
-                        // Growing out of the mini player, the cover's place grows with the shape; coming up from the
-                        // bottom, it's moved down with now playing.
-                        val to = if (from != null && !from.isEmpty) {
-                            bigInCard(big, panelRect(from, androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), panel.value), size.width)
-                        } else big.translate(0f, sheetSlidePx(panel.value, size.height))
-                        drawFlight(layer, big, flightRect(mini, to, p, 0f), miniCorner + (bigCorner - miniCorner) * coverEase(p))
-                    }
-                }
             }
         }
       }
@@ -563,6 +532,8 @@ private fun FloatingBottomBar(
     labels: Boolean,
     folded: Boolean,
     sheetProgress: () -> Float,
+    /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
+    onTop: (Float) -> Unit = {},
     onTab: (NavTab) -> Unit,
     mini: (@Composable (Modifier) -> Unit)?,
 ) {
@@ -572,6 +543,7 @@ private fun FloatingBottomBar(
         Modifier
             // No fade band behind it (the owner, 5 Dec): the page runs on behind and below the floating bar and its
             // mini player, which carry their own surfaces.
+            .onGloballyPositioned { onTop(it.positionInRoot().y) }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
@@ -612,9 +584,8 @@ private fun FloatingBottomBar(
 private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: FloatingMini? = null) {
     val graph = LocalGraph.current
     val haptics = LocalHapticFeedback.current
-    val flight = LocalCoverFlight.current
+    val flight = LocalMiniPlace.current
     // Gone, its cover has no place for the gliding cover to land.
-    androidx.compose.runtime.DisposableEffect(flight) { onDispose { flight.mini = null } }
     val song = state.current ?: return
     // Tinted with the cover's colour, like now playing, and darkened so white text stays readable.
     val tone = rememberCoverColor(song.cover)
@@ -705,11 +676,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                     coverSize = if (slim) dims.cover else MINI_COVER, slim = slim && !dims.big,
                     cover = {
                         Cover(
-                            song.cover, 150,
-                            // Where the gliding cover lands; it steps aside while that one is on its way.
-                            it.onGloballyPositioned { c -> flight.miniAt(c) }
-                                .graphicsLayer { alpha = miniCoverAlpha(maxOf(flight.progress(), flight.panel()), flight.flying) },
-                            RoundedCornerShape(MINI_COVER_CORNER),
+                            song.cover, 150, it, RoundedCornerShape(MINI_COVER_CORNER),
                         )
                     },
                 )
@@ -855,12 +822,18 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
         .drawWithContent {
             backdrop.page.record { this@drawWithContent.drawContent() }
             drawLayer(backdrop.page)
-            val strip = stripPx().coerceIn(1f, size.height)
+            // The strip runs from just above the bar's top (where it was measured; the blur's reach above it, so its
+            // top edge is blurred too) to the page's bottom: every page, whatever its bar or mini player's size, has
+            // the whole bar over blurred page (the owner, 5 Dec: the glass wasn't the same on every page).
+            val measured = if (backdrop.barTop.isNaN()) Float.NaN else size.height - (backdrop.barTop - backdrop.pageY) + blurPx * 2f
+            val strip = (if (measured.isNaN()) stripPx() else maxOf(measured, stripPx())).coerceIn(1f, size.height)
             val top = size.height - strip
             backdrop.stripTop = top
             backdrop.glass.renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx, blurPx, androidx.compose.ui.graphics.TileMode.Clamp)
+            // Drawn straight from the page's content, not through its layer, so pages with their own blurs (Home's
+            // frosted cards) are blurred behind the bar as well.
             backdrop.glass.record(size = androidx.compose.ui.unit.IntSize(size.width.toInt(), strip.toInt())) {
-                translate(0f, -top) { drawLayer(backdrop.page) }
+                translate(0f, -top) { this@drawWithContent.drawContent() }
             }
             backdrop.ready = true
         }
