@@ -431,13 +431,12 @@ internal fun NavBarChoice(
                 label = { when (it) { 0 -> "Slim"; 100 -> "Full"; else -> "$it %" } },
                 onDone = onMiniSize,
             )
-            PercentRow(
-                "Mini player glass",
-                if (blurs) "How much of the page shows through the mini player, blurred like frosted glass"
-                else "How much of the page shows through the mini player",
+            OpacityRow(
+                "Mini player opacity",
+                if (blurs) "How solid the mini player is. Lower, and the page shows through it, blurred like frosted glass"
+                else "How solid the mini player is. Lower, and the page shows through it",
                 miniGlass,
                 tag = "floatingMiniGlass",
-                label = { if (it == 0) "Solid" else "$it %" },
                 onDone = onMiniGlass,
             )
         }
@@ -445,19 +444,30 @@ internal fun NavBarChoice(
 }
 
 /**
- * The floating bar's glass (the owner, 4 Dec): from solid (0 %) to see-through (100 %), the page behind it blurred.
- * Saved when the slider is let go.
+ * The floating bar's opacity (the owner, 5 Dec: named Opacity, not Glass): from 100 %, solid black, down to the
+ * clearest glass, the page behind it blurred. Kept as how see-through it is ([glass], 0 solid … 100 clearest), shown
+ * the other way round. Saved when the slider is let go.
  */
 @Composable
-internal fun GlassRow(percent: Int, blurs: Boolean, onDone: (Int) -> Unit) = PercentRow(
-    "Glass",
-    if (blurs) "How much of the page shows through the bar, blurred like frosted glass"
-    else "How much of the page shows through the bar (this phone doesn't blur it: Android 12 or newer does)",
-    percent,
+internal fun GlassRow(glass: Int, blurs: Boolean, onDone: (Int) -> Unit) = OpacityRow(
+    "Opacity",
+    if (blurs) "How solid the bar is. Lower, and the page shows through it, blurred like frosted glass"
+    else "How solid the bar is. Lower, and the page shows through it (this phone doesn't blur it: Android 12 or newer does)",
+    glass,
     tag = "floatingGlass",
-    label = { if (it == 0) "Solid" else "$it %" },
     onDone = onDone,
 )
+
+/** An opacity slider over a value kept as how see-through it is ([glass], 0 … 100): 100 % is solid. */
+@Composable
+internal fun OpacityRow(title: String, hint: String, glass: Int, tag: String, onDone: (Int) -> Unit) = PercentRow(
+    title, hint, opacityOf(glass), tag = tag,
+    label = { if (it == 100) "Solid" else "$it %" },
+    onDone = { onDone(opacityOf(it)) },
+)
+
+/** Opacity from how see-through a thing is, and back: the same sum both ways. */
+internal fun opacityOf(percent: Int): Int = 100 - percent.coerceIn(0, 100)
 
 /** A slider from 0 to 100 % in steps of ten, its value [label]led beside it; saved when let go. */
 @Composable

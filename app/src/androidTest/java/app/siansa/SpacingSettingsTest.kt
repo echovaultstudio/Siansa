@@ -463,7 +463,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Fades: both values end alike", inValue.right, outValue.right, 1.dp)
     }
 
-    /** The floating bar's three sliders (Glass, Mini player size, Mini player glass) sit one even gap apart (the owner, 4 Dec). */
+    /** The floating bar's three sliders (Opacity, Mini player size, Mini player opacity) sit one even gap apart (the owner, 4 Dec). */
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {

@@ -177,13 +177,14 @@ player (the progress line along its bottom) floating just above it. Floating has
 - **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
   page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
 - **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
-- **Glass** (30 % at first): how much of the page shows through the bar, from **Solid** to 100 %. On Android 12 and
-  newer the page behind it is blurred like frosted glass, lit along its top edge; on older phones the bar is only
+- **Opacity** (70 % at first): how solid the bar is, from **Solid** (100 %, black in the dark theme) down to 0 %, the
+  clearest glass. Lower, and on Android 12 and newer the page behind it shows through blurred like frosted glass, lit
+  faintly along its top edge; on older phones the bar is only
   see-through.
 - **Mini player size** (50 % at first): from **Slim**, a third less tall than the classic mini player, to **Full**,
   as tall as it.
-- **Mini player glass** (**Solid** at first): how much of the page shows through the mini player, blurred like the
-  bar's glass.
+- **Mini player opacity** (**Solid** at first): how solid the mini player is. Lower, and the page shows through it,
+  blurred like the bar.
 
 The mini player takes the colour of the song's cover. A very dark cover gives a dark, but never black, mini player.
 
