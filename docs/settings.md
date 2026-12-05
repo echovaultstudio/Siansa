@@ -64,7 +64,7 @@ How music sounds and plays.
 | Setting | What it does |
 |---|---|
 | **Streaming quality** | Original or Opus 96–320 kbit/s, on Wi-Fi and on mobile data, each from a drop-down. |
-| **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades, DJ blends and the equaliser are off while it's on. See [Playback](playback.md#untouched-playback). |
+| **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, then blends as set under Crossfade & DJ blends, which can be changed either way. See [Playback](playback.md#untouched-playback). |
 | **Equaliser** | Ten bands, presets and a pre-amp, on its own page. |
 | **Where loudness and fades come from** | The songs' tags, or Siansa Beats (the Siansa plugin on AudioMuse-AI before it). |
 | **Levelling** | Smart, Track, Album or Off, and the target (−18 or −14 LUFS). |
