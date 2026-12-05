@@ -178,7 +178,8 @@ player (the progress line along its bottom) floating just above it. Floating has
   page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
 - **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
 - **Glass** (30 % at first): how much of the page shows through the bar, from **Solid** to 100 %. On Android 12 and
-  newer the page behind it is blurred like frosted glass; on older phones the bar is only see-through.
+  newer the page behind it is blurred like frosted glass, lit along its top edge; on older phones the bar is only
+  see-through.
 - **Mini player size** (50 % at first): from **Slim**, a third less tall than the classic mini player, to **Full**,
   as tall as it.
 - **Mini player glass** (**Solid** at first): how much of the page shows through the mini player, blurred like the

@@ -316,12 +316,13 @@ band saves it as your Custom preset. Not used while casting.
 
 Tap the mini player, or swipe up on it, to open now playing; swipe down on now playing, or tap ⌄, to close it.
 Both follow your finger, and let go wherever you like: a hard swipe finishes quickly, a gentle one settles, and
-a short pull springs back. Closing takes less: a small pull down or a light flick is enough. The mini player fades away as the player rises and comes back as it goes, and its cover
-glides with your finger: on the way up it grows out of the mini player into now playing's big cover, and the
-player opens out of the mini player with it, in one motion, with everything in it already in its place; on
-the way down the two shrink back into the mini player together, and everything but the cover fades as it goes, so
-only the cover lands in the mini player. An animated cover keeps moving on its way and lands on its first frame, as the mini player shows it;
-with no cover, the stand-in glides the same way. The book player opens and closes the same way.
+a short pull springs back. Closing takes less: a small pull down or a light flick is enough. The mini player itself
+grows into now playing: its shape widens and rises to fill the screen, its colour turns into the player as the
+player's buttons fade in, and its cover grows into now playing's big cover inside it, while the page behind dims and
+the tabs sink away. Swipe down and it shrinks back into the mini player the same way, following your finger. An
+animated cover keeps moving on its way and lands on its first frame, as the mini player shows it; with no cover, the
+stand-in grows the same way. The book and podcast player open and close the same way, out of their own mini player,
+which is a floating glass one too with the floating bar.
 
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or
 one made on the phone), **Playing from playlist**, **Playing from radio**, **Playing from artist**, or **Playing from
