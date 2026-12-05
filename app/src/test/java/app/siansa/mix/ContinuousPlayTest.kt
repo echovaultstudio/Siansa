@@ -135,4 +135,28 @@ class ContinuousPlayTest {
         assertFalse(onAlbumOf(last, null, "The Band"))
         assertFalse(onAlbumOf(last.copy(album = "", albumId = null), "", "The Band"))
     }
+
+    @Test fun aMixTakesLittleStepsInTempo() {
+        // The owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM. A song 5 % away loses to one 2 % away, though
+        // a little more alike.
+        val from = DjTrack("a", tempo = 124.0)
+        val near = DjTrack("near", likeness = 0.8, tempo = 126.5)
+        val far = DjTrack("far", likeness = 0.9, tempo = 130.2)
+        assertTrue(transition(from, near) > transition(from, far))
+    }
+
+    @Test fun aMixsTempoDriftsOneWayNotToAndFro() {
+        assertEquals(1, tempoWay(124.0, 127.0))
+        assertEquals(-1, tempoWay(127.0, 124.0))
+        assertEquals("a hair's step has no way", 0, tempoWay(124.0, 125.0))
+        assertEquals("double time is the same beat", 0, tempoWay(87.0, 174.0))
+        // Up from 124 to 127, then the two next songs the same distance either side: on up, not back down.
+        val order = djOrder(
+            DjTrack("seed", tempo = 124.0),
+            listOf(DjTrack("up", likeness = 1.0, tempo = 127.0), DjTrack("down", likeness = 0.5, tempo = 124.0), DjTrack("on", likeness = 0.5, tempo = 130.0)),
+            3,
+            polish = false,
+        ).map { it.id }
+        assertEquals(listOf("up", "on", "down"), order)
+    }
 }

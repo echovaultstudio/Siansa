@@ -21,6 +21,23 @@ object SongVersions {
         }
     }
 
+    private val ANY_BRACKETS = Regex("""\s*[(\[][^)\]]*[)\]]\s*$""")
+    private val ANY_DASH = Regex("""\s+[-–—]\s+[^-–—]+$""")
+
+    /**
+     * [title] without anything in brackets or after a dash at its end: "Free (Hoax Remix)", "Free - VIP" and
+     * "Free [Mixed]" are all "free". For a DJ mix, where a remix straight after its original is a repeat too (the
+     * owner, 5 Dec: "Free" then "Free (Hoax Remix)"), whoever made it.
+     */
+    fun root(title: String?): String {
+        var t = title.orEmpty()
+        while (true) {
+            val stripped = ANY_DASH.replace(ANY_BRACKETS.replace(t, ""), "")
+            if (stripped == t || stripped.isBlank()) return norm(t)
+            t = stripped
+        }
+    }
+
     /** What makes a song the same song: its title without its version, and its artist. */
     fun key(title: String?, artist: String?): String = "${title(title)}|${norm(artist.orEmpty())}"
 
