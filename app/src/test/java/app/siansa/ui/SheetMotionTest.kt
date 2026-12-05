@@ -34,20 +34,24 @@ class SheetMotionTest {
         assertEquals(2000f, sheetSlidePx(-0.1f, 2000f), 0f)
     }
 
-    @Test fun theMiniPlayerFadesAndRecedesOverTheFirstPartOfTheWay() {
-        assertEquals(1f, miniAlpha(0f), 0.001f)
-        assertEquals(0.5f, miniAlpha(0.175f), 0.01f)
-        assertEquals(0f, miniAlpha(0.35f), 0.001f)
-        assertEquals(0f, miniAlpha(1f), 0.001f)
-        assertEquals(1f, miniScale(0f), 0.001f)
-        assertEquals(0.94f, miniScale(0.5f), 0.001f)
+    @Test fun theCardFadesFromSeeThroughToSolidOverMostOfTheWay() {
+        assertEquals(0f, sheetAlpha(0f), 0f)
+        assertEquals(0.5f, sheetAlpha(SHEET_FADE / 2f), 0.001f)
+        assertEquals(1f, sheetAlpha(SHEET_FADE), 0.001f)
+        assertEquals(1f, sheetAlpha(1f), 0f)
+        // Smooth: never a jump, up or down.
+        var last = 0f
+        for (i in 1..100) {
+            val now = sheetAlpha(i / 100f)
+            assertTrue(now >= last && now - last < 0.03f)
+            last = now
+        }
     }
 
-    @Test fun theSheetFadesInAsItRises() {
-        assertEquals(0.6f, sheetAlpha(0f), 0.001f)
-        assertEquals(0.8f, sheetAlpha(0.15f), 0.001f)
-        assertEquals(1f, sheetAlpha(0.3f), 0.001f)
-        assertEquals(1f, sheetAlpha(1f), 0.001f)
+    @Test fun thePageBehindDimsAsTheCardComesUp() {
+        assertEquals(0f, sheetDimAlpha(0f), 0f)
+        assertEquals(SHEET_DIM, sheetDimAlpha(0.7f), 0.001f)
+        assertEquals(SHEET_DIM, sheetDimAlpha(1f), 0f)
     }
 
     @Test fun theCornersRoundAsTheSheetLeavesTheTop() {
