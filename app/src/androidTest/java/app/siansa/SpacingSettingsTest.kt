@@ -159,12 +159,17 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
-        val rows = listOf("kitSwitch", "kitSlider", "kitBar", "kitList", "kitActionRow", "kitLink").map { compose.onNodeWithTag(it).getBoundsInRoot() }
-        rows.zipWithNext().forEach { (a, b) ->
+        val tags = listOf("kitSwitch", "kitSlider", "kitBar", "kitList", "kitActionRow", "kitLink")
+        val rows = tags.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        rows.zipWithNext().forEachIndexed { i, (a, b) ->
             assertEven("Controls start together", a.left, b.left, 1.dp)
             assertEven("Controls end together", a.right, b.right, 1.dp)
-            assertEven("Controls are a step apart", b.top - a.bottom, Space.Medium, 1.dp)
+            // The bar's tag is the bar alone, its name above it: the step is measured to the rows that are whole.
+            if (tags[i + 1] != "kitBar") assertEven("Controls are a step apart", b.top - a.bottom, Space.Medium, 1.dp)
         }
+        val barName = compose.onNodeWithText("Crossfade").getBoundsInRoot()
+        assertEven("The bar's name is a step under the row before it", barName.top - rows[1].bottom, Space.Medium, 1.dp)
+        assertEven("The bar is a small step under its name", rows[2].top - barName.bottom, Space.Small, 1.dp)
         assertBarIsEven("A bar", listOf("kitBar-off", "kitBar-fixed", "kitBar-smart"))
         assertSliderRowLinesUp("A slider", "kitSlider")
     }
