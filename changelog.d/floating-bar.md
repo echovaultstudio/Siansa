@@ -1,8 +1,8 @@
 <!-- release: 1.9.1 -->
 ### Added
 - **Floating bar**: under Settings › Navigation, pick **Floating** for a rounded bar over the page with the mini player
-  floating just above it, and the page running on behind and below both. The bar can fold into the mini player as you
-  scroll down (back as you scroll up) and show icons only. Swipe the mini player sideways for songs, and hold it for
+  floating just above it, and the page running on behind and below both. The bar can hide its tabs as you scroll down
+  (back as you scroll up), with the mini player staying just as it is, and show icons only. Swipe the mini player sideways for songs, and hold it for
   **Up next**. Books and podcasts get the floating mini player too.
 - With the floating bar: **Opacity** for the bar and **Mini player opacity** let the page show through, blurred like
   frosted glass on Android 12 and newer. **Mini player size** goes from slim to as tall as the classic mini player.
