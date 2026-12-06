@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -27,26 +26,20 @@ fun DiscoveryScreen(nav: NavController) {
     Screen(title = "Discovery", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page).testTag("discovery"),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             if (!settings.beatsReady) {
+                SettingsGroup("Siansa Beats", tag = "discovery-needs") {
                 Hint(
                     if (settings.audioMuseReady) "Similar music and the search by words come from AudioMuse-AI. With Siansa Beats set up (Settings › Services), genres by sound and Flow's moods come too."
                     else "With Siansa Beats set up (Settings › Services): genres heard in the music, similar music and the search by words, and Flow's moods. Without it, genres come from your songs' tags.",
                 )
                 PageLink("Services", "Set up Siansa Beats", "discoveryServices") { nav.navigate("settings/services") }
+                }
             } else {
-                FoldSection("Genres", if (settings.beatsFor(BeatsUse.GENRES)) "By sound" else "Your tags") {
-                    BeatsUseSwitch(graph, BeatsUse.GENRES)
-                }
-                HorizontalDivider()
-                FoldSection("Similar music & search by words", if (settings.beatsFor(BeatsUse.SOUND)) "Siansa Beats" else "Off") {
-                    BeatsUseSwitch(graph, BeatsUse.SOUND)
-                }
-                HorizontalDivider()
-                FoldSection("Moods in Flow", if (settings.beatsFor(BeatsUse.MOODS)) "On" else "Off") {
-                    BeatsUseSwitch(graph, BeatsUse.MOODS)
-                }
+                SettingsGroup("Genres") { BeatsUseSwitch(graph, BeatsUse.GENRES) }
+                SettingsGroup("Finding music", tag = "similar-music-search-by-words") { BeatsUseSwitch(graph, BeatsUse.SOUND) }
+                SettingsGroup("Flow", tag = "moods-in-flow") { BeatsUseSwitch(graph, BeatsUse.MOODS) }
             }
         }
     }

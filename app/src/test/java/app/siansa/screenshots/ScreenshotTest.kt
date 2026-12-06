@@ -81,7 +81,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Shuffle
-import app.siansa.ui.FoldSection
+import app.siansa.ui.SettingsGroup
 import app.siansa.ui.SwitchRow
 import app.siansa.ui.TuningRow
 import app.siansa.data.DailyMix
@@ -277,12 +277,38 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The settings pages' controls (the owner, 6 Dec): each kind of choice once, as every page shows it, with
+            // long words where they can be cut off.
+            Scene("settings_controls") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    SettingsGroup("Crossfade & DJ blends") {
+                        app.siansa.ui.SwitchRow("Pure black", "Black background when dark. Saves battery on OLED screens.", true, tag = "kitSwitch") {}
+                        app.siansa.ui.SliderRow("Fade in", 250, 0..600, "kitSlider", step = 25, hint = "When you press play, and after you seek or skip.", label = { "$it ms" }) {}
+                        app.siansa.ui.PickOne("Crossfade", "Smart", listOf("Off", "Fixed", "Smart"), "kitBar", { it }, hint = "Songs flow into each other.") {}
+                        app.siansa.ui.PickOne("Quality on mobile data", 128, listOf(0, 96, 128, 160), "kitList", { if (it == 0) "Original" else "Opus $it" }, hint = "What the server sends.") {}
+                    }
+                }
+            },
+            Scene("settings_controls_actions") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    SettingsGroup("Where plays are sent") {
+                        app.siansa.ui.PickSeveral("Users whose plays are sent", setOf("Max"), listOf("Max", "Kids", "Uncharacteristically long name"), "kitSeveral", { it }) { _, _ -> }
+                        app.siansa.ui.ActionRow("Clear song cache", "Clear", "kitAction", hint = "In use: 1.3 GB of 5 GB") {}
+                        app.siansa.ui.ActionRow("Test and save", "Save", "kitSave", kind = app.siansa.ui.ActionKind.SAVES, result = "✗ No answer from the incomprehensibly long address") {}
+                        app.siansa.ui.ActionRow("Remove all downloads", "Remove", "kitRemove", hint = "412 songs · 3.1 GB", kind = app.siansa.ui.ActionKind.REMOVES) {}
+                        app.siansa.ui.PageLink("Tabs and their order", "Settings always stays", "kitLink", value = "5 shown") {}
+                        app.siansa.ui.PageLink("How mixing works", "Crossfades, smart crossfade and DJ blends, in the docs", "kitOut", leaves = true) {}
+                    }
+                }
+            },
             // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
             Scene("nav_bar_choice") {
-                app.siansa.ui.NavBarChoice(
-                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
-                    onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
-                )
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
             },
             // Now playing's cards take the cover's colour (#717): what a bright, a dark, a black-and-white and a colourless
             // cover give, each card on the page's colour under it, with the cards' white text.
@@ -426,14 +452,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // and the fades' section saying why it's off.
             Scene("untouched_playback") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    app.siansa.ui.Heading("Sound quality")
-                    app.siansa.ui.SwitchRow("Untouched playback", app.siansa.ui.UNTOUCHED_HINT, true, tag = "untouchedPlayback") {}
-                    androidx.compose.material3.HorizontalDivider()
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     val on = app.siansa.data.AppSettings(untouchedPlayback = true, crossfade = app.siansa.playback.CrossfadeMode.SMART)
-                    app.siansa.ui.PageLink("Equaliser", app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock"), "soundEqualiser") {}
-                    androidx.compose.material3.HorizontalDivider()
-                    app.siansa.ui.FoldSection("Crossfade & DJ blends", app.siansa.ui.crossfadeFoldSummary(on), startOpen = true) {
+                    SettingsGroup("Sound") {
+                        app.siansa.ui.SwitchRow("Untouched playback", app.siansa.ui.UNTOUCHED_HINT, true, tag = "untouchedPlayback") {}
+                        app.siansa.ui.PageLink("Equaliser", "Ten bands, presets and a pre-amp", "soundEqualiser", value = app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock")) {}
+                    }
+                    SettingsGroup("Crossfade & DJ blends") {
                         app.siansa.ui.Hint(app.siansa.ui.untouchedBlendsHint(on)!!)
                         app.siansa.ui.CrossfadeModeRow(on.crossfade) {}
                     }
@@ -442,12 +467,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Playback's Fades (issue #1368): a slider for each length, and what they're for; with Untouched
             // playback on (issue #1370), the line that says only the volume moves.
             Scene("playback_fades") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     val set = app.siansa.data.AppSettings()
-                    app.siansa.ui.FoldSection("Fades", app.siansa.ui.fadesSummary(set), startOpen = true) { app.siansa.ui.FadesBody(set) { _, _ -> } }
-                    androidx.compose.material3.HorizontalDivider()
+                    SettingsGroup("Fades") { app.siansa.ui.FadesBody(set) { _, _ -> } }
                     val untouched = app.siansa.data.AppSettings(untouchedPlayback = true)
-                    app.siansa.ui.FoldSection("Fades", app.siansa.ui.fadesSummary(untouched), tag = "fades-untouched", startOpen = true) { app.siansa.ui.FadesBody(untouched) { _, _ -> } }
+                    SettingsGroup("Fades", tag = "fades-untouched") { app.siansa.ui.FadesBody(untouched) { _, _ -> } }
                 }
             },
             // one, how long mixes are kept, and Back to automatic.
@@ -1288,10 +1312,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SwitchRow("Auto update", true) {}
                     TuningRow("Songs", 40, DailyMix.LENGTHS, { "$it" }, "dailyLength") {}
                     TuningRow("Leave out most played", null, DailyMix.LEAVE_OUT, { if (it == 0) "None" else "Top $it" }, "dailyLeaveOut") {}
-                    FoldSection("Streaming quality", "Wi-Fi Original · mobile Opus 128", tag = "quality", startOpen = false) { Text("Body") }
-                    FoldSection("Beat-matched blends", "DJ radio · 16 bars · echo", tag = "blends", startOpen = true) {
-                        Text("Incomprehensibilities of the uncharacteristically long settings body")
-                    }
                 }
             },
             // Cover rows (issue #782): albums with one playing and long names cut off, then books and an episode with

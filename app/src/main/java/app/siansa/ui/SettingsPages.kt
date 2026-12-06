@@ -52,33 +52,47 @@ fun HomeSettingsScreen(nav: NavController) {
     Screen(title = "Home", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            FoldSection("Top of Home", "${settings.homeShortcuts} shortcuts · notices ${if (shown) "on" else "off"}") {
-                Hint("The shortcuts at the top of Home are what you played last, newest first.")
-                ShortcutCountRow(settings.homeShortcuts, edge = 0.dp) {
+            SettingsGroup("Top of Home") {
+                ShortcutCountRow(settings.homeShortcuts) {
                     AppLog.i("Style", "Home shortcuts: $it")
                     graph.settings.setHomeShortcuts(it)
                 }
-                SwitchRow("Notices", shown) { on ->
+                SwitchRow(
+                    "Notices", "A row of chips at the top of Home. Automatic puts what needs you first, then what you're in the middle of, then what's new. Pinned ones always come first.",
+                    shown, tag = "homeNotices",
+                ) { on ->
                     AppLog.i("Settings", "Notices on Home: $on")
                     graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
                 }
-                Hint("A row of chips at the top of Home. Automatic puts what needs you first, then what you're in the middle of, then what's new. Pinned ones always come first.")
-                if (shown) NoticeKinds(settings.notices) { kind, mode ->
-                    AppLog.i("Settings", "Notices › ${kind.label}: ${mode.label}")
-                    graph.settings.setNoticeMode(kind, mode)
+            }
+            if (shown) {
+                SettingsGroup("Kinds of notice", tag = "notice-kinds") {
+                    NoticeKinds(settings.notices) { kind, mode ->
+                        AppLog.i("Settings", "Notices › ${kind.label}: ${mode.label}")
+                        graph.settings.setNoticeMode(kind, mode)
+                    }
                 }
                 // Your own notices (issue #1234), here where the notices are set (they were on the old Notices page,
                 // which nothing opens any more: the owner, 17 Nov, "from where can I make a custom notice?").
-                if (shown) {
-                    HorizontalDivider()
-                    Heading("Your own notices")
-                    YourOwnNotices(nav)
+                SettingsGroup("Your own notices") { YourOwnNotices(nav) }
+            }
+            SettingsGroup("Rows") {
+                // Its own page here too, besides the sheet on Home's button (the owner, 17 Nov).
+                PageLink("Arrange Home", "Order, what shows, each row's look", "homeArrange") { nav.navigate("settings/home/arrange") }
+                // One setting for every card on Home (the owner, 27 Nov): play at once, or open first.
+                SwitchRow(
+                    "Play on tap",
+                    if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
+                    settings.homeTapPlays,
+                    tag = "homeTapPlays",
+                ) { on ->
+                    AppLog.i("Settings", "Home cards play on tap: $on")
+                    graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
                 }
             }
-            HorizontalDivider()
-            FoldSection("Home menu", "${settings.homeMenu.size} options") {
+            SettingsGroup("Home menu") {
                 Hint("The round button at the top of Home. Hold a row and drag it: top to bottom as they open under the button.")
                 ArrangeList(
                     order = settings.homeMenu,
@@ -93,27 +107,15 @@ fun HomeSettingsScreen(nav: NavController) {
                         graph.settings.setHomeMenu(items)
                     },
                     eyes = false,
-                    edge = 0.dp,
+                    edge = 0.dp,  // spacing: exact
                 )
                 if (settings.homeMenu != HomeMenuItem.default) {
-                    TextButton(onClick = { graph.settings.setHomeMenu(HomeMenuItem.default) }) { Text("Reset the order") }
+                    ActionRow("Reset the order", "Reset", "homeMenuReset") { graph.settings.setHomeMenu(HomeMenuItem.default) }
                 }
             }
-            HorizontalDivider()
-            // Its own page here too, besides the sheet on Home's button (the owner, 17 Nov).
-            PageLink("Arrange Home", "Order, what shows, each row's look", "homeArrange") { nav.navigate("settings/home/arrange") }
-            HorizontalDivider()
-            PageLink("Your cards", "Made for you and your own cards", "homeCards") { nav.navigate("settings/cards") }
-            HorizontalDivider()
-            // One setting for every card on Home (the owner, 27 Nov): play at once, or open first.
-            SwitchRow(
-                "Play on tap",
-                if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
-                settings.homeTapPlays,
-                tag = "homeTapPlays",
-            ) { on ->
-                AppLog.i("Settings", "Home cards play on tap: $on")
-                graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
+            SettingsGroup("Related") {
+                RelatedLink("Your cards", "Mixes", "relatedYourCards", nav, "settings/radios", "your-cards")
+                RelatedLink("Home's mixes", "Mixes", "relatedHomesMixes", nav, "settings/radios", "homesMixes")
             }
         }
     }
@@ -123,22 +125,10 @@ fun HomeSettingsScreen(nav: NavController) {
 @Composable
 internal fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
     NoticeKind.entries.forEach { kind ->
-        Column(Modifier.testTag("noticeKind"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Column {
-                Text(kind.label, style = MaterialTheme.typography.bodyLarge)
-                Hint(kind.hint)
-            }
-            Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                NoticeMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = prefs.modeOf(kind) == mode,
-                        onClick = { onPick(kind, mode) },
-                        label = { Text(mode.label) },
-                        modifier = Modifier.testTag("notice-${kind.id}-${mode.id}"),
-                    )
-                }
-            }
-        }
+        PickOne(
+            kind.label, prefs.modeOf(kind), NoticeMode.entries, "notice-${kind.id}", { it.label }, Modifier.testTag("noticeKind"),
+            hint = kind.hint, optionTag = { it.id },
+        ) { onPick(kind, it) }
     }
 }
 
@@ -158,7 +148,7 @@ private fun YourOwnNotices(nav: NavController) {
         mine.forEach { notice ->
             Row(Modifier.fillMaxWidth().testTag("ownNotice-${notice.id}"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable { nav.navigate("settings/cards/edit/${notice.id}") }) {
-                    Text(notice.title.ifBlank { "No name" }, style = MaterialTheme.typography.bodyLarge)
+                    SettingName(notice.title.ifBlank { "No name" })
                     Hint(notice.detail)
                 }
                 androidx.compose.material3.IconButton(onClick = { scope.launch { graph.pinnedCards.remove(notice.id) } }) {
@@ -167,10 +157,7 @@ private fun YourOwnNotices(nav: NavController) {
                 androidx.compose.material3.Switch(checked = notice.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(notice.id, on) } })
             }
         }
-        androidx.compose.material3.OutlinedButton(onClick = { nav.navigate("settings/cards/edit/notice") }, modifier = Modifier.testTag("addOwnNotice")) {
-            androidx.compose.material3.Icon(Icons.Rounded.Add, null)
-            Text("Add a notice", Modifier.padding(start = Space.Small))
-        }
+        ActionRow("Add a notice", "Add", "addOwnNotice", hint = "Counts what matches your rules, like \"12 new releases\".") { nav.navigate("settings/cards/edit/notice") }
     }
 }
 
@@ -184,19 +171,4 @@ internal fun noticesLine(shown: Boolean, prefs: NoticePrefs): String {
         prefs.pinned.size.takeIf { it > 0 }?.let { "$it pinned" },
         off.takeIf { it > 0 }?.let { "$it off" },
     ).joinToString(" · ")
-}
-
-/** A row on a settings page that opens another page or panel: its name, a line of what's set, and an arrow. */
-@Composable
-internal fun PageLink(title: String, line: String, tag: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open $title", onClick = onClick).padding(vertical = Space.Tight).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Heading(title)
-            Hint(line)
-        }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }

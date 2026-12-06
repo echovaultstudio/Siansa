@@ -2,6 +2,7 @@ package app.siansa.ui
 
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,40 +59,26 @@ fun AboutScreen(nav: NavController) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
     Screen(title = "About", nav = nav) { padding ->
-        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small)) {
-                Text("Siansa", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "Version $version",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("aboutVersion"),
-                )
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            SettingsGroup("Siansa", tag = "about") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    SettingName("Version", Modifier.weight(1f))
+                    SettingValue(version, Modifier.testTag("aboutVersion"))
+                }
+                // What's new (issue #780): was a row of its own on the Settings start page.
+                PageLink("What's new", "The changes in this version", "aboutWhatsNew") { nav.navigate("settings/whatsnew") }
             }
-            // What's new (issue #780): was a row of its own on the Settings start page.
-            AboutRow(Icons.Rounded.NewReleases, "What's new", "The changes in this version", "aboutWhatsNew") { nav.navigate("settings/whatsnew") }
-            AboutLinks.all.forEachIndexed { i, (title, line, url) ->
-                val icon = listOf(Icons.Rounded.Code, Icons.AutoMirrored.Rounded.MenuBook, Icons.Rounded.PrivacyTip)[i]
-                AboutRow(icon, title, line, "aboutLink-$i") {
-                    AppLog.i("About", "Open $title")
-                    runCatching { uri.openUri(url) }.onFailure { AppLog.w("About", "Couldn't open $url: ${it.message}") }
+            SettingsGroup("Read") {
+                AboutLinks.all.forEachIndexed { i, (title, line, url) ->
+                    PageLink(title, line, "aboutLink-$i", leaves = true) {
+                        AppLog.i("About", "Open $title")
+                        runCatching { uri.openUri(url) }.onFailure { AppLog.w("About", "Couldn't open $url: ${it.message}") }
+                    }
                 }
             }
-        }
-    }
-}
-
-/** A link on About: its icon, name and a line under it, the whole row opening it. */
-@Composable
-private fun AboutRow(icon: ImageVector, title: String, line: String, tag: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open $title", onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Medium).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f).padding(start = Space.Page)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

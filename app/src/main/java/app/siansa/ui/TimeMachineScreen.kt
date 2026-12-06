@@ -488,7 +488,7 @@ internal fun TimeMachineSongRows(tm: TimeMachine, showMissing: Boolean) {
 /** Shows or hides the songs that aren't in your library (issue #234); remembered for next time. */
 @Composable
 private fun MissingSwitch(count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Box(Modifier.testTag("missingSwitch")) { SwitchRow("Songs not in your library ($count)", checked, onChange) }
+    Box(Modifier.testTag("missingSwitch")) { SwitchRow("Songs not in your library ($count)", checked, onChange = onChange) }
 }
 
 /**

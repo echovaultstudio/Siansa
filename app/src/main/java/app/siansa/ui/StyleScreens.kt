@@ -92,29 +92,17 @@ import androidx.compose.foundation.gestures.detectDragGestures
 
 /** The phone's top bar (issue #681): see-through, black, or hidden for full screen. */
 @Composable
-internal fun TopBarChoice(selected: app.siansa.data.TopBarStyle, edge: androidx.compose.ui.unit.Dp = Space.Page, onPick: (app.siansa.data.TopBarStyle) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = edge).testTag("topBarChoice")) {
-        Text("The clock and battery at the top of the screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(Space.Small))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-            app.siansa.data.TopBarStyle.entries.forEach { style ->
-                androidx.compose.material3.FilterChip(
-                    selected = selected == style,
-                    onClick = { if (style != selected) onPick(style) },
-                    label = { Text(style.label) },
-                    modifier = Modifier.testTag("topBar-${style.name}"),
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.Small))
-        Text(selected.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+internal fun TopBarChoice(selected: app.siansa.data.TopBarStyle, onPick: (app.siansa.data.TopBarStyle) -> Unit) {
+    PickOne(
+        "Status bar", selected, app.siansa.data.TopBarStyle.entries, "topBar", { it.label }, Modifier.testTag("topBarChoice"),
+        hint = "The clock and battery at the top of the screen. " + selected.hint, optionTag = { it.name }, onPick = onPick,
+    )
 }
 
 /**
  * Settings › Player (the owner, 13 Nov; Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
- * buttons under the controls, the play button's slides and grooves, the order of the DJ mix bar's places, and the
- * mini player's buttons.
+ * buttons under the controls, the play button's slides and grooves, the order of the DJ mix bar's places, what About
+ * this song shows, and star ratings. The mini player's buttons are under Navigation since 6 Dec.
  */
 @Composable
 fun NowPlayingStyleScreen(nav: NavController) {
@@ -123,9 +111,9 @@ fun NowPlayingStyleScreen(nav: NavController) {
     Screen(title = "Player", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            FoldSection("Buttons", if (settings.nowPlayingLyricsButton) "Lyrics, device and queue" else "Lyrics card peeking in") {
+            SettingsGroup("Buttons") {
                 SwitchRow(
                     "Lyrics button",
                     if (settings.nowPlayingLyricsButton) "Lyrics, where it plays and the queue under the controls"
@@ -134,37 +122,13 @@ fun NowPlayingStyleScreen(nav: NavController) {
                     tag = "lyricsButtonSwitch",
                 ) { setLyricsButton(graph, it) }
             }
-            // Star ratings (issue #1043): only where the server keeps them (Emby and Jellyfin have no five-star rating).
-            if (graph.ratings.kept) {
-                HorizontalDivider()
-                FoldSection("Star ratings", settings.stars.summary) {
-                    StarRatingSettings(settings.stars) { stars ->
-                        AppLog.i("Style", "Star ratings: ${stars.summary}")
-                        graph.settings.setStars(stars)
-                    }
-                }
-            }
-            HorizontalDivider()
-            FoldSection("About this song", if (settings.nowPlayingStreamInfo) "Shows how the song is playing" else "The file's details only") {
-                SwitchRow(
-                    "How the song is playing",
-                    "The file and what plays, side by side: the original, converted to Opus, downloaded, or from the song cache",
-                    settings.nowPlayingStreamInfo,
-                    tag = "streamInfoSwitch",
-                ) {
-                    AppLog.i("Style", "Now playing: stream info ${if (it) "on" else "off"}")
-                    graph.settings.setNowPlayingStreamInfo(it)
-                }
-            }
-            HorizontalDivider()
-            FoldSection("Play button", "Slides ${if (settings.playSlides.on) "on" else "off"} · grooves ${if (settings.playSlides.grooves) "on" else "off"}") {
-                PlaySlidesSettings(settings.playSlides, heading = false) { slides ->
+            SettingsGroup("Play button") {
+                PlaySlidesSettings(settings.playSlides) { slides ->
                     AppLog.i("Style", "Play button slides: ${slides.format()}")
                     graph.settings.setPlaySlides(slides)
                 }
             }
-            HorizontalDivider()
-            FoldSection("DJ mix bar", "${settings.djBarOrder.size} places") {
+            SettingsGroup("DJ mix bar") {
                 Hint("Slide up from the play button and the seek bar opens into this bar: let go on a place to start a DJ mix, stop the one playing, or give it that shape. Hold a row and drag it: top to bottom is left to right on the bar.")
                 ArrangeList(
                     order = settings.djBarOrder,
@@ -179,13 +143,130 @@ fun NowPlayingStyleScreen(nav: NavController) {
                         graph.settings.setDjBarOrder(places)
                     },
                     eyes = false,
-                    edge = 0.dp,
+                    edge = 0.dp,  // spacing: exact
                 )
-                if (settings.djBarOrder != DjBarSpot.default) TextButton(onClick = { graph.settings.setDjBarOrder(DjBarSpot.default) }) { Text("Reset the order") }
+                if (settings.djBarOrder != DjBarSpot.default) ActionRow("Reset the order", "Reset", "djBarReset") { graph.settings.setDjBarOrder(DjBarSpot.default) }
             }
-            HorizontalDivider()
-            FoldSection("Mini player", settings.miniButtons.joinToString(" · ") { it.label }.ifEmpty { "No buttons" }) {
-                Hint("Hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Up to ${MiniButton.MAX} buttons.")
+            SettingsGroup("About this song") {
+                SwitchRow(
+                    "How the song is playing",
+                    "The file and what plays, side by side: the original, converted to Opus, downloaded, or from the song cache",
+                    settings.nowPlayingStreamInfo,
+                    tag = "streamInfoSwitch",
+                ) {
+                    AppLog.i("Style", "Now playing: stream info ${if (it) "on" else "off"}")
+                    graph.settings.setNowPlayingStreamInfo(it)
+                }
+            }
+            // Star ratings (issue #1043): only where the server keeps them (Emby and Jellyfin have no five-star rating).
+            if (graph.ratings.kept) {
+                SettingsGroup("Star ratings") {
+                    StarRatingSettings(settings.stars) { stars ->
+                        AppLog.i("Style", "Star ratings: ${stars.summary}")
+                        graph.settings.setStars(stars)
+                    }
+                }
+            }
+            SettingsGroup("Related") {
+                RelatedLink("Mini player", "Navigation", "relatedMiniPlayer", nav, "settings/bottom-bar", "mini-player")
+                RelatedLink("Bad blend button", "Playback", "relatedBadBlendPlayer", nav, "settings/sound", "crossfade-dj-blends")
+            }
+        }
+    }
+}
+
+/**
+ * Star ratings (issue #1043): whether songs can be rated, and where the stars show on Now Playing: under the title, in
+ * About this song (the lower part), or both. One place always stays on.
+ */
+@Composable
+internal fun StarRatingSettings(stars: StarRatings, onChange: (StarRatings) -> Unit) {
+    StyleSwitchRow("Star ratings", "Rate songs from one to five stars. Kept on your server.", stars.on, "starsSwitch") { onChange(stars.copy(on = it)) }
+    if (stars.on) {
+        StyleSwitchRow("Stars under the title", "Small stars under the artist, always in view", stars.underTitle, "starsUnderTitleSwitch") { onChange(stars.withUnderTitle(it)) }
+        StyleSwitchRow("Stars in About this song", "In the lower part of Now Playing", stars.inAbout, "starsInAboutSwitch") { onChange(stars.withInAbout(it)) }
+    }
+}
+
+/**
+ * Play button slides (issue #919): whether a slide from now playing's play button does anything, what each way does,
+ * and whether the button gets record grooves while a DJ mix plays.
+ */
+@Composable
+internal fun PlaySlidesSettings(slides: PlaySlides, onChange: (PlaySlides) -> Unit) {
+    StyleSwitchRow("Slide from the play button", "Up, down, left or right starts a mix or finds songs. A tap still plays and pauses, and pressing and holding still stops.", slides.on, "playSlidesSwitch") {
+        onChange(slides.copy(on = it))
+    }
+    if (slides.on) {
+        SlideWay.entries.forEach { way ->
+            PickOne("Slide ${way.label}", slides.of(way), PlaySlide.entries, "slideWay-${way.name.lowercase()}", { it.label }, optionTag = { it.name.lowercase() }) { onChange(slides.with(way, it)) }
+        }
+    }
+    StyleSwitchRow("Record grooves", "The play button looks like a record while a DJ mix plays", slides.grooves, "playGroovesSwitch") {
+        onChange(slides.copy(grooves = it))
+    }
+}
+
+@Composable
+private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+    SwitchRow(title, hint, on, tag = tag, onChange = onChange)
+}
+
+private fun setLyricsButton(graph: app.siansa.AppGraph, on: Boolean) {
+    AppLog.i("Style", "Now playing: ${if (on) "lyrics button" else "classic"}")
+    graph.settings.setNowPlayingLyricsButton(on)
+}
+
+/**
+ * Settings › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
+ * grab its 6-dot handle to move it; the eye shows or hides it, up to [NavTab.MAX]; Settings always stays, so these
+ * choices can be found), and the mini player: its buttons, and with the floating bar its size, opacity and swipes.
+ */
+@Composable
+fun NavBarStyleScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val shown = settings.navTabs
+    fun save(tabs: List<NavTab>) {
+        AppLog.i("Style", "Nav bar: ${NavTab.format(tabs)}")
+        graph.settings.setNavTabs(tabs)
+    }
+    val floating = settings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
+    Screen(title = "Navigation", nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            SettingsGroup("Bar") {
+                NavBarRows(
+                    settings.navBarStyle, settings.floatingLabels, settings.floatingFold, settings.floatingGlass, canBlur,
+                    onStyle = { style ->
+                        AppLog.i("Style", "Bottom bar: ${style.id}")
+                        graph.settings.setNavBarStyle(style)
+                    },
+                    onLabels = { graph.settings.setFloatingLabels(it) },
+                    onFold = { graph.settings.setFloatingFold(it) },
+                    onGlass = { graph.settings.setFloatingGlass(it) },
+                )
+            }
+            SettingsGroup("Tabs") {
+                Hint("Hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Settings always stays.")
+                ArrangeList(
+                    order = arrangeOrder(shown, NavTab.entries),
+                    shown = shown.toSet(),
+                    label = { it.label },
+                    icon = { it.icon() },
+                    key = { it.route },
+                    canHide = { it !in NavTab.required },
+                    canShowMore = shown.size < NavTab.MAX,
+                    onChange = { order, on -> save(shownInOrder(order, on)) },
+                    edge = 0.dp,  // spacing: exact
+                )
+                if (shown != NavTab.default) ActionRow("Reset the tabs", "Reset", "navTabsReset") { save(NavTab.default) }
+            }
+            // The mini player's buttons were under Player until 6 Dec: everything about the mini player is here now.
+            SettingsGroup("Mini player") {
+                Hint("Its buttons: hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Up to ${MiniButton.MAX} buttons.")
                 ArrangeList(
                     order = arrangeOrder(settings.miniButtons, MiniButton.entries),
                     shown = settings.miniButtons.toSet(),
@@ -199,246 +280,86 @@ fun NowPlayingStyleScreen(nav: NavController) {
                         AppLog.i("Style", "Mini player buttons: ${MiniButton.format(buttons).ifEmpty { "none" }}")
                         graph.settings.setMiniButtons(buttons)
                     },
-                    edge = 0.dp,
+                    edge = 0.dp,  // spacing: exact
                 )
-                if (settings.miniButtons != MiniButton.default) TextButton(onClick = { graph.settings.setMiniButtons(MiniButton.default) }) { Text("Reset") }
-            }
-        }
-    }
-}
-
-/**
- * Star ratings (issue #1043): whether songs can be rated, and where the stars show on Now Playing: under the title, in
- * About this song (the lower part), or both. One place always stays on.
- */
-@Composable
-internal fun StarRatingSettings(stars: StarRatings, onChange: (StarRatings) -> Unit) {
-    Column {
-        StyleSwitchRow("Star ratings", "Rate songs from one to five stars. Kept on your server.", stars.on, "starsSwitch") { onChange(stars.copy(on = it)) }
-        if (stars.on) {
-            StyleSwitchRow("Stars under the title", "Small stars under the artist, always in view", stars.underTitle, "starsUnderTitleSwitch") { onChange(stars.withUnderTitle(it)) }
-            StyleSwitchRow("Stars in About this song", "In the lower part of Now Playing", stars.inAbout, "starsInAboutSwitch") { onChange(stars.withInAbout(it)) }
-        }
-    }
-}
-
-/**
- * Play button slides (issue #919): whether a slide from now playing's play button does anything, what each way does,
- * and whether the button gets record grooves while a DJ mix plays.
- */
-@Composable
-internal fun PlaySlidesSettings(slides: PlaySlides, heading: Boolean = true, onChange: (PlaySlides) -> Unit) {
-    Column {
-        if (heading) Text("Play button slides", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        StyleSwitchRow("Slide from the play button", "Up, down, left or right starts a mix or finds songs", slides.on, "playSlidesSwitch") {
-            onChange(slides.copy(on = it))
-        }
-        if (slides.on) {
-            SlideWay.entries.forEach { way ->
-                SlideWayRow(way, slides.of(way)) { onChange(slides.with(way, it)) }
-            }
-            Text(
-                "A tap still plays and pauses, and pressing and holding still stops.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = Space.Small),
-            )
-        }
-        StyleSwitchRow("Record grooves", "The play button looks like a record while a DJ mix plays", slides.grooves, "playGroovesSwitch") {
-            onChange(slides.copy(grooves = it))
-        }
-    }
-}
-
-@Composable
-private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
-    SwitchRow(title, hint, on, tag = tag, onChange = onChange)
-}
-
-/** One way to slide: its arrow and name, and what it does, picked from a menu. */
-@Composable
-private fun SlideWayRow(way: SlideWay, slide: PlaySlide, onPick: (PlaySlide) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = Space.Small).testTag("slideWay-${way.name.lowercase()}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-    ) {
-        Icon(way.arrow, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Slide ${way.label}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Box {
-            Row(
-                Modifier.clip(RoundedCornerShape(percent = 50)).background(MaterialTheme.colorScheme.primary.copy(alpha = CHIP_TINT))
-                    .padding(horizontal = Space.Medium, vertical = Space.Tight),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.Small),
-            ) {
-                slide.icon?.let { Icon(it, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(CHIP_ICON)) }
-                Text(slide.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                Icon(Icons.Rounded.ArrowDropDown, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(CHIP_ICON))
-            }
-            androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                PlaySlide.entries.forEach { choice ->
-                    val icon = choice.icon
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(choice.label) },
-                        leadingIcon = icon?.let { i -> @Composable { Icon(i, null) } },
-                        onClick = {
-                            open = false
-                            if (choice != slide) onPick(choice)
-                        },
-                        modifier = Modifier.testTag("slideOption-${way.name.lowercase()}-${choice.name.lowercase()}"),
+                if (settings.miniButtons != MiniButton.default) ActionRow("Reset the buttons", "Reset", "miniButtonsReset") { graph.settings.setMiniButtons(MiniButton.default) }
+                if (floating) {
+                    FloatingMiniRows(
+                        settings.floatingSwipe, settings.floatingMiniSize, settings.floatingMiniGlass, canBlur,
+                        onSwipe = { graph.settings.setFloatingSwipe(it) },
+                        onMiniSize = { graph.settings.setFloatingMiniSize(it) },
+                        onMiniGlass = { graph.settings.setFloatingMiniGlass(it) },
                     )
+                } else {
+                    Hint("With the Floating bar, the mini player also has a size, an opacity and swipes for songs.")
                 }
             }
         }
     }
 }
 
-/** The arrow for a way to slide. */
-private val SlideWay.arrow: ImageVector
-    get() = when (this) {
-        SlideWay.UP -> Icons.Rounded.ArrowUpward
-        SlideWay.DOWN -> Icons.Rounded.ArrowDownward
-        SlideWay.LEFT -> Icons.AutoMirrored.Rounded.ArrowBack
-        SlideWay.RIGHT -> Icons.AutoMirrored.Rounded.ArrowForward
-    }
-
-private const val CHIP_TINT = 0.14f
-private val CHIP_ICON = 18.dp
-
-private fun setLyricsButton(graph: app.siansa.AppGraph, on: Boolean) {
-    AppLog.i("Style", "Now playing: ${if (on) "lyrics button" else "classic"}")
-    graph.settings.setNowPlayingLyricsButton(on)
-}
-
-/**
- * Nav Bar (issue #346, #372): the tabs as a list, in their order on the bar. Hold a row or grab its 6-dot handle to
- * move it; the eye shows or hides it, up to [NavTab.MAX]. Settings always stays, so these choices can be found.
- */
-@Composable
-fun NavBarStyleScreen(nav: NavController) {
-    val graph = LocalGraph.current
-    val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val shown = settings.navTabs
-    fun save(tabs: List<NavTab>) {
-        AppLog.i("Style", "Nav bar: ${NavTab.format(tabs)}")
-        graph.settings.setNavTabs(tabs)
-    }
-    Screen(
-        title = "Navigation",
-        nav = nav,
-        actions = { TextButton(onClick = { save(NavTab.default) }, enabled = shown != NavTab.default) { Text("Reset") } },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-            NavBarChoice(
-                settings.navBarStyle, settings.floatingLabels, settings.floatingFold, settings.floatingSwipe,
-                onStyle = { style ->
-                    AppLog.i("Style", "Bottom bar: ${style.id}")
-                    graph.settings.setNavBarStyle(style)
-                },
-                onLabels = { graph.settings.setFloatingLabels(it) },
-                onFold = { graph.settings.setFloatingFold(it) },
-                onSwipe = { graph.settings.setFloatingSwipe(it) },
-                glass = settings.floatingGlass,
-                onGlass = { graph.settings.setFloatingGlass(it) },
-                miniSize = settings.floatingMiniSize,
-                onMiniSize = { graph.settings.setFloatingMiniSize(it) },
-                miniGlass = settings.floatingMiniGlass,
-                onMiniGlass = { graph.settings.setFloatingMiniGlass(it) },
-                blurs = canBlur,
-            )
-            Spacer(Modifier.height(Space.Section))
-            StyleHint("Hold a row and drag it, left to right on the bar. Tap the eye to show or hide it. Settings always stays.")
-            ArrangeList(
-                order = arrangeOrder(shown, NavTab.entries),
-                shown = shown.toSet(),
-                label = { it.label },
-                icon = { it.icon() },
-                key = { it.route },
-                canHide = { it !in NavTab.required },
-                canShowMore = shown.size < NavTab.MAX,
-                onChange = { order, on -> save(shownInOrder(order, on)) },
-            )
-        }
-    }
-}
-
 /**
  * The bottom bar's look (the owner, 4 Dec): Classic, fixed along the bottom, or Floating, a rounded bar over the page
- * with the mini player above it; the floating bar's three switches show under it.
+ * with the mini player above it; the floating bar's own settings show under it.
  */
+@Composable
+internal fun NavBarRows(
+    selected: app.siansa.data.NavBarStyle,
+    labels: Boolean,
+    fold: Boolean,
+    /** How see-through the floating bar is, 0 to 100. */
+    glass: Int,
+    /** Whether the phone blurs behind the glass (Android 12 and newer); without, it's only see-through. */
+    blurs: Boolean,
+    onStyle: (app.siansa.data.NavBarStyle) -> Unit,
+    onLabels: (Boolean) -> Unit,
+    onFold: (Boolean) -> Unit,
+    onGlass: (Int) -> Unit,
+) {
+    PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
+    if (selected == app.siansa.data.NavBarStyle.FLOATING) {
+        SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
+        SwitchRow("Shrink while scrolling", "Scrolling down hides the tabs and leaves the mini player; scrolling up brings them back", fold, tag = "floatingFold", onChange = onFold)
+        GlassRow(glass, blurs, onGlass)
+    }
+}
+
+/** The floating bar's mini player: its size (0 slim … 100 as tall as the classic one), how see-through it is, and its swipes. */
+@Composable
+internal fun FloatingMiniRows(swipe: Boolean, miniSize: Int, miniGlass: Int, blurs: Boolean, onSwipe: (Boolean) -> Unit, onMiniSize: (Int) -> Unit, onMiniGlass: (Int) -> Unit) {
+    PercentRow("Size", "From slim to as tall as the classic one", miniSize, tag = "floatingMiniSize", label = { when (it) { 0 -> "Slim"; 100 -> "Full"; else -> "$it %" } }, onDone = onMiniSize)
+    OpacityRow(
+        "Opacity",
+        if (blurs) "How solid the mini player is. Lower, and the page shows through it, blurred like frosted glass"
+        else "How solid the mini player is. Lower, and the page shows through it",
+        miniGlass, tag = "floatingMiniGlass", onDone = onMiniGlass,
+    )
+    SwitchRow("Swipe for songs", "Left for the next song, right for the one before", swipe, tag = "floatingSwipe", onChange = onSwipe)
+}
+
+/** The bar's rows and, with Floating, the mini player's, as the Navigation page shows them: for the tests' scenes. */
 @Composable
 internal fun NavBarChoice(
     selected: app.siansa.data.NavBarStyle,
     labels: Boolean,
     fold: Boolean,
     swipe: Boolean,
-    /** How see-through the floating bar is, 0 to 100. */
     glass: Int = 0,
-    edge: androidx.compose.ui.unit.Dp = Space.Page,
     onStyle: (app.siansa.data.NavBarStyle) -> Unit,
     onLabels: (Boolean) -> Unit,
     onFold: (Boolean) -> Unit,
     onSwipe: (Boolean) -> Unit,
     onGlass: (Int) -> Unit = {},
-    /** The mini player's size, 0 (slim) to 100 (as tall as the classic one), and how see-through it is. */
     miniSize: Int = app.siansa.data.FLOATING_MINI_SIZE_DEFAULT,
     onMiniSize: (Int) -> Unit = {},
     miniGlass: Int = 0,
     onMiniGlass: (Int) -> Unit = {},
-    /** Whether the phone blurs behind the glass (Android 12 and newer); without, it's only see-through. */
     blurs: Boolean = true,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = edge).testTag("navBarChoice")) {
-        Text("Bar", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(Space.Small))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-            app.siansa.data.NavBarStyle.entries.forEach { style ->
-                androidx.compose.material3.FilterChip(
-                    selected = selected == style,
-                    onClick = { if (style != selected) onStyle(style) },
-                    label = { Text(style.label) },
-                    modifier = Modifier.testTag("navBar-${style.name}"),
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.Small))
-        Text(selected.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().testTag("navBarChoice"), verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP)) {
+        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass) }
         if (selected == app.siansa.data.NavBarStyle.FLOATING) {
-            Spacer(Modifier.height(Space.Small))
-            SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
-            SwitchRow(
-                "Shrink while scrolling",
-                "Scrolling down folds the bar into the mini player; scrolling up brings it back",
-                fold,
-                tag = "floatingFold",
-                onChange = onFold,
-            )
-            SwitchRow(
-                "Swipe the mini player for songs",
-                "Left for the next song, right for the one before",
-                swipe,
-                tag = "floatingSwipe",
-                onChange = onSwipe,
-            )
-            GlassRow(glass, blurs, onGlass)
-            PercentRow(
-                "Mini player size",
-                "From slim to as tall as the classic one",
-                miniSize,
-                tag = "floatingMiniSize",
-                label = { when (it) { 0 -> "Slim"; 100 -> "Full"; else -> "$it %" } },
-                onDone = onMiniSize,
-            )
-            OpacityRow(
-                "Mini player opacity",
-                if (blurs) "How solid the mini player is. Lower, and the page shows through it, blurred like frosted glass"
-                else "How solid the mini player is. Lower, and the page shows through it",
-                miniGlass,
-                tag = "floatingMiniGlass",
-                onDone = onMiniGlass,
-            )
+            SettingsGroup("Mini player") { FloatingMiniRows(swipe, miniSize, miniGlass, blurs, onSwipe, onMiniSize, onMiniGlass) }
         }
     }
 }
@@ -472,47 +393,16 @@ internal fun opacityOf(percent: Int): Int = 100 - percent.coerceIn(0, 100)
 /** A slider from 0 to 100 % in steps of ten, its value [label]led beside it; saved when let go. */
 @Composable
 internal fun PercentRow(title: String, hint: String, percent: Int, tag: String, label: (Int) -> String, onDone: (Int) -> Unit) {
-    var value by remember(percent) { androidx.compose.runtime.mutableFloatStateOf(percent.toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag(tag)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Slider(
-                value = value,
-                onValueChange = { value = kotlin.math.round(it / GLASS_STEP) * GLASS_STEP },
-                onValueChangeFinished = { onDone(value.toInt()) },
-                valueRange = 0f..100f,
-                steps = (100 / GLASS_STEP.toInt()) - 1,
-                modifier = Modifier.weight(1f).testTag("${tag}Slider"),
-            )
-            Spacer(Modifier.width(Space.Medium))
-            Text(label(value.toInt()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("${tag}Value"))
-        }
-    }
+    SliderRow(title, percent, 0..100, tag, step = GLASS_STEP, hint = hint, label = label, onDone = onDone)
 }
 
 /** The glass slider's step, in percent. */
-private const val GLASS_STEP = 10f
+private const val GLASS_STEP = 10
 
 /** How many shortcuts Home shows, 2 to 8, two to a row (issue #934). */
 @Composable
-internal fun ShortcutCountRow(count: Int, edge: androidx.compose.ui.unit.Dp = Space.Page, onDone: (Int) -> Unit) {
-    var value by remember(count) { androidx.compose.runtime.mutableFloatStateOf(count.toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = edge)) {
-        Text("Shortcuts", style = MaterialTheme.typography.titleMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Slider(
-                value = value,
-                onValueChange = { value = kotlin.math.round(it) },
-                onValueChangeFinished = { onDone(value.toInt()) },
-                valueRange = QUICK_MIN.toFloat()..QUICK_COUNT.toFloat(),
-                steps = QUICK_COUNT - QUICK_MIN - 1,
-                modifier = Modifier.weight(1f).testTag("homeShortcuts"),
-            )
-            Spacer(Modifier.width(Space.Medium))
-            Text("${value.toInt()}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("homeShortcutsCount"))
-        }
-    }
+internal fun ShortcutCountRow(count: Int, onDone: (Int) -> Unit) {
+    SliderRow("Shortcuts", count, QUICK_MIN..QUICK_COUNT, "homeShortcuts", hint = "What you played last, newest first, at the top of Home.", onDone = onDone)
 }
 
 internal fun HomeMenuItem.icon(): ImageVector = when (this) {

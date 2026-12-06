@@ -176,7 +176,7 @@ internal fun ReportBody(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.testTag("report-steps"),
         )
-        SwitchRow("Debug logs", logging, onLogging)
+        SwitchRow("Debug logs", logging, onChange = onLogging)
         Hint(
             if (logging) "The log is $logSize and goes with your report."
             else "Debug logs are off, so nothing is being recorded. Turn them on and repeat the problem.",

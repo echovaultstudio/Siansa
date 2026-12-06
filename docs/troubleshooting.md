@@ -77,7 +77,7 @@ every picture at once, when you press it.
 - **One album wrong?** Open its page, hold its cover and tap **Clear all images**: every picture kept of that album,
   its songs' own and its shortcut's included, is cleared and fetched fresh, on its page, in Shortcuts, recent plays,
   the mini player and Now playing.
-- Still wrong? **Settings › Storage › Covers on the phone › Clear image cache** starts over, and the log (lines marked `Covers`) says
+- Still wrong? **Settings › Storage › Covers › Clear image cache** starts over, and the log (lines marked `Covers`) says
   what was removed and replaced.
 
 ## Songs show the wrong length, or the seek bar jumps

@@ -88,79 +88,68 @@ fun ScrobblingScreen(nav: NavController) {
                 .aboveKeyboard()
                 .verticalScroll(rememberScrollState())
                 .padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            // Each section folds (issue #776): the heading and what's set show; tap to open.
-            FoldSection("When a song counts", "After ${settings.scrobblePercent}% or four minutes") {
+            SettingsGroup("When a song counts") {
                 ScrobblePercentChips(settings.scrobblePercent) { graph.settings.save(graph.settings.current.copy(scrobblePercent = it)) }
-                Hint("A song is sent once more than ${settings.scrobblePercent}% of it has played, or four minutes, whichever comes first. Songs under 30 seconds never count. Listens made offline are sent later.")
             }
 
-            HorizontalDivider()
-
-            // Per user (issue #356): songs from a user switched off here aren't scrobbled anywhere.
-            val context = LocalContext.current
-            val users = remember { Users.all(context) }
-            if (users.size > 1) {
-                FoldSection("Users", "${users.count { scrobblesFrom(it.id, settings.scrobbleOffUsers) }} of ${users.size} scrobbled") {
-                users.forEach { user ->
-                    val on = scrobblesFrom(user.id, settings.scrobbleOffUsers)
-                    SwitchRow(user.label + if (user.id == Users.active) " (you)" else "", on) { scrobble ->
-                        val off = graph.settings.current.scrobbleOffUsers.let { if (scrobble) it - user.id else it + user.id }
-                        AppLog.i("Scrobble", "Songs from user ${user.id + 1}: " + if (scrobble) "scrobbled" else "not scrobbled")
-                        graph.settings.save(graph.settings.current.copy(scrobbleOffUsers = off))
-                    }
-                }
-                Hint("Turn a user off and songs from their library aren't sent to your server, Siansa Beats, Last.fm or ListenBrainz, while you listen as you.")
-                }
-                HorizontalDivider()
-            }
-
-            val serverOn = settings.scrobbleNavidrome
-            FoldSection("Your server", if (serverOn) "On" else "Off") {
-            SwitchRow("Record plays on your server", settings.scrobbleNavidrome) {
-                graph.settings.save(graph.settings.current.copy(scrobbleNavidrome = it))
-            }
-            Hint("Keeps play counts and \"recently played\" on your server. If your server itself is linked to Last.fm or ListenBrainz, leave the matching option below off, or plays are counted twice.")
-            }
-
-            // Siansa Beats' own listening history (0.29): offered once it's set up and says it takes listens.
-            if (settings.beatsReady) {
-                HorizontalDivider()
-                val takes = settings.beatsTakesListens
-                FoldSection("Siansa Beats", if (!takes) "Needs Siansa Beats 0.29" else if (settings.scrobbleBeats) "On" else "Off", tag = "beats") {
-                    if (takes) {
-                        SwitchRow("Scrobble to Siansa Beats", settings.scrobbleBeats) {
+            SettingsGroup("Where plays are sent", tag = "your-server") {
+                SwitchRow(
+                    "Your server",
+                    "Keeps play counts and \"recently played\" there. If your server itself is linked to Last.fm or ListenBrainz, leave that one off below, or plays are counted twice.",
+                    settings.scrobbleNavidrome, tag = "scrobbleServer",
+                ) { graph.settings.save(graph.settings.current.copy(scrobbleNavidrome = it)) }
+                // Siansa Beats' own listening history (0.29): offered once it's set up and says it takes listens.
+                if (settings.beatsReady) {
+                    if (settings.beatsTakesListens) {
+                        val listener = BeatsListens.listener(settings)
+                        SwitchRow(
+                            "Siansa Beats",
+                            "Keeps your listening history in Siansa Beats" + (if (listener.isNotBlank()) ", as $listener" else "") +
+                                ": see it on its Listening page, and here in Time Machine and your month and year. Songs you skip are sent too, for its mixes. Siansa Beats can send your listens on to Last.fm; turn Last.fm off below then, or plays are counted twice.",
+                            settings.scrobbleBeats, tag = "scrobbleBeats",
+                        ) {
                             AppLog.i("Scrobble", "Scrobble to Siansa Beats: " + if (it) "on" else "off")
                             graph.settings.save(graph.settings.current.copy(scrobbleBeats = it))
                         }
-                        val listener = BeatsListens.listener(settings)
-                        Hint("Keeps your listening history in Siansa Beats" + (if (listener.isNotBlank()) ", as $listener" else "") +
-                            ": see it on its Listening page, and here in Time Machine and your month and year. Songs you skip are sent too, for its mixes (Siansa Beats 0.64). Siansa Beats can send your listens on to Last.fm; turn Last.fm off below then, or plays are counted twice.")
                     } else {
                         Hint("Update Siansa Beats to 0.29 or newer to keep your listening history there.")
                     }
                 }
+                // Per user (issue #356): songs from a user switched off here aren't scrobbled anywhere.
+                val context = LocalContext.current
+                val users = remember { Users.all(context) }
+                if (users.size > 1) {
+                    PickSeveral(
+                        "Users whose plays are sent", users.filter { scrobblesFrom(it.id, settings.scrobbleOffUsers) }.map { it.id }.toSet(), users.map { it.id }, "scrobbleUsers",
+                        { id -> users.first { it.id == id }.let { it.label + if (it.id == Users.active) " (you)" else "" } },
+                        hint = "Leave a user out and songs from their library aren't sent anywhere, while you listen as you.",
+                        optionTag = { "$it" },
+                    ) { id, scrobble ->
+                        val off = graph.settings.current.scrobbleOffUsers.let { if (scrobble) it - id else it + id }
+                        AppLog.i("Scrobble", "Songs from user ${id + 1}: " + if (scrobble) "scrobbled" else "not scrobbled")
+                        graph.settings.save(graph.settings.current.copy(scrobbleOffUsers = off))
+                    }
+                }
             }
 
-            HorizontalDivider()
-            val lfmSummary = when {
-                settings.lastFmSession.isNotBlank() && settings.lastFmEnabled -> "On · ${settings.lastFmUser}"
-                settings.lastFmSession.isNotBlank() -> "Off · signed in as ${settings.lastFmUser}"
-                else -> "Off"
-            }
-            FoldSection("Last.fm", lfmSummary) {
-            SwitchRow("Scrobble to Last.fm", settings.lastFmEnabled) {
-                graph.settings.save(graph.settings.current.copy(lastFmEnabled = it))
-            }
-            Hint("Uses your own Last.fm API account: create one at last.fm/api/account/create and copy the API key and shared secret here. Hearts are sent to Last.fm as loved tracks.")
-            // A key, so hidden like the secret (issue #957).
-            Secret("API key", lfmKey) { lfmKey = it }
-            Secret("Shared secret", lfmSecret) { lfmSecret = it }
-            Field("Last.fm username", lfmUser) { lfmUser = it }
-            Secret("Last.fm password (used once to sign in, not stored)", lfmPassword) { lfmPassword = it }
-            Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                Button(modifier = Modifier.focusRing(), onClick = {
+            SettingsGroup("Last.fm") {
+                SwitchRow(
+                    "Scrobble to Last.fm", "Hearts are sent to Last.fm as loved tracks.",
+                    settings.lastFmEnabled, tag = "scrobbleLastFm",
+                ) { graph.settings.save(graph.settings.current.copy(lastFmEnabled = it)) }
+                Hint("Uses your own Last.fm API account: create one at last.fm/api/account/create and copy the API key and shared secret here.")
+                // A key, so hidden like the secret (issue #957).
+                Secret("API key", lfmKey) { lfmKey = it }
+                Secret("Shared secret", lfmSecret) { lfmSecret = it }
+                Field("Last.fm username", lfmUser) { lfmUser = it }
+                Secret("Last.fm password (used once to sign in, not stored)", lfmPassword) { lfmPassword = it }
+                val signedIn = settings.lastFmSession.isNotBlank()
+                ActionRow(
+                    if (signedIn) "Signed in as ${settings.lastFmUser}" else "Sign in to Last.fm", if (signedIn) "Again" else "Sign in", "lastFmSignIn",
+                    kind = ActionKind.SAVES, result = lfmStatus,
+                ) {
                     result({ lfmStatus = it }) {
                         val session = graph.lastFm.mobileSession(lfmKey.trim(), lfmSecret.trim(), lfmUser.trim(), lfmPassword)
                         graph.settings.save(
@@ -175,74 +164,65 @@ fun ScrobblingScreen(nav: NavController) {
                         lfmPassword = ""
                         "Signed in as ${lfmUser.trim()}"
                     }
-                }) { Text(if (settings.lastFmSession.isBlank()) "Sign in" else "Sign in again") }
-                if (settings.lastFmSession.isNotBlank()) {
-                    OutlinedButton(modifier = Modifier.focusRing(), onClick = {
+                }
+                if (signedIn) {
+                    ActionRow("Sign out of Last.fm", "Sign out", "lastFmSignOut", kind = ActionKind.REMOVES) {
                         graph.settings.save(graph.settings.current.copy(lastFmSession = "", lastFmEnabled = false))
                         lfmStatus = "Signed out"
-                    }) { Text("Sign out") }
+                    }
                 }
-            }
-            val lfmShown = lfmStatus ?: if (settings.lastFmSession.isNotBlank()) "✓ Signed in as ${settings.lastFmUser}" else null
-            lfmShown?.let { Status(it) }
             }
 
-            HorizontalDivider()
-            val lbSummary = if (settings.listenBrainzReady) "On · " + ListenBrainzApi.apiRoot(settings.listenBrainzUrl).removePrefix("https://").removeSuffix("/") else "Off"
-            FoldSection("ListenBrainz / Koito", lbSummary, tag = "listenbrainz") {
-            SwitchRow("Send listens", settings.listenBrainzEnabled) {
-                AppLog.i("Scrobble", "Send listens to ListenBrainz / Koito: " + if (it) "on" else "off")
-                graph.settings.save(graph.settings.current.copy(listenBrainzEnabled = it))
-            }
-            Hint("For Koito, enter its address (e.g. https://koito.example.com) and an API key from Koito's settings → API Keys. Leave the address empty for listenbrainz.org.")
-            Field("Server address", lbUrl, placeholder = "https://koito.example.com") { lbUrl = it }
-            Secret("Token / API key", lbToken) { lbToken = it }
-            val testListenBrainz = {
-                result({ lbStatus = it }) {
-                    // An emptied token takes the server away, without asking it anything (the owner, 11 Nov: emptying
-                    // the fields answered "HTTP 400" and nothing could be removed).
-                    if (lbToken.isBlank()) {
+            SettingsGroup("ListenBrainz / Koito", tag = "listenbrainz") {
+                SwitchRow(
+                    "Send listens",
+                    if (settings.listenBrainzReady) "To " + ListenBrainzApi.apiRoot(settings.listenBrainzUrl).removePrefix("https://").removeSuffix("/") else "Once the address and key below are saved.",
+                    settings.listenBrainzEnabled, tag = "scrobbleListenBrainz",
+                ) {
+                    AppLog.i("Scrobble", "Send listens to ListenBrainz / Koito: " + if (it) "on" else "off")
+                    graph.settings.save(graph.settings.current.copy(listenBrainzEnabled = it))
+                }
+                Hint("For Koito, enter its address (e.g. https://koito.example.com) and an API key from Koito's settings → API Keys. Leave the address empty for listenbrainz.org.")
+                Field("Server address", lbUrl, placeholder = "https://koito.example.com") { lbUrl = it }
+                Secret("Token / API key", lbToken) { lbToken = it }
+                val testListenBrainz = {
+                    result({ lbStatus = it }) {
+                        // An emptied token takes the server away, without asking it anything (the owner, 11 Nov: emptying
+                        // the fields answered "HTTP 400" and nothing could be removed).
+                        if (lbToken.isBlank()) {
+                            graph.settings.save(graph.settings.current.withListenServer("", ""))
+                            lbUrl = ""
+                            AppLog.i("Scrobble", "ListenBrainz / Koito removed: nothing is sent there")
+                            return@result "Removed: nothing is sent there"
+                        }
+                        val message = graph.listenBrainz.validate(lbUrl, lbToken.trim())
+                        val saved = graph.settings.current.withListenServer(lbUrl, lbToken)
+                        graph.settings.save(saved)
+                        // Saving doesn't switch sending back on once it was switched off.
+                        if (saved.listenBrainzEnabled) "$message · sending to ${ListenBrainzApi.apiRoot(lbUrl)}"
+                        else "$message · saved, and Send listens is off"
+                    }
+                }
+                ActionRow("Test and save", "Save", "listenBrainzSave", kind = ActionKind.SAVES, result = lbStatus) { testListenBrainz() }
+                if (settings.listenBrainzToken.isNotBlank()) {
+                    ActionRow("Remove this server", "Remove", "listenBrainzRemove", hint = "Nothing is sent there any more.", kind = ActionKind.REMOVES) {
                         graph.settings.save(graph.settings.current.withListenServer("", ""))
                         lbUrl = ""
+                        lbToken = ""
+                        lbStatus = "✓ Removed: nothing is sent there"
                         AppLog.i("Scrobble", "ListenBrainz / Koito removed: nothing is sent there")
-                        return@result "Removed: nothing is sent there"
                     }
-                    val message = graph.listenBrainz.validate(lbUrl, lbToken.trim())
-                    val saved = graph.settings.current.withListenServer(lbUrl, lbToken)
-                    graph.settings.save(saved)
-                    // Saving doesn't switch sending back on once it was switched off.
-                    if (saved.listenBrainzEnabled) "$message · sending to ${ListenBrainzApi.apiRoot(lbUrl)}"
-                    else "$message · saved, and Send listens is off"
                 }
-            }
-            // On the TV the whole row is what the remote stops on, so it isn't skipped (issue #978).
-            TvActionRow(onClick = { testListenBrainz() }) { button ->
-                Button(modifier = button, onClick = { testListenBrainz() }) { Text("Test and save") }
-            }
-            if (settings.listenBrainzToken.isNotBlank()) {
-                val remove = {
-                    graph.settings.save(graph.settings.current.withListenServer("", ""))
-                    lbUrl = ""
-                    lbToken = ""
-                    lbStatus = "✓ Removed: nothing is sent there"
-                    AppLog.i("Scrobble", "ListenBrainz / Koito removed: nothing is sent there")
-                }
-                // On the TV the whole row is what the remote stops on, as for Test and save above (issue #978): a
-                // narrow button on the left is passed over for the wide row after it.
-                TvActionRow(onClick = remove) { button ->
-                    OutlinedButton(modifier = button, onClick = remove) { Text("Remove") }
-                }
-            }
-            lbStatus?.let { Status(it) }
             }
 
             // Your listening's Time Machine (issue #780): its option was only on its own page; it stays there too.
             // The TV has no Time Machine (the owner, 12 Nov), so nothing to set.
             if (!app.siansa.BuildConfig.TV_APP) {
-                HorizontalDivider()
-                FoldSection("Time Machine", if (settings.timeMachineMissing) "Shows songs not in your library" else "Only songs in your library") {
-                    SwitchRow("Show songs not in your library", settings.timeMachineMissing) { graph.settings.setTimeMachineMissing(it) }
-                    Hint("Songs you played back then that aren't in your library now are listed too, marked, so you can find them again.")
+                SettingsGroup("Time Machine") {
+                    SwitchRow(
+                        "Show songs not in your library", "Songs you played back then that aren't in your library now are listed too, marked, so you can find them again.",
+                        settings.timeMachineMissing, tag = "timeMachineMissing",
+                    ) { graph.settings.setTimeMachineMissing(it) }
                 }
             }
         }
@@ -295,14 +275,9 @@ private fun Secret(label: String, value: String, onChange: (String) -> Unit) {
 /** "25%" … "90%": how much of a song must be heard before it's sent (issue #270). */
 @Composable
 internal fun ScrobblePercentChips(selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag("scrobblePercent"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        SCROBBLE_PERCENTS.forEach { p ->
-            FilterChip(
-                selected = selected == p,
-                onClick = { onPick(p) },
-                label = { Text("$p%") },
-                modifier = Modifier.widthIn(min = 48.dp).testTag("scrobblePercent-$p"),
-            )
-        }
-    }
+    PickOne(
+        "Played at least", selected, SCROBBLE_PERCENTS, "scrobblePercent", { "$it%" },
+        hint = "A song is sent once this much of it has played, or four minutes, whichever comes first. Songs under 30 seconds never count. Listens made offline are sent later.",
+        optionTag = { "$it" }, onPick = onPick,
+    )
 }
