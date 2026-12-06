@@ -606,7 +606,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                         )
                     },
                 )
-                // The buttons and their order are set in Settings › Player › Mini player (issue #346).
+                // The buttons and their order are set in Settings › Navigation › Mini player (issue #346).
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
                     MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {

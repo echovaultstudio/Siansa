@@ -94,129 +94,82 @@ fun ThemesScreen(nav: NavController) {
     }
 
     Screen(title = "Theme", nav = nav) { padding ->
-        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState())) {
-            ThemePreview(Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            ThemePreview(Modifier)
 
-            ThemeLabel("Light or dark")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
-                ThemeMode.entries.forEachIndexed { i, mode ->
-                    SegmentedButton(
-                        selected = choice.mode == mode,
-                        onClick = { save(mode = mode) },
-                        shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-                    ) { Text(mode.label) }
-                }
-            }
-            Text(
-                "Auto follows your phone, including its dark-mode schedule.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
-            )
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = Space.Small)
-                    .toggleable(choice.pureBlack, role = Role.Switch) { save(pureBlack = it) }
-                    .padding(horizontal = Space.Page, vertical = Space.Medium)
-                    .alpha(if (dark) 1f else 0.6f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Pure black", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "Black background when dark. Saves battery on OLED screens.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.width(Space.Medium))
-                Switch(checked = choice.pureBlack, onCheckedChange = null)
+            SettingsGroup("Light or dark") {
+                PickOne(
+                    "Mode", choice.mode, ThemeMode.entries, "themeMode", { it.label },
+                    hint = "Auto follows your phone, including its dark-mode schedule.", optionTag = { it.name },
+                ) { save(mode = it) }
+                SwitchRow(
+                    "Pure black", "Black background when dark. Saves battery on OLED screens.", choice.pureBlack,
+                    modifier = Modifier.alpha(if (dark) 1f else 0.6f), tag = "pureBlack",
+                ) { save(pureBlack = it) }
             }
 
-            ThemeLabel("Colours")
-            SwatchGrid(
-                ThemeColours.available,
-                selected = choice.colours,
-                dark = dark,
-                // "Your colour" opens the picker; the colour is used once it's confirmed there.
-                onPick = { if (it == ThemeColours.YOURS) picking = true else save(colours = it) },
-                modifier = Modifier.padding(horizontal = Space.Page),
-            )
-            Text(
-                "Album, artist and now playing pages keep their colours from the cover.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = SWATCH_GAP),
-            )
-
-            // Pages, cards, sheets and menus: grey by default instead of the theme's tint (issue #761).
-            ThemeLabel("Pages and cards")
-            SurfaceSwatches(choice.surfaces, themeOwn = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, SurfaceColour.THEME), dark = dark, onPick = { pick ->
-                AppLog.i("Themes", "Pages and cards: ${pick.label}")
-                graph.settings.setSurfaceColour(pick.name)
-            }, modifier = Modifier.padding(horizontal = Space.Page))
-            Text(
-                "The colour behind everything: pages, cards, menus and sheets. Match theme tints them with the theme's colour.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = SWATCH_GAP),
-            )
-
-            // One accent colour for everything that stands out (issues #313, #404).
-            ThemeLabel("Accent colour")
-            SelectionSwatches(choice.selection, onPick = { pick ->
-                AppLog.i("Themes", "Accent colour: ${pick.label}")
-                graph.settings.setSelectionColour(pick.name)
-            }, modifier = Modifier.padding(horizontal = Space.Page))
-            Text(
-                "Buttons, hearts, the playing song, and anything that's on. It gets darker or lighter where it needs to stand out.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = SWATCH_GAP),
-            )
-            // Dynamic colours, the status bar and animated covers (the owner, 13 Nov: from Style, which is gone): how
-            // the app looks, all on one page. The TV has no status bar and plays covers on the TV itself (issue #860).
-            Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section, bottom = Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                FoldSection("Dynamic colours", if (settings.dynamicColours) "On" else "Off") {
-                    SwitchRow("Dynamic colours", settings.dynamicColours) { on ->
-                        AppLog.i("Style", "Dynamic colours ${if (on) "on" else "off"}")
-                        graph.settings.setDynamicColours(on)
-                    }
-                    Hint("Now playing and the album, artist and playlist pages take a soft colour from the cover, or from the artist's picture, always easy to see. On an artist's page, only Play.")
+            SettingsGroup("Colours") {
+                SwatchName("Colour scheme", "Album, artist and now playing pages keep their colours from the cover.")
+                SwatchGrid(
+                    ThemeColours.available,
+                    selected = choice.colours,
+                    dark = dark,
+                    // "Your colour" opens the picker; the colour is used once it's confirmed there.
+                    onPick = { if (it == ThemeColours.YOURS) picking = true else save(colours = it) },
+                )
+                // One accent colour for everything that stands out (issues #313, #404).
+                SwatchName("Accent colour", "Buttons, hearts, the playing song, and anything that's on. It gets darker or lighter where it needs to stand out.")
+                SelectionSwatches(choice.selection, onPick = { pick ->
+                    AppLog.i("Themes", "Accent colour: ${pick.label}")
+                    graph.settings.setSelectionColour(pick.name)
+                })
+                // Pages, cards, sheets and menus: grey by default instead of the theme's tint (issue #761).
+                SwatchName("Pages and cards", "The colour behind everything: pages, cards, menus and sheets. Match theme tints them with the theme's colour.")
+                SurfaceSwatches(choice.surfaces, themeOwn = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, SurfaceColour.THEME), dark = dark, onPick = { pick ->
+                    AppLog.i("Themes", "Pages and cards: ${pick.label}")
+                    graph.settings.setSurfaceColour(pick.name)
+                })
+                // Dynamic colours, the status bar and animated covers (the owner, 13 Nov: from Style, which is gone): how
+                // the app looks, all on one page.
+                SwitchRow(
+                    "Dynamic colours",
+                    "Now playing and the album, artist and playlist pages take a soft colour from the cover, or from the artist's picture, always easy to see. On an artist's page, only Play.",
+                    settings.dynamicColours, tag = "dynamicColours",
+                ) { on ->
+                    AppLog.i("Style", "Dynamic colours ${if (on) "on" else "off"}")
+                    graph.settings.setDynamicColours(on)
                 }
-                if (!app.siansa.BuildConfig.TV_APP) {
-                    HorizontalDivider()
-                    FoldSection("Status bar", settings.topBar.label) {
-                        TopBarChoice(settings.topBar, edge = 0.dp) {
-                            AppLog.i("Style", "Status bar: ${it.name.lowercase()}")
-                            graph.settings.setTopBar(it)
-                        }
+            }
+            // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
+            if (!app.siansa.BuildConfig.TV_APP) {
+                SettingsGroup("Screen", tag = "status-bar") {
+                    TopBarChoice(settings.topBar) {
+                        AppLog.i("Style", "Status bar: ${it.name.lowercase()}")
+                        graph.settings.setTopBar(it)
                     }
                 }
-                // Not on the TV (the owner, 14 Nov): it never plays animated covers, to save what it has.
-                if (!app.siansa.BuildConfig.TV_APP) {
-                    HorizontalDivider()
-                    FoldSection("Animated covers", if (settings.animatedCovers) "On" else "Off") {
-                        SwitchRow("Animated covers", settings.animatedCovers) { on -> graph.settings.setAnimatedCovers(on) }
-                        Hint("An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.")  // server-name: ok (an example of a server that can't)
-                    }
+                SettingsGroup("Covers", tag = "animated-covers") {
+                    SwitchRow(
+                        "Animated covers",
+                        "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
+                        settings.animatedCovers, tag = "animatedCovers",
+                    ) { on -> graph.settings.setAnimatedCovers(on) }
                 }
             }
         }
     }
 }
 
+/** A swatch row's name and what it colours, over the swatches. */
 @Composable
-private fun ThemeLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section, bottom = Space.Medium),
-    )
+private fun SwatchName(name: String, hint: String) {
+    Column {
+        SettingName(name)
+        Hint(hint)
+    }
 }
 
 /** The colour choices, four to a row, each a circle of its main, second and third colours. */

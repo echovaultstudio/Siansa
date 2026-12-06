@@ -89,14 +89,10 @@ fun EqualiserScreen(nav: NavController) {
 /** Custom comes right after Flat, so it's in view once a band has been moved. */
 private val presetOrder = listOf(EqPreset.FLAT, EqPreset.CUSTOM) + EqPreset.entries.filter { it != EqPreset.FLAT && it != EqPreset.CUSTOM }
 
-/** The preset chips, scrolling sideways. */
+/** The preset: what's picked, opening the list of them. */
 @Composable
 internal fun EqPresetRow(selected: EqPreset, onPick: (EqPreset) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        presetOrder.forEach { preset ->
-            FilterChip(selected = selected == preset, onClick = { onPick(preset) }, label = { Text(preset.label) })
-        }
-    }
+    PickOne("Preset", selected, presetOrder, "eqPreset", { it.label }, optionTag = { it.name }, onPick = onPick)
 }
 
 @Composable

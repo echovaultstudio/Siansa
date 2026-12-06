@@ -724,29 +724,17 @@ internal fun AiFields(graph: AppGraph, draft: AppSettings, onChange: (AppSetting
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     Hint("Optional: writes the mix titles and sound searches. Only the vibe's guidance, the time and your last 20 plays are sent.")
-    FlowRow(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        AiProvider.entries.forEach { p ->
-            FilterChip(
-                selected = draft.aiProvider == p,
-                onClick = {
-                    if (p != draft.aiProvider) {
-                        // One service's model means nothing to another: its usual one instead.
-                        onChange(draft.copy(aiProvider = p, aiModel = aiModelFor(p, draft.aiModel)))
-                        result = null
-                    }
-                },
-                label = { Text(p.label) },
-                modifier = Modifier.testTag("ai-${p.name}"),
-            )
-        }
+    PickOne("Service", draft.aiProvider, AiProvider.entries, "ai", { it.label }, hint = draft.aiProvider.hint, optionTag = { it.name }) { p ->
+        // One service's model means nothing to another: its usual one instead.
+        onChange(draft.copy(aiProvider = p, aiModel = aiModelFor(p, draft.aiModel)))
+        result = null
     }
-    Hint(draft.aiProvider.hint)
     if (draft.aiProvider.ownAddress) {
         Field("Address", draft.aiAddress, if (draft.aiProvider == AiProvider.OLLAMA) "192.168.1.10:11434" else "192.168.1.10:1234/v1") { onChange(draft.copy(aiAddress = it)) }
     }
     SecretField(if (draft.aiProvider.needsKey) "API key" else "API key (if it asks for one)", draft.aiKey) { onChange(draft.copy(aiKey = it)) }
     Field("Model", draft.aiModel, draft.aiProvider.defaultModel.ifEmpty { null }, keyboard = KeyboardType.Text) { onChange(draft.copy(aiModel = it)) }
-    SwitchRow("AI titles and sound searches", draft.aiTitles) { onChange(draft.copy(aiTitles = it)) }
+    SwitchRow("AI titles and sound searches", draft.aiTitles, tag = "aiTitles") { onChange(draft.copy(aiTitles = it)) }
     TestRow(result) {
         test(graph, draft, scope, { result = it }, "the AI service") { s ->
             val answer = ChatApi(graph.http) { s }.complete("Reply with one word.", "Say hello.")
@@ -765,12 +753,7 @@ internal fun absLine(ready: Boolean): String = if (ready) "Audiobooks and podcas
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ServerKindChips(kind: SourceKind, onKind: (SourceKind) -> Unit) {
-    Text("Server type", style = MaterialTheme.typography.bodyLarge)
-    FlowRow(Modifier.tvFocusGroup().testTag("serverKinds"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        SourceKind.entries.filter { it.ready }.forEach { k ->
-            FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(k.label) }, modifier = Modifier.testTag("serverKind-${k.name}"))
-        }
-    }
+    PickOne("Server type", kind, SourceKind.entries.filter { it.ready }, "serverKind", { it.label }, optionTag = { it.name }, onPick = onKind)
 }
 
 /** Save or cancel the server being added (issue #828): switching to it is a separate step, once it's saved. */

@@ -97,7 +97,7 @@ Without AudioMuse-AI, song radio uses Navidrome's similar songs, or Emby's Insta
 
 ## Keep playing
 
-**Settings › Mixes › When the queue ends**: what happens when the queue is about to end.
+**Settings › Playback › When the queue ends**: what happens when the queue is about to end.
 
 | Choice | What happens |
 |---|---|

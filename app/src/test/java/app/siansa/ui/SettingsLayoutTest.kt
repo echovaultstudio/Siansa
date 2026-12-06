@@ -18,7 +18,8 @@ class SettingsLayoutTest {
         val hub = source("SettingsHub.kt").substringAfter("fun SettingsHub(").substringBefore("private fun SearchBox(")
         val groups = Regex("""HubGroupLabel\("([^"]+)"""").findAll(hub).map { it.groupValues[1] }.toList()
         // One word each, no "&" (the owner, 20 Nov).
-        assertEquals(listOf("Music", "Phone", "Look", "Support"), groups)
+        // Audio since 6 Dec (Music before).
+        assertEquals(listOf("Audio", "Phone", "Look", "Support"), groups)
         val tiles = Regex("""HubTile\([^,]+, "([^"]+)", "([^"]+)"\)""").findAll(hub).map { it.groupValues[1] to it.groupValues[2] }.toList()
         assertEquals(
             listOf(
@@ -63,44 +64,58 @@ class SettingsLayoutTest {
         }
     }
 
+    /** The groups of a page, in their order: the titles its SettingsGroups are given between [from] and [to]. */
+    private fun groups(file: String, from: String, to: String): List<String> =
+        Regex("""SettingsGroup\("([^"]+)"""").findAll(source(file).substringAfter(from).substringBefore(to)).map { it.groupValues[1] }.toList()
+
+    /** Each setting on the page it's about, in a named group (the owner, 6 Dec: "every setting categorised"). */
     @Test fun settingsLiveWhereTheirEffectIs() {
-        // Sound: the equaliser's page, levelling and crossfade (the owner, 13 Nov).
-        val sound = source("CrossfadeScreen.kt").substringAfter("fun CrossfadeScreen(").substringBefore("private fun levellingHint(")
-        assertTrue("Sound doesn't open the equaliser", sound.contains("nav.navigate(\"settings/equaliser\")"))
-        assertTrue(sound.contains("FoldSection(\"Levelling\"") && sound.contains("FoldSection(\"Crossfade & DJ blends\""))
-        // DJ blends and the book skips are here too (the owner, 17 Nov).
-        assertTrue(sound.contains("BeatsUseSwitch(graph, app.siansa.data.BeatsUse.DJ)"))
-        assertTrue(sound.contains("SkipChips(settings.bookSkipBackSec") && sound.contains("SkipChips(settings.bookSkipForwardSec"))
-        // Mixes & radios: who makes Home's mixes and their settings, the radio, the queue's end and Wind down.
+        // Playback: everything around playback.
+        assertEquals(
+            listOf("Sound", "Loudness", "Dolby songs on your receiver", "Fades", "Crossfade & DJ blends", "When the queue ends", "Books"),
+            groups("CrossfadeScreen.kt", "fun CrossfadeScreen(", "internal const val BAD_BLEND_HINT"),
+        )
+        val sound = source("CrossfadeScreen.kt").substringAfter("fun CrossfadeScreen(").substringBefore("internal const val BAD_BLEND_HINT")
+        assertTrue("Streaming isn't first on the Playback page", sound.indexOf("StreamingSection(settings, graph)") in 0 until sound.indexOf("SettingsGroup(\"Sound\")"))
+        for (part in listOf(
+            "nav.navigate(\"settings/equaliser\")", "SwitchRow(\"Untouched playback\"", "BeatsUseSwitch(graph, app.siansa.data.BeatsUse.DJ)",
+            // Moved here on 6 Dec: the Bad blend button (Help before) and what plays when the queue ends (Mixes before).
+            "SwitchRow(\"Bad blend button\"", "ContinuousChips(settings.continuousPlay",
+            "SkipChips(\"Skip back\", settings.bookSkipBackSec", "SkipChips(\"Skip forward\", settings.bookSkipForwardSec",
+        )) assertTrue("Playback misses $part", sound.contains(part))
+        // The streaming quality and, since 6 Dec, loading ahead (Storage before).
+        val streaming = source("SettingsHub.kt").substringAfter("fun StreamingSection(").substringBefore("internal val qualities")
+        for (part in listOf("\"quality-wifi\"", "\"quality-mobile\"", "\"preload-wifi\"", "\"preload-mobile\"")) assertTrue("Streaming misses $part", streaming.contains(part))
+        // Mixes: who makes Home's mixes and their settings, your cards (Home before), the radio and Wind down.
+        assertEquals(listOf("Home's mixes", "Your cards", "Radios", "Wind down", "Related"), groups("SettingsHub.kt", "fun RadiosScreen(", "/** 10 to 90 seconds"))
         val radios = source("SettingsHub.kt").substringAfter("fun RadiosScreen(").substringBefore("/** 10 to 90 seconds")
-        for (part in listOf("FoldSection(\"Home's mixes\"", "nav.navigate(\"settings/beats/mixes\")", "FoldSection(\"Radio wandering\"", "FoldSection(\"When the queue ends\"", "FoldSection(\"Wind down\"", "nav.navigate(\"vibes\")")) assertTrue("Mixes & radios misses $part", radios.contains(part))
+        for (part in listOf("nav.navigate(\"settings/beats/mixes\")", "nav.navigate(\"vibes\")", "nav.navigate(\"settings/cards\")", "RadioDriftChips(", "WindDownChips(")) assertTrue("Mixes misses $part", radios.contains(part))
+        assertFalse("When the queue ends is still set on the Mixes page", radios.contains("ContinuousChips("))
         // Discovery: genres, similar music and moods, each Siansa Beats' switch.
         val discovery = source("DiscoveryScreen.kt")
         for (use in listOf("GENRES", "SOUND", "MOODS")) assertTrue("Discovery misses $use", discovery.contains("BeatsUseSwitch(graph, BeatsUse.$use)"))
-        // Storage: loading ahead, the caches and the downloads. The streaming quality (as drop-downs) is on the Playback
-        // page since the owner found it "buried in storage" (22 Nov), with Untouched playback.
-        val streaming = source("SettingsHub.kt").substringAfter("fun StreamingDataScreen(").substringBefore("fun restartApp(")
-        assertFalse("Streaming quality is still on the Storage page", streaming.contains("\"Streaming quality\""))
-        val quality = source("SettingsHub.kt").substringAfter("fun StreamingQualitySection(").substringBefore("internal val qualities")
-        for (part in listOf("FoldSection(\"Streaming quality\"", "ChoicePicker(")) assertTrue("Streaming quality misses $part", quality.contains(part))
-        val playback = source("CrossfadeScreen.kt")
-        for (part in listOf("Heading(\"Sound quality\")", "StreamingQualitySection(settings, graph)", "SwitchRow(\"Untouched playback\"")) assertTrue("Playback misses $part", playback.contains(part))
-        assertTrue("Sound quality isn't first on the Playback page", playback.indexOf("Heading(\"Sound quality\")") < playback.indexOf("PageLink(\"Equaliser\""))
-        for (part in listOf("\"Load songs ahead\"", "\"Song cache\"", "DownloadSettings(nav)")) assertTrue("Streaming & storage misses $part", streaming.contains(part))
-        val downloads = source("DownloadsScreens.kt").substringAfter("fun DownloadSettings(").substringBefore("\n}\n")
-        for (part in listOf("\"Download on Wi-Fi only\"", "ChoicePicker(\"Download quality\"", "\"Storage limit\"", "\"Remove all downloads\"", "CoverDownloadSection()", "ImageCacheSection()", "nav.navigate(\"downloads\")")) {
+        // Storage: the downloads, the caches and the library.
+        val storage = source("SettingsHub.kt").substringAfter("fun StreamingDataScreen(").substringBefore("fun restartApp(")
+        for (part in listOf("DownloadsGroup(nav)", "SettingsGroup(\"Song cache\")", "CoversGroup()", "SettingsGroup(\"Library\"")) assertTrue("Storage misses $part", storage.contains(part))
+        assertFalse("Loading ahead is still set on the Storage page", storage.contains("PreloadRow("))
+        val downloads = source("DownloadsScreens.kt").substringAfter("fun DownloadsGroup(")
+        for (part in listOf("\"Download on Wi-Fi only\"", "\"Download quality\"", "\"Storage limit\"", "\"Remove all downloads\"", "\"Download all covers\"", "\"Image cache\"", "nav.navigate(\"downloads\")")) {
             assertTrue("The downloads miss $part", downloads.contains(part))
         }
-        assertTrue("The image cache isn't a slider", source("DownloadsScreens.kt").contains("ImageCacheSlider(settings.imageCacheMb)"))
-        // Home page: the top of Home, the menu's order and the cards.
-        val home = source("SettingsPages.kt").substringAfter("fun HomeSettingsScreen(").substringBefore("fun NoticeKinds(")
-        for (part in listOf("FoldSection(\"Top of Home\"", "ShortcutCountRow(", "SwitchRow(\"Notices\"", "YourOwnNotices(nav)", "FoldSection(\"Home menu\"", "nav.navigate(\"settings/home/arrange\")", "nav.navigate(\"settings/cards\")")) assertTrue("Home page misses $part", home.contains(part))
-        // Theme: light or dark, the colours, dynamic colours, the status bar and animated covers.
-        val theme = source("ThemesScreen.kt")
-        for (part in listOf("FoldSection(\"Dynamic colours\"", "FoldSection(\"Status bar\"", "FoldSection(\"Animated covers\"")) assertTrue("Theme misses $part", theme.contains(part))
-        // Now playing: the buttons, the play button, the DJ mix bar and the mini player.
-        val np = source("StyleScreens.kt").substringAfter("fun NowPlayingStyleScreen(").substringBefore("fun PlaySlidesSettings(")
-        for (part in listOf("FoldSection(\"Buttons\"", "FoldSection(\"Star ratings\"", "FoldSection(\"About this song\"", "FoldSection(\"Play button\"", "FoldSection(\"DJ mix bar\"", "FoldSection(\"Mini player\"")) assertTrue("Now playing misses $part", np.contains(part))
+        // Home: the top of Home, the notices, the rows and the menu's order.
+        assertEquals(listOf("Top of Home", "Kinds of notice", "Your own notices", "Rows", "Home menu", "Related"), groups("SettingsPages.kt", "fun HomeSettingsScreen(", "fun NoticeKinds("))
+        // Theme: light or dark, the colours with dynamic colours, the status bar and animated covers.
+        assertEquals(listOf("Light or dark", "Colours", "Screen", "Covers"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
+        // all under Navigation since 6 Dec.
+        assertEquals(listOf("Buttons", "Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
+        assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
+        val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
+        assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
+        assertEquals(listOf("When a song counts", "Where plays are sent", "Last.fm", "ListenBrainz / Koito", "Time Machine"), groups("ScrobblingScreen.kt", "fun ScrobblingScreen(", "private fun Status("))
+        assertEquals(listOf("Backup file", "Automatic"), groups("BackupScreen.kt", "fun BackupScreen(", "restoreUri?.let"))
+        assertEquals(listOf("Something wrong?", "Logs", "Related"), groups("SettingsHub.kt", "fun HelpScreen(", "internal fun RelatedLink("))
+        assertEquals(listOf("Siansa", "Read"), groups("AboutScreen.kt", "fun AboutScreen(", "\u0000"))
         assertTrue(source("ScrobblingScreen.kt").contains("\"Show songs not in your library\""))
         assertTrue(source("AboutScreen.kt").contains("\"What's new\""))
         assertFalse("Beat-matched blends are still marked experimental", source("CrossfadeScreen.kt").contains("(experimental)"))
@@ -108,10 +123,29 @@ class SettingsLayoutTest {
         assertFalse(source("StyleScreens.kt").contains("fun StyleScreen("))
     }
 
-    @Test fun foldedSectionsAreRemembered() {
-        assertEquals(setOf("song-radio"), FoldMemory.foldedAfter(emptySet(), "song-radio", fold = true))
-        assertEquals(emptySet<String>(), FoldMemory.foldedAfter(setOf("song-radio"), "song-radio", fold = false))
-        assertEquals(setOf("a", "b"), FoldMemory.foldedAfter(setOf("a", "b"), "b", fold = true))
+    /**
+     * One look for each kind of choice (the owner, 6 Dec: "defined selectors that remain global"): the settings pages
+     * build their choices from SettingsKit.kt, so none has chips, a segmented row or a drop-down of its own, and no
+     * section folds.
+     */
+    @Test fun settingsPagesUseTheSharedControls() {
+        val pages = listOf(
+            "CrossfadeScreen.kt", "DiscoveryScreen.kt", "ScrobblingScreen.kt", "StyleScreens.kt", "ThemesScreen.kt", "SettingsPages.kt",
+            "BackupScreen.kt", "AboutScreen.kt", "EqualiserScreen.kt", "ConnectionsHub.kt", "BeatsMixSettingsScreen.kt",
+        )
+        for (page in pages) {
+            val text = source(page)
+            for (own in listOf("FilterChip(", "SegmentedButton(", "DropdownMenu(", "RadioButton(")) assertFalse("$page has a selector of its own: $own", text.contains(own))
+        }
+        // The hub file also holds the log's viewer, whose Everything / Problems filter is a view, not a setting.
+        val hub = source("SettingsHub.kt").substringBefore("fun LogsScreen(")
+        assertFalse("A settings page in SettingsHub.kt has chips of its own", hub.contains("FilterChip("))
+        // Storage's download and cover settings (the rest of that file is the Downloads page).
+        assertFalse(source("DownloadsScreens.kt").substringAfter("fun DownloadsGroup(").contains("FilterChip("))
+        // Nothing folds any more.
+        for (file in ui.listFiles()!!.filter { it.name.endsWith(".kt") }) {
+            assertFalse("${file.name} still folds a section", file.readText().contains("FoldSection("))
+        }
     }
 
     /** The search finds a setting by its name, its page or the words people use for it, and knows its section. */
@@ -120,16 +154,22 @@ class SettingsLayoutTest {
         assertTrue(SettingsIndex.find("loud").take(3).any { it.name == "Levelling" })
         assertTrue(SettingsIndex.find("crossfade").first().let { it.route == "settings/sound" && it.section == "crossfade-dj-blends" })
         assertTrue(SettingsIndex.find("Theme").all { it.page == "Theme" })
+        // What moved on 6 Dec is found on its new page.
+        assertEquals("Playback", SettingsIndex.find("Bad blend button").first().page)
+        assertEquals("Playback", SettingsIndex.find("Load songs ahead").first().page)
+        assertEquals("Playback", SettingsIndex.find("When the queue ends").first().page)
+        assertEquals("Navigation", SettingsIndex.find("Mini player").first().page)
+        assertEquals("Mixes", SettingsIndex.find("Your cards").first().page)
         // The pages' old names still find them (one word each since the owner, 20 Nov).
         assertTrue(SettingsIndex.find("feedback").any { it.page == "Help" })
         assertTrue(SettingsIndex.find("radios").any { it.page == "Mixes" })
         assertTrue(SettingsIndex.find("bottom bar").any { it.page == "Navigation" })
         assertTrue(SettingsIndex.find("").isEmpty())
         assertTrue(SettingsIndex.find("zzzz").isEmpty())
-        // Every entry's section is a FoldSection tag that exists, spelt as FoldSection spells it.
+        // Every entry's section is a group's tag that exists, spelt as SettingsGroup spells it.
         val sources = ui.listFiles()!!.filter { it.name.endsWith(".kt") }.joinToString("\n") { it.readText() }
-        val tags = Regex("""FoldSection\("([^"]+)"""").findAll(sources).map { it.groupValues[1].lowercase().replace(Regex("[^a-z0-9]+"), "-") }.toSet() +
-            Regex("""tag = "([^"]+)"""").findAll(sources).map { it.groupValues[1] }.toSet()
+        val tags = Regex("""SettingsGroup\("([^"]+)"\)""").findAll(sources).map { settingsTag(it.groupValues[1]) }.toSet() +
+            Regex("""SettingsGroup\("[^"]+", tag = "([^"]+)"""").findAll(sources).map { it.groupValues[1] }.toSet()
         for (entry in SettingsIndex.entries) {
             val section = entry.section ?: continue
             assertTrue("${entry.name} points at a section that isn't there: $section", section in tags || section.startsWith("service-"))
@@ -147,11 +187,13 @@ class SettingsLayoutTest {
         assertFalse("The Beats card still has its own switches", hub.contains("BeatsUses(graph"))
         assertFalse("Use Siansa Beats for is still on its page", hub.contains("\"Use Siansa Beats for\""))
         assertTrue(hub.contains("Heading(\"Used for\")"))
-        val help = source("SettingsHub.kt").substringAfter("fun HelpScreen(").substringBefore("/** \"Syncing")
-        assertEquals("Debug logs is one switch, in Help", 1, Regex("SwitchRow\\(\"Debug logs\"").findAll(source("SettingsHub.kt")).count())
-        assertTrue(help.contains("Heading(\"Debugging\")") && help.contains("\"Bad blend button\""))
+        assertEquals("Debug logs is one switch, in Help", 1, Regex("SwitchRow\\(\\s*\"Debug logs\"").findAll(source("SettingsHub.kt")).count())
+        // The Bad blend button is one switch, with the blends (Help only links to it).
+        val all = ui.listFiles()!!.filter { it.name.endsWith(".kt") }.joinToString("\n") { it.readText() }
+        assertEquals(1, Regex("SwitchRow\\(\"Bad blend button\"").findAll(all).count())
+        assertEquals("Keep playing is one choice, in Playback", 1, Regex("ContinuousChips\\(settings").findAll(all).count())
         assertFalse("The old Notices page is back", source("SettingsPages.kt").contains("fun NoticesSettingsScreen("))
         val downloads = source("DownloadsScreens.kt")
-        assertEquals("Download on Wi-Fi only shows twice", 1, Regex("SwitchRow\\(\"Download on Wi-Fi only\"").findAll(downloads).count())
+        assertEquals("Download on Wi-Fi only shows twice", 1, Regex("\"Download on Wi-Fi only\"").findAll(downloads).count())
     }
 }

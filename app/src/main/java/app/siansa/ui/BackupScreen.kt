@@ -94,44 +94,28 @@ fun BackupScreen(nav: NavController) {
     Screen(title = "Backup", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            Hint(
-                "A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never included: enter them again under Settings › Your server and Settings › Services after restoring.",
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Button(enabled = !busy, onClick = { saver.launch("siansa-backup-${stamp()}.json") }) {
-                    Icon(Icons.Rounded.Save, null)
-                    Spacer(Modifier.width(Space.Small))
-                    Text("Save backup")
-                }
-                OutlinedButton(enabled = !busy, onClick = { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
-                    Icon(Icons.Rounded.Restore, null)
-                    Spacer(Modifier.width(Space.Small))
-                    Text("Restore")
+            SettingsGroup("Backup file") {
+                Hint("A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never included: enter them again under Settings › Your server and Settings › Services after restoring.")
+                ActionRow("Save a backup", "Save", "backupSave", hint = "To a file you choose", kind = ActionKind.SAVES, enabled = !busy) { saver.launch("siansa-backup-${stamp()}.json") }
+                ActionRow("Restore a backup", "Restore", "backupRestore", hint = "Replaces what's on this phone, then Siansa restarts", enabled = !busy) {
+                    opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
                 }
             }
 
-            Text("Automatic backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Space.Medium))
-            Hint(
-                "Once a day, Siansa saves a backup to a folder you choose and keeps the last 7. " +
-                    "To back up to your NAS, choose a folder from an app that shows it in the file picker " +
-                    "(for example an SMB, Nextcloud or Syncthing app).",
-            )
-            val folder = remember(refresh) { backups.folder }
-            val lastAt = remember(refresh) { backups.lastAutoAt }
-            val lastError = remember(refresh) { backups.lastAutoError }
-            if (folder != null) {
-                Text("Saving to ${folderName(context, folder)}", style = MaterialTheme.typography.bodyLarge)
-                val last = if (lastAt > 0) {
-                    "Last backup " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastAt))
-                } else {
-                    "No backup yet"
-                }
-                Hint(last)
-                lastError?.let { Text("Last try failed: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Button(enabled = !busy, onClick = {
+            SettingsGroup("Automatic", tag = "automatic-backup") {
+                Hint(
+                    "Once a day, Siansa saves a backup to a folder you choose and keeps the last 7. " +
+                        "To back up to your NAS, choose a folder from an app that shows it in the file picker " +
+                        "(for example an SMB, Nextcloud or Syncthing app).",
+                )
+                val folder = remember(refresh) { backups.folder }
+                val lastAt = remember(refresh) { backups.lastAutoAt }
+                val lastError = remember(refresh) { backups.lastAutoError }
+                if (folder != null) {
+                    val last = if (lastAt > 0) "Last backup " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastAt)) else "No backup yet"
+                    ActionRow("Back up now", "Back up", "backupNow", hint = last, enabled = !busy, result = lastError?.let { "✗ Last try failed: $it" }) {
                         busy = true
                         scope.launch {
                             val saved = backups.backUpToFolder()
@@ -139,18 +123,14 @@ fun BackupScreen(nav: NavController) {
                             refresh++
                             snack.showSnackbar(if (saved) "Backup saved" else "Couldn't save the backup")
                         }
-                    }) { Text("Back up now") }
-                    OutlinedButton(enabled = !busy, onClick = { folderPicker.launch(null) }) { Text("Change folder") }
-                    TextButton(enabled = !busy, onClick = {
+                    }
+                    ActionRow("Folder", "Change", "backupFolder", hint = folderName(context, folder), enabled = !busy) { folderPicker.launch(null) }
+                    ActionRow("Turn off automatic backup", "Turn off", "backupOff", hint = "The backups already saved stay in the folder", kind = ActionKind.REMOVES, enabled = !busy) {
                         backups.setFolder(null)
                         refresh++
-                    }) { Text("Turn off") }
-                }
-            } else {
-                OutlinedButton(enabled = !busy, onClick = { folderPicker.launch(null) }) {
-                    Icon(Icons.Rounded.Folder, null)
-                    Spacer(Modifier.width(Space.Small))
-                    Text("Choose a folder")
+                    }
+                } else {
+                    ActionRow("Automatic backup", "Choose", "backupFolder", hint = "Off. Choose a folder to turn it on.", enabled = !busy) { folderPicker.launch(null) }
                 }
             }
         }

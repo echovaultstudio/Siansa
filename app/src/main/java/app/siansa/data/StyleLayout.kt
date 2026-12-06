@@ -2,7 +2,7 @@ package app.siansa.data
 
 /**
  * The buttons the mini player can show (issue #346), in the order a new install shows the first three. The
- * rest are extras a user can add in Settings › Player › Mini player.
+ * rest are extras a user can add in Settings › Navigation › Mini player.
  */
 enum class MiniButton(val id: String, val label: String) {
     PLAY("play", "Play or pause"),

@@ -203,17 +203,10 @@ fun TodaysMixPanel() {
     }
 }
 
-/** A tuning of Today's mix: "Vibe's own" (null) or one of [choices], as chips. */
+/** A tuning of Today's mix: "Vibe's own" (null) or one of [choices]. */
 @Composable
 internal fun TuningRow(label: String, value: Int?, choices: List<Int>, text: (Int) -> String, tag: String, onPick: (Int?) -> Unit) {
-    Text(label, style = MaterialTheme.typography.bodyLarge)
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).testTag(tag),
-        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-    ) {
-        FilterChip(selected = value == null, onClick = { onPick(null) }, label = { Text("Vibe's own") })
-        choices.forEach { c -> FilterChip(selected = value == c, onClick = { onPick(c) }, label = { Text(text(c)) }) }
-    }
+    PickOne(label, value, listOf<Int?>(null) + choices, tag, { it?.let(text) ?: "Vibe's own" }, optionTag = { it?.toString() ?: "own" }, onPick = onPick)
 }
 
 @Composable
@@ -470,18 +463,20 @@ fun Hint(text: String) {
 }
 
 @Composable
-fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(label: String, checked: Boolean, tag: String? = null, onChange: (Boolean) -> Unit) {
     // The whole row switches, so the remote lands on the row (the switch alone, narrow at the right edge, was skipped
     // on the TV: down from it went past the next full-width heading, issue of 12 Nov) and a tap on the words works too.
     Row(
         Modifier.fillMaxWidth()
             // The switch's own touch height (48 dp), which the row had from the switch before: nothing moves.
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .minimumInteractiveComponentSize()
             .toggleable(checked, role = Role.Switch, onValueChange = onChange)
             .focusRing(MaterialTheme.shapes.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        SettingName(label, Modifier.weight(1f))
+        Spacer(Modifier.width(Space.Medium))
         Switch(checked = checked, onCheckedChange = null)
     }
 }
@@ -502,8 +497,8 @@ fun SwitchRow(label: String, hint: String, checked: Boolean, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingName(label)
+            Hint(hint)
         }
         Spacer(Modifier.width(Space.Medium))
         Switch(checked = checked, onCheckedChange = null)
