@@ -3,6 +3,44 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.9.1 — 2026-12-06
+
+### Fixed
+- The mini player no longer turns nearly black when the song's cover is dark.
+
+### Added
+- **Floating bar**: under Settings › Navigation, pick **Floating** for a rounded bar over the page with the mini player
+  floating just above it, and the page running on behind and below both. The bar can hide its tabs as you scroll down
+  (back as you scroll up), with the mini player staying just as it is, and show icons only. Swipe the mini player sideways for songs, and hold it for
+  **Up next**. Books and podcasts get the floating mini player too.
+- With the floating bar: **Opacity** for the bar and **Mini player opacity** let the page show through, blurred like
+  frosted glass on Android 12 and newer. **Mini player size** goes from slim to as tall as the classic mini player.
+- **The theme is now one scheme in parts, and you can set each.** Under Settings › Theme: the **Background**, the
+  **Boxes** (cards, sheets, menus and bars: their colour, how far they stand out, and a thin outline on the settings
+  pages), the **Accent** and the **Text** (soft, normal or strong, and the colour of what's set now). With **Pure
+  black**, raise the boxes' brightness or switch on the outline to bring them back into view. A colour scheme still
+  sets everything at once.
+
+### Changed
+- **A beat-matched blend checks its drums as it plays.** If the two songs' kicks land more than 30 ms apart (one song's beat grid is wrong), the blend is handed over in a few beats in place of playing on with the drums out of step.
+- **Opening and closing now playing is one smooth motion.** The player comes up from the bottom of the screen with its
+  top edge under your finger, turning from see-through to solid while the page behind dims, and goes back down the
+  same way. Closing takes less: a small pull down or a light flick is enough. The same for books and podcasts.
+- **DJ blends are laid where the two songs sound most alike.** With Siansa Beats 0.78 or newer, the moments of one song's end and the next song's start that sound most alike now play together, each on its phrase, rather than the next song always coming in on its first phrase. When the blend is short, the next song may come in a phrase or two into its intro.
+- **Crossfade & DJ blends can be set with Untouched playback on.** A DJ mix pauses Untouched playback and blends with these settings, so they're no longer locked. The page now says when they're used.
+- DJ mixes no longer play a song twice, not even as a remix ("Free (Hoax Remix)" after "Free").
+- DJ mixes move their tempo in little steps that keep going one way, instead of jumping back and forth, so beat-matching doesn't bend the pitch as much.
+- DJ blends: a song whose beat grid is heard off during blends is fixed by Siansa Beats once (moved, or analysed again). If it's still off after that, it gets a short blend without beat-matching. Needs Siansa Beats 0.80.
+- DJ mixes take at most one track from a mixed DJ album in five songs, so fewer changes are rushed.
+- **Settings are reorganised, and every kind of choice looks the same everywhere.** Each page is in named groups, a
+  heading in the accent colour over one card, and nothing folds any more. A switch is on or off, a slider is an
+  amount, a bar or a list picks one, chips pick several, a button does something now, an arrow opens a page. What's
+  set shows at the right in its own colour.
+- **Settings moved to where you'd look for them.** Music is now **Audio**. **Load songs ahead**, **When the queue
+  ends** and the **Bad blend button** are under Playback; **Your cards** is under Mixes; the mini player's buttons
+  are under Navigation, with its size, opacity and swipes. The page they were on ends with **Related**, a link
+  straight to them, and Find a setting knows the new places.
+
 ## 1.9.0 — 2026-12-04
 
 ### Fixed

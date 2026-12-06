@@ -3,6 +3,10 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [1.9.1](https://github.com/echovaultstudio/Siansa/releases/tag/v1.9.1) — 2026-12-06
+
+- [#1575](https://github.com/echovaultstudio/Siansa/pull/1575) Siansa 1.9.1: dev into main, to F-Droid and Google Play (@Th3K1ngP1n)
+
 ## [1.9.0](https://github.com/echovaultstudio/Siansa/releases/tag/v1.9.0) — 2026-12-04
 
 - [#1526](https://github.com/echovaultstudio/Siansa/pull/1526) Hold releases while the last Play build is in review (@Th3K1ngP1n)
