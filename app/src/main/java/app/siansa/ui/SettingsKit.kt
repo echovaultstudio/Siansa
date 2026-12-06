@@ -93,10 +93,10 @@ internal fun SettingName(text: String, modifier: Modifier = Modifier) {
 
 /** What's set now. */
 @Composable
-internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines: Int = 2) {
+internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines: Int = 2, align: TextAlign = TextAlign.End) {
     Text(
         text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = settingValueColor(),
-        textAlign = TextAlign.End, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
+        textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
     )
 }
 
@@ -418,11 +418,14 @@ internal fun PageLink(title: String, line: String?, tag: String, value: String? 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
+        // A long value ("Off while Untouched playback is on") goes under the name: beside it, it squeezed the name.
+        val beside = !value.isNullOrBlank() && value.length <= VALUE_BESIDE_MOST
         Column(Modifier.weight(1f)) {
             SettingName(title)
             if (!line.isNullOrBlank()) Hint(line)
+            if (!value.isNullOrBlank() && !beside) SettingValue(value, Modifier.testTag("$tag-value"), maxLines = 3, align = TextAlign.Start)
         }
-        if (!value.isNullOrBlank()) SettingValue(value, Modifier.widthIn(max = PICK_VALUE_MOST))
+        if (beside) SettingValue(value.orEmpty(), Modifier.widthIn(max = PICK_VALUE_MOST).testTag("$tag-value"))
         Icon(
             if (leaves) Icons.AutoMirrored.Rounded.OpenInNew else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             if (leaves) "Opens in the browser" else null,
@@ -430,6 +433,9 @@ internal fun PageLink(title: String, line: String?, tag: String, value: String? 
         )
     }
 }
+
+/** The most letters of a value that go beside a [PageLink]'s name; longer, it goes under it. */
+private const val VALUE_BESIDE_MOST = 18
 
 /** The gap between a settings page's groups. */
 internal val SETTINGS_GROUP_GAP = Space.Section

@@ -116,6 +116,24 @@ class SettingsKitTest {
         compose.onNodeWithTag("fadeValue", useUnmergedTree = true).assertTextEquals("Off")
     }
 
+    /** A page link's short value sits beside its name; a long one goes under it, so the name keeps its line. */
+    @Test fun aLongValueGoesUnderTheName() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    PageLink("Tabs", "Their order", "short", value = "5 shown") {}
+                    PageLink("Equaliser", "Ten bands, presets and a pre-amp", "long", value = "Off while Untouched playback is on") {}
+                }
+            }
+        }
+        val short = compose.onNodeWithTag("short").getBoundsInRoot()
+        val beside = compose.onNodeWithTag("short-value", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("A short value isn't at the right", beside.left > (short.left + short.right) / 2)
+        val long = compose.onNodeWithTag("long").getBoundsInRoot()
+        val under = compose.onNodeWithTag("long-value", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("A long value doesn't start where the name does", long.left, under.left)
+    }
+
     @Test fun aGroupIsAHeadingOverACard() {
         compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { SettingsGroup("Fades") { Hint("Body") } } } }
         val heading = compose.onNodeWithTag("section-fades-header", useUnmergedTree = true).getBoundsInRoot()
