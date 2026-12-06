@@ -7,7 +7,12 @@ package app.siansa.mix
  * The same rules as Siansa Beats' `song_title`.
  */
 object SongVersions {
-    private const val WORDS = """\b(live|remaster(ed)?|acoustic|demo|unplugged|session|version|edit|mono|stereo|take|explicit|clean)\b"""
+    // "feat." and its kin too (the owner, 6 Dec: "Badders" and "BADDERS feat. G-REX" one after the other in a DJ mix):
+    // who's featured is the same song, written another way on another release.
+    private const val WORDS = """\b(live|remaster(ed)?|acoustic|demo|unplugged|session|version|edit|mono|stereo|take|explicit|clean|feat|ft|featuring)\b"""
+
+    /** "… feat. G-REX", "… ft. Someone", "… featuring Them" at a title's end, without brackets. */
+    private val FEATURING = Regex("""\s+(feat\.?|ft\.?|featuring)\s+[^()\[\]]*$""", RegexOption.IGNORE_CASE)
     private val BRACKETS = Regex("""\s*[(\[][^)\]]*$WORDS[^)\]]*[)\]]\s*$""", RegexOption.IGNORE_CASE)
     private val DASH = Regex("""\s+[-–—]\s+[^-–—]*$WORDS[^-–—]*$""", RegexOption.IGNORE_CASE)
 
@@ -15,7 +20,7 @@ object SongVersions {
     fun title(title: String?): String {
         var t = title.orEmpty()
         while (true) {
-            val stripped = DASH.replace(BRACKETS.replace(t, ""), "")
+            val stripped = FEATURING.replace(DASH.replace(BRACKETS.replace(t, ""), ""), "")
             if (stripped == t || stripped.isBlank()) return norm(t)
             t = stripped
         }
@@ -32,7 +37,7 @@ object SongVersions {
     fun root(title: String?): String {
         var t = title.orEmpty()
         while (true) {
-            val stripped = ANY_DASH.replace(ANY_BRACKETS.replace(t, ""), "")
+            val stripped = FEATURING.replace(ANY_DASH.replace(ANY_BRACKETS.replace(t, ""), ""), "")
             if (stripped == t || stripped.isBlank()) return norm(t)
             t = stripped
         }
