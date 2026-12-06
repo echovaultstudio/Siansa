@@ -31,6 +31,22 @@ enum class TopBarStyle(val label: String, val hint: String) {
     }
 }
 
+/** The floating bar's glass to begin with: a little of the page shows through, blurred. */
+const val FLOATING_GLASS_DEFAULT = 30
+
+/** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
+const val FLOATING_MINI_SIZE_DEFAULT = 50
+
+/** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
+enum class NavBarStyle(val id: String, val label: String, val hint: String) {
+    CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
+    FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
+
+    companion object {
+        fun of(id: String?): NavBarStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
 /** "Your colour" starts as a teal until someone picks their own (issue #148). */
 const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 
@@ -41,6 +57,9 @@ const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 const val DEFAULT_THEME_COLOURS = "SIANSA"
 const val DEFAULT_THEME_SELECTION = "THEME"
 const val DEFAULT_SURFACE_COLOUR = "GREY"
+/** How far the boxes stand out from the background: 0 (barely) to 10; 2 is the look before it could be set. */
+val BOX_LIGHT = 0..10
+const val DEFAULT_BOX_LIGHT = 2
 
 /**
  * The accent when none was saved: "Match theme", on a fresh install and for someone who picked their colours
@@ -233,6 +252,26 @@ data class AppSettings(
     /** Settings › Player and Navigation (issue #346): the mini player's buttons, the bottom bar's tabs, and now playing's lyrics button. */
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
+    /**
+     * The bottom bar's look (Settings › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
+     * bar floating over the page with the mini player above it ([NavBarStyle]).
+     */
+    val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
+    /** The floating bar: names under its icons; off, icons only. */
+    val floatingLabels: Boolean = true,
+    /** The floating bar folds into the mini player while a page scrolls down, and comes back as it scrolls up. */
+    val floatingFold: Boolean = true,
+    /** The floating bar's mini player: swiped left for the next song, right for the one before. */
+    val floatingSwipe: Boolean = true,
+    /**
+     * How much of the page shows through the floating bar, 0 to 100 (the owner, 4 Dec): 0 solid, higher more
+     * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
+     */
+    val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
+    /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one) (the owner, 4 Dec). */
+    val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
+    /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
+    val floatingMiniGlass: Int = 0,
     /** Home's menu, top to bottom (issue #872). */
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
@@ -306,6 +345,17 @@ data class AppSettings(
     val themeSelection: String = DEFAULT_THEME_SELECTION,
     /** Pages, cards, sheets and menus, by name ("GREY", "WARM", "COOL", "THEME"), issue #761. */
     val surfaceColour: String = DEFAULT_SURFACE_COLOUR,
+    /**
+     * The theme's other parts (the owner, 6 Dec: "a standardised and global theming scheme"): the boxes' colour by
+     * name ("MATCH", "GREY", "WARM", "COOL", "ACCENT"), how far they stand out from the background (0 to 10), whether
+     * each has a thin outline, how strong the text is ("SOFT", "NORMAL", "STRONG"), and the colour of what's set now
+     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set.
+     */
+    val boxColour: String = "MATCH",
+    val boxLight: Int = DEFAULT_BOX_LIGHT,
+    val boxOutline: Boolean = false,
+    val textStrength: String = "NORMAL",
+    val valueColour: String = "FROST",
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -619,6 +669,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
         navTabs = NavTab.parse(prefs.getString("nav_tabs", null)),
+        navBarStyle = NavBarStyle.of(prefs.getString("nav_bar_style", null)),
+        floatingLabels = prefs.getBoolean("floating_labels", true),
+        floatingFold = prefs.getBoolean("floating_fold", true),
+        floatingSwipe = prefs.getBoolean("floating_swipe", true),
+        floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
+        floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
+        floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
@@ -662,6 +719,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         themeSeed = prefs.getInt("theme_seed", DEFAULT_THEME_SEED),
         themeSelection = prefs.getString("theme_selection", null) ?: defaultSelectionFor(prefs.getString("theme_colours", null)),
         surfaceColour = prefs.getString("surface_colour", null) ?: DEFAULT_SURFACE_COLOUR,
+        boxColour = prefs.getString("box_colour", null) ?: "MATCH",
+        boxLight = prefs.getInt("box_light", DEFAULT_BOX_LIGHT).coerceIn(BOX_LIGHT),
+        boxOutline = prefs.getBoolean("box_outline", false),
+        textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
+        valueColour = prefs.getString("value_colour", null) ?: "FROST",
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -1017,6 +1079,44 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(navTabs = kept)
     }
 
+    fun setNavBarStyle(style: NavBarStyle) {
+        prefs.edit().putString("nav_bar_style", style.id).apply()
+        _state.value = _state.value.copy(navBarStyle = style)
+    }
+
+    fun setFloatingLabels(on: Boolean) {
+        prefs.edit().putBoolean("floating_labels", on).apply()
+        _state.value = _state.value.copy(floatingLabels = on)
+    }
+
+    fun setFloatingFold(on: Boolean) {
+        prefs.edit().putBoolean("floating_fold", on).apply()
+        _state.value = _state.value.copy(floatingFold = on)
+    }
+
+    fun setFloatingGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_glass", kept).apply()
+        _state.value = _state.value.copy(floatingGlass = kept)
+    }
+
+    fun setFloatingMiniSize(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_size", kept).apply()
+        _state.value = _state.value.copy(floatingMiniSize = kept)
+    }
+
+    fun setFloatingMiniGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("floating_mini_glass", kept).apply()
+        _state.value = _state.value.copy(floatingMiniGlass = kept)
+    }
+
+    fun setFloatingSwipe(on: Boolean) {
+        prefs.edit().putBoolean("floating_swipe", on).apply()
+        _state.value = _state.value.copy(floatingSwipe = on)
+    }
+
     fun setTopBar(style: TopBarStyle) {
         prefs.edit().putString("top_bar", style.name).apply()
         _state.value = _state.value.copy(topBar = style)
@@ -1159,6 +1259,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setSurfaceColour(name: String) {
         prefs.edit().putString("surface_colour", name).apply()
         _state.value = _state.value.copy(surfaceColour = name)
+    }
+
+    /** The theme's other parts; each one left out stays as it is. */
+    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null) {
+        val now = _state.value
+        val next = now.copy(
+            boxColour = boxColour ?: now.boxColour, boxLight = (boxLight ?: now.boxLight).coerceIn(BOX_LIGHT), boxOutline = boxOutline ?: now.boxOutline,
+            textStrength = textStrength ?: now.textStrength, valueColour = valueColour ?: now.valueColour,
+        )
+        prefs.edit().putString("box_colour", next.boxColour).putInt("box_light", next.boxLight).putBoolean("box_outline", next.boxOutline)
+            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).apply()
+        _state.value = next
     }
 
     fun setSelectionColour(name: String) {

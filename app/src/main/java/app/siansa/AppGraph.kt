@@ -104,6 +104,8 @@ import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
 import app.siansa.playback.BlendAdvice
+import app.siansa.playback.GridReports
+import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
 import app.siansa.playback.BookPlayer
@@ -341,6 +343,11 @@ class AppGraph(val app: Application) {
         },
     ) { settings.current }
 
+    init {
+        // The grid check's ends heard off their grid, to Siansa Beats to fix (0.80).
+        GridReports.start(scope) { body -> beats.post(GridReports.PATH, body) }
+    }
+
     /**
      * A GET of the Siansa Beats (dev) plugin's [pluginPath], answered by Siansa Beats itself when it's set up (its v1
      * API has the same paths and answers), by the plugin on AudioMuse otherwise.
@@ -357,6 +364,13 @@ class AppGraph(val app: Application) {
         scope,
         on = { settings.current.aiBlendPicks && settings.current.beatsReady && BeatsSound.blendPicks.value },
         ask = { options, facts -> beats.blendPick(options, facts) },
+    )
+
+    /** Where DJ blends are laid, by Siansa Beats' fingerprints (the owner, 5 Dec): asked ahead of each blend. */
+    val meetPoints = MeetPoints(
+        scope,
+        on = { settings.current.beatsReady && settings.current.beatsFor(BeatsUse.DJ) && BeatsSound.meets.value },
+        ask = { from, to -> beats.meet(from, to) },
     )
 
     /** Song loudness and fade shapes for levelling and crossfades (issue #60). */

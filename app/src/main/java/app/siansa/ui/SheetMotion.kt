@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,7 +32,10 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
     val isVisible: Boolean get() = isOpen || progress.value > 0f
 
     fun open(velocityPxPerSec: Float = 0f) { isOpen = true; settleTo(1f, velocityPxPerSec) }
-    fun close(velocityPxPerSec: Float = 0f) { isOpen = false; settleTo(0f, velocityPxPerSec) }
+    fun close(velocityPxPerSec: Float = 0f) {
+        isOpen = false
+        settleTo(0f, velocityPxPerSec)
+    }
 
     /** The finger moved [dyPx] (down is positive): the sheet follows it. */
     fun dragBy(dyPx: Float) {
@@ -53,35 +57,54 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 /** How fast a swipe has to be to decide on its own, in px/s. */
 const val SHEET_FLING_PX_PER_SEC = 1400f
 
+/** A swipe down closes sooner: this fast is enough (the owner, 5 Dec: more sensitive). */
+const val SHEET_CLOSE_FLING_PX_PER_SEC = 700f
+
 /** A soft spring, nearly critically damped: quick, no bounce, and it takes the finger's speed. */
 val SheetSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Whether the sheet opens when the finger lets go: a fast swipe decides by its direction; otherwise it goes
- * on past a point: an open sheet closes once dragged down more than 22 %, a closed one opens once dragged up
- * more than 22 %, so a short pull springs back where it came from.
+ * on past a point: an open sheet closes once dragged down more than 10 % (the owner, 5 Dec: more sensitive), a
+ * closed one opens once dragged up more than 22 %, so a short pull springs back where it came from.
  */
 fun sheetShouldOpen(wasOpen: Boolean, progress: Float, velocityPxPerSec: Float): Boolean = when {
     velocityPxPerSec < -SHEET_FLING_PX_PER_SEC -> true
-    velocityPxPerSec > SHEET_FLING_PX_PER_SEC -> false
-    wasOpen -> progress > 0.78f
+    velocityPxPerSec > SHEET_CLOSE_FLING_PX_PER_SEC -> false
+    wasOpen -> progress > 0.9f
     else -> progress > 0.22f
 }
 
-/** How far into the sheet's travel the mini player has faded out (0 at rest, 1 gone). */
-fun miniFade(progress: Float): Float = (progress / 0.35f).coerceIn(0f, 1f)
+/** Smooth step of [x] between [from] and [to]: 0 before, 1 after, eased at both ends. */
+internal fun smoothStep(from: Float, to: Float, x: Float): Float {
+    val t = ((x - from) / (to - from)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
 
-/** The mini player's opacity as the sheet comes up. */
-fun miniAlpha(progress: Float): Float = 1f - miniFade(progress)
+/**
+ * The player card's opacity at [progress]: see-through as it leaves the bottom of the screen, solid by [SHEET_FADE]
+ * of the way, so it fades in over the mini player and the bar as it passes them, and out again on its way down (the
+ * owner, 5 Dec: a long, smooth fade).
+ */
+fun sheetAlpha(progress: Float): Float = smoothStep(0f, SHEET_FADE, progress)
 
-/** The mini player shrinks a little (to 94 %) as it fades, so it recedes rather than switches off. */
-fun miniScale(progress: Float): Float = 1f - 0.06f * miniFade(progress)
+/** How much of the way the card takes to turn solid. */
+const val SHEET_FADE = 0.6f
 
-/** The sheet's content fades in over the first 30 % of its travel, so it isn't a flat card sliding up. */
-fun sheetContentAlpha(progress: Float): Float = (progress / 0.3f).coerceIn(0f, 1f)
+/** The page behind, dimmed as the card comes up over it. */
+fun sheetDimAlpha(progress: Float): Float = SHEET_DIM * smoothStep(0f, 0.7f, progress)
 
-/** The sheet itself starts a little see-through and is solid once its content is in. */
-fun sheetAlpha(progress: Float): Float = 0.6f + 0.4f * sheetContentAlpha(progress)
+/** How dark the page behind gets. */
+const val SHEET_DIM = 0.6f
+
+/** The card's top corners while it's on its way. */
+val SHEET_CORNER = 28.dp
 
 /** The sheet's top corners: square when it fills the screen, rounding (up to [maxPx]) as it leaves the top. */
 fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playerCardCornerPx((1f - progress) * heightPx, maxPx)
+
+/**
+ * How far down the screen the player card is at [progress], in px: none when open, the whole [heightPx] when closed.
+ * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way (the owner, 5 Dec).
+ */
+fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx

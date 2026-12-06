@@ -122,8 +122,9 @@ class SteadyRailsTest {
         // Topped up later, after a song at the rails' edge (139): 145 is within 6 % of it, but not of the start.
         val later = djOrder(song("a", 139.0), steps, 8, MixShape.STEADY, 0.0, start = start).map { it.id }
         assertEquals(setOf("d", "e", "f", "g", "h"), later.toSet())
-        // And the start's tempo counts in the order too: from 139, the song at the start's own tempo beats one at 139's.
-        val two = listOf(song("at-start", 133.0), song("at-last", 140.5))
+        // And the start's tempo counts in the order too: from 139, the song a little step towards the start's beats one
+        // at 139's (a step of more than 3 % costs: the owner, 5 Dec).
+        val two = listOf(song("at-start", 136.0), song("at-last", 140.5))
         assertEquals("at-start", djOrder(song("a", 139.0), two, 1, MixShape.STEADY, 0.0, start = start).single().id)
         // So does its energy, on AudioMuse's own scale: of two at the same tempo, the one nearer the start's.
         val levels = listOf(song("livelier", 133.0, level = 0.12), song("as-start", 133.0, level = 0.10))

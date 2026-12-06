@@ -29,6 +29,9 @@ updates:
       - dependency-name: "androidx.core:*"
       - dependency-name: "androidx.navigation:*"
       - dependency-name: "io.coil-kt.coil3:*"
+      # mediarouter 1.9 needs Android SDK 37 too (Dependabot's #1404 failed on it); kept at 1.7 until that migration.
+      - dependency-name: "androidx.mediarouter:mediarouter"
+        versions: [">=1.9.0"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

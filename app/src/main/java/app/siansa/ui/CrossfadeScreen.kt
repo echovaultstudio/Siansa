@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.soundReady
 import kotlinx.coroutines.delay
 import app.siansa.playback.SongRegistry
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,9 +60,10 @@ import kotlin.math.roundToInt
 internal val CROSSFADE_GAP = Space.Medium
 
 /**
- * Settings › Sound (the owner, 13 Nov; Playback › Crossfade and levelling before, issues #60, #214): the equaliser's
- * page, where song loudness and fade shapes come from, levelling (Off, Track, Album: ReplayGain tags or the Siansa
- * plugin's measurement, never both) with what levels the song playing now, and crossfades.
+ * Settings › Playback (the owner, 13 Nov; regrouped 6 Dec: "everything around playback"): what the server sends and
+ * how far ahead it's loaded, how the phone plays it (untouched, the equaliser), loudness (levelling, its target and
+ * where it's measured, with what levels the song playing now), fades, crossfades and DJ blends, what plays when the
+ * queue ends, and the book player's skips.
  */
 @Composable
 fun CrossfadeScreen(nav: NavController) {
@@ -70,91 +72,65 @@ fun CrossfadeScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     var test by remember { mutableStateOf<String?>(null) }
     val eq by graph.equaliser.state.collectAsStateWithLifecycle()
+    val tv = app.siansa.BuildConfig.TV_APP
     Screen(title = "Playback", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(CROSSFADE_GAP),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            // What the server sends, then how the phone plays it, together (the owner, 22 Nov).
-            Heading("Sound quality")
-            StreamingQualitySection(settings, graph)
-            SwitchRow("Untouched playback", untouchedHint(settings), settings.untouchedPlayback, tag = "untouchedPlayback") { graph.settings.setUntouchedPlayback(it) }
-            HorizontalDivider()
-            PageLink("Equaliser", equaliserSummary(settings, eq.enabled, eq.preset.label), "soundEqualiser") { nav.navigate("settings/equaliser") }
-            HorizontalDivider()
-            Heading("Where loudness and fades come from")
-            LoudnessSourceRow(settings.loudnessSource, beats = settings.beatsReady) {
-                test = null
-                graph.settings.setLoudness(source = it)
+            // What the server sends, and how much of it ahead (load ahead was under Storage until 6 Dec).
+            StreamingSection(settings, graph)
+            // How the phone plays it (the owner, 22 Nov: next to the quality).
+            SettingsGroup("Sound") {
+                SwitchRow("Untouched playback", untouchedHint(settings), settings.untouchedPlayback, tag = "untouchedPlayback") { graph.settings.setUntouchedPlayback(it) }
+                PageLink("Equaliser", "Ten bands, presets and a pre-amp", "soundEqualiser", value = equaliserSummary(settings, eq.enabled, eq.preset.label)) { nav.navigate("settings/equaliser") }
             }
-            Hint(if (settings.loudnessSource == LoudnessSource.PLUGIN && settings.beatsReady) "Measured by Siansa Beats." else settings.loudnessSource.detail + ".")
-            if (settings.loudnessSource == LoudnessSource.PLUGIN) {
-                if (!settings.audioMuseReady && !settings.beatsReady) {
-                    Hint("Set up Siansa Beats or AudioMuse-AI in Settings › Services first. Until then, song tags are used.")
-                } else {
-                    Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        OutlinedButton(modifier = Modifier.focusRing(), onClick = {
+            SettingsGroup("Loudness", tag = "levelling") {
+                ReplayGainRow(settings.replayGain) { graph.settings.save(graph.settings.current.copy(replayGain = it)) }
+                Hint(levellingHint(settings))
+                // The target applies to ReplayGain tags too (issue #667), so it's there whenever levelling is on.
+                if (settings.replayGain != ReplayGainMode.OFF) {
+                    LoudnessTargetRow(settings.loudnessTarget) { graph.settings.setLoudness(target = it) }
+                }
+                LoudnessSourceRow(settings.loudnessSource, beats = settings.beatsReady) {
+                    test = null
+                    graph.settings.setLoudness(source = it)
+                }
+                if (settings.loudnessSource == LoudnessSource.PLUGIN) {
+                    if (!settings.audioMuseReady && !settings.beatsReady) {
+                        Hint("Set up Siansa Beats or AudioMuse-AI in Settings › Services first. Until then, song tags are used.")
+                    } else {
+                        ActionRow(
+                            "Check the measurements", "Test", "plugin-test-button",
+                            hint = "Songs ${settings.measurer} hasn't measured yet use their tags.", result = test,
+                        ) {
                             test = "Testing…"
                             scope.launch {
                                 val result = graph.profiles.check()
                                 test = (if (result.ok) "✓ " else "✗ ") + result.message
                             }
-                        }) { Text("Test") }
-                        test?.let {
-                            Text(
-                                it,
-                                modifier = Modifier.weight(1f).testTag("plugin-test"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (it.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
-                    Hint("Songs ${settings.measurer} hasn't measured yet use their tags.")
                 }
+                LevellingNow(settings)
             }
-            LevellingNow(settings)
-            HorizontalDivider()
             // Dolby songs go to the receiver unchanged, so levelling can't reach them (issue #930).
-            if (app.siansa.BuildConfig.TV_APP && settings.audioPassthrough != app.siansa.playback.PassthroughMode.OFF) {
-                val louder = settings.dolbyLouderDb
-                FoldSection("Dolby songs on your receiver", if (louder == 0) "As they are" else "+$louder dB", tag = "dolby-louder") {
-                    DolbyLouderRow(louder, graph.settings::setDolbyLouder)
-                    Hint(
-                        "Dolby Atmos and Dolby Digital Plus songs often play quieter than other music. Raise them until they match: the receiver plays them louder, the sound isn't changed. Not for Dolby TrueHD, DTS or plain Dolby Digital.",
-                    )
+            if (tv && settings.audioPassthrough != app.siansa.playback.PassthroughMode.OFF) {
+                SettingsGroup("Dolby songs on your receiver", tag = "dolby-louder") {
+                    DolbyLouderRow(settings.dolbyLouderDb, graph.settings::setDolbyLouder)
                 }
-                HorizontalDivider()
             }
-            // The sections below fold (issue #776): their heading and what's set show; tap to open.
-            val levellingSummary = if (settings.replayGain == ReplayGainMode.OFF) "Off" else "${settings.replayGain.label} · −${-settings.loudnessTarget} LUFS"
-            FoldSection("Levelling", levellingSummary) {
-                ReplayGainRow(settings.replayGain) { graph.settings.save(graph.settings.current.copy(replayGain = it)) }
-                Hint("Evens out loudness. Track: every song at the same level. Album: an album's loud and quiet songs keep their difference. Off: songs play as they are.")
-                // The target applies to ReplayGain tags too (issue #667), so it's there whenever levelling is on.
-                if (settings.replayGain != ReplayGainMode.OFF) {
-                    LoudnessTargetRow(settings.loudnessTarget) { graph.settings.setLoudness(target = it) }
-                    Hint("How loud songs are brought to, by ${settings.measurers} measurement or by ReplayGain tags. −18 is ReplayGain's own level and leaves room for loud songs. −14 is louder, as many streaming services play, but quiet songs can't be raised to it.")
-                }
-                Hint(levellingHint(settings))
-            }
-            HorizontalDivider()
-            FoldSection("Fades", fadesSummary(settings)) {
+            SettingsGroup("Fades") {
                 FadesBody(settings) { fadeIn, fadeOut -> graph.settings.save(graph.settings.current.copy(fadeInMs = fadeIn, fadeOutMs = fadeOut)) }
             }
-            HorizontalDivider()
-            FoldSection("Crossfade & DJ blends", crossfadeFoldSummary(settings)) {
-                // Untouched, a song goes straight to the phone's output: there's nothing to blend it with.
-                if (settings.untouchedPlayback) {
-                    Hint("Untouched playback is on, so songs play back to back with nothing blended. Switch it off above to use crossfades and DJ blends.")
-                    return@FoldSection
-                }
-                CrossfadeModeRow(settings.crossfade) { graph.settings.setCrossfade(mode = it) }
-                Hint(crossfadeHint(settings))
+            SettingsGroup("Crossfade & DJ blends") {
+                // Untouched, a song goes straight to the phone's output and isn't blended, but a DJ mix pauses it and
+                // blends with these settings, so they can still be set (the owner, 5 Dec).
+                untouchedBlendsHint(settings)?.let { Hint(it) }
+                CrossfadeModeRow(settings.crossfade, crossfadeHint(settings)) { graph.settings.setCrossfade(mode = it) }
                 // Smart decides every change; only Fixed has a length and bars to set (the owner, 9 Nov).
                 if (settings.crossfade == CrossfadeMode.FIXED) {
-                    CrossfadeLengthRow(settings.crossfadeSeconds, smart = false) {
-                        graph.settings.setCrossfade(seconds = it)
-                    }
+                    CrossfadeLengthRow(settings.crossfadeSeconds) { graph.settings.setCrossfade(seconds = it) }
                     if (settings.loudnessSource == LoudnessSource.PLUGIN) {
                         FixedBlendBars(settings.blendBars, graph.settings::setBlendBars)
                     }
@@ -166,31 +142,39 @@ fun CrossfadeScreen(nav: NavController) {
                     val aiThere by app.siansa.net.BeatsSound.blendPicks.collectAsStateWithLifecycle()
                     AiBlendPicksRow(settings.aiBlendPicks, aiThere, graph.settings::setAiBlendPicks)
                 }
+                // Marking a DJ blend that sounded wrong (the owner, 12 Nov): here with the blends it's about since
+                // 6 Dec (under Help before).
+                SwitchRow("Bad blend button", BAD_BLEND_HINT, settings.badBlendButton, tag = "helpBadBlend") { on ->
+                    graph.settings.setBadBlendButton(on)
+                    AppLog.i("Settings", "Bad blend button ${if (on) "shown" else "hidden"}")
+                }
                 if (settings.crossfade != CrossfadeMode.OFF) {
                     Hint(
                         // The TV app plays on the TV itself and has no sleep timer (issue #860).
-                        if (app.siansa.BuildConfig.TV_APP) "Not used with Repeat one, or for Dolby and DTS songs sent to your receiver."
+                        if (tv) "Not used with Repeat one, or for Dolby and DTS songs sent to your receiver."
                         else "Only on this phone: on a TV or speaker, songs play back to back. Not used with Repeat one, or while the sleep timer lets a song finish.",
                     )
                 }
+                MixingDocsLink()
             }
-            // The book player's skips (the owner, 17 Nov: "move these into playback"; the Audiobooks & podcasts page
-            // before). The TV has no books (issue #860).
-            if (!app.siansa.BuildConfig.TV_APP) {
-                HorizontalDivider()
-                FoldSection("Book skips", "Back ${settings.bookSkipBackSec} s · forward ${settings.bookSkipForwardSec} s") {
+            // What plays when the queue runs out (under Mixes until 6 Dec).
+            SettingsGroup("When the queue ends") {
+                ContinuousChips(settings.continuousPlay, continuousHint(settings.continuousPlay, settings.soundReady, graph.djProblem())) { graph.settings.setContinuousPlay(it) }
+            }
+            // The book player's skips (the owner, 17 Nov: "move these into playback"). The TV has no books (issue #860).
+            if (!tv) {
+                SettingsGroup("Books", tag = "book-skips") {
                     Hint("How far the book player's skip buttons jump.")
-                    Text("Back", style = MaterialTheme.typography.bodyMedium)
-                    SkipChips(settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
-                    Text("Forward", style = MaterialTheme.typography.bodyMedium)
-                    SkipChips(settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
+                    SkipChips("Skip back", settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
+                    SkipChips("Skip forward", settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
                 }
             }
-            HorizontalDivider()
-            MixingDocsLink()
         }
     }
 }
+
+internal const val BAD_BLEND_HINT = "Shows Bad blend on now playing during a DJ blend and for a minute after it. Tap it when a change " +
+    "sounded wrong: it goes to the log and to Siansa Beats' list of bad blends."
 
 /**
  * Let AI pick close blends (issue #1522): on only with Siansa Beats' AI there ([available]); without it, says what it
@@ -219,20 +203,13 @@ internal fun fadesSummary(s: AppSettings): String = when {
 internal fun fadeLabel(ms: Int): String = if (ms == 0) "off" else "$ms ms"
 
 /**
- * The Fades section's inside (issue #1368): a length for the fade in and one for the fade out, and what they're for.
+ * The Fades group's inside (issue #1368): a length for the fade in and one for the fade out, and what they're for.
  * [save] gets both lengths.
  */
 @Composable
 internal fun FadesBody(settings: AppSettings, save: (Int, Int) -> Unit) {
-    // Both names as wide as the wider one at this text size, so the two sliders start and end together.
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodyMedium
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val nameWidth = with(density) { listOf("Fade in", "Fade out").maxOf { measurer.measure(it, style).size.width }.toDp() }
-    FadeSlider("Fade in", settings.fadeInMs, "fadeIn", nameWidth) { save(it, settings.fadeOutMs) }
-    Hint("When you press play, and after you seek or skip.")
-    FadeSlider("Fade out", settings.fadeOutMs, "fadeOut", nameWidth) { save(settings.fadeInMs, it) }
-    Hint("When you pause or stop, and before you seek or skip.")
+    FadeSlider("Fade in", "When you press play, and after you seek or skip.", settings.fadeInMs, "fadeIn") { save(it, settings.fadeOutMs) }
+    FadeSlider("Fade out", "When you pause or stop, and before you seek or skip.", settings.fadeOutMs, "fadeOut") { save(settings.fadeInMs, it) }
     Hint("Only for what you start and stop yourself. Songs that follow on by themselves play as before: gapless albums, crossfades and DJ blends aren't touched.")
     // Untouched (issue #1370): the output's volume moves, the song's sound doesn't, and a skip waits for the fade out.
     if (settings.untouchedPlayback) {
@@ -242,41 +219,28 @@ internal fun FadesBody(settings: AppSettings, save: (Int, Int) -> Unit) {
 
 /**
  * A fade's length on a slider (the owner, 25 Nov: "a sliding bar instead of the buttons"): Off at the left, up to
- * 600 ms in steps of 25, its length beside it. Saved when the finger lets go.
+ * 600 ms in steps of 25, its length at the right. Saved when the finger lets go.
  */
 @Composable
-internal fun FadeSlider(name: String, ms: Int, tag: String, nameWidth: androidx.compose.ui.unit.Dp, onDone: (Int) -> Unit) {
-    var value by remember(ms) { mutableFloatStateOf(ms.toFloat()) }
-    val range = AppSettings.FADE_MS
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("${tag}Row")) {
-        // On one line whatever the text size: the slider gives way, not the name.
-        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false,
-            modifier = Modifier.width(nameWidth + Space.Small).padding(end = Space.Small).testTag("${tag}Label"))
-        Slider(
-            value = value,
-            onValueChange = { value = app.siansa.data.fadeChoice(it.roundToInt()).toFloat() },
-            onValueChangeFinished = { onDone(value.roundToInt()) },
-            // Snapped to 25 ms steps as it moves (fadeChoice), without 24 tick marks along the bar.
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            modifier = Modifier.weight(1f).testTag(tag).semantics { stateDescription = fadeLabel(value.roundToInt()) },
-        )
-        Text(
-            fadeLabel(value.roundToInt()).replaceFirstChar { it.uppercase() },
-            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, maxLines = 1, softWrap = false,
-            modifier = Modifier.widthIn(min = 64.dp).padding(start = Space.Small).testTag("${tag}Value"),
-        )
-    }
+internal fun FadeSlider(name: String, hint: String, ms: Int, tag: String, onDone: (Int) -> Unit) {
+    SliderRow(
+        name, ms, AppSettings.FADE_MS, tag, step = FADE_STEP_MS, hint = hint,
+        label = { fadeLabel(it).replaceFirstChar { c -> c.uppercase() } }, onDone = onDone,
+    )
 }
 
+/** A fade's slider moves in steps of this many milliseconds ([app.siansa.data.fadeChoice]). */
+internal const val FADE_STEP_MS = 25
+
 private fun levellingHint(s: AppSettings): String = when {
-    s.replayGain == ReplayGainMode.OFF -> "Levelling is off: songs play at their own loudness."
+    s.replayGain == ReplayGainMode.OFF -> "Off: songs play at their own loudness."
     // The owner, 26 Nov: it decides.
     s.replayGain == ReplayGainMode.SMART ->
         "Smart decides: an album playing in order keeps one level, so a DJ mix or live album never jumps between tracks; one album shuffled gets the album's level; songs from different albums each get their own."
     s.loudnessSource == LoudnessSource.PLUGIN && s.replayGain == ReplayGainMode.ALBUM ->
-        "Each song is levelled one way only: songs with album tags keep them, the rest by ${s.measurers} measurement."
+        "Album: an album's loud and quiet songs keep their difference. Songs with album tags keep them, the rest go by ${s.measurers} measurement."
     s.loudnessSource == LoudnessSource.PLUGIN ->
-        "Each song is levelled one way only: by ${s.measurers} measurement, or by its ReplayGain tags until it's measured."
+        "Track: every song at the same level, by ${s.measurers} measurement, or by its ReplayGain tags until it's measured."
     else -> "Uses the songs' ReplayGain tags (${s.replayGain.label.lowercase()})."
 }
 
@@ -295,7 +259,21 @@ internal fun crossfadeLengthHint(s: AppSettings): String? =
 internal fun untouchedHint(s: AppSettings): String = if (s.untouchedPlayback && s.untouchedPaused) DjNeedsBlends.PAUSED else UNTOUCHED_HINT
 
 internal const val UNTOUCHED_HINT = "Plays each song at its own sample rate and bit depth, straight to your phone's sound output. " +
-    "Crossfades, DJ blends and the equaliser are off while it's on, and starting a DJ mix asks to turn it off. Switching it pauses the song for a moment."
+    "Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, and then blends as set under " +
+    "Crossfade & DJ blends. Switching it pauses the song for a moment."
+
+/**
+ * At the top of Crossfade & DJ blends while Untouched playback is on: when its settings are used (the owner, 5 Dec: they
+ * couldn't be changed, though a DJ mix pauses Untouched playback and blends with them). Null when it's off.
+ */
+internal fun untouchedBlendsHint(s: AppSettings): String? = when {
+    !s.untouchedPlayback -> null
+    s.untouchedPaused -> "Untouched playback is paused for the DJ mix that's playing, so these settings are in use now."
+    s.crossfade == CrossfadeMode.OFF -> "Untouched playback is on, so songs play back to back. With crossfade Off, DJ mixes aren't blended either: " +
+        "pick Smart or Fixed to blend them. Starting a DJ mix asks to pause Untouched playback for the mix."
+    else -> "Untouched playback is on, so songs play back to back. These settings are used in DJ mixes: starting one asks to pause " +
+        "Untouched playback for the mix, and it comes back on when you play something else."
+}
 
 /** The Equaliser's line on the Playback page: it can't work on sound that goes out untouched. */
 internal fun equaliserSummary(s: AppSettings, on: Boolean, preset: String): String = when {
@@ -304,11 +282,11 @@ internal fun equaliserSummary(s: AppSettings, on: Boolean, preset: String): Stri
     else -> "Off"
 }
 
-internal fun crossfadeFoldSummary(s: AppSettings): String = if (s.untouchedPlayback) "Off while Untouched playback is on" else when (s.crossfade) {
+internal fun crossfadeFoldSummary(s: AppSettings): String = when (s.crossfade) {
     CrossfadeMode.OFF -> "Off"
     CrossfadeMode.SMART -> "Smart"
     CrossfadeMode.FIXED -> "Fixed · ${s.crossfadeSeconds} s" + if (s.loudnessSource == LoudnessSource.PLUGIN) " · ${s.blendBars} bars" else ""
-}
+} + if (s.untouchedNow && s.crossfade != CrossfadeMode.OFF) " · DJ mixes only, while Untouched playback is on" else ""
 
 internal fun crossfadeHint(s: AppSettings): String = when (s.crossfade) {
     CrossfadeMode.OFF -> "Songs play back to back, with no gap."
@@ -325,80 +303,61 @@ internal fun crossfadeHint(s: AppSettings): String = when (s.crossfade) {
 /** Fixed's blend length in DJ playback (the owner, 9 Nov). */
 @Composable
 internal fun FixedBlendBars(bars: Int, onBars: (Int) -> Unit) {
-    Text("Blend length in DJ radio and DJ mixes", style = MaterialTheme.typography.bodyLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        AppSettings.BLEND_BAR_CHOICES.forEach { n ->
-            FilterChip(selected = bars == n, onClick = { onBars(n) }, label = { Text("$n bars") })
-        }
-    }
-    Hint("8 bars is about 15 seconds at 128 BPM. A blend never takes more than a third of a song.")
+    PickOne(
+        "Blend length in DJ mixes", bars, AppSettings.BLEND_BAR_CHOICES, "blendBars", { "$it bars" },
+        hint = "8 bars is about 15 seconds at 128 BPM. A blend never takes more than a third of a song.",
+        optionTag = { "$it" }, onPick = onBars,
+    )
 }
 
-/** The choice of where loudness and fades come from. */
+/** Where loudness and fades come from. */
 @Composable
 internal fun LoudnessSourceRow(selected: LoudnessSource, beats: Boolean = false, onPick: (LoudnessSource) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        LoudnessSource.entries.forEach { source ->
-            FilterChip(selected = selected == source, onClick = { onPick(source) }, label = { Text(if (source == LoudnessSource.PLUGIN && beats) "Siansa Beats" else source.label) })
-        }
-    }
+    PickOne(
+        "Measured by", selected, LoudnessSource.entries, "loudnessSource",
+        { if (it == LoudnessSource.PLUGIN && beats) "Siansa Beats" else it.label },
+        hint = "Where loudness and fades come from. " + (if (selected == LoudnessSource.PLUGIN && beats) "Measured by Siansa Beats." else selected.detail + "."),
+        optionTag = { it.name }, onPick = onPick,
+    )
 }
 
 @Composable
 private fun LoudnessTargetRow(selected: Int, onPick: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Levelling.TARGETS.sorted().forEach { target ->
-            FilterChip(selected = selected == target, onClick = { onPick(target) }, label = { Text("−${-target} LUFS") })
-        }
-    }
+    PickOne(
+        "Target", selected, Levelling.TARGETS.sorted(), "loudnessTarget", { "−${-it} LUFS" },
+        hint = "How loud songs are brought to. −18 leaves room for loud songs. −14 is louder, as many streaming services play, but quiet songs can't be raised to it.",
+        optionTag = { "${-it}" }, onPick = onPick,
+    )
 }
 
 /** How much louder Dolby songs play on the receiver (issue #930). */
 @Composable
 private fun DolbyLouderRow(selected: Int, onPick: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        app.siansa.playback.DolbyLevel.CHOICES.forEach { db ->
-            FilterChip(selected = selected == db, onClick = { onPick(db) }, label = { Text(if (db == 0) "Off" else "+$db dB") })
-        }
-    }
+    PickOne(
+        "Louder by", selected, app.siansa.playback.DolbyLevel.CHOICES, "dolbyLouder", { if (it == 0) "Off" else "+$it dB" },
+        hint = "Dolby Atmos and Dolby Digital Plus songs often play quieter than other music. Raise them until they match: the receiver plays them louder, the sound isn't changed. Not for Dolby TrueHD, DTS or plain Dolby Digital.",
+        optionTag = { "$it" }, onPick = onPick,
+    )
 }
 
 /** Off, Fixed or Smart. */
 @Composable
-internal fun CrossfadeModeRow(selected: CrossfadeMode, onPick: (CrossfadeMode) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        CrossfadeMode.entries.forEach { mode ->
-            FilterChip(selected = selected == mode, onClick = { onPick(mode) }, label = { Text(mode.label) })
-        }
-    }
+internal fun CrossfadeModeRow(selected: CrossfadeMode, hint: String? = null, onPick: (CrossfadeMode) -> Unit) {
+    PickOne("Crossfade", selected, CrossfadeMode.entries, "crossfadeMode", { it.label }, hint = hint, optionTag = { it.name }, onPick = onPick)
 }
 
 @Composable
-private fun CrossfadeLengthRow(seconds: Int, smart: Boolean, onDone: (Int) -> Unit) {
-    var value by remember(seconds) { mutableFloatStateOf(seconds.toFloat()) }
-    val range = AppSettings.CROSSFADE_SECONDS
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (smart) "Up to" else "Length", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp))
-        Slider(
-            value = value,
-            onValueChange = { value = it.roundToInt().toFloat() },
-            onValueChangeFinished = { onDone(value.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = range.last - range.first - 1,
-            modifier = Modifier.weight(1f).testTag("crossfade-length"),
-        )
-        Text("${value.roundToInt()} s", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
-    }
+private fun CrossfadeLengthRow(seconds: Int, onDone: (Int) -> Unit) {
+    SliderRow("Length", seconds, AppSettings.CROSSFADE_SECONDS, "crossfade-length", label = { "$it s" }, onDone = onDone)
 }
 
-/** Off, Track or Album: whether and how songs are levelled (moved here from the equaliser, issue #214). */
+/** Off, Smart, Track or Album: whether and how songs are levelled (moved here from the equaliser, issue #214). */
 @Composable
 internal fun ReplayGainRow(selected: ReplayGainMode, onPick: (ReplayGainMode) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        listOf(ReplayGainMode.OFF, ReplayGainMode.SMART, ReplayGainMode.TRACK, ReplayGainMode.ALBUM).forEach { mode ->
-            FilterChip(selected = selected == mode, onClick = { onPick(mode) }, label = { Text(mode.label) })
-        }
-    }
+    PickOne(
+        "Levelling", selected, listOf(ReplayGainMode.OFF, ReplayGainMode.SMART, ReplayGainMode.TRACK, ReplayGainMode.ALBUM), "replayGain", { it.label },
+        hint = "Evens out loudness.", optionTag = { it.name }, onPick = onPick,
+    )
 }
 
 /**
@@ -452,19 +411,7 @@ private const val LEVELLING_REFRESH_MS = 3_000L
 @Composable
 internal fun MixingDocsLink() {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { runCatching { uri.openUri(AboutLinks.MIXING) }.onFailure { AppLog.w("Settings", "Couldn't open the mixing docs: ${it.message}") } }
-            .padding(vertical = Space.Tight)
-            .testTag("mixingDocs"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Heading("How mixing works")
-            Hint("Crossfades, smart crossfade and DJ blends, in the docs")
-        }
-        Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Opens in the browser", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    PageLink("How mixing works", "Crossfades, smart crossfade and DJ blends, in the docs", "mixingDocs", leaves = true) {
+        runCatching { uri.openUri(AboutLinks.MIXING) }.onFailure { AppLog.w("Settings", "Couldn't open the mixing docs: ${it.message}") }
     }
 }

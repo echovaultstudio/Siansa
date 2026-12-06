@@ -52,6 +52,8 @@ internal class MixedCrossfader(
     private val inDjRadio: () -> Boolean = { false },
     /** The AI's pick for close blends (issue #1522), asked ahead of each blend; null: never asked. */
     private val advice: BlendAdvice? = null,
+    /** Where DJ blends are laid by Siansa Beats' fingerprints, asked ahead of each blend; null: as before. */
+    private val meets: MeetPoints? = null,
     /** Whether the song playing goes to the receiver as a bitstream (TV passthrough), past the mix (issue #939). */
     private val bitstream: () -> Boolean = { false },
     private val onLevel: () -> Unit,
@@ -97,6 +99,8 @@ internal class MixedCrossfader(
     /** The kicks heard in each song during the blend (ms of the song), for the grid check. */
     private val outKicks = ArrayList<Double>()
     private val inKicks = ArrayList<Double>()
+    /** Whether this blend's drums were heard together yet ([checkDrums]): once a blend. */
+    private var drumsChecked = false
     private var loggedStage = 0
     private var lateLogged = false
     private var easingFrom = 0f
@@ -184,6 +188,8 @@ internal class MixedCrossfader(
         val beatLook = if (beatMatch) max(maxMs, profiles.cached(item.mediaId)?.outro?.let { BeatMatch.maxMsFor(it, TechniquePicker.lookBars(s.crossfade == CrossfadeMode.SMART, blending.blendBars)) } ?: 0L) else maxMs
         // A blend after the last beat can be longer than the setting: it's planned early enough for that.
         val lookMs = if (s.crossfade == CrossfadeMode.SMART && profiles.cached(item.mediaId)?.beatsUntilMs != null) max(beatLook, Crossfade.AFTER_BEAT_MAX_MS) else beatLook
+        // Where the two sound most alike (the fingerprints): asked once, as soon as the next song is known.
+        if (beatMatch) meets?.ahead(item.mediaId, main.getMediaItemAt(nextIndex).mediaId)
         // The AI's pick for close blends (issue #1522): asked ahead, with a dry run of the plan, so its answer is in by then.
         if (advice != null && duration - cut - position <= lookMs + LEAD_MS + PREPARE_MS + BlendAdvice.AHEAD_MS) {
             val nextItem = main.getMediaItemAt(nextIndex)
@@ -220,6 +226,7 @@ internal class MixedCrossfader(
                 lastTechnique = lastTechnique,
                 profilesUsed = profiles.active,
                 advisor = advice?.advisor(current.id, next.id),
+                meet = meets?.of(current.id, next.id),
             )
             if (planned == null) {
                 val why = Crossfade.whyNoFade(s.crossfade, maxMs, current, next, profiles.cached(current.id), profiles.cached(next.id), beatMatch)
@@ -239,6 +246,7 @@ internal class MixedCrossfader(
                     nextDurationMs = next.durationSec * 1000L, currentProfile = profiles.cached(current.id),
                     nextProfile = profiles.cached(next.id), beatMatch = beatMatch, blendBars = blending.blendBars,
                     noRoom = true, lastTechnique = lastTechnique, profilesUsed = profiles.active,
+                    meet = meets?.of(current.id, next.id),
                 )
                 var quickAt = quick?.let { duration - it.cutMs - it.overlapMs }
                 var quickHandover = quickAt?.let { EngineFade.handoverAt(it, position) }
@@ -395,6 +403,7 @@ internal class MixedCrossfader(
         lateLogged = false
         outKicks.clear()
         inKicks.clear()
+        drumsChecked = false
         // The grid check (the owner's DJ plan, #63): both songs' kicks are listened for while they're laid beat on beat.
         if (planned.beat != null) {
             tMix.kicks = app.siansa.playback.engine.KickListener(engine.outRate)
@@ -497,6 +506,7 @@ internal class MixedCrossfader(
             }
             if (beat != null && onNext && heardMix >= incomingMix && !tailDone) check(beat, tMix, heardMix)
             if (beat != null) hearKicks(tMix, onNext)
+            if (beat != null && !drumsChecked && checkDrums(beat, out, tMix)) return
             if (onNext && !lateLogged && heardMix >= incomingMix) {
                 lateLogged = true
                 if (mainMix.current?.cueGivenUp == true) AppLog.w("Crossfade", "The next song's cue was given up (seconds of its sound came before the point it was cued to); it plays from where it is")
@@ -563,6 +573,71 @@ internal class MixedCrossfader(
         heard.forEach { f -> if (f >= incomingMix) mainMix.mediaUsAt(f.toDouble())?.let { inKicks += it / 1000.0 - GridCheck.HEARD_LATE_MS } }
     }
 
+    /**
+     * The two songs' drums, heard as they play together, before the bass lines swap (the owner, 1 Dec, from
+     * AudioMuse-AI's smart fade: check the beat lock on the sound). The grids are held together to the frame, but a
+     * wrong grid on either side puts the drums tens of ms apart, and the blend sounds like two drummers. When they're
+     * more than [GridCheck.APART_MS] apart, the blend is handed over at once ([handOver]) instead of playing on.
+     * Decided once, as soon as both songs have [GridCheck.MIN_KICKS] kicks heard; after the swap begins it's left
+     * alone (the old song's bass is going anyway). True when the blend was handed over.
+     */
+    private fun checkDrums(beat: BeatMatch.Plan, out: Float, tMix: MixCore.Deck): Boolean {
+        if (out >= DRUMS_DECIDED_BY.coerceAtMost(plan?.swapFrom?.takeIf { it > 0f } ?: DRUMS_DECIDED_BY)) {
+            drumsChecked = true
+            return false
+        }
+        val from = GridCheck.side(outKicks, beat.outgoing)
+        val to = GridCheck.side(inKicks, beat.incoming)
+        val apart = GridCheck.apartMs(from, to) ?: return false
+        drumsChecked = true
+        if (!GridCheck.clash(apart)) {
+            AppLog.d("Crossfade", "Drums together: ${if (apart >= 0) "+" else ""}$apart ms apart (${from.kicks} and ${to.kicks} kicks)")
+            return false
+        }
+        val beatMs = beat.outgoing.beatLengthMs
+        val over = (beatMs * HAND_OVER_BEATS).toLong().coerceIn(HAND_OVER_LEAST_MS, HAND_OVER_MOST_MS)
+        AppLog.w("Crossfade", "Drums apart: the next song's ${if (apart > 0) "late" else "early"} by ${abs(apart)} ms " +
+            "(${from.words()}; ${to.words()}): handed over in $over ms instead of mixing on",
+            event = "crossfade.drums_apart", fields = mapOf("apart_ms" to apart, "from_off_ms" to from.offMs, "to_off_ms" to to.offMs))
+        LastBlend.drumsApart(apart)
+        handOver(over, tMix)
+        return true
+    }
+
+    /**
+     * A blend whose drums clash, handed over in [overMs]: the next song rises to full and its bands back to flat, the
+     * old song goes, its bass first, both gliding (no step); the next song keeps the matched speed and eases back after,
+     * as at the end of any blend ([finish]).
+     */
+    private fun handOver(overMs: Long, tMix: MixCore.Deck) {
+        handler.removeCallbacks(fadeTick)
+        val t = tail
+        val fromOut = t?.volume ?: 0f
+        val fromIn = level
+        mainMix.filter.book(null)
+        mainMix.filter.shelfDb = 0.0
+        mainMix.filter.midDb = 0.0
+        mainMix.filter.highDb = 0.0
+        tMix.filter.book(null)
+        tMix.filter.lowCutHz = DeckFilter.LOW_CUT_HZ
+        mainMix.current?.freeHold()
+        val began = SystemClock.elapsedRealtime()
+        handler.post(object : Runnable {
+            override fun run() {
+                if (phase != Phase.FADING || tail !== t) return
+                val done = ((SystemClock.elapsedRealtime() - began).toFloat() / overMs).coerceIn(0f, 1f)
+                level = fromIn + (1f - fromIn) * Crossfade.fadeIn(done)
+                onLevel()
+                t?.volume = fromOut * Crossfade.fadeOut(done)
+                if (done >= 1f || t == null) {
+                    finish()
+                    return
+                }
+                handler.postDelayed(this, TICK_MS)
+            }
+        })
+    }
+
     /** The grid check's line in the log, once the blend is over, and the listening stops. */
     private fun reportGrids(beat: BeatMatch.Plan?) {
         val tMix = tailMix
@@ -573,6 +648,8 @@ internal class MixedCrossfader(
             if (from.off || to.off) AppLog.w("Crossfade", line, event = "crossfade.grid_off", fields = mapOf("from_off_ms" to from.offMs, "to_off_ms" to to.offMs))
             else AppLog.i("Crossfade", line)
             LastBlend.gridChecked(from, to)
+            // An end heard off its grid goes to Siansa Beats, which fixes it once (0.80, the owner, 5 Dec).
+            GridReports.add(GridReports.of(outgoing, from, beat.outgoing, incomingId, to, beat.incoming))
         }
         tMix?.kicks = null
         mainMix.kicks = null
@@ -964,6 +1041,13 @@ internal class MixedCrossfader(
         const val DISAGREE_MS = 1_500L
         /** The next song still silent this long after it was due: the blend is dropped for the default. */
         const val SILENT_AFTER_DUE_MS = 1_500.0
+        /** Drums apart are only acted on before this far through the blend (or its bass swap, if sooner). */
+        const val DRUMS_DECIDED_BY = 0.5f
+        /** A blend with its drums apart is handed over in this many beats of the old song… */
+        const val HAND_OVER_BEATS = 4.0
+        /** …and never quicker or slower than these. */
+        const val HAND_OVER_LEAST_MS = 1_200L
+        const val HAND_OVER_MOST_MS = 3_000L
         /** How quickly the old song fades out when a blend is dropped. */
         const val FALLBACK_FADE_MS = 1_000L
         /** With no fade under way, the main player silent this long with sound waiting is freed. */

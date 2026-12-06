@@ -272,7 +272,7 @@ private fun ServiceRow(s: AppSettings, service: Service, check: ServiceCheck?, o
 /** A card on a settings page: the page's background lifted a step, the page margin inside, its rows a step apart. */
 @Composable
 internal fun SettingsCard(tag: String, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth().testTag(tag)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).testTag(tag)) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium), content = content)
     }
 }

@@ -184,7 +184,7 @@ fun DownloadsScreen(nav: NavController) {
     val used = list.done.sumOf { it.bytes }
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }
 
-    Screen(title = "Downloads", nav = nav) { padding ->
+    Screen(title = "Downloads", nav = nav, behindBar = true) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -353,7 +353,7 @@ fun DownloadPickerScreen(nav: NavController) {
     }
     val toggle: (OfflineItem) -> Unit = { item -> if (item.key in ids.items) graph.downloads.drop(item.key) else graph.downloads.choose(item) }
 
-    Screen(title = "Add music", nav = nav) { padding ->
+    Screen(title = "Add music", nav = nav, behindBar = true) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -498,7 +498,7 @@ fun DownloadedSongsScreen(nav: NavController) {
     LaunchedEffect(list.done) { selected = selected intersect list.done.mapTo(HashSet()) { it.song.id } }
     val selectedBytes = list.done.filter { it.song.id in selected }.sumOf { it.bytes }
 
-    Screen(title = "Downloaded songs", nav = nav) { padding ->
+    Screen(title = "Downloaded songs", nav = nav, behindBar = true) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text(
@@ -618,7 +618,7 @@ internal fun DownloadControlForTest() = DownloadControl(Icons.Rounded.Pause, "Pa
  * limit, Remove all downloads, and the covers kept on the phone (Download all covers and the image cache).
  */
 @Composable
-internal fun DownloadSettings(nav: NavController) {
+internal fun DownloadsGroup(nav: NavController) {
     val graph = LocalGraph.current
     val list by graph.downloads.list.collectAsStateWithLifecycle()
     val settings by graph.settings.state.collectAsStateWithLifecycle()
@@ -626,42 +626,31 @@ internal fun DownloadSettings(nav: NavController) {
     LaunchedEffect(Unit) { graph.downloads.refresh() }
     val used = list.done.sumOf { it.bytes }
     val total = "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else ""
-    FoldSection("Downloads", total) {
-        PageLink("Your downloads", "$total · add or remove music", "dataDownloads") { nav.navigate("downloads") }
-        SwitchRow("Download on Wi-Fi only", settings.downloadWifiOnly) { on ->
+    SettingsGroup("Downloads") {
+        PageLink("Your downloads", "Add or remove music", "dataDownloads", value = total) { nav.navigate("downloads") }
+        SwitchRow(
+            "Download on Wi-Fi only",
+            if (settings.downloadWifiOnly) "A VPN counts as mobile data, so nothing downloads while one is on."
+            else "Downloads on any connection, including mobile data and a VPN.",
+            settings.downloadWifiOnly, tag = "downloadWifiOnly",
+        ) { on ->
             graph.settings.setDownloads(wifiOnly = on)
             graph.downloads.retry()
         }
-        Hint(
-            if (settings.downloadWifiOnly) "A VPN counts as mobile data, so nothing downloads while one is on."
-            else "Downloads on any connection, including mobile data and a VPN.",
-        )
-        // A drop-down, not chips (the owner, 13 Nov): the words were cut off.
-        ChoicePicker("Download quality", settings.downloadKbps, downloadQualities, "download-quality", ::qualityLabel) { graph.settings.setDownloads(kbps = it) }
-        Hint(ServerWords.downloadHint(settings.sourceKind))
-        Text("Storage limit", style = MaterialTheme.typography.bodyLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-            downloadLimits.forEach { mb ->
-                FilterChip(
-                    selected = settings.downloadLimitMb == mb,
-                    onClick = {
-                        graph.settings.setDownloads(limitMb = mb)
-                        graph.downloads.retry()
-                    },
-                    label = { Text(if (mb == 0) "No limit" else formatSize(mb * 1024L * 1024L)) },
-                )
-            }
+        PickOne(
+            "Download quality", settings.downloadKbps, downloadQualities, "download-quality", ::qualityLabel,
+            hint = ServerWords.downloadHint(settings.sourceKind), optionTag = { "$it" },
+        ) { graph.settings.setDownloads(kbps = it) }
+        PickOne(
+            "Storage limit", settings.downloadLimitMb, downloadLimits, "download-limit", { if (it == 0) "No limit" else formatSize(it * 1024L * 1024L) },
+            hint = "Downloads stop when the limit is reached. Remove something to make room.", optionTag = { "$it" },
+        ) {
+            graph.settings.setDownloads(limitMb = it)
+            graph.downloads.retry()
         }
-        Hint("Downloads stop when the limit is reached. Remove something to make room.")
         if (list.items.isNotEmpty()) {
-            OutlinedButton(onClick = { removeAll = true }) { Text("Remove all downloads") }
+            ActionRow("Remove all downloads", "Remove", "removeAllDownloads", hint = total, kind = ActionKind.REMOVES) { removeAll = true }
         }
-    }
-    HorizontalDivider()
-    FoldSection("Covers on the phone", null) {
-        CoverDownloadSection()
-        // The image cache, with the covers it keeps (issue #780).
-        ImageCacheSection()
     }
     if (removeAll) {
         AlertDialog(
@@ -679,36 +668,17 @@ internal fun DownloadSettings(nav: NavController) {
     }
 }
 
-/** The image cache's size as a slider over [cacheSizes] (100 MB to 5 GB, then No limit), the size beside it. */
-@Composable
-internal fun ImageCacheSlider(selected: Int, onPick: (Int) -> Unit) {
-    val index = cacheSizes.indexOf(selected).takeIf { it >= 0 } ?: cacheSizes.lastIndex
-    var value by remember(selected) { mutableFloatStateOf(index.toFloat()) }
-    val shown = cacheSizes[value.toInt().coerceIn(0, cacheSizes.lastIndex)]
-    Row(Modifier.fillMaxWidth().testTag("imageCacheSlider"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        androidx.compose.material3.Slider(
-            value = value,
-            onValueChange = { value = kotlin.math.round(it) },
-            onValueChangeFinished = { onPick(cacheSizes[value.toInt().coerceIn(0, cacheSizes.lastIndex)]) },
-            valueRange = 0f..cacheSizes.lastIndex.toFloat(),
-            steps = cacheSizes.size - 2,
-            modifier = Modifier.weight(1f),
-        )
-        Text(if (shown <= 0) "No limit" else formatMb(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("imageCacheSize"))
-    }
-}
-
 /**
  * Download all covers (issue #302), in Settings › Storage's Covers on the phone: the switch, when it may run, a
  * network check, and its progress with Stop or Download covers now.
  */
 @Composable
-private fun CoverDownloadSection() {
+internal fun CoversGroup() {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     var refresh by remember { mutableIntStateOf(0) }
-    Heading("Download all covers")
+    SettingsGroup("Covers", tag = "covers-on-the-phone") {
     Hint("Covers and artist photos are kept on the phone as you see them, and new music gets its covers when Siansa finds it. Download all covers fetches every one now, so browsing never waits and they're there offline. Albums' animated covers come whole while Animated covers is on; they can be 100 MB each. Choose No limit under Image cache, or the oldest covers are removed again.")
     val download by CoverDownload.progress.collectAsStateWithLifecycle()
     // Check the network again once a download finishes.
@@ -720,50 +690,49 @@ private fun CoverDownloadSection() {
     val network by loadState(refresh to settings.coverDownloadAnyWifi) {
         withContext(Dispatchers.IO) { CoverDownload.whyNot(context, graph.settings.current) }
     }
-    SwitchRow("Download covers on Wi-Fi only", settings.coverDownloadWifiOnly) { on ->
-        graph.settings.setCoverDownload(wifiOnly = on)
-        refresh++
+    val now = when (val n = network) {
+        is Load.Loading -> "Checking the network…"
+        is Load.Ok -> n.value?.let { "Not now: $it." } ?: "Can run on this network now."
+        is Load.Err -> "Couldn't check the network: ${n.message}"
     }
-    if (settings.coverDownloadWifiOnly) {
-        SwitchRow("On any Wi-Fi, not just at home", settings.coverDownloadAnyWifi) { on ->
-            graph.settings.setCoverDownload(anyWifi = on)
-            refresh++
-        }
-    }
-    Hint(
-        when {
-            !settings.coverDownloadWifiOnly -> "Downloads on any connection, including mobile data and a VPN."
-            settings.coverDownloadAnyWifi -> "Downloads on any Wi-Fi network. A VPN counts as mobile data, so nothing downloads while one is on."
-            else -> "Home means the phone is on Wi-Fi and reaches your server's address on that network. A VPN counts as mobile data, so nothing downloads while one is on. If your server is reached by a domain name, this can't be told apart; use any Wi-Fi instead."
-        },
-    )
-    Text(
-        when (val n = network) {
-            is Load.Loading -> "Checking the network…"
-            is Load.Ok -> n.value?.let { "Not now: $it." } ?: "Covers can be downloaded on this network now."
-            is Load.Err -> "Couldn't check the network: ${n.message}"
-        },
-        style = MaterialTheme.typography.bodyMedium,
-    )
     if (download.running) {
         LinearProgressIndicator(
             progress = { if (download.total > 0) download.done.toFloat() / download.total else 0f },
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(
+        ActionRow(
+            "Downloading covers", "Stop", "coverDownloadStop",
             // Before the covers, the artists are looked up for their photos (Looking up artist photos: 40 of 900).
-            download.note?.takeIf { download.total == 0 }
-            ?: ("Checked ${download.done} of ${download.total} · ${download.downloaded} downloaded" +
-                if (download.failed > 0) " · ${download.failed} failed" else ""),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        OutlinedButton(onClick = { CoverDownload.stop(context) }) { Text("Stop") }
+            hint = download.note?.takeIf { download.total == 0 }
+                ?: ("Checked ${download.done} of ${download.total} · ${download.downloaded} downloaded" + if (download.failed > 0) " · ${download.failed} failed" else ""),
+        ) { CoverDownload.stop(context) }
     } else {
-        download.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        OutlinedButton(onClick = {
+        ActionRow("Download all covers", "Download", "coverDownloadStart", hint = listOfNotNull(download.note, now).joinToString(" ")) {
             CoverDownload.startNow(context, graph)
             refresh++
-        }) { Text("Download all covers") }
+        }
+    }
+    SwitchRow(
+        "Download covers on Wi-Fi only",
+        if (settings.coverDownloadWifiOnly) "A VPN counts as mobile data, so nothing downloads while one is on." else "Downloads on any connection, including mobile data and a VPN.",
+        settings.coverDownloadWifiOnly, tag = "coverWifiOnly",
+    ) { on ->
+        graph.settings.setCoverDownload(wifiOnly = on)
+        refresh++
+    }
+    if (settings.coverDownloadWifiOnly) {
+        SwitchRow(
+            "On any Wi-Fi, not just at home",
+            if (settings.coverDownloadAnyWifi) "Downloads on any Wi-Fi network."
+            else "Home means the phone is on Wi-Fi and reaches your server's address on that network. If your server is reached by a domain name, this can't be told apart; use any Wi-Fi instead.",
+            settings.coverDownloadAnyWifi, tag = "coverAnyWifi",
+        ) { on ->
+            graph.settings.setCoverDownload(anyWifi = on)
+            refresh++
+        }
+    }
+    // The image cache, with the covers it keeps (issue #780).
+    ImageCacheSection()
     }
 }
 
@@ -784,40 +753,30 @@ internal fun ImageCacheSection() {
     val used by loadState("image-cache-$refresh") {
         withContext(Dispatchers.IO) { (SingletonImageLoader.get(context).diskCache?.size ?: 0L) + CoverStore.sizeBytes() }
     }
-    HorizontalDivider()
-    Heading("Image cache")
-    Hint("Covers and artist photos are saved as they load, so they show at once next time, also offline. The oldest are removed when the cache is full; with no limit nothing is removed.")
-    used.valueOrNull()?.let { bytes ->
-        Text(
-            if (settings.imageCacheMb <= 0) "In use: ${formatBytes(bytes)}" else "In use: ${formatBytes(bytes)} of ${formatMb(settings.imageCacheMb)}",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-    Text("Maximum size", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("imageCacheLabel"))
+    val index = cacheSizes.indexOf(settings.imageCacheMb).takeIf { it >= 0 } ?: cacheSizes.lastIndex
     // A slider over the sizes (the owner, 13 Nov), No limit at its end; the size shows beside it.
-    ImageCacheSlider(settings.imageCacheMb) { graph.settings.setImageCacheMb(it) }
-    // Its tag on a box around it: the box takes the button's whole touch area, as the chips above count theirs.
-    Box(Modifier.testTag("imageCacheClear")) {
-        OutlinedButton(onClick = {
-            scope.launch {
-                withContext(Dispatchers.IO) {
-                    val loader = SingletonImageLoader.get(context)
-                    loader.memoryCache?.clear()
-                    loader.diskCache?.clear()
-                    CoverStore.clear()
-                    AnimatedCovers.forget(graph)
-                }
-                AppLog.i("Downloads", "Image cache cleared")
-                refresh++
+    SliderRow(
+        "Image cache", index, cacheSizes.indices, "imageCache",
+        hint = "Covers and artist photos are saved as they load, so they show at once next time, also offline. The oldest are removed when the cache is full; with no limit nothing is removed.",
+        label = { cacheSizes[it].let { mb -> if (mb <= 0) "No limit" else formatMb(mb) } },
+    ) { graph.settings.setImageCacheMb(cacheSizes[it]) }
+    ActionRow(
+        "Clear image cache", "Clear", "imageCacheClear",
+        hint = used.valueOrNull()?.let { bytes -> if (settings.imageCacheMb <= 0) "In use: ${formatBytes(bytes)}" else "In use: ${formatBytes(bytes)} of ${formatMb(settings.imageCacheMb)}" },
+    ) {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val loader = SingletonImageLoader.get(context)
+                loader.memoryCache?.clear()
+                loader.diskCache?.clear()
+                CoverStore.clear()
+                AnimatedCovers.forget(graph)
             }
-        }) { Text("Clear image cache") }
+            AppLog.i("Downloads", "Image cache cleared")
+            refresh++
+        }
     }
     if (settings.imageCacheMb != atStart) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Text("The new size applies after the app restarts.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { restartApp(context) }) { Text("Restart now") }
-            }
-        }
+        ActionRow("Restart Siansa", "Restart", "imageCacheRestart", hint = "The new size applies after the app restarts.", kind = ActionKind.SAVES) { restartApp(context) }
     }
 }

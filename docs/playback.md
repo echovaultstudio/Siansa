@@ -2,7 +2,7 @@
 
 ## Streaming quality
 
-**Settings › Playback › Streaming quality**, set separately **On Wi-Fi** and **On mobile data**:
+**Settings › Playback › Streaming**, the quality set separately **on Wi-Fi** and **on mobile data**:
 
 - **Original**: the file as it is on your server. Best on Wi-Fi.
 - **Opus 96–320 kbit/s**: converted by your server, to save data. Navidrome uses its "opus" transcoding profile;
@@ -27,7 +27,8 @@ hi-res song is converted to 44.1 kHz there (you won't hear it, but it isn't the 
 While Untouched playback is on:
 
 - **Crossfades and DJ blends are off**, as nothing can be blended on the way out. Songs play back to back, and albums
-  stay gapless.
+  stay gapless. **Crossfade & DJ blends** can still be set: they're what a DJ mix uses once it has paused Untouched
+  playback (below). Its summary says "DJ mixes only" meanwhile. With crossfade **Off**, a DJ mix isn't blended either.
 - **Starting a DJ mix asks first**: "DJ mix pauses Untouched playback", with **Pause it and start**. Say yes and
   Untouched playback is set aside for that mix only: the song stops for a moment and the mix starts, blended. The
   switch stays on (it says "Paused for the DJ mix that's playing" under it), and when you play something that isn't a
@@ -49,7 +50,7 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 - **Song cache** (**Settings › Storage**, 2 GB by default): songs are kept on the phone as they play, so replays
   and skips start at once and survive a bad connection. Only original-quality streams are cached. **Off** keeps
   no song once it has played (the songs already cached are removed); it applies from the next song.
-- **Load songs ahead** (**Settings › Storage**): while a song plays, Siansa loads the next ones, one at a time, so
+- **Load songs ahead** (**Settings › Playback › Streaming**): while a song plays, Siansa loads the next ones, one at a time, so
   they start at once and keep playing if the connection drops. 2 on Wi-Fi and 1 on mobile data by default, up to
   5. Only original files are loaded ahead. This works with the song cache off too, for up to 3 songs: each is held
   only until it has played.
@@ -179,7 +180,12 @@ blend them the way a DJ mixes:
   phrase, 16 bars two, 4 bars half of one), and the song going out is let go
   at the end of a phrase: a short last part-phrase (less than half a phrase) isn't played, so both songs' phrases
   end together. Without phrases, the blend starts on a bar of the song going out, the next song starts on its first
-  downbeat, and the blend is the Blend length in whole bars. Either way the next song plays a touch faster or slower (up
+  downbeat, and the blend is the Blend length in whole bars. **With Siansa Beats' fingerprints** (0.78 or newer), the
+  blend is laid where the two songs sound most alike: the moment of the old song's end and of the next song's start
+  that match best are put on each other, each moved to its nearest phrase start (or bar), and the blend starts that
+  many whole phrases earlier. When the Blend length doesn't reach back to the next song's first phrase, it comes in on
+  a later phrase of its intro. A place too far from the old song's end for the Blend length, a drop swap, or a mixed
+  CD's track is laid as above. Either way the next song plays a touch faster or slower (up
   to 8 %) so its beats keep time with the old song's, matched to the old song as it plays. After the blend the song
   keeps that speed to its end, as a DJ leaves the deck's tempo where it is: nothing glides. A song matched more than
   2 % off its own speed eases back to 2 % over about 25 seconds, in small steps, so a long mix never wanders off. A
@@ -218,6 +224,14 @@ blend them the way a DJ mixes:
   blend.
   - Two songs are beat-matched only when Siansa Beats has a grid for both (or, without Siansa Beats, the plugin's
     readings for both): one with a grid and one without gets a short blend, never the two readings laid on each other.
+  - **The drums are checked as they play.** While the two songs play together, Siansa listens for each one's kicks.
+    If they land more than 30 ms apart (one song's grid is wrong, so the blend would sound like two drummers), the
+    blend is handed over in about four beats in place of playing on. Decided once, in the first half of the blend,
+    when enough kicks of both were heard; the log says "Drums apart".
+  - **A wrong grid gets fixed, once.** A song whose kicks land more than 20 ms off its grid is reported to Siansa
+    Beats. Once that's happened in blends with two different songs, Siansa Beats fixes that end of the song: it moves
+    the grid when the reports agree, or analyses the song again when they don't. If it's still off after that, that
+    end gets a short blend without beat-matching from then on. Each end is fixed only once, so nothing repeats.
   - A song whose beat comes in more than 8 seconds into it (an ambient intro) isn't beat-matched from there, which
     would skip its intro: it slides in under the old song from its start, and the old song is gone a bar before
     its beat comes in.
@@ -310,8 +324,11 @@ band saves it as your Custom preset. Not used while casting.
 
 Tap the mini player, or swipe up on it, to open now playing; swipe down on now playing, or tap ⌄, to close it.
 Both follow your finger, and let go wherever you like: a hard swipe finishes quickly, a gentle one settles, and
-a short pull springs back. The mini player fades away as the player rises and comes back as it goes. The book
-player opens and closes the same way.
+a short pull springs back. Closing takes less: a small pull down or a light flick is enough. The player is one card
+that comes up from the bottom of the screen with its top edge under your finger, turning gently from see-through to
+solid over the first part of the way, so it fades in over the mini player and the bar as it passes them, while the page
+behind dims. Swipe down and it goes back off the bottom the same way. The book and podcast player open and close the
+same way; with the floating bar their mini player is a floating glass one too.
 
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or
 one made on the phone), **Playing from playlist**, **Playing from radio**, **Playing from artist**, or **Playing from

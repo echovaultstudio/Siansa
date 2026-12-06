@@ -139,7 +139,7 @@ fun SettingsHub(nav: NavController) {
             // at its top); Manage opens the list.
             ServicesCard(settings, health, onService = { nav.navigate(it.settingsRoute) }) { nav.navigate("settings/services") }
             // Grouped by what they do, each setting in one place (the owner, 17 Nov).
-            HubGroupLabel("Music", Modifier.padding(top = Space.Small))
+            HubGroupLabel("Audio", Modifier.padding(top = Space.Small))
             HubTiles(listOf(
                 HubTile(Icons.Rounded.Equalizer, "Playback", "settings/sound"),
                 HubTile(Icons.Rounded.Schedule, "Mixes", "settings/radios"),
@@ -173,7 +173,7 @@ private fun SearchBox(nav: NavController) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
+        modifier = Modifier.fillMaxWidth().boxOutline(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,7 +197,7 @@ internal fun YouCard(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
+        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
@@ -273,7 +273,7 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).height(64.dp).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
+                        modifier = Modifier.weight(1f).height(64.dp).boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -294,52 +294,54 @@ fun HelpScreen(nav: NavController) {
     Screen(title = "Help", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            Heading("Report a problem")
-            Hint("1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.")
-            Button(onClick = { nav.navigate("settings/report") }, modifier = Modifier.focusRing().testTag("helpReport")) {
-                Icon(Icons.Rounded.BugReport, null)
-                Spacer(Modifier.width(Space.Small))
-                Text("Report a problem")
+            SettingsGroup("Something wrong?", tag = "report") {
+                Hint("1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.")
+                ActionRow("Report a problem", "Report", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
             }
-            HorizontalDivider()
-            // Debugging (the owner, 17 Nov): the log's switch once, the log, and the Bad blend button.
-            Heading("Debugging")
-            SwitchRow("Debug logs", settings.logging) { on ->
-                graph.settings.setLogging(on)
-                AppLog.setEnabled(on)
-                AppLog.i("Help", "Debug logs ${if (on) "on" else "off"}")
-            }
-            Hint(
-                "While on, Siansa records what it does, to trace problems. Nothing leaves the phone unless you send a " +
-                    "report or share the log. Passwords, tokens and API keys are removed.",
-            )
-            // Each request in full is three lines (the owner, 30 Nov: the log was huge minutes after switching it on).
-            if (settings.logging) {
-                SwitchRow("Full requests", settings.logFullRequests) { on ->
-                    graph.settings.setLogFullRequests(on)
-                    AppLog.fullRequests = on
-                    AppLog.i("Help", "Full requests ${if (on) "on" else "off"}")
+            // The log's switch once, and the log (the owner, 17 Nov).
+            SettingsGroup("Logs") {
+                SwitchRow(
+                    "Debug logs",
+                    "Records what Siansa does, to trace problems. Nothing leaves the phone unless you send a report or share the log. Passwords, tokens and API keys are removed.",
+                    settings.logging, tag = "helpDebugLogs",
+                ) { on ->
+                    graph.settings.setLogging(on)
+                    AppLog.setEnabled(on)
+                    AppLog.i("Help", "Debug logs ${if (on) "on" else "off"}")
                 }
-                Hint("Writes every request with its whole address and headers, and each cover. Only for a network problem: the log fills up fast.")
-            }
-            val logBytes by loadState("help-log-size") { withContext(Dispatchers.IO) { AppLog.sizeBytes() } }
-            OutlinedButton(onClick = { nav.navigate("settings/logs") }, modifier = Modifier.focusRing().testTag("helpLogs")) {
-                Text("Show the log" + (logBytes.valueOrNull()?.takeIf { it > 0 }?.let { " · ${formatBytes(it)}" } ?: ""))
-            }
-            // Marking a DJ blend that sounded wrong (the owner, 12 Nov): the button on now playing, shown or hidden.
-            Box(Modifier.testTag("helpBadBlend")) {
-                SwitchRow("Bad blend button", settings.badBlendButton) { on ->
-                    graph.settings.setBadBlendButton(on)
-                    AppLog.i("Help", "Bad blend button ${if (on) "shown" else "hidden"}")
+                // Each request in full is three lines (the owner, 30 Nov: the log was huge minutes after switching it on).
+                if (settings.logging) {
+                    SwitchRow(
+                        "Full requests", "Every request with its whole address and headers, and each cover. Only for a network problem: the log fills up fast.",
+                        settings.logFullRequests, tag = "helpFullRequests",
+                    ) { on ->
+                        graph.settings.setLogFullRequests(on)
+                        AppLog.fullRequests = on
+                        AppLog.i("Help", "Full requests ${if (on) "on" else "off"}")
+                    }
                 }
+                val logBytes by loadState("help-log-size") { withContext(Dispatchers.IO) { AppLog.sizeBytes() } }
+                PageLink("Show the log", "Read, save, share or clear it", "helpLogs", value = logBytes.valueOrNull()?.takeIf { it > 0 }?.let { formatBytes(it) }) { nav.navigate("settings/logs") }
             }
-            Hint(
-                "While on, now playing shows Bad blend during a DJ blend and for a minute after it. Tap it when a change " +
-                    "sounded wrong: it goes to the log and to Siansa Beats' list of bad blends.",
-            )
+            // The Bad blend button is with the blends it's about since 6 Dec.
+            SettingsGroup("Related") {
+                RelatedLink("Bad blend button", "Playback", "relatedBadBlend", nav, "settings/sound", "crossfade-dj-blends")
+            }
         }
+    }
+}
+
+/**
+ * A page's last group, Related: what people look for here but lives on another page ([page]), opened at its group
+ * ([section], lit for a moment as a search result is).
+ */
+@Composable
+internal fun RelatedLink(title: String, page: String, tag: String, nav: NavController, route: String, section: String? = null) {
+    PageLink(title, "In $page", tag) {
+        SettingsFocus.ask(section)
+        nav.navigate(route)
     }
 }
 
@@ -371,9 +373,9 @@ internal fun formatBytes(bytes: Long): String = when {
 }
 
 /**
- * Settings › Mixes (the owner, 13 Nov; the radio, queue and wind-down parts of Playback before; who makes
- * Home's mixes, the owner, 17 Nov): who makes Home's mixes and their settings, how far a song radio may wander, what
- * plays when the queue ends, and Wind down.
+ * Settings › Mixes (the owner, 13 Nov; regrouped 6 Dec: "how mixes are set and what is chosen"): who makes Home's
+ * mixes and their settings, your own cards, how far a song radio may wander, and Wind down. What plays when the queue
+ * ends is under Playback.
  */
 @Composable
 fun RadiosScreen(nav: NavController) {
@@ -385,51 +387,45 @@ fun RadiosScreen(nav: NavController) {
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = byBeats && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
-            FoldSection("Home's mixes", if (beatsOn) "Siansa Beats" else "This phone", tag = "homesMixes") {
-                Hint("Who makes For now, Made for you and More of you on Home.")
+            SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
-                    Row(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        FilterChip(selected = beatsOn, onClick = { graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, true) },
-                            label = { Text("Siansa Beats") }, modifier = Modifier.testTag("mixesByBeats"))
-                        FilterChip(selected = !beatsOn, onClick = { graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, false) },
-                            label = { Text("This phone") }, modifier = Modifier.testTag("mixesByPhone"))
-                    }
+                    PickOne(
+                        "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
+                        hint = "Who makes For now, Made for you and More of you on Home.", optionTag = { if (it) "Beats" else "Phone" },
+                    ) { graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it) }
+                } else {
+                    Hint("For now, Made for you and More of you on Home are made by this phone. " + if (settings.beatsReady) "Siansa Beats 0.53 or newer can make them instead." else "With Siansa Beats set up, it can make them from your listening instead.")
                 }
                 if (beatsOn) {
                     Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you. Today's mix is still the phone's.")
                     PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
                 } else {
-                    if (!byBeats) Hint(if (settings.beatsReady) "Needs Siansa Beats 0.53 or newer to make them instead." else "With Siansa Beats set up, it can make them from your listening instead.")
-                    PageLink("Today's mix and vibes", if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off", "radiosVibes") { nav.navigate("vibes") }
+                    PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off") { nav.navigate("vibes") }
                     // Issue #1389: the phone's own Smooth run, in More of you.
-                    SwitchRow("Smooth run in More of you: the sound you play most, flowing by key and tempo", settings.phoneSmoothRun) {
+                    SwitchRow("Smooth run in More of you", "The sound you play most, flowing by key and tempo.", settings.phoneSmoothRun, tag = "phoneSmoothRun") {
                         graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it))
                     }
                 }
             }
-            HorizontalDivider()
-            // Each section folds (issue #776); open by default, folded ones stay folded (issue #780).
-            FoldSection("Radio wandering", settings.radioDrift.label) {
-                Hint("A song radio always starts with its song. How far may it wander from it?")
-                RadioDriftChips(settings.radioDrift) { graph.settings.setRadioDrift(it) }
-                Hint(settings.radioDrift.hint)
+            // Your own cards on Home (under Home until 6 Dec): what's chosen for a mix belongs with the mixes.
+            SettingsGroup("Your cards") {
+                PageLink("Your cards", "Made for you cards and your own, each with what goes into it", "homeCards") { nav.navigate("settings/cards") }
             }
-            HorizontalDivider()
-            FoldSection("When the queue ends", settings.continuousPlay.label) {
-                Hint("When the queue is about to end, should Siansa add more songs?")
-                ContinuousChips(settings.continuousPlay) { graph.settings.setContinuousPlay(it) }
-                Hint(continuousHint(settings.continuousPlay, settings.soundReady, graph.djProblem()))
+            SettingsGroup("Radios", tag = "radio-wandering") {
+                RadioDriftChips(settings.radioDrift) { graph.settings.setRadioDrift(it) }
             }
             // The TV app has no sleep timer (issue #860), so nothing to wind down.
             if (!app.siansa.BuildConfig.TV_APP) {
-                HorizontalDivider()
-                FoldSection("Wind down", "${settings.windDownSongs} songs") {
-                    Hint("With the sleep timer's Wind down switched on and no time picked, how many calmer songs play before the music ends?")
+                SettingsGroup("Wind down") {
                     WindDownChips(settings.windDownSongs) { graph.settings.save(graph.settings.current.copy(windDownSongs = it)) }
                 }
+            }
+            SettingsGroup("Related") {
+                RelatedLink("When the queue ends", "Playback", "relatedQueueEnds", nav, "settings/sound", "when-the-queue-ends")
+                RelatedLink("Crossfade & DJ blends", "Playback", "relatedBlends", nav, "settings/sound", "crossfade-dj-blends")
             }
         }
     }
@@ -437,47 +433,23 @@ fun RadiosScreen(nav: NavController) {
 
 /** 10 to 90 seconds for a book player's skip (issue #521). */
 @Composable
-internal fun SkipChips(selected: Int, tag: String, onPick: (Int) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        AppSettings.BOOK_SKIP_CHOICES.forEach { n ->
-            FilterChip(
-                selected = selected == n,
-                onClick = { onPick(n) },
-                label = { Text("$n s") },
-                modifier = Modifier.testTag("$tag-$n"),
-            )
-        }
-    }
+internal fun SkipChips(name: String, selected: Int, tag: String, onPick: (Int) -> Unit) {
+    PickOne(name, selected, AppSettings.BOOK_SKIP_CHOICES, tag, { "$it s" }, optionTag = { "$it" }, onPick = onPick)
 }
 
 /** "Stay close", "A little", "Wander": how far a song radio may go from its song (issue #256). */
 @Composable
 internal fun RadioDriftChips(selected: RadioDrift, onPick: (RadioDrift) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag("radioDrift"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        RadioDrift.entries.forEach { drift ->
-            FilterChip(
-                selected = selected == drift,
-                onClick = { onPick(drift) },
-                label = { Text(drift.label) },
-                modifier = Modifier.testTag("radioDrift-${drift.name}"),
-            )
-        }
-    }
+    PickOne(
+        "Radio wandering", selected, RadioDrift.entries, "radioDrift", { it.label },
+        hint = "A song radio always starts with its song. How far may it wander from it? " + selected.hint, optionTag = { it.name }, onPick = onPick,
+    )
 }
 
-/** Off, Steady or DJ: what plays when the queue is about to end (issue #337). */
+/** Off, Steady or DJ: what plays when the queue is about to end (issue #337), and [hint], what the picked one does. */
 @Composable
-internal fun ContinuousChips(selected: ContinuousMode, onPick: (ContinuousMode) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag("continuousPlay"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        ContinuousMode.entries.forEach { mode ->
-            FilterChip(
-                selected = selected == mode,
-                onClick = { onPick(mode) },
-                label = { Text(mode.label) },
-                modifier = Modifier.testTag("continuousPlay-${mode.name}"),
-            )
-        }
-    }
+internal fun ContinuousChips(selected: ContinuousMode, hint: String, onPick: (ContinuousMode) -> Unit) {
+    PickOne("Keep playing", selected, ContinuousMode.entries, "continuousPlay", { it.label }, hint = "When the queue is about to end, should Siansa add more songs? $hint", optionTag = { it.name }, onPick = onPick)
 }
 
 /** The line under the keep playing choices; DJ says when it can't run (no AudioMuse or Siansa Beats), and songs come as in Steady. */
@@ -492,55 +464,51 @@ internal fun continuousHint(mode: ContinuousMode, audioMuseReady: Boolean, djPro
 /** 10, 20 or 30 calm songs for a wind down without a timer (issue #330). */
 @Composable
 internal fun WindDownChips(selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag("windDownSongs"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        AppSettings.WIND_DOWN_CHOICES.forEach { n ->
-            FilterChip(
-                selected = selected == n,
-                onClick = { onPick(n) },
-                label = { Text("$n songs") },
-                modifier = Modifier.testTag("windDownSongs-$n"),
-            )
-        }
-    }
+    PickOne(
+        "Calm songs", selected, AppSettings.WIND_DOWN_CHOICES, "windDownSongs", { "$it songs" },
+        hint = "With the sleep timer's Wind down switched on and no time picked, how many calmer songs play before the music ends.",
+        optionTag = { "$it" }, onPick = onPick,
+    )
 }
 
-/** None to five songs loaded ahead (issue #254). */
+/** None to five songs loaded ahead (issue #254), on a slider. */
 @Composable
 internal fun PreloadRow(label: String, value: Int, tag: String, choices: IntRange = Preload.CHOICES, onPick: (Int) -> Unit) {
-    Text(label, style = MaterialTheme.typography.bodyLarge)
-    Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-        choices.forEach { n ->
-            FilterChip(
-                selected = value == n,
-                onClick = { onPick(n) },
-                label = { Text(if (n == 0) "None" else "$n") },
-                // At least touch-size wide, so a one-digit chip gets no invisible touch margin and the gaps stay even.
-                modifier = Modifier.widthIn(min = 48.dp).testTag("$tag-$n"),
-            )
-        }
-    }
+    SliderRow(label, value, choices, tag, label = { if (it == 0) "None" else if (it == 1) "1 song" else "$it songs" }, onDone = onPick)
 }
 
 /**
- * Streaming quality: the original file or Opus, on Wi-Fi and on mobile data. On the Playback page since the owner
- * found it "buried in storage" (22 Nov), next to Untouched playback: what the server sends, then how the phone plays it.
+ * Streaming: the original file or Opus, on Wi-Fi and on mobile data, and how many songs load ahead on each. On the
+ * Playback page since the owner found the quality "buried in storage" (22 Nov), next to Untouched playback: what the
+ * server sends, then how the phone plays it. Load ahead joined it on 6 Dec (under Storage before).
  */
 @Composable
-internal fun StreamingQualitySection(settings: app.siansa.data.AppSettings, graph: app.siansa.AppGraph) {
+internal fun StreamingSection(settings: app.siansa.data.AppSettings, graph: app.siansa.AppGraph) {
     // A TV has no mobile data (the owner, 12 Nov): only the Wi-Fi quality, without "On Wi-Fi".
     val tv = app.siansa.BuildConfig.TV_APP
-    FoldSection("Streaming quality", if (tv) qualityLabel(settings.transcodeWifiKbps) else "Wi-Fi ${qualityLabel(settings.transcodeWifiKbps)} · mobile ${qualityLabel(settings.transcodeMobileKbps)}") {
-        Hint(ServerWords.streamingHint(settings.sourceKind))
-        ChoicePicker(if (tv) "Quality" else "On Wi-Fi", settings.transcodeWifiKbps, qualities, "quality-wifi", ::qualityLabel) { graph.settings.save(graph.settings.current.copy(transcodeWifiKbps = it)) }
-        if (!tv) ChoicePicker("On mobile data", settings.transcodeMobileKbps, qualities, "quality-mobile", ::qualityLabel) { graph.settings.save(graph.settings.current.copy(transcodeMobileKbps = it)) }
+    SettingsGroup("Streaming", tag = "streaming-quality") {
+        PickOne(
+            if (tv) "Quality" else "Quality on Wi-Fi", settings.transcodeWifiKbps, qualities, "quality-wifi", ::qualityLabel,
+            hint = ServerWords.streamingHint(settings.sourceKind), optionTag = { "$it" },
+        ) { graph.settings.save(graph.settings.current.copy(transcodeWifiKbps = it)) }
+        if (!tv) PickOne("Quality on mobile data", settings.transcodeMobileKbps, qualities, "quality-mobile", ::qualityLabel, optionTag = { "$it" }) {
+            graph.settings.save(graph.settings.current.copy(transcodeMobileKbps = it))
+        }
         Hint(if (tv) "Siansa always plays the quality chosen here; it never switches on its own." else "Siansa always plays the quality chosen here; it never switches on its own. On a slow connection, pick Opus for mobile data.")
+        val preloadChoices = Preload.choices(settings)
+        PreloadRow(if (tv) "Load ahead" else "Load ahead on Wi-Fi", settings.preloadWifi.coerceIn(preloadChoices), "preload-wifi", preloadChoices) { graph.settings.save(graph.settings.current.copy(preloadWifi = it)) }
+        if (!tv) PreloadRow("Load ahead on mobile data", settings.preloadMobile.coerceIn(preloadChoices), "preload-mobile", preloadChoices) { graph.settings.save(graph.settings.current.copy(preloadMobile = it)) }
+        Hint(
+            "While a song plays, Siansa loads the next ones, one at a time, so they start at once and keep playing if the connection drops. Fewer means less data. Only original files are loaded ahead." +
+                if (settings.songCacheMb <= 0) " The song cache is off (Storage), so up to 3 are loaded ahead, and each is removed once it has played." else "",
+        )
     }
 }
 
 internal val qualities = listOf(0, 96, 128, 160, 192, 256, 320)
 
-/** "Original" or "Opus 128", for a folded section's summary. */
-internal fun qualityLabel(kbps: Int): String = if (kbps == 0) "Original" else "Opus $kbps kbit/s"
+/** "Original" or "Opus 128". */
+internal fun qualityLabel(kbps: Int): String = if (kbps == 0) "Original" else "Opus $kbps"
 
 internal val cacheSizes = listOf(100, 250, 500, 1024, 2048, 5120, 0)
 // 0 is Off: songs stream without being kept on the phone.
@@ -578,64 +546,15 @@ fun StreamingDataScreen(nav: NavController) {
     Screen(title = "Storage", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            // Each section folds (issue #776); open by default, folded ones stay folded (issue #780).
-            // A TV has no mobile data (the owner, 12 Nov): only the Wi-Fi quality, without "On Wi-Fi".
             val tv = app.siansa.BuildConfig.TV_APP
             val u = usage.valueOrNull()
-            val preloadChoices = Preload.choices(settings)
-            FoldSection("Load songs ahead", "Wi-Fi ${settings.preloadWifi.coerceIn(preloadChoices)} · mobile ${settings.preloadMobile.coerceIn(preloadChoices)}") {
-                Hint("While a song plays, Siansa loads the next ones, one at a time, so they start at once and keep playing if the connection drops. Fewer means less data. Only original files are loaded ahead.")
-                if (settings.songCacheMb <= 0) Hint("The song cache is off (below), so up to 3 songs are loaded ahead, and each is removed once it has played.")
-                PreloadRow("On Wi-Fi", settings.preloadWifi.coerceIn(preloadChoices), "preload-wifi", preloadChoices) { graph.settings.save(graph.settings.current.copy(preloadWifi = it)) }
-                // A TV has no mobile data (as Streaming quality above).
-                if (!tv) PreloadRow("On mobile data", settings.preloadMobile.coerceIn(preloadChoices), "preload-mobile", preloadChoices) { graph.settings.save(graph.settings.current.copy(preloadMobile = it)) }
-            }
+            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads.
+            DownloadsGroup(nav)
 
-            HorizontalDivider()
             // The TV sets its own size (StorageBudget, issue #1104): the sizes to pick from did nothing there.
             val tvSongsMb = if (tv) app.siansa.data.StorageBudget.ofTv(context).songsMb else null
-            val songSummary = when {
-                tvSongsMb != null -> u?.let { "${formatBytes(it.songs)} of ${formatMb(tvSongsMb)}" } ?: formatMb(tvSongsMb)
-                settings.songCacheMb <= 0 -> "Off"
-                else -> u?.let { "${formatBytes(it.songs)} of ${formatMb(settings.songCacheMb)}" } ?: formatMb(settings.songCacheMb)
-            }
-            FoldSection("Song cache", songSummary) {
-            if (tvSongsMb != null) {
-                Hint("Songs are kept on the TV as they play, so replays start at once. Siansa sets how much by the room the TV has.")
-                usage.valueOrNull()?.let { u -> Text("In use: ${formatBytes(u.songs)} of ${formatMb(tvSongsMb)}", style = MaterialTheme.typography.bodyLarge) }
-            } else {
-            Hint("Songs are kept on the phone as they play, so replays and skips start at once and survive a bad connection. Only original-quality streams are kept. Off keeps nothing once it has played.")
-            usage.valueOrNull()?.let { u ->
-                Text(
-                    if (settings.songCacheMb <= 0) "Off: songs aren't kept after they play"
-                    else "In use: ${formatBytes(u.songs)} of ${formatMb(settings.songCacheMb)}",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            Text("Maximum size", style = MaterialTheme.typography.bodyLarge)
-            Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                songCacheSizes.forEach { mb ->
-                    FilterChip(
-                        selected = settings.songCacheMb == mb,
-                        onClick = {
-                            graph.settings.save(graph.settings.current.copy(songCacheMb = mb))
-                            if (mb <= 0) scope.launch {
-                                // Off means nothing kept: the songs already cached go too.
-                                withContext(Dispatchers.IO) {
-                                    val cache = graph.songCache
-                                    cache.keys.toList().forEach { key -> runCatching { cache.removeResource(key) } }
-                                }
-                                AppLog.i("Storage", "Song cache switched off and cleared")
-                                refresh++
-                            }
-                        },
-                        label = { Text(if (mb <= 0) "Off" else formatMb(mb)) },
-                    )
-                }
-            }
-            }
             val clearSongs = {
                 scope.launch {
                     withContext(Dispatchers.IO) {
@@ -647,30 +566,52 @@ fun StreamingDataScreen(nav: NavController) {
                 }
                 Unit
             }
-            // A row the remote lands on (TvActionRow): under the row of sizes, a narrow button alone was skipped.
-            TvActionRow(onClick = clearSongs) { button ->
-                OutlinedButton(modifier = button.focusRing(), onClick = clearSongs) { Text("Clear song cache") }
-            }
-            }
-
-            // Switching the song cache off applies from the next song; a new size needs a restart.
-            if (!tv && settings.songCacheMb != songsAtStart && settings.songCacheMb > 0) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        Text("New cache sizes apply after the app restarts.", style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { restartApp(context) }, modifier = Modifier.focusRing()) { Text("Restart now") }
+            SettingsGroup("Song cache") {
+                if (tvSongsMb != null) {
+                    Hint("Songs are kept on the TV as they play, so replays start at once. Siansa sets how much by the room the TV has.")
+                } else {
+                    PickOne(
+                        "Maximum size", settings.songCacheMb, songCacheSizes, "songCacheSize", { if (it <= 0) "Off" else formatMb(it) },
+                        hint = "Songs are kept on the phone as they play, so replays and skips start at once and survive a bad connection. Only original-quality streams are kept. Off keeps nothing once it has played.",
+                        optionTag = { "$it" },
+                    ) { mb ->
+                        graph.settings.save(graph.settings.current.copy(songCacheMb = mb))
+                        // Off means nothing kept: the songs already cached go too.
+                        if (mb <= 0) clearSongs()
                     }
+                }
+                val most = tvSongsMb ?: settings.songCacheMb
+                ActionRow(
+                    "Clear song cache", "Clear", "clearSongCache",
+                    hint = when {
+                        most <= 0 -> "Off: songs aren't kept after they play"
+                        u != null -> "In use: ${formatBytes(u.songs)} of ${formatMb(most)}"
+                        else -> null
+                    },
+                    onClick = clearSongs,
+                )
+                // Switching the song cache off applies from the next song; a new size needs a restart.
+                if (!tv && settings.songCacheMb != songsAtStart && settings.songCacheMb > 0) {
+                    ActionRow("Restart Siansa", "Restart", "songCacheRestart", hint = "The new size applies after the app restarts.", kind = ActionKind.SAVES) { restartApp(context) }
                 }
             }
 
-            HorizontalDivider()
-            // Everything Downloads had (v1.0, the owner): the music kept on the phone, how it downloads, and the covers.
-            DownloadSettings(nav)
+            // The covers kept on the phone (Download all covers and the image cache).
+            CoversGroup()
 
-            HorizontalDivider()
-            // The log is under Help › Debugging (the owner, 17 Nov).
-            FoldSection("Library on the phone", u?.let { formatBytes(it.library) }, tag = "other-data-on-this-phone") {
-                u?.let { Text("Library database: ${formatBytes(it.library)}", style = MaterialTheme.typography.bodyMedium) }
+            // The log is under Help (the owner, 17 Nov).
+            SettingsGroup("Library", tag = "other-data-on-this-phone") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    Column(Modifier.weight(1f)) {
+                        SettingName("Library on the phone")
+                        Hint("What Siansa knows of your music, so pages open at once and offline.")
+                    }
+                    u?.let { SettingValue(formatBytes(it.library)) }
+                }
+            }
+            SettingsGroup("Related") {
+                RelatedLink("Load songs ahead", "Playback", "relatedLoadAhead", nav, "settings/sound", "streaming-quality")
+                RelatedLink("Streaming quality", "Playback", "relatedQuality", nav, "settings/sound", "streaming-quality")
             }
         }
     }

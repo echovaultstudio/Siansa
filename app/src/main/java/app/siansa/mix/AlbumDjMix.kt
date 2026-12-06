@@ -92,7 +92,7 @@ object AlbumDjMix {
         // How each end meets each start by their fingerprints (issue #1527), for albums Siansa Beats can answer at once.
         val ids = album.map { it.id }
         val meets = if (ids.size > app.siansa.net.BeatsApi.MEET_MOST) emptyMap() else DjEnds.meets(
-            runCatching { graph.beats.meet(ids, ids) }.getOrNull().orEmpty())
+            runCatching { graph.beats.meet(ids, ids) }.getOrNull().orEmpty().also(graph.meetPoints::remember))
         val tracks = album.map { s ->
             val f = features[s.id]
             val tempo = gridTempo[s.id] ?: f?.tempo

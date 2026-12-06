@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -69,6 +68,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -553,19 +557,43 @@ private val SIDE_WIDTH = 72.dp
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun BookMiniPlayer(state: BookPlayerState, onOpen: () -> Unit) {
+internal fun BookMiniPlayer(
+    state: BookPlayerState,
+    /** With the floating bar: a glass pill like the music one (the owner, 5 Dec), not the classic card. */
+    floating: FloatingMini? = null,
+    onOpen: () -> Unit,
+) {
     val graph = LocalGraph.current
     val haptics = LocalHapticFeedback.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
     val background = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
-    Box(Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
+    val at = remember { floatArrayOf(0f, 0f) }
+    val dims = miniSize(floating?.size ?: 1f)
+    Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(background).clickable(onClick = onOpen).padding(Space.Small).testTag("bookMiniPlayer"),
+            if (floating != null) {
+                val tint = background.copy(alpha = miniGlassAlpha(floating.glass))
+                Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+                    .clip(FloatingShape)
+                    .drawBehind {
+                        if (floating.glass > 0f) floating.backdrop?.drawBehindAt(this, at[0], at[1])
+                        drawRect(tint)
+                        drawGlassSheen(floating.glass, 1.dp.toPx())
+                    }
+                    .clickable(onClick = onOpen)
+                    .heightIn(min = dims.height)
+                    .padding(start = Space.Medium, end = Space.Small)
+                    .testTag("bookMiniPlayer")
+            } else {
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(background).clickable(onClick = onOpen).padding(Space.Small).testTag("bookMiniPlayer")
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(book.cover, SMALL_COVER, Modifier.size(44.dp), RoundedCornerShape(6.dp))
+            Cover(book.cover, SMALL_COVER, Modifier.size(if (floating != null) dims.cover else 44.dp), RoundedCornerShape(6.dp))
             Spacer(Modifier.width(Space.Medium))
             Column(Modifier.weight(1f)) {
                 Text(book.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

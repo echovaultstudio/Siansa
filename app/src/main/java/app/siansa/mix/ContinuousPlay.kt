@@ -126,7 +126,22 @@ data class DjTrack(
     val levelFrom: String? = null,
     /** How it starts and ends, where it blends ([DjEnds]); null when Siansa Beats hasn't measured it. */
     val ends: DjEnds? = null,
+    /**
+     * Cut from a DJ's mixed album: its name says so ("(Mixed)", "DJ Mix"…), or Siansa Beats heard it at full volume at
+     * both ends, the DJ's blend baked in. A mix takes few of these ([MIX_ALBUM_GAP]).
+     */
+    val mixTrack: Boolean = false,
 )
+
+/**
+ * At most one song in this many in a DJ mix is cut from a mixed album (the owner, 5 Dec: half the songs were, each
+ * blended in its last two bars, which sounded rushed): one such song, then at least this many others before the next.
+ */
+const val MIX_ALBUM_GAP = 5
+
+/** Whether [next] may follow [sequence] (the mix so far, oldest first): no mixed-album track within [MIX_ALBUM_GAP]. */
+fun mixAlbumRoom(sequence: List<DjTrack>, next: DjTrack): Boolean =
+    !next.mixTrack || sequence.takeLast(MIX_ALBUM_GAP - 1).none { it.mixTrack }
 
 /**
  * A key on the Camelot wheel DJs mix by: 1..12 with A for minor and B for major ("8A" is A minor, "8B" C major).
@@ -432,7 +447,11 @@ fun transition(
     // Half the tempo score is the start's when the rails hold fully to it, none when they don't hold at all.
     val anchored = if (rails != null && start != null) 0.5 * rails.hold else 0.0
     val tempo = (1 - anchored) * step + anchored * tempoMatch(start?.tempo, to.tempo, halfDouble)
-    var score = 0.45 * (1 - 0.6 * s) * to.likeness +
+    // Little steps in tempo (the owner, 5 Dec): beat-matching more than a few % is heard as the pitch moving.
+    val leap = from.outTempo?.takeIf { it > 0 }?.let { a -> to.inTempo?.takeIf { it > 0 }?.let { b -> tempoOff(a, b, halfDouble) } }
+    // Surprises let it leap, as they let it stray from the start.
+    var score = -(1 - s) * (if (leap != null && leap > STEP_TEMPO) STEP_PENALTY * ((leap - STEP_TEMPO) / STEP_TEMPO).coerceAtMost(2.0) else 0.0) +
+        0.45 * (1 - 0.6 * s) * to.likeness +
         0.35 * (1 - 0.5 * s) * tempo +
         (rails?.keyWeight ?: 0.20) * keyMatch(from.outKey, to.inKey, lift = rails?.lift ?: false) -
         DjEnds.drop(from, to) +
@@ -448,6 +467,31 @@ fun transition(
     if (target != null) score += ENERGY_WEIGHT * (to.energy?.let { 1 - abs(it - target) } ?: 0.5)
     if (bright) score += LIFT_WEIGHT * (to.lift ?: 0.3)
     return score
+}
+
+/** The most a mix's tempo moves from one song to the next without a penalty (3 %), and that penalty for each 3 % more. */
+const val STEP_TEMPO = 0.03
+const val STEP_PENALTY = 0.3
+
+/** What turning back in tempo costs (up, then straight back down): a mix's tempo drifts one way, not to and fro. */
+const val TURN_PENALTY = 0.15
+
+/** A step in tempo this small has no way: neither up nor down. */
+const val STILL_TEMPO = 0.015
+
+/**
+ * -1 down, 1 up, 0 about the same: which way the tempo goes from [a] to [b], half and double time counting as the
+ * same beat.
+ */
+fun tempoWay(a: Double?, b: Double?): Int {
+    if (a == null || b == null || a <= 0 || b <= 0) return 0
+    val near = listOf(0.5, 1.0, 2.0).map { b * it }.minBy { abs(it - a) }
+    val change = (near - a) / a
+    return when {
+        change > STILL_TEMPO -> 1
+        change < -STILL_TEMPO -> -1
+        else -> 0
+    }
 }
 
 /** How much a shape's energy target counts next to likeness, tempo and key. */
@@ -482,19 +526,32 @@ fun djOrder(
     val wild = if (surprise > 0) left.associate { it.id to random.nextDouble() } else emptyMap()
     val picked = ArrayList<DjTrack>(count)
     var tail = seed
+    var way = 0
     while (picked.size < count && left.isNotEmpty()) {
         val target = shape.target(seed.energy, picked.size)
-        val next = left.maxBy { transition(tail, it, surprise, wild[it.id] ?: 0.0, target, bright = shape == MixShape.EUPHORIC, rails = rails, start = start) }
+        // A mixed album's track only with room since the last one; any song when nothing else is left.
+        val open = left.filter { mixAlbumRoom(listOf(seed) + picked, it) }.ifEmpty { left }
+        val next = open.maxBy {
+            transition(tail, it, surprise, wild[it.id] ?: 0.0, target, bright = shape == MixShape.EUPHORIC, rails = rails, start = start) -
+                // Not straight back the way it came (the owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM).
+                (if (way != 0 && tempoWay(tail.tempo, it.tempo) == -way) (1 - surprise.coerceIn(0.0, 1.0)) * TURN_PENALTY else 0.0)
+        }
+        tempoWay(tail.tempo, next.tempo).let { if (it != 0) way = it }
         picked += next
         left -= next
         tail = next
     }
     // A shape aims each place at an energy, so moving songs would undo it; a steady order is made better where weakest.
     if (!polish || shape != MixShape.STEADY) return picked
-    return polishOrder(seed, picked) { a, b ->
+    val polished = polishOrder(seed, picked) { a, b ->
         transition(a, b, surprise, wild[b.id] ?: 0.0, null, bright = false, rails = rails, start = start)
     }
+    // Not when it brings two mixed albums' tracks closer than [MIX_ALBUM_GAP].
+    return if (mixAlbumsSpaced(listOf(seed) + polished) || !mixAlbumsSpaced(listOf(seed) + picked)) polished else picked
 }
+
+/** Whether no two mixed albums' tracks in [sequence] are closer than [MIX_ALBUM_GAP]. */
+fun mixAlbumsSpaced(sequence: List<DjTrack>): Boolean = sequence.indices.all { i -> mixAlbumRoom(sequence.take(i), sequence[i]) }
 
 /** Each song's energy as its rank among [values] (0 the calmest, 1 the most energetic); null stays null. */
 fun energyByRank(values: Map<String, Double?>, sources: Map<String, String?> = emptyMap()): Map<String, Double?> {
@@ -658,10 +715,15 @@ class ContinuousPlay(private val graph: AppGraph) {
         val songs = songs.filter { fitsDjMix(it.durationSec) }.also {
             if (it.size < songs.size) AppLog.i("KeepPlaying", "DJ: left out ${songs.size - it.size} songs longer than ${DJ_LONGEST_SEC / 60} minutes")
         }
-        if (songs.size < 2) return songs.take(count)
-        val byId = songs.associateBy { it.id }
-        val hits = songs.map { app.siansa.net.ClapHit(it.id, it.title, it.artist, it.album, 0.0) }
-        val ids = djIds(last, hits, count, likeness, start) ?: return songs.take(count)
+        // No song twice in a mix, not even as a remix (the owner, 5 Dec): "Free" then "Free (Hoax Remix)".
+        val roots = HashSet<String>().apply { add(SongVersions.root(last.title)); start?.let { add(SongVersions.root(it.title)) } }
+        val once = songs.filter { roots.add(SongVersions.root(it.title)) }.also {
+            if (it.size < songs.size) AppLog.i("KeepPlaying", "DJ: left out ${songs.size - it.size} other versions or remixes of songs already in the mix")
+        }
+        if (once.size < 2) return once.take(count)
+        val byId = once.associateBy { it.id }
+        val hits = once.map { app.siansa.net.ClapHit(it.id, it.title, it.artist, it.album, 0.0) }
+        val ids = djIds(last, hits, count, likeness, start) ?: return once.take(count)
         return ids.mapNotNull { byId[it] }
     }
 
@@ -693,16 +755,21 @@ class ContinuousPlay(private val graph: AppGraph) {
         // How each end meets each start by their fingerprints (issue #1527), the songs most alike first.
         val most = app.siansa.net.BeatsApi.MEET_MOST
         val meets = DjEnds.meets(runCatching { graph.beats.meet(all.take(most), all.take(most)) }
-            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty())
-        fun track(id: String, artist: String, likeness: Double): DjTrack {
+            .onFailure { AppLog.d("KeepPlaying", "DJ couldn't ask how the ends meet: ${it.message}") }.getOrNull().orEmpty()
+            .also(graph.meetPoints::remember))
+        fun track(id: String, artist: String, likeness: Double, title: String?, album: String?): DjTrack {
             val f = features[id]
             val tempo = mixTempo(f?.tempo, genres[id])
             val ends = DjEnds.joined(DjEnds.of(profiles[id], tempo), meets[id])
-            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends)
+            val mixTrack = app.siansa.playback.Crossfade.continuousMix(title, album) || profiles[id]?.mixTrack == true
+            return DjTrack(id, artist, likeness, tempo, f?.key, f?.scale, energy[id], lift(f), f?.drive, soundFamilies(genres[id]), f?.driveScale, ends, mixTrack)
         }
-        val seed = track(last.id, last.artist, 1.0)
-        val begun = start?.let { track(it.id, it.artist, 1.0) }
-        val pool = hits.mapIndexed { i, hit -> track(hit.id, hit.artist, likeness?.invoke(hit.id) ?: likenessByRank(i, hits.size)) }
+        val seed = track(last.id, last.artist, 1.0, last.title, last.album)
+        val begun = start?.let { track(it.id, it.artist, 1.0, it.title, it.album) }
+        val pool = hits.mapIndexed { i, hit -> track(hit.id, hit.artist, likeness?.invoke(hit.id) ?: likenessByRank(i, hits.size), hit.title, hit.album) }
+        pool.count { it.mixTrack }.takeIf { it > 0 }?.let {
+            AppLog.i("KeepPlaying", "DJ: $it of ${pool.size} on offer are cut from mixed albums: at most one in $MIX_ALBUM_GAP is taken")
+        }
         val settings = graph.settings.current
         val shape = settings.mixShape
         val surprise = settings.mixSurprise / 100.0

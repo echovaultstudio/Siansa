@@ -25,4 +25,14 @@ class SongVersionsTest {
         assertEquals(SongVersions.key("Aozora (Live)", "Karnivool"), SongVersions.key("Aozora", "karnivool"))
         assertNotEquals(SongVersions.key("Hurt", "Johnny Cash"), SongVersions.key("Hurt (Live)", "Nine Inch Nails"))
     }
+
+    @Test fun inADjMixARemixIsTheSameSongAgain() {
+        // The owner, 5 Dec: "Free" then "Free (Hoax Remix)" in one mix.
+        assertEquals("free", SongVersions.root("Free"))
+        assertEquals("free", SongVersions.root("Free (Hoax Remix)"))
+        assertEquals("free", SongVersions.root("Free - VIP"))
+        assertEquals("lunar eclipse", SongVersions.root("Lunar Eclipse (Alix Perez Remix) [Mixed]"))
+        assertEquals("a title that's only brackets stays", "(intro)", SongVersions.root("(Intro)"))
+        assertNotEquals(SongVersions.root("Free"), SongVersions.root("Freedom"))
+    }
 }

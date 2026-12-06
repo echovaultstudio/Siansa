@@ -7,6 +7,7 @@ import app.siansa.ui.crossfadeFoldSummary
 import app.siansa.ui.equaliserSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -114,8 +115,15 @@ class SwitchSinkTest {
     @Test fun thePlaybackPageSaysWhatItSwitchesOff() {
         assertFalse(AppSettings().untouchedPlayback)  // off as it comes: crossfades and DJ blends work as before
         val on = AppSettings(untouchedPlayback = true, crossfade = CrossfadeMode.SMART)
-        assertEquals("Off while Untouched playback is on", crossfadeFoldSummary(on))
+        // Crossfade & DJ blends can still be set: a DJ mix pauses Untouched playback and blends with them (the owner, 5 Dec).
+        assertEquals("Smart · DJ mixes only, while Untouched playback is on", crossfadeFoldSummary(on))
+        assertEquals("Smart", crossfadeFoldSummary(on.copy(untouchedPaused = true)))
+        assertEquals("Off", crossfadeFoldSummary(on.copy(crossfade = CrossfadeMode.OFF)))
         assertEquals("Smart", crossfadeFoldSummary(on.copy(untouchedPlayback = false)))
+        assertNull(app.siansa.ui.untouchedBlendsHint(on.copy(untouchedPlayback = false)))
+        assertTrue(app.siansa.ui.untouchedBlendsHint(on)!!.contains("used in DJ mixes"))
+        assertTrue(app.siansa.ui.untouchedBlendsHint(on.copy(untouchedPaused = true))!!.contains("in use now"))
+        assertTrue(app.siansa.ui.untouchedBlendsHint(on.copy(crossfade = CrossfadeMode.OFF))!!.contains("pick Smart or Fixed"))
         assertEquals("Off while Untouched playback is on", equaliserSummary(on, on = true, preset = "Rock"))
         assertEquals("On · Rock", equaliserSummary(AppSettings(), on = true, preset = "Rock"))
         assertEquals("Off", equaliserSummary(AppSettings(), on = false, preset = "Rock"))

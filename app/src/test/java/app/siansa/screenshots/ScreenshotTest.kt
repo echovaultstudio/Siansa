@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +81,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Shuffle
-import app.siansa.ui.FoldSection
+import app.siansa.ui.SettingsGroup
 import app.siansa.ui.SwitchRow
 import app.siansa.ui.TuningRow
 import app.siansa.data.DailyMix
@@ -243,6 +244,92 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     BottomTabs(NavTab.default, "home") {}
                 }
             },
+            // The floating bar (the owner, 4 Dec): names under the icons, and icons only, with a long tab name.
+            Scene("floating_tabs") {
+                Column(
+                    Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface))).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
+                    app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
+                }
+            },
+            // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
+            Scene("floating_tabs_glass") {
+                Box {
+                    Row(Modifier.matchParentSize()) {
+                        listOf(Color(0xFFE53935), Color(0xFFFFD54F), Color(0xFF1E88E5), Color(0xFF43A047)).forEach { c ->
+                            Box(Modifier.weight(1f).fillMaxSize().background(c))
+                        }
+                    }
+                    Box(Modifier.padding(Space.Medium)) {
+                        app.siansa.ui.FloatingTabs(NavTab.default, "search", labels = true, onTab = {}, glass = 0.7f)
+                    }
+                }
+            },
+            // The floating mini player held: Up next above it, a long title cut with "…".
+            Scene("mini_up_next") {
+                val songs = listOf("Now", "Wait Till It's Over", "An unbelievably long song title for a rainy evening drive", "Paigons", "Mark Q")
+                    .mapIndexed { i, title -> app.siansa.data.Song(id = "u$i", title = title, artist = "Artist $i") }
+                Box(Modifier.padding(Space.Medium)) {
+                    app.siansa.ui.MiniUpNext(app.siansa.playback.PlayerState(queue = songs, index = 0), onPick = {}) { _, m ->
+                        Box(m.clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF5B3FD0)))
+                    }
+                }
+            },
+            // The theme in parts (the owner, 6 Dec): on pure black, the boxes as they come (all but gone), then brighter
+            // with an outline, then with a touch of the accent and strong text.
+            Scene("theme_boxes_on_black") {
+                Column {
+                    listOf(
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true),
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxLight = 8, outline = true),
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxes = app.siansa.ui.BoxColour.ACCENT, boxLight = 6, text = app.siansa.ui.TextStrength.STRONG, values = app.siansa.ui.ValueColour.ACCENT),
+                    ).forEach { choice ->
+                        app.siansa.ui.SiansaTheme(choice) {
+                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(Space.Page)) {
+                                SettingsGroup("Boxes", tag = "boxes-${choice.boxLight}") {
+                                    app.siansa.ui.SliderRow("Brightness", choice.boxLight, 0..10, "boxLight${choice.boxLight}", hint = "How far the boxes stand out from the background.", label = { app.siansa.ui.boxLightLabel(it) }) {}
+                                    app.siansa.ui.PickOne("Strength", choice.text, app.siansa.ui.TextStrength.entries, "text${choice.boxLight}", { it.label }) {}
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            // The settings pages' controls (the owner, 6 Dec): each kind of choice once, as every page shows it, with
+            // long words where they can be cut off.
+            Scene("settings_controls") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    SettingsGroup("Crossfade & DJ blends") {
+                        app.siansa.ui.SwitchRow("Pure black", "Black background when dark. Saves battery on OLED screens.", true, tag = "kitSwitch") {}
+                        app.siansa.ui.SliderRow("Fade in", 250, 0..600, "kitSlider", step = 25, hint = "When you press play, and after you seek or skip.", label = { "$it ms" }) {}
+                        app.siansa.ui.PickOne("Crossfade", "Smart", listOf("Off", "Fixed", "Smart"), "kitBar", { it }, hint = "Songs flow into each other.") {}
+                        app.siansa.ui.PickOne("Quality on mobile data", 128, listOf(0, 96, 128, 160), "kitList", { if (it == 0) "Original" else "Opus $it" }, hint = "What the server sends.") {}
+                    }
+                }
+            },
+            Scene("settings_controls_actions") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    SettingsGroup("Where plays are sent") {
+                        app.siansa.ui.PickSeveral("Users whose plays are sent", setOf("Max"), listOf("Max", "Kids", "Uncharacteristically long name"), "kitSeveral", { it }) { _, _ -> }
+                        app.siansa.ui.ActionRow("Clear song cache", "Clear", "kitAction", hint = "In use: 1.3 GB of 5 GB") {}
+                        app.siansa.ui.ActionRow("Test and save", "Save", "kitSave", kind = app.siansa.ui.ActionKind.SAVES, result = "✗ No answer from the incomprehensibly long address") {}
+                        app.siansa.ui.ActionRow("Remove all downloads", "Remove", "kitRemove", hint = "412 songs · 3.1 GB", kind = app.siansa.ui.ActionKind.REMOVES) {}
+                        app.siansa.ui.PageLink("Tabs and their order", "Settings always stays", "kitLink", value = "5 shown") {}
+                        app.siansa.ui.PageLink("How mixing works", "Crossfades, smart crossfade and DJ blends, in the docs", "kitOut", leaves = true) {}
+                    }
+                }
+            },
+            // Settings › Navigation's Bar (the owner, 4 Dec): Floating chosen, with its three switches.
+            Scene("nav_bar_choice") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            },
             // Now playing's cards take the cover's colour (#717): what a bright, a dark, a black-and-white and a colourless
             // cover give, each card on the page's colour under it, with the cards' white text.
             Scene("player_card_colours") {
@@ -385,27 +472,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // and the fades' section saying why it's off.
             Scene("untouched_playback") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    app.siansa.ui.Heading("Sound quality")
-                    app.siansa.ui.SwitchRow("Untouched playback", app.siansa.ui.UNTOUCHED_HINT, true, tag = "untouchedPlayback") {}
-                    androidx.compose.material3.HorizontalDivider()
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     val on = app.siansa.data.AppSettings(untouchedPlayback = true, crossfade = app.siansa.playback.CrossfadeMode.SMART)
-                    app.siansa.ui.PageLink("Equaliser", app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock"), "soundEqualiser") {}
-                    androidx.compose.material3.HorizontalDivider()
-                    app.siansa.ui.FoldSection("Crossfade & DJ blends", app.siansa.ui.crossfadeFoldSummary(on), startOpen = true) {
-                        app.siansa.ui.Hint("Untouched playback is on, so songs play back to back with nothing blended. Switch it off above to use crossfades and DJ blends.")
+                    SettingsGroup("Sound") {
+                        app.siansa.ui.SwitchRow("Untouched playback", app.siansa.ui.UNTOUCHED_HINT, true, tag = "untouchedPlayback") {}
+                        app.siansa.ui.PageLink("Equaliser", "Ten bands, presets and a pre-amp", "soundEqualiser", value = app.siansa.ui.equaliserSummary(on, on = true, preset = "Rock")) {}
+                    }
+                    SettingsGroup("Crossfade & DJ blends") {
+                        app.siansa.ui.Hint(app.siansa.ui.untouchedBlendsHint(on)!!)
+                        app.siansa.ui.CrossfadeModeRow(on.crossfade) {}
                     }
                 }
             },
             // Playback's Fades (issue #1368): a slider for each length, and what they're for; with Untouched
             // playback on (issue #1370), the line that says only the volume moves.
             Scene("playback_fades") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     val set = app.siansa.data.AppSettings()
-                    app.siansa.ui.FoldSection("Fades", app.siansa.ui.fadesSummary(set), startOpen = true) { app.siansa.ui.FadesBody(set) { _, _ -> } }
-                    androidx.compose.material3.HorizontalDivider()
+                    SettingsGroup("Fades") { app.siansa.ui.FadesBody(set) { _, _ -> } }
                     val untouched = app.siansa.data.AppSettings(untouchedPlayback = true)
-                    app.siansa.ui.FoldSection("Fades", app.siansa.ui.fadesSummary(untouched), tag = "fades-untouched", startOpen = true) { app.siansa.ui.FadesBody(untouched) { _, _ -> } }
+                    SettingsGroup("Fades", tag = "fades-untouched") { app.siansa.ui.FadesBody(untouched) { _, _ -> } }
                 }
             },
             // one, how long mixes are kept, and Back to automatic.
@@ -1246,10 +1332,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SwitchRow("Auto update", true) {}
                     TuningRow("Songs", 40, DailyMix.LENGTHS, { "$it" }, "dailyLength") {}
                     TuningRow("Leave out most played", null, DailyMix.LEAVE_OUT, { if (it == 0) "None" else "Top $it" }, "dailyLeaveOut") {}
-                    FoldSection("Streaming quality", "Wi-Fi Original · mobile Opus 128", tag = "quality", startOpen = false) { Text("Body") }
-                    FoldSection("Beat-matched blends", "DJ radio · 16 bars · echo", tag = "blends", startOpen = true) {
-                        Text("Incomprehensibilities of the uncharacteristically long settings body")
-                    }
                 }
             },
             // Cover rows (issue #782): albums with one playing and long names cut off, then books and an episode with
@@ -1540,6 +1622,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                 )
                                 // Where the bar's buttons are.
                                 repeat(3) { Box(Modifier.padding(start = Space.Small).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
+                            }
+                        }
+                    }
+                }
+            },
+            // The floating bar's slim mini player (the owner, 4 Dec: a third less tall): its 44 dp line, a long title cut.
+            // The floating mini player at its three sizes (the owner, 4 Dec): slim, halfway and full, on a warm, a dark and
+            // a black cover's colour; the dark ones lifted so the bar never goes near black.
+            Scene("mini_slim") {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                    Column {
+                        listOf(0f to Color(0xFFD4813A), 0.5f to Color(0xFF0E2A2A), 1f to Color.Black).forEach { (size, cover) ->
+                            val dims = app.siansa.ui.miniSize(size)
+                            Row(
+                                Modifier.padding(Space.Medium).fillMaxWidth().heightIn(min = dims.height)
+                                    .clip(app.siansa.ui.FloatingShape).background(app.siansa.ui.miniBackground(cover)).padding(horizontal = Space.Small),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                app.siansa.ui.MiniSong(
+                                    "Mauro Picotto in the Mix: Metamorphosis, Disc Two", "Various Artists and Friends",
+                                    dragged = { 0f }, barWidth = 1000, modifier = Modifier.weight(1f),
+                                    coverSize = dims.cover, slim = !dims.big,
+                                    cover = { Box(it.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(cover)) },
+                                )
+                                repeat(2) { Box(Modifier.size(dims.button).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f))) }
                             }
                         }
                     }

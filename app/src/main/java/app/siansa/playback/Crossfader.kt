@@ -68,6 +68,8 @@ internal class Crossfader(
     private val inDjRadio: () -> Boolean = { false },
     /** The AI's pick for close blends (issue #1522), asked ahead of each blend; null: never asked. */
     private val advice: BlendAdvice? = null,
+    /** Where DJ blends are laid by Siansa Beats' fingerprints, asked ahead of each blend; null: as before. */
+    private val meets: MeetPoints? = null,
     /** The main player's [level] changed: apply its volume again. */
     private val onLevel: () -> Unit,
 ) : Player.Listener, Fader {
@@ -209,6 +211,8 @@ internal class Crossfader(
         val beatLook = if (beatMatch) max(maxMs, profiles.cached(item.mediaId)?.outro?.let { BeatMatch.maxMsFor(it, TechniquePicker.lookBars(s.crossfade == CrossfadeMode.SMART, blending.blendBars)) } ?: 0L) else maxMs
         // A blend after the last beat can be longer than the setting: it's planned early enough for that.
         val lookMs = if (s.crossfade == CrossfadeMode.SMART && profiles.cached(item.mediaId)?.beatsUntilMs != null) max(beatLook, Crossfade.AFTER_BEAT_MAX_MS) else beatLook
+        // Where the two sound most alike (the fingerprints): asked once, as soon as the next song is known.
+        if (beatMatch) meets?.ahead(item.mediaId, main.getMediaItemAt(nextIndex).mediaId)
         // The AI's pick for close blends (issue #1522): asked ahead, with a dry run of the plan, so its answer is in by then.
         if (advice != null && duration - cut - position <= lookMs + PREPARE_MS + BlendAdvice.AHEAD_MS) {
             val nextItem = main.getMediaItemAt(nextIndex)
@@ -244,6 +248,7 @@ internal class Crossfader(
                 blendBars = blending.blendBars,
                 profilesUsed = profiles.active,
                 advisor = advice?.advisor(current.id, next.id),
+                meet = meets?.of(current.id, next.id),
             )
             if (planned == null || planned.coldEnd) {
                 // A cold end's pause needs the new audio engine (issue #826): here the two songs play back to back.

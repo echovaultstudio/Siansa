@@ -135,4 +135,44 @@ class ContinuousPlayTest {
         assertFalse(onAlbumOf(last, null, "The Band"))
         assertFalse(onAlbumOf(last.copy(album = "", albumId = null), "", "The Band"))
     }
+
+    @Test fun aMixTakesLittleStepsInTempo() {
+        // The owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM. A song 5 % away loses to one 2 % away, though
+        // a little more alike.
+        val from = DjTrack("a", tempo = 124.0)
+        val near = DjTrack("near", likeness = 0.8, tempo = 126.5)
+        val far = DjTrack("far", likeness = 0.9, tempo = 130.2)
+        assertTrue(transition(from, near) > transition(from, far))
+    }
+
+    @Test fun aMixsTempoDriftsOneWayNotToAndFro() {
+        assertEquals(1, tempoWay(124.0, 127.0))
+        assertEquals(-1, tempoWay(127.0, 124.0))
+        assertEquals("a hair's step has no way", 0, tempoWay(124.0, 125.0))
+        assertEquals("double time is the same beat", 0, tempoWay(87.0, 174.0))
+        // Up from 124 to 127, then the two next songs the same distance either side: on up, not back down.
+        val order = djOrder(
+            DjTrack("seed", tempo = 124.0),
+            listOf(DjTrack("up", likeness = 1.0, tempo = 127.0), DjTrack("down", likeness = 0.5, tempo = 124.0), DjTrack("on", likeness = 0.5, tempo = 130.0)),
+            3,
+            polish = false,
+        ).map { it.id }
+        assertEquals(listOf("up", "on", "down"), order)
+    }
+
+    @Test fun aMixTakesAtMostOneMixedAlbumsTrackInFive() {
+        // The owner's drum and bass mix, 5 Dec: half its songs were cut from mixed albums.
+        val pool = (1..6).map { DjTrack("cd$it", likeness = 1.0, tempo = 174.0, mixTrack = true) } +
+            (1..6).map { DjTrack("song$it", likeness = 0.6, tempo = 174.0) }
+        val order = djOrder(DjTrack("seed", tempo = 174.0), pool, 7, polish = false)
+        val mixed = order.withIndex().filter { it.value.mixTrack }.map { it.index }
+        assertTrue("one taken: $mixed", mixed.isNotEmpty())
+        assertTrue("never closer than five apart: $mixed", mixed.zipWithNext().all { (a, b) -> b - a >= MIX_ALBUM_GAP })
+        assertTrue(mixAlbumsSpaced(listOf(DjTrack("seed")) + order))
+        // Only mixed albums' tracks left: still a mix, not none.
+        assertEquals(3, djOrder(DjTrack("seed"), (1..3).map { DjTrack("cd$it", mixTrack = true) }, 3, polish = false).size)
+        // Right after the seed's own mixed album's track, it waits.
+        assertFalse(mixAlbumRoom(listOf(DjTrack("seed", mixTrack = true)), DjTrack("cd", mixTrack = true)))
+        assertTrue(mixAlbumRoom(listOf(DjTrack("seed", mixTrack = true)) + (1..4).map { DjTrack("s$it") }, DjTrack("cd", mixTrack = true)))
+    }
 }
