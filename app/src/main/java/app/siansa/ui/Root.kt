@@ -311,12 +311,8 @@ fun SiansaRoot() {
                                         glass = miniGlass,
                                         backdrop = backdrop.takeIf { miniGlass > 0f && canBlur },
                                         onHold = { upNextOpen = !upNextOpen },
-                                        leading = {
-                                            if (folded) {
-                                                FoldedTab(NavTab.entries.firstOrNull { it.route == currentTab }) { folded = false }
-                                                Spacer(Modifier.width(Space.Small))
-                                            }
-                                        },
+                                        // The mini player looks the same folded or not (the owner, 6 Dec): only the tabs hide.
+                                        leading = {},
                                     ))
                                 }
                             }

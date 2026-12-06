@@ -121,26 +121,6 @@ internal fun FloatingTabs(
 }
 
 /**
- * The open page's icon at the left of the folded mini player: tap it and the bar unfolds. Same height as the mini
- * player's cover, so the folded pill keeps its size.
- */
-@Composable
-internal fun FoldedTab(tab: NavTab?, onUnfold: () -> Unit) {
-    if (tab == null) return
-    Box(
-        Modifier
-            .size(MINI_FOLDED_TAB)
-            .clip(FloatingShape)
-            .background(Color.White.copy(alpha = FOLDED_TAB_ALPHA))
-            .clickable(onClickLabel = "Show the tabs", onClick = onUnfold)
-            .testTag("foldedTab"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(tab.icon(), tab.label, tint = Color.White)
-    }
-}
-
-/**
  * Held mini player's Up next (the owner, 4 Dec): the next few songs in a card just above the mini player; tap one to
  * play it, tap outside to close. All of the queue is in now playing.
  */
@@ -272,8 +252,6 @@ private val FLOATING_SHADOW = 8.dp
 private val FLOATING_BORDER = 1.dp
 private const val FLOATING_BORDER_ALPHA = 0.5f
 private const val FLOATING_SELECTED_ALPHA = 0.14f
-private const val FOLDED_TAB_ALPHA = 0.16f
-internal val MINI_FOLDED_TAB = 32.dp
 private const val UP_NEXT_SHOWN = 5
 private val UP_NEXT_ROW = 56.dp
 private val UP_NEXT_COVER = 40.dp
