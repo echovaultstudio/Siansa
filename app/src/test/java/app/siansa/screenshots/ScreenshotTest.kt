@@ -277,6 +277,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The theme in parts (the owner, 6 Dec): on pure black, the boxes as they come (all but gone), then brighter
+            // with an outline, then with a touch of the accent and strong text.
+            Scene("theme_boxes_on_black") {
+                Column {
+                    listOf(
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true),
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxLight = 8, outline = true),
+                        app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxes = app.siansa.ui.BoxColour.ACCENT, boxLight = 6, text = app.siansa.ui.TextStrength.STRONG, values = app.siansa.ui.ValueColour.ACCENT),
+                    ).forEach { choice ->
+                        app.siansa.ui.SiansaTheme(choice) {
+                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(Space.Page)) {
+                                SettingsGroup("Boxes", tag = "boxes-${choice.boxLight}") {
+                                    app.siansa.ui.SliderRow("Brightness", choice.boxLight, 0..10, "boxLight${choice.boxLight}", hint = "How far the boxes stand out from the background.", label = { app.siansa.ui.boxLightLabel(it) }) {}
+                                    app.siansa.ui.PickOne("Strength", choice.text, app.siansa.ui.TextStrength.entries, "text${choice.boxLight}", { it.label }) {}
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             // The settings pages' controls (the owner, 6 Dec): each kind of choice once, as every page shows it, with
             // long words where they can be cut off.
             Scene("settings_controls") {

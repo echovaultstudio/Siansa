@@ -81,7 +81,11 @@ import kotlin.math.roundToInt
 
 /** What's set now, beside a setting's name: a cool blue-grey that reads apart from the name and from its hint. */
 @Composable
-internal fun settingValueColor(): Color = settingValueColor(MaterialTheme.colorScheme.surface)
+internal fun settingValueColor(): Color = when (LocalChoice.current.values) {
+    ValueColour.FROST -> settingValueColor(MaterialTheme.colorScheme.surface)
+    ValueColour.ACCENT -> MaterialTheme.colorScheme.primary
+    ValueColour.GREY -> MaterialTheme.colorScheme.onSurfaceVariant
+}
 
 internal fun settingValueColor(surface: Color): Color = if (surface.luminance() < 0.5f) Color(0xFFC9D6E8) else Color(0xFF3B5068)
 

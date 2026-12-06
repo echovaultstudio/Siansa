@@ -105,14 +105,13 @@ fun ThemesScreen(nav: NavController) {
                     "Mode", choice.mode, ThemeMode.entries, "themeMode", { it.label },
                     hint = "Auto follows your phone, including its dark-mode schedule.", optionTag = { it.name },
                 ) { save(mode = it) }
-                SwitchRow(
-                    "Pure black", "Black background when dark. Saves battery on OLED screens.", choice.pureBlack,
-                    modifier = Modifier.alpha(if (dark) 1f else 0.6f), tag = "pureBlack",
-                ) { save(pureBlack = it) }
             }
 
-            SettingsGroup("Colours") {
-                SwatchName("Colour scheme", "Album, artist and now playing pages keep their colours from the cover.")
+            // One scheme, in parts (the owner, 6 Dec: "a standardised and global theming scheme"): the colour scheme
+            // sets them all; then the background, the boxes, the accent and the text can each be changed, and every
+            // page follows.
+            SettingsGroup("Colour scheme", tag = "colours") {
+                Hint("Sets every part below at once. Then change any part you like. Album, artist and now playing pages keep their colours from the cover.")
                 SwatchGrid(
                     ThemeColours.available,
                     selected = choice.colours,
@@ -120,20 +119,55 @@ fun ThemesScreen(nav: NavController) {
                     // "Your colour" opens the picker; the colour is used once it's confirmed there.
                     onPick = { if (it == ThemeColours.YOURS) picking = true else save(colours = it) },
                 )
+                if (partsChanged(settings)) {
+                    ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, the text and what's set now, as the scheme has them.") {
+                        AppLog.i("Themes", "Theme parts: reset")
+                        graph.settings.setThemeParts("MATCH", app.siansa.data.DEFAULT_BOX_LIGHT, false, "NORMAL", "FROST")
+                    }
+                }
+            }
+
+            SettingsGroup("Background") {
+                // Grey by default instead of the theme's tint (issue #761).
+                SwatchName("Colour", "The page behind everything. Match theme tints it with the scheme's colour.")
+                SurfaceSwatches(choice.surfaces, themeOwn = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, SurfaceColour.THEME), dark = dark, onPick = { pick ->
+                    AppLog.i("Themes", "Background: ${pick.label}")
+                    graph.settings.setSurfaceColour(pick.name)
+                })
+                SwitchRow(
+                    "Pure black", "Black background when dark. Saves battery on OLED screens. Boxes get dark too: make them stand out under Boxes.", choice.pureBlack,
+                    modifier = Modifier.alpha(if (dark) 1f else 0.6f), tag = "pureBlack",
+                ) { save(pureBlack = it) }
+            }
+
+            SettingsGroup("Boxes") {
+                PickOne(
+                    "Colour", choice.boxes, BoxColour.entries, "boxColour", { it.label },
+                    hint = "Cards, sheets, menus and the bars.", optionTag = { it.name },
+                ) {
+                    AppLog.i("Themes", "Boxes: ${it.label}")
+                    graph.settings.setThemeParts(boxColour = it.name)
+                }
+                SliderRow(
+                    "Brightness", choice.boxLight, app.siansa.data.BOX_LIGHT, "boxLight",
+                    hint = "How far the boxes stand out from the background.", label = ::boxLightLabel,
+                ) {
+                    AppLog.i("Themes", "Boxes' brightness: $it")
+                    graph.settings.setThemeParts(boxLight = it)
+                }
+                SwitchRow("Outline", "A thin line around the boxes on the settings pages.", choice.outline, tag = "boxOutline") {
+                    AppLog.i("Themes", "Boxes' outline: ${if (it) "on" else "off"}")
+                    graph.settings.setThemeParts(boxOutline = it)
+                }
+            }
+
+            SettingsGroup("Accent") {
                 // One accent colour for everything that stands out (issues #313, #404).
-                SwatchName("Accent colour", "Buttons, hearts, the playing song, and anything that's on. It gets darker or lighter where it needs to stand out.")
+                SwatchName("Colour", "Buttons, switches, headings, the playing song, and anything that's on. It gets darker or lighter where it needs to stand out.")
                 SelectionSwatches(choice.selection, onPick = { pick ->
                     AppLog.i("Themes", "Accent colour: ${pick.label}")
                     graph.settings.setSelectionColour(pick.name)
                 })
-                // Pages, cards, sheets and menus: grey by default instead of the theme's tint (issue #761).
-                SwatchName("Pages and cards", "The colour behind everything: pages, cards, menus and sheets. Match theme tints them with the theme's colour.")
-                SurfaceSwatches(choice.surfaces, themeOwn = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, SurfaceColour.THEME), dark = dark, onPick = { pick ->
-                    AppLog.i("Themes", "Pages and cards: ${pick.label}")
-                    graph.settings.setSurfaceColour(pick.name)
-                })
-                // Dynamic colours, the status bar and animated covers (the owner, 13 Nov: from Style, which is gone): how
-                // the app looks, all on one page.
                 SwitchRow(
                     "Dynamic colours",
                     "Now playing and the album, artist and playlist pages take a soft colour from the cover, or from the artist's picture, always easy to see. On an artist's page, only Play.",
@@ -141,6 +175,17 @@ fun ThemesScreen(nav: NavController) {
                 ) { on ->
                     AppLog.i("Style", "Dynamic colours ${if (on) "on" else "off"}")
                     graph.settings.setDynamicColours(on)
+                }
+            }
+
+            SettingsGroup("Text") {
+                PickOne("Strength", choice.text, TextStrength.entries, "textStrength", { it.label }, hint = "How bright names and hints are.", optionTag = { it.name }) {
+                    AppLog.i("Themes", "Text: ${it.label}")
+                    graph.settings.setThemeParts(textStrength = it.name)
+                }
+                PickOne("What's set now", choice.values, ValueColour.entries, "valueColour", { it.label }, hint = "The colour of values at the right of a setting.", optionTag = { it.name }) {
+                    AppLog.i("Themes", "What's set now: ${it.label}")
+                    graph.settings.setThemeParts(valueColour = it.name)
                 }
             }
             // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
@@ -162,6 +207,17 @@ fun ThemesScreen(nav: NavController) {
         }
     }
 }
+
+/** "Barely", "30 %", "Bright": how far the boxes stand out, in words at the slider's ends. */
+internal fun boxLightLabel(light: Int): String = when {
+    light <= app.siansa.data.BOX_LIGHT.first -> "Barely"
+    light >= app.siansa.data.BOX_LIGHT.last -> "Bright"
+    else -> "${light * 10} %"
+}
+
+/** Whether a part of the theme was changed from what its colour scheme gives. */
+internal fun partsChanged(s: app.siansa.data.AppSettings): Boolean =
+    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
 
 /** A swatch row's name and what it colours, over the swatches. */
 @Composable

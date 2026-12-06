@@ -173,7 +173,7 @@ private fun SearchBox(nav: NavController) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
+        modifier = Modifier.fillMaxWidth().boxOutline(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,7 +197,7 @@ internal fun YouCard(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
+        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
@@ -273,7 +273,7 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).height(64.dp).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
+                        modifier = Modifier.weight(1f).height(64.dp).boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)
