@@ -35,7 +35,7 @@ import androidx.navigation.NavController
 
 /**
  * A setting the search can find (the owner, 13 Nov): its name, the page it's on (as the page is named), the page's
- * route, the folding section it's in (the section's tag, opened and lit when the result is tapped) and other words
+ * route, the group it's in (the group's tag, scrolled to and lit when the result is tapped) and other words
  * that find it ("battery" for Pure black).
  */
 data class SettingEntry(val name: String, val page: String, val route: String, val section: String? = null, val words: String = "")
@@ -50,20 +50,20 @@ object SettingsIndex {
         SettingEntry("Mix settings", "Mixes", "settings/beats/mixes", words = "beats mixes for now made for you on repeat rediscover new leave out genres artists songs per mix"),
         SettingEntry("AudioMuse-AI", "Services", "settings/connections/audiomuse", null, "sound similar search by words"),
         SettingEntry("Audiobookshelf", "Services", "settings/connections/books", null, "books podcasts"),
-        SettingEntry("Last.fm", "Scrobbling", "settings/scrobbling", "last-fm", "scrobble listening"),
+        SettingEntry("Last.fm", "Scrobbling", "settings/scrobbling", "last-fm", "scrobble listening sign in"),
         SettingEntry("ListenBrainz / Koito", "Scrobbling", "settings/scrobbling", "listenbrainz", "scrobble listening"),
         SettingEntry("AI", "Services", "settings/connections/ai", null, "titles sound search openrouter openai anthropic gemini mistral groq ollama"),
         SettingEntry("Equaliser", "Playback", "settings/equaliser", words = "eq bands preset bass pre-amp"),
         SettingEntry("Levelling", "Playback", "settings/sound", "levelling", "loudness volume LUFS replaygain target track album"),
-        SettingEntry("Where loudness and fades come from", "Playback", "settings/sound", words = "tags siansa beats plugin measured source"),
+        SettingEntry("Measured by", "Playback", "settings/sound", "levelling", "where loudness and fades come from tags siansa beats plugin measured source"),
         SettingEntry("Crossfade and DJ blends", "Playback", "settings/sound", "crossfade-dj-blends", "fade blend smart fixed DJ bars AI pick close blends"),
-        SettingEntry("Radio wandering", "Mixes", "settings/radios", "radio-wandering", "song radio drift stay close wander"),
-        SettingEntry("When the queue ends", "Mixes", "settings/radios", "when-the-queue-ends", "keep playing continuous steady DJ off"),
+        SettingEntry("Radio wandering", "Mixes", "settings/radios", "radio-wandering", "radios song radio drift stay close wander"),
+        SettingEntry("When the queue ends", "Playback", "settings/sound", "when-the-queue-ends", "keep playing continuous steady DJ off mixes"),
         SettingEntry("Wind down", "Mixes", "settings/radios", "wind-down", "calm sleep timer songs"),
         SettingEntry("Today's mix and vibes", "Mixes", "vibes", words = "daily auto update morning day evening night moment"),
-        SettingEntry("Untouched playback", "Playback", "settings/sound", words = "original quality sample rate bit depth hi-res bit-perfect raw resample 96 kHz 24-bit"),
+        SettingEntry("Untouched playback", "Playback", "settings/sound", "sound",  "original quality sample rate bit depth hi-res bit-perfect raw resample 96 kHz 24-bit"),
         SettingEntry("Streaming quality", "Playback", "settings/sound", "streaming-quality", "wi-fi mobile data opus original kbit bitrate"),
-        SettingEntry("Load songs ahead", "Storage", "settings/streaming", "load-songs-ahead", "preload buffer next"),
+        SettingEntry("Load songs ahead", "Playback", "settings/sound", "streaming-quality", "preload buffer next storage"),
         SettingEntry("Song cache", "Storage", "settings/streaming", "song-cache", "size clear offline kept"),
         SettingEntry("Downloads", "Storage", "settings/streaming", "downloads", "wi-fi only quality storage limit remove all offline"),
         SettingEntry("Covers on the phone", "Storage", "settings/streaming", "covers-on-the-phone", "image cache download all covers artist pictures clear"),
@@ -71,20 +71,23 @@ object SettingsIndex {
         SettingEntry("Fades", "Playback", "settings/sound", "fades", "fade in fade out play pause skip seek milliseconds smooth"),
         SettingEntry("Book skips", "Playback", "settings/sound", "book-skips", "back forward seconds book player"),
         SettingEntry("Shortcuts", "Home", "settings/home", "top-of-home", "played last quick"),
-        SettingEntry("Notices", "Home", "settings/home", "top-of-home", "chips pinned automatic new music carry on downloads"),
-        SettingEntry("Your own notices", "Home", "settings/home", "top-of-home", "custom notice add a notice rules filter new releases"),
+        SettingEntry("Notices", "Home", "settings/home", "notice-kinds", "chips pinned automatic new music carry on downloads"),
+        SettingEntry("Your own notices", "Home", "settings/home", "your-own-notices", "custom notice add a notice rules filter new releases"),
         SettingEntry("Home menu", "Home", "settings/home", "home-menu", "order roll the dice play on sources arrange"),
+        SettingEntry("Play on tap", "Home", "settings/home", "rows", "cards tap hold open play"),
         SettingEntry("Arrange Home", "Home", "settings/home/arrange", words = "order rows show hide look title spacing cards colour"),
         SettingEntry("Home's mixes", "Mixes", "settings/radios", "homesMixes", "siansa beats this phone for now made for you more of you who makes"),
-        SettingEntry("Genres by sound", "Discovery", "settings/discovery", words = "genres tags siansa beats"),
-        SettingEntry("Similar music and search by words", "Discovery", "settings/discovery", words = "sound radio blends similar"),
-        SettingEntry("Moods in Flow", "Discovery", "settings/discovery", words = "vocals voice female male feel"),
-        SettingEntry("Scrobble to Siansa Beats", "Scrobbling", "settings/scrobbling", "siansa-beats", "history listens beats"),
-        SettingEntry("Your cards", "Home", "settings/cards", words = "made for you your cards custom"),
-        SettingEntry("Light or dark", "Theme", "settings/themes", words = "auto theme mode night"),
-        SettingEntry("Pure black", "Theme", "settings/themes", words = "battery OLED amoled dark"),
-        SettingEntry("Colour scheme", "Theme", "settings/themes", words = "colours accent your colour wallpaper pages and cards"),
-        SettingEntry("Dynamic colours", "Theme", "settings/themes", "dynamic-colours", "cover colour play button seek bar hearts"),
+        SettingEntry("Genres by sound", "Discovery", "settings/discovery", "genres",  "genres tags siansa beats"),
+        SettingEntry("Similar music and search by words", "Discovery", "settings/discovery", "similar-music-search-by-words",  "sound radio blends similar"),
+        SettingEntry("Moods in Flow", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel"),
+        SettingEntry("Scrobble to Siansa Beats", "Scrobbling", "settings/scrobbling", "your-server", "history listens beats"),
+        SettingEntry("Your cards", "Mixes", "settings/cards", words = "made for you your cards custom home"),
+        SettingEntry("Light or dark", "Theme", "settings/themes", "light-or-dark",  "auto theme mode night"),
+        SettingEntry("Boxes", "Theme", "settings/themes", "boxes", "cards panels colour brightness outline border stand out pure black invisible"),
+        SettingEntry("Text strength", "Theme", "settings/themes", "text", "soft normal strong contrast what's set now values frost"),
+        SettingEntry("Pure black", "Theme", "settings/themes", "background",  "battery OLED amoled dark"),
+        SettingEntry("Colour scheme", "Theme", "settings/themes", "colours",  "colours accent your colour wallpaper pages and cards"),
+        SettingEntry("Dynamic colours", "Theme", "settings/themes", "accent", "cover colour play button seek bar hearts"),
         SettingEntry("Status bar", "Theme", "settings/themes", "status-bar", "phone's top bar clock battery see-through black hidden full screen"),
         SettingEntry("Animated covers", "Theme", "settings/themes", "animated-covers", "gif webp moving"),
         SettingEntry("Lyrics button", "Player", "settings/now-playing", "buttons", "device queue card classic"),
@@ -92,22 +95,23 @@ object SettingsIndex {
         SettingEntry("Star ratings", "Player", "settings/now-playing", "star-ratings", "stars rate rating five under the title about this song"),
         SettingEntry("Play button slides", "Player", "settings/now-playing", "play-button", "swipe up down left right DJ mix steady radio song path sonic match record grooves"),
         SettingEntry("DJ mix bar", "Player", "settings/now-playing", "dj-mix-bar", "order places steady vibes build euphoric wind down"),
-        SettingEntry("Mini player", "Player", "settings/now-playing", "mini-player", "buttons order play next add to playlist like"),
-        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", words = "tabs navigation nav bar order hide"),
-        SettingEntry("Floating bar", "Navigation", "settings/bottom-bar", words = "classic floating rounded pill bar shrink scrolling fold names labels icons swipe mini player up next"),
+        SettingEntry("Mini player", "Navigation", "settings/bottom-bar", "mini-player", "buttons order play next add to playlist like size opacity glass swipe player"),
+        SettingEntry("Tabs and their order", "Navigation", "settings/bottom-bar", "tabs", "bottom bar nav bar order hide show"),
+        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", "bar", "tabs navigation nav bar style classic floating"),
+        SettingEntry("Floating bar", "Navigation", "settings/bottom-bar", "bar",  "classic floating rounded pill bar shrink scrolling fold names labels icons swipe mini player up next"),
         SettingEntry("When a song counts", "Scrobbling", "settings/scrobbling", "when-a-song-counts", "percent minutes scrobble"),
-        SettingEntry("Your server", "Scrobbling", "settings/scrobbling", "your-server", "play count record plays"),
+        SettingEntry("Where plays are sent", "Scrobbling", "settings/scrobbling", "your-server", "your server play count record plays users"),
         SettingEntry("Last.fm scrobbling", "Scrobbling", "settings/scrobbling", "last-fm", "sign in"),
         SettingEntry("ListenBrainz / Koito listens", "Scrobbling", "settings/scrobbling", "listenbrainz", "token"),
         SettingEntry("Time Machine", "Scrobbling", "settings/scrobbling", "time-machine", "songs not in your library history"),
-        SettingEntry("Save backup", "Backup", "settings/backup", words = "restore export import file"),
-        SettingEntry("Automatic backup", "Backup", "settings/backup", words = "daily folder keep 7"),
-        SettingEntry("Debug logs", "Help", "settings/help", words = "log detail trace debugging logs size save share clear"),
-        SettingEntry("Full requests", "Help", "settings/help", words = "log network request headers address every cover detail debugging"),
-        SettingEntry("Report a problem", "Help", "settings/help", words = "bug issue log"),
-        SettingEntry("Bad blend button", "Help", "settings/help", words = "DJ blend wrong report"),
-        SettingEntry("What's new", "About", "settings/about", words = "version changes release"),
-        SettingEntry("Open-source licences", "About", "settings/about", words = "privacy docs"),
+        SettingEntry("Save backup", "Backup", "settings/backup", "backup-file",  "restore export import file"),
+        SettingEntry("Automatic backup", "Backup", "settings/backup", "automatic-backup",  "daily folder keep 7"),
+        SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
+        SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
+        SettingEntry("Report a problem", "Help", "settings/help", "report",  "bug issue log"),
+        SettingEntry("Bad blend button", "Playback", "settings/sound", "crossfade-dj-blends", "DJ blend wrong report help"),
+        SettingEntry("What's new", "About", "settings/about", "about",  "version changes release"),
+        SettingEntry("Open-source licences", "About", "settings/about", "read",  "privacy docs"),
     )
 
     /** The entries [query] finds, by name first, then by page or other words. Nothing for a blank query. */
@@ -133,8 +137,8 @@ object SettingsIndex {
 }
 
 /**
- * Which folding section a search result asks for: the page opens with it open and lit for a moment
- * ([FoldSection] takes it).
+ * Which group a search result (or a Related link) asks for: the page opens scrolled to it, lit for a moment
+ * ([SettingsGroup] takes it).
  */
 object SettingsFocus {
     @Volatile private var pending: String? = null
@@ -149,7 +153,7 @@ object SettingsFocus {
     }
 }
 
-/** Settings › Find a setting (the owner, 13 Nov): type, and tap a result to land on its page with its section open. */
+/** Settings › Find a setting (the owner, 13 Nov): type, and tap a result to land on its page at its group. */
 @Composable
 fun SettingsSearchScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }

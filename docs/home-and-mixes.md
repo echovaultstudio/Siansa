@@ -172,7 +172,7 @@ the tiles Shortcuts shows are kept, and show when you give it more rows.
 
 ### Play on tap
 
-**Settings › Home › Play on tap** sets what a tap on a card on Home does, for every row at once. Off (as it comes), a
+**Settings › Home › Rows › Play on tap** sets what a tap on a card on Home does, for every row at once. Off (as it comes), a
 tap opens the album, playlist, mix or On this day card, and holding it plays it. On, a tap plays it straight away and
 holding it opens it. Artist radios always play on a tap, and hold to open the artist, either way.
 
@@ -193,12 +193,12 @@ their own: a finished book, albums older than three days or last month's report 
 | **12 new releases** (your own) | A notice of your own finds songs or albums by your rules. | What it found |
 
 At most five show. By default they're ordered for you: what needs you first, then what you're in the middle of, then
-what's new; among the new ones, the kinds you tap most come first. In **Settings › Home › Top of Home** you can hide the
+what's new; among the new ones, the kinds you tap most come first. In **Settings › Home** you can hide the
 row, or set each kind to **Pinned**, **Automatic** or **Off**. Pinned kinds always show, first and in the order you
 pin them, and are never pushed out by other notices; the automatic ones fill the places left. The notices are
 always at the top of Home, so they're not in Arrange Home.
 
-**Notices of your own**: under **Your own notices** in Settings › Home › Top of Home, **Add a notice**. Choose
+**Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
 songs or albums, then rules on their details to keep or leave out: a genre, an artist, an album, a record label, a
 release type, the year, the length, when it was added or last played, play and skip counts, favourites, compilations.
 Give it the words to show after the number ("new releases"), and an **Icon** for its pill (**Auto**: an album for
@@ -337,12 +337,12 @@ same day; Siansa tells you which one already has them.
   circle of fifths or its relative major or minor, and a tempo within 6 % (or half or double). It stops sooner rather
   than jolt. Needs AudioMuse-AI and Siansa Beats (or the Siansa plugin) for the songs' keys and tempos; switch it off
   in **Settings › Mixes › Home's mixes**.
-- **Cards of your own** (**Settings › Home › Cards › Made for you**): pick what a card shows (for example a genre or a
+- **Cards of your own** (**Settings › Mixes › Your cards › Made for you**): pick what a card shows (for example a genre or a
   period) and name it. Each card gets new songs every day.
 
 ## Your cards
 
-Custom cards you make yourself (**Settings › Home › Cards › Custom cards**), each a row of its own on Home: move it,
+Custom cards you make yourself (**Settings › Mixes › Your cards › Custom cards**), each a row of its own on Home: move it,
 show or hide it under Arrange Home like any row. A card you make goes first on Home, so you see it at once. **Add a custom card** or tap one to change it,
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
 "(copy)", right under it, and opens it to change:

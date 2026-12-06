@@ -19,7 +19,7 @@ object LastBlend {
     val onByDefault: Boolean get() = BuildConfig.BUILD_TYPE == "dev"
 
     /**
-     * Whether blends are noted and the button shows: Settings › Help's "Bad blend button" (the owner, 12 Nov), set
+     * Whether blends are noted and the button shows: Settings › Playback's "Bad blend button" (the owner, 12 Nov), set
      * when the app starts and when the switch is moved.
      */
     @Volatile

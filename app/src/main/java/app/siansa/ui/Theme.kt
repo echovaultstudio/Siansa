@@ -1,5 +1,8 @@
 package app.siansa.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -123,6 +126,100 @@ internal fun ColorScheme.withSurfaces(surfaces: SurfaceColour, dark: Boolean): C
     )
 }
 
+/**
+ * The boxes' colour (the owner, 6 Dec): cards, sheets, menus and bars. [MATCH] keeps the background's own tint;
+ * the greys tint them as [SurfaceColour] tints the pages; [ACCENT] gives them a touch of the accent.
+ */
+enum class BoxColour(val label: String, val hue: Float = 0f, val saturation: Float = 0f) {
+    MATCH("Same as the background"),
+    GREY("Grey"),
+    WARM("Warm grey", hue = 30f, saturation = 0.09f),
+    COOL("Blue grey", hue = 215f, saturation = 0.12f),
+    ACCENT("A touch of the accent");
+
+    companion object {
+        fun parse(value: String?): BoxColour = entries.firstOrNull { it.name == value } ?: MATCH
+    }
+}
+
+/** How strong names and hints are against the page. */
+enum class TextStrength(val label: String) {
+    SOFT("Soft"), NORMAL("Normal"), STRONG("Strong");
+
+    companion object {
+        fun parse(value: String?): TextStrength = entries.firstOrNull { it.name == value } ?: NORMAL
+    }
+}
+
+/** The colour of what's set now, at the right of a setting. */
+enum class ValueColour(val label: String) {
+    FROST("Frost"), ACCENT("Accent"), GREY("Grey");
+
+    companion object {
+        fun parse(value: String?): ValueColour = entries.firstOrNull { it.name == value } ?: FROST
+    }
+}
+
+/** [c]'s hue (0 to 360), saturation and lightness (0 to 1). */
+internal fun hslOf(c: Color): Triple<Float, Float, Float> {
+    val max = maxOf(c.red, c.green, c.blue)
+    val min = minOf(c.red, c.green, c.blue)
+    val l = (max + min) / 2f
+    val d = max - min
+    if (d < 0.0001f) return Triple(0f, 0f, l)
+    val s = d / (1f - kotlin.math.abs(2f * l - 1f)).coerceAtLeast(0.0001f)
+    val h = when (max) {
+        c.red -> ((c.green - c.blue) / d).mod(6f)
+        c.green -> (c.blue - c.red) / d + 2f
+        else -> (c.red - c.green) / d + 4f
+    } * 60f
+    return Triple(h.mod(360f), s.coerceIn(0f, 1f), l)
+}
+
+/** A step of the boxes' brightness, as lightness: lighter boxes on dark pages, darker ones on light pages. */
+private const val BOX_STEP_DARK = 0.015f
+private const val BOX_STEP_LIGHT = -0.012f
+private const val BOX_ACCENT_DARK = 0.22f
+private const val BOX_ACCENT_LIGHT = 0.32f
+
+/**
+ * [this] with its boxes (the containers, lowest to highest) in [boxes]' tint and [light] steps from the background
+ * ([app.siansa.data.DEFAULT_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
+ * brings the boxes back into view.
+ */
+internal fun ColorScheme.withBoxes(boxes: BoxColour, light: Int, dark: Boolean, accent: Color): ColorScheme {
+    if (boxes == BoxColour.MATCH && light == app.siansa.data.DEFAULT_BOX_LIGHT) return this
+    val step = (light - app.siansa.data.DEFAULT_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
+    fun box(c: Color): Color {
+        val (h, s, l) = hslOf(c)
+        val (hue, sat) = when (boxes) {
+            BoxColour.MATCH -> h to s
+            BoxColour.ACCENT -> hslOf(accent).first to if (dark) BOX_ACCENT_DARK else BOX_ACCENT_LIGHT
+            else -> boxes.hue to boxes.saturation
+        }
+        return Color.hsl(hue, sat, (l + step).coerceIn(0f, 1f))
+    }
+    return copy(
+        surfaceContainerLowest = box(surfaceContainerLowest), surfaceContainerLow = box(surfaceContainerLow), surfaceContainer = box(surfaceContainer),
+        surfaceContainerHigh = box(surfaceContainerHigh), surfaceContainerHighest = box(surfaceContainerHighest), surfaceVariant = box(surfaceVariant),
+        // The lines follow the boxes, so an outline shows on them however bright they are.
+        outlineVariant = box(outlineVariant),
+    )
+}
+
+/** [this] with names and hints [strength]: softer, or as strong as the page allows. Normal leaves them. */
+internal fun ColorScheme.withText(strength: TextStrength, dark: Boolean): ColorScheme {
+    if (strength == TextStrength.NORMAL) return this
+    fun lit(c: Color, lightness: Float): Color = hslOf(c).let { (h, s, _) -> Color.hsl(h, s, lightness) }
+    val (name, hint) = when {
+        dark && strength == TextStrength.SOFT -> 0.84f to 0.6f
+        dark -> 1f to 0.82f
+        strength == TextStrength.SOFT -> 0.24f to 0.42f
+        else -> 0f to 0.24f
+    }
+    return copy(onSurface = lit(onSurface, name), onBackground = lit(onBackground, name), onSurfaceVariant = lit(onSurfaceVariant, hint))
+}
+
 /** Whether [c] is (nearly) grey: its channels hardly differ. */
 internal fun isGreyish(c: Color): Boolean = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue) < 0.12f
 
@@ -188,9 +285,27 @@ data class ThemeChoice(
     val seed: Int = app.siansa.data.DEFAULT_THEME_SEED,
     /** The accent colour (issues #313, #404). */
     val selection: SelectionColour = SelectionColour.DEFAULT,
-    /** Pages, cards, sheets and menus (issue #761). */
+    /** The background, and the boxes while they match it (issue #761). */
     val surfaces: SurfaceColour = SurfaceColour.GREY,
+    /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline (the owner, 6 Dec). */
+    val boxes: BoxColour = BoxColour.MATCH,
+    val boxLight: Int = app.siansa.data.DEFAULT_BOX_LIGHT,
+    val outline: Boolean = false,
+    val text: TextStrength = TextStrength.NORMAL,
+    val values: ValueColour = ValueColour.FROST,
 )
+
+/** [this] with [choice]'s boxes and text: the parts of the theme set apart from its colour scheme. */
+internal fun ColorScheme.withParts(choice: ThemeChoice, dark: Boolean, accent: Color): ColorScheme =
+    withBoxes(choice.boxes, choice.boxLight, dark, accent).withText(choice.text, dark)
+
+/** A thin line around a box, when the theme's Outline is on (Settings › Theme › Boxes). */
+@Composable
+fun Modifier.boxOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    if (LocalChoice.current.outline) border(BOX_OUTLINE, MaterialTheme.colorScheme.outline.copy(alpha = BOX_OUTLINE_ALPHA), shape) else this
+
+private val BOX_OUTLINE = 1.dp  // spacing: exact
+private const val BOX_OUTLINE_ALPHA = 0.55f
 
 /** Filled selected items (chips, the current tab): the accent colour exactly as picked in Themes (issue #404). */
 val Selected: Color
@@ -236,7 +351,7 @@ fun WithAccent(accent: Color?, onAccent: Color?, content: @Composable () -> Unit
 private val LocalThemeAccent = staticCompositionLocalOf { Brand.Amber }
 private val LocalOnAccent = staticCompositionLocalOf { Color(0xFF2A1700) }
 private val LocalDarkColours = staticCompositionLocalOf { SiansaDark }
-private val LocalChoice = staticCompositionLocalOf { ThemeChoice() }
+internal val LocalChoice = staticCompositionLocalOf { ThemeChoice() }
 
 private val SiansaDark = darkColorScheme(
     primary = Brand.Amber,
@@ -353,10 +468,11 @@ fun SiansaTheme(choice: ThemeChoice = ThemeChoice(), content: @Composable () -> 
     val dark = isDark(choice)
     val plain = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), dark)
-    val scheme = plain.withSelection(fill)
+    val scheme = plain.withSelection(fill).withParts(choice, dark, fill)
     val accent = accentFor(fill, plain.surface)
     val darkPlain = if (dark) plain else themeScheme(choice.colours, true, choice.pureBlack, choice.seed, choice.surfaces)
-    val darkScheme = darkPlain.withSelection(selectionColourOf(choice.selection, accentOf(choice.colours, darkPlain), true))
+    val darkFill = selectionColourOf(choice.selection, accentOf(choice.colours, darkPlain), true)
+    val darkScheme = darkPlain.withSelection(darkFill).withParts(choice, true, darkFill)
     CompositionLocalProvider(
         LocalChoice provides choice,
         LocalAccent provides accent,
@@ -374,7 +490,7 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
     val choice = LocalChoice.current
     val plain = themeScheme(choice.colours, true, seed = choice.seed, surfaces = choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), true)
-    val scheme = plain.withSelection(fill)
+    val scheme = plain.withSelection(fill).withParts(choice, true, fill)
     val accent = accentFor(fill, plain.surface)
     CompositionLocalProvider(
         LocalAccent provides accent,
@@ -402,4 +518,9 @@ fun themeChoiceOf(settings: app.siansa.data.AppSettings): ThemeChoice = ThemeCho
     seed = settings.themeSeed,
     selection = SelectionColour.parse(settings.themeSelection),
     surfaces = SurfaceColour.parse(settings.surfaceColour),
+    boxes = BoxColour.parse(settings.boxColour),
+    boxLight = settings.boxLight,
+    outline = settings.boxOutline,
+    text = TextStrength.parse(settings.textStrength),
+    values = ValueColour.parse(settings.valueColour),
 )

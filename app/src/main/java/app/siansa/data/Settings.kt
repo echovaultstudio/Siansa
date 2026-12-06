@@ -57,6 +57,9 @@ const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 const val DEFAULT_THEME_COLOURS = "SIANSA"
 const val DEFAULT_THEME_SELECTION = "THEME"
 const val DEFAULT_SURFACE_COLOUR = "GREY"
+/** How far the boxes stand out from the background: 0 (barely) to 10; 2 is the look before it could be set. */
+val BOX_LIGHT = 0..10
+const val DEFAULT_BOX_LIGHT = 2
 
 /**
  * The accent when none was saved: "Match theme", on a fresh install and for someone who picked their colours
@@ -342,6 +345,17 @@ data class AppSettings(
     val themeSelection: String = DEFAULT_THEME_SELECTION,
     /** Pages, cards, sheets and menus, by name ("GREY", "WARM", "COOL", "THEME"), issue #761. */
     val surfaceColour: String = DEFAULT_SURFACE_COLOUR,
+    /**
+     * The theme's other parts (the owner, 6 Dec: "a standardised and global theming scheme"): the boxes' colour by
+     * name ("MATCH", "GREY", "WARM", "COOL", "ACCENT"), how far they stand out from the background (0 to 10), whether
+     * each has a thin outline, how strong the text is ("SOFT", "NORMAL", "STRONG"), and the colour of what's set now
+     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set.
+     */
+    val boxColour: String = "MATCH",
+    val boxLight: Int = DEFAULT_BOX_LIGHT,
+    val boxOutline: Boolean = false,
+    val textStrength: String = "NORMAL",
+    val valueColour: String = "FROST",
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -705,6 +719,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         themeSeed = prefs.getInt("theme_seed", DEFAULT_THEME_SEED),
         themeSelection = prefs.getString("theme_selection", null) ?: defaultSelectionFor(prefs.getString("theme_colours", null)),
         surfaceColour = prefs.getString("surface_colour", null) ?: DEFAULT_SURFACE_COLOUR,
+        boxColour = prefs.getString("box_colour", null) ?: "MATCH",
+        boxLight = prefs.getInt("box_light", DEFAULT_BOX_LIGHT).coerceIn(BOX_LIGHT),
+        boxOutline = prefs.getBoolean("box_outline", false),
+        textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
+        valueColour = prefs.getString("value_colour", null) ?: "FROST",
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -1240,6 +1259,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setSurfaceColour(name: String) {
         prefs.edit().putString("surface_colour", name).apply()
         _state.value = _state.value.copy(surfaceColour = name)
+    }
+
+    /** The theme's other parts; each one left out stays as it is. */
+    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null) {
+        val now = _state.value
+        val next = now.copy(
+            boxColour = boxColour ?: now.boxColour, boxLight = (boxLight ?: now.boxLight).coerceIn(BOX_LIGHT), boxOutline = boxOutline ?: now.boxOutline,
+            textStrength = textStrength ?: now.textStrength, valueColour = valueColour ?: now.valueColour,
+        )
+        prefs.edit().putString("box_colour", next.boxColour).putInt("box_light", next.boxLight).putBoolean("box_outline", next.boxOutline)
+            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).apply()
+        _state.value = next
     }
 
     fun setSelectionColour(name: String) {

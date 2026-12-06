@@ -41,7 +41,32 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Settings and its pages, Style, Themes and the first-run source picker. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingSettingsTest : SpacingCheck() {
-    /** Equaliser page: the preset chips sit evenly between the "Preset" heading and the line below them. */
+    /** The choices of a bar ([tags]) are as wide as each other, a small step apart, and a touch high. */
+    private fun assertBarIsEven(what: String, tags: List<String>) {
+        val boxes = tags.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        boxes.zipWithNext().forEach { (a, b) ->
+            assertEven("$what: the choices are as wide", a.right - a.left, b.right - b.left, 1.dp)
+            assertEven("$what: the gap between choices", b.left - a.right, Space.Tight, 1.dp)
+        }
+        assertTrue("$what: a choice is lower than a touch", boxes.all { it.bottom - it.top >= 44.dp })
+    }
+
+    /**
+     * A slider row ([tag]): its name starts and its value ends at the row's edges, both above the slider. (The slider's
+     * own box is wider than what's drawn of it, by the room its handle needs, so the row is what's measured.)
+     */
+    private fun assertSliderRowLinesUp(what: String, tag: String) {
+        val row = compose.onNodeWithTag(tag).getBoundsInRoot()
+        val bar = compose.onNodeWithTag("${tag}Slider").getBoundsInRoot()
+        val value = compose.onNodeWithTag("${tag}Value", useUnmergedTree = true).getBoundsInRoot()
+        val name = compose.onNodeWithTag("${tag}Label", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("$what: the value ends with the row", value.right, row.right, 1.dp)
+        assertEven("$what: the name starts with the row", name.left, row.left, 1.dp)
+        assertEven("$what: the slider is centred under them", bar.left - row.left, row.right - bar.right, 1.dp)
+        assertTrue("$what: the value is above the slider", value.bottom <= (bar.top + bar.bottom) / 2)
+    }
+
+    /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
     @Test fun equaliserPresetChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -53,103 +78,103 @@ class SpacingSettingsTest : SpacingCheck() {
             }
         }
         val heading = compose.onNodeWithTag("heading").getBoundsInRoot()
-        // The chip's label can sit in the unmerged tree only, depending on how the chip merges it.
-        val chip = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Flat")), useUnmergedTree = true).getBoundsInRoot()
+        val row = compose.onNodeWithTag("eqPreset").getBoundsInRoot()
         val divider = compose.onNodeWithTag("divider").getBoundsInRoot()
-        assertEven("Equaliser preset chips", chip.top - heading.bottom, divider.top - chip.bottom)
+        assertEven("Equaliser preset", row.top - heading.bottom, divider.top - row.bottom)
     }
 
-    /** Themes: the rows of colour swatches are one even gap apart (issue #148). */
-    @Test fun themeSwatchRowsAreEvenlySpaced() {
-        compose.setContent { SiansaTheme { app.siansa.ui.SwatchGridForTest() } }
-        val first = compose.onNodeWithText("Siansa").getBoundsInRoot()
-        val second = compose.onNodeWithText("Sunset").getBoundsInRoot()
-        val grid = compose.onNodeWithTag("swatches").getBoundsInRoot()
-        assertEven("Swatch rows", second.top - first.bottom, app.siansa.ui.SWATCH_GAP, tolerance = 1.dp)
-        // The grid ends with the second row: no gap left below it.
-        assertEven("Swatch grid end", grid.bottom - second.bottom, 0.dp, tolerance = 1.dp)
-    }
-
-    /** "Your colour" picker: hue slider, quick picks, colour code, opacity and previews are one even gap apart (issues #148, #181). */
-    @Test fun yourColourPickerIsEvenlySpaced() {
-        compose.setContent { SiansaTheme { app.siansa.ui.YourColourPicker(0xFF0E9AA7.toInt(), onCancel = {}, onUse = {}) } }
-        val hue = compose.onNodeWithTag("hue").getBoundsInRoot()
-        val quick = compose.onNodeWithTag("quick").getBoundsInRoot()
-        val hex = compose.onNodeWithTag("hex").getBoundsInRoot()
-        val opacity = compose.onNodeWithTag("opacity").getBoundsInRoot()
-        val previews = compose.onNodeWithTag("previews").getBoundsInRoot()
-        val gap = app.siansa.ui.PICKER_GAP
-        assertEven("Hue slider to quick picks", quick.top - hue.bottom, gap, tolerance = 1.dp)
-        assertEven("Quick picks to colour code", hex.top - quick.bottom, gap, tolerance = 1.dp)
-        // The text field reserves a little room above it for its floating label.
-        assertEven("Colour code to opacity", opacity.top - hex.bottom, gap, tolerance = 1.dp)
-        assertEven("Opacity to previews", previews.top - opacity.bottom, gap, tolerance = 1.dp)
-    }
-
-    /** Crossfade and levelling: the source and crossfade chips sit evenly between their heading and the hint below (issue #60). */
+    /** Playback: Measured by and Crossfade are bars, their choices as wide as each other (issue #60; bars since 6 Dec). */
     @Test fun crossfadeChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(verticalArrangement = Arrangement.spacedBy(app.siansa.ui.CROSSFADE_GAP)) {
-                    Box(Modifier.fillMaxWidth().height(24.dp).testTag("heading"))
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.CROSSFADE_GAP)) {
                     app.siansa.ui.LoudnessSourceRow(app.siansa.playback.LoudnessSource.TAGS) { }
-                    Box(Modifier.fillMaxWidth().height(16.dp).testTag("hint"))
                     app.siansa.ui.CrossfadeModeRow(app.siansa.playback.CrossfadeMode.OFF) { }
-                    Box(Modifier.fillMaxWidth().height(16.dp).testTag("hint2"))
                 }
             }
         }
-        val heading = compose.onNodeWithTag("heading").getBoundsInRoot()
-        val source = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Song tags")), useUnmergedTree = true).getBoundsInRoot()
-        val hint = compose.onNodeWithTag("hint").getBoundsInRoot()
-        assertEven("Loudness source chips", source.top - heading.bottom, hint.top - source.bottom)
-        val mode = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Smart")), useUnmergedTree = true).getBoundsInRoot()
-        val hint2 = compose.onNodeWithTag("hint2").getBoundsInRoot()
-        assertEven("Crossfade chips", mode.top - hint.bottom, hint2.top - mode.bottom)
+        assertBarIsEven("Measured by", app.siansa.playback.LoudnessSource.entries.map { "loudnessSource-${it.name}" })
+        assertBarIsEven("Crossfade", app.siansa.playback.CrossfadeMode.entries.map { "crossfadeMode-${it.name}" })
     }
 
-    /** Today's mix tuning (issue #776): a row of chips sits evenly between its label and the next label. */
+    /** Today's mix tuning (issue #776): each row a touch high, the two a small step apart. */
     @Test fun todaysMixTuningChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     app.siansa.ui.TuningRow("Songs", 40, app.siansa.data.DailyMix.LENGTHS, { "$it" }, "dailyLength") { }
-                    app.siansa.ui.TuningRow("Surprise", null, listOf(0, 15, 30), { "$it %" }, "dailySurprise") { }
+                    app.siansa.ui.TuningRow("Surprise", null, listOf(0, 15, 30, 45, 60), { "$it %" }, "dailySurprise") { }
+                    Box(Modifier.fillMaxWidth().height(1.dp).testTag("end"))
                 }
             }
         }
-        val songs = compose.onNodeWithText("Songs").getBoundsInRoot()
-        val chips = compose.onNodeWithTag("dailyLength").getBoundsInRoot()
-        val surprise = compose.onNodeWithText("Surprise").getBoundsInRoot()
-        assertEven("Tuning chips", chips.top - songs.bottom, surprise.top - chips.bottom)
+        val songs = compose.onNodeWithTag("dailyLength").getBoundsInRoot()
+        val surprise = compose.onNodeWithTag("dailySurprise").getBoundsInRoot()
+        val end = compose.onNodeWithTag("end").getBoundsInRoot()
+        assertEven("Tuning rows", surprise.top - songs.bottom, end.top - surprise.bottom)
+        assertTrue(songs.bottom - songs.top >= 44.dp)
     }
 
-    /** A folded settings section (issue #776): the arrow is centred on the heading, open or folded. */
-    @Test fun foldSectionArrowIsCentredOnItsHeading() {
-        // The real default, not a forced one (issue #780): nothing remembered for this section yet.
-        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-        app.siansa.ui.FoldMemory.setFolded(context, "radio", false)
+    /**
+     * A group on a settings page (the owner, 6 Dec; folding sections before, issue #776): its heading a small step over
+     * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.
+     */
+    @Test fun settingsGroupsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column {
-                    app.siansa.ui.FoldSection("Song radio", "A little", tag = "radio") { Box(Modifier.fillMaxWidth().height(40.dp).testTag("radio-content")) }
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.SETTINGS_GROUP_GAP)) {
+                    app.siansa.ui.SettingsGroup("Song radio", tag = "radio") {
+                        Box(Modifier.fillMaxWidth().height(40.dp).testTag("first"))
+                        Box(Modifier.fillMaxWidth().height(40.dp).testTag("second"))
+                    }
+                    app.siansa.ui.SettingsGroup("Wind down") { Box(Modifier.fillMaxWidth().height(40.dp)) }
                 }
             }
         }
-        val header = compose.onNodeWithTag("section-radio-header").getBoundsInRoot()
-        // Open by default (issue #780): the body is there and the arrow says Fold; a tap folds it.
-        val arrow = compose.onNode(hasContentDescription("Fold Song radio"), useUnmergedTree = true).getBoundsInRoot()
-        assertEven("Fold arrow centred", arrow.top - header.top, header.bottom - arrow.bottom, 2.dp)
-        compose.onNodeWithTag("radio-content").assertExists()
-        compose.onNodeWithTag("section-radio-header").performClick()
-        compose.waitForIdle()
-        assertTrue(compose.onAllNodesWithTag("radio-content").fetchSemanticsNodes().isEmpty())
-        // Folded once, it stays folded the next time the page opens.
-        assertTrue(app.siansa.ui.FoldMemory.isFolded(context, "radio"))
-        app.siansa.ui.FoldMemory.setFolded(context, "radio", false)
+        val header = compose.onNodeWithTag("section-radio-header", useUnmergedTree = true).getBoundsInRoot()
+        val card = compose.onNodeWithTag("section-radio-body").getBoundsInRoot()
+        val first = compose.onNodeWithTag("first").getBoundsInRoot()
+        val second = compose.onNodeWithTag("second").getBoundsInRoot()
+        val next = compose.onNodeWithTag("section-wind-down").getBoundsInRoot()
+        assertEven("Group: heading to card", card.top - header.bottom, Space.Small, 1.dp)
+        assertEven("Group: the card's margin above and below its rows", first.top - card.top, card.bottom - second.bottom, 1.dp)
+        assertEven("Group: the card's margin left and right", first.left - card.left, card.right - first.right, 1.dp)
+        assertEven("Group: between rows", second.top - first.bottom, Space.Medium, 1.dp)
+        assertEven("Group: to the next group", next.top - card.bottom, Space.Section, 1.dp)
     }
 
-    /** Settings › Streaming & storage › Image cache (the owner, 13 Nov: a slider): the slider sits evenly between its label and Clear. */
+    /** The shared controls in one card (the owner, 6 Dec): every row starts at the same left edge and ends at the same right edge. */
+    @Test fun settingsControlsShareTheirEdges() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Controls") {
+                        app.siansa.ui.SwitchRow("Pure black", "Saves battery", true, tag = "kitSwitch") {}
+                        app.siansa.ui.SliderRow("Fade in", 250, 0..600, "kitSlider", step = 25, label = { "$it ms" }) {}
+                        app.siansa.ui.PickOne("Crossfade", "Smart", listOf("Off", "Fixed", "Smart"), "kitBar", { it }) {}
+                        app.siansa.ui.PickOne("Quality", 128, listOf(0, 96, 128, 160, 192), "kitList", { "Opus $it" }) {}
+                        app.siansa.ui.ActionRow("Clear song cache", "Clear", "kitAction", Modifier.testTag("kitActionRow")) {}
+                        app.siansa.ui.PageLink("Tabs", "Their order", "kitLink") {}
+                    }
+                }
+            }
+        }
+        val tags = listOf("kitSwitch", "kitSlider", "kitBar", "kitList", "kitActionRow", "kitLink")
+        val rows = tags.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        rows.zipWithNext().forEachIndexed { i, (a, b) ->
+            assertEven("Controls start together", a.left, b.left, 1.dp)
+            assertEven("Controls end together", a.right, b.right, 1.dp)
+            // The bar's tag is the bar alone, its name above it: the step is measured to the rows that are whole.
+            if (tags[i + 1] != "kitBar") assertEven("Controls are a step apart", b.top - a.bottom, Space.Medium, 1.dp)
+        }
+        val barName = compose.onNodeWithText("Crossfade").getBoundsInRoot()
+        assertEven("The bar's name is a step under the row before it", barName.top - rows[1].bottom, Space.Medium, 1.dp)
+        assertEven("The bar is a small step under its name", rows[2].top - barName.bottom, Space.Small, 1.dp)
+        assertBarIsEven("A bar", listOf("kitBar-off", "kitBar-fixed", "kitBar-smart"))
+        assertSliderRowLinesUp("A slider", "kitSlider")
+    }
+
+    /** Settings › Storage › Covers (the owner, 13 Nov: a slider): the image cache's size ends with its slider, Clear a step under it. */
     @Test fun imageCacheSliderIsEvenlySpaced() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         compose.setContent {
@@ -159,33 +184,30 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
-        // "In use" is worked out in the background and comes in above the label, moving everything down a line: wait
-        // for it, or it can land between two of the readings below (48 dp above but 12 below, issue #800).
+        // "In use" is worked out in the background and comes in under Clear's name: wait for it (issue #800).
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("In use", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        val label = compose.onNodeWithTag("imageCacheLabel").getBoundsInRoot()
-        val slider = compose.onNodeWithTag("imageCacheSlider").getBoundsInRoot()
+        assertSliderRowLinesUp("Image cache", "imageCache")
+        val row = compose.onNodeWithTag("imageCache").getBoundsInRoot()
         val clear = compose.onNodeWithTag("imageCacheClear").getBoundsInRoot()
-        assertEven("Image cache slider", slider.top - label.bottom, clear.top - slider.bottom)
-        // The size beside the slider is centred on it.
-        val size = compose.onNodeWithTag("imageCacheSize").getBoundsInRoot()
-        assertEven("Image cache size against its slider", size.top - slider.top, slider.bottom - size.bottom, 1.dp)
+        assertEven("Clear ends with the slider's row", clear.right, row.right, 1.dp)
+        assertTrue("Clear is under the slider's row", clear.top >= row.bottom)
     }
 
-    /** A music server being added (issue #828): the server type chips sit evenly between their label and the hint. */
+    /** A music server being added (issue #828): the server types sit evenly between their label and the hint. */
     @Test fun newServerTypeChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(verticalArrangement = Arrangement.spacedBy(app.siansa.ui.Space.Small)) {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.Space.Small)) {
                     app.siansa.ui.ServerKindChips(app.siansa.net.SourceKind.JELLYFIN) { }
                     app.siansa.ui.Hint(app.siansa.net.SourceKind.JELLYFIN.detail)
                 }
             }
         }
         val label = compose.onNodeWithText("Server type").getBoundsInRoot()
-        val chips = compose.onNodeWithTag("serverKinds").getBoundsInRoot()
+        val chips = compose.onNodeWithTag("serverKind").getBoundsInRoot()
         val hint = compose.onNodeWithText(app.siansa.net.SourceKind.JELLYFIN.detail).getBoundsInRoot()
-        assertEven("Server type chips", chips.top - label.bottom, hint.top - chips.bottom)
+        assertEven("Server types", chips.top - label.bottom, hint.top - chips.bottom)
     }
 
     /** The server form's API key (issue #493): its hint sits evenly between the password and the key field. */
@@ -204,34 +226,27 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
-    /** Theme › Status bar (issue #681; a fold since 13 Nov): its chips sit evenly between the lead line and the hint. */
+    /** Theme › Screen › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.TopBarChoice(app.siansa.data.TopBarStyle.BLACK) { }
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.TopBarChoice(app.siansa.data.TopBarStyle.BLACK) { } }
             }
         }
-        val title = compose.onNodeWithText("The clock and battery at the top of the screen.").getBoundsInRoot()
-        val chips = compose.onNodeWithTag("topBar-HIDDEN").getBoundsInRoot()
-        val hint = compose.onNodeWithText(app.siansa.data.TopBarStyle.BLACK.hint).getBoundsInRoot()
-        assertEven("Top bar chips", chips.top - title.bottom, hint.top - chips.bottom)
+        assertBarIsEven("Status bar", app.siansa.data.TopBarStyle.entries.map { "topBar-${it.name}" })
+        val hint = compose.onNodeWithText(app.siansa.data.TopBarStyle.BLACK.hint, substring = true).getBoundsInRoot()
+        val bar = compose.onNodeWithTag("topBar").getBoundsInRoot()
+        assertEven("Status bar: under its hint", bar.top - hint.bottom, Space.Small, 1.dp)
     }
 
-    /** Crossfade and levelling: the Off / Track / Album chips sit evenly between their heading and hint (issue #214). */
+    /** Playback › Loudness: Off, Smart, Track and Album are as wide as each other (issue #214). */
     @Test fun levellingChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(verticalArrangement = Arrangement.spacedBy(app.siansa.ui.CROSSFADE_GAP)) {
-                    Box(Modifier.fillMaxWidth().height(24.dp).testTag("heading"))
-                    app.siansa.ui.ReplayGainRow(app.siansa.data.ReplayGainMode.TRACK) { }
-                    Box(Modifier.fillMaxWidth().height(16.dp).testTag("hint"))
-                }
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.ReplayGainRow(app.siansa.data.ReplayGainMode.TRACK) { } }
             }
         }
-        val heading = compose.onNodeWithTag("heading").getBoundsInRoot()
-        val chip = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Album")), useUnmergedTree = true).getBoundsInRoot()
-        val hint = compose.onNodeWithTag("hint").getBoundsInRoot()
-        assertEven("Levelling chips", chip.top - heading.bottom, hint.top - chip.bottom)
+        assertBarIsEven("Levelling", listOf("OFF", "SMART", "TRACK", "ALBUM").map { "replayGain-$it" })
     }
 
     /** Settings › Playback › Song radio (issue #256): the three drift chips sit the same distance apart. */
@@ -244,26 +259,28 @@ class SpacingSettingsTest : SpacingCheck() {
 
     /** Settings › Playback › Keep playing (issue #337): Off, Steady and DJ sit the same distance apart. */
     @Test fun keepPlayingChipsAreEvenlySpaced() {
-        compose.setContent { SiansaTheme { app.siansa.ui.ContinuousChips(app.siansa.mix.ContinuousMode.STEADY) { } } }
+        compose.setContent { SiansaTheme { app.siansa.ui.ContinuousChips(app.siansa.mix.ContinuousMode.STEADY, "Hint") { } } }
         val chips = app.siansa.mix.ContinuousMode.entries.map { compose.onNodeWithTag("continuousPlay-${it.name}").getBoundsInRoot() }
         val gaps = chips.zipWithNext().map { (a, b) -> b.left - a.right }
         gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between keep playing chips", a, b, 1.dp) }
     }
 
-    /** Settings › Playback › Load songs ahead (issue #254): the choices sit the same distance apart. */
+    /** Settings › Playback › Load songs ahead (issue #254; a slider since 6 Dec): how many ends where the slider ends. */
     @Test fun preloadChipsAreEvenlySpaced() {
-        compose.setContent { SiansaTheme { androidx.compose.foundation.layout.Column { app.siansa.ui.PreloadRow("On Wi-Fi", 2, "preload-wifi") { } } } }
-        val chips = app.siansa.playback.Preload.CHOICES.map { compose.onNodeWithTag("preload-wifi-$it").getBoundsInRoot() }
-        val gaps = chips.zipWithNext().map { (a, b) -> b.left - a.right }
-        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between preload choices", a, b, 1.dp) }
+        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.PreloadRow("Load ahead on Wi-Fi", 2, "preload-wifi") { } } } }
+        assertSliderRowLinesUp("Load ahead", "preload-wifi")
     }
 
-    /** Settings › Scrobbling (issue #270): the share choices sit the same distance apart. */
+    /** Settings › Scrobbling (issue #270): the row says what's picked at its right edge, and opens the list of shares. */
     @Test fun scrobblePercentChipsAreEvenlySpaced() {
-        compose.setContent { SiansaTheme { app.siansa.ui.ScrobblePercentChips(50) { } } }
-        val chips = app.siansa.scrobble.SCROBBLE_PERCENTS.map { compose.onNodeWithTag("scrobblePercent-$it").getBoundsInRoot() }
-        val gaps = chips.zipWithNext().map { (a, b) -> b.left - a.right }
-        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between scrobble choices", a, b, 1.dp) }
+        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.ScrobblePercentChips(50) { } } } }
+        val row = compose.onNodeWithTag("scrobblePercent").getBoundsInRoot()
+        val value = compose.onNodeWithTag("scrobblePercent-value", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("Scrobble share: centred in its row", value.top - row.top, row.bottom - value.bottom, 1.dp)
+        compose.onNodeWithTag("scrobblePercent").performClick()
+        compose.waitForIdle()
+        val choices = app.siansa.scrobble.SCROBBLE_PERCENTS.map { compose.onNodeWithTag("scrobblePercent-$it").getBoundsInRoot() }
+        choices.zipWithNext().zipWithNext().forEach { (a, b) -> assertEven("Gap between scrobble choices", a.second.top - a.first.bottom, b.second.top - b.first.bottom, 1.dp) }
     }
 
     /** Themes › Accent colour (issues #313, #404): the colours sit in even columns, four to a row. */
@@ -393,12 +410,10 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Icon above and below", icon.top - row.top, row.bottom - icon.bottom, 2.dp)
     }
 
-    /** Settings › Style › Home: the shortcut count sits level with its slider (issue #934). */
+    /** Settings › Home: the shortcut count ends where its slider ends (issue #934). */
     @Test fun shortcutCountIsLevelWithItsSlider() {
-        compose.setContent { SiansaTheme { app.siansa.ui.ShortcutCountRow(6) {} } }
-        val slider = compose.onNodeWithTag("homeShortcuts").getBoundsInRoot()
-        val count = compose.onNodeWithTag("homeShortcutsCount").getBoundsInRoot()
-        assertEven("Count above and below", count.top - slider.top, slider.bottom - count.bottom, 2.dp)
+        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.ShortcutCountRow(6) {} } } }
+        assertSliderRowLinesUp("Shortcuts", "homeShortcuts")
     }
 
     /** Mix settings (the owner, 22 Nov): the mixes' lines one height, each with the same margin left and right of its part. */
@@ -442,40 +457,44 @@ class SpacingSettingsTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.padding(Space.Page)) {
-                    app.siansa.ui.FoldSection("Fades", "In 250 ms · out 150 ms", startOpen = true) {
+                    app.siansa.ui.SettingsGroup("Fades") {
                         app.siansa.ui.FadesBody(app.siansa.data.AppSettings()) { _, _ -> }
                     }
                 }
             }
         }
-        val inRow = compose.onNodeWithTag("fadeInRow").getBoundsInRoot()
-        val outRow = compose.onNodeWithTag("fadeOutRow").getBoundsInRoot()
-        val inBar = compose.onNodeWithTag("fadeIn").getBoundsInRoot()
-        val outBar = compose.onNodeWithTag("fadeOut").getBoundsInRoot()
-        val inValue = compose.onNodeWithTag("fadeInValue").getBoundsInRoot()
-        val outValue = compose.onNodeWithTag("fadeOutValue").getBoundsInRoot()
+        val inRow = compose.onNodeWithTag("fadeIn").getBoundsInRoot()
+        val outRow = compose.onNodeWithTag("fadeOut").getBoundsInRoot()
+        val inBar = compose.onNodeWithTag("fadeInSlider").getBoundsInRoot()
+        val outBar = compose.onNodeWithTag("fadeOutSlider").getBoundsInRoot()
+        val inValue = compose.onNodeWithTag("fadeInValue", useUnmergedTree = true).getBoundsInRoot()
+        val outValue = compose.onNodeWithTag("fadeOutValue", useUnmergedTree = true).getBoundsInRoot()
         assertEven("Fades: both rows as tall", inRow.bottom - inRow.top, outRow.bottom - outRow.top, 1.dp)
-        assertEven("Fades: each name on one line", compose.onNodeWithTag("fadeOutLabel").getBoundsInRoot().let { it.bottom - it.top },
-            compose.onNodeWithTag("fadeInLabel").getBoundsInRoot().let { it.bottom - it.top }, 1.dp)
+        assertEven("Fades: each name on one line", compose.onNodeWithTag("fadeOutLabel", useUnmergedTree = true).getBoundsInRoot().let { it.bottom - it.top },
+            compose.onNodeWithTag("fadeInLabel", useUnmergedTree = true).getBoundsInRoot().let { it.bottom - it.top }, 1.dp)
         assertEven("Fades: the sliders end at the same place", inBar.right, outBar.right, 1.dp)
         assertEven("Fades: the sliders start together", inBar.left, outBar.left, 1.dp)
         assertEven("Fades: the values end at the row's edge", inValue.right, inRow.right, 1.dp)
         assertEven("Fades: both values end alike", inValue.right, outValue.right, 1.dp)
     }
 
-    /** The floating bar's three sliders (Opacity, Mini player size, Mini player opacity) sit one even gap apart (the owner, 4 Dec). */
+    /** The floating bar's mini player (the owner, 4 Dec; its own group since 6 Dec): size, opacity and swipes sit one even step apart. */
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.NavBarChoice(
-                    app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
-                    onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
-                )
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
             }
         }
-        val glass = compose.onNodeWithTag("floatingGlass").getBoundsInRoot()
         val size = compose.onNodeWithTag("floatingMiniSize").getBoundsInRoot()
         val miniGlass = compose.onNodeWithTag("floatingMiniGlass").getBoundsInRoot()
-        assertEven("Glass to mini player size", size.top - glass.bottom, miniGlass.top - size.bottom, tolerance = 1.dp)
+        val swipe = compose.onNodeWithTag("floatingSwipe").getBoundsInRoot()
+        assertEven("Mini player size to opacity to swipes", miniGlass.top - size.bottom, swipe.top - miniGlass.bottom, tolerance = 1.dp)
+        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
+        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
     }
 }

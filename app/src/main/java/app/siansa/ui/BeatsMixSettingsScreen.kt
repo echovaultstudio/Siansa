@@ -178,14 +178,10 @@ internal fun MixSettingsBody(
                                 }
                             }
                             if (keeps) {
-                                Text("Keep a mix playable for", style = MaterialTheme.typography.bodyLarge)
-                                Hint("How long a mix you played still plays from your shortcuts. For every listener.")
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                    KEEP_DAYS.forEach { days ->
-                                        FilterChip(selected = d.keepDays == days, onClick = { save(emptyMap(), days) },
-                                            label = { Text(if (days == 1) "1 day" else "$days days") }, modifier = Modifier.testTag("mixKeep-$days"))
-                                    }
-                                }
+                                PickOne(
+                                    "Keep a mix playable for", d.keepDays, KEEP_DAYS, "mixKeep", { if (it == 1) "1 day" else "$it days" },
+                                    hint = "How long a mix you played still plays from your shortcuts. For every listener.", optionTag = { "$it" },
+                                ) { save(emptyMap(), it) }
                             }
                             if (d.tuned(line)) {
                                 TextButton(onClick = { save(d.under(line).associate { it.name to it.default }, null) }, modifier = Modifier.testTag("mixLineAuto-${line.key}")) {
