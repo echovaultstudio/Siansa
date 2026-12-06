@@ -174,8 +174,8 @@ top of Home.
 player (the progress line along its bottom) floating just above it. Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
-- **Shrink while scrolling** (on at first): scrolling down a page folds the bar into the mini player, with the open
-  page's icon at its left (tap it for the tabs); scrolling up brings the bar back.
+- **Shrink while scrolling** (on at first): scrolling down a page hides the tabs and the mini player slides down into
+  their place, looking just as it did; scrolling up brings the tabs back.
 - **Swipe the mini player for songs** (on at first): left for the next song, right for the one before.
 - **Opacity** (70 % at first): how solid the bar is, from **Solid** (100 %, black in the dark theme) down to 0 %, the
   clearest glass. Lower, and on Android 12 and newer the page behind it shows through blurred like frosted glass, lit
