@@ -51,14 +51,19 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("$what: a choice is lower than a touch", boxes.all { it.bottom - it.top >= 44.dp })
     }
 
-    /** A slider row ([tag]): its value ends where its slider ends, and its name starts where the slider starts. */
+    /**
+     * A slider row ([tag]): its name starts and its value ends at the row's edges, both above the slider. (The slider's
+     * own box is wider than what's drawn of it, by the room its handle needs, so the row is what's measured.)
+     */
     private fun assertSliderRowLinesUp(what: String, tag: String) {
+        val row = compose.onNodeWithTag(tag).getBoundsInRoot()
         val bar = compose.onNodeWithTag("${tag}Slider").getBoundsInRoot()
         val value = compose.onNodeWithTag("${tag}Value", useUnmergedTree = true).getBoundsInRoot()
         val name = compose.onNodeWithTag("${tag}Label", useUnmergedTree = true).getBoundsInRoot()
-        assertEven("$what: the value ends with the slider", value.right, bar.right, 1.dp)
-        assertEven("$what: the name starts with the slider", name.left, bar.left, 1.dp)
-        assertTrue("$what: the value is under the slider", value.bottom <= bar.top + 1.dp)
+        assertEven("$what: the value ends with the row", value.right, row.right, 1.dp)
+        assertEven("$what: the name starts with the row", name.left, row.left, 1.dp)
+        assertEven("$what: the slider is centred under them", bar.left - row.left, row.right - bar.right, 1.dp)
+        assertTrue("$what: the value is above the slider", value.bottom <= (bar.top + bar.bottom) / 2)
     }
 
     /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
@@ -98,7 +103,7 @@ class SpacingSettingsTest : SpacingCheck() {
             SiansaTheme {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     app.siansa.ui.TuningRow("Songs", 40, app.siansa.data.DailyMix.LENGTHS, { "$it" }, "dailyLength") { }
-                    app.siansa.ui.TuningRow("Surprise", null, listOf(0, 15, 30), { "$it %" }, "dailySurprise") { }
+                    app.siansa.ui.TuningRow("Surprise", null, listOf(0, 15, 30, 45, 60), { "$it %" }, "dailySurprise") { }
                     Box(Modifier.fillMaxWidth().height(1.dp).testTag("end"))
                 }
             }

@@ -241,8 +241,9 @@ internal fun <T> PickOne(
 private fun <T> PickBar(value: T, choices: List<T>, tag: String, label: (T) -> String, optionTag: (T) -> String, onPick: (T) -> Unit) {
     val shape = MaterialTheme.shapes.medium
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight).selectableGroup().testTag(tag),
+        // The tag first, so it names the whole bar, not the bar less its inner margin.
+        Modifier.fillMaxWidth().testTag(tag).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         choices.forEach { c ->
