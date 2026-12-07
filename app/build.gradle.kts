@@ -180,7 +180,7 @@ dependencies {
     // Screenshot tests (issue #710): parts of the app drawn on Robolectric and compared with the approved images in
     // app/src/test/screenshots. Roborazzi takes Compose from the app, so nothing here moves Compose's version.
     testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.79.0")
     testImplementation(composeBom)
