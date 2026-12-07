@@ -115,8 +115,16 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
 
 /** Siansa Beats' [mixes] as a row in [look]: its carousel, tiles of four covers, or as any row has that look. */
 @Composable
-private fun BeatsMixesRow(key: String, title: String, mixes: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
+private fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
     val graph = LocalGraph.current
+    // A mix's page shows the picture its card has here (the owner, 7 Dec): noted as it's opened or played.
+    val style = LocalPictureStyle.current
+    val mixes = remember(given, style) {
+        given.map { m ->
+            m.copy(onOpen = { MixPictures.note(m.key, style, m.own); m.onOpen() },
+                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own); play() } })
+        }
+    }
     // Its title opens its mixes as a list, as every row's does (the owner, 30 Nov).
     val openRow = LocalOpenRow.current
     val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
@@ -187,7 +195,7 @@ internal fun MixMosaicTile(given: CrateRecord) {
         val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))
         val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
         val names = LocalCardNames.current
-        CardPicture(record.covers, null, colors, record.name, square, songIds = remember(record.songs) { record.songs.map { it.id } },
+        CardPicture(record.covers, null, colors, record.name, square, own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
             artists = remember(record.songs) { artistLine(record.songs) },
             names = when (names) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = if (LocalCardLines.current) record.caption else "")
         // Under it, two lines each (the owner, 21 Nov: genres were cut off); on it, when the row's Names says so.
@@ -231,25 +239,18 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         }
         Unit
     }
-    // Its own cover, where Siansa Beats drew one and it's asked for (0.85; the owner, 7 Dec); else each album's cover
-    // once: up to six different ones, as a pile of stickers has five places (issue #1518).
-    val covers = homeMixCovers(mix.cover, graph.settings.current.beatsFor(app.siansa.data.BeatsUse.COVERS)) { app.siansa.data.albumCovers(songs, 6) }
-    return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
+    // Each album's cover once: up to six different ones, as a pile of stickers has five places (issue #1518). The cover
+    // Siansa Beats drew for it (0.85) goes along on its own: only the row's Siansa Beats look shows it (the owner, 7 Dec).
+    val covers = app.siansa.data.albumCovers(songs, 6)
+    return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play, own = mix.cover)
 }
-
-/**
- * The covers a mix's card is drawn from: its [own], drawn by Siansa Beats, alone when there is one and it's [wanted]
- * (so every look that shows covers shows that one, not a tile of it among album covers); else its [albums]' covers.
- */
-internal fun homeMixCovers(own: String?, wanted: Boolean, albums: () -> List<String>): List<String> =
-    if (own != null && wanted) listOf(own) else albums()
 
 /** A Siansa Beats mix as an item any of Home's looks can draw: its name, what's in it, its first cover. */
 internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
     key = record.key, title = record.name, subtitle = record.caption, coverArt = record.covers.firstOrNull { it != null },
     colors = record.colors ?: tileColors(record.key), open = record.onOpen, play = record.onPlay, mosaic = record.covers,
     meta = app.siansa.mix.CoverRows.songCount(record.songs.size).orEmpty(),
-    songs = record.songs,
+    songs = record.songs, own = record.own,
 )
 
 /**

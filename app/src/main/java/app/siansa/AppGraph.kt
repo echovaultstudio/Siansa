@@ -84,6 +84,7 @@ import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsSound
 import app.siansa.net.BeatsCoverSource
+import app.siansa.ui.MixPictures
 import app.siansa.net.BeatsCovers
 import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
@@ -144,6 +145,7 @@ import okhttp3.Protocol
 /** Everything the app shares, created once in [SiansaApp]. */
 @OptIn(UnstableApi::class)
 class AppGraph(val app: Application) {
+    init { MixPictures.attach(app) }  // how each mix's card was shown, for its page
     /**
      * Background work. An error in one job is logged (with where it happened) instead of closing the
      * app, and the other jobs carry on.

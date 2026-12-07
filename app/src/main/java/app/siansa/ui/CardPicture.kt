@@ -102,8 +102,16 @@ fun CardPicture(
     // An artist's picture (issue #1355; the owner, 24 Nov: "artist images always round"): its photo round, centred on
     // the card's own colours, whatever the row's Pictures say.
     round: Boolean = false,
+    // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
+    own: String? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
+    if (style == PictureStyle.BEATS) {
+        // Its own cover, whole; without one, as Auto shows it.
+        CardPicture(if (own != null) listOf(own) else covers, if (own != null) own else cover, colors, title, modifier, shape, px, showName, nameOver,
+            names, line, if (own != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, content)
+        return
+    }
     val draw = LocalCoverDraw.current
     val palette = LocalPictureColours.current
     val ownName = names != false && !nameOver
@@ -133,7 +141,8 @@ fun CardPicture(
                     for (col in 0..1) draw(distinct[row * 2 + col], px / 2, Modifier.weight(1f).fillMaxSize(), RectangleShape, null)
                 }
             }
-            PictureStyle.COVER, PictureStyle.AUTO -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
+            // Siansa Beats' own cover comes here as One cover (above).
+            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
             PictureStyle.AURA -> AuraPicture(paint, title, ownName)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
@@ -486,6 +495,7 @@ internal fun pictureShown(
         PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> if (distinct >= 2) style else one
         PictureStyle.COVER, PictureStyle.GLOW, PictureStyle.FROST, PictureStyle.POSTER -> if (hasCover) style else PictureStyle.AURA
         PictureStyle.AURA -> style
+        PictureStyle.BEATS -> one  // shown as its own cover before it gets here (CardPicture)
     }
 }
 

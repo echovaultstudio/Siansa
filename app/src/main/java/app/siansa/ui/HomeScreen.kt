@@ -946,6 +946,22 @@ private fun BuildingCard() {
 @Composable
 fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
 
+/**
+ * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
+ * look, with the cover Siansa Beats drew where that's the look), else four of its covers as before.
+ */
+@Composable
+fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
+    val shown = MixPictures.of(mix.id)
+    if (shown == null) {
+        CoverMosaic(mix, modifier)
+        return
+    }
+    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(8.dp), 600, names = false, style = shown.style,
+        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
+}
+
 /** Four of [covers] in a square, two by two (one when there are fewer than four). */
 @Composable
 fun CoverMosaic(covers: List<String?>, modifier: Modifier = Modifier) {

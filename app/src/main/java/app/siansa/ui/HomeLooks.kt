@@ -68,6 +68,8 @@ data class HomeItem(
     val progress: Float? = null,
     /** A mix's covers: in a cover grid it shows four of them, two by two, as its own tiles do (#1263). */
     val mosaic: List<String?> = emptyList(),
+    /** The cover Siansa Beats drew for it (a mix of its own): the Siansa Beats look shows it. */
+    val own: String? = null,
     /** Its songs, when known: a hero's Play and Shuffle play them (the owner, 20 Nov). */
     val songs: List<Song> = emptyList(),
     /** Its songs' ids, for its colours by mood (the owner, 20 Nov); its [songs]' when not given. */
@@ -264,7 +266,7 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
             .semantics(mergeDescendants = true) {}
             .testTag(if (featured) "homeFeatured" else "homeCoverGridCell"),
     ) {
-        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(0.dp), if (featured) 600 else 300,
+        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(0.dp), if (featured) 600 else 300, own = item.own,
             nameOver = true, songIds = item.songIds, artists = item.artists, round = item.round) { paint ->
             Column(
                 Modifier
@@ -331,7 +333,7 @@ fun HomeHero(
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
                 // Its name stands beside it, so it's never on the picture as well (issue #1353: a mix not made yet, or
                 // an Aura, said "Wake up" twice).
-                CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HERO_COVER), RoundedCornerShape(8.dp), 600, names = false, songIds = item.songIds, artists = item.artists, round = item.round)
+                CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HERO_COVER), RoundedCornerShape(8.dp), 600, names = false, songIds = item.songIds, artists = item.artists, round = item.round, own = item.own)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                     WholeWordsText(item.title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
                     val line = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
@@ -373,7 +375,7 @@ private fun HeroCards(cards: List<HomeItem>) {
                         Modifier.width(side).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open ${card.title}", onClick = card.open)
                             .semantics(mergeDescendants = true) {}.testTag("homeHeroCard"),
                     ) {
-                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side), RoundedCornerShape(8.dp), 300,
+                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side), RoundedCornerShape(8.dp), 300, own = card.own,
                             names = true, line = "", songIds = card.songIds, artists = card.artists, round = card.round)
                         if (card.subtitle.isNotBlank()) {
                             Spacer(Modifier.height(Space.Small))
@@ -438,7 +440,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
             // An artist keeps its round photo whatever the row's pictures.
             item.round && item.coverArt != null -> Cover(item.coverArt, 300, square, shape)
             item.round -> Box(square.background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
-            else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, showName = !named, songIds = item.songIds, artists = item.artists,
+            else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, showName = !named, songIds = item.songIds, artists = item.artists, own = item.own,
                 names = when (LocalCardNames.current) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = item.subtitle)
         }
         if (named) {
@@ -519,7 +521,7 @@ internal fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TI
         // or on it, as the row's Names choice says (the owner, 21 Nov).
         val on = names == app.siansa.data.CardNames.ON
         Column(Modifier.width(tile).clickable(onClickLabel = "Open ${item.title}", onClick = item.open).testTag("homeLookTile")) {
-            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), songIds = item.songIds, artists = item.artists,
+            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), songIds = item.songIds, artists = item.artists, own = item.own,
                 names = when (names) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = item.subtitle)
             // On Auto, a picture with its name on it has just its line under it.
             val style = LocalPictureStyle.current
@@ -580,7 +582,7 @@ private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp
 @Composable
 private fun ItemArt(item: HomeItem, modifier: Modifier) {
     val shape = if (item.round) CircleShape else RoundedCornerShape(8.dp)
-    if (!item.round) CardPicture(item.mosaic, item.coverArt, item.colors, item.title, modifier, shape, songIds = item.songIds, artists = item.artists)
+    if (!item.round) CardPicture(item.mosaic, item.coverArt, item.colors, item.title, modifier, shape, songIds = item.songIds, artists = item.artists, own = item.own)
     else if (item.coverArt != null) Cover(item.coverArt, 300, modifier, shape)
     else Box(modifier.clip(shape).background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
 }
