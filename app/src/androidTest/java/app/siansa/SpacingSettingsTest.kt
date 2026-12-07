@@ -49,6 +49,11 @@ class SpacingSettingsTest : SpacingCheck() {
             assertEven("$what: the gap between choices", b.left - a.right, Space.Tight, 1.dp)
         }
         assertTrue("$what: a choice is lower than a touch", boxes.all { it.bottom - it.top >= 44.dp })
+        // As tall as each other, top to bottom: a name on two lines doesn't leave the picked one short (issue #1595).
+        boxes.zipWithNext().forEach { (a, b) ->
+            assertEven("$what: the choices start as high", a.top, b.top, 1.dp)
+            assertEven("$what: the choices are as tall", a.bottom - a.top, b.bottom - b.top, 1.dp)
+        }
     }
 
     /**
