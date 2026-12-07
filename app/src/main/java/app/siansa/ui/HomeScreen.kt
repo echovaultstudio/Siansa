@@ -962,6 +962,13 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
 }
 
+/**
+ * The cover a mix's page takes its colour from (issue #1597; the owner, 7 Dec: the page's colour "seems totally off"): the
+ * one Siansa Beats drew, when that's the picture the page shows. Null for any other picture: the page keeps the colour
+ * of its kind of mix, which is the one its made-up pictures are drawn in.
+ */
+internal fun mixPageCover(shown: MixPictures.Shown?): String? = shown?.takeIf { it.style == app.siansa.data.PictureStyle.BEATS }?.own
+
 /** Four of [covers] in a square, two by two (one when there are fewer than four). */
 @Composable
 fun CoverMosaic(covers: List<String?>, modifier: Modifier = Modifier) {

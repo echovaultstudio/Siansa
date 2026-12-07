@@ -522,10 +522,13 @@ fun MixScreen(nav: NavController, id: String) {
         }
     }
     val m = mix.valueOrNull()
+    // Painted in its cover's colour when it shows the one Siansa Beats drew, as an album's page is (issue #1597).
+    val drawn = m?.let { mixPageCover(MixPictures.of(it.id)) }
+    val drawnColour = rememberCoverColor(drawn)
     CollectionPage(
         nav = nav,
         title = m?.title ?: "Mix",
-        color = lerp(tileColors(m?.selectorId ?: "mix").first, Color.Black, 0.25f),
+        color = if (drawn != null) drawnColour else lerp(tileColors(m?.selectorId ?: "mix").first, Color.Black, 0.25f),
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
