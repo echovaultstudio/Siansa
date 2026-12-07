@@ -1,6 +1,10 @@
 package app.siansa.net
 
-import app.siansa.ui.homeMixCovers
+import app.siansa.data.HomeLook
+import app.siansa.data.HomeSection
+import app.siansa.data.PictureStyle
+import app.siansa.ui.MixPictures
+import app.siansa.ui.rowOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,10 +52,30 @@ class BeatsCoversTest {
         assertFalse(BeatsCovers.isCover("", "http://beats.lan:8090/api/mixes/cover/k"))
     }
 
-    @Test fun aMixesCardShowsItsOwnCoverAloneWhenThereIsOneAndItsWanted() {
-        val albums = { listOf("al-1", "al-2", "al-3", "al-4") }
-        assertEquals(listOf("beats-cover:x"), homeMixCovers("beats-cover:x", true, albums))
-        assertEquals(albums(), homeMixCovers("beats-cover:x", false, albums))  // switched off on Siansa Beats' card
-        assertEquals(albums(), homeMixCovers(null, true, albums))  // an older Siansa Beats
+    @Test fun siansaBeatsOwnCoverIsALookOfTheRowsItFills() {
+        // The owner, 7 Dec: "a separate toggle for picture from beats… selecting cut outs shows generated ones".
+        val beats = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = true).pictures
+        val phone = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = false).pictures
+        assertTrue(PictureStyle.BEATS in beats)
+        assertFalse(PictureStyle.BEATS in phone)
+        assertTrue(PictureStyle.CUTOUTS in beats && PictureStyle.CUTOUTS in phone)
+        // Kept and read back as any look is.
+        assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS), PictureStyle.parse(PictureStyle.format(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS))))
+    }
+
+    @Test fun aMixesPageIsToldHowItsCardWasShown() {
+        // The owner, 7 Dec: "whatever is selected needs to be the image on the actual list page".
+        val cover = BeatsCovers.idOf(path)
+        val kept = linkedMapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover), "beats-b" to MixPictures.Shown(PictureStyle.CUTOUTS, null))
+        assertEquals(kept, MixPictures.parse(MixPictures.format(kept)))
+        // What isn't a line of it, a look that's gone or a cover that isn't Siansa Beats' is left out.
+        assertEquals(mapOf("beats-c" to MixPictures.Shown(PictureStyle.GLOW, null)),
+            MixPictures.parse("junk\nbeats-x\tshape\t\nbeats-c\tglow\thttp://elsewhere.example/x.jpg\n\tglow\t"))
+        assertEquals(emptyMap<String, MixPictures.Shown>(), MixPictures.parse(null))
+        MixPictures.note("beats-a", PictureStyle.BEATS, cover)
+        assertEquals(MixPictures.Shown(PictureStyle.BEATS, cover), MixPictures.of("beats-a"))
+        MixPictures.note("beats-a", PictureStyle.POSTER, cover)  // its row's look changed: the page follows
+        assertEquals(PictureStyle.POSTER, MixPictures.of("beats-a")?.style)
+        assertNull(MixPictures.of("beats-never-opened"))
     }
 }

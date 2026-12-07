@@ -1440,8 +1440,6 @@ object BeatsUse {
     const val MOODS = "moods"
     /** Home's mixes made from your listening (Siansa Beats 0.53), instead of your own carousels. */
     const val MIXES = "mixes"
-    /** Each of its mixes' own cover, drawn by Siansa Beats (0.85), instead of the covers of the mix's albums. */
-    const val COVERS = "covers"
 }
 
 /** The carousel's three sizes on Home (the owner, 20 Nov): big sleeves, compact (three in view), or a small strip. */

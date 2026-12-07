@@ -334,7 +334,11 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     PILE("pile", "Stickers", "Its covers stuck on at angles"),
     TAPED("taped", "Taped", "Its covers taped on paper"),
     // Shape (issue #153) was taken out on 27 Nov (the owner): a row set to it shows Auto.
-    CUTOUTS("cutouts", "Cut-outs", "Circles and squares, like a scrapbook");
+    CUTOUTS("cutouts", "Cut-outs", "Circles and squares, like a scrapbook"),
+    // A choice of its own (the owner, 7 Dec: "a separate toggle for picture from beats… selecting cut outs shows
+    // generated ones"): only this look shows the cover Siansa Beats drew; every other is made of the albums' covers.
+    // Offered on the rows Siansa Beats fills. A card that has none (an older Siansa Beats) shows Auto.
+    BEATS("beats", "Siansa Beats", "The cover Siansa Beats drew for the mix");
 
     companion object {
         /** Reads the saved styles ("made_for_you:glow,quick:colour"); unknown sections and styles are dropped. */

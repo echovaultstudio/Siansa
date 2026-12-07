@@ -971,7 +971,7 @@ private fun PictureChips(
     style: app.siansa.data.PictureStyle,
     tag: String,
     // The styles that change this row ([rowOptions]); every one for a hero's small cards.
-    styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries,
+    styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries - app.siansa.data.PictureStyle.BEATS,
     onPick: (app.siansa.data.PictureStyle) -> Unit,
 ) {
     Column(Modifier.padding(bottom = Space.Medium).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {

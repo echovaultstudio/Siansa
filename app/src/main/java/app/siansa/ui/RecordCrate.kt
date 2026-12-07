@@ -66,6 +66,8 @@ data class CrateRecord(
     val colors: Pair<Color, Color>? = null,
     /** An artist: its photo is round on the sleeve (issue #1355). */
     val round: Boolean = false,
+    /** The cover Siansa Beats drew for it (a mix of its own, 0.85): the Siansa Beats look shows it. */
+    val own: String? = null,
     /** Plays it straight away, when it can be (a mix): a tap does it with Play on tap on (the owner, 27 Nov). */
     val onPlay: (() -> Unit)? = null,
     /** Held: with Play on tap on, what a tap would otherwise do, open it. */
@@ -257,7 +259,7 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
         CardPicture(record.covers, null, colors, record.name, Modifier.fillMaxSize(), RectangleShape, 600, nameOver = nameOnIt, songIds = ids,
             // Names under the row, as the row's Names says: none on the sleeve then (the owner, 21 Nov).
             names = if (LocalCardNames.current == app.siansa.data.CardNames.UNDER) false else null,
-            artists = remember(record.songs) { artistLine(record.songs) }, round = record.round) { paint ->
+            artists = remember(record.songs) { artistLine(record.songs) }, round = record.round, own = record.own) { paint ->
             if (!nameOnIt) return@CardPicture
             Column(
                 Modifier

@@ -41,9 +41,9 @@ Its page (**Settings › Services › Siansa Beats**) only connects it; under **
 page where it's switched:
 
 - **Loudness and DJ blends**: Playback (the loudness source; **DJ blends** under Crossfade & DJ blends).
-- **Home's mixes and Mix settings**: Mixes (**Home's mixes**: Siansa Beats or this phone; **Siansa Beats' covers**:
-  each mix's own cover, drawn by Siansa Beats 0.85 or newer and designed by its AI when one is set up. Off: its
-  albums' covers).
+- **Home's mixes and Mix settings**: Mixes (**Home's mixes**: Siansa Beats or this phone). A row Siansa Beats fills
+  has one more **Pictures** look, **Siansa Beats**: each mix's own cover, drawn by Siansa Beats 0.85 or newer and
+  designed by its AI when one is set up. Every other look is made of the albums' covers.
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
   by words**; **Moods in Flow**).
 - **Your listens**: Scrobbling (**Scrobble to Siansa Beats**).

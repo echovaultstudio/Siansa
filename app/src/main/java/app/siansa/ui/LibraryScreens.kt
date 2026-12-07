@@ -528,7 +528,7 @@ fun MixScreen(nav: NavController, id: String) {
         color = lerp(tileColors(m?.selectorId ?: "mix").first, Color.Black, 0.25f),
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
-        cover = { mod -> if (m != null) CoverMosaic(m, mod) else Box(mod) },
+        cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
         saveAsPlaylist = true,
         // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one (the owner, 30 Nov).
         pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",

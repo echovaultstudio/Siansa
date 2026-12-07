@@ -68,9 +68,10 @@ class RowOptionsTest {
 
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {
         // Mixes: every style, in the looks that draw their pictures.
-        assertEquals(PictureStyle.entries.toList(), rowOptions(mixes, HomeLook.TILES, null).pictures)
+        // Every look but Siansa Beats' own cover, which only a row Siansa Beats fills has (BeatsCoversTest).
+        assertEquals(PictureStyle.entries - PictureStyle.BEATS, rowOptions(mixes, HomeLook.TILES, null).pictures)
         // Today's mix's big card paints its picture; a book's and For now's are as they are.
-        assertEquals(PictureStyle.entries.toList(), rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
+        assertEquals(PictureStyle.entries - PictureStyle.BEATS, rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).pictures)
         // In the carousel Auto is already the cover on its own light.
