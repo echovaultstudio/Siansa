@@ -93,7 +93,7 @@ See [Playback](playback.md).
 
 | Setting | What it does |
 |---|---|
-| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (your vibes and Today's mix). While Siansa Beats makes them, the phone makes none of its own. With Siansa Beats: **Mix settings** (what goes into them). With this phone: **Today's mix and vibes**. See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
+| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (your vibes and Today's mix). While Siansa Beats makes them, the phone makes none of its own. With Siansa Beats: **Mix settings** (what goes into them) and **Siansa Beats' covers** (each mix's own cover, drawn by Siansa Beats 0.85 or newer; off: its albums' covers). With this phone: **Today's mix and vibes**. See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
 | **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by tags or by a sound described to AudioMuse-AI; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
 | **Radios** | **Radio wandering**: how far a song radio may wander: Stay close, A little, Wander. |
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |

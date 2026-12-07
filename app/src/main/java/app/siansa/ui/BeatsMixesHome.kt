@@ -231,10 +231,18 @@ private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, 
         }
         Unit
     }
-    // Each album's cover once: up to six different ones, as a pile of stickers has five places (issue #1518).
-    val covers = app.siansa.data.albumCovers(songs, 6)
+    // Its own cover, where Siansa Beats drew one and it's asked for (0.85; the owner, 7 Dec); else each album's cover
+    // once: up to six different ones, as a pile of stickers has five places (issue #1518).
+    val covers = homeMixCovers(mix.cover, graph.settings.current.beatsFor(app.siansa.data.BeatsUse.COVERS)) { app.siansa.data.albumCovers(songs, 6) }
     return CrateRecord(key = id, name = mix.name, caption = mix.caption, covers = covers, songs = songs, onOpen = open, onPlay = play)
 }
+
+/**
+ * The covers a mix's card is drawn from: its [own], drawn by Siansa Beats, alone when there is one and it's [wanted]
+ * (so every look that shows covers shows that one, not a tile of it among album covers); else its [albums]' covers.
+ */
+internal fun homeMixCovers(own: String?, wanted: Boolean, albums: () -> List<String>): List<String> =
+    if (own != null && wanted) listOf(own) else albums()
 
 /** A Siansa Beats mix as an item any of Home's looks can draw: its name, what's in it, its first cover. */
 internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(

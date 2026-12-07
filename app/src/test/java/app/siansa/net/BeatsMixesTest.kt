@@ -28,6 +28,7 @@ class BeatsMixesTest {
         "shelves":[
           {"key":"now","title":"Your early morning","note":"Weekdays, 05:00–09:00","mixes":[
             {"id":"now-1","key":"2026-11-17-early-weekdays-now-1","name":"Velvet Undertow","named":"ai","why":"Like A, B and C.","about":"Slow synths and hazy voices","tags":["Sung"],"genres":["Ambient"],"artists":["A"],"energy":0.12,"mood":0.3,"own":2,
+             "cover":"api/mixes/cover/2026-11-17-early-weekdays-now-1?user=max&v=ab12cd34ef","covered":"ai",
              "songs":[{"id":"s1","title":"One","artist":"A","album":"","own":true},{"id":"s2","title":"Two","artist":"B","album":"","own":false}]},
             {"id":"now-2","name":"Empty","named":"sound","why":"","tags":[],"genres":[],"artists":[],"energy":null,"mood":null,"own":0,"songs":[]}]},
           {"key":"daily","title":"Made for you","note":"","mixes":[]},
@@ -55,6 +56,9 @@ class BeatsMixesTest {
         assertEquals(listOf("s1", "s2"), first.songIds)
         assertEquals(0.12, first.energy!!, 1e-9)
         assertEquals(2, first.own)
+        // Its own cover, drawn by Siansa Beats (0.85): a cover id of its kind; none from a mix that says none.
+        assertEquals("beats-cover:api/mixes/cover/2026-11-17-early-weekdays-now-1?user=max&v=ab12cd34ef", first.cover)
+        assertNull(got.shelves[1].mixes.single().cover)
         assertFalse(got.shelves[1].mixes.single().aiNamed)
         assertNull(got.shelves[1].mixes.single().energy)
         assertEquals("Dark outside: the sun rises at 08:22", got.daylight?.said)
