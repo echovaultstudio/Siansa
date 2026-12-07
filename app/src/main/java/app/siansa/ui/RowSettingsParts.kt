@@ -114,30 +114,13 @@ private const val VALUE_LINE_TITLE = 0.6f
 @Composable
 internal fun SheetRule() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-/** A few options in one bar, the chosen one filled: Card, Hero, Hero + 3, Hero + 4. */
+/**
+ * A few options in one bar, the chosen one filled: Card, Hero, Hero + 3, Hero + 4. The settings' own bar ([PickBar]),
+ * so a row's sheet and a settings page pick the same way (the owner, 7 Dec).
+ */
 @Composable
 internal fun <T> SegmentBar(options: List<T>, chosen: T, label: (T) -> String, tag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(Space.Tight),
-        horizontalArrangement = Arrangement.spacedBy(Space.Tight),
-    ) {
-        for (option in options) {
-            val on = option == chosen
-            Box(
-                Modifier.weight(1f).heightIn(min = SEGMENT).clip(RoundedCornerShape(8.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable(role = Role.RadioButton) { onPick(option) }
-                    .semantics { selected = on }.testTag(tag(option)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label(option), Modifier.padding(horizontal = Space.Tight),
-                    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
+    PickBar(chosen, options, label, tag, modifier, onPick)
 }
 
 /** Every look as a small card with a picture of it, three across; the chosen one ringed. */
@@ -209,7 +192,6 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
 }
 
 private val SHEET_LINE = 52.dp
-private val SEGMENT = 36.dp
 private const val LOOKS_ACROSS = 3
 private val LOOK_PICTURE = 44.dp
 private val LOOK_BLOCK = 24.dp

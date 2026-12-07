@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -233,31 +236,37 @@ internal fun <T> PickOne(
                 if (name != null) SettingName(name)
                 if (hint != null) Hint(hint)
             }
-            PickBar(value, choices, tag, label, optionTag, onPick)
+            PickBar(value, choices, label, { "$tag-${optionTag(it)}" }, Modifier.testTag(tag), onPick)
         }
     } else {
         PickFromList(name ?: "", value, choices, tag, label, modifier, hint, optionTag, onPick)
     }
 }
 
-/** [PickOne]'s bar: every choice in view, the picked one filled. */
+/**
+ * The one bar to pick from, the same on every page and sheet (the owner, 7 Dec: "make sure the selector boxes have the
+ * same design everywhere. In cards they look different and are off set"): every choice in view, the picked one
+ * filled, on the darkest surface with a hairline round it. Every choice is as tall as the tallest, so a name on two
+ * lines never leaves the picked one shorter than its neighbours. [cellTag] tags each choice; the bar's own tag comes
+ * in [modifier], first, so it names the whole bar.
+ */
 @Composable
-private fun <T> PickBar(value: T, choices: List<T>, tag: String, label: (T) -> String, optionTag: (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellTag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
     val shape = MaterialTheme.shapes.medium
     Row(
-        // The tag first, so it names the whole bar, not the bar less its inner margin.
-        Modifier.fillMaxWidth().testTag(tag).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight).selectableGroup(),
+        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight)
+            .height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         choices.forEach { c ->
             val on = c == value
             Box(
-                Modifier.weight(1f).heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
                     .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
                     .padding(horizontal = Space.Tight)
-                    .testTag("$tag-${optionTag(c)}"),
+                    .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
