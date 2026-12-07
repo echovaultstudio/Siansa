@@ -78,4 +78,14 @@ class BeatsCoversTest {
         assertEquals(PictureStyle.POSTER, MixPictures.of("beats-a")?.style)
         assertNull(MixPictures.of("beats-never-opened"))
     }
+
+    @Test fun aMixesPageTakesItsColourFromTheCoverSiansaBeatsDrew() {
+        // Issue #1597 (the owner, 7 Dec: the page's colour "seems totally off"): from the cover when that's the picture
+        // the page shows; any other picture, or no cover, keeps the colour of its kind of mix.
+        val cover = BeatsCovers.idOf(path)
+        assertEquals(cover, app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.BEATS, cover)))
+        assertNull(app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.POSTER, cover)))
+        assertNull(app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.BEATS, null)))
+        assertNull(app.siansa.ui.mixPageCover(null))
+    }
 }

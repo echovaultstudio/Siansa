@@ -277,7 +277,7 @@ If you'd rather have them together, **Mix settings › In Siansa › All in one 
 
 Each shelf is a row of mixes: the one in the middle is sharp, the ones beside it smaller and blurred. Swipe to flick through,
 and tap the front one to open it and play it from there. Under it is its name and a few words on what's in it ("Wiry guitars and
-restless drums"); the artists it's like are on its own page. Siansa Beats makes the next part of the day's mixes a few
+restless drums"); the artists it's like are on its own page. When that page shows the cover Siansa Beats drew, it's painted in that cover's colour. Siansa Beats makes the next part of the day's mixes a few
 minutes before it starts, so they're there when the hour turns. With an AI service set up on Siansa Beats' page, the
 mixes get their name and words from it; without one, from their sound ("Calm Indie Rock", "Calm ambient, mostly
 instrumental").
