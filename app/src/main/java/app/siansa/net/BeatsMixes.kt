@@ -115,6 +115,8 @@ class BeatsMixes(
         val key: String = "",
         /** Forgotten artists' artists (Siansa Beats 0.66), the most played first: Home shows them in place of the mix. */
         val people: List<Person> = emptyList(),
+        /** Its own cover's id here ([BeatsCovers]), drawn by Siansa Beats (0.85); null from an older one. */
+        val cover: String? = null,
     ) {
         /** What Home shows under it: what's in it, never the artists (they're on its own page; the owner, 17 Nov). */
         val caption: String get() = about.ifBlank { genres.take(2).joinToString(", ").ifBlank { why } }
@@ -201,6 +203,7 @@ class BeatsMixes(
                                 own = (m["own"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
                                 about = m.text("about").orEmpty(),
                                 key = m.text("key").orEmpty(),
+                                cover = BeatsCovers.idOf(m.text("cover")),
                                 people = (m["people"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { p ->
                                     Person(
                                         name = p.text("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,

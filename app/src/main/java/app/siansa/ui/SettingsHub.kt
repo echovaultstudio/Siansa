@@ -402,6 +402,11 @@ fun RadiosScreen(nav: NavController) {
                 if (beatsOn) {
                     Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you. Today's mix is still the phone's.")
                     PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+                    // Each mix's own cover, drawn by Siansa Beats (0.85; the owner, 7 Dec). Off: its albums' covers, as before.
+                    SwitchRow("Siansa Beats' covers", "Each mix's own cover, drawn by Siansa Beats. Off: its albums' covers.",
+                        settings.beatsFor(app.siansa.data.BeatsUse.COVERS), tag = "mixesBeatsCovers") {
+                        graph.settings.setBeatsUse(app.siansa.data.BeatsUse.COVERS, it)
+                    }
                 } else {
                     PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off") { nav.navigate("vibes") }
                     // Issue #1389: the phone's own Smooth run, in More of you.

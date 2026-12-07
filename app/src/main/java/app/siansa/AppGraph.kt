@@ -83,6 +83,8 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsSound
+import app.siansa.net.BeatsCoverSource
+import app.siansa.net.BeatsCovers
 import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
 import app.siansa.net.Connection
@@ -222,6 +224,15 @@ class AppGraph(val app: Application) {
     val imageHttp: OkHttpClient = http.newBuilder()
         .dispatcher(Dispatcher().apply { maxRequests = 24; maxRequestsPerHost = 6 })
         .connectionPool(ConnectionPool(6, 5, TimeUnit.MINUTES))
+        // A mix's cover from Siansa Beats is asked for with the app's key, as every call to it is (BeatsApi): a
+        // picture's address can't carry one. Only that address at Siansa Beats' own gets it.
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val s = settings.current
+            if (s.beatsKey.isNotBlank() && BeatsCovers.isCover(s.beatsUrl, request.url.toString())) {
+                chain.proceed(request.newBuilder().header("Authorization", "Bearer ${s.beatsKey}").build())
+            } else chain.proceed(request)
+        }
         // Animated covers Navidrome can't shrink: downloaded once, then answered from the phone.
         .addInterceptor(CoverStore.interceptor)
         // The server's stand-in for a cover it doesn't have right now: its fingerprint is kept, so one kept on the
@@ -302,6 +313,7 @@ class AppGraph(val app: Application) {
         route = { id ->
             when {
                 id != null && id.startsWith(Book.COVER_PREFIX) -> bookCovers
+                BeatsCovers.handles(id) -> beatsCovers  // a mix's own cover, drawn by Siansa Beats
                 OutsideSource.handles(id) -> outside
                 else -> guests.sourceFor(id)
             }
@@ -309,6 +321,8 @@ class AppGraph(val app: Application) {
     )
     /** Stations and podcast episodes (issue #353): only ever asked about their own ids. */
     private val outside: MusicSource by lazy { OutsideSource(subsonic) }
+    /** A Siansa Beats mix's own cover: only [MusicSource.coverUrl] is ever asked of it. */
+    private val beatsCovers: MusicSource by lazy { BeatsCoverSource({ settings.current.beatsUrl }, subsonic) }
     /** Only [MusicSource.coverUrl] is ever asked of it: book cover ids are routed here and nowhere else. */
     private val bookCovers: MusicSource by lazy { BookCoverSource(audiobookshelf, subsonic) }
     // Users shown together share a music server, but AudioMuse reads each login as a server of its own: a shown
