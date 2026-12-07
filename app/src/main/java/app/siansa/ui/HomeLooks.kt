@@ -486,6 +486,7 @@ internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     colors = item.colors,
     round = item.round,
     onHold = item.hold,
+    own = item.own,
 )
 
 /**
