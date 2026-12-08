@@ -38,7 +38,7 @@ fun DiscoveryScreen(nav: NavController) {
         ) {
             // The Discover page (issue #1600; the owner, 8 Dec: "a toggleable feature on / off… also individually").
             SettingsGroup("Discover page", tag = "discover-page") {
-                SwitchRow("Discover", if (settings.beatsReady) "Its own page, from Your Library and Search. Siansa Beats finds it each night" else "Its own page, from Your Library and Search. Needs Siansa Beats", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
+                SwitchRow("Discover", if (settings.beatsReady) "On Search, beside the search box. Siansa Beats finds it each night" else "On Search, beside the search box. Needs Siansa Beats", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
                 if (settings.discoverOn) {
                     SwitchRow("Artists like yours", "Artists you don't have, like the ones you play most this month", settings.discoverArtists, tag = "discoverArtists") {
                         graph.settings.save(settings.copy(discoverArtists = it))

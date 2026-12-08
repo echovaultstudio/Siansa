@@ -293,14 +293,16 @@ class AppTourTest {
                 shot("14d-time-machine-year")
                 back()
             }
-            // Discover (issue #1600; it was "Other artists you might like", under Your listening): from its chip.
+            // Discover (issue #1616): part of Search, from the pill at the end of the search box.
             step("discover") {
-                libraryAll()
-                chip("Discover")
+                tab("Search")
+                idle(1500)
+                compose.onNodeWithTag("searchTab-discover").performClick()
                 idle(2500)
                 compose.onNodeWithTag("discoverPage").assertExists()
                 shot("14b-discover")
-                back()
+                compose.onNodeWithTag("searchTab-search").performClick()
+                idle(1000)
             }
             step("search and playing from it") {
                 tab("Search")

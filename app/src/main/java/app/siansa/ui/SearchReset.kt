@@ -20,6 +20,15 @@ object SearchReset {
     private val _opened = MutableStateFlow(0)
     val opened: StateFlow<Int> = _opened
     fun open() { _opened.value++ }
+
+    /**
+     * Search is to open on Discover (issue #1616): Home's "artists for you", or Discover's old address. A request
+     * waits until Search takes it ([discoverHandled]), so one made before Search was ever opened still counts.
+     */
+    private val _discover = MutableStateFlow(false)
+    val discover: StateFlow<Boolean> = _discover
+    fun showDiscover() { _discover.value = true }
+    fun discoverHandled() { _discover.value = false }
 }
 
 /** Whether the search page should act on reset request [latest], having handled [handled] (issue #189). */
