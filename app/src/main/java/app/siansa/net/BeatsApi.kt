@@ -128,19 +128,26 @@ class BeatsApi(
         // A name already there is AudioMuse-AI's own for a server ("Server name in AudioMuse-AI"): left as it is.
         val similar = path.startsWith(SIMILAR)
         if (similar && Regex("[?&]server=").containsMatchIn(path)) return path
-        val s = whoseSongs?.invoke(about) ?: settings()
+        val pick = pick(whoseSongs?.invoke(about) ?: settings())
+        // Before 0.43 Siansa Beats passed similar albums and artists on to AudioMuse-AI, whose server names are its own.
+        if (pick.id == null || (similar && !pick.similar)) return path
+        return withServer(path, pick.id)
+    }
+
+    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure. */
+    private suspend fun pick(s: AppSettings): Chosen {
         val kept = chosen[key(s)]?.takeIf { it.id != null || System.currentTimeMillis() - it.at < AGAIN_MS }
-        val pick = kept ?: try {
+        return kept ?: try {
             remember(Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: JsonObject(emptyMap())), s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Chosen(null, System.currentTimeMillis(), similar = false).also { chosen[key(s)] = it }
         }
-        // Before 0.43 Siansa Beats passed similar albums and artists on to AudioMuse-AI, whose server names are its own.
-        if (pick.id == null || (similar && !pick.similar)) return path
-        return withServer(path, pick.id)
     }
+
+    /** Siansa Beats' id for the server of login [s] (another user's on this phone too); null when it names none. */
+    suspend fun serverOf(s: AppSettings): String? = pick(s).id
 
     private fun request(path: String): Request.Builder {
         val s = settings()

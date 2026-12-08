@@ -244,23 +244,27 @@ With animations turned off on the phone, it only fades.
 A page of its own for finding music you don't have. The **Servers** chips below apply to every part. It's the second tab of **Search** (Search · Discover), and the
 **Discover** chip in Your Library opens it too.
 
-**Artists like yours.** Artists you don't have yet, similar to the ones you play most. They come from your server's
-artist info (Last.fm via Navidrome), and from Deezer when that's too few. Deezer also gives each one a photo, its
-number of albums and fans; only the artist's name is sent to Deezer. Made once a day, after a library sync.
+Discover needs [Siansa Beats](siansa-beats.md). Siansa Beats works it out each night after 3 am from your listening,
+so your phone doesn't: the artists you've played most in the last 30 days lead, and all your listening counts a
+little. The first time you open Discover, Siansa Beats looks straight away; that takes a minute or two. Without
+Siansa Beats, Discover says how to set it up.
+
+**Artists like yours.** Artists you don't have yet, like the ones you play most this month. They're Deezer's related
+artists, with Deezer's photo, number of albums and fans; an artist you play a lot leads to more of them.
 
 - **Because you play**: a row of your artists. Pick one and it sits in the middle of the **Map**, with the artists
   like it around it. A thicker line is an artist that's like more of the artists you play. **List** shows the same
   artists as cards, with why each is there.
-- Tap an artist for more and a link to Deezer. **Not for me** stops that artist being suggested on this phone.
+- Tap an artist for more and a link to Deezer. **Not for me** stops that artist being suggested again.
 - **Servers**: when more than one user's music shows on the phone (Settings › Connections), each has a chip here.
   Turn one off and its artists no longer count towards what's suggested: the kids' music, for one. At least one
   stays on.
 
 **New releases.** New albums, EPs and singles from the artists you play most (up to twelve of them) that came out
-in the last three months and aren't in your library. Looked for once a day. Tap one to open it on Deezer. With
+in the last three months and aren't in your library. Tap one to open it on Deezer. With
 more than one kind in the list, chips narrow it to **Albums**, **EPs** or **Singles**.
 
-**Missing albums.** Pick one of your artists: Discover says how many of their albums and EPs you have, and lists
+**Missing albums.** Pick one of your artists (up to twenty, the most played first): Discover says how many of their albums and EPs you have, and lists
 the ones you don't. An album counts as yours whatever its edition ("Deluxe", "Remastered", "Mixed") and whether
 or not its name carries the artist's; remixes and live albums are their own. An EP named after a song you already
 have is a single of it and isn't counted.
@@ -269,8 +273,9 @@ have is a single of it and isn't counted.
 straight from Deezer. Your music pauses for it and stays paused after; a preview is never in your queue, your
 history or a scrobble. **Stop** is on the button and in the bar at the foot of the page.
 
-New releases, missing albums and previews come from Deezer's public catalogue, with no account: only artist names
-are sent, and the preview's sound is fetched from Deezer.
+Artists, new releases and missing albums come from Deezer's public catalogue, asked by Siansa Beats with no
+account: only artist names are sent. Your phone fetches the pictures from Deezer, and a preview's sound when you
+tap Preview.
 
 **Concerts.** Off until you switch it on. Concerts still to come near your town by the artists you play most, and
 by the artists suggested to you (those say who they're like). Each shows its day, the time, the venue and the
@@ -288,7 +293,7 @@ artist's name and your town's place rounded to about 5 km. The town's name is se
 where it is.
 
 Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
-page**: Discover altogether (its chip and card go, and nothing is asked of Deezer or Ticketmaster for it), or
+page**: Discover altogether (its chip and card go, and nothing is asked of Siansa Beats or Ticketmaster for it), or
 **Artists like yours**, **New releases**, **Missing albums**, **Previews** and **Concerts** one by one.
 
 ## Rediscover

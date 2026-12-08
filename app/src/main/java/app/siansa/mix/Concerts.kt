@@ -121,7 +121,11 @@ class Concerts(private val graph: AppGraph) {
     private val lock = Mutex()
     private val prefs by lazy { graph.app.getSharedPreferences(Users.scoped("discover_concerts"), Context.MODE_PRIVATE) }
 
-    suspend fun near(serversOff: Set<Int>): ConcertsFound = lock.withLock {
+    /**
+     * The concerts by [yours] (the artists Discover goes on, from Siansa Beats) and [suggested] (the artists like
+     * them), with the servers [serversOff] left out.
+     */
+    suspend fun near(serversOff: Set<Int>, yours: List<String>, suggested: List<SuggestedArtist>): ConcertsFound = lock.withLock {
         val settings = graph.settings.current
         val town = settings.concertTown.trim()
         val km = ConcertRules.km(settings.concertKm)
@@ -133,8 +137,7 @@ class Concerts(private val graph: AppGraph) {
         try {
             val place = place(town) ?: return ConcertsFound(town, emptyList(), "No town called “$town” was found. Check its name in Discover settings.")
             val where = ConcertRules.placeName(place)
-            val suggested = if (settings.discoverArtists) graph.suggestions.savedToday().take(SUGGESTED) else emptyList()
-            val artists = ConcertRules.artists(graph.suggestions.yourArtists(serversOff, YOURS), suggested, YOURS + SUGGESTED)
+            val artists = ConcertRules.artists(yours.take(YOURS), if (settings.discoverArtists) suggested.take(SUGGESTED) else emptyList(), YOURS + SUGGESTED)
             val found = ArrayList<Concert>()
             val today = LocalDate.now()
             for ((i, artist) in artists.withIndex()) {

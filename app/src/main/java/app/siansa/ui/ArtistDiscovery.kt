@@ -82,6 +82,11 @@ import app.siansa.mix.DiscoverAlbums
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.siansa.mix.MissingAlbums
+import app.siansa.mix.NewRelease
+import app.siansa.net.DiscoverMissing
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.CircularProgressIndicator
 import app.siansa.net.DeezerAlbum
 import app.siansa.net.DeezerPreview
 import kotlinx.coroutines.launch
@@ -180,7 +185,6 @@ object Discover {
 }
 
 /** What the page loaded: today's suggestions, your plays of the artists they're like, and those artists in the library. */
-private class DiscoverData(val suggestions: List<SuggestedArtist>, val plays: Map<String, Int>, val artists: Map<String, Artist>)
 
 /**
  * Discover (issue #1600): artists you don't have yet, like the ones you play. Opened from Your Library's Discover chip
@@ -207,17 +211,35 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
     val tabs = Discover.tabs(settings.discoverOn, settings.discoverArtists, settings.discoverReleases, settings.discoverMissing, settings.discoverConcerts)
     var pickedTab by rememberSaveable { mutableStateOf<String?>(null) }
     val tab = Discover.tab(tabs, pickedTab)
-    // "Not for me" loads the list again, without that artist.
-    var hidden by remember { mutableIntStateOf(0) }
-    val data by loadState(Triple(settings.discoverServersOff, tab == Discover.Tab.ARTISTS, hidden)) {
-        if (tab != Discover.Tab.ARTISTS) return@loadState DiscoverData(emptyList(), emptyMap(), emptyMap())
-        val suggestions = graph.suggestions.today(off)
-        val seeds = suggestions.flatMap { it.because }.distinctBy(::normalizeKey)
-        DiscoverData(suggestions, playsOf(graph, seeds), facesOf(graph, seeds))
+    // Worked out by Siansa Beats each night (issue #1610): asked when the page opens, every 15 seconds while Siansa
+    // Beats is still working it out, and once an hour otherwise.
+    val kept by graph.discover.state.collectAsStateWithLifecycle()
+    var failed by remember { mutableStateOf<String?>(null) }
+    if (settings.beatsReady && tab != null) LaunchedEffect(Unit) {
+        while (true) {
+            failed = try {
+                graph.discover.refresh()
+                null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.message ?: "Siansa Beats couldn't be reached"
+            }
+            kotlinx.coroutines.delay(if (graph.discover.state.value?.working != false) app.siansa.net.BeatsDiscover.WORKING_MS else app.siansa.net.BeatsDiscover.EVERY_MS)
+        }
     }
+    // The servers left out, as Siansa Beats names them: each user's login is asked about once.
+    val offServers by produceState(emptySet<String>(), off, servers) {
+        val ids = servers.associate { s -> s.id to runCatching { graph.beats.serverOf(if (s.id == Users.active) graph.settings.current else graph.guests.settingsOf(s.id).current) }.getOrNull() }
+        value = SuggestionSeeds.beatsServersOff(off, servers.map { it.id }, ids::get)
+    }
+    val found = remember(kept, offServers) { kept?.without(offServers) }
+    val seedNames = remember(found) { found?.artists.orEmpty().flatMap { it.because }.distinctBy(::normalizeKey) }
+    val faces by produceState(emptyMap<String, Artist>(), seedNames) { value = facesOf(graph, seedNames) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var view by rememberSaveable { mutableStateOf(VIEW_MAP) }
     var open by remember { mutableStateOf<SuggestedArtist?>(null) }
+    val scope = rememberCoroutineScope()
     val previews = settings.discoverPreviews
     // A preview stops when the page is left.
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
@@ -239,6 +261,11 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
                 return@LazyColumn
             }
+            // Only with Siansa Beats (the owner, 8 Dec: "keeping Siansa lightweight").
+            if (!settings.beatsReady) {
+                item { DiscoverNeedsBeats { nav.navigate("settings/services") } }
+                return@LazyColumn
+            }
             if (tabs.size > 1) item { DiscoverTabs(tabs, tab) { pickedTab = it.name } }
             if (servers.isNotEmpty()) {
                 item {
@@ -249,29 +276,38 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
                     }
                 }
             }
+            val d = found
+            if (d == null || (d.made == null && d.working)) {
+                item {
+                    when {
+                        d != null -> Quiet("Siansa Beats is looking now, from the music you play. This takes a minute or two.")
+                        failed != null -> Quiet("Siansa Beats couldn't be reached: $failed")
+                        else -> Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                }
+                return@LazyColumn
+            }
             when (tab) {
                 Discover.Tab.ARTISTS -> item {
-                    LoadBox(data) { d ->
-                        val seeds = remember(d) { Discover.seeds(d.suggestions, d.plays) }
-                        val focus = Discover.focus(seeds, picked)
-                        if (focus == null) {
-                            Quiet(
-                                if (off.isNotEmpty()) "Nothing from the servers that are on. Suggestions are made from the artists you play most on them."
-                                else "Nothing yet. Suggestions are made once a day from the artists you play most, after a library sync.",
-                            )
-                            return@LoadBox
-                        }
-                        val around = remember(d, focus.name) { Discover.around(d.suggestions, focus.name) }
+                    val seeds = remember(d) { Discover.seeds(d.artists, d.plays) }
+                    val focus = Discover.focus(seeds, picked)
+                    if (focus == null) {
+                        Quiet(
+                            if (off.isNotEmpty()) "Nothing from the servers that are on. Suggestions are made from the artists you play most on them."
+                            else "Nothing yet. Siansa Beats looks each night, from the artists you play most.",
+                        )
+                    } else {
+                        val around = remember(d, focus.name) { Discover.around(d.artists, focus.name) }
                         DiscoverArtists(
-                            seeds, focus, d.artists, around, d.plays, view == VIEW_MAP,
+                            seeds, focus, faces, around, d.plays, view == VIEW_MAP,
                             onView = { view = if (it) VIEW_MAP else VIEW_LIST }, onPick = { picked = it.name },
-                            preview = if (previews) ({ a -> PreviewButton("artist:${normalizeKey(a.name)}", a.name) { graph.discoverMusic.artistPreview(a) } }) else null,
+                            preview = if (previews) ({ a -> PreviewButton("artist:${normalizeKey(a.name)}", a.name) { artistPreview(graph, a) } }) else null,
                         ) { open = it }
                     }
                 }
-                Discover.Tab.RELEASES -> item { ReleasesPart(off, previews) }
-                Discover.Tab.MISSING -> item { MissingPart(off, previews) }
-                Discover.Tab.CONCERTS -> item { ConcertsPart(off) { nav.navigate("settings/discovery") } }
+                Discover.Tab.RELEASES -> item { ReleasesPart(d.releases, off.isNotEmpty(), previews) }
+                Discover.Tab.MISSING -> item { MissingPart(d.missing, off.isNotEmpty(), previews) }
+                Discover.Tab.CONCERTS -> item { ConcertsPart(off, d.seeds.map { it.name }, d.artists) { nav.navigate("settings/discovery") } }
             }
             if (!header) {
                 item {
@@ -289,22 +325,17 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
         SuggestedArtistDialog(
             artist,
             onHide = {
-                graph.suggestions.hide(artist.name)
-                hidden++
+                scope.launch { runCatching { graph.discover.hide(artist.name) }.onFailure { AppLog.w("Discover", "Couldn't hide ${artist.name}: ${it.message}") } }
                 open = null
             },
-            extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, wide = true) { graph.discoverMusic.artistPreview(artist) } }) else null,
+            extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, wide = true) { artistPreview(graph, artist) } }) else null,
         ) { open = null }
     }
 }
 
-/** How often each of [names] was played lately, in Siansa's own history; skips don't count. */
-private suspend fun playsOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Int> {
-    val keys = names.associateBy(::normalizeKey)
-    val counts = HashMap<String, Int>()
-    graph.history.all().filter { !it.skipped }.forEach { ev -> keys[normalizeKey(ev.artist)]?.let { name -> counts.merge(name, 1, Int::plus) } }
-    return counts
-}
+/** Thirty seconds of [artist]'s most played song, found by Siansa Beats on Deezer when played. */
+private suspend fun artistPreview(graph: app.siansa.AppGraph, artist: SuggestedArtist): DeezerPreview? =
+    (artist.deezerId ?: artist.link?.let { Regex("/artist/(\\d+)").find(it) }?.groupValues?.get(1)?.toLongOrNull())?.let { graph.discover.preview(artist = it) }
 
 /** Each of [names] as the library has them, for their picture. */
 private suspend fun facesOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Artist> =
@@ -432,14 +463,13 @@ internal fun PreviewBarLook(label: String, modifier: Modifier = Modifier, onStop
 
 /** New releases (issue #1603): what the artists you play most put out lately that the library lacks. */
 @Composable
-private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
+private fun ReleasesPart(releases: List<NewRelease>, someOff: Boolean, previews: Boolean) {
     val graph = LocalGraph.current
     val uri = LocalUriHandler.current
-    val data by loadState(SuggestionSeeds.format(off)) { graph.discoverMusic.releases(off) }
-    LoadBox(data) { releases ->
+    run {
         if (releases.isEmpty()) {
-            Quiet("Nothing new in the last three months from the artists you play most" + if (off.isNotEmpty()) " on the servers that are on." else ".")
-            return@LoadBox
+            Quiet("Nothing new in the last three months from the artists you play most" + if (someOff) " on the servers that are on." else ".")
+            return@run
         }
         val today = remember { LocalDate.now() }
         // Albums, EPs or singles alone (issue #1605: "allow filtering new releases by single or album").
@@ -453,7 +483,7 @@ private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
                 AlbumRow(
                     r.cover, r.title, listOf(r.artist, DiscoverAlbums.kindWord(r.kind), DiscoverAlbums.ago(r.released, today)).filter { it.isNotBlank() }.joinToString(" · "),
                     onOpen = r.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
-                    preview = if (previews) ({ PreviewButton("album:${r.id}", "${r.title} · ${r.artist}") { graph.deezer.albumPreview(r.id) } }) else null,
+                    preview = if (previews) ({ PreviewButton("album:${r.id}", "${r.title} · ${r.artist}") { graph.discover.preview(album = r.id) } }) else null,
                 )
             }
         }
@@ -465,7 +495,7 @@ private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
  * you, from Ticketmaster. Without a town or a key it says what's needed and asks nothing.
  */
 @Composable
-private fun ConcertsPart(off: Set<Int>, onSettings: () -> Unit) {
+private fun ConcertsPart(off: Set<Int>, yours: List<String>, suggested: List<SuggestedArtist>, onSettings: () -> Unit) {
     val graph = LocalGraph.current
     val uri = LocalUriHandler.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
@@ -473,7 +503,7 @@ private fun ConcertsPart(off: Set<Int>, onSettings: () -> Unit) {
         ConcertsSetUp(onSettings)
         return
     }
-    val data by loadState(listOf(SuggestionSeeds.format(off), settings.concertTown, settings.concertKey, settings.concertKm, settings.discoverArtists)) { graph.concerts.near(off) }
+    val data by loadState(listOf(SuggestionSeeds.format(off), settings.concertTown, settings.concertKey, settings.concertKm, settings.discoverArtists, yours)) { graph.concerts.near(off, yours, suggested) }
     LoadBox(data) { found ->
         val today = remember { LocalDate.now() }
         ConcertsList(found, ConcertRules.km(settings.concertKm), today) { c ->
@@ -551,43 +581,39 @@ internal fun ConcertsSetUp(onSettings: () -> Unit) {
     }
 }
 
-/** Missing albums (issue #1603): one of your artists, how many of their albums the library has, and the ones it lacks. */
+/**
+ * Missing albums (issue #1603): your artists, the most played first, how many of their albums the library has, and the
+ * ones it lacks, as Siansa Beats found them last night (issue #1610).
+ */
 @Composable
-private fun MissingPart(off: Set<Int>, previews: Boolean) {
+private fun MissingPart(missing: List<DiscoverMissing>, someOff: Boolean, previews: Boolean) {
     val graph = LocalGraph.current
     val uri = LocalUriHandler.current
-    val yours by loadState(SuggestionSeeds.format(off)) {
-        val names = graph.suggestions.yourArtists(off, MISSING_ARTISTS)
-        val plays = playsOf(graph, names)
-        names.map { Discover.Seed(it, plays[it] ?: 0, 0) } to facesOf(graph, names)
-    }
+    val names = remember(missing) { missing.map { it.artist } }
+    val faces by produceState(emptyMap<String, Artist>(), names) { value = facesOf(graph, names) }
+    val seeds = remember(missing) { missing.map { Discover.Seed(it.artist, 0, it.albums.size) } }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    LoadBox(yours) { (seeds, faces) ->
-        val focus = Discover.focus(seeds, picked)
-        if (focus == null) {
-            Quiet(if (off.isNotEmpty()) "Nothing from the servers that are on." else "Nothing yet: play some music first.")
-            return@LoadBox
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-            SmallCaps("Pick one of your artists")
-            SeedRow(seeds, focus, faces) { picked = it.name }
-            val found by loadStateFresh(focus.name) { graph.discoverMusic.missing(focus.name) }
-            LoadBox(found) { missing ->
-                if (missing == null) {
-                    Quiet("Deezer doesn't know ${focus.name}.")
-                    return@LoadBox
-                }
-                var kind by rememberSaveable { mutableStateOf(DiscoverAlbums.Kind.ALL) }
-                val filters = remember(missing) { DiscoverAlbums.filters(missing.albums.map { it.kind }) }
-                val shown = if (kind in filters) kind else DiscoverAlbums.Kind.ALL
-                MissingAlbumsList(focus.name, missing.copy(albums = missing.albums.filter { DiscoverAlbums.shows(shown, it.kind) }), chips = if (filters.isNotEmpty()) ({ KindChips(filters, shown) { kind = it } }) else null) { a ->
-                    AlbumRow(
-                        a.cover, a.title, listOf(DiscoverAlbums.kindWord(a.kind), DiscoverAlbums.year(a.released)).filter { it.isNotBlank() }.joinToString(" · "),
-                        onOpen = a.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
-                        preview = if (previews) ({ PreviewButton("album:${a.id}", "${a.title} · ${focus.name}") { graph.deezer.albumPreview(a.id) } }) else null,
-                    )
-                }
-            }
+    val focus = Discover.focus(seeds, picked)
+    val chosen = missing.firstOrNull { it.artist == focus?.name }
+    if (focus == null || chosen == null) {
+        Quiet(if (someOff) "Nothing from the servers that are on." else "Nothing yet. Siansa Beats looks each night, from the artists you play most.")
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+        SmallCaps("Pick one of your artists")
+        SeedRow(seeds, focus, faces) { picked = it.name }
+        var kind by rememberSaveable { mutableStateOf(DiscoverAlbums.Kind.ALL) }
+        val filters = remember(chosen) { DiscoverAlbums.filters(chosen.albums.map { it.kind }) }
+        val shown = if (kind in filters) kind else DiscoverAlbums.Kind.ALL
+        MissingAlbumsList(
+            focus.name, MissingAlbums(chosen.have, chosen.total, chosen.albums.filter { DiscoverAlbums.shows(shown, it.kind) }),
+            chips = if (filters.isNotEmpty()) ({ KindChips(filters, shown) { kind = it } }) else null,
+        ) { a ->
+            AlbumRow(
+                a.cover, a.title, listOf(DiscoverAlbums.kindWord(a.kind), DiscoverAlbums.year(a.released)).filter { it.isNotBlank() }.joinToString(" · "),
+                onOpen = a.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
+                preview = if (previews) ({ PreviewButton("album:${a.id}", "${a.title} · ${focus.name}") { graph.discover.preview(album = a.id) } }) else null,
+            )
         }
     }
 }
@@ -619,7 +645,6 @@ internal fun KindChips(kinds: List<DiscoverAlbums.Kind>, kind: DiscoverAlbums.Ki
 }
 
 /** How many of your artists Missing albums offers. */
-private const val MISSING_ARTISTS = 12
 
 /** "Northlane · You have 5 of 6 albums", a bar of how many, and a row for each one the library lacks. */
 @Composable
@@ -718,6 +743,23 @@ private fun SmallCaps(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page),
     )
+}
+
+/** Discover without Siansa Beats (issue #1610): it's worked out there, so it says how to set it up. */
+@Composable
+internal fun DiscoverNeedsBeats(onServices: () -> Unit) {
+    Column(
+        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverNeedsBeats"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Text("Discover needs Siansa Beats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(
+            "Siansa Beats finds music you don't have yet each night, from what you play, so your phone doesn't have to.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+        Button(onClick = onServices) { Text("Set up Siansa Beats") }
+    }
 }
 
 /** Discover, or its artists, switched off in Settings: said here, with the way back on. */
