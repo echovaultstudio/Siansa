@@ -21,6 +21,7 @@ servers, and nothing is ever changed on them.
 | DJ blends that never lay two voices over each other | Where each song sings at its ends (0.60; from 0.61 optional, off until you switch on **Find vocals** under Setup, as it's slow) |
 | Your listening, Time Machine | Your listens, kept on your own server ("Scrobble to Siansa Beats") |
 | Home's **For now**, **Made for you** and **More of you** | Mixes made from your listening, for the time of day and whether it's dark outside (0.53), with a few words on what's in each, kept 7 days or as long as you set (0.55); what goes into them chosen under **Mix settings** (0.56) |
+| [Discover](discovery.md#discover): artists like yours, new releases, missing albums | Worked out each night from your listening, most of all this month (0.91); also on its own page under Listening › Discover |
 
 ## Set it up
 
@@ -47,6 +48,7 @@ page where it's switched:
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
   by words**; **Moods in Flow**).
 - **Your listens**: Scrobbling (**Scrobble to Siansa Beats**).
+- **Discover**: Discovery › Discover page (each part on or off).
 
 With an AI set up on its page (Setup › **AI**, 0.57 or newer), it also writes the names and sound searches of the app's
 vibes, Today's mix, Flow's words and the mood radios, and the phone's own AI is switched off and left out of Settings ›

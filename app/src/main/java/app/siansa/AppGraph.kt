@@ -53,9 +53,9 @@ import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
-import app.siansa.mix.ArtistSuggestions
 import app.siansa.mix.Concerts
-import app.siansa.mix.DiscoverMusic
+import app.siansa.net.BeatsListens
+import app.siansa.net.BeatsDiscover
 import app.siansa.playback.PreviewPlayer
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
@@ -92,7 +92,6 @@ import app.siansa.net.BeatsCovers
 import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
 import app.siansa.net.Connection
-import app.siansa.net.DeezerApi
 import app.siansa.net.TicketmasterApi
 import app.siansa.net.EmbyApi
 import app.siansa.net.EmbyLogins
@@ -408,7 +407,6 @@ class AppGraph(val app: Application) {
     )
     /** The AI service that writes mix titles and sound searches (issue #665). */
     val ai = ChatApi(http) { settings.current }
-    val deezer = DeezerApi(http)
     val ticketmaster = TicketmasterApi(http)
 
     val selectors = SelectorStore(app)
@@ -529,9 +527,14 @@ class AppGraph(val app: Application) {
     /** What Home's rows showed last, so Home opens complete (HomeStore). */
     val homeStore = HomeStore(java.io.File(app.filesDir, Users.scoped("home")))
     val radios = Radios(this)
-    val suggestions = ArtistSuggestions(this)
-    /** Discover's new releases, missing albums and previews (issue #1603). */
-    val discoverMusic = DiscoverMusic(this)
+    /** Discover, worked out by Siansa Beats each night and kept on the phone to show at once (issue #1610). */
+    private val discoverFile get() = java.io.File(app.filesDir, Users.scoped("beats_discover.json"))
+    val discover = BeatsDiscover(
+        { path -> beats.get(path) }, { path, body -> beats.post(path, body) }, { BeatsListens.listener(settings.current) },
+        loadKept = { discoverFile.takeIf { it.exists() }?.readText() },
+        saveKept = { text -> discoverFile.writeText(text) },
+    )
+    /** Discover's concerts near your town (issue #1607). */
     val concerts = Concerts(this)
     val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause() } }
     val notices = NoticeStore(app)

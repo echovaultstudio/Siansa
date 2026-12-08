@@ -79,7 +79,8 @@ its own server.
 | Last.fm | Connected | Plays, now playing, loved tracks; top artists and songs this month for your taste (nothing else is read back) |
 | ListenBrainz / Koito | Connected | Plays, now playing; top artists and songs |
 | Open-Meteo | Weather in Use the moment on | Your location rounded to about 10 km |
-| Deezer (`api.deezer.com`) | Discover: artists like yours, new releases, missing albums | Artist names only |
+| Siansa Beats | Discover: artists like yours, new releases, missing albums, previews | Your listener name; Siansa Beats asks Deezer (`api.deezer.com`) with artist names only |
+| Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
 | Ticketmaster (`app.ticketmaster.com`) | Discover's concerts, when switched on, with your own key | Your key, an artist's name, and your town's place rounded to about 5 km |
 | Open-Meteo's place search (`geocoding-api.open-meteo.com`) | Finding the town typed for concerts, once | The town's name |
 | Deezer's preview files (`*.dzcdn.net`) | Discover's 30-second previews | Nothing of yours: the file is fetched when you tap Preview |

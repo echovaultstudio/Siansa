@@ -1991,6 +1991,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Discover without Siansa Beats (issue #1610): it's worked out there.
+            Scene("discover_needs_beats") {
+                Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.DiscoverNeedsBeats {} }
+            },
             // Concerts (issue #1607): its tab, the day tiles, a long name, one without a page to open; and before it's set up.
             Scene("discover_concerts") {
                 Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {

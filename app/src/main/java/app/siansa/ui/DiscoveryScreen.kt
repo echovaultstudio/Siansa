@@ -38,15 +38,15 @@ fun DiscoveryScreen(nav: NavController) {
         ) {
             // The Discover page (issue #1600; the owner, 8 Dec: "a toggleable feature on / off… also individually").
             SettingsGroup("Discover page", tag = "discover-page") {
-                SwitchRow("Discover", "Its own page, from Your Library and Search", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
+                SwitchRow("Discover", if (settings.beatsReady) "Its own page, from Your Library and Search. Siansa Beats finds it each night" else "Its own page, from Your Library and Search. Needs Siansa Beats", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
                 if (settings.discoverOn) {
-                    SwitchRow("Artists like yours", "Artists you don't have, like the ones you play. Asks your server and Deezer once a day", settings.discoverArtists, tag = "discoverArtists") {
+                    SwitchRow("Artists like yours", "Artists you don't have, like the ones you play most this month", settings.discoverArtists, tag = "discoverArtists") {
                         graph.settings.save(settings.copy(discoverArtists = it))
                     }
-                    SwitchRow("New releases", "New music from the artists you play. Asks Deezer once a day", settings.discoverReleases, tag = "discoverReleases") {
+                    SwitchRow("New releases", "New music from the artists you play", settings.discoverReleases, tag = "discoverReleases") {
                         graph.settings.save(settings.copy(discoverReleases = it))
                     }
-                    SwitchRow("Missing albums", "The albums you don't have by an artist you play. Asks Deezer when you pick one", settings.discoverMissing, tag = "discoverMissing") {
+                    SwitchRow("Missing albums", "The albums you don't have by the artists you play", settings.discoverMissing, tag = "discoverMissing") {
                         graph.settings.save(settings.copy(discoverMissing = it))
                     }
                     SwitchRow("Previews", "30 seconds of a song from Deezer, played in the app", settings.discoverPreviews, tag = "discoverPreviews") {
