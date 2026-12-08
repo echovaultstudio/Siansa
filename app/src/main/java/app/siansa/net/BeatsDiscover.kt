@@ -128,21 +128,44 @@ class BeatsDiscover(
     private val now: () -> Long = System::currentTimeMillis,
     private val loadKept: () -> String? = { null },
     private val saveKept: (String) -> Unit = {},
+    // The kept file is read and written here, never on the main thread (Gitar, #1611).
+    private val io: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO,
 ) {
-    private val shown = MutableStateFlow(kept())
+    private val shown = MutableStateFlow<BeatsDiscovery?>(null)
+    @Volatile private var loaded = false
+    // The kept copy's first read has a lock of its own, so Home never waits on a request to Siansa Beats (Gitar, #1615).
+    private val reading = Mutex()
     private var askedAt = 0L
     private val asking = Mutex()
 
     /** The last Discover Siansa Beats gave; null before any. */
     val state: StateFlow<BeatsDiscovery?> = shown.asStateFlow()
 
-    private fun kept(): BeatsDiscovery? = runCatching {
-        loadKept()?.let { BeatsDiscovery.parse(AppJson.parseToJsonElement(it) as JsonObject) }
-    }.onFailure { AppLog.d("Discover", "The kept Discover couldn't be read: ${it.message}") }.getOrNull()
+    private suspend fun kept(): BeatsDiscovery? = kotlinx.coroutines.withContext(io) {
+        runCatching { loadKept()?.let { BeatsDiscovery.parse(AppJson.parseToJsonElement(it) as JsonObject) } }
+            .onFailure { AppLog.d("Discover", "The kept Discover couldn't be read: ${it.message}") }.getOrNull()
+    }
+
+    /** The kept copy, read once, the first time Discover is wanted (not while the app starts). */
+    suspend fun load(): BeatsDiscovery? = if (loaded) shown.value else loadOnce()
+
+    private suspend fun loadOnce(): BeatsDiscovery? = reading.withLock {
+        if (!loaded) {
+            // Marked read only once it was (Gitar, #1614): a read cut short is tried again by the next caller.
+            val read = kept()
+            if (shown.value == null) shown.value = read
+            loaded = true
+        }
+        shown.value
+    }
+
+    private suspend fun save(text: String) = kotlinx.coroutines.withContext(io) {
+        runCatching { saveKept(text) }.onFailure { AppLog.w("Discover", "Discover couldn't be kept on the phone: ${it.message}") }
+    }
 
     /** Asks Siansa Beats when nothing was asked yet, it's still working, it's been a while, or [force]. */
     suspend fun refresh(force: Boolean = false): BeatsDiscovery? = asking.withLock {
-        val had = shown.value
+        val had = loadOnce()
         val wait = if (had == null || had.working) WORKING_MS else EVERY_MS
         if (!force && askedAt > 0 && now() - askedAt < wait) return had
         val path = "/api/v1/discover?user=" + URLEncoder.encode(listener(), "UTF-8") + "&tz=" + URLEncoder.encode(zone().id, "UTF-8")
@@ -152,7 +175,7 @@ class BeatsDiscover(
             askedAt = now()
             if (fresh != had) {
                 shown.value = fresh
-                if (!fresh.working || fresh.made != null) saveKept(o.toString())
+                if (!fresh.working || fresh.made != null) save(o.toString())
                 AppLog.i("Discover", "From Siansa Beats: ${fresh.artists.size} artists, ${fresh.releases.size} new releases, " +
                     "${fresh.missing.size} artists' missing albums" + if (fresh.working) " (working it out now)" else "")
             }
@@ -174,9 +197,13 @@ class BeatsDiscover(
     }
 
     /** [name] isn't for the listener: never suggested again, and gone from what shows now. */
+    /**
+     * [name] isn't for the listener: never suggested again. Gone from what shows only once Siansa Beats took it (Gitar,
+     * #1611); throws when it didn't, so the page can say so.
+     */
     suspend fun hide(name: String) {
-        shown.value = shown.value?.let { d -> d.copy(artists = d.artists.filter { normalizeKey(it.name) != normalizeKey(name) }) }
         post("/api/v1/discover/hide", buildJsonObject { put("user", listener()); put("name", name) }.toString())
+        asking.withLock { shown.value = shown.value?.let { d -> d.copy(artists = d.artists.filter { normalizeKey(it.name) != normalizeKey(name) }) } }
     }
 
     companion object {
