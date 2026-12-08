@@ -387,8 +387,8 @@ internal fun DiscoverSideBar(onSearch: () -> Unit) {
             .heightIn(min = 56.dp)  // spacing: exact (the search box's height)
             .clip(RoundedCornerShape(SEARCH_CORNER))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(Space.Small)
-            .testTag("discoverBar"),
+            .testTag("discoverBar")
+            .padding(Space.Small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
