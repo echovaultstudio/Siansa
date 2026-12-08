@@ -125,10 +125,11 @@ fun SearchScreen(nav: NavController) {
         handledOpen = opened
     }
     val toDiscover by SearchReset.discover.collectAsStateWithLifecycle()
-    var handledDiscover by rememberSaveable { mutableStateOf(toDiscover) }
     LaunchedEffect(toDiscover) {
-        if (toDiscover > handledDiscover) discover = true
-        handledDiscover = toDiscover
+        if (toDiscover) {
+            discover = true
+            SearchReset.discoverHandled()
+        }
     }
     val onDiscover = discover && discoverOn
 
