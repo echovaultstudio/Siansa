@@ -151,8 +151,11 @@ as the vibe plays) and re-ranks the results:
 Plays from Koito and Last.fm are merged by artist and title. The same listen usually reached both, so a song's
 count is the **higher** of the two, never the sum.
 
-## Artists you might like
+## Discover's artists
 
 For each artist you play (most played first), similar artists come from your server (Last.fm through Navidrome),
 and from Deezer when that's too few. An artist similar to several you like comes first; then the more you play the
 artist it's like, and the more similar it is, the higher. Artists you already have are left out.
+
+On Discover, a server chip that's off leaves out the artists of yours whose music is that user's; an artist your
+library doesn't have at all (heard elsewhere) is nobody's and stays. Up to 18 artists are kept each day.

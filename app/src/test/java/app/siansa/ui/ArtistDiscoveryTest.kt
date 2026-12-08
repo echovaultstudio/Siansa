@@ -7,11 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
-import kotlin.math.sin
-import kotlin.math.cos
-import kotlin.math.PI
 
-/** "Other artists you might like": the connection map and the reasons on each card. */
+/** Discover: the map of one of your artists at a time, the server chips and the reasons on each card. */
 class ArtistDiscoveryTest {
     private fun s(name: String, vararg because: String, fans: Int = 0, albums: Int = 0) =
         SuggestedArtist(name, "photo", albums = albums, fans = fans, because = because.toList())
@@ -19,46 +16,89 @@ class ArtistDiscoveryTest {
     private val suggestions = listOf(s("Sub Focus", "Chase & Status", "Wilkinson"), s("Dimension", "Chase & Status"), s("Hybrid Minds", "Wilkinson"))
     private val plays = mapOf("Chase & Status" to 120, "Wilkinson" to 30)
 
-    @Test fun yourArtistsOnTheInnerRingSuggestionsOutside() {
-        val map = DiscoveryMap.build(suggestions, plays)
-        assertEquals(listOf("Chase & Status", "Wilkinson"), map.seeds.map { it.name })
-        assertEquals(3, map.suggestions.size)
-        map.seeds.forEach { assertEquals(DiscoveryMap.SEED_RING, hypot(it.x - 0.5f, it.y - 0.5f), 0.001f) }
-        map.suggestions.forEach { assertEquals(DiscoveryMap.OUTER_RING, hypot(it.x - 0.5f, it.y - 0.5f), 0.001f) }
+    // ---- Discover's page: one of your artists at a time (issue #1600) ----
+
+    @Test fun yourArtistsThatLeadSomewhereTheMostPlayedFirst() {
+        val seeds = Discover.seeds(suggestions, plays)
+        assertEquals(listOf("Chase & Status", "Wilkinson"), seeds.map { it.name })
+        assertEquals(listOf(120, 30), seeds.map { it.plays })
+        assertEquals(listOf(2, 2), seeds.map { it.leadsTo })
+        // Without a play of either, the one that leads to more comes first.
+        val more = suggestions + s("Culture Shock", "Wilkinson")
+        assertEquals("Wilkinson", Discover.seeds(more, emptyMap()).first().name)
+        assertTrue(Discover.seeds(emptyList(), plays).isEmpty())
     }
 
-    @Test fun moreListenedArtistsWeighMore() {
-        val map = DiscoveryMap.build(suggestions, plays)
-        val chase = map.seeds.first { it.name == "Chase & Status" }
-        val wilkinson = map.seeds.first { it.name == "Wilkinson" }
-        assertEquals(1f, chase.weight, 0.001f)
-        assertTrue(wilkinson.weight < chase.weight)
+    @Test fun theOnePickedIsInTheMiddleWhileItsStillThere() {
+        val seeds = Discover.seeds(suggestions, plays)
+        assertEquals("Chase & Status", Discover.focus(seeds, null)!!.name)
+        assertEquals("Wilkinson", Discover.focus(seeds, "wilkinson")!!.name)
+        assertEquals("Chase & Status", Discover.focus(seeds, "Someone gone")!!.name)
+        assertNull(Discover.focus(emptyList(), "Wilkinson"))
     }
 
-    @Test fun oneLinePerReason() {
-        val map = DiscoveryMap.build(suggestions, plays)
-        assertEquals(4, map.edges.size)
-        assertTrue(map.edges.any { it.from == "Wilkinson" && it.to == "Sub Focus" })
+    @Test fun aroundOneOfYourArtistsOnlyTheArtistsLikeIt() {
+        assertEquals(listOf("Sub Focus", "Dimension"), Discover.around(suggestions, "Chase & Status").map { it.name })
+        assertEquals(listOf("Sub Focus", "Hybrid Minds"), Discover.around(suggestions, "WILKINSON").map { it.name })
+        assertTrue(Discover.around(suggestions, "Nobody").isEmpty())
     }
 
-    @Test fun suggestionsDontOverlap() {
-        val map = DiscoveryMap.build((1..12).map { s("A$it", "Only seed") }, mapOf("Only seed" to 5))
-        val points = map.suggestions
-        for (i in points.indices) for (j in i + 1 until points.size) {
-            assertTrue("${points[i].name} and ${points[j].name} overlap", hypot(points[i].x - points[j].x, points[i].y - points[j].y) > 0.1f)
+    @Test fun theArtistsSitEvenlyAroundTheMiddleTheFirstAtTheTop() {
+        for (count in 1..Discover.MAP_MOST) {
+            val ring = Discover.ring(count)
+            assertEquals(count, ring.size)
+            ring.forEach { (x, y) -> assertEquals(Discover.RING, hypot(x - 0.5f, y - 0.5f), 0.001f) }
+            assertEquals(0.5f, ring[0].first, 0.001f)
+            assertEquals(0.5f - Discover.RING, ring[0].second, 0.001f)
         }
+        // Six artists never touch: side by side, neighbours are further apart than a box is wide (0.28 of the map),
+        // and none reaches the map's edge.
+        val six = Discover.ring(6)
+        assertTrue(kotlin.math.abs(six[0].first - six[1].first) > 0.28f)
+        six.forEach { (x, _) -> assertTrue(x - 0.14f > 0f && x + 0.14f < 1f) }
+        Discover.ring(4).forEach { (x, _) -> assertTrue(x - 0.14f > 0f && x + 0.14f < 1f) }
+        assertTrue(Discover.ring(0).isEmpty())
     }
 
-    @Test fun nothingToShow() {
-        assertTrue(DiscoveryMap.build(emptyList(), emptyMap()).seeds.isEmpty())
+    @Test fun aLineIsStrongerTheMoreOfYourArtistsItsLike() {
+        assertTrue(Discover.strength(suggestions[0]) > Discover.strength(suggestions[1]))
+        assertEquals(1f, Discover.strength(s("X", "A", "B", "C", "D")), 0f)
+        assertTrue(Discover.strength(s("X")) > 0f)
+    }
+
+    @Test fun serverChipsOnlyWhenMoreThanOneUsersMusicShows() {
+        val main = app.siansa.data.UserEntry(0, "max", connected = true, user = "max")
+        val kids = app.siansa.data.UserEntry(2, "kids", connected = true, user = "kids", serverName = "Kids")
+        val hiddenOne = app.siansa.data.UserEntry(3, "old", connected = true, user = "old")
+        assertTrue(Discover.servers(listOf(main, kids), shown = setOf(0), active = 0, off = emptySet()).isEmpty())
+        val chips = Discover.servers(listOf(kids, hiddenOne, main), shown = setOf(0, 2), active = 0, off = setOf(2))
+        assertEquals(listOf(0, 2), chips.map { it.id })  // the user in use first; one whose music isn't shown has no chip
+        assertEquals(listOf("max", "Kids"), chips.map { it.name })
+        assertEquals(listOf(true, false), chips.map { it.on })
+    }
+
+    @Test fun aServerTurnedOffLeavesItsArtistsOutOfWhatSuggestionsAreMadeFrom() {
+        val owner = mapOf("Bluey" to 2, "Northlane" to 0)
+        val top = listOf("Bluey", "Northlane", "Heard Elsewhere")
+        assertEquals(top, app.siansa.mix.SuggestionSeeds.kept(top, emptySet(), owner::get))
+        // The Kids user off: their artist goes; one the library doesn't have is nobody's, and stays.
+        assertEquals(listOf("Northlane", "Heard Elsewhere"), app.siansa.mix.SuggestionSeeds.kept(top, setOf(2), owner::get))
+        assertEquals(setOf(2, 3), app.siansa.mix.SuggestionSeeds.parse("3, 2,x"))
+        assertEquals("2,3", app.siansa.mix.SuggestionSeeds.format(setOf(3, 2)))
+        assertEquals(setOf(2), app.siansa.mix.SuggestionSeeds.toggled(emptySet(), 2, listOf(0, 2)))
+        assertEquals(emptySet<Int>(), app.siansa.mix.SuggestionSeeds.toggled(setOf(2), 2, listOf(0, 2)))
+        // Never every one off: nothing would be left to go on.
+        assertEquals(setOf(2), app.siansa.mix.SuggestionSeeds.toggled(setOf(2), 0, listOf(0, 2)))
+        // A user no longer shown is forgotten.
+        assertEquals(setOf(2), app.siansa.mix.SuggestionSeeds.toggled(setOf(9), 2, listOf(0, 2, 5)))
     }
 
     @Test fun reasonsInPlainWords() {
-        val r = DiscoveryMap.reasons(s("Sub Focus", "Chase & Status", "Wilkinson", fans = 1_200_000, albums = 5), plays)
-        assertEquals(
-            listOf("Similar to Chase & Status and Wilkinson", "You've played Chase & Status 120 times lately", "1.2M people listen to them on Deezer", "5 albums to discover"),
-            r,
-        )
+        val r = Discover.reasons(s("Sub Focus", "Chase & Status", "Wilkinson", fans = 350_000, albums = 6))
+        assertEquals(listOf("Similar to Chase & Status and Wilkinson", "350K people listen to them on Deezer", "6 albums to discover"), r)
+        assertEquals("played once lately", Discover.playsText(1))
+        assertEquals("played 12 times lately", Discover.playsText(12))
+        assertNull(Discover.playsText(0))
     }
 
     @Test fun oldReplayGainPreampMovesToTheEqualiserOnce() {
@@ -66,60 +106,5 @@ class ArtistDiscoveryTest {
         assertNull(movedPreamp(0f, 0f))
         assertNull(movedPreamp(3f, 2f))
         assertEquals(12f, movedPreamp(20f, 0f)!!, 0f)
-    }
-
-    // ---- Names and photos on the map never overlap (the map was messy with many suggestions) ----
-
-    private fun overlap(a: DiscoveryMap.Box, b: DiscoveryMap.Box, gap: Float) =
-        kotlin.math.abs(a.cx - b.cx) < (a.w + b.w) / 2 + gap - 0.5f && kotlin.math.abs(a.cy - b.cy) < (a.h + b.h) / 2 + gap - 0.5f
-
-    /** The map's boxes as the screen places them before separating: you, your artists, the suggestions. */
-    private fun ringBoxes(w: Float, seeds: Int, suggestions: Int): List<DiscoveryMap.Box> = buildList {
-        add(DiscoveryMap.Box(w / 2, w / 2, 56f, 56f, fixed = true))
-        repeat(seeds) { i ->
-            val a = -PI / 2 + 2 * PI * i / seeds
-            add(DiscoveryMap.Box((0.5 + 0.24 * cos(a)).toFloat() * w, (0.5 + 0.24 * sin(a)).toFloat() * w + 34f / 2 - 8f, 80f, 34f))
-        }
-        repeat(suggestions) { i ->
-            val a = -PI / 2 + 0.3 + 2 * PI * i / suggestions
-            add(DiscoveryMap.Box((0.5 + 0.40 * cos(a)).toFloat() * w, (0.5 + 0.40 * sin(a)).toFloat() * w + 58f / 2 - 20f, 72f, 58f))
-        }
-    }
-
-    @Test fun asManyAsFitNeverOverlapAndStayInside() {
-        for (w in listOf(264f, 280f, 296f, 311f, 312f, 328f, 360f, 392f, 440f)) {
-            val (maxSuggestions, maxSeeds) = DiscoveryMap.limits(w)
-            for (seeds in 1..maxSeeds) for (suggestions in 1..maxSuggestions) {
-                val placed = DiscoveryMap.separate(ringBoxes(w, seeds, suggestions), w, w, 4f)
-                for (i in placed.indices) for (j in i + 1 until placed.size) {
-                    assertTrue("map $w dp, $seeds of yours, $suggestions suggested: boxes $i and $j overlap", !overlap(placed[i], placed[j], 4f))
-                }
-                placed.forEach { b -> assertTrue("inside $w: $b", b.cx - b.w / 2 >= -0.01f && b.cx + b.w / 2 <= w + 0.01f && b.cy - b.h / 2 >= -0.01f && b.cy + b.h / 2 <= w + 0.01f) }
-            }
-        }
-    }
-
-    @Test fun fewerOnNarrowPhones() {
-        assertEquals(8 to 6, DiscoveryMap.limits(328f))
-        assertEquals(6 to 5, DiscoveryMap.limits(288f))
-    }
-
-    @Test fun youStayInTheMiddle() {
-        val you = DiscoveryMap.Box(180f, 180f, 56f, 56f, fixed = true)
-        val placed = DiscoveryMap.separate(listOf(you, DiscoveryMap.Box(185f, 185f, 72f, 58f)), 360f, 360f, 4f)
-        assertEquals(you, placed[0])
-        assertTrue(!overlap(placed[0], placed[1], 4f))
-    }
-
-    @Test fun labelsAlreadyApartDontMove() {
-        val boxes = listOf(DiscoveryMap.Box(60f, 60f, 72f, 58f), DiscoveryMap.Box(300f, 300f, 72f, 58f))
-        assertEquals(boxes, DiscoveryMap.separate(boxes, 360f, 360f, 4f))
-    }
-
-    @Test fun tooManyOfYourArtistsKeepsTheMostPlayed() {
-        val many = listOf(s("X", "A", "B", "C"), s("Y", "D", "E"))
-        val map = DiscoveryMap.build(many, mapOf("A" to 1, "B" to 50, "C" to 2, "D" to 40, "E" to 30), maxSeeds = 3)
-        assertEquals(listOf("B", "D", "E"), map.seeds.map { it.name })
-        assertTrue("no lines to artists left out", map.edges.all { it.from in setOf("B", "D", "E") })
     }
 }

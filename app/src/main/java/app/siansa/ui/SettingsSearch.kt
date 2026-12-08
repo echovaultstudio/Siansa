@@ -77,6 +77,8 @@ object SettingsIndex {
         SettingEntry("Play on tap", "Home", "settings/home", "rows", "cards tap hold open play"),
         SettingEntry("Arrange Home", "Home", "settings/home/arrange", words = "order rows show hide look title spacing cards colour"),
         SettingEntry("Home's mixes", "Mixes", "settings/radios", "homesMixes", "siansa beats this phone for now made for you more of you who makes"),
+        SettingEntry("Discover", "Discovery", "settings/discovery", "discover-page",  "discover page new artists suggestions like yours map servers off"),
+        SettingEntry("Artists like yours", "Discovery", "settings/discovery", "discover-page",  "discover suggested artists deezer similar"),
         SettingEntry("Genres by sound", "Discovery", "settings/discovery", "genres",  "genres tags siansa beats"),
         SettingEntry("Similar music and search by words", "Discovery", "settings/discovery", "similar-music-search-by-words",  "sound radio blends similar"),
         SettingEntry("Moods in Flow", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel"),

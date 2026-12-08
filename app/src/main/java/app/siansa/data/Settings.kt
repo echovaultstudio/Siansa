@@ -180,6 +180,19 @@ data class AppSettings(
     val onThisDaySeen: String = "",
     /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
     val homeTapPlays: Boolean = false,
+    /**
+     * The Discover page (issue #1600; the owner, 8 Dec: "discovery should be a toggleable feature on / off… also
+     * individually"): off, its chip in Your Library and its card on Search are gone and nothing is asked of any
+     * outside service for it.
+     */
+    val discoverOn: Boolean = true,
+    /** Discover's artists like the ones you play, by itself. */
+    val discoverArtists: Boolean = true,
+    /**
+     * The users on this phone whose music Discover leaves out of what it goes on (their ids, "2,3"; the owner, 8 Dec:
+     * "toggle on / off different servers because now I have kids music being mixed in").
+     */
+    val discoverServersOff: String = "",
     val aiTitles: Boolean = true,
     /**
      * Services switched off under Settings › Services (the owner, 13 Nov): [Service] ids. One that's off is left
@@ -616,6 +629,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         onThisDayHidden = prefs.getString("on_this_day_hidden", null).orEmpty(),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
+        discoverOn = prefs.getBoolean("discover_on", true),
+        discoverArtists = prefs.getBoolean("discover_artists", true),
+        discoverServersOff = prefs.getString("discover_servers_off", null).orEmpty(),
         aiTitles = prefs.getBoolean("ai_titles", true),
         // Smart as it comes (the owner, 26 Nov); a mode chosen before stays.
         replayGain = runCatching { ReplayGainMode.valueOf(prefs.getString("rg", "SMART") ?: "SMART") }
@@ -860,6 +876,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putBoolean("on_this_day_play", s.onThisDayPlay)
             .putString("on_this_day_hidden", s.onThisDayHidden)
             .putString("on_this_day_seen", s.onThisDaySeen)
+            .putBoolean("discover_on", s.discoverOn)
+            .putBoolean("discover_artists", s.discoverArtists)
+            .putString("discover_servers_off", s.discoverServersOff)
             .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()
         _state.value = s

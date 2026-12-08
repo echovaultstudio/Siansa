@@ -418,6 +418,8 @@ fun YourLibraryScreen(nav: NavController) {
             },
             onSub = { s -> sub = if (sub == s) null else s; tag = null },
             onTag = { t -> tag = if (tag == t) null else t },
+            // Discover's own page (issue #1600), from a chip after the filters; gone while it's off.
+            onDiscover = if (settings.discoverOn) ({ nav.navigate("discover") }) else null,
         )
         when {
             status == null && loaded -> SyncPrompt(nav)
@@ -653,6 +655,7 @@ private fun FilterRow(
     onKind: (Kind?) -> Unit,
     onSub: (String) -> Unit,
     onTag: (String) -> Unit,
+    onDiscover: (() -> Unit)? = null,
 ) {
     // Back to the start when the filter changes, so the clear (×) chip at the left is in view (a chip far to the
     // right, like Your listening, otherwise left the row scrolled with × out of sight).
@@ -668,6 +671,7 @@ private fun FilterRow(
         ) {
             if (selected == null) {
                 chips.forEach { k -> LibraryPill(k.label, active = false) { onKind(k) } }
+                onDiscover?.let { LibraryPill("Discover", active = false, outlined = true, onClick = it) }
             } else {
                 Surface(
                     onClick = { onKind(null) },
@@ -1209,13 +1213,13 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
 
-    // Artists you don't have yet, like the ones you play most (made once a day), with why.
-    entries += Entry(
+    // Artists you don't have yet, like the ones you play most (made once a day), with why. Not while Discover is off.
+    if (graph.settings.current.discoverOn) entries += Entry(
         key = "discover-artists",
         kind = Kind.LISTENING,
-        title = "Other artists you might like",
-        subtitle = "Your listening · Discover",
-        route = "discover/artists",
+        title = "Discover",
+        subtitle = "Your listening · Artists like the ones you play",
+        route = "discover",
         gradient = Color(0xFF5B3FD0) to Color(0xFFFFB547),
         badge = "New",
         recentAt = System.currentTimeMillis() - 1,

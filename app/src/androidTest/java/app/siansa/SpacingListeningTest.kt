@@ -51,6 +51,35 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Title to ranges", ranges.top - title.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
     }
 
+    /**
+     * Discover (issue #1600): the row of your artists, Map or List and the map are one even gap apart, and every server
+     * chip is a finger high.
+     */
+    @Test fun discoverIsEvenlySpaced() {
+        val seeds = listOf(app.siansa.ui.Discover.Seed("Viagra Boys", 96, 2), app.siansa.ui.Discover.Seed("Northlane", 3, 1))
+        val around = listOf("Royal Blood", "Test Icicles").map { app.siansa.mix.SuggestedArtist(it, "", because = listOf("Viagra Boys")) }
+        compose.setContent {
+            SiansaTheme {
+                Column {
+                    app.siansa.ui.ServerChips(listOf(app.siansa.ui.Discover.Server(0, "Main", true), app.siansa.ui.Discover.Server(2, "Kids", false))) {}
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around, emptyMap(), map = true, onView = {}, onPick = {}) {}
+                }
+            }
+        }
+        val row = compose.onNodeWithTag("discoverSeeds").getBoundsInRoot()
+        val bar = compose.onNodeWithTag("discoverView-map").getBoundsInRoot()
+        val map = compose.onNodeWithTag("discoverMap").getBoundsInRoot()
+        val list = compose.onNodeWithTag("discoverView-list").getBoundsInRoot()
+        // The bar's own edge and padding are around its cells: the same above the cell as below it.
+        assertEven("Your artists to Map or List, and on to the map", bar.top - row.bottom, map.top - bar.bottom, tolerance = 1.dp)
+        assertEquals("Map and List are one height", (bar.bottom - bar.top).value, (list.bottom - list.top).value, 0.5f)
+        listOf(0, 2).forEach { id ->
+            val chip = compose.onNodeWithTag("discoverServer-$id").getBoundsInRoot()
+            assertTrue("a server chip is a finger high: ${chip.bottom - chip.top}", chip.bottom - chip.top >= 48.dp)
+        }
+        assertEquals(2, compose.onAllNodesWithTag("discoverNode").fetchSemanticsNodes().size)
+    }
+
     /** Recent searches: the rows are one height, follow each other without gaps, and their words sit in the middle (issue #177). */
     @Test fun recentSearchRowsAreEvenlySpaced() {
         val searches = listOf("alt-j", "bonobo", "vance joy").map { app.siansa.data.RecentSearch(it) }

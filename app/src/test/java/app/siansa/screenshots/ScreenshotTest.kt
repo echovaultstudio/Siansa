@@ -1956,6 +1956,21 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Discover (issue #1600): the server chips, your artists to pick from, and the map of the one picked with six
+            // around it, long names among them; then the same as a list.
+            Scene("discover_map") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    app.siansa.ui.ServerChips(listOf(app.siansa.ui.Discover.Server(0, "Main", true), app.siansa.ui.Discover.Server(2, "Kids", false), app.siansa.ui.Discover.Server(3, "Jellyfin in the living room", true))) {}
+                    val (seeds, around) = discoverScene()
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around, mapOf("Viagra Boys" to 96), map = true, onView = {}, onPick = {}) {}
+                }
+            },
+            Scene("discover_list") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    val (seeds, around) = discoverScene()
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around.take(3), mapOf("Viagra Boys" to 96), map = false, onView = {}, onPick = {}) {}
+                }
+            },
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
@@ -1963,6 +1978,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
         )
     }
+}
+
+/** Discover's scenes: four of your artists, and seven artists like the first (one more than the map holds). */
+private fun discoverScene(): Pair<List<app.siansa.ui.Discover.Seed>, List<app.siansa.mix.SuggestedArtist>> {
+    val seeds = listOf(
+        app.siansa.ui.Discover.Seed("Viagra Boys", 96, 7), app.siansa.ui.Discover.Seed("Fred again..", 42, 3),
+        app.siansa.ui.Discover.Seed("The Unbelievably Long Named Orchestra", 12, 2), app.siansa.ui.Discover.Seed("Northlane", 0, 1),
+    )
+    fun like(name: String, vararg because: String) = app.siansa.mix.SuggestedArtist(name, "", albums = 6, fans = 21_000, because = because.toList())
+    val around = listOf(
+        like("Royal Blood", "Viagra Boys", "Northlane", "Fred again.."), like("Test Icicles", "Viagra Boys"), like("Peter Bjorn and John and Friends", "Viagra Boys", "Northlane"),
+        like("Grenadiers", "Viagra Boys"), like("B-Movie", "Viagra Boys"), like("Mickey Kojak", "Viagra Boys"), like("Seventh One", "Viagra Boys"),
+    )
+    return seeds to around
 }
 
 /** Siansa Beats' mix settings for the scenes: every setting it has, For now tuned to 3 mixes, Made for you off, two genres left out. */

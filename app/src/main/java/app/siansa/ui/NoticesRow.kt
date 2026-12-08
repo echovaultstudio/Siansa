@@ -274,7 +274,8 @@ private suspend fun noticeCandidates(graph: AppGraph, settings: AppSettings, syn
         newest.firstOrNull()?.let { first -> Notices.newAlbums(Notices.newAlbumCount(newest.map { it.created }, today), first.id)?.let(::add) }
     }
     Notices.yourMonth(today)?.let(::add)
-    Notices.newArtists(graph.suggestions.savedToday().size, today)?.let(::add)
+    // Not while Discover, or its artists, are off (issue #1600).
+    if (settings.discoverOn && settings.discoverArtists) Notices.newArtists(graph.suggestions.savedToday().size, today)?.let(::add)
     if (settings.notices.modeOf(NoticeKind.LIKED) != app.siansa.mix.NoticeMode.OFF) add(Notices.liked())
     // Your own notices (issue #1234): each one's count, of what its card shows (its albums, songs, or books).
     if (settings.notices.modeOf(NoticeKind.CUSTOM) != app.siansa.mix.NoticeMode.OFF && graph.library.isSynced) {

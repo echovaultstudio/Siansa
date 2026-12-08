@@ -28,6 +28,15 @@ fun DiscoveryScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page).testTag("discovery"),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
+            // The Discover page (issue #1600; the owner, 8 Dec: "a toggleable feature on / off… also individually").
+            SettingsGroup("Discover page", tag = "discover-page") {
+                SwitchRow("Discover", "Its own page, from Your Library and Search", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
+                if (settings.discoverOn) {
+                    SwitchRow("Artists like yours", "Artists you don't have, like the ones you play. Asks your server and Deezer once a day", settings.discoverArtists, tag = "discoverArtists") {
+                        graph.settings.save(settings.copy(discoverArtists = it))
+                    }
+                }
+            }
             if (!settings.beatsReady) {
                 SettingsGroup("Siansa Beats", tag = "discovery-needs") {
                 Hint(
