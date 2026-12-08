@@ -132,7 +132,9 @@ class BeatsDiscover(
     private val io: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO,
 ) {
     private val shown = MutableStateFlow<BeatsDiscovery?>(null)
-    private var loaded = false
+    @Volatile private var loaded = false
+    // The kept copy's first read has a lock of its own, so Home never waits on a request to Siansa Beats (Gitar, #1615).
+    private val reading = Mutex()
     private var askedAt = 0L
     private val asking = Mutex()
 
@@ -145,16 +147,16 @@ class BeatsDiscover(
     }
 
     /** The kept copy, read once, the first time Discover is wanted (not while the app starts). */
-    suspend fun load(): BeatsDiscovery? = asking.withLock { loadOnce() }
+    suspend fun load(): BeatsDiscovery? = if (loaded) shown.value else loadOnce()
 
-    private suspend fun loadOnce(): BeatsDiscovery? {
+    private suspend fun loadOnce(): BeatsDiscovery? = reading.withLock {
         if (!loaded) {
             // Marked read only once it was (Gitar, #1614): a read cut short is tried again by the next caller.
             val read = kept()
             if (shown.value == null) shown.value = read
             loaded = true
         }
-        return shown.value
+        shown.value
     }
 
     private suspend fun save(text: String) = kotlinx.coroutines.withContext(io) {

@@ -1,6 +1,7 @@
 package app.siansa.net
 
 import app.siansa.data.AppJson
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -102,6 +103,21 @@ class BeatsDiscoverTest {
         // Not for me: gone once Siansa Beats took it.
         discover.hide("dermot kennedy")
         assertEquals(listOf("Cocomelon", "Both"), discover.state.value?.artists?.map { it.name })
+    }
+
+    @Test fun homeNeverWaitsOnARequestToSiansaBeats() = runBlocking {
+        val answering = kotlinx.coroutines.CompletableDeferred<JsonElement>()
+        val discover = BeatsDiscover(
+            { answering.await() }, { _, _ -> JsonObject(emptyMap()) }, { "max" },
+            loadKept = { answer }, io = kotlinx.coroutines.Dispatchers.Unconfined,
+        )
+        val asking = launch(kotlinx.coroutines.Dispatchers.Unconfined) { discover.refresh() }
+        // A refresh is waiting on Siansa Beats: the kept copy still comes at once.
+        val kept = kotlinx.coroutines.withTimeout(1_000) { discover.load() }
+        assertEquals(3, kept?.artists?.size)
+        assertEquals(3, kotlinx.coroutines.withTimeout(1_000) { discover.load() }?.artists?.size)
+        answering.complete(AppJson.parseToJsonElement(answer))
+        asking.join()
     }
 
     @Test fun notForMeStaysWhenSiansaBeatsDidntTakeIt() = runBlocking {
