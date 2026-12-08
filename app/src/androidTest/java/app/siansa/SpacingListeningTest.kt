@@ -80,6 +80,22 @@ class SpacingListeningTest : SpacingCheck() {
         assertEquals(2, compose.onAllNodesWithTag("discoverNode").fetchSemanticsNodes().size)
     }
 
+    /** Discover's concerts (issue #1607): the rows are one even gap apart, and as far from the left edge as from the right. */
+    @Test fun concertsAreEvenlySpaced() {
+        val concerts = listOf("1", "2", "3").map { app.siansa.mix.Concert(it, "Hozier", "", "2027-03-1$it", "20:00", "3Arena", "Dublin", link = "https://www.ticketmaster.ie/") }
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, java.time.LocalDate.of(2026, 12, 8)) {} }
+        }
+        val rows = compose.onAllNodesWithTag("discoverConcert").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(3, rows.size)
+        val density = compose.density.density
+        fun dp(px: Float) = (px / density).dp
+        assertEven("Gaps between concerts", dp(rows[1].top - rows[0].bottom), dp(rows[2].top - rows[1].bottom), tolerance = 1.dp)
+        val whole = compose.onNodeWithTag("discoverConcerts").getBoundsInRoot()
+        assertEven("A concert's left and right edges", dp(rows[0].left) - whole.left, whole.right - dp(rows[0].right), tolerance = 1.dp)
+        assertTrue("a concert is a finger high: ${dp(rows[0].height)}", dp(rows[0].height) >= 48.dp)
+    }
+
     /** Recent searches: the rows are one height, follow each other without gaps, and their words sit in the middle (issue #177). */
     @Test fun recentSearchRowsAreEvenlySpaced() {
         val searches = listOf("alt-j", "bonobo", "vance joy").map { app.siansa.data.RecentSearch(it) }

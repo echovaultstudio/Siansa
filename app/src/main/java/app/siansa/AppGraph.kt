@@ -54,6 +54,7 @@ import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
 import app.siansa.mix.ArtistSuggestions
+import app.siansa.mix.Concerts
 import app.siansa.mix.DiscoverMusic
 import app.siansa.playback.PreviewPlayer
 import app.siansa.mix.BeatsGenres
@@ -92,6 +93,7 @@ import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
 import app.siansa.net.Connection
 import app.siansa.net.DeezerApi
+import app.siansa.net.TicketmasterApi
 import app.siansa.net.EmbyApi
 import app.siansa.net.EmbyLogins
 import app.siansa.net.HistoryApi
@@ -407,6 +409,7 @@ class AppGraph(val app: Application) {
     /** The AI service that writes mix titles and sound searches (issue #665). */
     val ai = ChatApi(http) { settings.current }
     val deezer = DeezerApi(http)
+    val ticketmaster = TicketmasterApi(http)
 
     val selectors = SelectorStore(app)
     /** The home carousels set in Vibes (issue #253). */
@@ -529,6 +532,7 @@ class AppGraph(val app: Application) {
     val suggestions = ArtistSuggestions(this)
     /** Discover's new releases, missing albums and previews (issue #1603). */
     val discoverMusic = DiscoverMusic(this)
+    val concerts = Concerts(this)
     val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause() } }
     val notices = NoticeStore(app)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */

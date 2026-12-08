@@ -1,6 +1,7 @@
 package app.siansa.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,7 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import app.siansa.AppGraph
+import app.siansa.data.AppSettings
 import app.siansa.data.BeatsUse
+import app.siansa.mix.ConcertRules
 
 /**
  * Settings › Discovery (the owner, 17 Nov; they were only switches on Siansa Beats' card before): how genres are told,
@@ -44,6 +52,10 @@ fun DiscoveryScreen(nav: NavController) {
                     SwitchRow("Previews", "30 seconds of a song from Deezer, played in the app", settings.discoverPreviews, tag = "discoverPreviews") {
                         graph.settings.save(settings.copy(discoverPreviews = it))
                     }
+                    SwitchRow("Concerts", "Concerts near your town by the artists you play. Asks Ticketmaster once a day, with a free key of your own", settings.discoverConcerts, tag = "discoverConcerts") {
+                        graph.settings.save(settings.copy(discoverConcerts = it))
+                    }
+                    if (settings.discoverConcerts) ConcertSettings(graph, settings)
                 }
             }
             if (!settings.beatsReady) {
@@ -60,5 +72,30 @@ fun DiscoveryScreen(nav: NavController) {
                 SettingsGroup("Flow", tag = "moods-in-flow") { BeatsUseSwitch(graph, BeatsUse.MOODS) }
             }
         }
+    }
+}
+
+/**
+ * What Concerts needs (issue #1607): the town to look around, typed, so no position is read from the phone; the
+ * listener's own free Ticketmaster key; and how far to look.
+ */
+@Composable
+private fun ConcertSettings(graph: AppGraph, settings: AppSettings) {
+    // Typed here and saved as it's typed: the boxes keep their own text, so the cursor stays where it is.
+    var town by remember { mutableStateOf(settings.concertTown) }
+    var key by remember { mutableStateOf(settings.concertKey) }
+    Field("Town", town, placeholder = "Dublin", keyboard = KeyboardType.Text) {
+        town = it
+        graph.settings.save(graph.settings.current.copy(concertTown = it))
+    }
+    Box(Modifier.testTag("concertKey")) {
+        SecretField("Ticketmaster key", key) {
+            key = it
+            graph.settings.save(graph.settings.current.copy(concertKey = it))
+        }
+    }
+    Hint("The key is free: make an account at developer.ticketmaster.com and copy its Consumer Key. It stays on this phone.")
+    PickOne("Within", ConcertRules.km(settings.concertKm), ConcertRules.DISTANCES, tag = "concertKm", label = { "$it km" }) {
+        graph.settings.save(graph.settings.current.copy(concertKm = it))
     }
 }

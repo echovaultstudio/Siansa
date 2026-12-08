@@ -194,6 +194,9 @@ class ArtistDiscoveryTest {
         assertEquals(listOf(Discover.Tab.ARTISTS, Discover.Tab.RELEASES, Discover.Tab.MISSING), Discover.tabs(on = true, artists = true, releases = true, missing = true))
         assertEquals(listOf(Discover.Tab.MISSING), Discover.tabs(on = true, artists = false, releases = false, missing = true))
         assertTrue(Discover.tabs(on = false, artists = true, releases = true, missing = true).isEmpty())
+        // Concerts (issue #1607) is off until switched on, and the last tab when it is.
+        assertEquals(Discover.Tab.CONCERTS, Discover.tabs(on = true, artists = true, releases = true, missing = true, concerts = true).last())
+        assertTrue(Discover.tabs(on = false, artists = true, releases = true, missing = true, concerts = true).isEmpty())
         val two = Discover.tabs(on = true, artists = true, releases = false, missing = true)
         assertEquals(Discover.Tab.ARTISTS, Discover.tab(two, null))
         assertEquals(Discover.Tab.MISSING, Discover.tab(two, "MISSING"))
