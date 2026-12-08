@@ -103,7 +103,7 @@ What plays when the queue ends is under [Playback](#playback).
 ## Discovery
 
 **Discover page** (needs Siansa Beats, which works it out each night): **Discover** turns the whole [Discover](discovery.md#discover) page on or off: off, its chip in
-Your Library and its tab on Search are gone. **Artists like yours**, **New releases**, **Missing albums** and
+Your Library and its pill in Search's box are gone. **Artists like yours**, **New releases**, **Missing albums** and
 **Previews** each turn only that part off. **Concerts** is off until you switch it on; it then asks for your
 **Town**, a free **Ticketmaster key** of your own and how far to look (**Within**, 100 km unless you change it). See
 [Concerts](discovery.md#discover).

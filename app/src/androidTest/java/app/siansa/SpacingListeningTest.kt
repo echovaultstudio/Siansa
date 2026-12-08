@@ -80,6 +80,27 @@ class SpacingListeningTest : SpacingCheck() {
         assertEquals(2, compose.onAllNodesWithTag("discoverNode").fetchSemanticsNodes().size)
     }
 
+    /** Search and Discover's one bar (issue #1612): each pill sits in the middle of the bar, and both bars are one height. */
+    @Test fun searchAndDiscoverBarIsEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column {
+                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {})
+                    app.siansa.ui.DiscoverSideBar {}
+                }
+            }
+        }
+        val box = compose.onNodeWithTag("searchField").getBoundsInRoot()
+        val pill = compose.onNodeWithTag("searchTab-discover").getBoundsInRoot()
+        assertEven("The Discover pill in the search box", pill.top - box.top, box.bottom - pill.bottom, tolerance = 1.dp)
+        val bar = compose.onNodeWithTag("discoverBar").getBoundsInRoot()
+        val back = compose.onNodeWithTag("searchTab-search").getBoundsInRoot()
+        assertEven("The Search pill in Discover's bar", back.top - bar.top, bar.bottom - back.bottom, tolerance = 1.dp)
+        assertEquals("Both bars are one height", (box.bottom - box.top).value, (bar.bottom - bar.top).value, 1f)
+        // The hint is never cut: it's one that fits beside the pill.
+        compose.onNodeWithTag("searchHint", useUnmergedTree = true).assertExists()
+    }
+
     /** Discover's concerts (issue #1607): the rows are one even gap apart, and as far from the left edge as from the right. */
     @Test fun concertsAreEvenlySpaced() {
         val concerts = listOf("1", "2", "3").map { app.siansa.mix.Concert(it, "Hozier", "", "2027-03-1$it", "20:00", "3Arena", "Dublin", link = "https://www.ticketmaster.ie/") }

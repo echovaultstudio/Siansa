@@ -15,6 +15,11 @@ object SearchReset {
     private val _requests = MutableStateFlow(0)
     val requests: StateFlow<Int> = _requests
     fun request() { _requests.value++ }
+
+    /** Search in the bottom bar was tapped from anywhere (issue #1612): Search opens on searching, not on Discover. */
+    private val _opened = MutableStateFlow(0)
+    val opened: StateFlow<Int> = _opened
+    fun open() { _opened.value++ }
 }
 
 /** Whether the search page should act on reset request [latest], having handled [handled] (issue #189). */
