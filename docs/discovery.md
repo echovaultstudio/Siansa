@@ -241,8 +241,8 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-A page of its own for finding music you don't have. The **Servers** chips below apply to every part. Open it from the **Discover** chip in Your Library, or the
-**Discover** card at the top of Search.
+A page of its own for finding music you don't have. The **Servers** chips below apply to every part. It's the second tab of **Search** (Search · Discover), and the
+**Discover** chip in Your Library opens it too.
 
 **Artists like yours.** Artists you don't have yet, similar to the ones you play most. They come from your server's
 artist info (Last.fm via Navidrome), and from Deezer when that's too few. Deezer also gives each one a photo, its
@@ -257,10 +257,13 @@ number of albums and fans; only the artist's name is sent to Deezer. Made once a
   stays on.
 
 **New releases.** New albums, EPs and singles from the artists you play most (up to twelve of them) that came out
-in the last three months and aren't in your library. Looked for once a day. Tap one to open it on Deezer.
+in the last three months and aren't in your library. Looked for once a day. Tap one to open it on Deezer. With
+more than one kind in the list, chips narrow it to **Albums**, **EPs** or **Singles**.
 
 **Missing albums.** Pick one of your artists: Discover says how many of their albums and EPs you have, and lists
-the ones you don't. An album counts as yours whatever its edition ("Deluxe", "Remastered").
+the ones you don't. An album counts as yours whatever its edition ("Deluxe", "Remastered", "Mixed") and whether
+or not its name carries the artist's; remixes and live albums are their own. An EP named after a song you already
+have is a single of it and isn't counted.
 
 **Previews.** **Preview** on a suggested artist, a new release or a missing album plays 30 seconds of it in the app,
 straight from Deezer. Your music pauses for it and stays paused after; a preview is never in your queue, your

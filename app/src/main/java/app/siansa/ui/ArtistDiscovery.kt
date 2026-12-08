@@ -28,13 +28,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -182,11 +182,16 @@ private class DiscoverData(val suggestions: List<SuggestedArtist>, val plays: Ma
  */
 @Composable
 fun DiscoverScreen(nav: NavController) {
-    SiansaDarkTheme { DiscoverPage(nav) }
+    SiansaDarkTheme { DiscoverBody(nav, header = true) }
 }
 
+/**
+ * Discover itself. With its [header] as a page of its own; without, as Search's second tab (issue #1605; the owner,
+ * 8 Dec: "have 2 tabs on search page, default is search, second one is discovery with all discovery things moved in
+ * there"), in the app's own colours, with a link to its settings at the foot.
+ */
 @Composable
-private fun DiscoverPage(nav: NavController) {
+internal fun DiscoverBody(nav: NavController, header: Boolean) {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
@@ -212,13 +217,17 @@ private fun DiscoverPage(nav: NavController) {
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large) + PREVIEW_BAR)) {
-            item {
-                Box {
-                    ListeningHeader(nav, "Discover", "Music you don't have yet, from the artists you play. New each day.")
-                    IconButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().testTag("discoverSettings")) {
-                        Icon(Icons.Rounded.Tune, "Discover settings", tint = Color.White)
+            if (header) {
+                item {
+                    Box {
+                        ListeningHeader(nav, "Discover", "Music you don't have yet, from the artists you play. New each day.")
+                        IconButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().testTag("discoverSettings")) {
+                            Icon(Icons.Rounded.Tune, "Discover settings", tint = Color.White)
+                        }
                     }
                 }
+            } else {
+                item { Spacer(Modifier.height(Space.Small)) }
             }
             if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
@@ -256,6 +265,15 @@ private fun DiscoverPage(nav: NavController) {
                 }
                 Discover.Tab.RELEASES -> item { ReleasesPart(off, previews) }
                 Discover.Tab.MISSING -> item { MissingPart(off, previews) }
+            }
+            if (!header) {
+                item {
+                    TextButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.padding(horizontal = Space.Small, vertical = Space.Medium).testTag("discoverSettings")) {
+                        Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(Space.Small))
+                        Text("Discover settings")
+                    }
+                }
             }
         }
         PreviewBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding(Space.Small)))
@@ -399,7 +417,7 @@ internal fun PreviewBarLook(label: String, modifier: Modifier = Modifier, onStop
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Preview · 30 seconds · your music is paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Preview from Deezer · 30 seconds · your music is paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Button(onClick = onStop) { Text("Stop") }
     }
@@ -417,9 +435,14 @@ private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
             return@LoadBox
         }
         val today = remember { LocalDate.now() }
+        // Albums, EPs or singles alone (issue #1605: "allow filtering new releases by single or album").
+        var kind by rememberSaveable { mutableStateOf(DiscoverAlbums.Kind.ALL) }
+        val filters = remember(releases) { DiscoverAlbums.filters(releases.map { it.kind }) }
+        val shown = if (kind in filters) kind else DiscoverAlbums.Kind.ALL
         Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             Text("New from artists you play, not in your library yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page))
-            releases.forEach { r ->
+            if (filters.isNotEmpty()) KindChips(filters, shown) { kind = it }
+            releases.filter { DiscoverAlbums.shows(shown, it.kind) }.forEach { r ->
                 AlbumRow(
                     r.cover, r.title, listOf(r.artist, DiscoverAlbums.kindWord(r.kind), DiscoverAlbums.ago(r.released, today)).filter { it.isNotBlank() }.joinToString(" · "),
                     onOpen = r.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
@@ -456,7 +479,10 @@ private fun MissingPart(off: Set<Int>, previews: Boolean) {
                     Quiet("Deezer doesn't know ${focus.name}.")
                     return@LoadBox
                 }
-                MissingAlbumsList(focus.name, missing) { a ->
+                var kind by rememberSaveable { mutableStateOf(DiscoverAlbums.Kind.ALL) }
+                val filters = remember(missing) { DiscoverAlbums.filters(missing.albums.map { it.kind }) }
+                val shown = if (kind in filters) kind else DiscoverAlbums.Kind.ALL
+                MissingAlbumsList(focus.name, missing.copy(albums = missing.albums.filter { DiscoverAlbums.shows(shown, it.kind) }), chips = if (filters.isNotEmpty()) ({ KindChips(filters, shown) { kind = it } }) else null) { a ->
                     AlbumRow(
                         a.cover, a.title, listOf(DiscoverAlbums.kindWord(a.kind), DiscoverAlbums.year(a.released)).filter { it.isNotBlank() }.joinToString(" · "),
                         onOpen = a.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
@@ -468,12 +494,38 @@ private fun MissingPart(off: Set<Int>, previews: Boolean) {
     }
 }
 
+/** All, Albums, EPs, Singles: small outlined chips over a list of releases, the one in use filled. */
+@Composable
+internal fun KindChips(kinds: List<DiscoverAlbums.Kind>, kind: DiscoverAlbums.Kind, onPick: (DiscoverAlbums.Kind) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.Page).testTag("discoverKinds"),
+        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+    ) {
+        kinds.forEach { k ->
+            val on = k == kind
+            Box(
+                Modifier
+                    .height(TAP)
+                    .clip(CircleShape)
+                    .background(if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+                    .border(1.dp, if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .selectable(on, role = Role.Tab) { onPick(k) }
+                    .padding(horizontal = Space.Page)
+                    .testTag("discoverKind-${k.name}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(k.label, style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** How many of your artists Missing albums offers. */
 private const val MISSING_ARTISTS = 12
 
 /** "Northlane · You have 5 of 6 albums", a bar of how many, and a row for each one the library lacks. */
 @Composable
-internal fun MissingAlbumsList(artist: String, missing: MissingAlbums, row: @Composable (DeezerAlbum) -> Unit) {
+internal fun MissingAlbumsList(artist: String, missing: MissingAlbums, chips: (@Composable () -> Unit)? = null, row: @Composable (DeezerAlbum) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         Text("$artist · ${Discover.haveText(missing.have, missing.total)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = Space.Page))
         if (missing.total > 0) {
@@ -481,6 +533,7 @@ internal fun MissingAlbumsList(artist: String, missing: MissingAlbums, row: @Com
                 Box(Modifier.fillMaxWidth(missing.have.toFloat() / missing.total).height(6.dp).clip(CircleShape).background(Accent))
             }
         }
+        chips?.invoke()
         missing.albums.forEach { row(it) }
     }
 }
@@ -779,32 +832,5 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, preview: 
             }
         }
         preview?.invoke()
-    }
-}
-
-/**
- * The way into Discover from Search (issue #1600): a card over the radios, there while Discover is on.
- */
-@Composable
-internal fun DiscoverCard(onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Space.Page))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(1.dp, Accent.copy(alpha = 0.6f), RoundedCornerShape(Space.Page))
-            .clickable(onClickLabel = "Open Discover", onClick = onClick)
-            .padding(Space.Page)
-            .testTag("discoverCardLink"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-    ) {
-        Box(Modifier.size(TAP).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Explore, null, tint = OnAccent)
-        }
-        Column(Modifier.weight(1f)) {
-            Text("Discover", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Music you don't have yet, from the artists you play. New each day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

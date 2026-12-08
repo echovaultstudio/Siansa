@@ -159,3 +159,9 @@ artist it's like, and the more similar it is, the higher. Artists you already ha
 
 On Discover, a server chip that's off leaves out the artists of yours whose music is that user's; an artist your
 library doesn't have at all (heard elsewhere) is nobody's and stays. Up to 18 artists are kept each day.
+
+**Whether you have an album** (Missing albums, New releases): the two names are compared by their words, without
+what's in brackets (unless it says remix, live, acoustic, instrumental or demo), without the artist's own name and
+without words that only say which release it is (deluxe, edition, remastered, mixed, EP…). The same words, or all
+the words of the shorter name (two at least) in the longer, is the same album. A release named after a song of
+theirs you have is a single of that song.
