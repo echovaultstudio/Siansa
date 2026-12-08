@@ -1992,6 +1992,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Discover without Siansa Beats (issue #1610): it's worked out there.
+            // One bar for Search and Discover (issue #1612): the box with its Discover pill (the hint that fits), Discover's side.
+            Scene("search_bar") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {})
+                    app.siansa.ui.SearchBox("", {}, active = false)
+                    app.siansa.ui.DiscoverSideBar {}
+                }
+            },
             Scene("discover_needs_beats") {
                 Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.DiscoverNeedsBeats {} }
             },

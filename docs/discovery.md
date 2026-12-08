@@ -241,7 +241,7 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-A page of its own for finding music you don't have. The **Servers** chips below apply to every part. It's the second tab of **Search** (Search · Discover), and the
+A page of its own for finding music you don't have. The **Servers** chips below apply to every part. It's on **Search**: tap **Discover** at the end of the search box, or swipe left; tap **Search** or swipe right to go back. **Search** in the bottom bar always opens on searching. The
 **Discover** chip in Your Library opens it too.
 
 Discover needs [Siansa Beats](siansa-beats.md). Siansa Beats works it out each night after 3 am from your listening,
