@@ -282,15 +282,6 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
                     }
                 }
             }
-            if (!header) {
-                item {
-                    TextButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.padding(horizontal = Space.Small, vertical = Space.Medium).testTag("discoverSettings")) {
-                        Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Space.Small))
-                        Text("Discover settings")
-                    }
-                }
-            }
         }
         PreviewBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding(Space.Small)))
     }
