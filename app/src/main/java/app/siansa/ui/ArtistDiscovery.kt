@@ -325,7 +325,12 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
         SuggestedArtistDialog(
             artist,
             onHide = {
-                scope.launch { runCatching { graph.discover.hide(artist.name) }.onFailure { AppLog.w("Discover", "Couldn't hide ${artist.name}: ${it.message}") } }
+                scope.launch {
+                    runCatching { graph.discover.hide(artist.name) }.onFailure {
+                        AppLog.w("Discover", "Couldn't hide ${artist.name}: ${it.message}")
+                        android.widget.Toast.makeText(context, "Siansa Beats couldn't be reached: ${artist.name} wasn't hidden", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
                 open = null
             },
             extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, wide = true) { artistPreview(graph, artist) } }) else null,

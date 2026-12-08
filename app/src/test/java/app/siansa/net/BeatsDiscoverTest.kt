@@ -72,7 +72,7 @@ class BeatsDiscoverTest {
             get = { path -> asked += path; AppJson.parseToJsonElement(reply) },
             post = { _, _ -> JsonObject(emptyMap()) as JsonElement },
             listener = { "max" }, zone = { ZoneId.of("Europe/Helsinki") }, now = { now },
-            saveKept = { kept = it },
+            saveKept = { kept = it }, io = kotlinx.coroutines.Dispatchers.Unconfined,
         )
         discover.refresh()
         assertEquals(listOf("/api/v1/discover?user=max&tz=Europe%2FHelsinki"), asked)
@@ -92,10 +92,26 @@ class BeatsDiscoverTest {
         discover.refresh()
         assertEquals(3, asked.size)
         // Kept for the next start.
-        val again = BeatsDiscover({ AppJson.parseToJsonElement(reply) }, { _, _ -> JsonObject(emptyMap()) }, { "max" }, loadKept = { kept })
-        assertEquals(3, again.state.value?.artists?.size)
-        // Not for me: gone at once.
+        var read = 0
+        val again = BeatsDiscover({ AppJson.parseToJsonElement(reply) }, { _, _ -> JsonObject(emptyMap()) }, { "max" }, loadKept = { read++; kept })
+        assertEquals(0, read)  // not while the app starts
+        assertNull(again.state.value)
+        assertEquals(3, again.load()?.artists?.size)
+        again.load()
+        assertEquals(1, read)  // once
+        // Not for me: gone once Siansa Beats took it.
         discover.hide("dermot kennedy")
         assertEquals(listOf("Cocomelon", "Both"), discover.state.value?.artists?.map { it.name })
+    }
+
+    @Test fun notForMeStaysWhenSiansaBeatsDidntTakeIt() = runBlocking {
+        val discover = BeatsDiscover(
+            { AppJson.parseToJsonElement(answer) }, { _, _ -> throw ApiException("Siansa Beats is offline") }, { "max" },
+            io = kotlinx.coroutines.Dispatchers.Unconfined,
+        )
+        discover.refresh()
+        val failed = runCatching { discover.hide("Dermot Kennedy") }
+        assertTrue(failed.isFailure)
+        assertEquals(3, discover.state.value?.artists?.size)
     }
 }

@@ -140,6 +140,7 @@ class Concerts(private val graph: AppGraph) {
             val artists = ConcertRules.artists(yours.take(YOURS), if (settings.discoverArtists) suggested.take(SUGGESTED) else emptyList(), YOURS + SUGGESTED)
             val found = ArrayList<Concert>()
             val today = LocalDate.now()
+            var stopped = false
             for ((i, artist) in artists.withIndex()) {
                 // Ticketmaster takes five questions a second: these go one at a time, slower than that.
                 if (i > 0) delay(PAUSE_MS)
@@ -147,10 +148,13 @@ class Concerts(private val graph: AppGraph) {
                     found += ConcertRules.of(artist, graph.ticketmaster.events(settings.concertKey, artist.name, place.latitude, place.longitude, km), today)
                 } catch (e: TicketmasterBusyException) {
                     AppLog.w("Discover", "Ticketmaster is asked too often: stopped after $i of ${artists.size} artists")
+                    stopped = true
                     break
                 }
             }
             val concerts = ConcertRules.listed(found, MOST)
+            // Stopped early (Gitar, #1608): shown, but not kept for the day, so the next visit asks again.
+            if (stopped) return ConcertsFound(where, concerts, if (concerts.isEmpty()) "Ticketmaster is busy. Try again in a minute." else null)
             prefs.edit().putString(KEY, AppJson.encodeToString(SavedConcerts.serializer(), SavedConcerts(date, ask, where, concerts))).apply()
             AppLog.i("Discover", "${concerts.size} concerts within $km km of $where by ${artists.size} artists")
             ConcertsFound(where, concerts)
