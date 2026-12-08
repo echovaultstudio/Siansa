@@ -1,7 +1,7 @@
 # AI features
 
-All AI in Siansa is **optional**. The "smart" features (mixes, radios, search by sound) come from AudioMuse-AI on
-your own server, which isn't a chatbot: it analyses how your music sounds. The only outside AI is the AI service you
+All AI in Siansa is **optional**. The "smart" features (mixes, radios, search by sound) come from Siansa Beats (or
+AudioMuse-AI) on your own server, which isn't a chatbot: it analyses how your music sounds. The only outside AI is the AI service you
 pick for mix titles and sound searches, and only if you set one up.
 
 ## Mix titles and sound searches
