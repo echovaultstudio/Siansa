@@ -2,9 +2,9 @@
 
 <p align="center"><img src="docs/brand/siansa-banner.png" alt="Siansa" width="720"></p>
 
-A music player for your own music server (**Navidrome** or another **OpenSubsonic** server, **Emby** or **Jellyfin**), with mixes made for the moment from **AudioMuse-AI**'s sound search: for the time of day, the weather or a mood you describe, named by an AI service of your choice if you like. Audiobooks and podcasts from **Audiobookshelf** play alongside.
+A music player for your own music server (**Navidrome** or another **OpenSubsonic** server, **Emby** or **Jellyfin**), with mixes made for the moment: for the time of day, the weather or a mood you describe. The smart parts come from [**Siansa Beats**](https://github.com/echovaultstudio/siansa-beats) on your own server; **AudioMuse-AI** works too. Audiobooks and podcasts from **Audiobookshelf** play alongside.
 
-Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICENSE)): the code is here to read, build and improve. Website: [siansa.app](https://siansa.app). Docs: [docs.siansa.app](https://docs.siansa.app) (the [docs folder](docs/README.md) until then).
+Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICENSE)): the code is here to read, build and improve. Website: [siansa.app](https://siansa.app). Docs: the [docs folder](docs/README.md).
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
@@ -15,7 +15,7 @@ Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICEN
 
 **Help bring Siansa to Google Play, free for everyone.** Before a new developer can publish an app for everyone, Google
 asks for a closed test: 12 testers who keep it installed for 14 days in a row. Siansa isn't there yet, so every tester
-counts. Joining takes a minute: [ask for a place](https://siansa.app/#join) and the steps follow.
+counts. Joining takes a minute, with no waiting: [three steps](https://siansa.app/#join).
 
 <p align="center">
 <a href="https://siansa.app/#join"><img src="docs/brand/play-beta.svg" alt="Join the test on Google Play" width="220" height="66"></a>
@@ -28,12 +28,12 @@ counts. Joining takes a minute: [ask for a place](https://siansa.app/#join) and 
   **Settings › Repositories › +** and add `https://siansa.app/fdroid/repo`, then search for Siansa.
 - **On your TV**: Siansa for Android TV and Google TV, in beta. See [Siansa on your TV](docs/tv.md).
 
-More in the [install guide](docs/testing.md).
+More in [Getting started](docs/getting-started.md).
 
 ## What it does
 
 - **New in 1.0**: slide from the play button to start a DJ mix, a radio, a song path or songs that sound like the one
-  playing; a DJ mix of any album, slid from its Shuffle onto Play; a new audio engine with beat-matched DJ blends;
+  playing; a new audio engine with beat-matched DJ blends;
   Android Auto; Siansa's own screen on a Chromecast or Google TV; internet radio and podcasts in Your Stations; and
   Siansa for Android TV and Google TV ([in beta](docs/tv.md)).
 - **Library**: albums (A–Z, recently added, most played, random), artists, album and artist pages, search.
@@ -42,7 +42,7 @@ More in the [install guide](docs/testing.md).
 - **Animated covers**: animated cover.gif / cover.webp move on the album page and in now playing (lists show the first frame). An animated WebP, which Navidrome can't shrink, is downloaded once and kept on the phone.
 - **Covers offline**: covers are kept on the phone as you see them, new music gets its covers as it arrives, and one button downloads every album, artist and playlist cover at once, with an image cache that can have no size limit.
 - **Vibes and daily mixes**: each vibe covers part of the day (Morning, Daytime, Evening, Night by default). When you open the app, the vibe for the current hour builds today's mix:
-  1. If AI is on, OpenRouter gets a small prompt: the vibe's guidance, its forbidden words, the day and time, the audio device (car Bluetooth, headphones…), your last 20 plays and the sound concepts AudioMuse understands. It answers with a title, a sound search and a one-line description. **Your library is never sent.**
+  1. If AI is on, the AI service you chose gets a small prompt: the vibe's guidance, its forbidden words, the day and time, the audio device (car Bluetooth, headphones…), your last 20 plays and the sound concepts AudioMuse understands. It answers with a title, a sound search and a one-line description. **Your library is never sent.**
   2. The answer is rejected if it uses a forbidden word, and the vibe's fallback search is used instead.
   3. AudioMuse's text search finds matching tracks by sound. The app picks a varied set, skips songs from recent days, limits tracks per artist and avoids the same artist twice in a row.
   4. The mix is saved **only on the phone**. Nothing is written to Navidrome's playlists.
@@ -84,7 +84,7 @@ More in the [install guide](docs/testing.md).
 
 There's no APK to download here: the app comes from
 
-- **Google Play**, a closed test for now: sign up at [siansa.app](https://siansa.app), or
+- **Google Play**, a closed test for now: [join it](https://siansa.app/#join), or
 - the **Siansa F-Droid repository**, open to everyone: the address is at [siansa.app](https://siansa.app).
 
 Both update on their own. Or build it from this source (below): a build of your own is signed with your own key, so it can't update an installed copy from Play or F-Droid, and the other way round.
@@ -93,16 +93,14 @@ Both update on their own. Or build it from this source (below): a build of your 
 
 1. In Settings, enter:
    - **Your server**: address (e.g. `http://192.168.1.10:4533`), username, password.
-   - **Siansa Beats** (under Settings › Connections): its address, for the mixes, radios, levelling and DJ blends.
+   - **Siansa Beats** (under Settings › Services): its address, for the mixes, radios, levelling and DJ blends.
    - **AudioMuse-AI** (optional, when there's no Siansa Beats): address of its web/API port (e.g. `http://192.168.1.10:8000`) and its API token if authentication is on. Text search (CLAP) must be enabled.
-   - **OpenRouter** (optional): API key and model id (default `google/gemini-2.5-flash`; any OpenRouter model id works).
-   - **Audiobookshelf** (optional, under Settings › Connections): address and an API token or login.
+   - **AI** (optional, under Settings › Services): a service, its key and a model, for mix titles. See [AI features](docs/ai.md).
+   - **Audiobookshelf** (optional, under Settings › Services): address and an API token or login.
 2. Use **Test** next to each section, then **Save**.
-3. Optional: install the **Siansa plugin** on AudioMuse-AI (see [siansa-beats](https://github.com/echovaultstudio/siansa-beats)) and choose it
-   under Settings › Sound. It measures each song's loudness and how it starts and ends, for
+3. Only with AudioMuse-AI and no Siansa Beats: install the **Siansa plugin** on it (see [siansa-beats](https://github.com/echovaultstudio/siansa-beats)) and choose it
+   under Settings › Playback › Loudness. It measures each song's loudness and how it starts and ends, for
    levelling and smooth crossfades, and finds similar albums and artists.
-
-Inside the app, with **Settings › Help & feedback › Debug logs** on, the log records each start (version, phone, settings that change behaviour), why the app last closed (crash, freeze, killed for memory, swiped away; Android 11+), every error in background work, playback decisions, downloads and covers. **Report a problem** on the same page sends it with your words.
 
 ## Quality checks
 
@@ -123,7 +121,7 @@ Every pull request, push and nightly run builds the app and runs Lint, the unit 
 
 A release is published from main when the build, Lint, unit tests and secret scan pass. A failing check shows a red cross on the commit, and its details are in the run's annotations.
 
-Inside the app, with **Settings › Help & feedback › Debug logs** on, the log records each start (version, phone, settings that change behaviour), why the app last closed (crash, freeze, killed for memory, swiped away; Android 11+), every error in background work, playback decisions, downloads and covers. **Problems** on the Logs page shows only warnings and errors.
+Inside the app, with **Settings › Help › Debug logs** on, the log records each start (version, phone, settings that change behaviour), why the app last closed (crash, freeze, killed for memory, swiped away; Android 11+), every error in background work, playback decisions, downloads and covers. **Problems** on the Logs page shows only warnings and errors.
 
 ## Building
 
@@ -135,7 +133,7 @@ To build locally: `gradle :app:assembleRelease` with Gradle 8.14+, JDK 17 and th
 
 ## Contributing and reporting
 
-Bug reports and feature requests go in this repository's [issues](issues), or **Settings › Help & feedback › Report a problem** in the app, which sends the log along. Pull requests are welcome here: one issue per pull request, with a note in `changelog.d/` and tests for what changes (see `CLAUDE.md` for the conventions CI checks).
+Bug reports and feature requests go in this repository's [issues](https://github.com/echovaultstudio/Siansa/issues), or **Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome here: one issue per pull request, with a note in `changelog.d/` and tests for what changes (see `CLAUDE.md` for the conventions CI checks).
 
 ## Licence
 

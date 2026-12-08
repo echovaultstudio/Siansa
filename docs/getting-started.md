@@ -15,20 +15,22 @@ Siansa works as a plain player with only a music server. Everything "smart" need
 
 ## Install
 
-Pick one. Both give you the same app, and updates arrive the same way.
+Pick one. Both give you the same app, and both update it for you.
 
-- **Google Play**: use the invite link we email you, tap **Become a tester**, then install Siansa from Play.
-  Use the Google account whose email you gave us.
-- **F-Droid**: in the F-Droid app, go to **Settings › Repositories › +** and add the repository address from your
-  invite. Then search for Siansa and install it.
+- **F-Droid**, open to everyone: in the F-Droid app, go to **Settings › Repositories › +** and add
+  `https://siansa.app/fdroid/repo`. Then search for Siansa and install it.
+- **Google Play**, a closed test for now that anyone can join, with the Google account on your phone:
+  1. [Join the Siansa testers group](https://groups.google.com/g/siansa-testers).
+  2. [Become a tester](https://play.google.com/apps/testing/app.siansa).
+  3. Install Siansa from Google Play, and please keep it installed for 14 days in a row.
 
-Not on the list yet? [Ask for an invite](https://siansa.app).
+On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 
 ## First setup
 
 1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby.
 2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
-   Settings › Your server.
+   Settings › Services.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
    password. Tap **Test**, then **Save**. If you added Siansa Beats, enter its address too (and its key, if
    it asks for one). AudioMuse-AI's address and login are optional, below it.
