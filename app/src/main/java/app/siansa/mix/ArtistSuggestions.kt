@@ -102,14 +102,22 @@ class ArtistSuggestions(private val graph: AppGraph) {
         return if (hidden.isEmpty()) artists else artists.filter { normalizeKey(it.name) !in hidden }
     }
 
-    private suspend fun build(serversOff: Set<Int>): List<SuggestedArtist> {
-        if (!graph.library.isSynced) return emptyList()
+    /**
+     * The artists you play most, the most played first, without those whose music is a left-out user's
+     * ([serversOff]): what Discover goes on, for its artists (issue #1600) and its albums (#1603).
+     */
+    suspend fun yourArtists(serversOff: Set<Int>, limit: Int): List<String> {
+        val top = graph.taste.profile().topArtists
         // Whose an artist of yours is: the other user's whose music it shows with, else the user in use's.
         val owners = HashMap<String, Int?>()
-        val top = graph.taste.profile().topArtists
         if (serversOff.isNotEmpty()) top.forEach { name -> owners[name] = graph.library.artistByName(name)?.let { graph.guests.ownerOf(it.id) ?: Users.active } }
-        val seeds = SuggestionSeeds.kept(top, serversOff, owners::get).take(SEEDS)
-        if (seeds.size < top.take(SEEDS).size || serversOff.isNotEmpty()) AppLog.i("Suggest", "Going on ${seeds.size} of your artists, ${serversOff.size} users left out")
+        return SuggestionSeeds.kept(top, serversOff, owners::get).take(limit)
+    }
+
+    private suspend fun build(serversOff: Set<Int>): List<SuggestedArtist> {
+        if (!graph.library.isSynced) return emptyList()
+        val seeds = yourArtists(serversOff, SEEDS)
+        if (serversOff.isNotEmpty()) AppLog.i("Suggest", "Going on ${seeds.size} of your artists, ${serversOff.size} users left out")
         if (seeds.isEmpty()) return emptyList()
 
         // Navidrome first: it already knows these artists and asks Last.fm for similar ones.

@@ -54,6 +54,8 @@ import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
 import app.siansa.mix.ArtistSuggestions
+import app.siansa.mix.DiscoverMusic
+import app.siansa.playback.PreviewPlayer
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
 import app.siansa.mix.Dice
@@ -525,6 +527,9 @@ class AppGraph(val app: Application) {
     val homeStore = HomeStore(java.io.File(app.filesDir, Users.scoped("home")))
     val radios = Radios(this)
     val suggestions = ArtistSuggestions(this)
+    /** Discover's new releases, missing albums and previews (issue #1603). */
+    val discoverMusic = DiscoverMusic(this)
+    val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause() } }
     val notices = NoticeStore(app)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)

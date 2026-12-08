@@ -35,6 +35,15 @@ fun DiscoveryScreen(nav: NavController) {
                     SwitchRow("Artists like yours", "Artists you don't have, like the ones you play. Asks your server and Deezer once a day", settings.discoverArtists, tag = "discoverArtists") {
                         graph.settings.save(settings.copy(discoverArtists = it))
                     }
+                    SwitchRow("New releases", "New music from the artists you play. Asks Deezer once a day", settings.discoverReleases, tag = "discoverReleases") {
+                        graph.settings.save(settings.copy(discoverReleases = it))
+                    }
+                    SwitchRow("Missing albums", "The albums you don't have by an artist you play. Asks Deezer when you pick one", settings.discoverMissing, tag = "discoverMissing") {
+                        graph.settings.save(settings.copy(discoverMissing = it))
+                    }
+                    SwitchRow("Previews", "30 seconds of a song from Deezer, played in the app", settings.discoverPreviews, tag = "discoverPreviews") {
+                        graph.settings.save(settings.copy(discoverPreviews = it))
+                    }
                 }
             }
             if (!settings.beatsReady) {

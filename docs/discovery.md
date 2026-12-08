@@ -241,7 +241,7 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-A page of its own for finding music you don't have. Open it from the **Discover** chip in Your Library, or the
+A page of its own for finding music you don't have. The **Servers** chips below apply to every part. Open it from the **Discover** chip in Your Library, or the
 **Discover** card at the top of Search.
 
 **Artists like yours.** Artists you don't have yet, similar to the ones you play most. They come from your server's
@@ -256,8 +256,22 @@ number of albums and fans; only the artist's name is sent to Deezer. Made once a
   Turn one off and its artists no longer count towards what's suggested: the kids' music, for one. At least one
   stays on.
 
-Discover can be turned off under **Settings › Discovery › Discover page**: altogether (its chip and card go, and
-nothing is asked of Deezer for it), or only **Artists like yours**.
+**New releases.** New albums, EPs and singles from the artists you play most (up to twelve of them) that came out
+in the last three months and aren't in your library. Looked for once a day. Tap one to open it on Deezer.
+
+**Missing albums.** Pick one of your artists: Discover says how many of their albums and EPs you have, and lists
+the ones you don't. An album counts as yours whatever its edition ("Deluxe", "Remastered").
+
+**Previews.** **Preview** on a suggested artist, a new release or a missing album plays 30 seconds of it in the app,
+straight from Deezer. Your music pauses for it and stays paused after; a preview is never in your queue, your
+history or a scrobble. **Stop** is on the button and in the bar at the foot of the page.
+
+New releases, missing albums and previews come from Deezer's public catalogue, with no account: only artist names
+are sent, and the preview's sound is fetched from Deezer.
+
+Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
+page**: Discover altogether (its chip and card go, and nothing is asked of Deezer for it), or **Artists like
+yours**, **New releases**, **Missing albums** and **Previews** one by one.
 
 ## Rediscover
 

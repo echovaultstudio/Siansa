@@ -101,6 +101,74 @@ class ArtistDiscoveryTest {
         assertNull(Discover.playsText(0))
     }
 
+    // ---- Discover's albums and previews (issue #1603) ----
+
+    private fun album(id: Long, title: String, released: String, kind: String = "album") = app.siansa.net.DeezerAlbum(id, title, released, kind, null, null)
+
+    @Test fun theAlbumsYouDontHaveOneOfEachAndNoSingles() {
+        val theirs = listOf(
+            album(1, "Alien", "2019-08-02"), album(2, "Alien (Deluxe Edition)", "2020-07-31"), album(3, "Obsidian", "2022-04-22"),
+            album(4, "Clockwork", "2023-05-05", "single"), album(5, "Mesmer [Instrumental]", "2018-03-10"), album(6, "5G", "2021-03-12", "ep"),
+        )
+        val missing = app.siansa.mix.DiscoverAlbums.missing(theirs, mine = listOf("alien", "Mésmer"))
+        assertEquals(4, missing.total)  // Alien once, Obsidian, Mesmer, 5G; the single isn't an album
+        assertEquals(2, missing.have)
+        assertEquals(listOf("Obsidian", "5G"), missing.albums.map { it.title })  // the newest first
+        assertEquals("You have 2 of 4 albums", Discover.haveText(missing.have, missing.total))
+        assertEquals("You have all 3 albums", Discover.haveText(3, 3))
+        assertEquals("You have their 1 album", Discover.haveText(1, 1))
+        assertEquals("No albums found", Discover.haveText(0, 0))
+    }
+
+    @Test fun newIsTheLastThreeMonthsAndNotInTheLibrary() {
+        val today = java.time.LocalDate.of(2026, 12, 8)
+        val theirs = listOf(
+            album(1, "Glass Ceiling", "2026-12-01", "single"), album(2, "Old One", "2026-08-01"), album(3, "Had Already", "2026-11-20"),
+            album(4, "Best Of", "2026-11-30", "compile"), album(5, "Night Bus", "2026-12-05"), album(6, "No Day", ""), album(7, "Not Out Yet", "2027-01-10"),
+        )
+        val fresh = app.siansa.mix.DiscoverAlbums.fresh(theirs, mine = listOf("Had Already (Bonus Tracks)"), today)
+        assertEquals(listOf("Night Bus", "Glass Ceiling"), fresh.map { it.title })
+        assertEquals("3 days ago", app.siansa.mix.DiscoverAlbums.ago("2026-12-05", today))
+        assertEquals("today", app.siansa.mix.DiscoverAlbums.ago("2026-12-08", today))
+        assertEquals("yesterday", app.siansa.mix.DiscoverAlbums.ago("2026-12-07", today))
+        assertEquals("3 weeks ago", app.siansa.mix.DiscoverAlbums.ago("2026-11-16", today))
+        assertEquals("2 months ago", app.siansa.mix.DiscoverAlbums.ago("2026-09-20", today))
+        assertEquals("", app.siansa.mix.DiscoverAlbums.ago("", today))
+        assertEquals(listOf("Album", "EP", "Single"), listOf("album", "ep", "single").map(app.siansa.mix.DiscoverAlbums::kindWord))
+        assertEquals("2019", app.siansa.mix.DiscoverAlbums.year("2019-08-02"))
+        assertEquals("", app.siansa.mix.DiscoverAlbums.year(""))
+    }
+
+    @Test fun deezersAlbumsAndPreviewsAreRead() {
+        val albums = app.siansa.net.DeezerApi.parseAlbums(
+            """{"data":[{"id":7,"title":"Alien","release_date":"2019-08-02","record_type":"album","cover_medium":"https://e-cdns-images.dzcdn.net/a/250.jpg","link":"https://www.deezer.com/album/7"},
+               {"id":8,"title":"No Date","release_date":"0000-00-00","cover_medium":"http://plain.example/a.jpg"},{"id":9,"title":""},{"title":"No id"}]}""",
+        )
+        assertEquals(listOf("Alien", "No Date"), albums.map { it.title })
+        assertEquals(listOf("2019-08-02", ""), albums.map { it.released })
+        assertEquals(listOf("album", "album"), albums.map { it.kind })
+        assertNull(albums[1].cover)  // not over https: left out
+        val previews = app.siansa.net.DeezerApi.parsePreviews(
+            """{"data":[{"title":"No sound","preview":""},{"title":"Plain","preview":"http://cdn.example/a.mp3"},{"title":"Bloodline","preview":"https://cdns-preview-1.dzcdn.net/a.mp3"}]}""",
+        )
+        assertEquals(listOf("Bloodline"), previews.map { it.title })  // only sound from an https address is played
+        assertEquals(4050205L, app.siansa.net.DeezerApi.artistIdOf("https://www.deezer.com/artist/4050205"))
+        assertNull(app.siansa.net.DeezerApi.artistIdOf("https://www.deezer.com/album/7"))
+        assertNull(app.siansa.net.DeezerApi.artistIdOf(null))
+        org.junit.Assert.assertThrows(app.siansa.net.ApiException::class.java) { app.siansa.net.DeezerApi.parseAlbums("""{"error":{"message":"Quota limit exceeded"}}""") }
+    }
+
+    @Test fun eachPartIsATabWhileItsOn() {
+        assertEquals(listOf(Discover.Tab.ARTISTS, Discover.Tab.RELEASES, Discover.Tab.MISSING), Discover.tabs(on = true, artists = true, releases = true, missing = true))
+        assertEquals(listOf(Discover.Tab.MISSING), Discover.tabs(on = true, artists = false, releases = false, missing = true))
+        assertTrue(Discover.tabs(on = false, artists = true, releases = true, missing = true).isEmpty())
+        val two = Discover.tabs(on = true, artists = true, releases = false, missing = true)
+        assertEquals(Discover.Tab.ARTISTS, Discover.tab(two, null))
+        assertEquals(Discover.Tab.MISSING, Discover.tab(two, "MISSING"))
+        assertEquals(Discover.Tab.ARTISTS, Discover.tab(two, "RELEASES"))  // turned off meanwhile: the first
+        assertNull(Discover.tab(emptyList(), "ARTISTS"))
+    }
+
     @Test fun oldReplayGainPreampMovesToTheEqualiserOnce() {
         assertEquals(3f, movedPreamp(3f, 0f)!!, 0f)
         assertNull(movedPreamp(0f, 0f))

@@ -1971,6 +1971,25 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around.take(3), mapOf("Viagra Boys" to 96), map = false, onView = {}, onPick = {}) {}
                 }
             },
+            // Discover's tabs, new releases with Preview (one playing), and the bar while a preview plays (issue #1603).
+            Scene("discover_releases") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.DiscoverTabs(app.siansa.ui.Discover.Tab.entries, app.siansa.ui.Discover.Tab.RELEASES) {}
+                    app.siansa.ui.AlbumRow(null, "Night Bus Tapes", "Fred again.. · Album · 3 days ago", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
+                    app.siansa.ui.AlbumRow(null, "An Unbelievably Long Album Name That Goes On And On (Deluxe Anniversary Edition)", "The Unbelievably Long Named Orchestra · Single · 2 weeks ago", onOpen = {}) { app.siansa.ui.PreviewPill("Stop", on = true) {} }
+                    app.siansa.ui.AlbumRow(null, "Without Previews", "Northlane · EP · yesterday", onOpen = {}, preview = null)
+                    app.siansa.ui.PreviewBarLook("An Unbelievably Long Song Name · The Unbelievably Long Named Orchestra") {}
+                }
+            },
+            // Missing albums: how many you have, the bar, and the ones the library lacks.
+            Scene("discover_missing") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    val albums = listOf(app.siansa.net.DeezerAlbum(1, "Obsidian", "2022-04-22", "album", null, null), app.siansa.net.DeezerAlbum(2, "5G", "2021-03-12", "ep", null, null))
+                    app.siansa.ui.MissingAlbumsList("Northlane", app.siansa.mix.MissingAlbums(2, 4, albums)) { a ->
+                        app.siansa.ui.AlbumRow(null, a.title, "${app.siansa.mix.DiscoverAlbums.kindWord(a.kind)} · ${app.siansa.mix.DiscoverAlbums.year(a.released)}", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
+                    }
+                }
+            },
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
