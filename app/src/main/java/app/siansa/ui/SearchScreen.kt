@@ -9,10 +9,11 @@ import app.siansa.mix.VibeTuning
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.semantics
@@ -132,6 +133,14 @@ fun SearchScreen(nav: NavController) {
         }
     }
     val onDiscover = discover && discoverOn
+    // Search and Discover side by side (issue #1618; the owner, 8 Dec: "one fluid motion… swipe fully through the animation"): the
+    // page follows the finger and settles on whichever is nearer, as any swipe between pages does.
+    val pager = rememberPagerState(initialPage = if (onDiscover) 1 else 0) { if (discoverOn) 2 else 1 }
+    LaunchedEffect(onDiscover) {
+        val want = if (onDiscover) 1 else 0
+        if (pager.settledPage != want && !pager.isScrollInProgress) pager.animateScrollToPage(want)
+    }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { discover = it == 1 } }
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.
     val focus = remember { FocusRequester() }
@@ -219,62 +228,67 @@ fun SearchScreen(nav: NavController) {
     BackHandler(enabled = onDiscover && !sheet.isOpen) { discover = false }
 
     Screen(title = "Search", nav = null, behindBar = true) { padding ->
-        Column(
-            Modifier
-                .padding(top = padding.calculateTopPadding())
-                .fillMaxSize()
-                .then(if (discoverOn && !active) Modifier.swipeBetween { toDiscover -> discover = toDiscover } else Modifier),
-        ) {
-            if (onDiscover) {
-                DiscoverSideBar(
-                    onSearch = {
-                        discover = false
-                        scope.launch {
-                            kotlinx.coroutines.delay(50)
-                            runCatching { focus.requestFocus() }
-                        }
-                    },
-                )
-                DiscoverBody(nav)
-                return@Column
+        HorizontalPager(
+            pager,
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("searchPager"),
+            // Not while typing or looking at results: a sideways move then belongs to them.
+            userScrollEnabled = discoverOn && !active,
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            if (page == 1) {
+                Column(Modifier.fillMaxSize()) {
+                    DiscoverSideBar(
+                        onSearch = {
+                            discover = false
+                            scope.launch {
+                                kotlinx.coroutines.delay(DISCOVER_SETTLE_MS)
+                                runCatching { focus.requestFocus() }
+                            }
+                        },
+                    )
+                    DiscoverBody(nav)
+                }
+                return@HorizontalPager
             }
-            SearchBox(
-                query, { query = it }, active,
-                modifier = Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused },
-                onBack = { leaveSearch() },
-                onDiscover = if (discoverOn && !active) ({ discover = true }) else null,
-                onSearchKey = {
-                    keepSearch()
-                    focusManager.clearFocus()
-                },
-            )
-            Spacer(Modifier.height(Space.Small))
-            if (busy) {
-                Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
-            error?.let { ErrorText(it) }
-            when {
-                focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
-                    recent,
-                    onPick = { picked ->
-                        query = picked.query
-                        focusManager.clearFocus()
+            Column(Modifier.fillMaxSize()) {
+                SearchBox(
+                    query, { query = it }, active,
+                    modifier = Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused },
+                    onBack = { leaveSearch() },
+                    onDiscover = if (discoverOn && !active) ({ discover = true }) else null,
+                    onSearchKey = {
                         keepSearch()
+                        focusManager.clearFocus()
                     },
-                    onRemove = { scope.launch { graph.searchHistory.remove(it) } },
-                    onClear = { scope.launch { graph.searchHistory.clear() } },
                 )
-                query.trim().length < 2 -> BrowseGrid(nav)
-                else -> SearchResultsList(
-                    results,
-                    books,
-                    soundSongs,
-                    soundBusy,
-                    nav,
-                    onOpen = ::keepSearch,
-                    query = query.trim(),
-                    canSound = aiProblem == null,
-                )
+                Spacer(Modifier.height(Space.Small))
+                if (busy) {
+                    Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                }
+                error?.let { ErrorText(it) }
+                when {
+                    focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
+                        recent,
+                        onPick = { picked ->
+                            query = picked.query
+                            focusManager.clearFocus()
+                            keepSearch()
+                        },
+                        onRemove = { scope.launch { graph.searchHistory.remove(it) } },
+                        onClear = { scope.launch { graph.searchHistory.clear() } },
+                    )
+                    query.trim().length < 2 -> BrowseGrid(nav)
+                    else -> SearchResultsList(
+                        results,
+                        books,
+                        soundSongs,
+                        soundBusy,
+                        nav,
+                        onOpen = ::keepSearch,
+                        query = query.trim(),
+                        canSound = aiProblem == null,
+                    )
+                }
             }
         }
     }
@@ -334,8 +348,8 @@ internal fun SearchBox(
 /** The search box's hints, the longest first: the first that fits is shown. */
 internal val SEARCH_HINTS = listOf("Artists, albums, songs or a sound", "Artists, songs or a sound", "Songs or a sound", "Search")
 
-/** How far a finger must move sideways to switch between Search and Discover. */
-private val SWIPE = 64.dp
+/** How long Search waits for the slide back from Discover before the box takes the cursor. */
+private const val DISCOVER_SETTLE_MS = 350L
 
 /** The first of [hints] that fits on one line; the last is cut with … if even it doesn't. */
 @Composable
@@ -347,22 +361,6 @@ internal fun FittingHint(hints: List<String>, beside: Boolean = false) {
         onTextLayout = { if (it.hasVisualOverflow && shown < hints.lastIndex) shown++ },
         modifier = Modifier.testTag("searchHint"),
     )
-}
-
-/**
- * Search and Discover by a swipe (issue #1612): left for Discover, right back to Search. A row that scrolls sideways
- * (chips, the map's artists) keeps its own swipes.
- */
-internal fun Modifier.swipeBetween(onSwipe: (toDiscover: Boolean) -> Unit): Modifier = pointerInput(Unit) {
-    var moved = 0f
-    detectHorizontalDragGestures(
-        onDragStart = { moved = 0f },
-        onDragEnd = { if (kotlin.math.abs(moved) > SWIPE.toPx()) onSwipe(moved < 0) },
-        onDragCancel = { moved = 0f },
-    ) { change, amount ->
-        moved += amount
-        change.consume()
-    }
 }
 
 /** A pill in the Search bar: the other page to go to, outlined, a finger high. */
