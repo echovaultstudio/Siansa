@@ -81,8 +81,10 @@ implements them and opens a pull request. Labels show where each one is: `claude
   read these comments"). That is its comment on the pull request (it's updated as commits come) and every inline
   comment it leaves, each one opened, not only the headline. Its check turning green doesn't mean it approved: the
   comment says **Approved**, **Approved with suggestions** or **Changes requested**. Fix each finding on the branch,
-  or answer it on the pull request saying why not. Merge only when its comment on the latest commit says Approved, or
-  every finding is fixed or answered. A finding in code already merged gets fixed in a new pull request.
+  or answer it on the pull request saying why not. A pull request is ready to merge (by the owner, or by you where
+  this file lets you) only when its comment on the latest commit says **Approved**, or every finding is fixed or
+  answered, those under **Approved with suggestions** included. A finding in code already merged gets fixed in a new
+  pull request.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
   `dev`, `main, waiting`, `released` with the version), and correct that as it moves on (the owner, 15 Nov 2026).
