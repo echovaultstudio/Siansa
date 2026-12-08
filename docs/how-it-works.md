@@ -148,8 +148,8 @@ as the vibe plays) and re-ranks the results:
 
 ## Time Machine counts
 
-Plays from Koito and Last.fm are merged by artist and title. The same listen usually reached both, so a song's
-count is the **higher** of the two, never the sum.
+Plays come from Siansa Beats or Koito, with Siansa's own history, merged by artist and title. The same listen usually
+reached each of them, so a song's count is the **highest** of them, never the sum. Last.fm isn't read for these.
 
 ## Discover's artists
 

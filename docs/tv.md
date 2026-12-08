@@ -15,8 +15,9 @@ The TV app is the same Siansa as on your phone, in the same places: your TV gets
 
 - **F-Droid:** install an F-Droid app on the TV (F-Droid itself, or one made for TVs), add Siansa's repository
   `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app.
-- **Google Play:** while Siansa is a closed test on Google Play, [ask for a place](https://siansa.app/#join), then open
-  the Play Store on your TV and search for Siansa.
+- **Google Play:** while Siansa is a closed test on Google Play, [join the test](https://siansa.app/#join) with
+  your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
+  on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the test).
 
 ## Signing in
 
@@ -39,8 +40,9 @@ To sign out, go to **Settings › Sign out** on the TV. Your phone stays signed 
 
 ## Finding your way
 
-Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search, Left and right move along the row you're on, bringing in what's off the screen, and stop at its ends; up and down change rows.
-Settings) always open that tab's own page, wherever you are.
+Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search,
+Settings) always open that tab's own page, wherever you are. Left and right move along the row you're on, bringing in
+what's off the screen, and stop at its ends; up and down change rows.
 
 - **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
   the phone (what needs you, what you're partway through, what's new; shown or hidden in Settings › Home ›
@@ -91,7 +93,7 @@ Settings) always open that tab's own page, wherever you are.
 
 ## AudioMuse
 
-With AudioMuse set up (on the phone or under **Settings › Services** on the TV), the TV has what it adds on
+With AudioMuse set up (on the phone or under **Settings › Connections** on the TV), the TV has what it adds on
 the phone:
 
 - **Your sound** and **Discover for you** among Your mixes on Home, made when you pick them.
