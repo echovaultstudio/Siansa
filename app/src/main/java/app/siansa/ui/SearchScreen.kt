@@ -410,6 +410,7 @@ private fun BrowseGrid(nav: NavController) {
     val genreList by rememberBrowseGenres(ALL_GENRES)
     val allGenres = genreList.orEmpty()
     val genres = allGenres.take(BROWSE_GENRES)
+    val discover = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
         contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section)),
@@ -417,6 +418,8 @@ private fun BrowseGrid(nav: NavController) {
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
         modifier = Modifier.fillMaxSize(),
     ) {
+        // Discover's own page (issue #1600), first; gone while it's off.
+        if (discover) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) { DiscoverCard { nav.navigate("discover") } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text("Radios", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
         }

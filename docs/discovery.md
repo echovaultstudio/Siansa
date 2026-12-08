@@ -239,12 +239,25 @@ Roll the dice is in Home's menu (the round button at the top of Home): tap it th
 button. While the song is found, the dice tumbles in the menu button and lands on a new face when the song starts.
 With animations turned off on the phone, it only fades.
 
-## Artists you might like
+## Discover
 
-Artists you don't have yet, similar to the ones you play most. They come from your server's artist info (Last.fm
-via Navidrome), and from Deezer when that's too few. Deezer also gives each one a photo, its number of albums and
-fans; only the artist's name is sent to Deezer. Made once a day, after a library sync. Lines join each artist to
-the ones you play that it's like; the thicker the line, the more you play that artist.
+A page of its own for finding music you don't have. Open it from the **Discover** chip in Your Library, or the
+**Discover** card at the top of Search.
+
+**Artists like yours.** Artists you don't have yet, similar to the ones you play most. They come from your server's
+artist info (Last.fm via Navidrome), and from Deezer when that's too few. Deezer also gives each one a photo, its
+number of albums and fans; only the artist's name is sent to Deezer. Made once a day, after a library sync.
+
+- **Because you play**: a row of your artists. Pick one and it sits in the middle of the **Map**, with the artists
+  like it around it. A thicker line is an artist that's like more of the artists you play. **List** shows the same
+  artists as cards, with why each is there.
+- Tap an artist for more and a link to Deezer. **Not for me** stops that artist being suggested on this phone.
+- **Servers**: when more than one user's music shows on the phone (Settings › Connections), each has a chip here.
+  Turn one off and its artists no longer count towards what's suggested: the kids' music, for one. At least one
+  stays on.
+
+Discover can be turned off under **Settings › Discovery › Discover page**: altogether (its chip and card go, and
+nothing is asked of Deezer for it), or only **Artists like yours**.
 
 ## Rediscover
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,348 +16,454 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.Artist
+import app.siansa.data.UserEntry
+import app.siansa.data.Users
 import app.siansa.data.normalizeKey
 import app.siansa.mix.SuggestedArtist
+import app.siansa.mix.SuggestionSeeds
 import coil3.compose.AsyncImage
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The connection map on the "Other artists you might like" page: you in the middle, the artists you play
- * most around you, and the suggested artists on the outside, each joined to the artists of yours it's
- * like. Positions are in a unit square (0..1), so the map is pure and tested; the screen scales it.
+ * What the Discover page shows (issue #1600; the owner, 8 Dec: "the spider map should be remade… easy and logical
+ * navigation on mobile devices"): one of your artists at a time, picked from a row, in the middle of the artists like
+ * it. Before, every one of your artists and every suggestion shared one map, and their names sat on each other.
+ * Pure, so it's tested; the screen draws it.
  */
-object DiscoveryMap {
-    data class Node(val name: String, val x: Float, val y: Float, val weight: Float)
-    data class Edge(val from: String, val to: String, val weight: Float)
-    data class Graph(val seeds: List<Node>, val suggestions: List<Node>, val edges: List<Edge>)
+object Discover {
+    /** One of your artists that some suggestion is like: how often you played them lately, and how many it leads to. */
+    data class Seed(val name: String, val plays: Int, val leadsTo: Int)
 
-    const val SEED_RING = 0.24f
-    const val OUTER_RING = 0.40f
+    /** A user on this phone whose music shows, as a chip: on while Discover goes on their music. */
+    data class Server(val id: Int, val name: String, val on: Boolean)
+
+    /** The most artists around the one in the middle: more wouldn't each be a finger wide on a phone. */
+    const val MAP_MOST = 6
+
+    /** How far from the middle the artists sit, as a share of the map's width. */
+    const val RING = 0.34f
+
+    /** Your artists that lead somewhere, the most played first, then those leading to more, then as they came. */
+    fun seeds(suggestions: List<SuggestedArtist>, plays: Map<String, Int>): List<Seed> {
+        val names = suggestions.flatMap { it.because }.distinctBy(::normalizeKey)
+        return names.map { name -> Seed(name, plays[name] ?: 0, suggestions.count { s -> s.because.any { normalizeKey(it) == normalizeKey(name) } }) }
+            .sortedWith(compareByDescending<Seed> { it.plays }.thenByDescending { it.leadsTo })
+    }
+
+    /** The one in the middle: the one picked while it's still there, else the first. */
+    fun focus(seeds: List<Seed>, picked: String?): Seed? =
+        seeds.firstOrNull { picked != null && normalizeKey(it.name) == normalizeKey(picked) } ?: seeds.firstOrNull()
+
+    /** The suggestions like [seed], as they were ranked. */
+    fun around(suggestions: List<SuggestedArtist>, seed: String): List<SuggestedArtist> =
+        suggestions.filter { s -> s.because.any { normalizeKey(it) == normalizeKey(seed) } }
+
+    /** Where [count] artists sit around the middle of a unit square, the first at the top, then clockwise. */
+    fun ring(count: Int): List<Pair<Float, Float>> = List(count) { i ->
+        val angle = -PI / 2 + 2 * PI * i / count
+        (0.5f + RING * cos(angle).toFloat()) to (0.5f + RING * sin(angle).toFloat())
+    }
+
+    /** How strong a suggestion's line is, 0 to 1: the more of your artists it's like, the stronger. */
+    fun strength(s: SuggestedArtist): Float = s.because.size.coerceIn(1, 3) / 3f
 
     /**
-     * [suggestions] with the artists they're like, and how much you play each of your artists
-     * ([plays], by display name). Only your artists that some suggestion is like are shown.
+     * The server chips: the users whose music shows on this phone, the one in use first. None when only one shows,
+     * as there's nothing to choose. A user is named by the name given to their server, else their login.
      */
-    fun build(suggestions: List<SuggestedArtist>, plays: Map<String, Int>, maxSeeds: Int = Int.MAX_VALUE): Graph {
-        val allSeeds = suggestions.flatMap { it.because }.distinctBy(::normalizeKey)
-        // With too many of your artists for the map, the ones you play most (in their original order).
-        val keep = allSeeds.sortedByDescending { plays[it] ?: 0 }.take(maxSeeds).map(::normalizeKey).toSet()
-        val seedNames = allSeeds.filter { normalizeKey(it) in keep }
-        if (seedNames.isEmpty()) return Graph(emptyList(), emptyList(), emptyList())
-        val most = seedNames.maxOf { plays[it] ?: 0 }.coerceAtLeast(1)
-        val seeds = seedNames.mapIndexed { i, name ->
-            val angle = angleOf(i, seedNames.size)
-            Node(name, 0.5f + SEED_RING * cos(angle), 0.5f + SEED_RING * sin(angle), ((plays[name] ?: 0).toFloat() / most).coerceIn(0.15f, 1f))
-        }
-        val seedAngle = seedNames.withIndex().associate { (i, n) -> normalizeKey(n) to angleOf(i, seedNames.size) }
-        // Each suggestion sits out from the artists of yours it's like (the average of their directions),
-        // then the ring is spread so neighbours never overlap.
-        val wanted = suggestions.map { s ->
-            val angles = s.because.mapNotNull { seedAngle[normalizeKey(it)] }
-            s to (if (angles.isEmpty()) 0f else circularMean(angles))
-        }.sortedBy { it.second }
-        val spread = spreadAngles(wanted.map { it.second }, (2 * PI / suggestions.size.coerceAtLeast(1) * 0.8).toFloat())
-        val outer = wanted.mapIndexed { i, (s, _) ->
-            val a = spread[i]
-            Node(s.name, 0.5f + OUTER_RING * cos(a), 0.5f + OUTER_RING * sin(a), 1f)
-        }
-        val edges = suggestions.flatMap { s -> s.because.mapNotNull { b -> seeds.firstOrNull { normalizeKey(it.name) == normalizeKey(b) }?.let { Edge(it.name, s.name, it.weight) } } }
-        return Graph(seeds, outer, edges)
+    fun servers(users: List<UserEntry>, shown: Set<Int>, active: Int, off: Set<Int>): List<Server> {
+        val listed = users.filter { it.id in shown || it.id == active }.sortedByDescending { it.id == active }
+        if (listed.size < 2) return emptyList()
+        return listed.map { Server(it.id, it.serverName?.takeIf(String::isNotBlank) ?: it.title, it.id !in off) }
     }
 
-    /** Evenly round the circle, starting at the top. */
-    private fun angleOf(i: Int, n: Int): Float = (-PI / 2 + 2 * PI * i / n.coerceAtLeast(1)).toFloat()
-
-    private fun circularMean(angles: List<Float>): Float {
-        val x = angles.sumOf { cos(it).toDouble() }
-        val y = angles.sumOf { sin(it).toDouble() }
-        return kotlin.math.atan2(y, x).toFloat()
-    }
-
-    /** [sorted] angles pushed apart until neighbours are at least [gap] apart, keeping their order. */
-    fun spreadAngles(sorted: List<Float>, gap: Float): List<Float> {
-        if (sorted.size < 2) return sorted
-        val out = sorted.toMutableList()
-        repeat(200) {
-            var moved = false
-            for (i in out.indices) {
-                val next = (i + 1) % out.size
-                var d = out[next] - out[i]
-                if (next == 0) d += (2 * PI).toFloat()
-                if (d < gap) {
-                    val push = (gap - d) / 2
-                    out[i] -= push
-                    out[next] += push
-                    moved = true
-                }
-            }
-            if (!moved) return out
-        }
-        return out
+    /** "played 12 times lately", "played once lately", or nothing when Siansa has no play of them. */
+    fun playsText(plays: Int): String? = when {
+        plays <= 0 -> null
+        plays == 1 -> "played once lately"
+        else -> "played $plays times lately"
     }
 
     /**
-     * How many suggestions and of your artists fit on a map [widthDp] wide without their photos and names
-     * overlapping (worked out for maps 264 to 520 dp wide): 8 and 6, or 6 and 5 on narrow phones. The cards
-     * below the map list every suggestion.
+     * Why a suggestion is there, for its card: the artists of yours it's like, and what Deezer knows of it. How much
+     * you play the one in the middle is said once, over the cards, not on each.
      */
-    fun limits(widthDp: Float): Pair<Int, Int> = if (widthDp >= 312f) 8 to 6 else 6 to 5
-
-    /** A label on the map: its centre and size (in dp), and whether it may move ("You" stays put). */
-    data class Box(val cx: Float, val cy: Float, val w: Float, val h: Float, val fixed: Boolean = false)
-
-    /**
-     * [boxes] moved apart until none overlap (with [gap] between them), all inside a [width] by [height]
-     * area. Each overlapping pair is pushed apart along the axis it overlaps least on, or the other axis when
-     * the card's edge stops that, and a fixed box doesn't move. Spreading by angle alone, as before, let
-     * photos and names pile up when there were many suggestions.
-     */
-    fun separate(boxes: List<Box>, width: Float, height: Float, gap: Float, rounds: Int = 400): List<Box> {
-        val out = boxes.toMutableList()
-        fun clamp(b: Box) = if (b.fixed) b else b.copy(
-            cx = b.cx.coerceIn(b.w / 2, (width - b.w / 2).coerceAtLeast(b.w / 2)),
-            cy = b.cy.coerceIn(b.h / 2, (height - b.h / 2).coerceAtLeast(b.h / 2)),
-        )
-        for (i in out.indices) out[i] = clamp(out[i])
-        repeat(rounds) {
-            var moved = false
-            for (i in out.indices) for (j in i + 1 until out.size) {
-                val a = out[i]
-                val b = out[j]
-                if (a.fixed && b.fixed) continue
-                val overlapX = (a.w + b.w) / 2 + gap - abs(b.cx - a.cx)
-                val overlapY = (a.h + b.h) / 2 + gap - abs(b.cy - a.cy)
-                if (overlapX <= 0f || overlapY <= 0f) continue
-                moved = true
-                val shareA = if (a.fixed) 0f else if (b.fixed) 1f else 0.5f
-                val shareB = 1f - shareA
-                // The pair after pushing along one axis, and how much they still overlap on it.
-                fun pushed(alongX: Boolean): Triple<Box, Box, Float> {
-                    val d = if (alongX) b.cx - a.cx else b.cy - a.cy
-                    val sign = if (d > 0f) 1f else if (d < 0f) -1f else if ((i + j) % 2 == 0) 1f else -1f
-                    val push = if (alongX) overlapX else overlapY
-                    val na = clamp(if (alongX) a.copy(cx = a.cx - sign * push * shareA) else a.copy(cy = a.cy - sign * push * shareA))
-                    val nb = clamp(if (alongX) b.copy(cx = b.cx + sign * push * shareB) else b.copy(cy = b.cy + sign * push * shareB))
-                    val left = if (alongX) (a.w + b.w) / 2 + gap - abs(nb.cx - na.cx) else (a.h + b.h) / 2 + gap - abs(nb.cy - na.cy)
-                    return Triple(na, nb, left)
-                }
-                var best = pushed(overlapX < overlapY)
-                if (best.third > 0.5f) pushed(overlapX >= overlapY).let { if (it.third < best.third) best = it }
-                out[i] = best.first
-                out[j] = best.second
-            }
-            if (!moved) return out
-        }
-        return out
-    }
-
-    /** How sure a suggestion is, for its card: how many of your artists it's like, and how much you play them. */
-    fun reasons(s: SuggestedArtist, plays: Map<String, Int>): List<String> = buildList {
+    fun reasons(s: SuggestedArtist): List<String> = buildList {
         similarToText(s.because)?.let(::add)
-        val played = s.because.mapNotNull { b -> plays[b]?.takeIf { it > 0 }?.let { b to it } }.maxByOrNull { it.second }
-        played?.let { (name, n) -> add("You've played $name ${if (n == 1) "once" else "$n times"} lately") }
         if (s.fans > 0) add("${shortCount(s.fans)} people listen to them on Deezer")
         if (s.albums > 0) add(if (s.albums == 1) "1 album to discover" else "${s.albums} albums to discover")
     }
 }
 
+/** What the page loaded: today's suggestions, your plays of the artists they're like, and those artists in the library. */
+private class DiscoverData(val suggestions: List<SuggestedArtist>, val plays: Map<String, Int>, val artists: Map<String, Artist>)
+
 /**
- * "Other artists you might like", under Your Library → Your listening: a map of how each suggested artist
- * connects to the ones you play, and a card per artist with why. Tap an artist for more and a Deezer link.
- * Dark, with the same header as the other Your listening pages.
+ * Discover (issue #1600): artists you don't have yet, like the ones you play. Opened from Your Library's Discover chip
+ * and Search's card. Dark, with the same header as the Your listening pages.
  */
 @Composable
-fun ArtistDiscoveryScreen(nav: NavController) {
-    SiansaDarkTheme { DiscoveryPage(nav) }
+fun DiscoverScreen(nav: NavController) {
+    SiansaDarkTheme { DiscoverPage(nav) }
 }
 
 @Composable
-private fun DiscoveryPage(nav: NavController) {
+private fun DiscoverPage(nav: NavController) {
     val graph = LocalGraph.current
-    val data by loadState("discovery") {
-        val suggestions = graph.suggestions.today()
+    val context = LocalContext.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val off = remember(settings.discoverServersOff) { SuggestionSeeds.parse(settings.discoverServersOff) }
+    val shown = remember { Users.shown(context) }
+    val servers = remember(off) { Discover.servers(Users.all(context), shown, Users.active, off) }
+    val on = settings.discoverOn && settings.discoverArtists
+    // "Not for me" loads the list again, without that artist.
+    var hidden by remember { mutableIntStateOf(0) }
+    val data by loadState(Triple(settings.discoverServersOff, on, hidden)) {
+        if (!on) return@loadState DiscoverData(emptyList(), emptyMap(), emptyMap())
+        val suggestions = graph.suggestions.today(off)
         val seeds = suggestions.flatMap { it.because }.distinctBy(::normalizeKey)
         val keys = seeds.associateBy(::normalizeKey)
         val counts = HashMap<String, Int>()
         graph.history.all().filter { !it.skipped }.forEach { ev ->
             keys[normalizeKey(ev.artist)]?.let { name -> counts.merge(name, 1, Int::plus) }
         }
-        suggestions to counts
+        DiscoverData(suggestions, counts, seeds.mapNotNull { name -> graph.library.artistByName(name)?.let { name to it } }.toMap())
     }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var view by rememberSaveable { mutableStateOf(VIEW_MAP) }
     var open by remember { mutableStateOf<SuggestedArtist?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
-            item { ListeningHeader(nav, "Other artists you might like", "Like the artists you play most. New ones each day.") }
+        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
-                LoadBox(data) { (suggestions, plays) ->
-                    if (suggestions.isEmpty()) {
+                Box {
+                    ListeningHeader(nav, "Discover", "Artists you don't have yet, like the ones you play. New each day.")
+                    IconButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().testTag("discoverSettings")) {
+                        Icon(Icons.Rounded.Tune, "Discover settings", tint = Color.White)
+                    }
+                }
+            }
+            if (!on) {
+                item { DiscoverOff { nav.navigate("settings/discovery") } }
+                return@LazyColumn
+            }
+            if (servers.isNotEmpty()) {
+                item {
+                    ServerChips(servers) { server ->
+                        val next = SuggestionSeeds.toggled(off, server.id, servers.map { it.id })
+                        graph.settings.save(settings.copy(discoverServersOff = SuggestionSeeds.format(next)))
+                        picked = null
+                    }
+                }
+            }
+            item {
+                LoadBox(data) { d ->
+                    val seeds = remember(d) { Discover.seeds(d.suggestions, d.plays) }
+                    val focus = Discover.focus(seeds, picked)
+                    if (focus == null) {
                         Text(
-                            "Nothing yet. Suggestions are made once a day from the artists you play most, after a library sync.",
+                            if (off.isNotEmpty()) "Nothing from the servers that are on. Suggestions are made from the artists you play most on them."
+                            else "Nothing yet. Suggestions are made once a day from the artists you play most, after a library sync.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large),
                         )
                         return@LoadBox
                     }
-                    Column {
-                        Text(
-                            "Lines join each artist to the ones you play that it's like. The thicker the line, the more you play that artist.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Space.Page),
-                        )
-                        Spacer(Modifier.height(Space.Medium))
-                        ConnectionMap(suggestions, plays) { open = it }
-                        SectionTitle("Why you might like them")
-                        Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            suggestions.forEach { s -> ReasonCard(s, DiscoveryMap.reasons(s, plays)) { open = s } }
-                        }
-                    }
+                    val around = remember(d, focus.name) { Discover.around(d.suggestions, focus.name) }
+                    DiscoverArtists(seeds, focus, d.artists, around, d.plays, view == VIEW_MAP, onView = { view = if (it) VIEW_MAP else VIEW_LIST }, onPick = { picked = it.name }) { open = it }
                 }
             }
         }
     }
-    open?.let { SuggestedArtistDialog(it) { open = null } }
+    open?.let { artist ->
+        SuggestedArtistDialog(artist, onHide = {
+            graph.suggestions.hide(artist.name)
+            hidden++
+            open = null
+        }) { open = null }
+    }
 }
 
-/** Sizes on the map, in dp: "You", one of your artists (dot and name) and a suggestion (photo and name). */
-private const val YOU_DP = 56f
-private const val SEED_W = 80f
-private const val SEED_H = 34f
-private const val SUGGESTION_W = 72f
-private const val SUGGESTION_H = 58f
-private const val PHOTO_DP = 40f
-/** The space kept between any two of them. */
-private const val MAP_GAP = 4f
+private const val VIEW_MAP = "map"
+private const val VIEW_LIST = "list"
 
+/**
+ * Discover's artists: the row of your artists to pick from, Map or List, and the artists like the one picked
+ * ([focus]), as the map ([map]) or as cards with why.
+ */
 @Composable
-private fun ConnectionMap(all: List<SuggestedArtist>, plays: Map<String, Int>, onOpen: (SuggestedArtist) -> Unit) {
-    val line = MaterialTheme.colorScheme.secondary
-    val you = Accent
-    BoxWithConstraints(
-        Modifier
-            .padding(horizontal = Space.Page)
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(Space.Page))
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        val w = maxWidth.value
-        // As many as fit this wide a map; the cards below list them all.
-        val (maxSuggestions, maxSeeds) = DiscoveryMap.limits(w)
-        val suggestions = remember(all, maxSuggestions) { all.take(maxSuggestions) }
-        val map = remember(suggestions, plays, maxSeeds) { DiscoveryMap.build(suggestions, plays, maxSeeds) }
-        // Every name and photo as a box, moved apart so none overlap and all stay inside the card.
-        val placed = remember(map, w) {
-            val boxes = buildList {
-                add(DiscoveryMap.Box(w / 2, w / 2, YOU_DP, YOU_DP, fixed = true))
-                map.seeds.forEach { add(DiscoveryMap.Box(it.x * w, it.y * w + SEED_H / 2 - 8f, SEED_W, SEED_H)) }
-                map.suggestions.forEach { add(DiscoveryMap.Box(it.x * w, it.y * w + SUGGESTION_H / 2 - PHOTO_DP / 2, SUGGESTION_W, SUGGESTION_H)) }
-            }
-            DiscoveryMap.separate(boxes, w, w, MAP_GAP)
-        }
-        val seedBoxes = placed.subList(1, 1 + map.seeds.size)
-        val suggestionBoxes = placed.subList(1 + map.seeds.size, placed.size)
-        // Where lines meet each one: a seed's dot (top of its box), a suggestion's photo (its middle).
-        fun seedDot(b: DiscoveryMap.Box) = Offset(b.cx, b.cy - b.h / 2 + 8f)
-        fun photo(b: DiscoveryMap.Box) = Offset(b.cx, b.cy - b.h / 2 + PHOTO_DP / 2)
-        val seedAt = map.seeds.indices.associate { map.seeds[it].name to seedDot(seedBoxes[it]) }
-        val suggestionAt = map.suggestions.indices.associate { map.suggestions[it].name to photo(suggestionBoxes[it]) }
-        Canvas(Modifier.fillMaxSize()) {
-            val k = size.width / w
-            fun px(o: Offset) = Offset(o.x * k, o.y * k)
-            val centre = Offset(size.width / 2, size.height / 2)
-            // You → your artists: thicker the more you play them.
-            map.seeds.forEach { s ->
-                val at = seedAt[s.name] ?: return@forEach
-                drawLine(you.copy(alpha = 0.25f + 0.5f * s.weight), centre, px(at), strokeWidth = (1.5f + 4f * s.weight) * k)
-            }
-            // Your artists → the suggestions they lead to.
-            map.edges.forEach { e ->
-                val from = seedAt[e.from] ?: return@forEach
-                val to = suggestionAt[e.to] ?: return@forEach
-                drawLine(line.copy(alpha = 0.2f + 0.6f * e.weight), px(from), px(to), strokeWidth = (1f + 2f * e.weight) * k)
-            }
-            map.seeds.forEach { s -> seedAt[s.name]?.let { drawCircle(you, radius = (4f + 4f * s.weight) * k, center = px(it)) } }
-            drawCircle(you, radius = YOU_DP / 2 * k, center = centre)
-        }
-        // Names and photos over the drawing, so they're sharp and tappable.
-        Text(
-            "You",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = OnAccent,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(YOU_DP.dp).offset(x = (w / 2 - YOU_DP / 2).dp, y = (w / 2 - 9f).dp),
-        )
-        map.seeds.forEachIndexed { i, s ->
-            val b = seedBoxes[i]
-            Text(
-                s.name,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(b.w.dp).offset(x = (b.cx - b.w / 2).dp, y = (b.cy - b.h / 2 + 16f).dp),
-            )
-        }
-        map.suggestions.forEachIndexed { i, n ->
-            val artist = suggestions.firstOrNull { it.name == n.name } ?: return@forEachIndexed
-            val b = suggestionBoxes[i]
-            Column(
-                Modifier
-                    .width(b.w.dp)
-                    .offset(x = (b.cx - b.w / 2).dp, y = (b.cy - b.h / 2).dp)
-                    .clip(RoundedCornerShape(Space.Small))
-                    .clickable { onOpen(artist) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AsyncImage(
-                    model = artist.photo,
-                    contentDescription = artist.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(PHOTO_DP.dp).clip(CircleShape).border(2.dp, line, CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                )
+internal fun DiscoverArtists(
+    seeds: List<Discover.Seed>,
+    focus: Discover.Seed,
+    artists: Map<String, Artist>,
+    around: List<SuggestedArtist>,
+    plays: Map<String, Int>,
+    map: Boolean,
+    onView: (Boolean) -> Unit,
+    onPick: (Discover.Seed) -> Unit,
+    onOpen: (SuggestedArtist) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+        SmallCaps("Because you play")
+        SeedRow(seeds, focus, artists, onPick)
+        PickBar(map, listOf(true, false), { if (it) "Map" else "List" }, { if (it) "discoverView-map" else "discoverView-list" }, Modifier.padding(horizontal = Space.Page), onView)
+        if (map) {
+            FocusMap(focus, artists[focus.name], around.take(Discover.MAP_MOST), onOpen)
+            if (around.size > Discover.MAP_MOST) {
                 Text(
-                    artist.name,
+                    "${around.size - Discover.MAP_MOST} more in the list.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Space.Page),
+                )
+            }
+        } else {
+            Text(
+                listOfNotNull(focus.name, Discover.playsText(plays[focus.name] ?: focus.plays)).joinToString(" · "),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = Space.Page),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                around.forEach { s -> ReasonCard(s, Discover.reasons(s)) { onOpen(s) } }
+            }
+        }
+    }
+}
+
+/** A small heading in capitals over a part of the page. */
+@Composable
+private fun SmallCaps(text: String) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Space.Page),
+    )
+}
+
+/** Discover, or its artists, switched off in Settings: said here, with the way back on. */
+@Composable
+private fun DiscoverOff(onSettings: () -> Unit) {
+    Column(
+        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverOff"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Text("Discover is off", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Turn on the parts you want.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Button(onClick = onSettings) { Text("Open settings") }
+    }
+}
+
+/** The height of anything tapped on this page: a finger's. */
+private val TAP = 48.dp
+
+/** One chip for each user whose music shows: a filled dot and brighter while Discover goes on their music. */
+@Composable
+internal fun ServerChips(servers: List<Discover.Server>, onToggle: (Discover.Server) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.Page).padding(bottom = Space.Page).testTag("discoverServers"),
+        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Servers", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        servers.forEach { server ->
+            val colour = if (server.on) Accent else MaterialTheme.colorScheme.outline
+            Row(
+                Modifier
+                    .height(TAP)
+                    .clip(CircleShape)
+                    .background(if (server.on) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+                    .border(1.dp, if (server.on) Accent else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .toggleable(server.on, role = Role.Switch) { onToggle(server) }
+                    .padding(horizontal = Space.Page)
+                    .testTag("discoverServer-${server.id}"),
+                horizontalArrangement = Arrangement.spacedBy(Space.Small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (server.on) colour else Color.Transparent).border(2.dp, colour, CircleShape))
+                Text(
+                    server.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (server.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Your artists that lead somewhere, in a row to pick the one in the middle from. */
+@Composable
+private fun SeedRow(seeds: List<Discover.Seed>, focus: Discover.Seed, artists: Map<String, Artist>, onPick: (Discover.Seed) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.Page).testTag("discoverSeeds"),
+        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+    ) {
+        seeds.forEach { seed ->
+            val on = seed.name == focus.name
+            Column(
+                Modifier.width(76.dp).clip(RoundedCornerShape(Space.Medium)).toggleable(on, role = Role.Tab) { onPick(seed) }.padding(vertical = Space.Tight).testTag("discoverSeed"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.Tight),
+            ) {
+                Face(seed.name, artists[seed.name], Modifier.size(56.dp).border(if (on) 3.dp else 1.dp, if (on) Accent else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                Text(
+                    seed.name,
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = Space.Tight),
                 )
             }
         }
+    }
+}
+
+/** One of your artists as a round picture: their photo from the library, else their first letter on their colours. */
+@Composable
+private fun Face(name: String, artist: Artist?, modifier: Modifier) {
+    if (artist != null) {
+        ArtistCircle(artist, modifier.clip(CircleShape))
+    } else {
+        Box(modifier.clip(CircleShape).background(Brush.linearGradient(listOf(tileColors(name).first, tileColors(name).second))), contentAlignment = Alignment.Center) {
+            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
+/** Sizes on the map, in dp: the artist in the middle, and a suggestion's photo and its box with the name under it. */
+private const val MIDDLE_DP = 88f
+private const val PHOTO_DP = 60f
+/** A suggestion's box at its widest; narrower on a narrow map, so six never touch ([NODE_SHARE] of the map). */
+private const val NODE_W = 92f
+private const val NODE_SHARE = 0.28f
+
+/**
+ * The map: [focus], one of your artists, in the middle; the artists like it around it, each a photo with its name, a
+ * finger wide. A thicker, brighter line for one that's like more of your artists.
+ */
+@Composable
+private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<SuggestedArtist>, onOpen: (SuggestedArtist) -> Unit) {
+    val line = MaterialTheme.colorScheme.secondary
+    Column(
+        Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(bottom = Space.Page).testTag("discoverMap"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            val w = maxWidth.value
+            val places = remember(around.size) { Discover.ring(around.size) }
+            val nodeW = minOf(NODE_W, w * NODE_SHARE)
+            Canvas(Modifier.fillMaxSize()) {
+                val centre = Offset(size.width / 2, size.height / 2)
+                around.forEachIndexed { i, s ->
+                    val strength = Discover.strength(s)
+                    drawLine(
+                        line.copy(alpha = 0.35f + 0.55f * strength),
+                        centre,
+                        Offset(places[i].first * size.width, places[i].second * size.height),
+                        strokeWidth = (2f + 5f * strength) * density,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            Face(focus.name, artist, Modifier.size(MIDDLE_DP.dp).offset(x = (w / 2 - MIDDLE_DP / 2).dp, y = (w / 2 - MIDDLE_DP / 2).dp).border(4.dp, Accent, CircleShape))
+            around.forEachIndexed { i, s ->
+                Column(
+                    Modifier
+                        .width(nodeW.dp)
+                        .offset(x = (places[i].first * w - nodeW / 2).dp, y = (places[i].second * w - PHOTO_DP / 2).dp)
+                        .clip(RoundedCornerShape(Space.Medium))
+                        .clickable(onClickLabel = "About ${s.name}") { onOpen(s) }
+                        .testTag("discoverNode"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Space.Tight),
+                ) {
+                    AsyncImage(
+                        model = s.photo,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(PHOTO_DP.dp).clip(CircleShape).border(2.dp, line, CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                    // On the card's own colour, so the line to the artist above the middle doesn't run through its name.
+                    Text(
+                        s.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.clip(RoundedCornerShape(Space.Tight)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Tight),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(Space.Medium))
+        Text(
+            listOfNotNull(focus.name, Discover.playsText(focus.plays)).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = Space.Page),
+        )
+        Spacer(Modifier.height(Space.Tight))
+        Text(
+            "A thicker line is like more of the artists you play. Tap an artist.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = Space.Page),
+        )
     }
 }
 
@@ -367,11 +474,14 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, onClick: 
         Modifier
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
+            .heightIn(min = TAP)
             .clip(RoundedCornerShape(Space.Medium))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
-            .padding(Space.Medium),
+            .padding(Space.Medium)
+            .testTag("discoverCard"),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
         AsyncImage(
             model = artist.photo,
@@ -379,16 +489,41 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, onClick: 
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(artist.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             reasons.forEach { r ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Box(Modifier.size(5.dp).clip(CircleShape).background(Accent))
-                    Spacer(Modifier.width(Space.Small))
                     Text(r, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+    }
+}
+
+/**
+ * The way into Discover from Search (issue #1600): a card over the radios, there while Discover is on.
+ */
+@Composable
+internal fun DiscoverCard(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.Page))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, Accent.copy(alpha = 0.6f), RoundedCornerShape(Space.Page))
+            .clickable(onClickLabel = "Open Discover", onClick = onClick)
+            .padding(Space.Page)
+            .testTag("discoverCardLink"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Box(Modifier.size(TAP).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Explore, null, tint = OnAccent)
+        }
+        Column(Modifier.weight(1f)) {
+            Text("Discover", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Artists you don't have yet, like the ones you play. New each day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

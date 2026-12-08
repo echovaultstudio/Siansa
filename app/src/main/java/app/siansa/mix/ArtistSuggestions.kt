@@ -3,6 +3,7 @@ package app.siansa.mix
 import android.content.Context
 import app.siansa.AppGraph
 import app.siansa.data.AppJson
+import app.siansa.data.Users
 import app.siansa.data.normalizeKey
 import app.siansa.log.AppLog
 import app.siansa.net.DeezerArtist
@@ -25,8 +26,30 @@ data class SuggestedArtist(
     val because: List<String> = emptyList(),
 )
 
+/** [servers]: the users left out when these were made ("2,3"), so a change there makes them again. */
 @Serializable
-private data class SavedSuggestions(val date: String, val artists: List<SuggestedArtist>)
+private data class SavedSuggestions(val date: String, val artists: List<SuggestedArtist>, val servers: String = "")
+
+/** What Discover's server chips decide (issue #1600): which of your artists suggestions are made from. */
+object SuggestionSeeds {
+    /** The ids in a stored "2,3". */
+    fun parse(stored: String): Set<Int> = stored.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+
+    fun format(off: Set<Int>): String = off.sorted().joinToString(",")
+
+    /**
+     * [seeds] without the artists whose music is a left-out user's ([off]). [ownerOf] says whose an artist is, null
+     * when the library doesn't have them (heard elsewhere, say): those stay, as no server is theirs to turn off.
+     */
+    fun kept(seeds: List<String>, off: Set<Int>, ownerOf: (String) -> Int?): List<String> =
+        if (off.isEmpty()) seeds else seeds.filter { seed -> ownerOf(seed).let { it == null || it !in off } }
+
+    /** [off] with [user] turned off or back on; never every one of [shown] off, as nothing would be left to go on. */
+    fun toggled(off: Set<Int>, user: Int, shown: Collection<Int>): Set<Int> {
+        val next = if (user in off) off - user else off + user
+        return if (shown.all { it in next }) off else next.intersect(shown.toSet())
+    }
+}
 
 /**
  * "Artists you might like": artists outside the library that are similar to the ones you play most.
@@ -40,31 +63,53 @@ class ArtistSuggestions(private val graph: AppGraph) {
     private val prefs by lazy { graph.app.getSharedPreferences(app.siansa.data.Users.scoped("artist_suggestions"), Context.MODE_PRIVATE) }
     @Volatile private var memory: SavedSuggestions? = null
 
-    suspend fun today(): List<SuggestedArtist> = lock.withLock {
+    /**
+     * Today's artists, made once a day; again when the users left out ([serversOff], Discover's chips) changed.
+     * Without those the listener said aren't for them ([hide]).
+     */
+    suspend fun today(serversOff: Set<Int> = emptySet()): List<SuggestedArtist> = lock.withLock {
         val date = LocalDate.now().toString()
+        val servers = SuggestionSeeds.format(serversOff)
         val saved = memory ?: load()
-        if (saved != null && saved.date == date) return saved.artists
+        if (saved != null && saved.date == date && saved.servers == servers) return wanted(saved.artists)
         try {
-            val artists = build()
-            SavedSuggestions(date, artists).also { memory = it; save(it) }
-            artists
+            val artists = build(serversOff)
+            SavedSuggestions(date, artists, servers).also { memory = it; save(it) }
+            wanted(artists)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Suggest", "Couldn't find new artists: ${e.message}")
-            saved?.artists.orEmpty()
+            wanted(saved?.takeIf { it.servers == servers }?.artists.orEmpty())
         }
     }
 
     /** Today's artists if they were already found today, without looking for new ones; for Home's notices (issue #784). */
     fun savedToday(): List<SuggestedArtist> {
         val saved = memory ?: load()
-        return if (saved != null && saved.date == LocalDate.now().toString()) saved.artists else emptyList()
+        return if (saved != null && saved.date == LocalDate.now().toString()) wanted(saved.artists) else emptyList()
     }
 
-    private suspend fun build(): List<SuggestedArtist> {
+    /** "Not for me" (issue #1600): [name] isn't suggested again on this phone. */
+    fun hide(name: String) {
+        val hidden = prefs.getStringSet(KEY_HIDDEN, null).orEmpty() + normalizeKey(name)
+        prefs.edit().putStringSet(KEY_HIDDEN, hidden).apply()
+        AppLog.i("Suggest", "Not for me: $name (${hidden.size} left out)")
+    }
+
+    private fun wanted(artists: List<SuggestedArtist>): List<SuggestedArtist> {
+        val hidden = prefs.getStringSet(KEY_HIDDEN, null).orEmpty()
+        return if (hidden.isEmpty()) artists else artists.filter { normalizeKey(it.name) !in hidden }
+    }
+
+    private suspend fun build(serversOff: Set<Int>): List<SuggestedArtist> {
         if (!graph.library.isSynced) return emptyList()
-        val seeds = graph.taste.profile().topArtists.take(SEEDS)
+        // Whose an artist of yours is: the other user's whose music it shows with, else the user in use's.
+        val owners = HashMap<String, Int?>()
+        val top = graph.taste.profile().topArtists
+        if (serversOff.isNotEmpty()) top.forEach { name -> owners[name] = graph.library.artistByName(name)?.let { graph.guests.ownerOf(it.id) ?: Users.active } }
+        val seeds = SuggestionSeeds.kept(top, serversOff, owners::get).take(SEEDS)
+        if (seeds.size < top.take(SEEDS).size || serversOff.isNotEmpty()) AppLog.i("Suggest", "Going on ${seeds.size} of your artists, ${serversOff.size} users left out")
         if (seeds.isEmpty()) return emptyList()
 
         // Navidrome first: it already knows these artists and asks Last.fm for similar ones.
@@ -131,11 +176,13 @@ class ArtistSuggestions(private val graph: AppGraph) {
 
     private companion object {
         const val KEY = "today"
+        const val KEY_HIDDEN = "hidden"
         const val SEEDS = 6
         const val DEEZER_SEEDS = 4
-        const val LIMIT = 12
+        /** More than before Discover showed one of your artists at a time (issue #1600: it was 12), so each has a few. */
+        const val LIMIT = 18
         /** Candidates looked up on Deezer for a photo: more than shown, since some have none. */
-        const val LOOKUPS = 20
+        const val LOOKUPS = 30
     }
 }
 
