@@ -124,6 +124,12 @@ fun SearchScreen(nav: NavController) {
         if (opened > handledOpen) discover = false
         handledOpen = opened
     }
+    val toDiscover by SearchReset.discover.collectAsStateWithLifecycle()
+    var handledDiscover by rememberSaveable { mutableStateOf(toDiscover) }
+    LaunchedEffect(toDiscover) {
+        if (toDiscover > handledDiscover) discover = true
+        handledDiscover = toDiscover
+    }
     val onDiscover = discover && discoverOn
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.
@@ -228,7 +234,7 @@ fun SearchScreen(nav: NavController) {
                         }
                     },
                 )
-                DiscoverBody(nav, header = false)
+                DiscoverBody(nav)
                 return@Column
             }
             SearchBox(

@@ -20,6 +20,11 @@ object SearchReset {
     private val _opened = MutableStateFlow(0)
     val opened: StateFlow<Int> = _opened
     fun open() { _opened.value++ }
+
+    /** Search is to open on Discover (issue #1616): Home's "artists for you", or Discover's old address. */
+    private val _discover = MutableStateFlow(0)
+    val discover: StateFlow<Int> = _discover
+    fun showDiscover() { _discover.value++ }
 }
 
 /** Whether the search page should act on reset request [latest], having handled [handled] (issue #189). */

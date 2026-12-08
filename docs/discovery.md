@@ -241,8 +241,9 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-A page of its own for finding music you don't have. The **Servers** chips below apply to every part. It's on **Search**: tap **Discover** at the end of the search box, or swipe left; tap **Search** or swipe right to go back. **Search** in the bottom bar always opens on searching. The
-**Discover** chip in Your Library opens it too.
+Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left; tap
+**Search** or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
+you" opens Discover. The **Servers** chips below apply to every part.
 
 Discover needs [Siansa Beats](siansa-beats.md). Siansa Beats works it out each night after 3 am from your listening,
 so your phone doesn't: the artists you've played most in the last 30 days lead, and all your listening counts a
@@ -293,7 +294,7 @@ artist's name and your town's place rounded to about 5 km. The town's name is se
 where it is.
 
 Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
-page**: Discover altogether (its chip and card go, and nothing is asked of Siansa Beats or Ticketmaster for it), or
+page**: Discover altogether (its pill in Search's box goes, and nothing is asked of Siansa Beats or Ticketmaster for it), or
 **Artists like yours**, **New releases**, **Missing albums**, **Previews** and **Concerts** one by one.
 
 ## Rediscover

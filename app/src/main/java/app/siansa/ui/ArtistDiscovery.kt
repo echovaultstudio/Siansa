@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -184,24 +182,22 @@ object Discover {
     }
 }
 
-/** What the page loaded: today's suggestions, your plays of the artists they're like, and those artists in the library. */
-
-/**
- * Discover (issue #1600): artists you don't have yet, like the ones you play. Opened from Your Library's Discover chip
- * and Search's card. Dark, with the same header as the Your listening pages.
- */
+/** Discover's old address (issue #1616): Search opens on Discover in its place. */
 @Composable
-fun DiscoverScreen(nav: NavController) {
-    SiansaDarkTheme { DiscoverBody(nav, header = true) }
+internal fun DiscoverRedirect(nav: NavController) {
+    LaunchedEffect(Unit) {
+        SearchReset.showDiscover()
+        nav.popBackStack()
+        (nav as? androidx.navigation.NavHostController)?.switchTab("search") ?: nav.navigate("search")
+    }
 }
 
 /**
- * Discover itself. With its [header] as a page of its own; without, as Search's second tab (issue #1605; the owner,
- * 8 Dec: "have 2 tabs on search page, default is search, second one is discovery with all discovery things moved in
- * there"), in the app's own colours, with a link to its settings at the foot.
+ * Discover itself, on Search beside the search box (issues #1605, #1612, #1616; the owner, 8 Dec: "Discover is now
+ * part of search"), with a link to its settings at the foot.
  */
 @Composable
-internal fun DiscoverBody(nav: NavController, header: Boolean) {
+internal fun DiscoverBody(nav: NavController) {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
@@ -245,18 +241,7 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large) + PREVIEW_BAR)) {
-            if (header) {
-                item {
-                    Box {
-                        ListeningHeader(nav, "Discover", "Music you don't have yet, from the artists you play. New each day.")
-                        IconButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().testTag("discoverSettings")) {
-                            Icon(Icons.Rounded.Tune, "Discover settings", tint = Color.White)
-                        }
-                    }
-                }
-            } else {
-                item { Spacer(Modifier.height(Space.Small)) }
-            }
+            item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
                 return@LazyColumn
@@ -309,13 +294,11 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
                 Discover.Tab.MISSING -> item { MissingPart(d.missing, off.isNotEmpty(), previews) }
                 Discover.Tab.CONCERTS -> item { ConcertsPart(off, d.seeds.map { it.name }, d.artists) { nav.navigate("settings/discovery") } }
             }
-            if (!header) {
-                item {
-                    TextButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.padding(horizontal = Space.Small, vertical = Space.Medium).testTag("discoverSettings")) {
-                        Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Space.Small))
-                        Text("Discover settings")
-                    }
+            item {
+                TextButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.padding(horizontal = Space.Small, vertical = Space.Medium).testTag("discoverSettings")) {
+                    Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(Space.Small))
+                    Text("Discover settings")
                 }
             }
         }

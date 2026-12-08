@@ -120,9 +120,10 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     }
     page("sync") { SyncScreen(nav) }
     page("report/{range}") { ReportScreen(nav, it.arguments?.getString("range").orEmpty()) }
-    // Discover (issue #1600); its page was "Other artists you might like", whose links still open it.
-    page("discover") { DiscoverScreen(nav) }
-    page("discover/artists") { DiscoverScreen(nav) }
+    // Discover is part of Search (issue #1616): its old addresses (Home's notice, a pin or a recent from before)
+    // open it there.
+    page("discover") { DiscoverRedirect(nav) }
+    page("discover/artists") { DiscoverRedirect(nav) }
     // One of Your listening's lists as a page of songs (issue #1343).
     page("timelist/{kind}") { TimeListScreen(nav, it.arguments?.getString("kind").orEmpty()) }
     // A month or a year to open at (Home's Time Machine card, issue #1341): month 0 is the whole year; without them,
