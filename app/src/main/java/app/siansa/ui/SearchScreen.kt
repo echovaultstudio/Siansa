@@ -9,6 +9,7 @@ import app.siansa.mix.VibeTuning
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.snapshotFlow
@@ -135,12 +136,15 @@ fun SearchScreen(nav: NavController) {
     val onDiscover = discover && discoverOn
     // Search and Discover side by side (issue #1618; the owner, 8 Dec: "one fluid motion… swipe fully through the animation"): the
     // page follows the finger and settles on whichever is nearer, as any swipe between pages does.
-    val pager = rememberPagerState(initialPage = if (onDiscover) 1 else 0) { if (discoverOn) 2 else 1 }
+    // Opened straight on Discover when that's what was asked for (Home's "artists for you"), with no slide.
+    val pager = rememberPagerState(initialPage = if (discoverOn && (onDiscover || toDiscover)) 1 else 0) { if (discoverOn) 2 else 1 }
     LaunchedEffect(onDiscover) {
         val want = if (onDiscover) 1 else 0
         if (pager.settledPage != want && !pager.isScrollInProgress) pager.animateScrollToPage(want)
     }
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { discover = it == 1 } }
+    // Only pages settled on after the start count (Gitar, #1619): the first value is where the pager began, and taking
+    // it would undo a request to open on Discover made in the same moment.
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { discover = it == 1 } }
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.
     val focus = remember { FocusRequester() }
