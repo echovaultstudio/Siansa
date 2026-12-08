@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.swipeDown
@@ -303,6 +305,13 @@ class AppTourTest {
                 shot("14b-discover")
                 compose.onNodeWithTag("searchTab-search").performClick()
                 idle(1000)
+                // The same by a swipe (the owner, 8 Dec: "one fluid motion"): left to Discover, right back.
+                compose.onNodeWithTag("searchPager").performTouchInput { swipeLeft() }
+                idle(1500)
+                compose.onNodeWithTag("discoverPage").assertExists()
+                compose.onNodeWithTag("searchPager").performTouchInput { swipeRight() }
+                idle(1500)
+                compose.onNodeWithTag("searchField").assertExists()
             }
             step("search and playing from it") {
                 tab("Search")

@@ -241,7 +241,7 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left; tap
+Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left (the page follows your finger); tap
 **Search** or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
 you" opens Discover. The **Servers** chips below apply to every part.
 
