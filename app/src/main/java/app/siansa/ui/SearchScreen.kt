@@ -115,9 +115,15 @@ fun SearchScreen(nav: NavController) {
     val recent = oneSearchList(history.orEmpty())
     // Search and Discover share one bar while Discover is on (issue #1612; the owner, 8 Dec: "just have one bar saying
     // search and discover separately"; "swiping left should switch to discover and right back to search"). Search
-    // opens on Search, whichever was shown last.
+    // opens on Search from the bottom bar ([SearchReset.open]); Back from a page opened on Discover comes back to it.
     val discoverOn = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
-    var discover by remember { mutableStateOf(false) }
+    var discover by rememberSaveable { mutableStateOf(false) }
+    val opened by SearchReset.opened.collectAsStateWithLifecycle()
+    var handledOpen by rememberSaveable { mutableStateOf(opened) }
+    LaunchedEffect(opened) {
+        if (opened > handledOpen) discover = false
+        handledOpen = opened
+    }
     val onDiscover = discover && discoverOn
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.

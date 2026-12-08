@@ -298,6 +298,7 @@ fun SiansaRoot() {
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
+                            if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
@@ -349,6 +350,7 @@ fun SiansaRoot() {
                         }
                         BottomTabs(appSettings.navTabs, currentTab) { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
+                            if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
