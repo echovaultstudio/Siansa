@@ -75,7 +75,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalUriHandler
 import app.siansa.log.AppLog
+import app.siansa.mix.Concert
+import app.siansa.mix.ConcertRules
+import app.siansa.mix.ConcertsFound
 import app.siansa.mix.DiscoverAlbums
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.siansa.mix.MissingAlbums
 import app.siansa.net.DeezerAlbum
 import app.siansa.net.DeezerPreview
@@ -139,11 +144,12 @@ object Discover {
     }
 
     /** Discover's parts, each a tab while it's on in Settings (issue #1603). */
-    enum class Tab(val label: String) { ARTISTS("Artists"), RELEASES("New releases"), MISSING("Missing albums") }
+    enum class Tab(val label: String) { ARTISTS("Artists"), RELEASES("New releases"), MISSING("Missing albums"), CONCERTS("Concerts") }
 
     /** The tabs to show: none while Discover is off as a whole. */
-    fun tabs(on: Boolean, artists: Boolean, releases: Boolean, missing: Boolean): List<Tab> =
-        if (!on) emptyList() else listOfNotNull(Tab.ARTISTS.takeIf { artists }, Tab.RELEASES.takeIf { releases }, Tab.MISSING.takeIf { missing })
+    fun tabs(on: Boolean, artists: Boolean, releases: Boolean, missing: Boolean, concerts: Boolean = false): List<Tab> =
+        if (!on) emptyList()
+        else listOfNotNull(Tab.ARTISTS.takeIf { artists }, Tab.RELEASES.takeIf { releases }, Tab.MISSING.takeIf { missing }, Tab.CONCERTS.takeIf { concerts })
 
     /** The tab in view: the one picked while it's still on, else the first. */
     fun tab(tabs: List<Tab>, picked: String?): Tab? = tabs.firstOrNull { it.name == picked } ?: tabs.firstOrNull()
@@ -198,7 +204,7 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
     val off = remember(settings.discoverServersOff) { SuggestionSeeds.parse(settings.discoverServersOff) }
     val shown = remember { Users.shown(context) }
     val servers = remember(off) { Discover.servers(Users.all(context), shown, Users.active, off) }
-    val tabs = Discover.tabs(settings.discoverOn, settings.discoverArtists, settings.discoverReleases, settings.discoverMissing)
+    val tabs = Discover.tabs(settings.discoverOn, settings.discoverArtists, settings.discoverReleases, settings.discoverMissing, settings.discoverConcerts)
     var pickedTab by rememberSaveable { mutableStateOf<String?>(null) }
     val tab = Discover.tab(tabs, pickedTab)
     // "Not for me" loads the list again, without that artist.
@@ -265,6 +271,7 @@ internal fun DiscoverBody(nav: NavController, header: Boolean) {
                 }
                 Discover.Tab.RELEASES -> item { ReleasesPart(off, previews) }
                 Discover.Tab.MISSING -> item { MissingPart(off, previews) }
+                Discover.Tab.CONCERTS -> item { ConcertsPart(off) { nav.navigate("settings/discovery") } }
             }
             if (!header) {
                 item {
@@ -450,6 +457,97 @@ private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Concerts (issue #1607): what's on near the town typed in settings by the artists you play and the ones suggested to
+ * you, from Ticketmaster. Without a town or a key it says what's needed and asks nothing.
+ */
+@Composable
+private fun ConcertsPart(off: Set<Int>, onSettings: () -> Unit) {
+    val graph = LocalGraph.current
+    val uri = LocalUriHandler.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    if (!ConcertRules.ready(settings.concertKey, settings.concertTown)) {
+        ConcertsSetUp(onSettings)
+        return
+    }
+    val data by loadState(listOf(SuggestionSeeds.format(off), settings.concertTown, settings.concertKey, settings.concertKm, settings.discoverArtists)) { graph.concerts.near(off) }
+    LoadBox(data) { found ->
+        val today = remember { LocalDate.now() }
+        ConcertsList(found, ConcertRules.km(settings.concertKm), today) { c ->
+            c.link?.let { link -> runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Ticketmaster: ${it.message}") } }
+        }
+    }
+}
+
+/** The concerts found, the soonest first, under a line saying where they were looked for; or what went wrong. */
+@Composable
+internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, onOpen: (Concert) -> Unit) {
+    if (found.problem != null) {
+        Quiet(found.problem)
+        return
+    }
+    Column(Modifier.testTag("discoverConcerts"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Text(
+            if (found.concerts.isEmpty()) "No concerts within $km km of ${found.place} by the artists you play. Looked for again tomorrow."
+            else "Within $km km of ${found.place}, by artists you play and ones like them. From Ticketmaster.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page),
+        )
+        found.concerts.forEach { c -> ConcertRow(c, today) { onOpen(c) } }
+    }
+}
+
+/** A concert: its day as a tile, who plays, when and where, and why it's shown. A tap opens its page on Ticketmaster. */
+@Composable
+internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) {
+    val (month, day) = ConcertRules.tile(concert.date)
+    Row(
+        Modifier
+            .padding(horizontal = Space.Page)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.Medium))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (concert.link != null) Modifier.clickable(onClickLabel = "Open ${concert.artist} on Ticketmaster", onClick = onOpen) else Modifier)
+            .padding(Space.Medium)
+            .testTag("discoverConcert"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Column(
+            Modifier.size(56.dp).clip(RoundedCornerShape(Space.Small)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clearAndSetSemantics { },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(month, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Accent, maxLines = 1)
+            Text(day, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            Text(concert.artist, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (concert.name.isNotBlank()) Text(concert.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                // The day is said in full for a screen reader, as the tile is only looked at.
+                ConcertRules.line(concert, today), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { contentDescription = "$day $month · " + ConcertRules.line(concert, today) },
+            )
+            Text(ConcertRules.why(concert), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (concert.link != null) Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Concerts switched on without a town or a key yet: what's needed, and the way to it. */
+@Composable
+internal fun ConcertsSetUp(onSettings: () -> Unit) {
+    Column(
+        Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("concertsSetUp"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Text("Set up concerts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Concerts need your town and a free Ticketmaster key.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Button(onClick = onSettings) { Text("Open settings") }
     }
 }
 

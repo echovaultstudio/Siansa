@@ -272,9 +272,24 @@ history or a scrobble. **Stop** is on the button and in the bar at the foot of t
 New releases, missing albums and previews come from Deezer's public catalogue, with no account: only artist names
 are sent, and the preview's sound is fetched from Deezer.
 
+**Concerts.** Off until you switch it on. Concerts still to come near your town by the artists you play most, and
+by the artists suggested to you (those say who they're like). Each shows its day, the time, the venue and the
+town; tap one to open its page on Ticketmaster. Looked for once a day.
+
+To set it up, under **Settings › Discovery › Discover page** switch on **Concerts** and fill in:
+
+- **Town**: where to look around. It's typed, so Siansa never reads where your phone is.
+- **Ticketmaster key**: free. Make an account at [developer.ticketmaster.com](https://developer.ticketmaster.com)
+  and copy its **Consumer Key**. It's kept encrypted on this phone, and never in the log or a backup.
+- **Within**: 50, 100, 250 or 500 km of the town.
+
+Concerts come from Ticketmaster, so only concerts it sells or lists are shown. Sent to Ticketmaster: your key, an
+artist's name and your town's place rounded to about 5 km. The town's name is sent to Open-Meteo once, to find
+where it is.
+
 Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
-page**: Discover altogether (its chip and card go, and nothing is asked of Deezer for it), or **Artists like
-yours**, **New releases**, **Missing albums** and **Previews** one by one.
+page**: Discover altogether (its chip and card go, and nothing is asked of Deezer or Ticketmaster for it), or
+**Artists like yours**, **New releases**, **Missing albums**, **Previews** and **Concerts** one by one.
 
 ## Rediscover
 

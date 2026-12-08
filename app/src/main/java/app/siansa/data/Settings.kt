@@ -195,6 +195,17 @@ data class AppSettings(
     /** The albums you don't have by an artist you play. */
     val discoverMissing: Boolean = true,
     /**
+     * Concerts near a town by the artists you play (issue #1607; the owner, 8 Dec: "yes start with it off… I want
+     * something that's free for concerts"): off until switched on, and it asks nothing without a town and a key.
+     */
+    val discoverConcerts: Boolean = false,
+    /** The town concerts are looked for around, as typed: no position is read from the phone. */
+    val concertTown: String = "",
+    /** The listener's own Ticketmaster key (free, from developer.ticketmaster.com). Kept encrypted, never in a backup. */
+    val concertKey: String = "",
+    /** How far from the town to look, in km. */
+    val concertKm: Int = 100,
+    /**
      * The users on this phone whose music Discover leaves out of what it goes on (their ids, "2,3"; the owner, 8 Dec:
      * "toggle on / off different servers because now I have kids music being mixed in").
      */
@@ -640,6 +651,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         discoverPreviews = prefs.getBoolean("discover_previews", true),
         discoverReleases = prefs.getBoolean("discover_releases", true),
         discoverMissing = prefs.getBoolean("discover_missing", true),
+        discoverConcerts = prefs.getBoolean("discover_concerts", false),
+        concertTown = prefs.getString("concert_town", null).orEmpty(),
+        concertKey = secret("tm_key"),
+        concertKm = prefs.getInt("concert_km", 100),
         discoverServersOff = prefs.getString("discover_servers_off", null).orEmpty(),
         aiTitles = prefs.getBoolean("ai_titles", true),
         // Smart as it comes (the owner, 26 Nov); a mode chosen before stays.
@@ -890,6 +905,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putBoolean("discover_previews", s.discoverPreviews)
             .putBoolean("discover_releases", s.discoverReleases)
             .putBoolean("discover_missing", s.discoverMissing)
+            .putBoolean("discover_concerts", s.discoverConcerts)
+            .putString("concert_town", s.concertTown.trim())
+            .putString("tm_key", SecretBox.encrypt(s.concertKey.trim()))
+            .putInt("concert_km", s.concertKm)
             .putString("discover_servers_off", s.discoverServersOff)
             .putBoolean("home_tap_plays", s.homeTapPlays)
             .apply()

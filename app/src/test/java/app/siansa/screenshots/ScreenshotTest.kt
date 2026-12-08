@@ -1991,6 +1991,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Concerts (issue #1607): its tab, the day tiles, a long name, one without a page to open; and before it's set up.
+            Scene("discover_concerts") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    val day = java.time.LocalDate.of(2026, 12, 8)
+                    val concerts = listOf(
+                        app.siansa.mix.Concert("1", "Hozier", "Unreal Unearth Tour", "2026-12-19", "19:30", "3Arena", "Dublin", "IE", "https://www.ticketmaster.ie/"),
+                        app.siansa.mix.Concert("2", "The Unbelievably Long Named Orchestra Of Somewhere", "An Unbelievably Long Evening Name That Goes On And On", "2027-03-14", "20:00", "The Unbelievably Long Named Concert Hall", "Llanfairpwllgwyngyll", "GB", "https://www.ticketmaster.ie/", like = "The Unbelievably Long Named Band"),
+                        app.siansa.mix.Concert("3", "Northlane", "", "2027-05-02", "", "", "Cork"),
+                    )
+                    Column {
+                        app.siansa.ui.DiscoverTabs(app.siansa.ui.Discover.Tab.entries, app.siansa.ui.Discover.Tab.CONCERTS) {}
+                        app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, day) {}
+                    }
+                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", emptyList()), 50, day) {}
+                    app.siansa.ui.ConcertsSetUp {}
+                }
+            },
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
