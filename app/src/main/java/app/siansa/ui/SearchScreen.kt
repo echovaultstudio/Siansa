@@ -241,15 +241,9 @@ fun SearchScreen(nav: NavController) {
         ) { page ->
             if (page == 1) {
                 Column(Modifier.fillMaxSize()) {
-                    DiscoverSideBar(
-                        onSearch = {
-                            discover = false
-                            scope.launch {
-                                kotlinx.coroutines.delay(DISCOVER_SETTLE_MS)
-                                runCatching { focus.requestFocus() }
-                            }
-                        },
-                    )
+                    // Back to Search as a swipe would go, without the keyboard: a box in use holds the page still, so
+                    // putting the cursor in it would stop the swipe back to Discover.
+                    DiscoverSideBar(onSearch = { discover = false })
                     DiscoverBody(nav)
                 }
                 return@HorizontalPager
@@ -352,8 +346,6 @@ internal fun SearchBox(
 /** The search box's hints, the longest first: the first that fits is shown. */
 internal val SEARCH_HINTS = listOf("Artists, albums, songs or a sound", "Artists, songs or a sound", "Songs or a sound", "Search")
 
-/** How long Search waits for the slide back from Discover before the box takes the cursor. */
-private const val DISCOVER_SETTLE_MS = 350L
 
 /** The first of [hints] that fits on one line; the last is cut with … if even it doesn't. */
 @Composable
