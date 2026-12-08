@@ -108,7 +108,7 @@ class ArtistDiscoveryTest {
     @Test fun theAlbumsYouDontHaveOneOfEachAndNoSingles() {
         val theirs = listOf(
             album(1, "Alien", "2019-08-02"), album(2, "Alien (Deluxe Edition)", "2020-07-31"), album(3, "Obsidian", "2022-04-22"),
-            album(4, "Clockwork", "2023-05-05", "single"), album(5, "Mesmer [Instrumental]", "2018-03-10"), album(6, "5G", "2021-03-12", "ep"),
+            album(4, "Clockwork", "2023-05-05", "single"), album(5, "Mesmer [2018 Remaster]", "2018-03-10"), album(6, "5G", "2021-03-12", "ep"),
         )
         val missing = app.siansa.mix.DiscoverAlbums.missing(theirs, mine = listOf("alien", "Mésmer"))
         assertEquals(4, missing.total)  // Alien once, Obsidian, Mesmer, 5G; the single isn't an album
@@ -118,6 +118,38 @@ class ArtistDiscoveryTest {
         assertEquals("You have all 3 albums", Discover.haveText(3, 3))
         assertEquals("You have their 1 album", Discover.haveText(1, 1))
         assertEquals("No albums found", Discover.haveText(0, 0))
+    }
+
+    @Test fun anAlbumYouHaveUnderASlightlyDifferentNameIsntMissing() {
+        // Issue #1605, the owner's own: Deezer names the artist in the album's name, and says "(Mixed)".
+        val d = app.siansa.mix.DiscoverAlbums
+        assertTrue(d.had("fabric presents Chase & Status RTRN II FABRIC (Mixed)", "Chase & Status", listOf("Fabric Presents RTRN II Fabric")))
+        assertTrue(d.had("No More Idols (Deluxe Edition)", "Chase & Status", listOf("No More Idols")))
+        assertTrue(d.had("Tribe: The Remastered Album", "Chase & Status", listOf("Tribe")))
+        assertTrue(d.had("Brand New Machine - Deluxe Version", "Chase & Status", listOf("Brand New Machine")))
+        assertTrue(d.had("Mésmer", "Northlane", listOf("mesmer")))
+        // Other music under the same name stays missing: remixes, a concert.
+        assertTrue(!d.had("Count On Me (Remixes)", "Chase & Status", listOf("Count On Me")))
+        assertTrue(!d.had("Live At Brixton Academy", "Chase & Status", listOf("Brand New Machine")))
+        assertTrue(!d.had("Alive", "Chase & Status", listOf("Alive 2007 Tour")))
+        // A single or an EP of a song you have isn't missing (the owner: "some are singles it seems").
+        assertTrue(d.had("LOTUS", "Sunborn", mine = listOf("LOVE IS GOD"), songs = listOf("BLISS", "KOI", "LOTUS")))
+        assertTrue(!d.had("LOTUS (Live)", "Sunborn", mine = listOf("LOVE IS GOD"), songs = listOf("LOTUS")))
+        val missing = d.missing(
+            listOf(album(1, "LOVE IS GOD", "2025-05-01"), album(2, "LOTUS", "2025-03-01", "ep"), album(3, "Older One", "2023-01-01"), album(4, "Night EP", "2022-01-01", "ep")),
+            mine = listOf("Love Is God", "Older One"), artist = "Sunborn", songs = listOf("LOTUS", "KOI"),
+        )
+        assertEquals(3, missing.total)  // the EP that's a song you have isn't counted at all
+        assertEquals(2, missing.have)
+        assertEquals(listOf("Night EP"), missing.albums.map { it.title })
+    }
+
+    @Test fun releasesCanBeNarrowedToAKind() {
+        val d = app.siansa.mix.DiscoverAlbums
+        assertEquals(listOf(app.siansa.mix.DiscoverAlbums.Kind.ALL, app.siansa.mix.DiscoverAlbums.Kind.ALBUMS, app.siansa.mix.DiscoverAlbums.Kind.SINGLES), d.filters(listOf("single", "album", "single")))
+        assertTrue(d.filters(listOf("single", "single")).isEmpty())  // all one kind: nothing to narrow
+        assertTrue(d.filters(emptyList()).isEmpty())
+        assertTrue(d.shows(app.siansa.mix.DiscoverAlbums.Kind.ALL, "ep") && d.shows(app.siansa.mix.DiscoverAlbums.Kind.SINGLES, "single") && !d.shows(app.siansa.mix.DiscoverAlbums.Kind.ALBUMS, "single") && d.shows(app.siansa.mix.DiscoverAlbums.Kind.EPS, "ep"))
     }
 
     @Test fun newIsTheLastThreeMonthsAndNotInTheLibrary() {

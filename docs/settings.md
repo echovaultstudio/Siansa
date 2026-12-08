@@ -103,7 +103,7 @@ What plays when the queue ends is under [Playback](#playback).
 ## Discovery
 
 **Discover page**: **Discover** turns the whole [Discover](discovery.md#discover) page on or off: off, its chip in
-Your Library and its card on Search are gone. **Artists like yours**, **New releases**, **Missing albums** and
+Your Library and its tab on Search are gone. **Artists like yours**, **New releases**, **Missing albums** and
 **Previews** each turn only that part off.
 
 With Siansa Beats set up: **Genres** by sound (off: your songs' tags), **Similar music & search by words**, and

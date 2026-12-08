@@ -105,6 +105,11 @@ fun SearchScreen(nav: NavController) {
     val history by graph.searchHistory.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.searchHistory.all() }
     val recent = oneSearchList(history.orEmpty())
+    // Search has two tabs while Discover is on (issue #1605; the owner, 8 Dec: "have 2 tabs on search page, default is
+    // search, second one is discovery"): Search, as it was, and Discover.
+    val discoverOn = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
+    var discover by rememberSaveable { mutableStateOf(false) }
+    val onDiscover = discover && discoverOn
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.
     val focus = remember { FocusRequester() }
@@ -119,6 +124,7 @@ fun SearchScreen(nav: NavController) {
         books = null
         soundSongs = null
         error = null
+        discover = false
         runCatching { focus.requestFocus() }
     }
 
@@ -187,9 +193,18 @@ fun SearchScreen(nav: NavController) {
     // Not while now playing is open over it: back closes that first.
     val sheet = LocalPlayerSheet.current
     BackHandler(enabled = active && !sheet.isOpen) { leaveSearch() }
+    // From Discover, back is Search first.
+    BackHandler(enabled = onDiscover && !sheet.isOpen) { discover = false }
 
     Screen(title = "Search", nav = null, behindBar = true) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
+            if (discoverOn && !active) {
+                PickBar(onDiscover, listOf(false, true), { if (it) "Discover" else "Search" }, { if (it) "searchTab-discover" else "searchTab-search" }, Modifier.padding(horizontal = Space.Page).padding(bottom = Space.Medium)) { discover = it }
+            }
+            if (onDiscover) {
+                DiscoverBody(nav, header = false)
+                return@Column
+            }
             // Rounder, on a slightly lighter grey than the page (issue #373).
             OutlinedTextField(
                 value = query,
@@ -410,7 +425,6 @@ private fun BrowseGrid(nav: NavController) {
     val genreList by rememberBrowseGenres(ALL_GENRES)
     val allGenres = genreList.orEmpty()
     val genres = allGenres.take(BROWSE_GENRES)
-    val discover = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
         contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section)),
@@ -418,8 +432,6 @@ private fun BrowseGrid(nav: NavController) {
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
         modifier = Modifier.fillMaxSize(),
     ) {
-        // Discover's own page (issue #1600), first; gone while it's off.
-        if (discover) item(key = "discover", span = { GridItemSpan(maxLineSpan) }) { DiscoverCard { nav.navigate("discover") } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text("Radios", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
         }

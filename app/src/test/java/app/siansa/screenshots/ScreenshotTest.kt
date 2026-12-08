@@ -1975,6 +1975,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("discover_releases") {
                 Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     app.siansa.ui.DiscoverTabs(app.siansa.ui.Discover.Tab.entries, app.siansa.ui.Discover.Tab.RELEASES) {}
+                    app.siansa.ui.KindChips(app.siansa.mix.DiscoverAlbums.Kind.entries, app.siansa.mix.DiscoverAlbums.Kind.SINGLES) {}
                     app.siansa.ui.AlbumRow(null, "Night Bus Tapes", "Fred again.. · Album · 3 days ago", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
                     app.siansa.ui.AlbumRow(null, "An Unbelievably Long Album Name That Goes On And On (Deluxe Anniversary Edition)", "The Unbelievably Long Named Orchestra · Single · 2 weeks ago", onOpen = {}) { app.siansa.ui.PreviewPill("Stop", on = true) {} }
                     app.siansa.ui.AlbumRow(null, "Without Previews", "Northlane · EP · yesterday", onOpen = {}, preview = null)
