@@ -34,10 +34,10 @@ import java.util.Locale
 
 /**
  * What we know about a suggested artist, with a link to listen on Deezer. With [onHide] (issue #1600), "Not for me":
- * the artist isn't suggested again.
+ * the artist isn't suggested again. [extra] goes under what's said of them: Discover's Preview button (issue #1603).
  */
 @Composable
-fun SuggestedArtistDialog(artist: SuggestedArtist, onHide: (() -> Unit)? = null, onDismiss: () -> Unit) {
+fun SuggestedArtistDialog(artist: SuggestedArtist, onHide: (() -> Unit)? = null, extra: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -50,6 +50,8 @@ fun SuggestedArtistDialog(artist: SuggestedArtist, onHide: (() -> Unit)? = null,
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 Text("Not in your library", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Thirty seconds of them, played here (issue #1603).
+                extra?.invoke()
             }
         },
         confirmButton = {

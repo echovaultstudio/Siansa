@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +68,19 @@ import app.siansa.data.normalizeKey
 import app.siansa.mix.SuggestedArtist
 import app.siansa.mix.SuggestionSeeds
 import coil3.compose.AsyncImage
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
+import app.siansa.log.AppLog
+import app.siansa.mix.DiscoverAlbums
+import app.siansa.mix.MissingAlbums
+import app.siansa.net.DeezerAlbum
+import app.siansa.net.DeezerPreview
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -123,6 +138,23 @@ object Discover {
         return listed.map { Server(it.id, it.serverName?.takeIf(String::isNotBlank) ?: it.title, it.id !in off) }
     }
 
+    /** Discover's parts, each a tab while it's on in Settings (issue #1603). */
+    enum class Tab(val label: String) { ARTISTS("Artists"), RELEASES("New releases"), MISSING("Missing albums") }
+
+    /** The tabs to show: none while Discover is off as a whole. */
+    fun tabs(on: Boolean, artists: Boolean, releases: Boolean, missing: Boolean): List<Tab> =
+        if (!on) emptyList() else listOfNotNull(Tab.ARTISTS.takeIf { artists }, Tab.RELEASES.takeIf { releases }, Tab.MISSING.takeIf { missing })
+
+    /** The tab in view: the one picked while it's still on, else the first. */
+    fun tab(tabs: List<Tab>, picked: String?): Tab? = tabs.firstOrNull { it.name == picked } ?: tabs.firstOrNull()
+
+    /** "You have 3 of 7 albums", "You have their 1 album", "You have all 4 albums". */
+    fun haveText(have: Int, total: Int): String = when {
+        total <= 0 -> "No albums found"
+        have >= total -> if (total == 1) "You have their 1 album" else "You have all $total albums"
+        else -> "You have $have of $total albums"
+    }
+
     /** "played 12 times lately", "played once lately", or nothing when Siansa has no play of them. */
     fun playsText(plays: Int): String? = when {
         plays <= 0 -> null
@@ -161,37 +193,38 @@ private fun DiscoverPage(nav: NavController) {
     val off = remember(settings.discoverServersOff) { SuggestionSeeds.parse(settings.discoverServersOff) }
     val shown = remember { Users.shown(context) }
     val servers = remember(off) { Discover.servers(Users.all(context), shown, Users.active, off) }
-    val on = settings.discoverOn && settings.discoverArtists
+    val tabs = Discover.tabs(settings.discoverOn, settings.discoverArtists, settings.discoverReleases, settings.discoverMissing)
+    var pickedTab by rememberSaveable { mutableStateOf<String?>(null) }
+    val tab = Discover.tab(tabs, pickedTab)
     // "Not for me" loads the list again, without that artist.
     var hidden by remember { mutableIntStateOf(0) }
-    val data by loadState(Triple(settings.discoverServersOff, on, hidden)) {
-        if (!on) return@loadState DiscoverData(emptyList(), emptyMap(), emptyMap())
+    val data by loadState(Triple(settings.discoverServersOff, tab == Discover.Tab.ARTISTS, hidden)) {
+        if (tab != Discover.Tab.ARTISTS) return@loadState DiscoverData(emptyList(), emptyMap(), emptyMap())
         val suggestions = graph.suggestions.today(off)
         val seeds = suggestions.flatMap { it.because }.distinctBy(::normalizeKey)
-        val keys = seeds.associateBy(::normalizeKey)
-        val counts = HashMap<String, Int>()
-        graph.history.all().filter { !it.skipped }.forEach { ev ->
-            keys[normalizeKey(ev.artist)]?.let { name -> counts.merge(name, 1, Int::plus) }
-        }
-        DiscoverData(suggestions, counts, seeds.mapNotNull { name -> graph.library.artistByName(name)?.let { name to it } }.toMap())
+        DiscoverData(suggestions, playsOf(graph, seeds), facesOf(graph, seeds))
     }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var view by rememberSaveable { mutableStateOf(VIEW_MAP) }
     var open by remember { mutableStateOf<SuggestedArtist?>(null) }
+    val previews = settings.discoverPreviews
+    // A preview stops when the page is left.
+    DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large) + PREVIEW_BAR)) {
             item {
                 Box {
-                    ListeningHeader(nav, "Discover", "Artists you don't have yet, like the ones you play. New each day.")
+                    ListeningHeader(nav, "Discover", "Music you don't have yet, from the artists you play. New each day.")
                     IconButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().testTag("discoverSettings")) {
                         Icon(Icons.Rounded.Tune, "Discover settings", tint = Color.White)
                     }
                 }
             }
-            if (!on) {
+            if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
                 return@LazyColumn
             }
+            if (tabs.size > 1) item { DiscoverTabs(tabs, tab) { pickedTab = it.name } }
             if (servers.isNotEmpty()) {
                 item {
                     ServerChips(servers) { server ->
@@ -201,32 +234,278 @@ private fun DiscoverPage(nav: NavController) {
                     }
                 }
             }
-            item {
-                LoadBox(data) { d ->
-                    val seeds = remember(d) { Discover.seeds(d.suggestions, d.plays) }
-                    val focus = Discover.focus(seeds, picked)
-                    if (focus == null) {
-                        Text(
-                            if (off.isNotEmpty()) "Nothing from the servers that are on. Suggestions are made from the artists you play most on them."
-                            else "Nothing yet. Suggestions are made once a day from the artists you play most, after a library sync.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large),
-                        )
-                        return@LoadBox
+            when (tab) {
+                Discover.Tab.ARTISTS -> item {
+                    LoadBox(data) { d ->
+                        val seeds = remember(d) { Discover.seeds(d.suggestions, d.plays) }
+                        val focus = Discover.focus(seeds, picked)
+                        if (focus == null) {
+                            Quiet(
+                                if (off.isNotEmpty()) "Nothing from the servers that are on. Suggestions are made from the artists you play most on them."
+                                else "Nothing yet. Suggestions are made once a day from the artists you play most, after a library sync.",
+                            )
+                            return@LoadBox
+                        }
+                        val around = remember(d, focus.name) { Discover.around(d.suggestions, focus.name) }
+                        DiscoverArtists(
+                            seeds, focus, d.artists, around, d.plays, view == VIEW_MAP,
+                            onView = { view = if (it) VIEW_MAP else VIEW_LIST }, onPick = { picked = it.name },
+                            preview = if (previews) ({ a -> PreviewButton("artist:${normalizeKey(a.name)}", a.name) { graph.discoverMusic.artistPreview(a) } }) else null,
+                        ) { open = it }
                     }
-                    val around = remember(d, focus.name) { Discover.around(d.suggestions, focus.name) }
-                    DiscoverArtists(seeds, focus, d.artists, around, d.plays, view == VIEW_MAP, onView = { view = if (it) VIEW_MAP else VIEW_LIST }, onPick = { picked = it.name }) { open = it }
+                }
+                Discover.Tab.RELEASES -> item { ReleasesPart(off, previews) }
+                Discover.Tab.MISSING -> item { MissingPart(off, previews) }
+            }
+        }
+        PreviewBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding(Space.Small)))
+    }
+    open?.let { artist ->
+        SuggestedArtistDialog(
+            artist,
+            onHide = {
+                graph.suggestions.hide(artist.name)
+                hidden++
+                open = null
+            },
+            extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, wide = true) { graph.discoverMusic.artistPreview(artist) } }) else null,
+        ) { open = null }
+    }
+}
+
+/** How often each of [names] was played lately, in Siansa's own history; skips don't count. */
+private suspend fun playsOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Int> {
+    val keys = names.associateBy(::normalizeKey)
+    val counts = HashMap<String, Int>()
+    graph.history.all().filter { !it.skipped }.forEach { ev -> keys[normalizeKey(ev.artist)]?.let { name -> counts.merge(name, 1, Int::plus) } }
+    return counts
+}
+
+/** Each of [names] as the library has them, for their picture. */
+private suspend fun facesOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Artist> =
+    names.mapNotNull { name -> graph.library.artistByName(name)?.let { name to it } }.toMap()
+
+/** The room kept at the foot of the page for the bar that shows while a preview plays. */
+private val PREVIEW_BAR = 64.dp
+
+/** A line said where a part has nothing to show. */
+@Composable
+private fun Quiet(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large))
+}
+
+/** Discover's parts as chips in a row: the one in view filled. */
+@Composable
+internal fun DiscoverTabs(tabs: List<Discover.Tab>, tab: Discover.Tab, onPick: (Discover.Tab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.Page).padding(bottom = Space.Page).testTag("discoverTabs"),
+        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+    ) {
+        tabs.forEach { t ->
+            val on = t == tab
+            Box(
+                Modifier
+                    .height(TAP)
+                    .clip(CircleShape)
+                    .background(if (on) Accent else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .selectable(on, role = Role.Tab) { onPick(t) }
+                    .padding(horizontal = Space.Page)
+                    .testTag("discoverTab-${t.name}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(t.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (on) OnAccent else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * A Preview button (issue #1603): thirty seconds from Deezer, found by [find] when tapped; Stop while it plays.
+ * [wide] in an artist's dialog, where it's the main thing to do.
+ */
+@Composable
+private fun PreviewButton(id: String, label: String, wide: Boolean = false, find: suspend () -> DeezerPreview?) {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val playing by graph.previews.playing.collectAsStateWithLifecycle()
+    val mine = playing?.id == id
+    PreviewPill(if (mine) (if (playing?.loading == true) "Loading the preview" else "Stop the preview") else if (wide) "Play a 30-second preview" else "Preview $label", mine, wide) {
+        if (mine) {
+            graph.previews.stop()
+            return@PreviewPill
+        }
+        graph.previews.loading(id, label)
+        scope.launch {
+            val found = runCatching { find() }.onFailure { AppLog.w("Preview", "No preview of $label: ${it.message}") }.getOrNull()
+            if (graph.previews.playing.value?.id != id) return@launch  // another was tapped meanwhile
+            if (found == null) {
+                graph.previews.stop()
+                android.widget.Toast.makeText(context, "No preview of $label", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                graph.previews.play(id, listOf(found.title, label).filter { it.isNotBlank() }.distinct().joinToString(" · "), found.url)
+            }
+        }
+    }
+}
+
+/**
+ * The Preview button's look. In a row, a round button a finger wide with a play sign (Stop while it's the one playing,
+ * outlined in the accent): words beside it squeezed an album's name at a larger font. [wide] in an artist's dialog,
+ * with its words.
+ */
+@Composable
+internal fun PreviewPill(text: String, on: Boolean, wide: Boolean = false, onClick: () -> Unit) {
+    val colour = if (wide && !on) OnAccent else if (on) Accent else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier
+            .then(if (wide) Modifier.fillMaxWidth().height(TAP) else Modifier.size(TAP))
+            .clip(CircleShape)
+            .background(if (wide && !on) Accent else Color.Transparent)
+            .border(1.dp, if (on || wide) Accent else MaterialTheme.colorScheme.outline, CircleShape)
+            .clickable(onClickLabel = text, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = text }
+            .testTag("previewButton"),
+        horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = colour, modifier = Modifier.size(if (wide) 18.dp else 24.dp))
+        if (wide) Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1)
+    }
+}
+
+/** What's previewing, at the foot of the page while it plays, with Stop. */
+@Composable
+private fun PreviewBar(modifier: Modifier) {
+    val graph = LocalGraph.current
+    val playing by graph.previews.playing.collectAsStateWithLifecycle()
+    val now = playing ?: return
+    PreviewBarLook(now.label, modifier) { graph.previews.stop() }
+}
+
+@Composable
+internal fun PreviewBarLook(label: String, modifier: Modifier = Modifier, onStop: () -> Unit) {
+    Row(
+        modifier
+            .padding(horizontal = Space.Page)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.Page))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(1.dp, Accent, RoundedCornerShape(Space.Page))
+            .padding(start = Space.Page, end = Space.Small, top = Space.Small, bottom = Space.Small)
+            .testTag("previewBar"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Preview · 30 seconds · your music is paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(onClick = onStop) { Text("Stop") }
+    }
+}
+
+/** New releases (issue #1603): what the artists you play most put out lately that the library lacks. */
+@Composable
+private fun ReleasesPart(off: Set<Int>, previews: Boolean) {
+    val graph = LocalGraph.current
+    val uri = LocalUriHandler.current
+    val data by loadState(SuggestionSeeds.format(off)) { graph.discoverMusic.releases(off) }
+    LoadBox(data) { releases ->
+        if (releases.isEmpty()) {
+            Quiet("Nothing new in the last three months from the artists you play most" + if (off.isNotEmpty()) " on the servers that are on." else ".")
+            return@LoadBox
+        }
+        val today = remember { LocalDate.now() }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+            Text("New from artists you play, not in your library yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page))
+            releases.forEach { r ->
+                AlbumRow(
+                    r.cover, r.title, listOf(r.artist, DiscoverAlbums.kindWord(r.kind), DiscoverAlbums.ago(r.released, today)).filter { it.isNotBlank() }.joinToString(" · "),
+                    onOpen = r.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
+                    preview = if (previews) ({ PreviewButton("album:${r.id}", "${r.title} · ${r.artist}") { graph.deezer.albumPreview(r.id) } }) else null,
+                )
+            }
+        }
+    }
+}
+
+/** Missing albums (issue #1603): one of your artists, how many of their albums the library has, and the ones it lacks. */
+@Composable
+private fun MissingPart(off: Set<Int>, previews: Boolean) {
+    val graph = LocalGraph.current
+    val uri = LocalUriHandler.current
+    val yours by loadState(SuggestionSeeds.format(off)) {
+        val names = graph.suggestions.yourArtists(off, MISSING_ARTISTS)
+        val plays = playsOf(graph, names)
+        names.map { Discover.Seed(it, plays[it] ?: 0, 0) } to facesOf(graph, names)
+    }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    LoadBox(yours) { (seeds, faces) ->
+        val focus = Discover.focus(seeds, picked)
+        if (focus == null) {
+            Quiet(if (off.isNotEmpty()) "Nothing from the servers that are on." else "Nothing yet: play some music first.")
+            return@LoadBox
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            SmallCaps("Pick one of your artists")
+            SeedRow(seeds, focus, faces) { picked = it.name }
+            val found by loadStateFresh(focus.name) { graph.discoverMusic.missing(focus.name) }
+            LoadBox(found) { missing ->
+                if (missing == null) {
+                    Quiet("Deezer doesn't know ${focus.name}.")
+                    return@LoadBox
+                }
+                MissingAlbumsList(focus.name, missing) { a ->
+                    AlbumRow(
+                        a.cover, a.title, listOf(DiscoverAlbums.kindWord(a.kind), DiscoverAlbums.year(a.released)).filter { it.isNotBlank() }.joinToString(" · "),
+                        onOpen = a.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
+                        preview = if (previews) ({ PreviewButton("album:${a.id}", "${a.title} · ${focus.name}") { graph.deezer.albumPreview(a.id) } }) else null,
+                    )
                 }
             }
         }
     }
-    open?.let { artist ->
-        SuggestedArtistDialog(artist, onHide = {
-            graph.suggestions.hide(artist.name)
-            hidden++
-            open = null
-        }) { open = null }
+}
+
+/** How many of your artists Missing albums offers. */
+private const val MISSING_ARTISTS = 12
+
+/** "Northlane · You have 5 of 6 albums", a bar of how many, and a row for each one the library lacks. */
+@Composable
+internal fun MissingAlbumsList(artist: String, missing: MissingAlbums, row: @Composable (DeezerAlbum) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Text("$artist · ${Discover.haveText(missing.have, missing.total)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = Space.Page))
+        if (missing.total > 0) {
+            Box(Modifier.padding(horizontal = Space.Page).fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).testTag("missingBar")) {
+                Box(Modifier.fillMaxWidth(missing.have.toFloat() / missing.total).height(6.dp).clip(CircleShape).background(Accent))
+            }
+        }
+        missing.albums.forEach { row(it) }
+    }
+}
+
+/** An album you don't have: its cover, its name and a line about it, and Preview. A tap opens its page on Deezer. */
+@Composable
+internal fun AlbumRow(cover: String?, title: String, line: String, onOpen: (() -> Unit)?, preview: (@Composable () -> Unit)?) {
+    Row(
+        Modifier
+            .padding(horizontal = Space.Page)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.Medium))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (onOpen != null) Modifier.clickable(onClickLabel = "Open $title on Deezer", onClick = onOpen) else Modifier)
+            .padding(Space.Medium)
+            .testTag("discoverAlbum"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+    ) {
+        AsyncImage(model = cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(Space.Small)).background(MaterialTheme.colorScheme.surfaceVariant))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        preview?.invoke()
     }
 }
 
@@ -247,6 +526,7 @@ internal fun DiscoverArtists(
     map: Boolean,
     onView: (Boolean) -> Unit,
     onPick: (Discover.Seed) -> Unit,
+    preview: (@Composable (SuggestedArtist) -> Unit)? = null,
     onOpen: (SuggestedArtist) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -271,7 +551,7 @@ internal fun DiscoverArtists(
                 modifier = Modifier.padding(horizontal = Space.Page),
             )
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                around.forEach { s -> ReasonCard(s, Discover.reasons(s)) { onOpen(s) } }
+                around.forEach { s -> ReasonCard(s, Discover.reasons(s), preview?.let { p -> { p(s) } }) { onOpen(s) } }
             }
         }
     }
@@ -469,7 +749,7 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
 
 /** One suggested artist and why, as a card on the page's edges. */
 @Composable
-private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, onClick: () -> Unit) {
+private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, preview: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .padding(horizontal = Space.Page)
@@ -487,7 +767,7 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, onClick: 
             model = artist.photo,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(artist.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -498,6 +778,7 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, onClick: 
                 }
             }
         }
+        preview?.invoke()
     }
 }
 
@@ -523,7 +804,7 @@ internal fun DiscoverCard(onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text("Discover", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Artists you don't have yet, like the ones you play. New each day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Music you don't have yet, from the artists you play. New each day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
