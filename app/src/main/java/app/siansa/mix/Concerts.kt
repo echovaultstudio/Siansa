@@ -40,8 +40,16 @@ data class Concert(
     val like: String = "",
 )
 
-/** What Discover shows of concerts: where it looked, what it found, and what went wrong if something did. */
-data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null)
+/**
+ * What Discover shows of concerts: where it looked, what it found, and what went wrong if something did. [beats]: found
+ * by Siansa Beats in Google's listings (0.93), not by Ticketmaster; [setUp]: nothing can look yet, so it says what's
+ * needed.
+ */
+data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null, val beats: Boolean = false, val setUp: Boolean = false)
+
+/** Siansa Beats' answer of `GET /api/v1/concerts` (0.93): on while a town and a key are set there. */
+@Serializable
+internal data class BeatsConcertsAnswer(val on: Boolean = false, val town: String = "", val concerts: List<Concert> = emptyList())
 
 /** An artist to look for concerts by: [like] the artist of yours they're like, "" for one you play. */
 data class ConcertArtist(val name: String, val like: String = "")
@@ -108,6 +116,14 @@ object ConcertRules {
     /** Why it's shown: "You play them", or "Like Hozier". */
     fun why(concert: Concert): String = if (concert.like.isBlank()) "You play them" else "Like ${concert.like}"
 
+    /**
+     * Why Siansa Beats' concerts weren't read, as Discover says it (Gitar, #1627): one older than 0.93 has none to give;
+     * else it couldn't be reached.
+     */
+    fun beatsProblem(message: String?): String =
+        if (message.orEmpty().let { it.contains("doesn't have this yet") || it.contains("404") }) "Concerts need Siansa Beats 0.93 or newer, or a Ticketmaster key in Discover settings."
+        else "Couldn't reach Siansa Beats for concerts. Try again later."
+
     /** "Dublin, Ireland". */
     fun placeName(place: FoundPlace): String = listOf(place.name, place.country).filter { it.isNotBlank() }.joinToString(", ")
 }
@@ -127,6 +143,11 @@ class Concerts(private val graph: AppGraph) {
      */
     suspend fun near(serversOff: Set<Int>, yours: List<String>, suggested: List<SuggestedArtist>): ConcertsFound = lock.withLock {
         val settings = graph.settings.current
+        // Siansa Beats' first, while it looks for them (0.93; for now, the owner, 9 Dec): Ticketmaster stays for a key here.
+        val beats = fromBeats()
+        if (beats.found != null) return beats.found
+        // Nothing to ask here either: what's needed, or why Siansa Beats' weren't read (Gitar: not "set them up" again).
+        if (!ConcertRules.ready(settings.concertKey, settings.concertTown)) return ConcertsFound("", emptyList(), beats.problem, setUp = beats.problem == null)
         val town = settings.concertTown.trim()
         val km = ConcertRules.km(settings.concertKm)
         val date = LocalDate.now().toString()
@@ -169,6 +190,29 @@ class Concerts(private val graph: AppGraph) {
             ConcertsFound(kept?.place ?: town, kept?.concerts.orEmpty().filter { it.date >= date }, if (kept == null) "Couldn't reach Ticketmaster. Try again later." else null)
         }
     }
+
+    /**
+     * Siansa Beats' concerts for this listener (0.93), while it has a town and a key; null when it isn't set up, has
+     * none set, or can't be reached (Ticketmaster then, if its key is here).
+     */
+    private suspend fun fromBeats(): FromBeats {
+        val s = graph.settings.current
+        if (!s.beatsReady) return FromBeats()
+        return try {
+            val path = "/api/v1/concerts?user=" + java.net.URLEncoder.encode(app.siansa.net.BeatsListens.listener(s), "UTF-8") +
+                "&tz=" + java.net.URLEncoder.encode(java.time.ZoneId.systemDefault().id, "UTF-8")
+            val answer = AppJson.decodeFromJsonElement(BeatsConcertsAnswer.serializer(), graph.beats.get(path))
+            if (!answer.on) FromBeats() else FromBeats(ConcertsFound(answer.town, ConcertRules.listed(answer.concerts, MOST), beats = true))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Discover", "Siansa Beats' concerts weren't read: ${e.message}")
+            FromBeats(problem = ConcertRules.beatsProblem(e.message))
+        }
+    }
+
+    /** What Siansa Beats gave: its concerts, or why they couldn't be read; neither while it has none set up. */
+    private data class FromBeats(val found: ConcertsFound? = null, val problem: String? = null)
 
     /** Where [town] is: kept once found, so Open-Meteo is asked again only when the town typed changes. */
     private suspend fun place(town: String): FoundPlace? {

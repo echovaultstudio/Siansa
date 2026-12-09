@@ -2050,6 +2050,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ConcertsSetUp {}
                 }
             },
+            // Concerts found by Siansa Beats in Google's listings (0.93): what it says over them, with none found yet, and
+            // the set-up with Siansa Beats there.
+            Scene("discover_concerts_beats") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    val day = java.time.LocalDate.of(2026, 12, 9)
+                    val concerts = listOf(
+                        app.siansa.mix.Concert("1", "Sleep Token", "Sleep Token – Even In Arcadia Tour", "2027-03-14", "20:00", "Helsinki Ice Hall", "Helsinki", "Finland", "https://tickets.example/1"),
+                        app.siansa.mix.Concert("2", "Northlane", "", "2027-05-02", "", "Tavastia", "Helsinki", "Finland", null),
+                    )
+                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", concerts, beats = true), 100, day) {}
+                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", emptyList(), beats = true), 100, day) {}
+                    app.siansa.ui.ConcertsSetUp(beats = true) {}
+                }
+            },
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})

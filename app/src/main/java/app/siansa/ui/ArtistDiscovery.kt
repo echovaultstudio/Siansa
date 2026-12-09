@@ -487,15 +487,20 @@ private fun ConcertsPart(off: Set<Int>, yours: List<String>, suggested: List<Sug
     val graph = LocalGraph.current
     val uri = LocalUriHandler.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
-    if (!ConcertRules.ready(settings.concertKey, settings.concertTown)) {
-        ConcertsSetUp(onSettings)
+    // Without Siansa Beats or a key here nothing can look: it says what's needed and asks nothing.
+    if (!settings.beatsReady && !ConcertRules.ready(settings.concertKey, settings.concertTown)) {
+        ConcertsSetUp(beats = false, onSettings)
         return
     }
-    val data by loadState(listOf(SuggestionSeeds.format(off), settings.concertTown, settings.concertKey, settings.concertKm, settings.discoverArtists, yours)) { graph.concerts.near(off, yours, suggested) }
+    val data by loadState(listOf(SuggestionSeeds.format(off), settings.concertTown, settings.concertKey, settings.concertKm, settings.discoverArtists, settings.beatsReady, yours)) { graph.concerts.near(off, yours, suggested) }
     LoadBox(data) { found ->
+        if (found.setUp) {
+            ConcertsSetUp(beats = settings.beatsReady, onSettings)
+            return@LoadBox
+        }
         val today = remember { LocalDate.now() }
         ConcertsList(found, ConcertRules.km(settings.concertKm), today) { c ->
-            c.link?.let { link -> runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Ticketmaster: ${it.message}") } }
+            c.link?.let { link -> runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open the concert's page: ${it.message}") } }
         }
     }
 }
@@ -509,15 +514,20 @@ internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, onOpe
     }
     Column(Modifier.testTag("discoverConcerts"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         Text(
-            if (found.concerts.isEmpty()) "No concerts within $km km of ${found.place} by the artists you play. Looked for again tomorrow."
-            else "Within $km km of ${found.place}, by artists you play and ones like them. From Ticketmaster.",
+            when {
+                // Siansa Beats looks a few of your artists up each night (0.93): near the town set there.
+                found.beats && found.concerts.isEmpty() -> "No concerts near ${found.place} by the artists you play yet. Siansa Beats looks a few of them up each night."
+                found.beats -> "Near ${found.place}, by artists you play. Found by Siansa Beats in Google's listings."
+                found.concerts.isEmpty() -> "No concerts within $km km of ${found.place} by the artists you play. Looked for again tomorrow."
+                else -> "Within $km km of ${found.place}, by artists you play and ones like them. From Ticketmaster."
+            },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page),
         )
         found.concerts.forEach { c -> ConcertRow(c, today) { onOpen(c) } }
     }
 }
 
-/** A concert: its day as a tile, who plays, when and where, and why it's shown. A tap opens its page on Ticketmaster. */
+/** A concert: its day as a tile, who plays, when and where, and why it's shown. A tap opens its page (its tickets). */
 @Composable
 internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) {
     val (month, day) = ConcertRules.tile(concert.date)
@@ -527,7 +537,7 @@ internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) 
             .fillMaxWidth()
             .clip(RoundedCornerShape(Space.Medium))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .then(if (concert.link != null) Modifier.clickable(onClickLabel = "Open ${concert.artist} on Ticketmaster", onClick = onOpen) else Modifier)
+            .then(if (concert.link != null) Modifier.clickable(onClickLabel = "Open ${concert.artist}'s tickets", onClick = onOpen) else Modifier)
             .padding(Space.Medium)
             .testTag("discoverConcert"),
         verticalAlignment = Alignment.CenterVertically,
@@ -555,16 +565,22 @@ internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) 
     }
 }
 
-/** Concerts switched on without a town or a key yet: what's needed, and the way to it. */
+/**
+ * Concerts switched on with nothing to look yet: what's needed, and the way to it. With Siansa Beats ([beats]) its
+ * town and key are set on its page; else a Ticketmaster key here.
+ */
 @Composable
-internal fun ConcertsSetUp(onSettings: () -> Unit) {
+internal fun ConcertsSetUp(beats: Boolean = false, onSettings: () -> Unit) {
     Column(
         Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("concertsSetUp"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
         Text("Set up concerts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Concerts need your town and a free Ticketmaster key.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            if (beats) "Set your town and a free SerpApi key on Siansa Beats' page, under Listening › Settings › Concerts. Or a Ticketmaster key here."
+            else "Concerts need your town and a free Ticketmaster key.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = onSettings) { Text("Open settings") }
     }
 }

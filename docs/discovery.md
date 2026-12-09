@@ -283,7 +283,14 @@ tap Preview.
 by the artists suggested to you (those say who they're like). Each shows its day, the time, the venue and the
 town; tap one to open its page on Ticketmaster. Looked for once a day.
 
-To set it up, under **Settings › Discovery › Discover page** switch on **Concerts** and fill in:
+**With Siansa Beats** (0.93 or newer), concerts can come from it instead, found in Google's event listings: set your
+**town** and a free **SerpApi key** (from [serpapi.com](https://serpapi.com), 250 searches a month) on Siansa Beats' page
+under **Listening › Settings › Concerts**. Each night it looks up a few of your most played artists in turn, so each is
+checked about once a week; tap a concert to open its tickets. While Siansa Beats has a town and a key, Discover shows
+its concerts and Ticketmaster isn't asked. Sent to SerpApi, by Siansa Beats: an artist's name and the town. This is
+new, and may change or be taken out again.
+
+Without Siansa Beats' concerts, under **Settings › Discovery › Discover page** switch on **Concerts** and fill in:
 
 - **Town**: where to look around. It's typed, so Siansa never reads where your phone is.
 - **Ticketmaster key**: free. Make an account at [developer.ticketmaster.com](https://developer.ticketmaster.com)

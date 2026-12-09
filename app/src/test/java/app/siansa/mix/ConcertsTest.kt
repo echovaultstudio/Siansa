@@ -142,3 +142,21 @@ class ConcertsTest {
         assertEquals(100, ConcertRules.km(7))
     }
 }
+
+/** Siansa Beats' concerts (0.93): its answer read as the app's own concerts. */
+class BeatsConcertsTest {
+    @Test fun siansaBeatsAnswerIsReadAsConcerts() {
+        val answer = app.siansa.data.AppJson.decodeFromString(BeatsConcertsAnswer.serializer(), """{"schema_version":1,"on":true,"town":"Helsinki","source":"google","error":null,"checked":8,
+            "concerts":[{"id":"sleep token|2027-03-14|tavastia","artist":"Sleep Token","name":"Sleep Token – Tour","date":"2027-03-14","time":"20:00","venue":"Tavastia","city":"Helsinki","country":"Finland","link":"https://tickets.example/1","like":""}]}""")
+        org.junit.Assert.assertTrue(answer.on)
+        org.junit.Assert.assertEquals("Helsinki", answer.town)
+        val c = answer.concerts.single()
+        org.junit.Assert.assertEquals(listOf("Sleep Token", "2027-03-14", "20:00", "Tavastia", "https://tickets.example/1"), listOf(c.artist, c.date, c.time, c.venue, c.link))
+        org.junit.Assert.assertEquals("You play them", ConcertRules.why(c))
+        // Off there: nothing, so Ticketmaster is asked if its key is here.
+        org.junit.Assert.assertFalse(app.siansa.data.AppJson.decodeFromString(BeatsConcertsAnswer.serializer(), """{"on":false}""").on)
+        // Not read: why, not "set it up" again (Gitar, #1627).
+        org.junit.Assert.assertTrue(ConcertRules.beatsProblem(app.siansa.net.BeatsApi.message(404, "not found")).contains("0.93"))
+        org.junit.Assert.assertTrue(ConcertRules.beatsProblem("timeout").startsWith("Couldn't reach Siansa Beats"))
+    }
+}

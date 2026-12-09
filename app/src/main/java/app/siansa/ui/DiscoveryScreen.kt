@@ -52,7 +52,8 @@ fun DiscoveryScreen(nav: NavController) {
                     SwitchRow("Previews", "30 seconds of a song from Deezer, played in the app", settings.discoverPreviews, tag = "discoverPreviews") {
                         graph.settings.save(settings.copy(discoverPreviews = it))
                     }
-                    SwitchRow("Concerts", "Concerts near your town by the artists you play. Asks Ticketmaster once a day, with a free key of your own", settings.discoverConcerts, tag = "discoverConcerts") {
+                    SwitchRow("Concerts", if (settings.beatsReady) "Concerts near your town by the artists you play. From Siansa Beats once its town and key are set (Listening › Settings › Concerts), else Ticketmaster with a key of your own"
+                        else "Concerts near your town by the artists you play. Asks Ticketmaster once a day, with a free key of your own", settings.discoverConcerts, tag = "discoverConcerts") {
                         graph.settings.save(settings.copy(discoverConcerts = it))
                     }
                     if (settings.discoverConcerts) ConcertSettings(graph, settings)
