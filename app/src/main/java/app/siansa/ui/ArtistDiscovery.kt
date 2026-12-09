@@ -244,7 +244,7 @@ internal fun DiscoverBody(nav: NavController) {
     // A preview stops when the page is left.
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large) + PREVIEW_BAR)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
@@ -290,7 +290,7 @@ internal fun DiscoverBody(nav: NavController) {
                         DiscoverArtists(
                             seeds, focus, faces, around, d.plays, view == VIEW_MAP,
                             onView = { view = if (it) VIEW_MAP else VIEW_LIST }, onPick = { picked = it.name },
-                            preview = if (previews) ({ a -> PreviewButton("artist:${normalizeKey(a.name)}", a.name) { artistPreview(graph, a) } }) else null,
+                            preview = if (previews) ({ a -> PreviewButton("artist:${normalizeKey(a.name)}", a.name, a.photo) { artistPreview(graph, a) } }) else null,
                         ) { open = it }
                     }
                 }
@@ -306,7 +306,6 @@ internal fun DiscoverBody(nav: NavController) {
                 }
             }
         }
-        PreviewBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding(Space.Small)))
     }
     open?.let { artist ->
         SuggestedArtistDialog(
@@ -320,7 +319,7 @@ internal fun DiscoverBody(nav: NavController) {
                 }
                 open = null
             },
-            extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, wide = true) { artistPreview(graph, artist) } }) else null,
+            extra = if (previews) ({ PreviewButton("artist:${normalizeKey(artist.name)}", artist.name, artist.photo, wide = true) { artistPreview(graph, artist) } }) else null,
         ) { open = null }
     }
 }
@@ -333,8 +332,6 @@ private suspend fun artistPreview(graph: app.siansa.AppGraph, artist: SuggestedA
 private suspend fun facesOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Artist> =
     names.mapNotNull { name -> graph.library.artistByName(name)?.let { name to it } }.toMap()
 
-/** The room kept at the foot of the page for the bar that shows while a preview plays. */
-private val PREVIEW_BAR = 64.dp
 
 /** A line said where a part has nothing to show. */
 @Composable
@@ -372,7 +369,7 @@ internal fun DiscoverTabs(tabs: List<Discover.Tab>, tab: Discover.Tab, onPick: (
  * [wide] in an artist's dialog, where it's the main thing to do.
  */
 @Composable
-private fun PreviewButton(id: String, label: String, wide: Boolean = false, find: suspend () -> DeezerPreview?) {
+private fun PreviewButton(id: String, label: String, picture: String?, wide: Boolean = false, find: suspend () -> DeezerPreview?) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -383,7 +380,7 @@ private fun PreviewButton(id: String, label: String, wide: Boolean = false, find
             graph.previews.stop()
             return@PreviewPill
         }
-        graph.previews.loading(id, label)
+        graph.previews.loading(id, label, picture?.takeIf { it.isNotBlank() })
         scope.launch {
             val found = runCatching { find() }.onFailure { AppLog.w("Preview", "No preview of $label: ${it.message}") }.getOrNull()
             if (graph.previews.playing.value?.id != id) return@launch  // another was tapped meanwhile
@@ -391,7 +388,7 @@ private fun PreviewButton(id: String, label: String, wide: Boolean = false, find
                 graph.previews.stop()
                 android.widget.Toast.makeText(context, "No preview of $label", android.widget.Toast.LENGTH_SHORT).show()
             } else {
-                graph.previews.play(id, listOf(found.title, label).filter { it.isNotBlank() }.distinct().joinToString(" · "), found.url)
+                graph.previews.play(id, listOf(found.title, label).filter { it.isNotBlank() }.distinct().joinToString(" · "), found.url, picture?.takeIf { it.isNotBlank() })
             }
         }
     }
@@ -422,37 +419,6 @@ internal fun PreviewPill(text: String, on: Boolean, wide: Boolean = false, onCli
     }
 }
 
-/** What's previewing, at the foot of the page while it plays, with Stop. */
-@Composable
-private fun PreviewBar(modifier: Modifier) {
-    val graph = LocalGraph.current
-    val playing by graph.previews.playing.collectAsStateWithLifecycle()
-    val now = playing ?: return
-    PreviewBarLook(now.label, modifier) { graph.previews.stop() }
-}
-
-@Composable
-internal fun PreviewBarLook(label: String, modifier: Modifier = Modifier, onStop: () -> Unit) {
-    Row(
-        modifier
-            .padding(horizontal = Space.Page)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Space.Page))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .border(1.dp, Accent, RoundedCornerShape(Space.Page))
-            .padding(start = Space.Page, end = Space.Small, top = Space.Small, bottom = Space.Small)
-            .testTag("previewBar"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Preview from Deezer · 30 seconds · your music is paused", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Button(onClick = onStop) { Text("Stop") }
-    }
-}
-
 /** New releases (issue #1603): what the artists you play most put out lately that the library lacks. */
 @Composable
 private fun ReleasesPart(releases: List<NewRelease>, someOff: Boolean, previews: Boolean) {
@@ -475,7 +441,7 @@ private fun ReleasesPart(releases: List<NewRelease>, someOff: Boolean, previews:
                 AlbumRow(
                     r.cover, r.title, listOf(r.artist, DiscoverAlbums.kindWord(r.kind), DiscoverAlbums.ago(r.released, today)).filter { it.isNotBlank() }.joinToString(" · "),
                     onOpen = r.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
-                    preview = if (previews) ({ PreviewButton("album:${r.id}", "${r.title} · ${r.artist}") { graph.discover.preview(album = r.id) } }) else null,
+                    preview = if (previews) ({ PreviewButton("album:${r.id}", "${r.title} · ${r.artist}", r.cover) { graph.discover.preview(album = r.id) } }) else null,
                 )
             }
         }
@@ -681,7 +647,7 @@ private fun MissingPart(missing: List<DiscoverMissing>, someOff: Boolean, previe
             AlbumRow(
                 a.cover, a.title, listOf(DiscoverAlbums.kindWord(a.kind), DiscoverAlbums.year(a.released)).filter { it.isNotBlank() }.joinToString(" · "),
                 onOpen = a.link?.let { link -> { runCatching { uri.openUri(link) }.onFailure { AppLog.w("Discover", "Couldn't open Deezer: ${it.message}") } } },
-                preview = if (previews) ({ PreviewButton("album:${a.id}", "${a.title} · ${focus.name}") { graph.discover.preview(album = a.id) } }) else null,
+                preview = if (previews) ({ PreviewButton("album:${a.id}", "${a.title} · ${focus.name}", a.cover) { graph.discover.preview(album = a.id) } }) else null,
             )
         }
     }

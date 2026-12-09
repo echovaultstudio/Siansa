@@ -287,14 +287,15 @@ fun SiansaRoot() {
                 if (floating) {
                     val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                     val active by graph.activePlayer.state.collectAsStateWithLifecycle()
-                    val shown = app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null)
+                    val previewing = rememberLastPreview()
+                    val slot = app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)
                     FloatingBottomBar(
                         glass = glass,
                         backdrop = backdrop.takeIf { glass > 0f && canBlur },
                         tabs = appSettings.navTabs,
                         current = currentTab,
                         labels = appSettings.floatingLabels,
-                        folded = folded && shown == app.siansa.playback.MiniFor.MUSIC,
+                        folded = folded && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
@@ -303,8 +304,18 @@ fun SiansaRoot() {
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
                         },
-                        mini = when (shown) {
-                            app.siansa.playback.MiniFor.MUSIC -> { m ->
+                        slot = slot,
+                        mini = { kind, m ->
+                          when (kind) {
+                            app.siansa.playback.MiniSlot.PREVIEW -> previewing.last?.let { p ->
+                                Box(m) {
+                                    PreviewMini(p, FloatingMini(
+                                        swipe = false, onHold = {}, leading = {},
+                                        size = appSettings.floatingMiniSize / 100f,
+                                    )) { graph.previews.stop() }
+                                }
+                            }
+                            app.siansa.playback.MiniSlot.MUSIC -> {
                                 Box(m.sheetDragUp(sheet)) {
                                     MiniPlayer(player, onOpen = { upNextOpen = false; sheet.open() }, floating = FloatingMini(
                                         swipe = appSettings.floatingSwipe,
@@ -317,7 +328,7 @@ fun SiansaRoot() {
                                     ))
                                 }
                             }
-                            app.siansa.playback.MiniFor.BOOK -> { m ->
+                            app.siansa.playback.MiniSlot.BOOK -> {
                                 Box(m.sheetDragUp(bookSheet)) {
                                     BookMiniPlayer(
                                         bookState,
@@ -330,7 +341,8 @@ fun SiansaRoot() {
                                     ) { bookSheet.open() }
                                 }
                             }
-                            app.siansa.playback.MiniFor.NONE -> null
+                            app.siansa.playback.MiniSlot.NONE -> Unit
+                          }
                         },
                     )
                 } else run {
@@ -341,11 +353,14 @@ fun SiansaRoot() {
                         // none, so the other never shows from behind. The choice is the app's, not this screen's.
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                         val active by graph.activePlayer.state.collectAsStateWithLifecycle()
-                        Box {
-                            when (app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null)) {
-                                app.siansa.playback.MiniFor.MUSIC -> Box(Modifier.sheetDragUp(sheet)) { MiniPlayer(player, onOpen = { sheet.open() }) }
-                                app.siansa.playback.MiniFor.BOOK -> Box(Modifier.sheetDragUp(bookSheet)) { BookMiniPlayer(bookState) { bookSheet.open() } }
-                                app.siansa.playback.MiniFor.NONE -> Unit
+                        // A Discover preview takes the mini player's place while it plays (the owner, 9 Dec).
+                        val previewing = rememberLastPreview()
+                        MiniSlotBox(app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)) { kind ->
+                            when (kind) {
+                                app.siansa.playback.MiniSlot.MUSIC -> Box(Modifier.sheetDragUp(sheet)) { MiniPlayer(player, onOpen = { sheet.open() }) }
+                                app.siansa.playback.MiniSlot.BOOK -> Box(Modifier.sheetDragUp(bookSheet)) { BookMiniPlayer(bookState) { bookSheet.open() } }
+                                app.siansa.playback.MiniSlot.PREVIEW -> previewing.last?.let { p -> PreviewMini(p) { graph.previews.stop() } }
+                                app.siansa.playback.MiniSlot.NONE -> Unit
                             }
                         }
                         BottomTabs(appSettings.navTabs, currentTab) { tab ->
@@ -479,7 +494,8 @@ private fun FloatingBottomBar(
     /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
     onTop: (Float) -> Unit = {},
     onTab: (NavTab) -> Unit,
-    mini: (@Composable (Modifier) -> Unit)?,
+    slot: app.siansa.playback.MiniSlot,
+    mini: @Composable (app.siansa.playback.MiniSlot, Modifier) -> Unit,
 ) {
     val fold by androidx.compose.animation.core.animateFloatAsState(if (folded) 1f else 0f, tween(FOLD_MS), label = "fold")
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
@@ -492,13 +508,12 @@ private fun FloatingBottomBar(
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
     ) {
-        if (mini != null) {
-            mini(
-                Modifier
-                    .zIndex(1f)
-                    .offset { androidx.compose.ui.unit.IntOffset(0, (shiftPx * fold).roundToInt()) },
-            )
-            Spacer(Modifier.height(Space.Small))
+        // One player in the mini player's place, swapped with a short slide (the owner, 9 Dec); its gap goes with it.
+        MiniSlotBox(slot, Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (shiftPx * fold).roundToInt()) }) { kind ->
+            Column {
+                mini(kind, Modifier)
+                Spacer(Modifier.height(Space.Small))
+            }
         }
         FloatingTabs(
             tabs, current, labels,
