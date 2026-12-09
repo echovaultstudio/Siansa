@@ -289,7 +289,8 @@ under **Listening › Settings › Concerts**. Each night it looks up a few arti
 server's favourites (Navidrome's stars), artists of your library in the genres you've played most lately, and artists
 like yours (those say who they're like). Artists who've stopped (a band that split) are skipped. **Also elsewhere in**
 picks a continent: your town's concerts come first, then the rest of it, each saying its country. **Look now** runs the
-day's searches straight away. Tap a concert to open its tickets. While Siansa Beats has a town and a key, Discover shows
+day's searches straight away. Concerts are grouped by artist, with their picture: tap an artist to see all their
+concerts, and a concert to open its tickets. An artist playing your town comes first, marked **In** and your town. While Siansa Beats has a town and a key, Discover shows
 its concerts and Ticketmaster isn't asked. Sent to SerpApi, by Siansa Beats: an artist's name and the town. This is
 new, and may change or be taken out again.
 

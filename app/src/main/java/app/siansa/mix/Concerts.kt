@@ -40,7 +40,19 @@ data class Concert(
     val like: String = "",
     /** In your town: Siansa Beats looks across a continent too (0.93.1), and says which are the town's. */
     val near: Boolean = true,
+    /** The artist's picture (Siansa Beats 0.93.3, from Deezer); null when there's none. */
+    val photo: String? = null,
 )
+
+/**
+ * One artist's concerts, as Discover shows them (the owner, 9 Dec: "group artists so all concerts fall under the one
+ * group after expanding. With a special mark if the artist is performing in your home town"): the soonest first;
+ * [home], one of them is in your town.
+ */
+data class ConcertGroup(val artist: String, val concerts: List<Concert>, val home: Boolean) {
+    val next: Concert get() = concerts.first()
+    val photo: String? get() = concerts.firstNotNullOfOrNull { it.photo }
+}
 
 /**
  * What Discover shows of concerts: where it looked, what it found, and what went wrong if something did. [beats]: found
@@ -107,6 +119,25 @@ object ConcertRules {
         val day = LocalDate.parse(date)
         day.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase(Locale.ROOT) to day.dayOfMonth.toString()
     }.getOrDefault("" to "")
+
+    /**
+     * [concerts] by artist: those with an evening in your town first ([marksHome]: only Siansa Beats says which are),
+     * then the soonest; each artist's soonest first.
+     */
+    fun groups(concerts: List<Concert>, marksHome: Boolean): List<ConcertGroup> =
+        concerts.groupBy { it.artist }.map { (artist, list) ->
+            ConcertGroup(artist, list.sortedWith(compareBy({ it.date }, { it.time })), marksHome && list.any { it.near })
+        }.sortedWith(compareBy({ !it.home }, { it.next.date }, { it.next.time }))
+
+    /** "3 concerts · next Sat 14 Mar, Berlin". */
+    fun groupLine(group: ConcertGroup): String {
+        val n = group.concerts.size
+        val next = group.next
+        val day = runCatching { LocalDate.parse(next.date) }.getOrNull()
+            ?.let { "${it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}" }
+        val where = next.city.ifBlank { next.venue }
+        return (if (n == 1) "1 concert" else "$n concerts") + (day?.let { " · next $it" + if (where.isNotBlank()) ", $where" else "" } ?: "")
+    }
 
     /** "Sat · 20:00 · 3Arena, Dublin", with the year when it isn't this one: "Sat · 2028 · …". */
     fun line(concert: Concert, today: LocalDate): String = buildList {
@@ -209,7 +240,7 @@ class Concerts(private val graph: AppGraph) {
                 "&tz=" + java.net.URLEncoder.encode(java.time.ZoneId.systemDefault().id, "UTF-8")
             val answer = AppJson.decodeFromJsonElement(BeatsConcertsAnswer.serializer(), graph.beats.get(path))
             // In Siansa Beats' order: the town's first, then the rest of the area (0.93.1).
-            if (!answer.on) FromBeats() else FromBeats(ConcertsFound(answer.town, ConcertRules.asGiven(answer.concerts, MOST), beats = true, area = answer.area))
+            if (!answer.on) FromBeats() else FromBeats(ConcertsFound(answer.town, ConcertRules.asGiven(answer.concerts, BEATS_MOST), beats = true, area = answer.area))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -245,6 +276,8 @@ class Concerts(private val graph: AppGraph) {
         const val YOURS = 15
         const val SUGGESTED = 10
         const val MOST = 40
+        /** All Siansa Beats gives (its own cap): grouped by artist, many evenings fit (9 Dec). */
+        const val BEATS_MOST = 150
         const val PAUSE_MS = 300L
     }
 }
