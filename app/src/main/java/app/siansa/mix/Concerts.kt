@@ -38,6 +38,8 @@ data class Concert(
     val link: String? = null,
     /** The artist of yours they're like, for one suggested to you; "" for an artist you play. */
     val like: String = "",
+    /** In your town: Siansa Beats looks across a continent too (0.93.1), and says which are the town's. */
+    val near: Boolean = true,
 )
 
 /**
@@ -45,11 +47,11 @@ data class Concert(
  * by Siansa Beats in Google's listings (0.93), not by Ticketmaster; [setUp]: nothing can look yet, so it says what's
  * needed.
  */
-data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null, val beats: Boolean = false, val setUp: Boolean = false)
+data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null, val beats: Boolean = false, val setUp: Boolean = false, val area: String = "")
 
 /** Siansa Beats' answer of `GET /api/v1/concerts` (0.93): on while a town and a key are set there. */
 @Serializable
-internal data class BeatsConcertsAnswer(val on: Boolean = false, val town: String = "", val concerts: List<Concert> = emptyList())
+internal data class BeatsConcertsAnswer(val on: Boolean = false, val town: String = "", val area: String = "", val concerts: List<Concert> = emptyList())
 
 /** An artist to look for concerts by: [like] the artist of yours they're like, "" for one you play. */
 data class ConcertArtist(val name: String, val like: String = "")
@@ -94,6 +96,9 @@ object ConcertRules {
         }
     }
 
+    /** Each concert once, in the order given (Siansa Beats': the town's first), no more than [most]. */
+    fun asGiven(found: List<Concert>, most: Int): List<Concert> = found.distinctBy { it.id }.take(most)
+
     /** Each concert once (two of your artists can share an evening), the soonest first, no more than [most]. */
     fun listed(found: List<Concert>, most: Int): List<Concert> = found.distinctBy { it.id }.sortedWith(compareBy({ it.date }, { it.time })).take(most)
 
@@ -110,7 +115,8 @@ object ConcertRules {
             if (day.year != today.year) add(day.year.toString())
         }
         if (concert.time.isNotBlank()) add(concert.time)
-        listOf(concert.venue, concert.city).filter { it.isNotBlank() }.joinToString(", ").takeIf { it.isNotBlank() }?.let(::add)
+        // Its country too when it isn't in your town (Siansa Beats' area, 0.93.1): "Columbiahalle, Berlin, Germany".
+        listOf(concert.venue, concert.city, if (concert.near) "" else concert.country).filter { it.isNotBlank() }.joinToString(", ").takeIf { it.isNotBlank() }?.let(::add)
     }.joinToString(" · ")
 
     /** Why it's shown: "You play them", or "Like Hozier". */
@@ -202,7 +208,8 @@ class Concerts(private val graph: AppGraph) {
             val path = "/api/v1/concerts?user=" + java.net.URLEncoder.encode(app.siansa.net.BeatsListens.listener(s), "UTF-8") +
                 "&tz=" + java.net.URLEncoder.encode(java.time.ZoneId.systemDefault().id, "UTF-8")
             val answer = AppJson.decodeFromJsonElement(BeatsConcertsAnswer.serializer(), graph.beats.get(path))
-            if (!answer.on) FromBeats() else FromBeats(ConcertsFound(answer.town, ConcertRules.listed(answer.concerts, MOST), beats = true))
+            // In Siansa Beats' order: the town's first, then the rest of the area (0.93.1).
+            if (!answer.on) FromBeats() else FromBeats(ConcertsFound(answer.town, ConcertRules.asGiven(answer.concerts, MOST), beats = true, area = answer.area))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -2058,8 +2058,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val concerts = listOf(
                         app.siansa.mix.Concert("1", "Sleep Token", "Sleep Token – Even In Arcadia Tour", "2027-03-14", "20:00", "Helsinki Ice Hall", "Helsinki", "Finland", "https://tickets.example/1"),
                         app.siansa.mix.Concert("2", "Northlane", "", "2027-05-02", "", "Tavastia", "Helsinki", "Finland", null),
+                        // Elsewhere in the continent (0.93.1): after the town's, with its country, and one like yours.
+                        app.siansa.mix.Concert("3", "Karnivool", "", "2027-02-02", "20:00", "Columbiahalle", "Berlin", "Germany", "https://tickets.example/3", like = "Sleep Token", near = false),
                     )
-                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", concerts, beats = true), 100, day) {}
+                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", concerts, beats = true, area = "Europe"), 100, day) {}
                     app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", emptyList(), beats = true), 100, day) {}
                     app.siansa.ui.ConcertsSetUp(beats = true) {}
                 }
