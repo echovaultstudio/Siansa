@@ -1,5 +1,7 @@
 package app.siansa
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -80,25 +82,25 @@ class SpacingListeningTest : SpacingCheck() {
         assertEquals(2, compose.onAllNodesWithTag("discoverNode").fetchSemanticsNodes().size)
     }
 
-    /** Search and Discover's one bar (issue #1612): each pill sits in the middle of the bar, and both bars are one height. */
+    /**
+     * Search's static bar (issues #1612, #1620): the Discover pill sits in the middle of the bar on Search and on
+     * Discover, where it has grown to most of the bar and the box is still the same height.
+     */
     @Test fun searchAndDiscoverBarIsEvenlySpaced() {
-        compose.setContent {
-            SiansaTheme {
-                androidx.compose.foundation.layout.Column {
-                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {})
-                    app.siansa.ui.DiscoverSideBar {}
-                }
-            }
-        }
+        var progress by androidx.compose.runtime.mutableFloatStateOf(0f)
+        compose.setContent { SiansaTheme { app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {}, progress = { progress }) } }
         val box = compose.onNodeWithTag("searchField").getBoundsInRoot()
         val pill = compose.onNodeWithTag("searchTab-discover").getBoundsInRoot()
         assertEven("The Discover pill in the search box", pill.top - box.top, box.bottom - pill.bottom, tolerance = 1.dp)
-        val bar = compose.onNodeWithTag("discoverBar").getBoundsInRoot()
-        val back = compose.onNodeWithTag("searchTab-search").getBoundsInRoot()
-        assertEven("The Search pill in Discover's bar", back.top - bar.top, bar.bottom - back.bottom, tolerance = 1.dp)
-        assertEquals("Both bars are one height", (box.bottom - box.top).value, (bar.bottom - bar.top).value, 1f)
-        // The hint is never cut: it's one that fits beside the pill.
         compose.onNodeWithTag("searchHint", useUnmergedTree = true).assertExists()
+        progress = 1f
+        compose.waitForIdle()
+        val on = compose.onNodeWithTag("searchField").getBoundsInRoot()
+        val grown = compose.onNodeWithTag("searchTab-discover").getBoundsInRoot()
+        assertEquals("The bar keeps its height", (box.bottom - box.top).value, (on.bottom - on.top).value, 0.5f)
+        assertEven("The grown pill in the bar", grown.top - on.top, on.bottom - grown.bottom, tolerance = 1.dp)
+        assertTrue("on Discover the pill is most of the bar: ${grown.right - grown.left} of ${on.right - on.left}", (grown.right - grown.left) > (on.right - on.left) * 0.5f)
+        assertTrue("and wider than on Search", grown.right - grown.left > pill.right - pill.left)
     }
 
     /** Discover's concerts (issue #1607): the rows are one even gap apart, and as far from the left edge as from the right. */
