@@ -399,9 +399,9 @@ internal fun BarPill(
 ) {
     val p = progress().coerceIn(0f, 1f)
     val accent = MaterialTheme.colorScheme.primary
-    // The words change colour quickly around the middle, where the fill gets strong enough to carry the new one:
+    // The words keep their colour until the fill is strong enough to carry the new one, then change quickly:
     // a slow blend would leave them grey on a half-filled pill, hard to read mid-swipe.
-    val turned = ((p - 0.35f) / 0.3f).coerceIn(0f, 1f)
+    val turned = ((p - 0.6f) / 0.25f).coerceIn(0f, 1f)
     val ink = lerp(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onPrimary, turned)
     Row(
         modifier
