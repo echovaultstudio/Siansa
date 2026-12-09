@@ -54,5 +54,10 @@ class SongVersionsTest {
         assertEquals("feather", SongVersions.root("Feather"))
         assertEquals("left feet", SongVersions.root("Left Feet"))
         assertEquals("swift", SongVersions.title("Swift"))
+        // A remix after a spaced dash stays a remix for the title (Gitar, #1588); a hyphen in a name doesn't stop it.
+        assertEquals("free feat. x - hoax remix", SongVersions.title("Free feat. X - Hoax Remix"))
+        assertNotEquals(SongVersions.title("Free"), SongVersions.title("Free feat. X - Hoax Remix"))
+        assertEquals("free", SongVersions.root("Free feat. X - Hoax Remix"))  // for a DJ mix, still a repeat
+        assertEquals("badders", SongVersions.title("Badders feat. G-REX"))
     }
 }
