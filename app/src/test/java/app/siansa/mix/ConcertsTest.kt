@@ -155,5 +155,8 @@ class BeatsConcertsTest {
         org.junit.Assert.assertEquals("You play them", ConcertRules.why(c))
         // Off there: nothing, so Ticketmaster is asked if its key is here.
         org.junit.Assert.assertFalse(app.siansa.data.AppJson.decodeFromString(BeatsConcertsAnswer.serializer(), """{"on":false}""").on)
+        // Not read: why, not "set it up" again (Gitar, #1627).
+        org.junit.Assert.assertTrue(ConcertRules.beatsProblem(app.siansa.net.BeatsApi.message(404, "not found")).contains("0.93"))
+        org.junit.Assert.assertTrue(ConcertRules.beatsProblem("timeout").startsWith("Couldn't reach Siansa Beats"))
     }
 }
