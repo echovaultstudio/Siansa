@@ -40,8 +40,16 @@ data class Concert(
     val like: String = "",
 )
 
-/** What Discover shows of concerts: where it looked, what it found, and what went wrong if something did. */
-data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null)
+/**
+ * What Discover shows of concerts: where it looked, what it found, and what went wrong if something did. [beats]: found
+ * by Siansa Beats in Google's listings (0.93), not by Ticketmaster; [setUp]: nothing can look yet, so it says what's
+ * needed.
+ */
+data class ConcertsFound(val place: String, val concerts: List<Concert>, val problem: String? = null, val beats: Boolean = false, val setUp: Boolean = false)
+
+/** Siansa Beats' answer of `GET /api/v1/concerts` (0.93): on while a town and a key are set there. */
+@Serializable
+internal data class BeatsConcertsAnswer(val on: Boolean = false, val town: String = "", val concerts: List<Concert> = emptyList())
 
 /** An artist to look for concerts by: [like] the artist of yours they're like, "" for one you play. */
 data class ConcertArtist(val name: String, val like: String = "")
@@ -127,6 +135,9 @@ class Concerts(private val graph: AppGraph) {
      */
     suspend fun near(serversOff: Set<Int>, yours: List<String>, suggested: List<SuggestedArtist>): ConcertsFound = lock.withLock {
         val settings = graph.settings.current
+        // Siansa Beats' first, while it looks for them (0.93; for now, the owner, 9 Dec): Ticketmaster stays for a key here.
+        fromBeats()?.let { return it }
+        if (!ConcertRules.ready(settings.concertKey, settings.concertTown)) return ConcertsFound("", emptyList(), setUp = true)
         val town = settings.concertTown.trim()
         val km = ConcertRules.km(settings.concertKm)
         val date = LocalDate.now().toString()
@@ -167,6 +178,26 @@ class Concerts(private val graph: AppGraph) {
             AppLog.w("Discover", "Couldn't look for concerts: ${e.message}")
             val kept = saved?.takeIf { it.ask == ask }
             ConcertsFound(kept?.place ?: town, kept?.concerts.orEmpty().filter { it.date >= date }, if (kept == null) "Couldn't reach Ticketmaster. Try again later." else null)
+        }
+    }
+
+    /**
+     * Siansa Beats' concerts for this listener (0.93), while it has a town and a key; null when it isn't set up, has
+     * none set, or can't be reached (Ticketmaster then, if its key is here).
+     */
+    private suspend fun fromBeats(): ConcertsFound? {
+        val s = graph.settings.current
+        if (!s.beatsReady) return null
+        return try {
+            val path = "/api/v1/concerts?user=" + java.net.URLEncoder.encode(app.siansa.net.BeatsListens.listener(s), "UTF-8") +
+                "&tz=" + java.net.URLEncoder.encode(java.time.ZoneId.systemDefault().id, "UTF-8")
+            val answer = AppJson.decodeFromJsonElement(BeatsConcertsAnswer.serializer(), graph.beats.get(path))
+            if (!answer.on) null else ConcertsFound(answer.town, ConcertRules.listed(answer.concerts, MOST), beats = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.d("Discover", "Siansa Beats' concerts weren't read: ${e.message}")
+            null
         }
     }
 
