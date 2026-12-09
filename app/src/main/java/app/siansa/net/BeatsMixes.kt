@@ -179,6 +179,12 @@ class BeatsMixes(
         /** The kind a mix is kept by: "beats-<id>", with whose it is for a shown user's ("~for:Kids", issue #1624). */
         fun kindFor(mixId: String, whose: String?): String = "beats-$mixId" + (whose?.let { "$FOR$it" } ?: "")
 
+        /**
+         * What a shown user's kept mix id ends in (issue #1624, Gitar's finding): their name, letters and digits only, so
+         * their mix never shares an id with the user in use's ("now-1" is every listener's). Nothing for one's own.
+         */
+        fun idFor(whose: String?): String = whose?.filter { it.isLetterOrDigit() }?.lowercase()?.ifEmpty { "shown" }?.let { "~$it" } ?: ""
+
         /** Whose a kept mix of [kind] is ([kindFor]); null for the user in use's own. */
         fun madeFor(kind: String): String? = kind.substringAfter(FOR, "").ifBlank { null }
 

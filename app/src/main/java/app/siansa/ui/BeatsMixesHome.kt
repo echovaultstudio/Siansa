@@ -235,7 +235,7 @@ private const val REMAKING_AFTER_MS = 600L
 private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null): CrateRecord? {
     if (songs.isEmpty()) return null
     // Its shape, for its picture (issue #153): any card of these songs finds it.
-    val id = beatsMixId(mix, LocalDate.now().toString())
+    val id = beatsMixId(mix, LocalDate.now().toString(), whose)
     fun saved() = keptBeatsMix(mix, songs, keepDays, whose)
     val open = {
         graph.scope.launch {
@@ -276,13 +276,13 @@ internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
  */
 internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
     val today = LocalDate.now().toString()
-    return Mix(beatsMixId(mix, today), BeatsMixes.kindFor(mix.id, whose), today, mix.name, beatsMixDescription(mix), "", songs,
+    return Mix(beatsMixId(mix, today, whose), BeatsMixes.kindFor(mix.id, whose), today, mix.name, beatsMixDescription(mix), "", songs,
         System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
 }
 
 /** The id a Siansa Beats mix is kept by here: Siansa Beats' own key, which no other mix has (0.55), else the day's. */
-internal fun beatsMixId(mix: BeatsMixes.BeatsMix, today: String): String =
-    "beats-" + mix.key.ifBlank { "$today-${mix.id}" }
+internal fun beatsMixId(mix: BeatsMixes.BeatsMix, today: String, whose: String? = null): String =
+    "beats-" + mix.key.ifBlank { "$today-${mix.id}" } + BeatsMixes.idFor(whose)
 
 /**
  * A Siansa Beats mix's page says what's in it and the artists it's like: its line, then why it was made, unless the why

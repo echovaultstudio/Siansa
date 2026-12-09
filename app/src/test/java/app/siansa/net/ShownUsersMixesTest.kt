@@ -29,6 +29,13 @@ class ShownUsersMixesTest {
         assertEquals("beats-now-1", BeatsMixes.kindFor("now-1", null))
         assertNull(BeatsMixes.madeFor("beats-now-1"))
         assertEquals("Kids", BeatsMixes.madeFor(BeatsMixes.kindFor("now-1", "Kids")))
+        // Its id is its own too (Gitar's finding): Kids' "now-1" never replaces Max's, with or without Siansa Beats' key.
+        val mix = BeatsMixes.BeatsMix(id = "now-1", name = "Sunny", why = "", aiNamed = false, genres = emptyList(), tags = emptyList(), energy = null, songIds = emptyList(), own = 0)
+        val mine = app.siansa.ui.beatsMixId(mix, "2026-12-09")
+        val theirs = app.siansa.ui.beatsMixId(mix, "2026-12-09", "Kids")
+        assertEquals("beats-2026-12-09-now-1", mine)
+        assertEquals("beats-2026-12-09-now-1~kids", theirs)
+        assertEquals("beats-k~shown", app.siansa.ui.beatsMixId(mix.copy(key = "k"), "2026-12-09", "!!"))
     }
 
     @Test fun aShownUsersSongIsTheirListen() {
