@@ -2008,7 +2008,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.AlbumRow(null, "Night Bus Tapes", "Fred again.. · Album · 3 days ago", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
                     app.siansa.ui.AlbumRow(null, "An Unbelievably Long Album Name That Goes On And On (Deluxe Anniversary Edition)", "The Unbelievably Long Named Orchestra · Single · 2 weeks ago", onOpen = {}) { app.siansa.ui.PreviewPill("Stop", on = true) {} }
                     app.siansa.ui.AlbumRow(null, "Without Previews", "Northlane · EP · yesterday", onOpen = {}, preview = null)
-                    app.siansa.ui.PreviewBarLook("An Unbelievably Long Song Name · The Unbelievably Long Named Orchestra") {}
+                }
+            },
+            // A preview in the mini player's place (the owner, 9 Dec): playing, in the floating bar's slim and full
+            // sizes and the classic bar, then loading; a light wash of the accent, never beside the song.
+            Scene("preview_mini") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    val long = app.siansa.playback.PreviewPlayer.Playing("a", "An Unbelievably Long Song Name · The Unbelievably Long Named Orchestra", loading = false, startedAt = 0L, lengthMs = 30_000)
+                    Box(Modifier.padding(horizontal = Space.Medium)) { app.siansa.ui.PreviewMini(long, app.siansa.ui.FloatingMini(swipe = false, onHold = {}, leading = {}, size = 0f), at = 0.4f) {} }
+                    Box(Modifier.padding(horizontal = Space.Medium)) { app.siansa.ui.PreviewMini(long, app.siansa.ui.FloatingMini(swipe = false, onHold = {}, leading = {}, size = 1f), at = 0.4f) {} }
+                    app.siansa.ui.PreviewMini(long, at = 0.4f) {}
+                    app.siansa.ui.PreviewMini(app.siansa.playback.PreviewPlayer.Playing("b", "Ravage · Novelists", loading = true)) {}
                 }
             },
             // Missing albums: how many you have, the bar, and the ones the library lacks.
