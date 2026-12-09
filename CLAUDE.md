@@ -5,19 +5,20 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 ## Branches: `main` and `dev`
 
-- **Big work and new features go to `dev`** (the owner decided, after v1.0): branch from `dev` and open the pull
-  request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`) and Siansa TV Dev
-  (`tv-dev.yml`; skipped when a push changes only phone-only files: see its `paths-ignore`), test builds installed next
-  to the real apps, for the owner to try before they reach everyone.
+- **Everything goes to `dev` first: features, bug fixes and security fixes** (the owner, 8 Dec 2026: "everything goes
+  to dev first so I can test it before making a main release"; before, fixes went straight to `main`). Branch from
+  `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`)
+  and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only files: see its `paths-ignore`), test
+  builds installed next to the real apps, for the owner to try before they reach everyone.
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
-- **Bug fixes and security fixes go straight to `main`**, as they're urgent: branch from `main` and open the pull
-  request against `main`. Each merge with a note in `changelog.d/` is released.
-- After a fix lands on `main`, `main` is merged into `dev` by itself (`.github/workflows/main-into-dev.yml`: after each
-  CI run on `main`, nightly and by hand; pushed with the release's deploy key), so `dev` never falls behind. One way
-  only: `dev` never goes to `main` from there. When the two don't merge cleanly it opens an issue labelled `claude`:
-  then merge `main` into `dev` by hand (a pull request "main into dev", merged with a merge commit).
-- When `dev` is ready for everyone, it goes to `main` in one pull request.
+- **A pull request against `main` only when the owner asks for one** for that change.
+- When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
+  merges. That merge is the release: every note in `changelog.d/` goes into it.
+- Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
+  itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
+  release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled
+  `claude`: then merge `main` into `dev` by hand (a pull request "main into dev", merged with a merge commit).
 - Siansa Dev's purple icon and name live only in `app/src/dev/` and never reach the normal app; anything shared by
   both builds (such as the Cast TV screen, `cast-receiver/`) uses main's black, frost and amber colours and icon.
 - The release writes its own commits to `main` with the `RELEASE_DEPLOY_KEY` deploy key, the one thing `main`'s
