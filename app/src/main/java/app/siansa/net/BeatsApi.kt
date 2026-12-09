@@ -38,6 +38,13 @@ class BeatsApi(
     suspend fun get(pathAndQuery: String): JsonElement =
         send(request(forServer(pathAndQuery, songIdsIn(pathAndQuery))).get().build())
 
+    /**
+     * A GET for login [login] (a user shown with the one in use): its server named, as for that user's songs (issue
+     * #1624: a shown user's own mixes). Siansa Beats' address and key are the one in use's, as for every request.
+     */
+    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement =
+        send(request(forLogin(pathAndQuery, login)).get().build())
+
     suspend fun post(path: String, body: String): JsonElement =
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
 
@@ -128,7 +135,15 @@ class BeatsApi(
         // A name already there is AudioMuse-AI's own for a server ("Server name in AudioMuse-AI"): left as it is.
         val similar = path.startsWith(SIMILAR)
         if (similar && Regex("[?&]server=").containsMatchIn(path)) return path
-        val pick = pick(whoseSongs?.invoke(about) ?: settings())
+        return forLogin(path, whoseSongs?.invoke(about) ?: settings())
+    }
+
+    /** [path] with login [s]'s server. */
+    private suspend fun forLogin(path: String, s: AppSettings): String {
+        if (!path.startsWith("/api/v1/")) return path
+        val similar = path.startsWith(SIMILAR)
+        if (similar && Regex("[?&]server=").containsMatchIn(path)) return path
+        val pick = pick(s)
         // Before 0.43 Siansa Beats passed similar albums and artists on to AudioMuse-AI, whose server names are its own.
         if (pick.id == null || (similar && !pick.similar)) return path
         return withServer(path, pick.id)

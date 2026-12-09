@@ -46,9 +46,17 @@ class Scrobbler(
     private val sourceOf: suspend (songId: String) -> Int = { Users.active },
     /** The artist of the song's album, from the library (for Last.fm, which finds the album and its cover by it). */
     private val albumArtistOf: suspend (Song) -> String? = { null },
+    /**
+     * The listener Siansa Beats keeps a listen under, for a song of [user]'s library ([sourceOf]): a shown user's song is
+     * their listen, not the user in use's (issue #1624; the owner, 9 Dec: Kids' plays make Kids' mixes).
+     */
+    private val listenerOf: (user: Int) -> String = { BeatsListens.listener(settings.current) },
 ) {
     private val pending = JsonFile(File(context.filesDir, Users.scoped("pending_scrobbles.json")), ListSerializer(PendingListen.serializer())) { emptyList() }
     private val flushLock = Mutex()
+
+    /** Whose listen [song] is in Siansa Beats: its library's user ([listenerOf]). */
+    private suspend fun beatsListener(song: Song): String = listenerOf(runCatching { sourceOf(song.id) }.getOrDefault(Users.active))
 
     fun nowPlaying(song: Song) {
         if (!scrobblesSong(song.id)) return
@@ -57,7 +65,7 @@ class Scrobbler(
             if (!scrobbles(song, s.scrobbleOffUsers)) return@launch
             if (s.scrobbleNavidrome) runCatching { source.scrobble(song.id, submission = false) }
             val albumArtist = if (s.beatsScrobbleReady || s.lastFmReady) albumArtist(song) else null
-            if (s.beatsScrobbleReady) runCatching { beats?.invoke(BeatsListens.NOW, BeatsListens.now(BeatsListens.listener(s), song, albumArtist)) }
+            if (s.beatsScrobbleReady) runCatching { beats?.invoke(BeatsListens.NOW, BeatsListens.now(beatsListener(song), song, albumArtist)) }
                 .onFailure { AppLog.w("Scrobble", "Siansa Beats now playing failed: ${it.message}") }
             if (s.lastFmReady) runCatching { lastFm.nowPlaying(lastFmKeys(), song, albumArtist) }
                 .onFailure { AppLog.w("Scrobble", "Last.fm now playing failed: ${it.message}") }
@@ -158,10 +166,10 @@ class Scrobbler(
                 NAVIDROME -> source.scrobble(item.song.id, submission = true, timeMs = item.startedAtSec * 1000)
                 // Still set up when it's sent (perhaps days later): a listen kept for a Siansa Beats that's gone is dropped.
                 BEATS -> if (s.beatsScrobbleReady) {
-                    beats?.invoke(BeatsListens.PATH, BeatsListens.listen(BeatsListens.listener(s), item.song, item.startedAtSec, item.albumArtist))
+                    beats?.invoke(BeatsListens.PATH, BeatsListens.listen(beatsListener(item.song), item.song, item.startedAtSec, item.albumArtist))
                 } else Unit
                 BEATS_SKIP -> if (s.beatsSkipsReady) {
-                    beats?.invoke(BeatsListens.SKIPS, BeatsListens.skip(BeatsListens.listener(s), item.song, item.startedAtSec, item.heardSec))
+                    beats?.invoke(BeatsListens.SKIPS, BeatsListens.skip(beatsListener(item.song), item.song, item.startedAtSec, item.heardSec))
                 } else Unit
                 LASTFM -> if (s.lastFmReady) lastFm.scrobble(lastFmKeys(), item.song, item.startedAtSec, item.albumArtist) else Unit
                 LISTENBRAINZ -> if (s.listenBrainzReady) listenBrainz.listen(s.listenBrainzUrl, s.listenBrainzToken, item.song, item.startedAtSec) else Unit
@@ -187,6 +195,13 @@ class Scrobbler(
     }
 
     companion object {
+        /**
+         * Who Siansa Beats keeps a listen of [user]'s song under (issue #1624): the user in use ([active], [mine]) or a
+         * user shown with them, by their own login ([theirs]).
+         */
+        fun beatsListenerFor(user: Int, active: Int, mine: app.siansa.data.AppSettings, theirs: (Int) -> app.siansa.data.AppSettings): String =
+            BeatsListens.listener(if (user == active) mine else theirs(user))
+
         const val NAVIDROME = "navidrome"
         const val BEATS = "beats"
         const val BEATS_SKIP = "beats skip"

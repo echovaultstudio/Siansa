@@ -461,7 +461,9 @@ class AppGraph(val app: Application) {
     val listenBrainz = ListenBrainzApi(http)
     val scrobbler = Scrobbler(app, settings, source, lastFm, listenBrainz, scope,
         beats = { path, body -> beats.post(path, body) }, sourceOf = { id -> library.userOf(id) },
-        albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist })
+        albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist },
+        // A shown user's song is their listen in Siansa Beats (issue #1624).
+        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } })
     val favorites = Favorites(subsonic, source, lastFm, settings, library, scope, beats = { path, body -> beats.post(path, body) })
     /** Favourite albums, starred in Navidrome (issue #275). */
     val favouriteAlbums = FavouriteAlbums(app, source, scope)
@@ -516,6 +518,23 @@ class AppGraph(val app: Application) {
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
     )
+    private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
+
+    /**
+     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * Max's): asked under their own login, kept on the phone apart, and asked while the user in use's are.
+     */
+    fun beatsMixesOf(user: Int): BeatsMixes = if (user == Users.active) beatsMixes else othersMixes.getOrPut(user) {
+        val file = java.io.File(app.filesDir, "beats_mixes__shown$user.json")
+        BeatsMixes(
+            { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
+            loadKept = { file.takeIf { it.exists() }?.readText() },
+            saveKept = { text -> file.writeText(text) },
+            weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+            isOn = { beatsMixes.on },
+        )
+    }
+
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)

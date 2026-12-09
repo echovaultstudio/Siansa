@@ -297,6 +297,14 @@ More of you has a row of its own, **More of you**. While Siansa Beats makes them
 flick through), **Tiles** is a row of tiles each with four of the mix's covers, and the others are as for any section
 (Play in a banner or the play button card plays the first mix).
 
+**Another user's mixes beside yours.** With another user's music shown next to yours (**Sources**, see
+[Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), their Siansa Beats
+mixes come on Home too, after yours: **Kids · For now**, **Made for Kids** and **More of Kids** (with their own name),
+and each of their covers has a small tag with their name. They're made from their own listening, and playing one counts
+as their listen in Siansa Beats, not yours. In **Arrange Home** they're rows of their own, and while several users are
+shown each of Siansa Beats' rows has a two-tone tag saying whose it is (**Siansa Beats | Max**, **Siansa Beats | Kids**),
+so you can move or hide them apart. Hide that user in Sources and their rows go.
+
 **Mix settings** (Settings › Mixes, under **Home's mixes**; Siansa Beats 0.56 or newer). Siansa Beats makes your
 mixes by itself, from what you play, the time of day, the season and the light outside: change only what you want.
 The page has three parts, one line each:

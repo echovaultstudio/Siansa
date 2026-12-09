@@ -156,8 +156,28 @@ fun CardPicture(
         // A picture with no name of its own gets one on a fade of its own colour, when names go on the picture.
         if (names == true && !nameOver && shown in UNNAMED) NameOnPicture(title, line, paint)
         content(paint)
+        // Whose it is, on a shown user's mixes (issue #1624; the owner's mockup, 9 Dec: "Kids" in the corner).
+        LocalWhose.current?.let { WhoseTag(it) }
     }
 }
+
+/** Whose the cards being drawn are: a shown user's name on their Siansa Beats mixes (issue #1624), else null. */
+val LocalWhose = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/** A small tag with whose a card is, in its top corner; left off a card too small for it. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.WhoseTag(name: String) {
+    BoxWithConstraints(Modifier.align(Alignment.TopStart)) {
+        if (maxWidth < COLOUR_SMALLEST) return@BoxWithConstraints
+        Text(
+            name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(Space.Small).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = WHOSE_SCRIM))
+                .padding(horizontal = Space.Small, vertical = 2.dp).testTag("whoseTag"),  // spacing: exact (a tag's inner)
+        )
+    }
+}
+
+private const val WHOSE_SCRIM = 0.72f
 
 /**
  * Whether a card's picture in [style] puts its name on itself (Aura, Frost, Poster), with the row's Names on Auto: its

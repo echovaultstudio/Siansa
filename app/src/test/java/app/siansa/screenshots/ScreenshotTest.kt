@@ -961,6 +961,35 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A shown user's mixes on Home (issue #1624; the owner's mockup, 9 Dec): their name on the row and a tag on each
+            // cover, here with a long name, as tiles and in the carousel.
+            Scene("shown_user_mixes") {
+                fun record(key: String, name: String, caption: String) = app.siansa.ui.CrateRecord(key, name, caption, emptyList(), emptyList(), {})
+                val records = listOf(
+                    record("now-1", "Sunny Singalong", "Bouncy songs to clap along to"),
+                    record("now-2", "Tractor Morning", "Farm songs and silly animals"),
+                    record("now-3", "Quiet Time", "Soft songs for winding down"),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalWhose provides "Kids") {
+                        app.siansa.ui.Shelf(app.siansa.net.BeatsMixes.titleFor("Made for you", "Kids"), records, key = { it.key }) { app.siansa.ui.MixMosaicTile(it) }
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalWhose provides "Christopherson") {
+                        app.siansa.ui.SectionTitle(app.siansa.net.BeatsMixes.titleFor("For now", "Christopherson"))
+                        app.siansa.ui.RecordCrate(records, size = app.siansa.data.CrateSize.COMPACT)
+                    }
+                }
+            },
+            // Arrange Home with Max's and Kids' rows (issue #1624): two-tone tags with whose they are, a long name too.
+            Scene("arrange_home_shown_users") {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.SHOWN_NOW, app.siansa.data.HomeSection.SHOWN_MADE, app.siansa.data.HomeSection.SHOWN_MORE).map(app.siansa.data.HomeRow::of),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
+                    names = app.siansa.ui.shownNames(listOf("Kids", "Christopherson")),
+                    whose = app.siansa.ui.rowOwners(true, "Max", listOf("Kids", "Christopherson")),
+                )
+            },
             // Arrange Home with Siansa Beats' rows: the line under a name wraps instead of being cut (the owner, 19 Nov).
             Scene("arrange_home_beats_rows") {
                 app.siansa.ui.ArrangeHomeSheet(

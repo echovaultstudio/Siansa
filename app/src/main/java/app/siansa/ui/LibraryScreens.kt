@@ -549,7 +549,7 @@ fun MixScreen(nav: NavController, id: String) {
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.
-                CollectionByline(null, null, null, "Made for you · ${m.songs.size} songs" + if (m.query.isNotBlank()) " · sound search: ${m.query}" else "")
+                CollectionByline(null, null, null, "Made for ${app.siansa.net.BeatsMixes.madeFor(m.selectorId) ?: "you"} · ${m.songs.size} songs" + if (m.query.isNotBlank()) " · sound search: ${m.query}" else "")
             }
         },
     )

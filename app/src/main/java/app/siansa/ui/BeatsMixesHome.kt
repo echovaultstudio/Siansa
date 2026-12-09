@@ -57,14 +57,17 @@ import kotlinx.coroutines.withContext
  * to flick through ([RecordCrate]); any other look draws the mixes as that look does.
  */
 @Composable
-fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
+fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook, owner: Int? = null) {
     val graph = LocalGraph.current
-    val made by graph.beatsMixes.state.collectAsStateWithLifecycle()
+    // A shown user's (issue #1624): their own mixes, asked under their login, their name on the rows and covers.
+    val source = remember(owner) { if (owner == null) graph.beatsMixes else graph.beatsMixesOf(owner) }
+    val whose = remember(owner) { owner?.let { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) } }
+    val made by source.state.collectAsStateWithLifecycle()
     // Asked when Home shows, again at the next part of the day (Siansa Beats has made them ahead) and now and then;
     // asked once however many rows show them (BeatsMixes.refresh waits for an ask under way).
-    LaunchedEffect(Unit) {
+    LaunchedEffect(source) {
         while (true) {
-            graph.beatsMixes.refresh()
+            source.refresh()
             delay(60_000)
         }
     }
@@ -75,7 +78,7 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     // Each mix's songs, from the phone's copy of the library (the ids are the music server's own); and Forgotten
     // artists' artists, found by a song of theirs (the owner, 26 Nov: "show actual artists instead of tracks").
     // Starts with what these rows showed last (seenState; the owner, 30 Nov): back on Home they're there at once.
-    val found by seenState("beats-" + shown.joinToString(",") { it.key }, Found(emptyMap(), emptyMap()), shown) {
+    val found by seenState("beats-" + (owner?.let { "u$it-" } ?: "") + shown.joinToString(",") { it.key }, Found(emptyMap(), emptyMap()), shown) {
         val songs = shown.flatMap { it.mixes }.associate { it.id to graph.library.songs(it.songIds) }
         val artists = shown.flatMap { it.mixes }.filter { it.people.isNotEmpty() }.associate { mix ->
             mix.id to forgottenArtists(mix, songs[mix.id].orEmpty()) { id -> graph.library.artist(id) }
@@ -86,7 +89,7 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     // Being made again (the part of the day turned, or settings changed): the last ones stay, a little dimmed, with a
     // small spinner, instead of vanishing and popping back (the owner, 17 Nov). Only after a moment, so the quick
     // asks every quarter of an hour don't flicker it; nothing runs while they aren't being made.
-    val asking by graph.beatsMixes.refreshing.collectAsStateWithLifecycle()
+    val asking by source.refreshing.collectAsStateWithLifecycle()
     var remaking by remember { mutableStateOf(false) }
     LaunchedEffect(asking) {
         if (asking) delay(REMAKING_AFTER_MS)
@@ -97,11 +100,13 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.testTag("beatsMixes")) {
         shown.forEachIndexed { i, shelf ->
             // Forgotten artists' artists are in Artist radios (the owner, 26 Nov), unless that's your listening only.
-            val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
-            val title = BeatsMixes.title(shelf)
+            val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph, whose) }
+            val title = BeatsMixes.title(shelf).let { t -> whose?.let { BeatsMixes.titleFor(t, it) } ?: t }
             // Its own look is the carousel; Tiles has four of each mix's covers; every other look as any row has it
             // (#1261, the owner, 19 Nov: every row gets every option).
-            if (mixes.isNotEmpty()) BeatsMixesRow("beats-${shelf.key}", title, mixes, beatsLook(look), top = if (i == 0) LocalSectionGap.current else Space.Section)
+            if (mixes.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalWhose provides whose) {
+                BeatsMixesRow("beats-" + (owner?.let { "u$it-" } ?: "") + shelf.key, title, mixes, beatsLook(look), top = if (i == 0) LocalSectionGap.current else Space.Section)
+            }
         }
     }
         if (remaking) {
@@ -110,6 +115,18 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook) {
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = Space.Section, end = Space.Page).size(REMAKING_SPINNER).testTag("beatsMixesRemaking"),
             )
         }
+    }
+}
+
+/**
+ * The Siansa Beats mixes of the users shown with the one in use ([others]), for [section]'s shelf (issue #1624; the
+ * owner, 9 Dec): each user's in turn, named as theirs.
+ */
+@Composable
+fun ShownBeatsMixes(nav: NavController, section: app.siansa.data.HomeSection, others: List<Int>, look: HomeLook) {
+    val shelf = app.siansa.data.HomeSection.shelfOf(section) ?: return
+    Column(Modifier.fillMaxWidth()) {
+        others.forEach { user -> androidx.compose.runtime.key(user) { BeatsMixesHome(nav, setOf(shelf), look, owner = user) } }
     }
 }
 
@@ -215,11 +232,11 @@ private const val REMAKING_AFTER_MS = 600L
  * A mix as a sleeve or a tile: what's in it under its name; it opens as a mix page, kept as the app's own mixes are, for
  * as many days as Siansa Beats keeps it (the owner, 17 Nov); played from there it becomes a shortcut in the recent plays.
  */
-private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph): CrateRecord? {
+private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null): CrateRecord? {
     if (songs.isEmpty()) return null
     // Its shape, for its picture (issue #153): any card of these songs finds it.
     val id = beatsMixId(mix, LocalDate.now().toString())
-    fun saved() = keptBeatsMix(mix, songs, keepDays)
+    fun saved() = keptBeatsMix(mix, songs, keepDays, whose)
     val open = {
         graph.scope.launch {
             runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }
@@ -257,9 +274,9 @@ internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
  * A Siansa Beats mix as it's kept here, to open its page: its kind ("beats-rediscover") is its selector, so a shortcut
  * pinned to it opens the newest one ([latestMixId]).
  */
-internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int): Mix {
+internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
     val today = LocalDate.now().toString()
-    return Mix(beatsMixId(mix, today), "beats-${mix.id}", today, mix.name, beatsMixDescription(mix), "", songs,
+    return Mix(beatsMixId(mix, today), BeatsMixes.kindFor(mix.id, whose), today, mix.name, beatsMixDescription(mix), "", songs,
         System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
 }
 

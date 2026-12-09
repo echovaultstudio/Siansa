@@ -110,7 +110,12 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
     val beatsMakesMixes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // The notices are the top of Home (issue #872), not a section to move: shown or not in Settings › Home › Top of Home.
-    val beatsRows = beatsRows(beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES))
+    val beatsOn = beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES)
+    // The users shown with the one in use: their Siansa Beats mixes are rows of their own (issue #1624).
+    val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
+    val others = (shownUsers - app.siansa.data.Users.active).sorted().map { app.siansa.net.BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) }
+    val beatsRows = beatsRows(beatsOn) + shownRows(beatsOn && others.isNotEmpty())
+    val whose = rowOwners(beatsOn, app.siansa.net.BeatsMixes.whoseName(s.navidromeUser), others)
     // More of you is listed whoever makes Home's mixes (issue #1353): Siansa Beats', or this phone's On repeat and
     // Discover for you.
     val offered = setOf(HomeSection.NOTICES)
@@ -130,7 +135,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
                 nav.navigate("settings/cards/edit/${card.id}")
             })
     }
-    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES }, s.homeHidden, holds = beatsRows,
+    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) }, s.homeHidden, holds = beatsRows,
+        names = shownNames(others), whose = whose,
         sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
         hiddenCards = cards.filter { !it.shown }.map { it.id }.toSet(),
@@ -160,7 +166,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
     }, onChange = {
-        val arranged = listOf(HomeRow.of(HomeSection.NOTICES)) + it.filter { r -> r.section != HomeSection.NOTICES }
+        // The shown users' rows, not listed while nobody else is shown, keep their places (issue #1624).
+        val arranged = keepUnlisted(listOf(HomeRow.of(HomeSection.NOTICES)) + it.filter { r -> r.section != HomeSection.NOTICES }, rows)
         AppLog.i("Home", "Arranged: ${HomeRow.format(arranged)}")
         graph.settings.setHomeRows(arranged)
     }, onHiddenChange = {
@@ -293,6 +300,10 @@ fun ArrangeHomeSheet(
     asPage: Boolean = false,
     // What another service puts in a row instead of its own (Siansa Beats' mixes, the owner, 17 Nov), said under it.
     holds: Map<HomeSection, String> = emptyMap(),
+    // A row's name in place of its section's (the shown users' rows: "Made for Kids", issue #1624).
+    names: Map<HomeSection, String> = emptyMap(),
+    // Whose mixes a row of Siansa Beats' holds, while several users are shown: its tag says so ("Siansa Beats | Kids").
+    whose: Map<HomeSection, String> = emptyMap(),
     // The gap between Home's sections, a step of the spacing scale (#554).
     gap: Int = AppSettings.HOME_GAP_DEFAULT,
     onGapChange: (Int) -> Unit = {},
@@ -377,6 +388,7 @@ fun ArrangeHomeSheet(
         HomeLookDialog(
             section, HomeLook.of(section, looks[section], beats = section in holds),
             beats = section in holds,
+            label = names[section] ?: section.label,
             linesShown = section !in noLines,
             onLinesShown = { onLinesShownChange(section, it) },
             titleShown = section !in untitled,
@@ -548,7 +560,7 @@ fun ArrangeHomeSheet(
             fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
                     val section = row.section
                     // One of your cards: its own name (the owner, 1 Dec: "there's no Your Sound card though, which I named it").
-                    val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: section.label
+                    val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: names[section] ?: section.label
                     val lifted = row == dragging
                     val isHidden = row.key in hiddenItems
                     // Plain rows (the owner, 12 Nov): only the one being held is a lifted card.
@@ -600,7 +612,9 @@ fun ArrangeHomeSheet(
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // Rows Siansa Beats fills carry a small tag (the owner, 26 Nov), and Today's mix, empty then, says so.
-                                (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
+                                val who = whose[section]
+                                if (row.card == null && who != null && section in holds) WhoseRowTag(arrangeTag(section, holds) ?: "Siansa Beats", who)
+                                else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
                             }
                             IconButton(onClick = {
                                 hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
@@ -1259,6 +1273,45 @@ private fun RowTag(text: String) {
     )
 }
 
+/**
+ * A row tag in two tones (the owner, 9 Dec: "Github 2 tone style label SiansaBeats::Max"): where the mixes come from,
+ * then whose they are, for Siansa Beats' rows while several users are shown (issue #1624).
+ */
+@Composable
+private fun WhoseRowTag(from: String, who: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(6.dp)).testTag("arrangeRowTag")) {
+        // One line each: a long name ends in "…" rather than wrapping the tag.
+        Text(from, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, softWrap = false,
+            modifier = Modifier.background(accent.copy(alpha = 0.12f)).padding(horizontal = Space.Small, vertical = 2.dp))  // spacing: exact (a tag's inner)
+        Text(who, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).background(accent).padding(horizontal = Space.Small, vertical = 2.dp).testTag("arrangeRowWhose"))  // spacing: exact (a tag's inner)
+    }
+}
+
+/** The shown users' rows (issue #1624), while another user is shown and Siansa Beats makes Home's mixes. */
+internal fun shownRows(on: Boolean): Map<HomeSection, String> =
+    if (!on) emptyMap() else HomeSection.SHOWN.associateWith { "Siansa Beats" }
+
+/** The shown users' rows' names: "For now", "Made for Kids", "More of Kids" (several: "Kids and Anna"). */
+internal fun shownNames(others: List<String>): Map<HomeSection, String> {
+    if (others.isEmpty()) return emptyMap()
+    val who = if (others.size == 1) others[0] else others.dropLast(1).joinToString(", ") + " and " + others.last()
+    return mapOf(HomeSection.SHOWN_NOW to "For now", HomeSection.SHOWN_MADE to "Made for $who", HomeSection.SHOWN_MORE to "More of $who")
+}
+
+/**
+ * Whose mixes each of Siansa Beats' rows holds, said on its tag while several users are shown (issue #1624): the user
+ * in use's ([me]) on their own rows, the [others]' on theirs. Empty with one user, as the tag then needn't say.
+ */
+internal fun rowOwners(on: Boolean, me: String, others: List<String>): Map<HomeSection, String> {
+    if (!on || others.isEmpty()) return emptyMap()
+    val them = others.joinToString(", ")
+    return listOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU).associateWith { me } +
+        HomeSection.SHOWN.associateWith { them }
+}
+
 internal fun beatsRows(on: Boolean): Map<HomeSection, String> =
     if (!on) emptyMap() else mapOf(
         // The rows are named as on Siansa Beats' Mixes page (the owner, 20 Nov), so this only says where they come from.
@@ -1271,7 +1324,7 @@ internal fun beatsRows(on: Boolean): Map<HomeSection, String> =
  * [arranged] with the sections it doesn't list (More of you while Siansa Beats' mixes are off) back where they were in
  * [before], after the same section, so a row hidden from the list keeps its place for when it's back.
  */
-internal fun keepUnlisted(arranged: List<HomeSection>, before: List<HomeSection>): List<HomeSection> {
+internal fun <T> keepUnlisted(arranged: List<T>, before: List<T>): List<T> {
     val out = arranged.toMutableList()
     for (section in before) {
         if (section in out) continue
