@@ -155,6 +155,13 @@ class BeatsConcertsTest {
         org.junit.Assert.assertEquals("You play them", ConcertRules.why(c))
         // Off there: nothing, so Ticketmaster is asked if its key is here.
         org.junit.Assert.assertFalse(app.siansa.data.AppJson.decodeFromString(BeatsConcertsAnswer.serializer(), """{"on":false}""").on)
+        // Across a continent (0.93.1): the town's first, as Siansa Beats gives them, and a far one says its country.
+        val town = Concert("a", "Band", "", "2027-03-14", "", "Tavastia", "Helsinki", "Finland")
+        val far = Concert("b", "Band", "", "2027-02-02", "", "Columbiahalle", "Berlin", "Germany", near = false, like = "Sleep Token")
+        org.junit.Assert.assertEquals(listOf("a", "b"), ConcertRules.asGiven(listOf(town, far, town), 10).map { it.id })
+        org.junit.Assert.assertTrue(ConcertRules.line(far, LocalDate.of(2026, 12, 9)).endsWith("Columbiahalle, Berlin, Germany"))
+        org.junit.Assert.assertTrue(ConcertRules.line(town, LocalDate.of(2026, 12, 9)).endsWith("Tavastia, Helsinki"))
+        org.junit.Assert.assertEquals("Like Sleep Token", ConcertRules.why(far))
         // Not read: why, not "set it up" again (Gitar, #1627).
         org.junit.Assert.assertTrue(ConcertRules.beatsProblem(app.siansa.net.BeatsApi.message(404, "not found")).contains("0.93"))
         org.junit.Assert.assertTrue(ConcertRules.beatsProblem("timeout").startsWith("Couldn't reach Siansa Beats"))
