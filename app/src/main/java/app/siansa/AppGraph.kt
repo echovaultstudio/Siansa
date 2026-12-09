@@ -555,7 +555,8 @@ class AppGraph(val app: Application) {
     )
     /** Discover's concerts near your town (issue #1607). */
     val concerts = Concerts(this)
-    val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause() } }
+    // A preview takes the mini player's place, so whatever it would show is paused, the book too (Gitar, #1634).
+    val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause(); bookPlayer.pause() } }
     val notices = NoticeStore(app)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)

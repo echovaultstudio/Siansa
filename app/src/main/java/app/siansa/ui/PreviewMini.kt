@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.playback.MiniSlot
 import app.siansa.playback.PreviewPlayer
 import coil3.compose.AsyncImage
@@ -128,6 +130,17 @@ internal fun PreviewMini(
             Box(Modifier.align(Alignment.BottomCenter)) { PreviewProgress(playing, at, if (slim) Space.Section else Space.Small) }
         }
     }
+}
+
+/** The preview playing [now], and the [last] one, still drawn while it slides away after it ends (Gitar, #1634). */
+internal class LastPreview(val now: PreviewPlayer.Playing?, val last: PreviewPlayer.Playing?)
+
+@Composable
+internal fun rememberLastPreview(): LastPreview {
+    val now by LocalGraph.current.previews.playing.collectAsStateWithLifecycle()
+    var last by remember { mutableStateOf(now) }
+    if (now != null && now != last) last = now
+    return LastPreview(now, last)
 }
 
 /** How far the preview has got, a line along the bottom like the song's; nothing while it loads. */

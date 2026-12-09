@@ -272,7 +272,7 @@ or not its name carries the artist's; remixes and live albums are their own. An 
 have is a single of it and isn't counted.
 
 **Previews.** **Preview** on a suggested artist, a new release or a missing album plays 30 seconds of it in the app,
-straight from Deezer. Your music pauses for it and stays paused after; a preview is never in your queue, your
+straight from Deezer. Your music (or book) pauses for it and stays paused after; a preview is never in your queue, your
 history or a scrobble. While it plays it takes the mini player's place, in a light accent colour, and
 the song comes back when it ends. **Stop** is on the button and in the mini player.
 

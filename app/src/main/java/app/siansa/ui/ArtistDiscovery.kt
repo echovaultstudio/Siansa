@@ -240,7 +240,7 @@ internal fun DiscoverBody(nav: NavController) {
     // A preview stops when the page is left.
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large) + PREVIEW_BAR)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
@@ -328,8 +328,6 @@ private suspend fun artistPreview(graph: app.siansa.AppGraph, artist: SuggestedA
 private suspend fun facesOf(graph: app.siansa.AppGraph, names: List<String>): Map<String, Artist> =
     names.mapNotNull { name -> graph.library.artistByName(name)?.let { name to it } }.toMap()
 
-/** The room kept at the foot of the page for the bar that shows while a preview plays. */
-private val PREVIEW_BAR = 64.dp
 
 /** A line said where a part has nothing to show. */
 @Composable

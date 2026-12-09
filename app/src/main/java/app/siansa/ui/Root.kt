@@ -287,8 +287,8 @@ fun SiansaRoot() {
                 if (floating) {
                     val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                     val active by graph.activePlayer.state.collectAsStateWithLifecycle()
-                    val previewing by graph.previews.playing.collectAsStateWithLifecycle()
-                    val slot = app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing != null)
+                    val previewing = rememberLastPreview()
+                    val slot = app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)
                     FloatingBottomBar(
                         glass = glass,
                         backdrop = backdrop.takeIf { glass > 0f && canBlur },
@@ -307,7 +307,7 @@ fun SiansaRoot() {
                         slot = slot,
                         mini = { kind, m ->
                           when (kind) {
-                            app.siansa.playback.MiniSlot.PREVIEW -> previewing?.let { p ->
+                            app.siansa.playback.MiniSlot.PREVIEW -> previewing.last?.let { p ->
                                 Box(m) {
                                     PreviewMini(p, FloatingMini(
                                         swipe = false, onHold = {}, leading = {},
@@ -354,12 +354,12 @@ fun SiansaRoot() {
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                         val active by graph.activePlayer.state.collectAsStateWithLifecycle()
                         // A Discover preview takes the mini player's place while it plays (the owner, 9 Dec).
-                        val previewing by graph.previews.playing.collectAsStateWithLifecycle()
-                        MiniSlotBox(app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing != null)) { kind ->
+                        val previewing = rememberLastPreview()
+                        MiniSlotBox(app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)) { kind ->
                             when (kind) {
                                 app.siansa.playback.MiniSlot.MUSIC -> Box(Modifier.sheetDragUp(sheet)) { MiniPlayer(player, onOpen = { sheet.open() }) }
                                 app.siansa.playback.MiniSlot.BOOK -> Box(Modifier.sheetDragUp(bookSheet)) { BookMiniPlayer(bookState) { bookSheet.open() } }
-                                app.siansa.playback.MiniSlot.PREVIEW -> previewing?.let { p -> PreviewMini(p) { graph.previews.stop() } }
+                                app.siansa.playback.MiniSlot.PREVIEW -> previewing.last?.let { p -> PreviewMini(p) { graph.previews.stop() } }
                                 app.siansa.playback.MiniSlot.NONE -> Unit
                             }
                         }
