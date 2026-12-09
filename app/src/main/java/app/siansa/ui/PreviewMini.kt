@@ -121,7 +121,7 @@ internal fun PreviewMini(
                 }
                 val button = if (slim) dims.button else MINI_BUTTON
                 Box(Modifier.size(button), contentAlignment = Alignment.Center) {
-                    if (playing.loading) CircularProgressIndicator(Modifier.size(button / 2), color = Accent, strokeWidth = 2.dp)  // spacing: exact (a ring)
+                    if (playing.loading) CircularProgressIndicator(Modifier.size(button - Space.Small), color = Accent, strokeWidth = 2.dp)  // spacing: exact (a ring round Stop)
                     IconButton(onClick = onStop, modifier = Modifier.size(button).testTag("previewStop")) {
                         Icon(Icons.Rounded.Stop, "Stop the preview", tint = Accent)
                     }
