@@ -516,6 +516,7 @@ internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, onOpe
         Text(
             when {
                 // Siansa Beats looks a few of your artists up each night (0.93): near the town set there.
+                found.beats && found.concerts.isEmpty() && found.area.isNotBlank() -> "No concerts in ${found.place} or across ${found.area} by artists you play or ones like them yet. Siansa Beats looks a few of them up each night."
                 found.beats && found.concerts.isEmpty() -> "No concerts near ${found.place} by the artists you play yet. Siansa Beats looks a few of them up each night."
                 found.beats && found.area.isNotBlank() -> "In ${found.place} first, then across ${found.area}, by artists you play and ones like them. Found by Siansa Beats in Google's listings."
                 found.beats -> "Near ${found.place}, by artists you play and ones like them. Found by Siansa Beats in Google's listings."
