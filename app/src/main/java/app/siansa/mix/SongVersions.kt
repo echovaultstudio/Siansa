@@ -11,8 +11,12 @@ object SongVersions {
     // who's featured is the same song, written another way on another release.
     private const val WORDS = """\b(live|remaster(ed)?|acoustic|demo|unplugged|session|version|edit|mono|stereo|take|explicit|clean|feat|ft|featuring)\b"""
 
-    /** "… feat. G-REX", "… ft. Someone", "… featuring Them" at a title's end, without brackets. */
-    private val FEATURING = Regex("""\s+(feat\.?|ft\.?|featuring)\s+[^()\[\]]*$""", RegexOption.IGNORE_CASE)
+    /**
+     * "… feat. G-REX", "… ft. Someone", "… featuring Them" at a title's end, without brackets. It stops at a spaced
+     * dash (Gitar, #1588): "Free feat. X - Hoax Remix" keeps " - Hoax Remix", a remix for [title]; a hyphen inside a
+     * name ("G-REX") isn't one.
+     */
+    private val FEATURING = Regex("""\s+(feat\.?|ft\.?|featuring)\s+(?:(?!\s+[-–—]\s)[^()\[\]])*$""", RegexOption.IGNORE_CASE)
     private val BRACKETS = Regex("""\s*[(\[][^)\]]*$WORDS[^)\]]*[)\]]\s*$""", RegexOption.IGNORE_CASE)
     private val DASH = Regex("""\s+[-–—]\s+[^-–—]*$WORDS[^-–—]*$""", RegexOption.IGNORE_CASE)
 
