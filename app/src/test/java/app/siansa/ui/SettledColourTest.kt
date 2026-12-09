@@ -67,5 +67,7 @@ class SettledColourTest {
         repeat(25) { ShownMixes.keep(mix("n$it")) }
         assertNull(ShownMixes.of("a"))
         assertEquals("Mix n24", ShownMixes.of("n24")?.title)
+        ShownMixes.forget("n24")  // a mix that's gone isn't shown from the kept copy
+        assertNull(ShownMixes.of("n24"))
     }
 }
