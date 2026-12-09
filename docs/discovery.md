@@ -273,7 +273,8 @@ have is a single of it and isn't counted.
 
 **Previews.** **Preview** on a suggested artist, a new release or a missing album plays 30 seconds of it in the app,
 straight from Deezer. Your music pauses for it and stays paused after; a preview is never in your queue, your
-history or a scrobble. **Stop** is on the button and in the bar at the foot of the page.
+history or a scrobble. While it plays it takes the mini player's place, in a light accent colour, and
+the song comes back when it ends. **Stop** is on the button and in the mini player.
 
 Artists, new releases and missing albums come from Deezer's public catalogue, asked by Siansa Beats with no
 account: only artist names are sent. Your phone fetches the pictures from Deezer, and a preview's sound when you
