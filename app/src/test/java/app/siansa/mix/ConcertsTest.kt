@@ -166,4 +166,35 @@ class BeatsConcertsTest {
         org.junit.Assert.assertTrue(ConcertRules.beatsProblem(app.siansa.net.BeatsApi.message(404, "not found")).contains("0.93"))
         org.junit.Assert.assertTrue(ConcertRules.beatsProblem("timeout").startsWith("Couldn't reach Siansa Beats"))
     }
+
+    /** One group an artist (the owner, 9 Dec): soonest first inside, the ones in your town first and marked. */
+    @Test fun groupsEachArtistsConcertsWithYourTownFirst() {
+        fun c(id: String, artist: String, date: String, near: Boolean = true, photo: String? = null) =
+            Concert(id, artist, "", date, "20:00", "Hall", if (near) "Helsinki" else "Berlin", near = near, photo = photo)
+        val concerts = listOf(
+            c("1", "Karnivool", "2027-01-05", near = false),
+            c("2", "Sleep Token", "2027-04-01", near = false),
+            c("3", "Sleep Token", "2027-03-01", photo = "https://cdn.example/st.jpg"),
+            c("4", "Northlane", "2027-02-01", near = false, photo = null),
+        )
+        val groups = ConcertRules.groups(concerts, marksHome = true)
+        org.junit.Assert.assertEquals(listOf("Sleep Token", "Karnivool", "Northlane"), groups.map { it.artist })
+        org.junit.Assert.assertEquals(listOf(true, false, false), groups.map { it.home })
+        org.junit.Assert.assertEquals(listOf("3", "2"), groups[0].concerts.map { it.id })
+        org.junit.Assert.assertEquals("https://cdn.example/st.jpg", groups[0].photo)
+        org.junit.Assert.assertNull(groups[2].photo)
+        org.junit.Assert.assertEquals("2 concerts · next Mon 1 Mar, Helsinki", ConcertRules.groupLine(groups[0]))
+        org.junit.Assert.assertEquals("1 concert · next Tue 5 Jan, Berlin", ConcertRules.groupLine(groups[1]))
+        // Ticketmaster's are all near by distance, so nothing is marked and the soonest comes first.
+        val unmarked = ConcertRules.groups(concerts, marksHome = false)
+        org.junit.Assert.assertEquals(listOf("Karnivool", "Northlane", "Sleep Token"), unmarked.map { it.artist })
+        org.junit.Assert.assertTrue(unmarked.none { it.home })
+    }
+
+    @Test fun siansaBeatsGivesTheArtistsPicture() {
+        val answer = app.siansa.data.AppJson.decodeFromString(BeatsConcertsAnswer.serializer(), """{"on":true,"town":"Helsinki","concerts":[
+            {"id":"a","artist":"Sleep Token","name":"","date":"2027-03-01","time":"","venue":"","city":"Helsinki","near":true,"photo":"https://cdn.example/st.jpg"},
+            {"id":"b","artist":"Northlane","name":"","date":"2027-03-02","time":"","venue":"","city":"Oslo","near":false,"photo":null}]}""")
+        org.junit.Assert.assertEquals(listOf("https://cdn.example/st.jpg", null), answer.concerts.map { it.photo })
+    }
 }

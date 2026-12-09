@@ -103,20 +103,29 @@ class SpacingListeningTest : SpacingCheck() {
         assertTrue("and wider than on Search", grown.right - grown.left > pill.right - pill.left)
     }
 
-    /** Discover's concerts (issue #1607): the rows are one even gap apart, and as far from the left edge as from the right. */
+    /**
+     * Discover's concerts (issue #1607), one card an artist (9 Dec): the cards are one even gap apart and as far from
+     * the left edge as from the right; an opened one's evenings are one even gap apart and centred in it.
+     */
     @Test fun concertsAreEvenlySpaced() {
-        val concerts = listOf("1", "2", "3").map { app.siansa.mix.Concert(it, "Hozier", "", "2027-03-1$it", "20:00", "3Arena", "Dublin", link = "https://www.ticketmaster.ie/") }
-        compose.setContent {
-            SiansaTheme { app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, java.time.LocalDate.of(2026, 12, 8)) {} }
+        val concerts = listOf("Hozier", "Northlane", "Karnivool").flatMap { artist ->
+            listOf("1", "2", "3").map { app.siansa.mix.Concert("$artist$it", artist, "", "2027-03-1$it", "20:00", "3Arena", "Dublin", link = "https://www.ticketmaster.ie/") }
         }
-        val rows = compose.onAllNodesWithTag("discoverConcert").fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(3, rows.size)
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, java.time.LocalDate.of(2026, 12, 8), opened = listOf("Hozier")) {} }
+        }
+        val groups = compose.onAllNodesWithTag("discoverConcertGroup").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(3, groups.size)
         val density = compose.density.density
         fun dp(px: Float) = (px / density).dp
-        assertEven("Gaps between concerts", dp(rows[1].top - rows[0].bottom), dp(rows[2].top - rows[1].bottom), tolerance = 1.dp)
+        assertEven("Gaps between artists", dp(groups[1].top - groups[0].bottom), dp(groups[2].top - groups[1].bottom), tolerance = 1.dp)
         val whole = compose.onNodeWithTag("discoverConcerts").getBoundsInRoot()
-        assertEven("A concert's left and right edges", dp(rows[0].left) - whole.left, whole.right - dp(rows[0].right), tolerance = 1.dp)
-        assertTrue("a concert is a finger high: ${dp(rows[0].height)}", dp(rows[0].height) >= 48.dp)
+        assertEven("An artist's left and right edges", dp(groups[1].left) - whole.left, whole.right - dp(groups[1].right), tolerance = 1.dp)
+        val rows = compose.onAllNodesWithTag("discoverConcert").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals("only the opened artist shows its evenings", 3, rows.size)
+        assertEven("Gaps between evenings", dp(rows[1].top - rows[0].bottom), dp(rows[2].top - rows[1].bottom), tolerance = 1.dp)
+        assertEven("An evening's left and right edges in its card", dp(rows[0].left - groups[0].left), dp(groups[0].right - rows[0].right), tolerance = 1.dp)
+        assertTrue("an evening is a finger high: ${dp(rows[0].height)}", dp(rows[0].height) >= 48.dp)
     }
 
     /** Recent searches: the rows are one height, follow each other without gaps, and their words sit in the middle (issue #177). */

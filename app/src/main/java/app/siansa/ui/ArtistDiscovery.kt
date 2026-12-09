@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,11 +70,14 @@ import coil3.compose.AsyncImage
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalUriHandler
 import app.siansa.log.AppLog
 import app.siansa.mix.Concert
+import app.siansa.mix.ConcertGroup
 import app.siansa.mix.ConcertRules
 import app.siansa.mix.ConcertsFound
 import app.siansa.mix.DiscoverAlbums
@@ -473,7 +477,7 @@ private fun ConcertsPart(off: Set<Int>, yours: List<String>, suggested: List<Sug
 
 /** The concerts found, the soonest first, under a line saying where they were looked for; or what went wrong. */
 @Composable
-internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, onOpen: (Concert) -> Unit) {
+internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, opened: List<String> = emptyList(), onOpen: (Concert) -> Unit) {
     if (found.problem != null) {
         Quiet(found.problem)
         return
@@ -491,20 +495,77 @@ internal fun ConcertsList(found: ConcertsFound, km: Int, today: LocalDate, onOpe
             },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page),
         )
-        found.concerts.forEach { c -> ConcertRow(c, today) { onOpen(c) } }
+        // One card per artist, opened to their evenings (the owner, 9 Dec): those in your town first and marked.
+        var open by rememberSaveable { mutableStateOf(opened) }
+        ConcertRules.groups(found.concerts, marksHome = found.beats).forEach { g ->
+            key(g.artist) {
+                ConcertGroupCard(g, found.place, g.artist in open, today, onToggle = { open = if (g.artist in open) open - g.artist else open + g.artist }, onOpen = onOpen)
+            }
+        }
     }
 }
 
-/** A concert: its day as a tile, who plays, when and where, and why it's shown. A tap opens its page (its tickets). */
+/**
+ * An artist's concerts (the owner, 9 Dec): their picture, how many and the next one, and a mark when one is in your
+ * town ([place]); a tap opens it to every evening, each opening its tickets.
+ */
 @Composable
-internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) {
-    val (month, day) = ConcertRules.tile(concert.date)
-    Row(
+internal fun ConcertGroupCard(group: ConcertGroup, place: String, open: Boolean, today: LocalDate, onToggle: () -> Unit, onOpen: (Concert) -> Unit) {
+    Column(
         Modifier
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
             .clip(RoundedCornerShape(Space.Medium))
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .testTag("discoverConcertGroup"),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TAP)
+                .clickable(onClickLabel = if (open) "Close ${group.artist}'s concerts" else "Show ${group.artist}'s concerts", onClick = onToggle)
+                .padding(Space.Medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+        ) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                // Its first letter until (or without) a picture.
+                Text(group.artist.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (group.photo != null) AsyncImage(model = group.photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                if (group.home && place.isNotBlank()) HomeMark("In ${place.substringBefore(",")}")
+                Text(group.artist, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(ConcertRules.groupLine(group), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(ConcertRules.why(group.next), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (open) Column(Modifier.padding(bottom = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            group.concerts.forEach { c -> ConcertRow(c, today, inGroup = true, home = group.home && c.near) { onOpen(c) } }
+        }
+    }
+}
+
+/** The mark on a concert in your town: the accent, small. */
+@Composable
+private fun HomeMark(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = OnAccent, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Accent).padding(horizontal = Space.Small, vertical = 2.dp).testTag("concertHome"),  // spacing: exact (a tag's inner)
+    )
+}
+
+/** A concert: its day as a tile, who plays, when and where, and why it's shown. A tap opens its page (its tickets). */
+@Composable
+internal fun ConcertRow(concert: Concert, today: LocalDate, inGroup: Boolean = false, home: Boolean = false, onOpen: () -> Unit) {
+    val (month, day) = ConcertRules.tile(concert.date)
+    Row(
+        Modifier
+            .padding(horizontal = if (inGroup) Space.Small else Space.Page)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.Medium))
+            .background(if (inGroup) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
             .then(if (concert.link != null) Modifier.clickable(onClickLabel = "Open ${concert.artist}'s tickets", onClick = onOpen) else Modifier)
             .padding(Space.Medium)
             .testTag("discoverConcert"),
@@ -520,14 +581,16 @@ internal fun ConcertRow(concert: Concert, today: LocalDate, onOpen: () -> Unit) 
             Text(day, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(concert.artist, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (home) HomeMark("Your town")
+            // In an artist's group the artist is said once, above.
+            if (!inGroup) Text(concert.artist, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (concert.name.isNotBlank()) Text(concert.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 // The day is said in full for a screen reader, as the tile is only looked at.
                 ConcertRules.line(concert, today), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { contentDescription = "$day $month · " + ConcertRules.line(concert, today) },
             )
-            Text(ConcertRules.why(concert), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!inGroup) Text(ConcertRules.why(concert), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (concert.link != null) Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

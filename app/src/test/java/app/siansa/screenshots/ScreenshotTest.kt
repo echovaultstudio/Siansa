@@ -2051,10 +2051,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.mix.Concert("1", "Hozier", "Unreal Unearth Tour", "2026-12-19", "19:30", "3Arena", "Dublin", "IE", "https://www.ticketmaster.ie/"),
                         app.siansa.mix.Concert("2", "The Unbelievably Long Named Orchestra Of Somewhere", "An Unbelievably Long Evening Name That Goes On And On", "2027-03-14", "20:00", "The Unbelievably Long Named Concert Hall", "Llanfairpwllgwyngyll", "GB", "https://www.ticketmaster.ie/", like = "The Unbelievably Long Named Band"),
                         app.siansa.mix.Concert("3", "Northlane", "", "2027-05-02", "", "", "Cork"),
+                        app.siansa.mix.Concert("4", "Hozier", "", "2027-01-08", "20:00", "The Academy", "Dublin", "IE", "https://www.ticketmaster.ie/"),
                     )
                     Column {
                         app.siansa.ui.DiscoverTabs(app.siansa.ui.Discover.Tab.entries, app.siansa.ui.Discover.Tab.CONCERTS) {}
-                        app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, day) {}
+                        // One card an artist (9 Dec), Hozier's opened to its two evenings.
+                        app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", concerts), 100, day, opened = listOf("Hozier")) {}
                     }
                     app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Dublin, Ireland", emptyList()), 50, day) {}
                     app.siansa.ui.ConcertsSetUp {}
@@ -2070,8 +2072,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.mix.Concert("2", "Northlane", "", "2027-05-02", "", "Tavastia", "Helsinki", "Finland", null),
                         // Elsewhere in the continent (0.93.1): after the town's, with its country, and one like yours.
                         app.siansa.mix.Concert("3", "Karnivool", "", "2027-02-02", "20:00", "Columbiahalle", "Berlin", "Germany", "https://tickets.example/3", like = "Sleep Token", near = false),
+                        // Grouped (9 Dec): Sleep Token plays your town too, so its card says so and comes first, opened.
+                        app.siansa.mix.Concert("4", "Sleep Token", "", "2027-03-20", "20:00", "Ziggo Dome", "Amsterdam", "Netherlands", "https://tickets.example/4", near = false),
                     )
-                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", concerts, beats = true, area = "Europe"), 100, day) {}
+                    app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", concerts, beats = true, area = "Europe"), 100, day, opened = listOf("Sleep Token")) {}
                     app.siansa.ui.ConcertsList(app.siansa.mix.ConcertsFound("Helsinki", emptyList(), beats = true), 100, day) {}
                     app.siansa.ui.ConcertsSetUp(beats = true) {}
                 }
