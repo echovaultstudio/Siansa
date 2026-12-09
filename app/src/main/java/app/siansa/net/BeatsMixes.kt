@@ -37,6 +37,8 @@ class BeatsMixes(
     // What it's like outside ("rain", "snow"…), for the names of the mixes of now (Beats 0.61); null when not known or
     // the weather is off.
     private val weather: suspend () -> String? = { null },
+    // Whether they're asked for: a shown user's (issue #1624) follow the user in use's switch, not their own settings.
+    private val isOn: (() -> Boolean)? = null,
 ) {
     private val shown = MutableStateFlow(kept())
     private val asking_ = MutableStateFlow(false)
@@ -58,7 +60,7 @@ class BeatsMixes(
     val state: StateFlow<Shelves?> = shown.asStateFlow()
 
     /** Whether Home shows Siansa Beats' mixes: it makes them, and they're switched on under its card. */
-    val on: Boolean get() = settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value
+    val on: Boolean get() = isOn?.invoke() ?: (settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value)
 
     /** Asks for the shelves when there are none, they're from another part of the day, or [force]. */
     suspend fun refresh(force: Boolean = false): Shelves? = asking.withLock { ask(force) }
@@ -163,6 +165,30 @@ class BeatsMixes(
 
         /** The shelves' titles as Home shows them: Siansa Beats' page says "For now" for the part of the day's. */
         fun title(shelf: Shelf): String = if (shelf.key == "now") "For now" else shelf.title
+
+        /** A shown user's name as their rows say it (issue #1624): their login, its first letter a capital ("Kids"). */
+        fun whoseName(login: String): String = login.trim().replaceFirstChar { it.titlecase() }.ifBlank { "Them" }
+
+        /**
+         * A shelf's [title] for [name]'s mixes (issue #1624, the owner's mockup, 9 Dec): "Made for you" is "Made for
+         * Kids", "More of you" "More of Kids"; any other ("For now") is "Kids · For now".
+         */
+        fun titleFor(title: String, name: String): String =
+            if (title.endsWith(" you")) title.dropLast(3) + name else "$name · $title"
+
+        /** The kind a mix is kept by: "beats-<id>", with whose it is for a shown user's ("~for:Kids", issue #1624). */
+        fun kindFor(mixId: String, whose: String?): String = "beats-$mixId" + (whose?.let { "$FOR$it" } ?: "")
+
+        /**
+         * What a shown user's kept mix id ends in (issue #1624, Gitar's finding): their name, letters and digits only, so
+         * their mix never shares an id with the user in use's ("now-1" is every listener's). Nothing for one's own.
+         */
+        fun idFor(whose: String?): String = whose?.filter { it.isLetterOrDigit() }?.lowercase()?.ifEmpty { "shown" }?.let { "~$it" } ?: ""
+
+        /** Whose a kept mix of [kind] is ([kindFor]); null for the user in use's own. */
+        fun madeFor(kind: String): String? = kind.substringAfter(FOR, "").ifBlank { null }
+
+        private const val FOR = "~for:"
 
         /** The part of the day [hour] is in, as Siansa Beats cuts it. */
         fun partOf(hour: Int): String = when (hour) {

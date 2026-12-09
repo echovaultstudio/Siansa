@@ -320,6 +320,31 @@ class SpacingSettingsTest : SpacingCheck() {
         gaps.forEach { assertEven("Arrange rows", gaps[0], it, 1.dp) }
     }
 
+    /**
+     * Arrange Home's two-tone tag (issue #1624: "Siansa Beats | Kids") is one line, as tall as a plain tag, and sits as
+     * far under its row's name as a plain tag does, a long name too.
+     */
+    @Test fun arrangeWhoseTagIsEvenWithAPlainTag() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.SHOWN_NOW).map(app.siansa.data.HomeRow::of),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
+                    names = app.siansa.ui.shownNames(listOf("Christopherson")),
+                    whose = mapOf(app.siansa.data.HomeSection.SHOWN_NOW to "Christopherson Christopherson"),
+                )
+            }
+        }
+        val tags = compose.onAllNodesWithTag("arrangeRowTag", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(2, tags.size)
+        val whose = compose.onAllNodesWithTag("arrangeRowWhose", useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        with(compose.density) {
+            assertEven("Tag heights", tags[0].height.toDp(), tags[1].height.toDp(), 1.dp)
+            assertEven("Whose half", tags[1].height.toDp(), whose.height.toDp(), 1.dp)
+        }
+    }
+
     /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */
     @Test fun settingsTilesAreOneHeightAndEvenlySpaced() {
         compose.setContent {

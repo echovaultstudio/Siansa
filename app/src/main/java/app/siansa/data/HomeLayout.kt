@@ -19,6 +19,14 @@ enum class HomeSection(val id: String, val label: String) {
     /** Siansa Beats' On repeat, Rediscover and New for you (the owner, 17 Nov: its own row); empty without them. */
     MORE_OF_YOU("more_of_you", "More of you"),
     /**
+     * The Siansa Beats mixes of the users shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * Max's): their For now, Made for and More of, rows of their own, named with whose they are. Empty unless another
+     * user is shown and Siansa Beats makes Home's mixes.
+     */
+    SHOWN_NOW("shown_now", "Their For now"),
+    SHOWN_MADE("shown_made", "Made for them"),
+    SHOWN_MORE("shown_more", "More of them"),
+    /**
      * Your listening (issues #1341, #1343): one card with a page each for hot now, top songs, this year's artists and
      * genres, and the Time Machine's look back lists. Its look is fixed: it's moved and hidden like any row, and its
      * cog has its colour alone (issue #1347). Empty without a listening history. Its id is from when it was the Time Machine card.
@@ -43,6 +51,9 @@ enum class HomeSection(val id: String, val label: String) {
     /** Its look can be changed under Arrange Home (issue #655); Your cards each have their own, in Settings › Home › Cards. */
     val lookable: Boolean get() = this != CARDS && this != NOTICES && this != TIME_MACHINE && this != ON_THIS_DAY
 
+    /** A row of the shown users' Siansa Beats mixes (issue #1624). */
+    val shown: Boolean get() = this in SHOWN
+
     /** It shows the look back lists the phone makes each day ([app.siansa.mix.TimeCards]). */
     val usesTimeCard: Boolean get() = this == TIME_MACHINE || this == ON_THIS_DAY
 
@@ -51,6 +62,15 @@ enum class HomeSection(val id: String, val label: String) {
 
     companion object {
         val default: List<HomeSection> = entries.toList()
+
+        /** The rows of the shown users' Siansa Beats mixes, and the shelf of Siansa Beats' answer each has. */
+        val SHOWN: Set<HomeSection> get() = setOf(SHOWN_NOW, SHOWN_MADE, SHOWN_MORE)
+        fun shelfOf(section: HomeSection): String? = when (section) {
+            CAROUSEL, SHOWN_NOW -> "now"
+            MADE_FOR_YOU, SHOWN_MADE -> "daily"
+            MORE_OF_YOU, SHOWN_MORE -> "more"
+            else -> null
+        }
 
         /**
          * Reads a saved order ("today,quick,…"). Unknown ids are dropped, and sections the saved order
@@ -114,7 +134,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         private val BIG_ROWS = setOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)
 
         /** The rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
-        private val BEATS_ROWS = setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU)
+        private val BEATS_ROWS = setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
 
         /** The look [section] comes in; [beats] while Siansa Beats fills it. */
         fun default(section: HomeSection, beats: Boolean = false): HomeLook = when {

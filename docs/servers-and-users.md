@@ -54,6 +54,8 @@ shows or hides its music, a sync button beside it and its libraries under its na
   one Navidrome). Their albums, artists, songs and playlists appear in your library, and everything about their
   music (streaming, covers, lyrics, scrobbles) uses *their* login. Users on another server (another address, or
   Emby next to Navidrome) can't be shown together: switch to them in **Settings › Your server** instead.
+  With Siansa Beats making Home's mixes, their mixes show on Home after yours, named as theirs, and what you play of
+  their music counts as their listen in Siansa Beats ([Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats)).
   Siansa recognises your server by its songs, so a user who reaches it at another address (a domain instead
   of an IP) still counts as the same server; while it checks, that user shows "Checking whether it's your server…".
 - **Hide your own music** (its switch), to see only another user's.

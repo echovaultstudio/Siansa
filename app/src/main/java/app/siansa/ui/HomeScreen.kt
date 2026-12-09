@@ -112,6 +112,8 @@ fun HomeScreen(nav: NavController) {
     LaunchedEffect(Unit) { graph.recentPlays.all() }
     // Albums played from libraries or users the source filter now hides drop out of the shortcuts (beta #17).
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
+    // The users shown with the one in use, for their Siansa Beats mixes (issue #1624).
+    val shownOthers = remember(shownUsers) { (shownUsers - app.siansa.data.Users.active).sorted() }
     val ownHidden by graph.library.ownHidden.collectAsStateWithLifecycle()
     val libraryVersion by graph.library.version.collectAsStateWithLifecycle()
     val shownRecentAlbums by produceState<Set<String>?>(null, recentPlays, shownUsers, ownHidden, libraryVersion) {
@@ -747,6 +749,10 @@ fun HomeScreen(nav: NavController) {
                             title = section !in homeSettings.homeUntitled,
                         )
                     }
+                }
+                // The shown users' Siansa Beats mixes (issue #1624): Kids' beside Max's, rows of their own.
+                HomeSection.SHOWN_NOW, HomeSection.SHOWN_MADE, HomeSection.SHOWN_MORE -> if (beatsMixesShown) {
+                    if (homeSettings.navidromeReady && shownOthers.isNotEmpty()) titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "beats_${section.id}") { ShownBeatsMixes(nav, section, shownOthers, look) }
                 }
                 // More of you, a row of its own (the owner, 17 Nov): Siansa Beats', or this phone's own.
                 HomeSection.MORE_OF_YOU -> if (beatsMixesShown) {
