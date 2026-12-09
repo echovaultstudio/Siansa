@@ -9,6 +9,12 @@ import app.siansa.mix.VibeTuning
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -232,60 +238,65 @@ fun SearchScreen(nav: NavController) {
     BackHandler(enabled = onDiscover && !sheet.isOpen) { discover = false }
 
     Screen(title = "Search", nav = null, behindBar = true) { padding ->
-        HorizontalPager(
-            pager,
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("searchPager"),
-            // Not while typing or looking at results: a sideways move then belongs to them.
-            userScrollEnabled = discoverOn && !active,
-            verticalAlignment = Alignment.Top,
-        ) { page ->
-            if (page == 1) {
+        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
+            // The bar stays where it is while the pages slide under it (issue #1620; the owner, 9 Dec: "the search bar
+            // should be static, and the discover chip should expand within the search bar upon swiping"): its Discover
+            // pill grows and fills with how far the swipe has come.
+            SearchBox(
+                query, { query = it }, active,
+                modifier = Modifier.focusRequester(focus).onFocusChanged {
+                    focused = it.isFocused
+                    // The box tapped on Discover: back to searching.
+                    if (it.isFocused) discover = false
+                },
+                onBack = { leaveSearch() },
+                onDiscover = if (discoverOn && !active) ({ discover = !discover }) else null,
+                onSearchKey = {
+                    keepSearch()
+                    focusManager.clearFocus()
+                },
+                progress = { if (discoverOn) (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f) else 0f },
+            )
+            HorizontalPager(
+                pager,
+                Modifier.weight(1f).fillMaxWidth().testTag("searchPager"),
+                // Not while typing or looking at results: a sideways move then belongs to them.
+                userScrollEnabled = discoverOn && !active,
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                if (page == 1) {
+                    Column(Modifier.fillMaxSize()) { DiscoverBody(nav) }
+                    return@HorizontalPager
+                }
                 Column(Modifier.fillMaxSize()) {
-                    // Back to Search as a swipe would go, without the keyboard: a box in use holds the page still, so
-                    // putting the cursor in it would stop the swipe back to Discover.
-                    DiscoverSideBar(onSearch = { discover = false })
-                    DiscoverBody(nav)
-                }
-                return@HorizontalPager
-            }
-            Column(Modifier.fillMaxSize()) {
-                SearchBox(
-                    query, { query = it }, active,
-                    modifier = Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused },
-                    onBack = { leaveSearch() },
-                    onDiscover = if (discoverOn && !active) ({ discover = true }) else null,
-                    onSearchKey = {
-                        keepSearch()
-                        focusManager.clearFocus()
-                    },
-                )
-                Spacer(Modifier.height(Space.Small))
-                if (busy) {
-                    Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                }
-                error?.let { ErrorText(it) }
-                when {
-                    focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
-                        recent,
-                        onPick = { picked ->
-                            query = picked.query
-                            focusManager.clearFocus()
-                            keepSearch()
-                        },
-                        onRemove = { scope.launch { graph.searchHistory.remove(it) } },
-                        onClear = { scope.launch { graph.searchHistory.clear() } },
-                    )
-                    query.trim().length < 2 -> BrowseGrid(nav)
-                    else -> SearchResultsList(
-                        results,
-                        books,
-                        soundSongs,
-                        soundBusy,
-                        nav,
-                        onOpen = ::keepSearch,
-                        query = query.trim(),
-                        canSound = aiProblem == null,
-                    )
+                    Spacer(Modifier.height(Space.Small))
+                    if (busy) {
+                        Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                    error?.let { ErrorText(it) }
+                    when {
+                        focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
+                            recent,
+                            onPick = { picked ->
+                                query = picked.query
+                                focusManager.clearFocus()
+                                keepSearch()
+                            },
+                            onRemove = { scope.launch { graph.searchHistory.remove(it) } },
+                            onClear = { scope.launch { graph.searchHistory.clear() } },
+                        )
+                        query.trim().length < 2 -> BrowseGrid(nav)
+                        else -> SearchResultsList(
+                            results,
+                            books,
+                            soundSongs,
+                            soundBusy,
+                            nav,
+                            onOpen = ::keepSearch,
+                            query = query.trim(),
+                            canSound = aiProblem == null,
+                        )
+                    }
                 }
             }
         }
@@ -312,96 +323,108 @@ internal fun SearchBox(
     onBack: () -> Unit = {},
     onDiscover: (() -> Unit)? = null,
     onSearchKey: () -> Unit = {},
+    /** How far the swipe to Discover has come, 0 (Search) to 1 (Discover): the pill grows and fills with it. */
+    progress: () -> Float = { 0f },
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQuery,
-        modifier = modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("searchField"),
-        // The longest hint that fits beside the Discover pill, at any text size (the owner: "make sure the
-        // text in search bar isn't cut off").
-        placeholder = { FittingHint(SEARCH_HINTS, onDiscover != null) },
-        leadingIcon = {
-            if (active) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("searchBack")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
+        // On Discover the pill takes the bar up to the magnifier and the word "Search", which stay to tap.
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current.merge(MaterialTheme.typography.bodyLarge)
+        val word = with(LocalDensity.current) { measurer.measure(SEARCH_HINTS.last(), style, maxLines = 1).size.width.toDp() }
+        val wide = (maxWidth - LEADING - word - Space.Section - Space.Small).coerceAtLeast(0.dp)
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            modifier = modifier.fillMaxWidth().testTag("searchField"),
+            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is (the
+            // owner: "make sure the text in search bar isn't cut off").
+            placeholder = { FittingHint(SEARCH_HINTS) },
+            leadingIcon = {
+                if (active) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("searchBack")) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                    }
+                } else {
+                    Icon(Icons.Rounded.Search, null)
                 }
-            } else {
-                Icon(Icons.Rounded.Search, null)
-            }
-        },
-        trailingIcon = onDiscover?.let { go -> { BarPill("Discover", Icons.Rounded.AutoAwesome, "searchTab-discover", Modifier.padding(end = Space.Small), go) } },
-        singleLine = true,
-        shape = RoundedCornerShape(SEARCH_CORNER),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedBorderColor = Color.Transparent,
-            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-        ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearchKey() }),
-    )
+            },
+            trailingIcon = onDiscover?.let { go -> { BarPill("Discover", Icons.Rounded.AutoAwesome, "searchTab-discover", Modifier.padding(end = Space.Small), progress, wide, go) } },
+            singleLine = true,
+            shape = RoundedCornerShape(SEARCH_CORNER),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearchKey() }),
+        )
+    }
 }
+
+/** The room the box keeps for its magnifier, as Material's text field lays it out. */
+private val LEADING = 48.dp
 
 /** The search box's hints, the longest first: the first that fits is shown. */
 internal val SEARCH_HINTS = listOf("Artists, albums, songs or a sound", "Artists, songs or a sound", "Songs or a sound", "Search")
 
 
-/** The first of [hints] that fits on one line; the last is cut with … if even it doesn't. */
+/** The first of [hints] that fits the room it's given on one line; the last is cut with … if even it doesn't. */
 @Composable
-internal fun FittingHint(hints: List<String>, beside: Boolean = false) {
-    // Tried again from the longest when the room changes: the pill comes or goes, or the text size changes.
-    var shown by remember(hints, beside, androidx.compose.ui.platform.LocalDensity.current.fontScale) { mutableIntStateOf(0) }
-    Text(
-        hints[shown], maxLines = 1, softWrap = false, overflow = if (shown == hints.lastIndex) TextOverflow.Ellipsis else TextOverflow.Clip,
-        onTextLayout = { if (it.hasVisualOverflow && shown < hints.lastIndex) shown++ },
-        modifier = Modifier.testTag("searchHint"),
-    )
-}
-
-/** A pill in the Search bar: the other page to go to, outlined, a finger high. */
-@Composable
-internal fun BarPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier
-            .heightIn(min = 40.dp)  // spacing: exact (a pill inside the 56 dp bar)
-            .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
-            .padding(horizontal = Space.Medium)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Tight),
-    ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+internal fun FittingHint(hints: List<String>) {
+    BoxWithConstraints {
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current
+        val room = constraints.maxWidth
+        // Measured, not tried: the room changes with every step of a swipe, and the hint must never be seen cut.
+        val fits = remember(hints, room, style) { hints.firstOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room } ?: hints.last() }
+        Text(fits, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("searchHint"))
     }
 }
 
-/** The same bar on Discover (issue #1612): Search to go back, and Discover filled, as the page shown. */
+/**
+ * The Discover pill at the end of the search box, a finger high. Outlined on Search; as the swipe to Discover comes
+ * ([progress], 0 to 1) it grows towards [wide] and fills with the accent, so on Discover it is most of the bar.
+ */
 @Composable
-internal fun DiscoverSideBar(onSearch: () -> Unit) {
+internal fun BarPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    modifier: Modifier = Modifier,
+    progress: () -> Float = { 0f },
+    wide: Dp = 0.dp,
+    onClick: () -> Unit,
+) {
+    val p = progress().coerceIn(0f, 1f)
+    val accent = MaterialTheme.colorScheme.primary
+    // The words change colour quickly around the middle, where the fill gets strong enough to carry the new one:
+    // a slow blend would leave them grey on a half-filled pill, hard to read mid-swipe.
+    val turned = ((p - 0.35f) / 0.3f).coerceIn(0f, 1f)
+    val ink = lerp(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onPrimary, turned)
     Row(
-        Modifier
-            .padding(horizontal = Space.Page)
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)  // spacing: exact (the search box's height)
-            .clip(RoundedCornerShape(SEARCH_CORNER))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .testTag("discoverBar")
-            .padding(Space.Small),
+        modifier
+            .layout { measurable, constraints ->
+                // Its own width on Search, [wide] on Discover, and every width between as the page moves.
+                val own = measurable.maxIntrinsicWidth(constraints.maxHeight)
+                val width = (own + ((wide.roundToPx() - own).coerceAtLeast(0) * progress().coerceIn(0f, 1f))).toInt()
+                val placed = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }
+            .heightIn(min = 40.dp)  // spacing: exact (a pill inside the 56 dp bar)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = p))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 1f - p), CircleShape)
+            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .semantics { selected = p > 0.5f }
+            .padding(horizontal = Space.Medium)
+            .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+        horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
     ) {
-        BarPill("Search", Icons.Rounded.Search, "searchTab-search", onClick = onSearch)
-        Row(
-            Modifier.weight(1f).heightIn(min = 40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).semantics { selected = true },  // spacing: exact
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
-        ) {
-            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            Text("Discover", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
-        }
+        Icon(icon, null, Modifier.size(18.dp), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
     }
 }
 

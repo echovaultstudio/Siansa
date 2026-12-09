@@ -303,8 +303,9 @@ class AppTourTest {
                 idle(2500)
                 compose.onNodeWithTag("discoverPage").assertExists()
                 shot("14b-discover")
-                compose.onNodeWithTag("searchTab-search").performClick()
-                idle(1000)
+                // The pill again goes back to Search (issue #1620: the bar stays, the pill shrinks back).
+                compose.onNodeWithTag("searchTab-discover").performClick()
+                idle(1500)
                 // The same by a swipe (the owner, 8 Dec: "one fluid motion"): left to Discover, right back.
                 compose.onNodeWithTag("searchPager").performTouchInput { swipeLeft() }
                 idle(1500)

@@ -241,8 +241,9 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
-Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left (the page follows your finger); tap
-**Search** or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
+Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left. The
+page follows your finger while the bar stays put, and the Discover pill grows and fills as you go. Tap the pill
+again, tap the search box, or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
 you" opens Discover. The **Servers** chips below apply to every part.
 
 Discover needs [Siansa Beats](siansa-beats.md). Siansa Beats works it out each night after 3 am from your listening,
