@@ -424,7 +424,8 @@ internal fun BarPill(
             .clip(CircleShape)
             .background(accent.copy(alpha = p))
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 1f - p), CircleShape)
-            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            // Said as what a tap does (Gitar, #1621): on Discover the pill goes back to Search.
+            .clickable(onClickLabel = if (p > 0.5f) "Back to Search" else label, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
             .semantics { selected = p > 0.5f }
             .padding(horizontal = Space.Medium)
             .testTag(tag),
