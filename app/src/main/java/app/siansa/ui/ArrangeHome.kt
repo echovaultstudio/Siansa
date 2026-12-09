@@ -1268,8 +1268,9 @@ internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): 
 private fun RowTag(text: String) {
     Text(
         text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+        // Tagged before its inner room, so a test measures the tag as seen, like the two-part one's (#1633).
         modifier = Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            .padding(horizontal = Space.Small, vertical = 2.dp).testTag("arrangeRowTag"),  // spacing: exact (a tag's inner)
+            .testTag("arrangeRowTag").padding(horizontal = Space.Small, vertical = 2.dp),  // spacing: exact (a tag's inner)
     )
 }
 
@@ -1286,7 +1287,7 @@ private fun WhoseRowTag(from: String, who: String) {
             modifier = Modifier.background(accent.copy(alpha = 0.12f)).padding(horizontal = Space.Small, vertical = 2.dp))  // spacing: exact (a tag's inner)
         Text(who, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false).background(accent).padding(horizontal = Space.Small, vertical = 2.dp).testTag("arrangeRowWhose"))  // spacing: exact (a tag's inner)
+            modifier = Modifier.weight(1f, fill = false).background(accent).testTag("arrangeRowWhose").padding(horizontal = Space.Small, vertical = 2.dp))  // spacing: exact (a tag's inner)
     }
 }
 
