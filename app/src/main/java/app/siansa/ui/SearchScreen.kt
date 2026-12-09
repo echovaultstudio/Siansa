@@ -135,6 +135,14 @@ fun SearchScreen(nav: NavController) {
     val toDiscover by SearchReset.discover.collectAsStateWithLifecycle()
     LaunchedEffect(toDiscover) {
         if (toDiscover) {
+            // Discover opens with an empty box (Gitar, #1621): the bar is the box now, and a search left in it would
+            // hide the pill and hold the page still, with no way back but the bottom bar.
+            query = ""
+            results = null
+            books = null
+            soundSongs = null
+            error = null
+            focusManager.clearFocus()
             discover = true
             SearchReset.discoverHandled()
         }
