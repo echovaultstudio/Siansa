@@ -370,7 +370,7 @@ class AppTourTest {
                 tab("Settings")
                 waitText("All services")
                 // Scrolled into view: the start page stays where the last tile left it.
-                compose.onNodeWithTag("hubManage").performScrollTo().performClick()
+                compose.onNodeWithTag("hubManage").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                 idle(1500)
                 shot("19-settings-services")
                 if (!exists("Siansa Beats")) problems += "Services doesn't list Siansa Beats"
@@ -378,7 +378,7 @@ class AppTourTest {
                 idle(400)
                 // The search: "battery" finds Pure black and lands on Theme.
                 tab("Settings")
-                compose.onNodeWithTag("hubSearch").performScrollTo().performClick()
+                compose.onNodeWithTag("hubSearch").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                 idle(600)
                 compose.onNodeWithTag("findSetting").performTextInput("battery")
                 idle(800)
@@ -617,8 +617,11 @@ class AppTourTest {
     private fun settingsRow(page: String) {
         tab("Settings")
         waitText(page)
-        // The tile itself, not the Home tab of the same name, scrolled into view on the longer page.
-        compose.onAllNodes(hasTestTag("hubTile") and hasText(page)).onFirst().performScrollTo().performClick()
+        // The tile itself, not the Home tab of the same name, scrolled into view on the longer page. Pressed by its own
+        // click: the page runs on behind the mini player (issue #1674), so a tile just scrolled into view can be under
+        // it, where a tap at its middle would land on the mini player.
+        compose.onAllNodes(hasTestTag("hubTile") and hasText(page)).onFirst().performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         idle()
     }
 
