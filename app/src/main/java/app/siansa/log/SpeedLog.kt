@@ -130,7 +130,8 @@ object SpeedLog {
         val callback = line.substringAfter("} ", "").substringBefore(":").trim()
             .ifEmpty { line.substringAfter("(", "").substringBefore(")") }
         val cls = callback.substringBefore('@').substringAfterLast('.')
-        return cls.replace(Regex("""\$\d+$"""), "").replace(Regex("""\$\$ExternalSyntheticLambda\d+"""), " (lambda)").ifEmpty { "something" }
+        // "[$]" for a dollar sign: in a raw string "$" before a name is a template.
+        return cls.replace(Regex("""[$]\d+$"""), "").replace(Regex("""[$][$]ExternalSyntheticLambda\d+"""), " (lambda)").ifEmpty { "something" }
     }
 
     internal fun keyName(code: Int): String = when (code) {
