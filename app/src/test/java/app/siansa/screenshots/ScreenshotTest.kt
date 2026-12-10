@@ -698,7 +698,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // One rule for a picture's colours (issue #1672; the owner, 10 Dec: a Made for Kids mix in Cut-outs, painted
             // in the row's Moss green, on a maroon page made up from the mix's id): Moss cards of covers in the covers'
             // own colours, and a mix's page in its picture's colour.
-            Scene("picture_colours") {
+            Scene("picture_colours_from_covers") {
                 val fakes = mapOf(
                     "pc-arne" to Color(0xFF2E9A3A), "pc-pinocchio" to Color(0xFF2F6FB0),
                     "pc-sponge" to Color(0xFFF0E070), "pc-maffay" to Color(0xFF151515),
