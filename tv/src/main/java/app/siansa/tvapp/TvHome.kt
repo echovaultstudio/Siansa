@@ -243,15 +243,16 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
     val shown = tvRows(settings, cards).filter { row ->
         if (row.card != null) cards.firstOrNull { it.id == row.card }?.shown == true else row.section !in settings.homeHidden
     }
-    // Your listening's card once for both rows that show it (Gitar's review of #1651: each asked for it).
-    val timeCardNow = if (shown.any { it.card == null && it.section.usesTimeCard }) timeCard(graph) else null
     val rows = coroutineScope {
+        // Your listening's card once for both rows that show it (Gitar's review of #1651), asked alongside the other
+        // rows and waited for only by those two (Gitar's reviews of #1649 and #1657: a slow card held up all of Home).
+        val timeCardNow = if (shown.any { it.card == null && it.section.usesTimeCard }) async { timeCard(graph) } else null
         shown.map { row ->
             async {
                 try {
                     val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
                     if (card != null) listOfNotNull(cardRow(graph, card))
-                    else homeSectionRows(graph, row.section, timeCardNow).map { arranged(it, row.section, settings) }
+                    else homeSectionRows(graph, row.section, if (row.section.usesTimeCard) timeCardNow?.await() else null).map { arranged(it, row.section, settings) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
