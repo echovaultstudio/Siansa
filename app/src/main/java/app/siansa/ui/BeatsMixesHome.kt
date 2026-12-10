@@ -274,7 +274,7 @@ internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
  * A Siansa Beats mix as it's kept here, to open its page: its kind ("beats-rediscover") is its selector, so a shortcut
  * pinned to it opens the newest one ([latestMixId]).
  */
-internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
+fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
     val today = LocalDate.now().toString()
     return Mix(beatsMixId(mix, today, whose), BeatsMixes.kindFor(mix.id, whose), today, mix.name, beatsMixDescription(mix), "", songs,
         System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
