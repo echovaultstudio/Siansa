@@ -243,16 +243,20 @@ private suspend fun homeSectionRows(graph: AppGraph, section: Section): List<TvR
 
 /**
  * Siansa Beats' [shelf] ("now", "daily", "more") as a row, asked of [source] as the phone's Home asks it, its mixes'
- * songs from the library. A mix of forgotten artists stays out unless Artist radios are from your listening only, as
- * on the phone (they're in Artist radios). [whose]: a shown user's, named as theirs ("Made for Kids").
+ * songs from the library. A mix of forgotten artists found in the library stays out unless Artist radios are from your
+ * listening only, as on the phone (they're in Artist radios). [whose]: a shown user's, named as theirs ("Made for Kids").
  */
 private suspend fun beatsRow(graph: AppGraph, source: app.siansa.net.BeatsMixes, shelf: String, whose: String?): TvRow? {
     val answer = runCatching { source.refresh() }.getOrNull() ?: source.state.value ?: return null
     val found = answer.shelves.firstOrNull { it.key == shelf } ?: return null
     val mine = app.siansa.mix.ArtistsFrom.of(settings(graph).artistRadiosFrom) == app.siansa.mix.ArtistsFrom.MINE
-    val items = found.mixes.filter { it.people.isEmpty() || mine }.mapNotNull { mix ->
+    val items = found.mixes.mapNotNull { mix ->
         val songs = graph.library.songs(mix.songIds)
-        if (songs.isEmpty()) null else TvItem.OfBeatsMix(mix, songs, answer.keepDays, whose)
+        if (songs.isEmpty()) return@mapNotNull null
+        // Left out only when its forgotten artists are found in the library (they're in Artist radios then), as the
+        // phone does (Gitar's review of #1647).
+        if (!mine && mix.people.isNotEmpty() && app.siansa.ui.forgottenArtists(mix, songs) { id -> graph.library.artist(id) }.isNotEmpty()) return@mapNotNull null
+        TvItem.OfBeatsMix(mix, songs, answer.keepDays, whose)
     }
     val title = app.siansa.net.BeatsMixes.title(found).let { t -> whose?.let { app.siansa.net.BeatsMixes.titleFor(t, it) } ?: t }
     return TvRow(title, items)
