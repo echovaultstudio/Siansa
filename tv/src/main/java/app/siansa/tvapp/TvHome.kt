@@ -247,7 +247,7 @@ private suspend fun homeSectionRows(graph: AppGraph, section: Section): List<TvR
  * listening only, as on the phone (they're in Artist radios). [whose]: a shown user's, named as theirs ("Made for Kids").
  */
 private suspend fun beatsRow(graph: AppGraph, source: app.siansa.net.BeatsMixes, shelf: String, whose: String?): TvRow? {
-    val answer = runCatching { source.refresh() }.getOrNull() ?: source.state.value ?: return null
+    val answer = refreshed { source.refresh() } ?: source.state.value ?: return null
     val found = answer.shelves.firstOrNull { it.key == shelf } ?: return null
     val mine = app.siansa.mix.ArtistsFrom.of(settings(graph).artistRadiosFrom) == app.siansa.mix.ArtistsFrom.MINE
     val items = found.mixes.mapNotNull { mix ->
@@ -303,6 +303,19 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
 }
 
 private fun settings(graph: AppGraph) = graph.settings.current
+
+/**
+ * [refresh]'s answer, or null when it failed: the answer kept from before is used then. A cancelled Home load stays
+ * cancelled (Gitar's review of #1649: runCatching caught the cancel and finished the request for nothing).
+ */
+internal suspend fun <T> refreshed(refresh: suspend () -> T?): T? = try {
+    refresh()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    AppLog.d("Tv", "Home: asking again failed (${e.message}); what was kept is shown")
+    null
+}
 
 /** The phone's own mixes from your listening for [row] (MixRules.personalIn), each made when picked. */
 private fun personalTiles(graph: AppGraph, row: Section): List<TvItem> = app.siansa.mix.MixRules.personalIn(row)
@@ -576,8 +589,14 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
     fun beatsMix(item: TvItem.OfBeatsMix, open: (String) -> Unit) {
         scope.launch {
             val kept = app.siansa.ui.keptBeatsMix(item.mix, item.songs, item.keepDays, item.whose)
-            runCatching { graph.mixes.save(kept) }.onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "Siansa Beats' mix ${item.mix.name} wasn't kept: ${it.message}") }
-            open(kept.id)
+            // Its page opens only once it's kept: a mix that wasn't has no page (Gitar's review of #1653).
+            runCatching { graph.mixes.save(kept) }
+                .onSuccess { open(kept.id) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    AppLog.w("Tv", "Siansa Beats' mix ${item.mix.name} wasn't kept: ${it.message}")
+                    notify("Couldn't open ${item.mix.name}. Try again in a moment.")
+                }
         }
     }
 
