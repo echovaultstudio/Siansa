@@ -192,11 +192,14 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
     val started = android.os.SystemClock.elapsedRealtime()
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
     // asking a listen server that doesn't answer, artist radios asking for similar artists) held up the rest.
+    // Your listening's card once for both rows that show it (Gitar's review of #1651: each asked for it).
+    val visible = Section.visible(settings.homeOrder, settings.homeHidden)
+    val card = if (visible.any { it.usesTimeCard }) timeCard(graph) else null
     val rows = coroutineScope {
-        Section.visible(settings.homeOrder, settings.homeHidden).map { section ->
+        visible.map { section ->
             async {
                 try {
-                    homeSectionRows(graph, section).map { arranged(it, section, settings) }
+                    homeSectionRows(graph, section, card).map { arranged(it, section, settings) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -235,7 +238,7 @@ private val homeKept = HomeRowsKept()
  * Siansa Beats making Home's mixes (as on the phone: BeatsSound.mixes and its use for mixes switched on), For now, Made
  * for you, More of you and the shown users' rows are its shelves; without it, the phone's own.
  */
-private suspend fun homeSectionRows(graph: AppGraph, section: Section): List<TvRow> {
+private suspend fun homeSectionRows(graph: AppGraph, section: Section, card: app.siansa.mix.TimeCard? = null): List<TvRow> {
     val s = settings(graph)
     val beats = app.siansa.net.BeatsSound.mixes.value && s.beatsFor(app.siansa.data.BeatsUse.MIXES)
     val shelf = Section.shelfOf(section)
@@ -247,27 +250,31 @@ private suspend fun homeSectionRows(graph: AppGraph, section: Section): List<TvR
             beatsRow(graph, graph.beatsMixesOf(user), shelf, whose)
         }
     }
-    return listOfNotNull(homeRow(graph, section))
+    return listOfNotNull(homeRow(graph, section, card))
 }
 
 /**
  * Siansa Beats' [shelf] ("now", "daily", "more") as a row, asked of [source] as the phone's Home asks it, its mixes'
- * songs from the library. A mix of forgotten artists stays out unless Artist radios are from your listening only, as
- * on the phone (they're in Artist radios). [whose]: a shown user's, named as theirs ("Made for Kids").
+ * songs from the library. A mix of forgotten artists found in the library stays out unless Artist radios are from your
+ * listening only, as on the phone (they're in Artist radios). [whose]: a shown user's, named as theirs ("Made for Kids").
  */
 private suspend fun beatsRow(graph: AppGraph, source: app.siansa.net.BeatsMixes, shelf: String, whose: String?): TvRow? {
-    val answer = runCatching { source.refresh() }.getOrNull() ?: source.state.value ?: return null
+    val answer = refreshed { source.refresh() } ?: source.state.value ?: return null
     val found = answer.shelves.firstOrNull { it.key == shelf } ?: return null
     val mine = app.siansa.mix.ArtistsFrom.of(settings(graph).artistRadiosFrom) == app.siansa.mix.ArtistsFrom.MINE
-    val items = found.mixes.filter { it.people.isEmpty() || mine }.mapNotNull { mix ->
+    val items = found.mixes.mapNotNull { mix ->
         val songs = graph.library.songs(mix.songIds)
-        if (songs.isEmpty()) null else TvItem.OfBeatsMix(mix, songs, answer.keepDays, whose)
+        if (songs.isEmpty()) return@mapNotNull null
+        // Left out only when its forgotten artists are found in the library (they're in Artist radios then), as the
+        // phone does (Gitar's review of #1647).
+        if (!mine && mix.people.isNotEmpty() && app.siansa.ui.forgottenArtists(mix, songs) { id -> graph.library.artist(id) }.isNotEmpty()) return@mapNotNull null
+        TvItem.OfBeatsMix(mix, songs, answer.keepDays, whose)
     }
     val title = app.siansa.net.BeatsMixes.title(found).let { t -> whose?.let { app.siansa.net.BeatsMixes.titleFor(t, it) } ?: t }
     return TvRow(title, items)
 }
 
-private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
+private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.siansa.mix.TimeCard? = null): TvRow? {
     val library = graph.library
     fun albums(list: List<Album>) = list.distinctBy { it.id }.take(ROW_SIZE).map { TvItem.OfAlbum(it) }
     return when (section) {
@@ -286,7 +293,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
         Section.MORE_OF_YOU -> TvRow(Section.MORE_OF_YOU.label, personalTiles(graph, Section.MORE_OF_YOU))
         // Your listening (issues #1341, #1343): the time chosen on the phone's card (Last 30 days at first), its top
         // songs to play and its most played artists; nothing without a listening history.
-        Section.TIME_MACHINE -> timeCard(graph)?.let { card ->
+        Section.TIME_MACHINE -> timeCard?.let { card ->
             val range = app.siansa.mix.ListenRange.of(settings(graph).listenRange)
             val data = card.range(range)
             val songs = data?.songs?.takeIf { it.songIds.isNotEmpty() }?.let { TvItem.OfTimeList(it, "Your top songs", range.label) }
@@ -295,7 +302,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
         }
         // On this day (the owner, 27 Nov): a year ago today, last year this month, last month and last year, as the
         // phone's card has them (OnThisDay), those hidden in its cog left out.
-        Section.ON_THIS_DAY -> timeCard(graph)?.let { card ->
+        Section.ON_THIS_DAY -> timeCard?.let { card ->
             val s = settings(graph)
             TvRow(Section.ON_THIS_DAY.label, app.siansa.ui.OnThisDay.lists(card, app.siansa.ui.OnThisDay.hasHistory(s), app.siansa.ui.OnThisDay.hidden(s.onThisDayHidden))
                 .map { list -> app.siansa.ui.OnThisDay.words(list).let { w -> TvItem.OfTimeList(list, w.title, w.line) } })
@@ -328,8 +335,21 @@ private fun settings(graph: AppGraph) = graph.settings.current
 /** Your listening's card, brought up to date as the phone's Home does when it shows it; null with nothing played yet. */
 private suspend fun timeCard(graph: AppGraph): app.siansa.mix.TimeCard? {
     if (!settings(graph).navidromeReady) return null
-    val card = runCatching { graph.timeCards.refresh() }.getOrNull() ?: graph.timeCards.current
+    val card = refreshed { graph.timeCards.refresh() } ?: graph.timeCards.current
     return card?.takeIf { !it.empty }
+}
+
+/**
+ * [refresh]'s answer, or null when it failed: the answer kept from before is used then. A cancelled Home load stays
+ * cancelled (Gitar's review of #1649: runCatching caught the cancel and finished the request for nothing).
+ */
+internal suspend fun <T> refreshed(refresh: suspend () -> T?): T? = try {
+    refresh()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    AppLog.d("Tv", "Home: asking again failed (${e.message}); what was kept is shown")
+    null
 }
 
 /** The phone's own mixes from your listening for [row] (MixRules.personalIn), each made when picked. */
@@ -621,8 +641,14 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
     fun beatsMix(item: TvItem.OfBeatsMix, open: (String) -> Unit) {
         scope.launch {
             val kept = app.siansa.ui.keptBeatsMix(item.mix, item.songs, item.keepDays, item.whose)
-            runCatching { graph.mixes.save(kept) }.onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "Siansa Beats' mix ${item.mix.name} wasn't kept: ${it.message}") }
-            open(kept.id)
+            // Its page opens only once it's kept: a mix that wasn't has no page (Gitar's review of #1653).
+            runCatching { graph.mixes.save(kept) }
+                .onSuccess { open(kept.id) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    AppLog.w("Tv", "Siansa Beats' mix ${item.mix.name} wasn't kept: ${it.message}")
+                    notify("Couldn't open ${item.mix.name}. Try again in a moment.")
+                }
         }
     }
 
@@ -740,10 +766,12 @@ internal const val RANDOM_PICKS = "Random picks"  // Section.RANDOM.label
  */
 internal fun steadyRows(old: List<TvRow>?, new: List<TvRow>): List<TvRow> {
     if (old == null) return new
-    val before = old.associateBy { it.title }
+    val before = old.associateBy { it.key }
     val kept = new.map { row ->
-        val was = before[row.title] ?: return@map row
-        if (was == row || row.title == RANDOM_PICKS) was else row
+        val was = before[row.key] ?: return@map row
+        // Random picks keeps its albums, but takes what Arrange Home now says of it (Gitar's review of #1645).
+        val next = if (row.title == RANDOM_PICKS) row.copy(items = was.items) else row
+        if (was == next) was else next
     }
     return if (kept == old) old else kept
 }
