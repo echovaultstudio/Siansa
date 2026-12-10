@@ -236,7 +236,7 @@ private const val ROW_SIZE = 24
  * sections hidden there left out, and the ones only a phone can show (notices, cards, books…) skipped. Each row is read
  * on its own, so one that fails leaves the others.
  */
-suspend fun homeRows(graph: AppGraph): List<TvRow> {
+suspend fun homeRows(graph: AppGraph, onRead: (List<TvRow>) -> Unit = {}): List<TvRow> {
     val settings = graph.settings.current
     val started = android.os.SystemClock.elapsedRealtime()
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
@@ -247,13 +247,18 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
     val shown = tvRows(settings, cards).filter { row ->
         if (row.card != null) cards.firstOrNull { it.id == row.card }?.shown == true else row.section !in settings.homeHidden
     }
+    // Each row as it's read (issue #1666): [onRead] has the rows read so far, in Home's order, after each one, as the
+    // phone's Home shows each part once it's read. The rows' reads run on the caller's dispatcher, so [done] is only
+    // touched from one thread.
+    val done = arrayOfNulls<List<TvRow>>(shown.size)
+    var firstShown = false
     val rows = coroutineScope {
         // Your listening's card once for both rows that show it (Gitar's review of #1651), asked alongside the other
         // rows and waited for only by those two (Gitar's reviews of #1649 and #1657: a slow card held up all of Home).
         val timeCardNow = if (shown.any { it.card == null && it.section.usesTimeCard }) async { timeCard(graph) } else null
-        shown.map { row ->
+        shown.mapIndexed { i, row ->
             async {
-                try {
+                val read = try {
                     val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
                     if (card != null) listOfNotNull(cardRow(graph, card))
                     else homeSectionRows(graph, row.section, if (row.section.usesTimeCard) timeCardNow?.await() else null).map { arranged(it, row.section, settings) }
@@ -263,12 +268,23 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
                     AppLog.w("Tv", "Home row ${row.key} failed: ${e.message}")
                     emptyList()
                 }
+                done[i] = read
+                val soFar = readSoFar(done.asList())
+                if (!firstShown && soFar.isNotEmpty()) {
+                    firstShown = true
+                    AppLog.d("Tv", "Home: first rows read in ${android.os.SystemClock.elapsedRealtime() - started} ms")
+                }
+                onRead(soFar)
+                read
             }
         }.awaitAll().flatten().filter { it.items.isNotEmpty() }
     }
     AppLog.d("Tv", "Home: ${rows.size} rows read in ${android.os.SystemClock.elapsedRealtime() - started} ms")
     return rows
 }
+
+/** The rows read so far ([done], in Home's order, null where a row isn't read yet), the empty ones left out. */
+internal fun readSoFar(done: List<List<TvRow>?>): List<TvRow> = done.filterNotNull().flatten().filter { it.items.isNotEmpty() }
 
 /**
  * Home's rows as last shown (issue #1074), kept while the app runs: Home is left and come back to all the time on the
@@ -506,7 +522,11 @@ fun TvHome() {
             // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
             if (readHere) delay(RELOAD_PAUSE_MS)
         }
-        val next = steadyRows(rows, homeRows(graph))
+        // Opened with nothing to show yet, each row shows once it's read (issue #1666); with rows already shown, they're
+        // replaced only once all are read, so a row isn't taken away and put back as Home is read again.
+        val opening = rows == null
+        val read = homeRows(graph) { soFar -> if (opening && soFar.isNotEmpty()) rows = soFar }
+        val next = steadyRows(rows, read)
         readHere = true
         if (next !== rows) rows = next
         homeKept.keep(graph, next)
