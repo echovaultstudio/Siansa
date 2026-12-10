@@ -323,4 +323,17 @@ class TvRemoteSweepTest {
         assertTrue("Left left the row", focused()?.let { "Mix 1" in wordsOf(it) } == true)
     }
     @Test fun about() = check("About") { app.siansa.ui.AboutScreen(LocalNav.current) }
+
+    /**
+     * Home with something in Shortcuts (issue #1664): its row's key was "quick", the same as the pill bar's, and Home
+     * stopped the app as soon as it was read. The sweep's Home had no shortcuts, so it never saw it.
+     */
+    @Test fun homeWithAShortcutOpens() {
+        graph.settings.setHomeHidden(emptySet())
+        kotlinx.coroutines.runBlocking { graph.recentPlays.note("album/sweep-album", "Sweep album", null) }
+        page { TvHome() }
+        val shortcut = androidx.compose.ui.test.hasText("Sweep album", substring = true) or androidx.compose.ui.test.hasContentDescription("Sweep album", substring = true)
+        compose.waitUntil(20_000) { compose.onAllNodes(shortcut, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("The pill bar is there beside the Shortcuts row", compose.onAllNodesWithTag("tvPillBar").fetchSemanticsNodes().isNotEmpty())
+    }
 }
