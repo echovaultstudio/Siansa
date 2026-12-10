@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
@@ -147,6 +149,14 @@ private fun SearchBrowse(recent: List<app.siansa.data.RecentSearch>, radios: Boo
         contentPadding = PaddingValues(bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Section),
     ) {
+        // Discover, as on the phone's Search (the owner, 8 Dec: "Discover is now part of search"): artists you may like,
+        // new releases and what's missing, from Siansa Beats (issue #895).
+        item("discover") {
+            val nav = app.siansa.ui.LocalNav.current
+            Box(Modifier.padding(horizontal = TV_EDGE)) {
+                TvButton("Discover", Icons.Rounded.Explore, modifier = Modifier.testTag("tvDiscover"), onClick = { nav.navigate(TvRoutes.DISCOVER) })
+            }
+        }
         if (recent.isNotEmpty()) item("recent") {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                 Text("Recent searches", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
@@ -162,7 +172,8 @@ private fun SearchBrowse(recent: List<app.siansa.data.RecentSearch>, radios: Boo
         }
         if (radios) item("radios") { TvItemRow(TvRow("Radios", moodRadios.map { TvItem.OfMood(it) })) }
         if (genres.isNotEmpty()) item("genres") { TvItemRow(TvRow("Genres", genres.map { TvItem.OfGenre(it) })) }
-        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { EmptyNote("Type or say what you're looking for.") }
+        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { Text("Type or say what you're looking for.", style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = TV_EDGE)) }
     }
 }
 

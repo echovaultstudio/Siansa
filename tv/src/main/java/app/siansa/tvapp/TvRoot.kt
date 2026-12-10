@@ -72,9 +72,10 @@ object TvRoutes {
     const val LIKED = "liked"
     const val LOG = "settings/logs"
     const val ARRANGE = "tv/arrange-home"
+    const val DISCOVER = "tv/discover"
 
     /** The phone's pages the TV puts its own in place of. */
-    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE)
+    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, DISCOVER)
 
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
@@ -84,7 +85,12 @@ object TvRoutes {
 }
 
 /** The tabs along the top, in order. */
-private val TABS = listOf(TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library", TvRoutes.SEARCH to "Search", TvRoutes.SETTINGS to "Settings")
+private val TABS = listOf(
+    TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library", TvRoutes.SEARCH to "Search",
+    // Flow, the phone's own page (DSCVR: moods and vibes), a tab as on the phone's bar (issue #895).
+    app.siansa.data.NavTab.DSCVR.route to app.siansa.data.NavTab.DSCVR.label,
+    TvRoutes.SETTINGS to "Settings",
+)
 
 /**
  * The TV app's frame: sign-in until a server is set, then the tabs along the top and the page under them. Every page of
@@ -180,6 +186,8 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.LIKED) { TvPage { TvLiked() } }
                     composable(TvRoutes.LOG) { TvPage { TvLog() } }
                     composable(TvRoutes.ARRANGE) { TvPage { TvArrangeHome() } }
+                    // Discover, the phone's own (on its Search): artists you may like, new releases, what's missing.
+                    composable(TvRoutes.DISCOVER) { TvPage { app.siansa.ui.DiscoverBody(LocalNav.current) } }
                     composable(TvRoutes.SIMILAR_SONGS) { TvPage { TvSimilarSongs(it.arguments?.getString("id").orEmpty()) } }
                     // The rest of the app's pages, the phone's own, for what the TV doesn't redo (settings, sync…).
                     siansaRoutes(nav, except = TvRoutes.own)

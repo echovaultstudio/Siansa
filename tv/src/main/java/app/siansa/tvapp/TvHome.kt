@@ -104,6 +104,8 @@ sealed interface TvItem {
     data class OfCardSong(val songs: List<app.siansa.data.Song>, val index: Int, val card: String) : TvItem {
         override val key get() = "cs:$card:$index:" + songs[index].id
     }
+    /** One of Your listening's reports (the phone's page, `report/{id}`): OK opens it. */
+    data class OfReport(val report: app.siansa.ui.ListeningReport) : TvItem { override val key get() = "rp:" + report.id }
     /** One of the day's mixes that isn't made yet (Morning, Daytime, Evening, Night, or a vibe of your own): made when picked, then played. */
     data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
 }
@@ -633,6 +635,8 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
         is TvItem.OfCardSong -> item.songs[item.index].let { song ->
             TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide)
         }
+        is TvItem.OfReport -> TvTile(item.report.title, "Your listening · ${item.report.period.lowercase().replaceFirstChar { it.uppercase() }}", null,
+            { nav.navigate("report/${item.report.id}") }, modifier, width = width, colors = tileColors("report-${item.report.id}"), wide = wide)
         is TvItem.OfPersonal -> TvTile(item.kind.title, "Made for you today", null, { play.personal(item.kind) }, modifier, width = width, colors = tileColors(item.kind.title), wide = wide)
     }
 }

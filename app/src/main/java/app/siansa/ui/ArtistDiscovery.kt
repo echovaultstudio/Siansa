@@ -197,7 +197,7 @@ internal fun DiscoverRedirect(nav: NavController) {
  * part of search"), with a link to its settings at the foot.
  */
 @Composable
-internal fun DiscoverBody(nav: NavController) {
+fun DiscoverBody(nav: NavController) {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()

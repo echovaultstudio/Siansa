@@ -67,7 +67,8 @@ what's off the screen, and stop at its ends; up and down change rows.
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and
-  favourite artists. Time machine is on the phone only for now. Similar albums and the other pages with many albums
+  favourite artists, and **Your listening**: this month, last month, this year and this time last year, each opening
+  its report, as on the phone. Time machine is on the phone only for now. Similar albums and the other pages with many albums
   (a genre, a label, Appears on) are six across too.
 - **Albums, playlists and mixes**: the cover (a playlist's own cover from the server) and what it is at the top, with the artists, genre and label in
   plain words to open, then Play, Shuffle and Add to favourites in line under them (an album also has **Similar albums**,
@@ -87,6 +88,9 @@ what's off the screen, and stop at its ends; up and down change rows.
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
+- **Discover** (on Search, as on the phone): artists you may like, new releases and what's missing, from Siansa
+  Beats, the phone's own page.
+- **Flow** (a tab along the top, as on the phone's bar): moods and vibes, and each vibe's page, the phone's own.
 - **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a line saying
   whether it's liked, whether shuffle is on and what plays next, a thin line for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
   round the bars like a record). Under the time line, a short
