@@ -60,7 +60,7 @@ fun AboutScreen(nav: NavController) {
     }
     Screen(title = "About", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Siansa", tag = "about") {

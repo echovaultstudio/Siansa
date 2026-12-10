@@ -3,6 +3,7 @@ package app.siansa
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
@@ -33,6 +35,7 @@ import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceRow
 import app.siansa.ui.Space
+import app.siansa.ui.endBehindBars
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -343,6 +346,39 @@ class SpacingSettingsTest : SpacingCheck() {
             assertEven("Tag heights", tags[0].height.toDp(), tags[1].height.toDp(), 1.dp)
             assertEven("Whose half", tags[1].height.toDp(), whose.height.toDp(), 1.dp)
         }
+    }
+
+    /**
+     * Settings and every Screen page (issue #1674; the owner, 10 Dec: they stopped above the mini player in a black band):
+     * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above
+     * them.
+     */
+    @Test fun aPageRunsBehindTheBarsAndItsLastRowScrollsClearOfThem() {
+        val bars = 120.dp
+        val scroll = androidx.compose.foundation.ScrollState(0)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalBottomBarPadding provides bars) {
+                    app.siansa.ui.Screen("A page", null) { padding ->
+                        Column(
+                            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page")
+                                .verticalScroll(scroll).endBehindBars().padding(Space.Page),
+                        ) {
+                            repeat(40) { androidx.compose.material3.Text("Row ${it + 1}", Modifier.height(48.dp).testTag("row")) }
+                        }
+                    }
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        assertEven("The page runs on to the screen's bottom edge", page.bottom, screen.bottom, 1.dp)
+        compose.runOnIdle { kotlinx.coroutines.runBlocking { scroll.scrollTo(scroll.maxValue) } }
+        compose.waitForIdle()
+        val last = compose.onNodeWithText("Row 40").getBoundsInRoot()
+        assertTrue("Scrolled to its end, the last row is clear of the bars (${last.bottom} vs ${screen.bottom - bars})", last.bottom <= screen.bottom - bars)
+        // …and it ends a page margin above them, as it ended above the bars before.
+        assertEven("Room under the last row, above the bars", screen.bottom - bars - last.bottom, Space.Page, 2.dp)
     }
 
     /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */

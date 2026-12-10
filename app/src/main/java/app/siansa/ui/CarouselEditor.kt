@@ -144,7 +144,7 @@ fun CarouselEditor(nav: NavController, id: String) {
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

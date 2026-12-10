@@ -48,7 +48,7 @@ import app.siansa.net.SourceKind
 fun SourcePickerScreen(nav: NavController) {
     Screen(title = "Where's your music?", nav = null) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Space.Small),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small),
         ) {
             Text(
                 "Welcome to Siansa! Pick where your music lives. You can add smart extras on the next step.",
@@ -118,7 +118,7 @@ fun SmartExtrasScreen(nav: NavController, sourceName: String) {
     val kind = SourceKind.parse(sourceName)
     Screen(title = "Smart extras", nav = nav) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

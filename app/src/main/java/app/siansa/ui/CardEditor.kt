@@ -135,7 +135,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(horizontal = Space.Page)
                 .padding(bottom = Space.Section)
                 .navigationBarsPadding()

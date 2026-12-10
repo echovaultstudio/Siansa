@@ -245,7 +245,7 @@ fun SearchScreen(nav: NavController) {
     // From Discover, back is Search first.
     BackHandler(enabled = onDiscover && !sheet.isOpen) { discover = false }
 
-    Screen(title = "Search", nav = null, behindBar = true) { padding ->
+    Screen(title = "Search", nav = null) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             // The bar stays where it is while the pages slide under it (issue #1620; the owner, 9 Dec: "the search bar
             // should be static, and the discover chip should expand within the search bar upon swiping"): its Discover

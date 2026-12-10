@@ -131,7 +131,7 @@ fun SettingsHub(nav: NavController) {
     val users = remember(settings.navidromeUrl, settings.navidromeUser) { Users.all(context) }
     Screen(title = "Settings", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             SearchBox(nav)
@@ -308,7 +308,7 @@ fun HelpScreen(nav: NavController) {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     Screen(title = "Help", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Something wrong?", tag = "report") {
@@ -401,7 +401,7 @@ fun RadiosScreen(nav: NavController) {
     val byBeats = settings.beatsReady && beatsMakes
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
@@ -583,7 +583,7 @@ fun StreamingDataScreen(nav: NavController) {
 
     Screen(title = "Storage", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
@@ -702,7 +702,7 @@ fun LogsScreen(nav: NavController) {
     ) { padding ->
         LazyColumn(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
-            contentPadding = PaddingValues(Space.Page),
+            contentPadding = PaddingValues(start = Space.Page, top = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Page)),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
             item {

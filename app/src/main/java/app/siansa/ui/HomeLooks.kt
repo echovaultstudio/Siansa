@@ -681,7 +681,7 @@ fun HomeRowListScreen(nav: androidx.navigation.NavController) {
         return
     }
     val (title, items) = row
-    Screen(title, nav, behindBar = true) { padding ->
+    Screen(title, nav) { padding ->
         androidx.compose.foundation.lazy.LazyColumn(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxWidth().testTag("homeRowList"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Section)),
