@@ -975,13 +975,22 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
  * covers and the same fallback, so the page and the picture are one colour. Before, the page took a colour made up from
  * the mix's id, whatever its covers. [mix] null (not read yet): the colour made up from [id].
  */
-internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, tone: (String) -> Color? = ::coverMain): Color {
+internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): Color {
     if (drawn != null) return drawn
     if (mix == null) return lerp(tileColors(id).first, Color.Black, 0.25f)
-    val covers = app.siansa.data.albumCovers(mix.songs, 6)
+    val covers = mixPageCovers(mix, mosaic)
     val paint = pictureGround(null, null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
     return lerp(paint.first, Color.Black, 0.25f)
 }
+
+/**
+ * The covers a mix's page picture shows (Gitar's review of #1673): with no look kept from Home ([mosaic]), the four the
+ * mosaic draws, or the one it shows with fewer than four ([CoverMosaic]); else the six its card picture is made of
+ * ([MixPagePicture]).
+ */
+internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
+    if (mosaic) app.siansa.data.albumCovers(mix.songs).distinct().let { if (it.size < 4) it.take(1) else it.take(4) }
+    else app.siansa.data.albumCovers(mix.songs, 6)
 
 /**
  * The cover a mix's page takes its colour from (issue #1597; the owner, 7 Dec: the page's colour "seems totally off"): the

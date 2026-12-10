@@ -45,19 +45,35 @@ class PictureGroundTest {
         assertEquals(PicturePaint.of(own.first, own.second), pictureGround(null, null, "unknown", listOf("unknown"), own, tone))
     }
 
-    @Test fun aMixsPageIsTheColourOfItsPicture() {
-        val songs = listOf(Song(id = "1", title = "Ut i naturen", albumId = "a1", coverArt = "arne"), Song(id = "2", title = "Till Godislandet", albumId = "a2", coverArt = "pinocchio"))
-        val mix = Mix("m1", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", songs, 0L, false)
-        val picture = pictureGround(null, null, topCover(albumCoversOf(songs), null), albumCoversOf(songs).distinct(), tileColors(mix.id), tone)
-        assertEquals(lerp(picture.first, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
-        // Not the colour made up from its kind of mix, as before.
+    private val kids = listOf(
+        Song(id = "1", title = "Ut i naturen", albumId = "a1", coverArt = "arne"),
+        Song(id = "2", title = "Till Godislandet", albumId = "a2", coverArt = "pinocchio"),
+    )
+    private val mix = Mix("m1", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", kids, 0L, false)
+
+    @Test fun aMixsPageIsTheColourOfItsCovers() {
+        // Two covers, green then blue: the page is the first cover's green as the picture paints it (made bright
+        // enough), darkened as a page is, whatever colour the mix's id makes (Gitar's review of #1673).
+        val green = PicturePaint.of(this.green, blue).first
+        assertEquals(lerp(green, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
         assertNotEquals(lerp(tileColors(mix.selectorId).first, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
+    }
+
+    @Test fun aMixsMosaicPageTakesTheCoversTheMosaicShows() {
+        // Fewer than four covers: the mosaic shows one, so the page is its colour; four or more: the four it draws.
+        assertEquals(listOf("arne"), mixPageCovers(mix, mosaic = true))
+        val six = (1..6).map { Song(id = "$it", title = "Song $it", albumId = "a$it", coverArt = "c$it") }
+        assertEquals(listOf("c1", "c2", "c3", "c4"), mixPageCovers(mix.copy(songs = six), mosaic = true))
+        assertEquals(6, mixPageCovers(mix.copy(songs = six), mosaic = false).size)
+        // A cover the mosaic doesn't show never sets the page's colour.
+        val tones5 = mapOf("c5" to Color.Red)
+        val idColours = tileColors("m1")
+        assertEquals(lerp(PicturePaint.of(idColours.first, idColours.second).first, Color.Black, 0.25f), mixPageColour(mix.copy(songs = six), "m1", null, mosaic = true, tone = { tones5[it] }))
     }
 
     @Test fun aMixsPageShowingTheCoverSiansaBeatsDrewTakesThatCoversColour() {
         val drawn = Color(0xFF334455)
-        assertEquals(drawn, mixPageColour(null, "m1", drawn, tone))
+        assertEquals(drawn, mixPageColour(null, "m1", drawn, tone = tone))
     }
 
-    private fun albumCoversOf(songs: List<Song>) = app.siansa.data.albumCovers(songs, 6)
 }

@@ -535,7 +535,7 @@ fun MixScreen(nav: NavController, id: String) {
         nav = nav,
         title = m?.title ?: "Mix",
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
-        color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null) },
+        color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
