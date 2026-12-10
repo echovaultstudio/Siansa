@@ -141,8 +141,8 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
 - **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
   passthrough** (below), **Mixes** (Today's mix and vibes, how far a radio wanders, what plays when the queue ends),
   **Discovery** (how genres are told, where similar music comes from, Flow's moods) and **Scrobbling**.
-- **Look**: **Theme** (the TV is always dark) and **Home**: notices at the top and the kinds of notice, and Arrange
-  Home (see Home above).
+- **Look**: **Theme** (the TV is always dark) and **Home**: Notices at the top on or off, Arrange Home (see Home
+  above), and at the foot of the page the kinds of notice.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
