@@ -348,7 +348,6 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
-    /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */
     /**
      * Settings and every Screen page (issue #1674; the owner, 10 Dec: they stopped above the mini player in a black band):
      * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above
@@ -382,6 +381,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Room under the last row, above the bars", screen.bottom - bars - last.bottom, Space.Page, 2.dp)
     }
 
+    /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */
     @Test fun settingsTilesAreOneHeightAndEvenlySpaced() {
         compose.setContent {
             SiansaTheme {

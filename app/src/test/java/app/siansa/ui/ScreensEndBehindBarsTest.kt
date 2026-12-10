@@ -14,11 +14,15 @@ import java.io.File
 class ScreensEndBehindBarsTest {
     private val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
 
-    /** What ends a page behind the bars: its own scroll's end, or a shared list that ends so itself. */
+    /**
+     * What ends a page behind the bars, on the scroll itself (Gitar's review of #1675: not any mention on the page): a
+     * scrolling column's verticalScroll followed by endBehindBars(), a lazy list's contentPadding whose bottom is
+     * bottomBarPadding, or a shared list that ends so itself (checked in theSharedListsEndBehindTheBarsThemselves).
+     */
     private val ends = listOf(
-        "endBehindBars()", "bottomBarPadding(",
-        // These end their lists with bottomBarPadding themselves.
-        "AlbumsGridOrList(", "ArtistsGridOrList(", "CoverRowsPage(", "HomeSettingsSheet(",
+        Regex("""\.verticalScroll\([^()]*(?:\([^()]*\))?[^()]*\)\s*\.endBehindBars\(\)"""),
+        Regex("""contentPadding = [\w.]*PaddingValues\([^{}]{0,240}?bottom = [^,\n]*bottomBarPadding\("""),
+        Regex("""(?<![\w.])(AlbumsGridOrList|ArtistsGridOrList|CoverRowsPage|HomeSettingsSheet)\("""),
     )
 
     /** Pages with nothing to scroll: a line of text. */
@@ -41,7 +45,7 @@ class ScreensEndBehindBarsTest {
     @Test fun everyPageEndsBehindTheBars() {
         val all = pages()
         assertTrue("found the pages (${all.size})", all.size > 40)
-        val short = all.filter { (_, named, code) -> named !in nothingToScroll && named !in endInTheirParts && ends.none { it in code } }.map { it.first }
+        val short = all.filter { (_, named, code) -> named !in nothingToScroll && named !in endInTheirParts && ends.none { it.containsMatchIn(code) } }.map { it.first }
         assertEquals("These pages end above the mini player and the tabs", emptyList<String>(), short)
     }
 
