@@ -565,8 +565,9 @@ fun StreamingDataScreen(nav: NavController) {
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
             val u = usage.valueOrNull()
-            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads.
-            DownloadsGroup(nav)
+            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads. Not on the
+            // TV, which has no downloads (the owner, 10 Dec: "Dont include them in tv build not needed").
+            if (!tv) DownloadsGroup(nav)
 
             // The TV sets its own size (StorageBudget, issue #1104): the sizes to pick from did nothing there.
             val tvSongsMb = if (tv) app.siansa.data.StorageBudget.ofTv(context).songsMb else null
