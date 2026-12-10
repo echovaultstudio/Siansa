@@ -138,6 +138,16 @@ songs are: it needs Siansa Beats or AudioMuse-AI, and a mix whose songs haven't 
 colours until they have. Or **Siansa** (amber and frost) or **Mono** (greys). A card keeps its colours while it's on
 screen. Moving cards stand still while Home scrolls, and when Android's "Remove animations" is on. A name over a picture fades into the picture's own deep colour, not black.
 
+One rule decides a picture's colours, so they always go with the covers it shows:
+
+1. **By mood**, **Siansa** or **Mono**, when that's the row's choice.
+2. Otherwise, a picture made of covers (a mosaic, stickers, cut-outs, taped, one cover, Glow, Poster, Frost) takes
+   **the colours of those covers**. With one colour among them, the second is a deeper shade of it.
+3. A section's card **Colour** (Moss and the others) paints only a picture that has no covers.
+
+A mix's page takes the colour of the picture it shows: the cover Siansa Beats drew when it shows that, otherwise the
+same covers' colour its picture is painted in.
+
 The same cog has **Show its title**: turn it off and the section shows without the heading above it ("Your evening",
 "Recently played"), keeping the gap where it was. And its **Colour**: a card shows the section's cards in the chosen
 look, and **As Home** follows the choice made under Cards, or pick one for this section alone. For Shortcuts, As Home

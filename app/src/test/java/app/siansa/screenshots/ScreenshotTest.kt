@@ -695,6 +695,50 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // One rule for a picture's colours (issue #1672; the owner, 10 Dec: a Made for Kids mix in Cut-outs, painted
+            // in the row's Moss green, on a maroon page made up from the mix's id): Moss cards of covers in the covers'
+            // own colours, and a mix's page in its picture's colour.
+            Scene("picture_colours_from_covers") {
+                val fakes = mapOf(
+                    "pc-arne" to Color(0xFF2E9A3A), "pc-pinocchio" to Color(0xFF2F6FB0),
+                    "pc-sponge" to Color(0xFFF0E070), "pc-maffay" to Color(0xFF151515),
+                )
+                // Their colours as the phone has read them, so the rule has covers' colours to paint with.
+                fakes.forEach { (id, c) -> app.siansa.ui.CoverToneStore.put(id, app.siansa.ui.CoverTones(c, c)) }
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(c, colorFilter = filter) })
+                }
+                val covers = listOf("pc-arne", "pc-arne", "pc-pinocchio", "pc-sponge", "pc-maffay")
+                val songs = covers.mapIndexed { i, c -> app.siansa.data.Song(id = "pc$i", title = "Song $i", albumId = "pc-a$c", coverArt = c) }
+                val mix = app.siansa.data.Mix("pc-mix", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", songs, 0L, false)
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.MOSS) {
+                    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        // Wrapping, so the card with no covers shows beside them.
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                            for (style in listOf(app.siansa.data.PictureStyle.CUTOUTS, app.siansa.data.PictureStyle.PILE, app.siansa.data.PictureStyle.MOSAIC)) {
+                                Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                                    app.siansa.ui.CardPicture(covers, null, Color(0xFF7A2040) to Color(0xFF402030), "Candlelit Cabin Chorus, Made for Kids",
+                                        Modifier.size(104.dp), style = style, showName = true)
+                                    Text("${style.label} · Moss", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                                app.siansa.ui.CardPicture(emptyList(), null, Color(0xFF7A2040) to Color(0xFF402030), "No covers: Moss", Modifier.size(104.dp),
+                                    style = app.siansa.data.PictureStyle.GLOW, showName = true)
+                                Text("No covers", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        // A mix's page: its colour behind its picture, as the page paints it.
+                        Box(Modifier.fillMaxWidth().background(app.siansa.ui.mixPageColour(mix, mix.id, drawn = null)).padding(Space.Page), contentAlignment = Alignment.Center) {
+                            androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.DEFAULT) {
+                                app.siansa.ui.CardPicture(covers, null, app.siansa.ui.tileColors(mix.id), mix.title, Modifier.size(160.dp),
+                                    style = app.siansa.data.PictureStyle.CUTOUTS, names = false)
+                            }
+                        }
+                    }
+                }
+            },
             // On this day (the owner, 27 Nov): the day's card new with its ring, a month's covers scattered, a year's two by two.
             Scene("on_this_day") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
