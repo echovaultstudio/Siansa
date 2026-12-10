@@ -22,6 +22,11 @@ class BeatsHeadersTest {
         assertEquals("SiansaTV/1.4.2 (SHIELD Android TV)", BeatsHeaders.userAgent("1.4.2", "SHIELD Android TV", tv = true))
         assertEquals("Siansa/1.4.2", BeatsHeaders.userAgent("1.4.2", null))
         assertEquals("Siansa/1.4.2 (odd name)", BeatsHeaders.userAgent("1.4.2", "odd)name"))  // no bracket breaks it
+        // A name OkHttp would refuse in a header (Gitar, #1639): only its printable ASCII is kept.
+        assertEquals("Siansa/1.4.2 (Redmi Note 12)", BeatsHeaders.userAgent("1.4.2", "Redmi Note 12 青春版"))
+        assertEquals("Siansa/1.4.2", BeatsHeaders.userAgent("1.4.2", "青春版"))
+        assertEquals("Siansa/1.4.2 (a b)", BeatsHeaders.userAgent("1.4.2", "a\tb\u0007"))
+        okhttp3.Request.Builder().url("http://x/").header("User-Agent", BeatsHeaders.userAgent("1.4.2", "Mi 青春版 ©\n")).build()
     }
 
     @Test fun eachRequestGetsAShortId() {

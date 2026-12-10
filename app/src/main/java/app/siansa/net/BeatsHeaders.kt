@@ -19,7 +19,10 @@ object BeatsHeaders {
 
     /** "Siansa/1.4.2 (Pixel 8)", or "SiansaTV/…" from the TV ([tv]); without a device's name, "Siansa/1.4.2". */
     fun userAgent(version: String, phone: String?, tv: Boolean = false): String {
-        val name = phone?.replace(Regex("[()\\r\\n]"), " ")?.trim().orEmpty()
+        // Printable ASCII only, without brackets: OkHttp refuses any other character in a header, so a phone named
+        // in Chinese would make every request to Siansa Beats throw (Gitar, #1639).
+        val name = phone.orEmpty().map { if (it in ' '..'~' && it != '(' && it != ')') it else ' ' }
+            .joinToString("").replace(Regex(" +"), " ").trim()
         val app = if (tv) "SiansaTV" else "Siansa"
         return if (name.isEmpty()) "$app/$version" else "$app/$version ($name)"
     }
