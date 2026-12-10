@@ -104,11 +104,14 @@ fun TvTile(
         } else {
             Cover(coverId, SMALL_COVER, art, shape)
         }
-        // Names and lines as the row's Arrange Home settings say (issue #895): a cover grid of many columns has none.
-        if (LocalTileNames.current) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+        // Names and lines as the row's Arrange Home settings say (issue #895), each on its own: a cover grid of many
+        // columns has no names, and its lines still show when they're on (Gitar's review of #1651).
+        val names = LocalTileNames.current
+        val lines = LocalTileLines.current && !subtitle.isNullOrBlank()
+        if (names || lines) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
-            if (colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (LocalTileLines.current && !subtitle.isNullOrBlank()) {
+            if (names && colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (lines && subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
