@@ -576,9 +576,14 @@ fun TvHome() {
                 )
             }
         }
-        items(loaded, key = { it.key }) { row -> TvItemRow(row) }
+        // Each row's key apart from the column's own items (issue #1664): Shortcuts' key is its section's, "quick", the
+        // same as the pill bar's, and two items with one key stopped the app as Home opened.
+        items(loaded, key = { homeRowKey(it) }) { row -> TvItemRow(row) }
     }
 }
+
+/** A Home row's key in Home's column, apart from the column's own items (the pill bar, the sync line, the empty text). */
+internal fun homeRowKey(row: TvRow): String = "row:" + row.key
 
 /** How a row of [count] covers fills the screen (issue #996). */
 enum class RowLook { WIDE_CARDS, FILLED, SCROLLING }
