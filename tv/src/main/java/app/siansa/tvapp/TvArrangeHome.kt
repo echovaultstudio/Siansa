@@ -85,7 +85,7 @@ fun TvArrangeHome() {
         // Each kind of notice and how it shows, the phone's own choices, at the foot: its choices go along a line, and
         // above the rows the remote went down through them and never on to the rows.
         if (notices) {
-            Text("Kinds of notice", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
+            Text("Kinds of notice (Top of Home)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
             app.siansa.ui.NoticeKinds(settings.notices) { kind, mode ->
                 AppLog.i("Tv", "Notices › ${kind.label}: ${mode.label}")
                 graph.settings.setNoticeMode(kind, mode)
