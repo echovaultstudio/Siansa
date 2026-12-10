@@ -280,35 +280,9 @@ Artists, new releases and missing albums come from Deezer's public catalogue, as
 account: only artist names are sent. Your phone fetches the pictures from Deezer, and a preview's sound when you
 tap Preview.
 
-**Concerts.** Off until you switch it on. Concerts still to come near your town by the artists you play most, and
-by the artists suggested to you (those say who they're like). Each shows its day, the time, the venue and the
-town; tap one to open its page on Ticketmaster. Looked for once a day.
-
-**With Siansa Beats** (0.93 or newer), concerts can come from it instead, found in Google's event listings: set your
-**town** and a free **SerpApi key** (from [serpapi.com](https://serpapi.com), 250 searches a month) on Siansa Beats' page
-under **Listening › Settings › Concerts**. Each night it looks up a few artists in turn: your most played, your music
-server's favourites (Navidrome's stars), artists of your library in the genres you've played most lately, and artists
-like yours (those say who they're like). Artists who've stopped (a band that split) are skipped. **Also elsewhere in**
-picks a continent: your town's concerts come first, then the rest of it, each saying its country. **Look now** runs the
-day's searches straight away. Concerts are grouped by artist, with their picture: tap an artist to see all their
-concerts, and a concert to open its tickets. An artist playing your town comes first, marked **In** and your town. While Siansa Beats has a town and a key, Discover shows
-its concerts and Ticketmaster isn't asked. Sent to SerpApi, by Siansa Beats: an artist's name and the town. This is
-new, and may change or be taken out again.
-
-Without Siansa Beats' concerts, under **Settings › Discovery › Discover page** switch on **Concerts** and fill in:
-
-- **Town**: where to look around. It's typed, so Siansa never reads where your phone is.
-- **Ticketmaster key**: free. Make an account at [developer.ticketmaster.com](https://developer.ticketmaster.com)
-  and copy its **Consumer Key**. It's kept encrypted on this phone, and never in the log or a backup.
-- **Within**: 50, 100, 250 or 500 km of the town.
-
-Concerts come from Ticketmaster, so only concerts it sells or lists are shown. Sent to Ticketmaster: your key, an
-artist's name and your town's place rounded to about 5 km. The town's name is sent to Open-Meteo once, to find
-where it is.
-
 Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
-page**: Discover altogether (its pill in Search's box goes, and nothing is asked of Siansa Beats or Ticketmaster for it), or
-**Artists like yours**, **New releases**, **Missing albums**, **Previews** and **Concerts** one by one.
+page**: Discover altogether (its pill in Search's box goes, and nothing is asked of Siansa Beats for it), or
+**Artists like yours**, **New releases**, **Missing albums** and **Previews** one by one.
 
 ## Rediscover
 
