@@ -37,6 +37,15 @@ class TvLookTest {
         assertTrue(landed >= 0f && landed + 560f <= 1200f)
     }
 
+    @Test fun theNextSongFollowsTheRepeatMode() {
+        val queue = listOf(Song(id = "1", title = "One"), Song(id = "2", title = "Two"))
+        assertEquals("2", nextSong(queue, 0, androidx.media3.common.Player.REPEAT_MODE_OFF)?.id)
+        // Repeat one: this song again, nothing to name. Repeat all on the last: the first again.
+        assertEquals(null, nextSong(queue, 0, androidx.media3.common.Player.REPEAT_MODE_ONE))
+        assertEquals("1", nextSong(queue, 1, androidx.media3.common.Player.REPEAT_MODE_ALL)?.id)
+        assertEquals(null, nextSong(queue, 1, androidx.media3.common.Player.REPEAT_MODE_OFF))
+    }
+
     @Test fun nowPlayingSaysWhatsOnInOneLine() {
         val next = Song(id = "2", title = "Slow Return", artist = "Glass Harbour")
         assertEquals("♥ Liked  ·  Shuffle on  ·  Next: Slow Return · Glass Harbour", nowLine(liked = true, shuffle = true, next = next))

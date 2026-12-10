@@ -691,10 +691,12 @@ internal const val RANDOM_PICKS = "Random picks"  // Section.RANDOM.label
  */
 internal fun steadyRows(old: List<TvRow>?, new: List<TvRow>): List<TvRow> {
     if (old == null) return new
-    val before = old.associateBy { it.title }
+    val before = old.associateBy { it.key }
     val kept = new.map { row ->
-        val was = before[row.title] ?: return@map row
-        if (was == row || row.title == RANDOM_PICKS) was else row
+        val was = before[row.key] ?: return@map row
+        // Random picks keeps its albums, but takes what Arrange Home now says of it (Gitar's review of #1645).
+        val next = if (row.title == RANDOM_PICKS) row.copy(items = was.items) else row
+        if (was == next) was else next
     }
     return if (kept == old) old else kept
 }
