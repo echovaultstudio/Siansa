@@ -404,7 +404,7 @@ fun RadiosScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            val beatsOn = byBeats && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
+            val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
             SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
                     PickOne(
@@ -816,3 +816,10 @@ private suspend fun shareLogs(context: Context) {
     }
     context.startActivity(Intent.createChooser(send, "Share logs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/**
+ * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page links to Siansa Beats' mix
+ * settings instead of Today's mix and vibes (which are still the phone's), so the TV keeps a row for those (#895).
+ */
+fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
+    settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
