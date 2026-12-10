@@ -122,13 +122,13 @@ fun CardPicture(
     val shown = remember(style, distinct, top, mix) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
     }
-    // The row's Colour, whichever it is (the owner, 1 Dec: every colour on every card type): a set or its songs'
-    // moods, else the row's card colour, else (Vivid, From its cover) the picture's own.
+    // Where its colours come from, by one rule (pictureGround, issue #1672): a set or its songs' moods when the row's
+    // Colour picks one, else the covers it shows; the row's card colour only for a picture with no covers.
     val chosen = chosenPaint(title, songIds, colors)
     val look = LocalCardLook.current
     val paint = remember(palette, chosen, look, distinct, top, colors, title) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
-        chosen ?: lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS } ?: pictureColors(top, distinct, colors).let { PicturePaint.of(it.first, it.second) }
+        pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
     }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
@@ -539,12 +539,38 @@ internal fun topCover(covers: List<String?>, fallback: String?): String? {
     return covers.firstOrNull { it != null && counts[it] == most } ?: fallback
 }
 
-/** Its colours from its covers' own, where known; else [fallback] (the card's colours). */
-internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>): Pair<Color, Color> {
-    val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull { id -> CoverToneStore.get(id)?.main?.takeIf { it != Color.Unspecified } }
+/** A cover's main colour, where it's known (CoverToneStore); null until it's read. */
+internal fun coverMain(id: String): Color? = CoverToneStore.get(id)?.main?.takeIf { it != Color.Unspecified }
+
+/**
+ * Its colours from its covers' own, where known; else [fallback] (the card's colours). Both from the covers (issue
+ * #1672): with one colour among them, the second is a deeper shade of it, never the card's own colour mixed in.
+ */
+internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>, tone: (String) -> Color? = ::coverMain): Pair<Color, Color> {
+    val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull(tone)
     val first = mains.firstOrNull() ?: return fallback
-    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, fallback.second, 0.5f))
+    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, Color.Black, 0.4f))
 }
+
+/**
+ * The one rule for what a card's picture is painted in (issue #1672; the owner, 10 Dec: "make a defined rule where the
+ * colour picker for background comes from so it always suits with whatever cover picture is shown"):
+ * 1. a set or its songs' moods, when the row's Colour picks one ([chosen]);
+ * 2. else, a picture made of covers ([top], [distinct]): those covers' own colours ([pictureColors]);
+ * 3. the row's card colour ([look], Moss and the others) only for a picture with no covers;
+ * 4. else the card's own colours ([fallback]).
+ * A mix's page takes the colour of the picture it shows from the same rule ([mixPageColour]).
+ */
+internal fun pictureGround(
+    chosen: PicturePaint?,
+    look: PicturePaint?,
+    top: String?,
+    distinct: List<String>,
+    fallback: Pair<Color, Color>,
+    tone: (String) -> Color? = ::coverMain,
+): PicturePaint = chosen
+    ?: look.takeIf { top == null && distinct.isEmpty() }
+    ?: pictureColors(top, distinct, fallback, tone).let { PicturePaint.of(it.first, it.second) }
 
 internal fun chroma(c: Color): Float = max(c.red, max(c.green, c.blue)) - min(c.red, min(c.green, c.blue))
 

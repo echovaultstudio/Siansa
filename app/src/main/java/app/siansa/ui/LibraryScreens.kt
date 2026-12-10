@@ -534,7 +534,8 @@ fun MixScreen(nav: NavController, id: String) {
     CollectionPage(
         nav = nav,
         title = m?.title ?: "Mix",
-        color = if (drawn != null) drawnColour else lerp(tileColors(m?.selectorId ?: "mix").first, Color.Black, 0.25f),
+        // The colour of the picture it shows, by the picture's own rule (issue #1672).
+        color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null) },
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },

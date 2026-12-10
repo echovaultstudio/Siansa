@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -966,6 +967,20 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
     val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
     CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(8.dp), 600, names = false, style = shown.style,
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
+}
+
+/**
+ * A mix's page colour (issue #1672): the colour of the picture it shows. The cover Siansa Beats drew, when it shows
+ * that ([drawn], its colour); else its covers' own, by the rule its picture is painted by ([pictureGround]) with the same
+ * covers and the same fallback, so the page and the picture are one colour. Before, the page took a colour made up from
+ * the mix's id, whatever its covers. [mix] null (not read yet): the colour made up from [id].
+ */
+internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, tone: (String) -> Color? = ::coverMain): Color {
+    if (drawn != null) return drawn
+    if (mix == null) return lerp(tileColors(id).first, Color.Black, 0.25f)
+    val covers = app.siansa.data.albumCovers(mix.songs, 6)
+    val paint = pictureGround(null, null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
+    return lerp(paint.first, Color.Black, 0.25f)
 }
 
 /**
