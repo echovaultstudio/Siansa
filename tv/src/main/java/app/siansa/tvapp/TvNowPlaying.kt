@@ -169,7 +169,7 @@ fun TvNowPlaying() {
                     }
                 }
                 // Liked, shuffle and what plays next, without opening ▼ (issue #895); not with Up next open, which lists it.
-                val line = nowLine(song != null && liked, state.shuffle, if (panel == Panel.QUEUE) null else state.queue.getOrNull(state.index + 1))
+                val line = nowLine(song != null && liked, state.shuffle, if (panel == Panel.QUEUE) null else nextSong(state.queue, state.index, state.repeatMode))
                 if (line.isNotEmpty()) {
                     Text(line, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("tvNowLine"))
@@ -444,6 +444,17 @@ private fun UpNext(queue: List<app.siansa.data.Song>, index: Int, auto: Set<Int>
             }
         }
     }
+}
+
+/**
+ * What plays after the song at [index] of [queue], by the repeat mode: nothing to name while this song repeats, the
+ * first again after the last with Repeat all, else the one after it.
+ */
+internal fun nextSong(queue: List<app.siansa.data.Song>, index: Int, repeatMode: Int): app.siansa.data.Song? = when {
+    repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE -> null
+    index + 1 < queue.size -> queue[index + 1]
+    repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL -> queue.firstOrNull()
+    else -> null
 }
 
 /** Under the song on Now playing: "♥ Liked · Shuffle on · Next: Slow Return · Glass Harbour", each part only when so. */
