@@ -104,10 +104,7 @@ What plays when the queue ends is under [Playback](#playback).
 
 **Discover page** (needs Siansa Beats, which works it out each night): **Discover** turns the whole [Discover](discovery.md#discover) page on or off: off, its pill in
 Search's box is gone. **Artists like yours**, **New releases**, **Missing albums** and
-**Previews** each turn only that part off. **Concerts** is off until you switch it on; it then asks for your
-**Town**, a free **Ticketmaster key** of your own and how far to look (**Within**, 100 km unless you change it), unless
-Siansa Beats finds them (its town and SerpApi key, on its page under Listening › Settings › Concerts). See
-[Concerts](discovery.md#discover).
+**Previews** each turn only that part off.
 
 With Siansa Beats set up: **Genres** by sound (off: your songs' tags), **Similar music & search by words**, and
 **Moods in Flow** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.

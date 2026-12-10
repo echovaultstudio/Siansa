@@ -53,7 +53,6 @@ import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
-import app.siansa.mix.Concerts
 import app.siansa.net.BeatsListens
 import app.siansa.net.BeatsDiscover
 import app.siansa.playback.PreviewPlayer
@@ -92,7 +91,6 @@ import app.siansa.net.BeatsCovers
 import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
 import app.siansa.net.Connection
-import app.siansa.net.TicketmasterApi
 import app.siansa.net.EmbyApi
 import app.siansa.net.EmbyLogins
 import app.siansa.net.HistoryApi
@@ -407,7 +405,6 @@ class AppGraph(val app: Application) {
     )
     /** The AI service that writes mix titles and sound searches (issue #665). */
     val ai = ChatApi(http) { settings.current }
-    val ticketmaster = TicketmasterApi(http)
 
     val selectors = SelectorStore(app)
     /** The home carousels set in Vibes (issue #253). */
@@ -553,8 +550,6 @@ class AppGraph(val app: Application) {
         loadKept = { discoverFile.takeIf { it.exists() }?.readText() },
         saveKept = { text -> discoverFile.writeText(text) },
     )
-    /** Discover's concerts near your town (issue #1607). */
-    val concerts = Concerts(this)
     // A preview takes the mini player's place, so whatever it would show is paused, the book too (Gitar, #1634).
     // Only a loaded book is paused: pausing connects the book's service, which nobody without one needs (Gitar).
     val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause(); if (bookPlayer.state.value.book != null) bookPlayer.pause() } }

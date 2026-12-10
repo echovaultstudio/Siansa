@@ -82,7 +82,6 @@ object SettingsIndex {
         SettingEntry("New releases", "Discovery", "settings/discovery", "discover-page",  "discover new albums singles releases deezer"),
         SettingEntry("Missing albums", "Discovery", "settings/discovery", "discover-page",  "discover albums you don't have complete discography deezer"),
         SettingEntry("Previews", "Discovery", "settings/discovery", "discover-page",  "discover preview 30 seconds listen sample deezer"),
-        SettingEntry("Concerts", "Discovery", "settings/discovery", "discover-page",  "discover concerts gigs shows tour live near me town ticketmaster serpapi key"),
         SettingEntry("Genres by sound", "Discovery", "settings/discovery", "genres",  "genres tags siansa beats"),
         SettingEntry("Similar music and search by words", "Discovery", "settings/discovery", "similar-music-search-by-words",  "sound radio blends similar"),
         SettingEntry("Moods in Flow", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel"),

@@ -35,23 +35,3 @@ object OpenMeteo {
         Weather(Sky.ofWmo(code), celsius, isDay, sunset?.let { ChronoUnit.MINUTES.between(there, it).toInt() })
     }.getOrNull()
 }
-
-/** A town found by its name: where it is, and how Open-Meteo names it. */
-data class FoundPlace(val name: String, val country: String, val latitude: Double, val longitude: Double)
-
-/** Open-Meteo's search for a place by its name, free and without a key (issue #1607): only the name typed is sent. */
-object OpenMeteoPlaces {
-    fun url(name: String): String =
-        "https://geocoding-api.open-meteo.com/v1/search?name=${java.net.URLEncoder.encode(name.trim(), "UTF-8")}&count=1&language=en&format=json"
-
-    /** The first place in an answer, or null when none was found. */
-    fun parse(text: String): FoundPlace? = runCatching {
-        val place = AppJson.parseToJsonElement(text).jsonObject["results"]?.jsonArray?.firstOrNull()?.jsonObject ?: return null
-        FoundPlace(
-            name = place["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null,
-            country = place["country"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            latitude = place["latitude"]?.jsonPrimitive?.doubleOrNull ?: return null,
-            longitude = place["longitude"]?.jsonPrimitive?.doubleOrNull ?: return null,
-        )
-    }.getOrNull()
-}
