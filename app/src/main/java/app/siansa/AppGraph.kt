@@ -82,6 +82,7 @@ import app.siansa.net.ActiveSource
 import app.siansa.net.AudioMuseApi
 import app.siansa.net.AudiobookshelfApi
 import app.siansa.net.BeatsApi
+import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsSound
@@ -194,6 +195,18 @@ class AppGraph(val app: Application) {
                 chain.proceed(request)
             }
         }
+        // To Siansa Beats: the app's name, version and phone, and an id for the request, which the line below has
+        // too, so Siansa Beats' request log (0.95) and this one can be matched.
+        .addInterceptor { chain ->
+            val request = chain.request()
+            if (!BeatsHeaders.isBeats(settings.current.beatsUrl, request.url)) return@addInterceptor chain.proceed(request)
+            chain.proceed(
+                request.newBuilder()
+                    .header("User-Agent", BeatsHeaders.userAgent(BuildConfig.VERSION_NAME, android.os.Build.MODEL, BuildConfig.TV_APP))
+                    .header(BeatsHeaders.ID, BeatsHeaders.newId())
+                    .build()
+            )
+        }
         // Request log (only while logging is on): one line per request, covers counted (RequestTally). The
         // full detail of what went over the network (IP address, parameters, headers, size) is NetLog's, when asked for.
         .addInterceptor { chain ->
@@ -201,6 +214,7 @@ class AppGraph(val app: Application) {
             if (!AppLog.enabled) return@addInterceptor chain.proceed(request)
             val started = System.nanoTime()
             val where = request.url.host + request.url.encodedPath
+            val id = request.header(BeatsHeaders.ID)?.let { " · id $it" }.orEmpty()
             try {
                 val response = chain.proceed(request)
                 val ms = (System.nanoTime() - started) / 1_000_000
@@ -208,11 +222,11 @@ class AppGraph(val app: Application) {
                 val local = if (response.networkResponse == null && response.cacheResponse == null) " (from the phone)" else ""
                 // Covers are counted, not listed (the owner, 30 Nov): a page of them, or the cover download, was all the log held.
                 if (response.isSuccessful && !AppLog.fullRequests && RequestTally.isPicture(request.url.encodedPath)) RequestTally.add(ms, local.isNotEmpty())
-                else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local")
-                else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local")
+                else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local$id")
+                else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local$id")
                 response
             } catch (e: Exception) {
-                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}")
+                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}$id")
                 throw e
             }
         }
