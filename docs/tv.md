@@ -118,29 +118,29 @@ the phone:
 - Loudness and fade shapes from the Siansa plugin for crossfades and levelling, and the vibes of your daily mixes, as
   on the phone.
 
-Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Scrobbling
-and history** (each server or user on the TV has its own).
+Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Scrobbling** (each server or user on the TV has its own).
 
 ## Settings
 
-The TV has the settings that matter on a TV, each the same page as on the phone:
+The TV has the settings that matter on a TV, each the same page as on the phone, by the same name:
 
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
   server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
-- **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources.
-- **Connections** (Siansa Beats, Last.fm and more), **Library sync**, **Radios & mixes**, **Today's mixes and vibes**
-  (the day's mixes and when each plays) and **Scrobbling & history**.
-- **Audio passthrough** (below), **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing) and
-  **Streaming quality** (on the Playback page).
-- **Colours**: the TV is always dark. **Arrange Home**: see Home above.
-- **Help**: debug logs, **Report a problem**, the log, What's new and About. **Show the log** is the TV's own page:
+  **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
+  server** (its address and login) and **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more).
+- **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
+  passthrough** (below), **Mixes** (Today's mix and vibes, how far a radio wanders, what plays when the queue ends),
+  **Discovery** (how genres are told, where similar music comes from, Flow's moods) and **Scrobbling**.
+- **Look**: **Theme**; the TV is always dark. **Arrange Home**: see Home above.
+- **Support**: debug logs, **Report a problem**, the log, What's new and About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
   block of lines for each press down. There's nothing to copy or save on a TV: the log goes with a report.
-- **Open Now playing when a song starts**: on from the start; picking a song, an album or a radio goes straight to the
-  player.
-- **Sign out** of the server on the TV; your phone stays signed in.
+- **This TV**: **Storage** (streaming quality),
+  **Open Now playing when a song starts** (on from the start; picking a song, an album or a radio goes straight to the
+  player) and **Sign out** of the server on the TV (your phone stays signed in).
 
-Downloads, mobile data, Android Auto, the mini player, cards and backups are on the phone only, and so
+Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto and the
+mini player don't exist on a TV; cards aren't on the TV yet (issue #895). All of them are on the phone only, and so
 are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
 Audiobookshelf, the mobile-data quality).
 
@@ -191,7 +191,7 @@ and play in stereo, with the centre and surround channels folded in.
   its real last frame, read from the file's own audio, so the next one still follows straight on. Most Atmos files
   start with a short priming frame; it goes to the receiver with the rest of the song, as Kodi sends it, so the output
   doesn't stop for it.
-- They always stream as the original file, whatever **Streaming quality** says, since a converted song can't go to the
+- They always stream as the original file, whatever the streaming quality under **Storage** says, since a converted song can't go to the
   receiver.
 
 Your server must send these files untouched. Navidrome does, unless a transcoding rule of its own applies to them.
