@@ -7,8 +7,9 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 - **Everything goes to `dev` first: features, bug fixes and security fixes** (the owner, 8 Dec 2026: "everything goes
   to dev first so I can test it before making a main release"; before, fixes went straight to `main`). Branch from
-  `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`)
-  and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only files: see its `paths-ignore`), test
+  `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`;
+  skipped when a push changes only `tv/`) and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only
+  files). See each one's `paths-ignore`. These are test
   builds installed next to the real apps, for the owner to try before they reach everyone.
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
