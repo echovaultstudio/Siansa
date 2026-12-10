@@ -297,16 +297,43 @@ private suspend fun homeSectionRows(graph: AppGraph, section: Section, card: app
     val s = settings(graph)
     val beats = app.siansa.net.BeatsSound.mixes.value && s.beatsFor(app.siansa.data.BeatsUse.MIXES)
     val shelf = Section.shelfOf(section)
-    if (beats && shelf != null && section !in Section.SHOWN) return listOfNotNull(beatsRow(graph, graph.beatsMixes, shelf, null))
-    if (section in Section.SHOWN) {
-        if (!beats || shelf == null) return emptyList()
-        return (graph.guests.shown.value - app.siansa.data.Users.active).sorted().mapNotNull { user ->
+    return when (rowSource(beats, section)) {
+        RowSource.BEATS -> listOfNotNull(beatsRow(graph, graph.beatsMixes, shelf!!, null))
+        RowSource.SHOWN_USERS -> otherShownUsers(graph.guests.shown.value, app.siansa.data.Users.active).mapNotNull { user ->
             val whose = app.siansa.net.BeatsMixes.whoseName(graph.guests.settingsOf(user).current.navidromeUser)
-            beatsRow(graph, graph.beatsMixesOf(user), shelf, whose)
+            beatsRow(graph, graph.beatsMixesOf(user), shelf!!, whose)
         }
+        RowSource.NONE -> emptyList()
+        RowSource.PHONE -> listOfNotNull(homeRow(graph, section, card))
     }
-    return listOfNotNull(homeRow(graph, section, card))
 }
+
+/** Where a Home row's items come from. */
+internal enum class RowSource { BEATS, SHOWN_USERS, PHONE, NONE }
+
+/**
+ * Where [section]'s row comes from: Siansa Beats' shelf when it makes Home's mixes ([beats]) and the section has one;
+ * a shown user's rows only from Siansa Beats (none without it); otherwise the phone's own.
+ */
+internal fun rowSource(beats: Boolean, section: Section): RowSource {
+    val shelf = Section.shelfOf(section)
+    return when {
+        section in Section.SHOWN -> if (beats && shelf != null) RowSource.SHOWN_USERS else RowSource.NONE
+        beats && shelf != null -> RowSource.BEATS
+        else -> RowSource.PHONE
+    }
+}
+
+/** The users shown with this one ([active]), each a row of their own, in order. */
+internal fun otherShownUsers(shown: Set<Int>, active: Int): List<Int> = (shown - active).sorted()
+
+/**
+ * Whether a Siansa Beats mix is a card: it has songs in the library, and a mix of forgotten artists stays out when
+ * they're found in the library ([forgottenFound]: they're in Artist radios then) unless Artist radios are from your
+ * listening only ([mine]), as on the phone.
+ */
+internal fun beatsMixShown(songCount: Int, hasPeople: Boolean, forgottenFound: Boolean, mine: Boolean): Boolean =
+    songCount > 0 && (mine || !hasPeople || !forgottenFound)
 
 /**
  * Siansa Beats' [shelf] ("now", "daily", "more") as a row, asked of [source] as the phone's Home asks it, its mixes'
@@ -319,10 +346,11 @@ private suspend fun beatsRow(graph: AppGraph, source: app.siansa.net.BeatsMixes,
     val mine = app.siansa.mix.ArtistsFrom.of(settings(graph).artistRadiosFrom) == app.siansa.mix.ArtistsFrom.MINE
     val items = found.mixes.mapNotNull { mix ->
         val songs = graph.library.songs(mix.songIds)
-        if (songs.isEmpty()) return@mapNotNull null
         // Left out only when its forgotten artists are found in the library (they're in Artist radios then), as the
         // phone does (Gitar's review of #1647).
-        if (!mine && mix.people.isNotEmpty() && app.siansa.ui.forgottenArtists(mix, songs) { id -> graph.library.artist(id) }.isNotEmpty()) return@mapNotNull null
+        val forgottenFound = !mine && songs.isNotEmpty() && mix.people.isNotEmpty() &&
+            app.siansa.ui.forgottenArtists(mix, songs) { id -> graph.library.artist(id) }.isNotEmpty()
+        if (!beatsMixShown(songs.size, mix.people.isNotEmpty(), forgottenFound, mine)) return@mapNotNull null
         TvItem.OfBeatsMix(mix, songs, answer.keepDays, whose)
     }
     val title = app.siansa.net.BeatsMixes.title(found).let { t -> whose?.let { app.siansa.net.BeatsMixes.titleFor(t, it) } ?: t }
@@ -408,16 +436,26 @@ internal suspend fun <T> refreshed(refresh: suspend () -> T?): T? = try {
 }
 
 /** The phone's own mixes from your listening for [row] (MixRules.personalIn), each made when picked. */
-private fun personalTiles(graph: AppGraph, row: Section): List<TvItem> = app.siansa.mix.MixRules.personalIn(row)
-    .filter { MixRules.showsPersonal(it, settings(graph).soundReady, settings(graph).phoneSmoothRun) }
-    .map { TvItem.OfPersonal(it) }
+private fun personalTiles(graph: AppGraph, row: Section): List<TvItem> =
+    personalKinds(row, settings(graph).soundReady, settings(graph).phoneSmoothRun).map { TvItem.OfPersonal(it) }
+
+/** The phone's own mixes from your listening in [row], those it shows with [soundReady] and Smooth run [smoothOn]. */
+internal fun personalKinds(row: Section, soundReady: Boolean, smoothOn: Boolean): List<MixGenerator.Personal> =
+    app.siansa.mix.MixRules.personalIn(row).filter { MixRules.showsPersonal(it, soundReady, smoothOn) }
 
 /** For now's mixes for this hour and day (the phone's HomeCarousel): made today, or a card that makes it. */
 private suspend fun carouselTiles(graph: AppGraph, today: String = java.time.LocalDate.now().toString()): List<TvItem> {
     val now = java.time.LocalDateTime.now()
-    val carousel = app.siansa.data.carouselFor(graph.carousels.all(), now.hour, now.dayOfWeek.value)
-        ?.takeIf { it.usable.size >= app.siansa.data.Carousel.MIN } ?: return emptyList()
-    val made = graph.mixes.all()
+    val carousel = app.siansa.data.carouselFor(graph.carousels.all(), now.hour, now.dayOfWeek.value) ?: return emptyList()
+    return carouselItems(carousel, graph.mixes.all(), today)
+}
+
+/**
+ * [carousel]'s tiles: none when it has fewer usable mixes than a carousel needs; each the mix [made] today for it, or a
+ * card that makes it.
+ */
+internal fun carouselItems(carousel: app.siansa.data.Carousel, made: List<Mix>, today: String): List<TvItem> {
+    if (carousel.usable.size < app.siansa.data.Carousel.MIN) return emptyList()
     return carousel.usable.indices.map { i ->
         val vibe = carousel.selectorFor(i)
         made.firstOrNull { it.id == "$today-${vibe.id}" }?.let { TvItem.OfMix(it) } ?: TvItem.MakeVibe(vibe)
@@ -693,7 +731,17 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
                 AppLog.i("Tv", "On this day: today's card seen")
                 graph.settings.save(graph.settings.current.copy(onThisDaySeen = day))
             }
-            val songs = runCatching { withContext(Dispatchers.IO) { graph.library.songs(list.songIds) } }.getOrDefault(emptyList())
+            // A cancel stays a cancel, and a library that couldn't be read isn't "not in your library" (Gitar's review
+            // of #1649).
+            val songs = try {
+                withContext(Dispatchers.IO) { graph.library.songs(list.songIds) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("Tv", "Your listening / On this day: songs not read: ${e.message}")
+                notify("Couldn't read your library. Try again.")
+                return@launch
+            }
             if (songs.isEmpty()) notify("None of these songs are in your library now.") else graph.player.play(songs)
         }
     }
