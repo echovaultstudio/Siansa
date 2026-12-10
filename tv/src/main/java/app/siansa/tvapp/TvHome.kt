@@ -192,14 +192,15 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
     val started = android.os.SystemClock.elapsedRealtime()
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
     // asking a listen server that doesn't answer, artist radios asking for similar artists) held up the rest.
-    // Your listening's card once for both rows that show it (Gitar's review of #1651: each asked for it).
     val visible = Section.visible(settings.homeOrder, settings.homeHidden)
-    val card = if (visible.any { it.usesTimeCard }) timeCard(graph) else null
     val rows = coroutineScope {
+        // Your listening's card once for both rows that show it (Gitar's review of #1651), asked alongside the other
+        // rows and waited for only by those two (Gitar's review of #1649: a slow card held up all of Home, #1074).
+        val card = if (visible.any { it.usesTimeCard }) async { timeCard(graph) } else null
         visible.map { section ->
             async {
                 try {
-                    homeSectionRows(graph, section, card).map { arranged(it, section, settings) }
+                    homeSectionRows(graph, section, if (section.usesTimeCard) card?.await() else null).map { arranged(it, section, settings) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
