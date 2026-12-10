@@ -71,9 +71,10 @@ object TvRoutes {
     const val SIMILAR_SONGS = "similar/songs/{id}"
     const val LIKED = "liked"
     const val LOG = "settings/logs"
+    const val ARRANGE = "tv/arrange-home"
 
     /** The phone's pages the TV puts its own in place of. */
-    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG)
+    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE)
 
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
@@ -178,6 +179,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.MIX) { TvPage { TvMix(it.arguments?.getString("id").orEmpty()) } }
                     composable(TvRoutes.LIKED) { TvPage { TvLiked() } }
                     composable(TvRoutes.LOG) { TvPage { TvLog() } }
+                    composable(TvRoutes.ARRANGE) { TvPage { TvArrangeHome() } }
                     composable(TvRoutes.SIMILAR_SONGS) { TvPage { TvSimilarSongs(it.arguments?.getString("id").orEmpty()) } }
                     // The rest of the app's pages, the phone's own, for what the TV doesn't redo (settings, sync…).
                     siansaRoutes(nav, except = TvRoutes.own)

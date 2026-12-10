@@ -5,6 +5,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -103,10 +104,14 @@ fun TvTile(
         } else {
             Cover(coverId, SMALL_COVER, art, shape)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+        // Names and lines as the row's Arrange Home settings say (issue #895), each on its own: a cover grid of many
+        // columns has no names, and its lines still show when they're on (Gitar's review of #1651).
+        val names = LocalTileNames.current
+        val lines = LocalTileLines.current && !subtitle.isNullOrBlank()
+        if (names || lines) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
-            if (colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) {
+            if (names && colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (lines && subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -119,6 +124,10 @@ fun TvTile(
     }
 }
 
+/** Whether [TvTile]s show their names under the cover, and their lines (an album's artist, a playlist's songs). */
+val LocalTileNames = androidx.compose.runtime.staticCompositionLocalOf { true }
+val LocalTileLines = androidx.compose.runtime.staticCompositionLocalOf { true }
+
 /** [TvTile] as a card: the cover (or the colours) at the left, the title and its line beside it. */
 @Composable
 private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick: () -> Unit, modifier: Modifier, round: Boolean, colors: Pair<Color, Color>?) {
@@ -129,7 +138,7 @@ private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick
         Box(card.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Page), contentAlignment = Alignment.BottomStart) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -138,7 +147,7 @@ private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick
         Cover(coverId, SMALL_COVER, Modifier.fillMaxHeight().aspectRatio(1f), if (round) CircleShape else shape)
         Column(Modifier.weight(1f).padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -220,7 +229,9 @@ fun TvChoices(
     val first = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Page)).padding(Space.Section),
+            // Scrolls when the choices are more than a TV's height holds (a row's in Arrange Home: issue #895).
+            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Page))
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(Space.Section),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,

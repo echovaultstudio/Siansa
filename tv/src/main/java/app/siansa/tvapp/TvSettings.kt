@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.SpeakerGroup
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Sync
@@ -117,6 +118,9 @@ fun TvSettingsHub() {
         Group(SettingsTiles.LOOK) {
             // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
             TvPageRow(SettingsTiles.THEME, "Siansa's colours on the TV (always dark)")
+            // Arranged on the TV itself (issue #895): the order, which rows show, and each row's look.
+            TvSettingRow("Arrange Home", "The order of Home's rows, which show, and each row's look", onClick = { nav.navigate(TvRoutes.ARRANGE) },
+                icon = Icons.Rounded.Dashboard)
         }
         Group(SettingsTiles.SUPPORT) {
             TvSwitchRow(
