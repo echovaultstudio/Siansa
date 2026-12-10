@@ -70,8 +70,8 @@ what's off the screen, and stop at its ends; up and down change rows.
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
-- **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a thin line
-  for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
+- **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a line saying
+  whether it's liked, whether shuffle is on and what plays next, a thin line for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
   round the bars like a record). Under the time line, a short
   guide to the remote's keys on one line. There are no buttons: **OK**
   plays and pauses (paused, the cover darkens under a pause sign), **left** and **right** go to the previous and next

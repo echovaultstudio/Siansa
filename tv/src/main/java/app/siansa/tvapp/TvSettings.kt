@@ -321,7 +321,8 @@ private fun TvPageRow(page: HubTile, about: String?) {
 
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.widthIn(max = TEXT_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+    // As wide as the other pages (issue #895: it stopped short of the right edge); the notes keep a reading width.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Tight))
         content()
     }

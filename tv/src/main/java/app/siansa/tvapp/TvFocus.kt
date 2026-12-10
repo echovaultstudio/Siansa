@@ -104,7 +104,8 @@ fun TvTile(
             Cover(coverId, SMALL_COVER, art, shape)
         }
         Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
+            if (colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     subtitle,
@@ -166,7 +167,9 @@ fun TvButton(
     }
     val fore = if (strong) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier.tvFocus(shape, onClick, grow = BUTTON_GROW).background(back, shape).padding(horizontal = Space.Section, vertical = Space.Medium),
+        // Closer in a bar of pills, so the Library's seven shelves fit across the TV (issue #895).
+        modifier.tvFocus(shape, onClick, grow = BUTTON_GROW).background(back, shape)
+            .padding(horizontal = if (LocalInPillBar.current) Space.Page else Space.Section, vertical = Space.Medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
@@ -314,14 +317,56 @@ fun TvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
  */
 @Composable
 fun TvPillBar(modifier: Modifier = Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
-        horizontalArrangement = Arrangement.spacedBy(Space.Tight),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50)).tvRow(),
-        content = content,
-    )
+    androidx.compose.runtime.CompositionLocalProvider(LocalInPillBar provides true) {
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
+            horizontalArrangement = Arrangement.spacedBy(Space.Tight),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50)).tvRow(),
+            content = content,
+        )
+    }
 }
+
+/** Whether a [TvButton] is in a [TvPillBar]: its pills sit closer. */
+private val LocalInPillBar = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * A row of covers moved by the remote keeps whole covers in sight (issue #895): the focused cover is brought to about a
+ * third of the way across, as the TV's own rows do, but onto the row's grid, so the first cover on screen starts at the
+ * page's edge ([edge], the row's start padding) instead of being cut in half. All a row's covers are one width, [gap]
+ * apart.
+ */
+@Composable
+fun WholeTiles(gap: Dp, edge: Dp = TV_EDGE, content: @Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = with(density) { gap.toPx() }
+    val edgePx = with(density) { edge.toPx() }
+    val spec = remember(gapPx, edgePx) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                wholeTileScroll(offset, size, containerSize, gapPx, edgePx)
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
+}
+
+/**
+ * How far to scroll a row so the cover at [offset] ([size] wide, in a row [containerSize] wide, both from the row's
+ * visible start) lands on the row's grid (covers [gap] apart from [edge]) about [PIVOT] of the way across. On the grid
+ * whatever was scrolled before: after the row's end stopped a scroll short, the next press lines it up again.
+ */
+internal fun wholeTileScroll(offset: Float, size: Float, containerSize: Float, gap: Float, edge: Float): Float {
+    val step = size + gap
+    if (step <= 0f || containerSize <= 0f) return 0f
+    // The slot on the grid nearest the pivot, then one nearer the start while the cover would end past the row.
+    var slot = kotlin.math.round((PIVOT * containerSize - edge) / step).coerceAtLeast(0f)
+    while (slot > 0f && edge + slot * step + size > containerSize) slot -= 1f
+    return offset - (edge + slot * step)
+}
+
+/** Where along a row the focused cover is brought (the TV's own rows use about a third). */
+internal const val PIVOT = 0.3f
 
 /** A thin line between groups of pills in a [TvPillBar]. */
 @Composable

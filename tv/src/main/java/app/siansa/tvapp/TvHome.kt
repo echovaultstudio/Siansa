@@ -324,20 +324,24 @@ fun TvItemRow(row: TvRow) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         Text(row.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
         if (row.landscape) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
-                horizontalArrangement = Arrangement.spacedBy(Space.Page),
-                modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
-            ) {
-                items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LANDSCAPE_CARD), wide = true) }
+            WholeTiles(Space.Page) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
+                    horizontalArrangement = Arrangement.spacedBy(Space.Page),
+                    modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
+                ) {
+                    items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LANDSCAPE_CARD), wide = true) }
+                }
             }
         } else when (rowLook(row.items.size)) {
-            RowLook.SCROLLING -> LazyRow(
-                contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
-                horizontalArrangement = Arrangement.spacedBy(Space.Page),
-                modifier = Modifier.testTag("tvScrollingRow").tvRow(),
-            ) {
-                items(row.items, key = { it.key }) { item -> TvItemTile(item) }
+            RowLook.SCROLLING -> WholeTiles(Space.Page) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
+                    horizontalArrangement = Arrangement.spacedBy(Space.Page),
+                    modifier = Modifier.testTag("tvScrollingRow").tvRow(),
+                ) {
+                    items(row.items, key = { it.key }) { item -> TvItemTile(item) }
+                }
             }
             RowLook.FILLED -> Row(
                 Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).tvRow(),
