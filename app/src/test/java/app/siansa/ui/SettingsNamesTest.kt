@@ -1,5 +1,8 @@
 package app.siansa.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Info
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +54,6 @@ class SettingsNamesTest {
             .flatMap { list -> Regex("""SettingsTiles\.(\w+)""").findAll(list.groupValues[1]).map { it.groupValues[1] } }.toList()
         assertTrue("No tiles found", tiles.isNotEmpty())
         assertTrue("Help and About aren't last: ${tiles.takeLast(2)}", tiles.takeLast(2) == listOf("HELP", "ABOUT"))
-        assertTrue(SettingsTiles.HELP.icon == androidx.compose.material.icons.Icons.Rounded.BugReport && SettingsTiles.ABOUT.icon == androidx.compose.material.icons.Icons.Rounded.Info)
+        assertTrue(SettingsTiles.HELP.icon == Icons.Rounded.BugReport && SettingsTiles.ABOUT.icon == Icons.Rounded.Info)
     }
 }
