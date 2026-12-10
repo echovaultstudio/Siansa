@@ -229,6 +229,7 @@ class TvRemoteSweepTest {
     @Test fun report() = check("Report a problem") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
     @Test fun themes() = check("Colours") { app.siansa.ui.ThemesScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
+    @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
 
     /**
      * The TV's own log page (the owner, 14 Nov: "Buttons on show the log cannot be pressed … impossible to clear

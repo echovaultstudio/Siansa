@@ -45,13 +45,19 @@ Settings) always open that tab's own page, wherever you are. Left and right move
 what's off the screen, and stop at its ends; up and down change rows.
 
 - **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
-  the phone (what needs you, what you're partway through, what's new; shown or hidden in Settings › Home ›
-  Notices). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it
-  runs, and goes red if the sync failed. Then the rows of your phone's Home, in the same order
-  and with the same rows hidden: Today's mixes (a wide card for each of the day's mixes, Morning, Daytime, Evening and
-  Night or your own vibes, scrolling sideways: OK plays one made today, or makes it first), Jump back in (what you played lately, albums included), Your mixes, Rediscover, Radios, Your playlists, Artist
-  radios, Recently added, Your genres and Random picks. A radio starts playing straight away. Rows fill the screen: a
-  row of only two or three is wide cards, a third of the screen each, with the cover beside the name. Coming back to
+  the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it
+  runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Today's mix (a wide card for
+  each of the day's mixes, Morning, Daytime, Evening and Night or your own vibes, scrolling sideways: OK plays one made
+  today, or makes it first), Shortcuts (what you played lately, albums included), Made for you, Rediscover, Radios,
+  Your playlists, Artist radios, Recently added, Your genres and Random picks. A radio starts playing straight away.
+  Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
+  beside the name.
+- **Arrange Home** (Settings › Look): the order of Home's rows (OK on one, then **Move up** or **Move down**), which
+  show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
+  **Cover grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
+  **Shortcut grid** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
+  covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
+  the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and
   favourite artists. Time machine is on the phone only for now. Similar albums and the other pages with many albums
@@ -121,7 +127,7 @@ The TV has the settings that matter on a TV, each the same page as on the phone:
   (the day's mixes and when each plays) and **Scrobbling & history**.
 - **Audio passthrough** (below), **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing) and
   **Streaming quality** (on the Playback page).
-- **Colours**: the TV is always dark.
+- **Colours**: the TV is always dark. **Arrange Home**: see Home above.
 - **Help**: debug logs, **Report a problem**, the log, What's new and About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
   block of lines for each press down. There's nothing to copy or save on a TV: the log goes with a report.
@@ -129,7 +135,7 @@ The TV has the settings that matter on a TV, each the same page as on the phone:
   player.
 - **Sign out** of the server on the TV; your phone stays signed in.
 
-Downloads, mobile data, Android Auto, the mini player, arranging Home, cards and backups are on the phone only, and so
+Downloads, mobile data, Android Auto, the mini player, cards and backups are on the phone only, and so
 are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
 Audiobookshelf, the mobile-data quality).
 

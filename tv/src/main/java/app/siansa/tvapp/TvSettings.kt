@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SpeakerGroup
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.SwapVert
@@ -122,6 +123,9 @@ fun TvSettingsHub() {
         Group("Look") {
             // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
             TvSettingRow("Colours", "Siansa's colours on the TV (always dark)", onClick = { nav.navigate("settings/themes") }, icon = Icons.Rounded.Palette)
+            // Arranged on the TV itself (issue #895): the order, which rows show, and each row's look.
+            TvSettingRow("Arrange Home", "The order of Home's rows, which show, and each row's look", onClick = { nav.navigate(TvRoutes.ARRANGE) },
+                icon = Icons.Rounded.Dashboard)
         }
         Group("Help") {
             TvSwitchRow(

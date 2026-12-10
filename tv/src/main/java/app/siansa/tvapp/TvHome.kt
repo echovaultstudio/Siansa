@@ -88,8 +88,55 @@ sealed interface TvItem {
     data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
 }
 
-/** [landscape]: wide cards that scroll sideways, however many there are (Today's mixes). */
-data class TvRow(val title: String, val items: List<TvItem>, val landscape: Boolean = false)
+/**
+ * [landscape]: wide cards that scroll sideways, however many there are (Today's mix). On Home, each row also carries
+ * what Arrange Home says of its section (issue #895): its [look] (one of [TV_LOOKS]), whether its title shows
+ * ([titled]), whether its cards show their lines ([lines]), a cover grid's columns and rows ([coverGrid]), and how many
+ * cards a shortcut grid holds ([gridSize]). [key] tells rows apart in the list.
+ */
+data class TvRow(
+    val title: String,
+    val items: List<TvItem>,
+    val landscape: Boolean = false,
+    val look: app.siansa.data.HomeLook? = null,
+    val titled: Boolean = true,
+    val lines: Boolean = true,
+    val coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
+    val gridSize: Int = TV_GRID_SIZE,
+    val key: String = title,
+)
+
+/**
+ * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
+ * their details beside the cover ([HomeLook.COVER_ROWS]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
+ * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (big cards, the carousel, a
+ * banner, a list, a play button) are for a touch screen.
+ */
+val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.COVER_ROWS, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
+
+/** The look [section] shows on the TV for what's [saved]: that, when the TV draws it; else as it came (Today's mix as cards). */
+fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.HomeLook =
+    saved?.takeIf { it in TV_LOOKS } ?: if (section == Section.TODAY) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
+
+/** The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. */
+val TV_SECTIONS: List<Section> = listOf(
+    Section.QUICK, Section.TODAY, Section.MADE_FOR_YOU, Section.REDISCOVER, Section.RADIOS, Section.PLAYLISTS,
+    Section.ARTIST_RADIOS, Section.ADDED, Section.GENRES, Section.RANDOM,
+)
+
+/** A shortcut grid's cards on the TV when none is chosen: two rows of three. */
+const val TV_GRID_SIZE = 6
+
+/** [row] as Arrange Home says [section]'s is shown, under the phone's name for it (issue #895). */
+internal fun arranged(row: TvRow, section: Section, settings: app.siansa.data.AppSettings): TvRow = row.copy(
+    title = section.label,
+    look = tvLook(section, settings.homeLooks[section]),
+    titled = section !in settings.homeUntitled,
+    lines = section !in settings.homeNoLines,
+    coverGrid = settings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT,
+    gridSize = settings.homeGridSizes[section] ?: TV_GRID_SIZE,
+    key = section.id,
+)
 
 /**
  * Today's mixes on the TV: a card for every mix of the day, in the vibes' order, the one already made today or one
@@ -131,7 +178,7 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
         Section.visible(settings.homeOrder, settings.homeHidden).map { section ->
             async {
                 try {
-                    homeRow(graph, section)
+                    homeRow(graph, section)?.let { arranged(it, section, settings) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -169,12 +216,12 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
     val library = graph.library
     fun albums(list: List<Album>) = list.distinctBy { it.id }.take(ROW_SIZE).map { TvItem.OfAlbum(it) }
     return when (section) {
-        Section.QUICK -> TvRow("Jump back in", graph.recentPlays.all().filter { shortcutOpens(it.route) }.take(ROW_SIZE).map { TvItem.OfShortcut(it) })
+        Section.QUICK -> TvRow(Section.QUICK.label, graph.recentPlays.all().filter { shortcutOpens(it.route) }.take(ROW_SIZE).map { TvItem.OfShortcut(it) })
         // Today's personal mixes first (AudioMuse's need it set up), then the mixes made so far.
         // The daily mixes made today (Today's mix and the ones for each time of day, Settings › Auto Generated Mixes).
-        Section.TODAY -> TvRow("Today's mixes", todayTiles(graph.selectors.all(), todaysMixes(graph)), landscape = true)
+        Section.TODAY -> TvRow(Section.TODAY.label, todayTiles(graph.selectors.all(), todaysMixes(graph)), landscape = true)
         Section.MADE_FOR_YOU -> TvRow(
-            "Your mixes",
+            Section.MADE_FOR_YOU.label,
             MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings(graph).soundReady) }.map { TvItem.OfPersonal(it) } +
                 latestMixes(graph.mixes.all()).filter { mix -> MixGenerator.Personal.entries.none { mix.selectorId == it.id } && !madeToday(mix) }
                     .take(ROW_SIZE).map { TvItem.OfMix(it) },
@@ -222,7 +269,8 @@ fun TvHome() {
     // times a minute, and reading Home again each time made the rows jump and the remote lose its place.
     // While a sync runs, nothing is read again (issue #953): Home is read once it's done, and rows that didn't change
     // stay as they are, so the TV doesn't redraw them.
-    LaunchedEffect(version, settings.homeOrder, settings.homeHidden, sync.running) {
+    LaunchedEffect(version, settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
+        settings.homeCoverGrids, settings.homeGridSizes, sync.running) {
         if (rows != null) {
             if (sync.running) return@LaunchedEffect
             // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
@@ -298,7 +346,7 @@ fun TvHome() {
                 )
             }
         }
-        items(loaded, key = { it.title }) { row -> TvItemRow(row) }
+        items(loaded, key = { it.key }) { row -> TvItemRow(row) }
     }
 }
 
@@ -321,40 +369,76 @@ internal const val WIDE_SLOTS = 3
 /** A titled row of covers that fills the screen, scrolling sideways as the remote moves along it when there are many. */
 @Composable
 fun TvItemRow(row: TvRow) {
+    val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        Text(row.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
-        if (row.landscape) {
-            WholeTiles(Space.Page) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
-                    horizontalArrangement = Arrangement.spacedBy(Space.Page),
-                    modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
-                ) {
-                    items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LANDSCAPE_CARD), wide = true) }
+        if (row.titled) Text(row.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
+        androidx.compose.runtime.CompositionLocalProvider(
+            // A cover grid of more columns than [CoverGridSize.NAMED_COLUMNS] has no room for names, as on the phone.
+            LocalTileNames provides (look != app.siansa.data.HomeLook.COVER_GRID || row.coverGrid.named),
+            LocalTileLines provides row.lines,
+        ) {
+            when (look) {
+                app.siansa.data.HomeLook.COVER_ROWS -> WholeTiles(Space.Page) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
+                        horizontalArrangement = Arrangement.spacedBy(Space.Page),
+                        modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
+                    ) {
+                        items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LANDSCAPE_CARD), wide = true) }
+                    }
                 }
-            }
-        } else when (rowLook(row.items.size)) {
-            RowLook.SCROLLING -> WholeTiles(Space.Page) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
-                    horizontalArrangement = Arrangement.spacedBy(Space.Page),
-                    modifier = Modifier.testTag("tvScrollingRow").tvRow(),
-                ) {
-                    items(row.items, key = { it.key }) { item -> TvItemTile(item) }
+                app.siansa.data.HomeLook.COVER_GRID -> TvGrid(row.items.take(row.coverGrid.count), row.coverGrid.columns, "tvCoverGrid") { item, m ->
+                    TvItemTile(item, m, width = Dp.Unspecified)
                 }
+                app.siansa.data.HomeLook.GRID -> TvGrid(row.items.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
+                    TvItemTile(item, m, wide = true)
+                }
+                else -> CoversRow(row.items)
             }
-            RowLook.FILLED -> Row(
-                Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).tvRow(),
+        }
+    }
+}
+
+/** Covers in a row (Tiles): wide cards for a few, covers sharing the width for a handful, scrolling covers for more. */
+@Composable
+private fun CoversRow(items: List<TvItem>) {
+    when (rowLook(items.size)) {
+        RowLook.SCROLLING -> WholeTiles(Space.Page) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
                 horizontalArrangement = Arrangement.spacedBy(Space.Page),
+                modifier = Modifier.testTag("tvScrollingRow").tvRow(),
             ) {
-                row.items.forEach { item -> TvItemTile(item, Modifier.weight(1f), width = Dp.Unspecified) }
+                items(items, key = { it.key }) { item -> TvItemTile(item) }
             }
-            RowLook.WIDE_CARDS -> Row(
-                Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).testTag("tvWideRow").tvRow(),
-                horizontalArrangement = Arrangement.spacedBy(Space.Page),
-            ) {
-                row.items.forEach { item -> TvItemTile(item, Modifier.weight(1f), wide = true) }
-                repeat(WIDE_SLOTS - row.items.size) { Spacer(Modifier.weight(1f)) }
+        }
+        RowLook.FILLED -> Row(
+            Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).tvRow(),
+            horizontalArrangement = Arrangement.spacedBy(Space.Page),
+        ) {
+            items.forEach { item -> TvItemTile(item, Modifier.weight(1f), width = Dp.Unspecified) }
+        }
+        RowLook.WIDE_CARDS -> Row(
+            Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).testTag("tvWideRow").tvRow(),
+            horizontalArrangement = Arrangement.spacedBy(Space.Page),
+        ) {
+            items.forEach { item -> TvItemTile(item, Modifier.weight(1f), wide = true) }
+            repeat(WIDE_SLOTS - items.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/**
+ * [items] in lines of [columns] across the screen, each as wide as its share (a cover grid, a shortcut grid). The remote
+ * goes along a line and down to the next; a last line that isn't full keeps its cards the same width as the others.
+ */
+@Composable
+private fun TvGrid(items: List<TvItem>, columns: Int, tag: String, tile: @Composable (TvItem, Modifier) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+        items.chunked(columns.coerceAtLeast(1)).forEach { line ->
+            Row(Modifier.fillMaxWidth().tvRow(), horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
+                line.forEach { item -> tile(item, Modifier.weight(1f)) }
+                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -513,7 +597,7 @@ private const val SHUFFLE_SONGS = 200
 private const val RELOAD_PAUSE_MS = 4_000L
 
 /** The row of random albums: they stay the same until Home is opened again (issue #953). */
-internal const val RANDOM_PICKS = "Random picks"
+internal const val RANDOM_PICKS = "Random picks"  // Section.RANDOM.label
 
 /**
  * Home's rows read again ([new]) with what's shown ([old]) kept where nothing changed (issue #953): a row equal to the
