@@ -714,7 +714,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val mix = app.siansa.data.Mix("pc-mix", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", songs, 0L, false)
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.MOSS) {
                     Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        // Wrapping, so the card with no covers shows beside them.
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             for (style in listOf(app.siansa.data.PictureStyle.CUTOUTS, app.siansa.data.PictureStyle.PILE, app.siansa.data.PictureStyle.MOSAIC)) {
                                 Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                                     app.siansa.ui.CardPicture(covers, null, Color(0xFF7A2040) to Color(0xFF402030), "Candlelit Cabin Chorus, Made for Kids",
