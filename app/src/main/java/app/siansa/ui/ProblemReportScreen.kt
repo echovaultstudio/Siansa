@@ -55,7 +55,14 @@ private sealed interface Sending {
     data class Failed(val why: String) : Sending
 }
 
-/** Report a problem to the beta team: two short answers and the whole log, kept private on the Siansa server. */
+/**
+ * Where a sent report can be followed (issue #1668): its issue in the Siansa repository, where reports go, on the phone
+ * and the TV alike. It said "the beta testers repo", where reports went before.
+ */
+internal fun reportFollowUp(issue: Int?): String =
+    if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "It will be looked at soon."
+
+/** Report a problem to the Siansa team: two short answers and the whole log, kept private on the Siansa server. */
 @Composable
 fun ProblemReportScreen(nav: NavController) {
     val graph = LocalGraph.current
@@ -113,9 +120,7 @@ fun ProblemReportScreen(nav: NavController) {
             if (state is Sending.Sent) {
                 Text("Thank you", style = MaterialTheme.typography.titleLarge)
                 Hint(
-                    "Your report is in (id ${state.result.id}). " +
-                        if (state.result.issue != null) "It's issue #${state.result.issue} in the beta testers repo, where you can follow it."
-                        else "It will be looked at soon.",
+                    "Your report is in (id ${state.result.id}). " + reportFollowUp(state.result.issue),
                 )
                 // A TV usually has no web browser to open it in (issue #860).
                 state.result.url?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
