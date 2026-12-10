@@ -19,25 +19,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import app.siansa.data.AppSettings
 import app.siansa.data.CoverGridSize
 import app.siansa.data.HomeLook
+import app.siansa.data.HomeRow
 import app.siansa.data.HomeSection
 import app.siansa.data.SettingsRepository
 import app.siansa.log.AppLog
+import app.siansa.mix.CardRow
+import app.siansa.mix.PinnedCard
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
 
 /**
- * Arrange Home on the TV itself (issue #895): the order of Home's rows, which show, and each row's look, title and
- * lines, kept in the same settings the phone's Arrange Home uses (each server or user on the TV has its own). OK on a
+ * Arrange Home on the TV itself (issue #895): the order of Home's rows (your cards among them), which show, and each
+ * row's look, title and lines, kept in the same settings the phone's Arrange Home uses (each server or user on the TV
+ * has its own; a card's in the card). OK on a
  * row opens what can be done to it; Move up and Move down keep the list open, so a row can be moved several places.
  */
 @Composable
 fun TvArrangeHome() {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf<HomeSection?>(null) }
+    val saved by graph.pinnedCards.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { graph.pinnedCards.all() } }
+    val cards = saved.orEmpty().filter { !it.notice }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var open by remember { mutableStateOf<HomeRow?>(null) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = TV_EDGE).padding(top = Space.Small, bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
@@ -51,49 +60,62 @@ fun TvArrangeHome() {
             graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
             AppLog.i("Tv", "Arrange Home: notices ${if (on) "shown" else "hidden"}")
         })
-        tvOrder(settings).forEach { section ->
-            val hidden = section in settings.homeHidden
+        tvRows(settings, cards).forEach { row ->
+            val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
+            val hidden = if (card != null) !card.shown else row.section in settings.homeHidden
             TvSettingRow(
-                section.label,
-                rowSummary(section, settings),
-                onClick = { open = section },
+                card?.title ?: row.section.label,
+                if (card != null) cardSummary(card) else rowSummary(row.section, settings),
+                onClick = { open = row },
                 icon = if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                modifier = Modifier.testTag("tvArrange-${section.id}"),
+                modifier = Modifier.testTag("tvArrange-${row.key}"),
             )
         }
         TvSettingRow("Back to how it came", "Every row in its place, shown, in its own look", onClick = {
-            graph.settings.setHomeOrder(HomeSection.default)
+            graph.settings.resetHomeRows(HomeSection.default)
             graph.settings.setHomeHidden(emptySet())
             graph.settings.resetHomeLooks()
             TV_SECTIONS.forEach { graph.settings.setHomeTitleShown(it, true) }
             AppLog.i("Tv", "Arrange Home: back to how it came")
         }, modifier = Modifier.padding(top = Space.Section))
     }
-    open?.let { section -> RowChoices(section, settings, graph.settings) { open = null } }
+    open?.let { row ->
+        val all = HomeRow.of(settings.homeOrder, settings.homeRows, cards.map { it.id })
+        val listed = tvRows(settings, cards).toSet()
+        val move: (Boolean) -> Unit = { up -> graph.settings.setHomeRows(movedAmong(all, row, up) { it in listed }) }
+        val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
+        if (card != null) {
+            CardChoices(card, move, { next -> scope.launch { graph.pinnedCards.update(next) } }, { shown -> scope.launch { graph.pinnedCards.setShown(card.id, shown) } }) { open = null }
+        } else {
+            RowChoices(row.section, settings, graph.settings, move) { open = null }
+        }
+    }
 }
 
 /** What can be done to [section]'s row: each press does it at once, and the list stays open to do more. */
 @Composable
-private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepository, onDismiss: () -> Unit) {
+private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepository, move: (Boolean) -> Unit, onDismiss: () -> Unit) {
     val look = tvLook(section, s.homeLooks[section])
     val choices = buildList<Pair<String, () -> Unit>> {
-        add("Move up" to { store.setHomeOrder(movedAmong(s.homeOrder, section, up = true, among = TV_SECTIONS)) })
-        add("Move down" to { store.setHomeOrder(movedAmong(s.homeOrder, section, up = false, among = TV_SECTIONS)) })
+        add("Move up" to { move(true) })
+        add("Move down" to { move(false) })
         val hidden = section in s.homeHidden
         add((if (hidden) "Show on Home" else "Hide from Home") to { store.setHomeHidden(if (hidden) s.homeHidden - section else s.homeHidden + section) })
         // Your listening and On this day have a look of their own, as on the phone (HomeSection.lookable).
-        if (section.lookable) add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
-        if (section.lookable) when (look) {
-            HomeLook.COVER_GRID -> {
-                val grid = s.homeCoverGrids[section] ?: CoverGridSize.DEFAULT
-                add("Columns: ${grid.columns}" to { store.setHomeCoverGrid(section, grid.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
-                add("Rows: ${grid.rows}" to { store.setHomeCoverGrid(section, grid.copy(rows = next(grid.rows, CoverGridSize.ROWS))) })
+        if (section.lookable) {
+            add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
+            when (look) {
+                HomeLook.COVER_GRID -> {
+                    val grid = s.homeCoverGrids[section] ?: CoverGridSize.DEFAULT
+                    add("Columns: ${grid.columns}" to { store.setHomeCoverGrid(section, grid.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
+                    add("Rows: ${grid.rows}" to { store.setHomeCoverGrid(section, grid.copy(rows = next(grid.rows, CoverGridSize.ROWS))) })
+                }
+                HomeLook.GRID -> {
+                    val size = s.homeGridSizes[section] ?: TV_GRID_SIZE
+                    add("Cards: $size" to { store.setHomeGridSize(section, nextIn(size, HomeLook.GRID_SIZES)) })
+                }
+                else -> Unit
             }
-            HomeLook.GRID -> {
-                val size = s.homeGridSizes[section] ?: TV_GRID_SIZE
-                add("Cards: $size" to { store.setHomeGridSize(section, nextIn(size, HomeLook.GRID_SIZES)) })
-            }
-            else -> Unit
         }
         val titled = section !in s.homeUntitled
         add("Title: ${if (titled) "shown" else "hidden"}" to { store.setHomeTitleShown(section, !titled) })
@@ -102,6 +124,48 @@ private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepo
     }
     // Every choice keeps the list open: it shows what each press did, and Back closes it.
     TvChoices(section.label, choices, onDismiss, keepOpen = choices.map { it.first }.toSet())
+}
+
+/**
+ * The same for one of your cards: its row's choices are the card's own ([PinnedCard.row]), as under its cog on the
+ * phone; [save] keeps the card with them, [show] shows or hides it.
+ */
+@Composable
+private fun CardChoices(card: PinnedCard, move: (Boolean) -> Unit, save: (PinnedCard) -> Unit, show: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val r = card.homeRow
+    val look = r.look.takeIf { it in TV_LOOKS } ?: HomeLook.TILES
+    fun keep(row: CardRow) = save(card.copy(row = row))
+    val choices = buildList<Pair<String, () -> Unit>> {
+        add("Move up" to { move(true) })
+        add("Move down" to { move(false) })
+        add((if (card.shown) "Hide from Home" else "Show on Home") to { show(!card.shown) })
+        add("Look: ${look.label}" to { keep(r.copy(look = nextLook(look))) })
+        when (look) {
+            HomeLook.COVER_GRID -> {
+                val grid = cardGrid(r)
+                add("Columns: ${grid.columns}" to { keep(r.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
+                add("Rows: ${grid.rows}" to { keep(r.copy(rows = next(grid.rows, CoverGridSize.ROWS))) })
+            }
+            HomeLook.GRID -> add("Cards: ${r.gridSize}" to { keep(r.copy(gridSize = nextIn(r.gridSize, HomeLook.GRID_SIZES))) })
+            else -> Unit
+        }
+        add("Title: ${if (r.title) "shown" else "hidden"}" to { keep(r.copy(title = !r.title)) })
+        add("Lines under the covers: ${if (r.lines) "shown" else "hidden"}" to { keep(r.copy(lines = !r.lines)) })
+    }
+    TvChoices(card.title, choices, onDismiss, keepOpen = choices.map { it.first }.toSet())
+}
+
+/** "Your card · Shown · Tiles", "Your card · Hidden". */
+internal fun cardSummary(card: PinnedCard): String {
+    if (!card.shown) return "Your card · Hidden"
+    val r = card.homeRow
+    val look = r.look.takeIf { it in TV_LOOKS } ?: HomeLook.TILES
+    val lookWords = when (look) {
+        HomeLook.COVER_GRID -> "${look.label} ${cardGrid(r).label}"
+        HomeLook.GRID -> "${look.label} of ${r.gridSize}"
+        else -> look.label
+    }
+    return listOfNotNull("Your card", "Shown", lookWords, "no title".takeIf { !r.title }, "no lines".takeIf { !r.lines }).joinToString(" · ")
 }
 
 /** The TV's rows in Home's order. */
@@ -121,12 +185,16 @@ internal fun rowSummary(section: HomeSection, s: AppSettings): String {
 }
 
 /** [order] with [section] swapped with the nearest one before (or after) it that's also in [among]; the same if none is. */
-internal fun movedAmong(order: List<HomeSection>, section: HomeSection, up: Boolean, among: Collection<HomeSection>): List<HomeSection> {
-    val from = order.indexOf(section)
+internal fun movedAmong(order: List<HomeSection>, section: HomeSection, up: Boolean, among: Collection<HomeSection>): List<HomeSection> =
+    movedAmong(order, section, up) { it in among }
+
+/** [order] with [item] swapped with the nearest one before (or after) it that [listed] says is shown; the same if none is. */
+internal fun <T> movedAmong(order: List<T>, item: T, up: Boolean, listed: (T) -> Boolean): List<T> {
+    val from = order.indexOf(item)
     if (from < 0) return order
     val indices = if (up) (from - 1 downTo 0) else (from + 1 until order.size)
-    val to = indices.firstOrNull { order[it] in among } ?: return order
-    return order.toMutableList().apply { this[from] = order[to]; this[to] = section }
+    val to = indices.firstOrNull { listed(order[it]) } ?: return order
+    return order.toMutableList().apply { this[from] = order[to]; this[to] = item }
 }
 
 /** The TV look after [look], round again after the last. */

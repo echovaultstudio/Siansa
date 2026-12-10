@@ -51,14 +51,16 @@ what's off the screen, and stop at its ends; up and down change rows.
   today, or makes it first), Shortcuts (what you played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
   this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
-  playlists, Artist radios, Recently added, Your genres and Random picks. With Siansa Beats
+  playlists, Artist radios, Recently added, Your genres and Random picks, with your cards among them, each a row of
+  its own where you put it (its songs, each playing the card from there, its albums, or the Siansa Beats mixes it
+  picked; cards of books and podcasts are on the phone only). With Siansa Beats
   making Home's mixes, For now, Made for you and More of you are its mixes (OK opens one), and the users shown with
   you have rows of theirs ("Made for Kids"), as on the phone; without it, For now is your own mixes for this part of
   the day, Made for you has Your sound and More of you On repeat, Discover for you and Smooth run. A radio starts playing straight away.
   Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
   beside the name.
-- **Arrange Home** (Settings › Look): the order of Home's rows (OK on one, then **Move up** or **Move down**), which
-  show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
+- **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
+  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
   **Cover grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
   **Shortcut grid** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
   covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
@@ -140,7 +142,7 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
   player) and **Sign out** of the server on the TV (your phone stays signed in).
 
 Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto and the
-mini player don't exist on a TV; cards aren't on the TV yet (issue #895). All of them are on the phone only, and so
+mini player don't exist on a TV; making cards is on the phone. All of them are on the phone only, and so
 are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
 Audiobookshelf, the mobile-data quality).
 

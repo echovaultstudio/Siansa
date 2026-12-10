@@ -100,6 +100,10 @@ sealed interface TvItem {
     data class OfTimeList(val list: app.siansa.mix.TimeCardList, val title: String, val line: String) : TvItem {
         override val key get() = "tl:" + list.kind
     }
+    /** A song of one of your cards ([songs] its card's, [index] this one): OK plays the card from it, as on the phone. */
+    data class OfCardSong(val songs: List<app.siansa.data.Song>, val index: Int, val card: String) : TvItem {
+        override val key get() = "cs:$card:$index:" + songs[index].id
+    }
     /** One of the day's mixes that isn't made yet (Morning, Daytime, Evening, Night, or a vibe of your own): made when picked, then played. */
     data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
 }
@@ -140,6 +144,47 @@ val TV_SECTIONS: List<Section> = listOf(
     Section.SHOWN_NOW, Section.SHOWN_MADE, Section.SHOWN_MORE, Section.TIME_MACHINE, Section.ON_THIS_DAY,
     Section.REDISCOVER, Section.RADIOS, Section.PLAYLISTS, Section.ARTIST_RADIOS, Section.ADDED, Section.GENRES, Section.RANDOM,
 )
+
+/**
+ * The TV's rows in Home's order, as the phone's Arrange Home lists them ([app.siansa.data.HomeRow.of]): its sections the
+ * TV has, and your [cards] (a card of books or podcasts isn't on the TV).
+ */
+fun tvRows(settings: app.siansa.data.AppSettings, cards: List<app.siansa.mix.PinnedCard>): List<app.siansa.data.HomeRow> {
+    val books = cards.filter { it.contents.fromBooks }.map { it.id }.toSet()
+    return app.siansa.data.HomeRow.of(settings.homeOrder, settings.homeRows, cards.filter { !it.notice }.map { it.id })
+        .filter { row -> if (row.card != null) row.card !in books else row.section in TV_SECTIONS }
+}
+
+/**
+ * One of your cards as a row (issue #622 on the phone): its songs (each playing the card from there) or albums, or the
+ * Siansa Beats mixes it picked; its name, and its look, title, lines and sizes as its row's choices are
+ * ([app.siansa.mix.PinnedCard.homeRow]), a look the TV doesn't draw as Tiles.
+ */
+private suspend fun cardRow(graph: AppGraph, card: app.siansa.mix.PinnedCard): TvRow? {
+    if (card.contents.fromBooks) return null
+    val items: List<TvItem> = if (card.source == app.siansa.mix.CardSource.BEATS) {
+        val answer = refreshed { graph.beatsMixes.refresh() } ?: graph.beatsMixes.state.value ?: return null
+        app.siansa.mix.BeatsKind.mixes(answer, card.beats).mapNotNull { mix ->
+            graph.library.songs(mix.songIds).takeIf { it.isNotEmpty() }?.let { TvItem.OfBeatsMix(mix, it, answer.keepDays) }
+        }
+    } else {
+        val content = graph.pinnedCards.content(card)
+        if (card.showsAlbums) content.albums.map { TvItem.OfAlbum(it) }
+        else content.songs.indices.map { i -> TvItem.OfCardSong(content.songs, i, card.id) }
+    }
+    val r = card.homeRow
+    return TvRow(
+        card.title, items,
+        look = r.look.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES,
+        titled = r.title, lines = r.lines,
+        coverGrid = cardGrid(r),
+        gridSize = r.gridSize, key = app.siansa.data.HomeRow.CARD + card.id,
+    )
+}
+
+/** A card row's cover grid, its columns and rows kept in the phone's bounds. */
+internal fun cardGrid(r: app.siansa.mix.CardRow): app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize(
+    r.columns.coerceIn(app.siansa.data.CoverGridSize.COLUMNS), r.rows.coerceIn(app.siansa.data.CoverGridSize.ROWS))
 
 /** A shortcut grid's cards on the TV when none is chosen: two rows of three. */
 const val TV_GRID_SIZE = 6
@@ -192,19 +237,26 @@ suspend fun homeRows(graph: AppGraph): List<TvRow> {
     val started = android.os.SystemClock.elapsedRealtime()
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
     // asking a listen server that doesn't answer, artist radios asking for similar artists) held up the rest.
-    val visible = Section.visible(settings.homeOrder, settings.homeHidden)
+    // Home's rows as the phone has them (HomeRow.of): its sections, and each of your cards a row of its own wherever
+    // Arrange Home put it (the owner, 1 Dec), each shown or hidden by itself.
+    val cards = runCatching { graph.pinnedCards.all() }.getOrDefault(emptyList()).filter { !it.notice }
+    val shown = tvRows(settings, cards).filter { row ->
+        if (row.card != null) cards.firstOrNull { it.id == row.card }?.shown == true else row.section !in settings.homeHidden
+    }
     val rows = coroutineScope {
         // Your listening's card once for both rows that show it (Gitar's review of #1651), asked alongside the other
-        // rows and waited for only by those two (Gitar's review of #1649: a slow card held up all of Home, #1074).
-        val card = if (visible.any { it.usesTimeCard }) async { timeCard(graph) } else null
-        visible.map { section ->
+        // rows and waited for only by those two (Gitar's reviews of #1649 and #1657: a slow card held up all of Home).
+        val timeCardNow = if (shown.any { it.card == null && it.section.usesTimeCard }) async { timeCard(graph) } else null
+        shown.map { row ->
             async {
                 try {
-                    homeSectionRows(graph, section, if (section.usesTimeCard) card?.await() else null).map { arranged(it, section, settings) }
+                    val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
+                    if (card != null) listOfNotNull(cardRow(graph, card))
+                    else homeSectionRows(graph, row.section, if (row.section.usesTimeCard) timeCardNow?.await() else null).map { arranged(it, row.section, settings) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    AppLog.w("Tv", "Home row ${section.id} failed: ${e.message}")
+                    AppLog.w("Tv", "Home row ${row.key} failed: ${e.message}")
                     emptyList()
                 }
             }
@@ -434,8 +486,9 @@ fun TvHome() {
     // Siansa Beats' mixes, asked again now and then (the phone asks every minute while Home shows them), redraw their rows.
     val beatsMixes by graph.beatsMixes.state.collectAsStateWithLifecycle()
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
+    val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     LaunchedEffect(version, settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
-        settings.homeCoverGrids, settings.homeGridSizes, beatsMixes?.askedAt, shownUsers, settings.listenRange, settings.onThisDayHidden, sync.running) {
+        settings.homeCoverGrids, settings.homeGridSizes, beatsMixes?.askedAt, shownUsers, settings.listenRange, settings.onThisDayHidden, settings.homeRows, cards, sync.running) {
         if (rows != null) {
             if (sync.running) return@LaunchedEffect
             // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
@@ -635,6 +688,9 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, item.songs.firstOrNull()?.cover, { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
             modifier, width = width, wide = wide)
         is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
+        is TvItem.OfCardSong -> item.songs[item.index].let { song ->
+            TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide)
+        }
         is TvItem.OfPersonal -> TvTile(item.kind.title, "Made for you today", null, { play.personal(item.kind) }, modifier, width = width, colors = tileColors(item.kind.title), wide = wide)
     }
 }
@@ -684,6 +740,11 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
             }
             if (songs.isEmpty()) notify("None of these songs are in your library now.") else graph.player.play(songs)
         }
+    }
+
+    /** Plays [songs] from the one at [index], as a card's song does on the phone. */
+    fun from(songs: List<app.siansa.data.Song>, index: Int) {
+        if (songs.isNotEmpty()) graph.player.play(songs, startIndex = index)
     }
 
     /** Keeps Siansa Beats' mix, as the phone does when one is opened, then opens its page ([open] with its id). */
