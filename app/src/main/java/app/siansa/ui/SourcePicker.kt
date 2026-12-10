@@ -78,14 +78,16 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
             .testTag("source-${kind.name}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Each kind of server in its own colour (issue #1678): its name, and its icon on a soft circle of it.
+        val colour = serverColour(kind)
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(sourceIcon(kind), null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-            Text(kind.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(kind.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colour ?: androidx.compose.ui.graphics.Color.Unspecified)
             // Two lines for every source, so the rows are one height whether the text wraps or not.
             Text(
                 kind.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

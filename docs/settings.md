@@ -47,8 +47,9 @@ it open. **Save** keeps every change on the page, and **Test** uses what's typed
   user name, password or an API key (OpenSubsonic), an optional proxy login, its **Name shown in Siansa**, its **Server name in AudioMuse-AI** and
   its **Library sync**. Another one has **Switch to it** (Siansa restarts) and **Remove**. See
   [Servers, users and libraries](servers-and-users.md).
-- **Add a music server**: another login on a server, or another server. It's filled in on the page and added when
-  you save it, without restarting Siansa; switch to it from its card.
+- **Add a music server**: another login on a server, or another server. Its type is picked from a row each
+  (OpenSubsonic, Jellyfin, Emby), with what each covers. It's filled in on the page and added when you save it,
+  without restarting Siansa; switch to it from its card. Each server's type shows in its own colour.
 
 ## Services
 
