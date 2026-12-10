@@ -27,17 +27,15 @@ class TvArrangeHomeTest {
         assertFalse(genres.titled)
         assertFalse(genres.lines)
         assertEquals("genres", genres.key)
-        // As it came: the phone's names (Shortcuts, Today's mix, Made for you), covers in a row, Today's mix as cards.
+        // As it came: the phone's names (Shortcuts, Made for you), covers in a row.
         assertEquals("Shortcuts", arranged(row, HomeSection.QUICK, AppSettings()).title)
         assertEquals(HomeLook.TILES, arranged(row, HomeSection.QUICK, AppSettings()).look)
-        assertEquals("Today's mix", arranged(row, HomeSection.TODAY, AppSettings()).title)
-        assertEquals(HomeLook.COVER_ROWS, arranged(row, HomeSection.TODAY, AppSettings()).look)
         assertEquals("Made for you", arranged(row, HomeSection.MADE_FOR_YOU, AppSettings()).title)
     }
 
     @Test fun aLookTheTvDoesntDrawShowsAsItCame() {
         assertEquals(HomeLook.TILES, tvLook(HomeSection.ADDED, HomeLook.CAROUSEL))
-        assertEquals(HomeLook.COVER_ROWS, tvLook(HomeSection.TODAY, HomeLook.BIG))
+        assertEquals(HomeLook.TILES, tvLook(HomeSection.QUICK, HomeLook.BIG))
         assertEquals(HomeLook.GRID, tvLook(HomeSection.ADDED, HomeLook.GRID))
         // Look cycles through the TV's four and round again.
         assertEquals(HomeLook.COVER_ROWS, nextLook(HomeLook.TILES))
@@ -46,9 +44,9 @@ class TvArrangeHomeTest {
 
     @Test fun movingARowSkipsTheRowsTheTvDoesntHave() {
         val order = HomeSection.default
-        // Today's mix moves up past the phone's rows the TV hasn't (Notices is before it, Shortcuts is the TV's).
-        val up = movedAmong(order, HomeSection.TODAY, up = true, among = TV_SECTIONS)
-        assertTrue(tvOrder(AppSettings(homeOrder = up)).indexOf(HomeSection.TODAY) < tvOrder(AppSettings(homeOrder = up)).indexOf(HomeSection.QUICK))
+        // For now moves up past the phone's rows the TV hasn't (Today's mix is between them), above Shortcuts.
+        val up = movedAmong(order, HomeSection.CAROUSEL, up = true, among = TV_SECTIONS)
+        assertTrue(tvOrder(AppSettings(homeOrder = up)).indexOf(HomeSection.CAROUSEL) < tvOrder(AppSettings(homeOrder = up)).indexOf(HomeSection.QUICK))
         // The first of the TV's rows can't go higher; the last can't go lower.
         val first = tvOrder(AppSettings()).first()
         assertEquals(order, movedAmong(order, first, up = true, among = TV_SECTIONS))
@@ -57,7 +55,7 @@ class TvArrangeHomeTest {
         // Nothing but the two rows changes places.
         val down = movedAmong(order, HomeSection.QUICK, up = false, among = TV_SECTIONS)
         assertEquals(order.size, down.size)
-        assertEquals(order.filter { it != HomeSection.QUICK && it != HomeSection.TODAY }, down.filter { it != HomeSection.QUICK && it != HomeSection.TODAY })
+        assertEquals(order.filter { it != HomeSection.QUICK && it != HomeSection.CAROUSEL }, down.filter { it != HomeSection.QUICK && it != HomeSection.CAROUSEL })
     }
 
     @Test fun eachRowSaysHowItShows() {
@@ -72,6 +70,8 @@ class TvArrangeHomeTest {
         // Recently played is left off on purpose (the owner, 14 Nov); Notices are the pills at the top.
         assertFalse(HomeSection.RECENT in TV_SECTIONS)
         assertFalse(HomeSection.NOTICES in TV_SECTIONS)
-        assertTrue(TV_SECTIONS.containsAll(listOf(HomeSection.QUICK, HomeSection.TODAY, HomeSection.GENRES, HomeSection.RANDOM)))
+        assertTrue(TV_SECTIONS.containsAll(listOf(HomeSection.QUICK, HomeSection.GENRES, HomeSection.RANDOM)))
+        // Today's mix isn't on the TV (issue #1670): its mixes are Siansa Beats' only.
+        assertFalse(HomeSection.TODAY in TV_SECTIONS)
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
@@ -102,15 +101,9 @@ fun TvSettingsHub() {
             TvPageRow(SettingsTiles.PLAYBACK, "The equaliser, levelling, crossfades and DJ blends")
             TvSettingRow("Audio passthrough", "${settings.audioPassthrough.label} · Dolby and DTS to your receiver",
                 onClick = { nav.navigate(TvRoutes.PASSTHROUGH) }, icon = Icons.Rounded.SpeakerGroup)
-            // Today's mix and vibes are on the Mixes page, as on the phone; while Siansa Beats makes Home's mixes that
-            // page links to its mix settings instead, so they keep a row of their own here.
-            val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
-            val beatsMixes = app.siansa.ui.beatsMakesHomeMixes(settings, beatsMakes)
-            TvPageRow(SettingsTiles.MIXES, if (beatsMixes) "Siansa Beats' mixes, how far a radio wanders and what plays when the queue ends"
-                else "Today's mix and vibes, how far a radio wanders and what plays when the queue ends")
-            if (beatsMixes) TvSettingRow("Today's mix and vibes", if (settings.dailyMix.autoUpdate) "Made by themselves each day" else "Made when you pick one",
-                onClick = { nav.navigate("vibes") }, icon = Icons.Rounded.AutoAwesome)
-            TvPageRow(SettingsTiles.DISCOVERY, "How genres are told, where similar music comes from, and Flow's moods")
+            // The TV's mixes are Siansa Beats' only (issue #1670): no Today's mix and vibes here.
+            TvPageRow(SettingsTiles.MIXES, "Siansa Beats' mixes, how far a radio wanders and what plays when the queue ends")
+            TvPageRow(SettingsTiles.DISCOVERY, "How genres are told and where similar music comes from")
             TvPageRow(SettingsTiles.SCROBBLING, "Last.fm, ListenBrainz and what you've played")
         }
         Group(SettingsTiles.LOOK) {

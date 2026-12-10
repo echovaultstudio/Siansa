@@ -46,19 +46,18 @@ what's off the screen, and stop at its ends; up and down change rows.
 
 - **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
   the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it
-  runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Today's mix (a wide card for
-  each of the day's mixes, Morning, Daytime, Evening and Night or your own vibes, scrolling sideways: OK plays one made
-  today, or makes it first), Shortcuts (what you played lately, albums included), For now, Made for you, More of you,
+  runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
+  played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
   this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
   playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
   Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
   book's page), with your cards among them, each a row of
   its own where you put it (its songs, each playing the card from there, its albums, or the Siansa Beats mixes it
-  picked; cards of books and podcasts are on the phone only). With Siansa Beats
-  making Home's mixes, For now, Made for you and More of you are its mixes (OK opens one), and the users shown with
-  you have rows of theirs ("Made for Kids"), as on the phone; without it, For now is your own mixes for this part of
-  the day, Made for you has Your sound and More of you On repeat, Discover for you and Smooth run. A radio starts playing straight away.
+  picked; cards of books and podcasts are on the phone only). The TV's mixes are Siansa Beats' only: For now, Made for
+  you and More of you are its mixes (OK opens one), and the users shown with you have rows of theirs ("Made for Kids"),
+  as on the phone. Without Siansa Beats, those rows aren't there. Today's mix, your vibes and the phone's own mixes
+  (Your sound, On repeat, Discover for you, Smooth run) are on the phone only. A radio starts playing straight away.
   Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
   beside the name.
 - **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
@@ -92,7 +91,6 @@ what's off the screen, and stop at its ends; up and down change rows.
   otherwise your genre tags.
 - **Discover** (on Search, as on the phone): artists you may like, new releases and what's missing, from Siansa
   Beats, the phone's own page.
-- **Flow** (a tab along the top, as on the phone's bar): moods and vibes, and each vibe's page, the phone's own.
 - **The book player**: an audiobook or a podcast episode, as the phone's book player plays it (Audiobookshelf keeps
   your place). Like Now playing, no buttons: **OK** plays and pauses, **left** and **right** jump back and forward by
   the book skips (Settings › Playback › Books), holding them winds, and **▼** has the previous and next chapter, the
@@ -132,8 +130,7 @@ the phone:
 - **Sonic fingerprint** in the Library: how your library sounds, as on the phone.
 - **Song path** in Now playing and in a song's actions: from that song to another, through songs that sound in between.
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
-- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, and the vibes of your daily mixes, as
-  on the phone.
+- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
 
 Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Scrobbling** (each server or user on the TV has its own).
 
@@ -146,8 +143,8 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
   **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
   server** (its address and login) and **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more).
 - **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
-  passthrough** (below), **Mixes** (Today's mix and vibes, how far a radio wanders, what plays when the queue ends),
-  **Discovery** (how genres are told, where similar music comes from, Flow's moods) and **Scrobbling**.
+  passthrough** (below), **Mixes** (Siansa Beats' mix settings, how far a radio wanders, what plays when the queue
+  ends), **Discovery** (how genres are told, where similar music comes from) and **Scrobbling**.
 - **Look**: **Theme** (the TV is always dark) and **Home**: Notices at the top on or off, Arrange Home (see Home
   above), and at the foot of the page the kinds of notice.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
