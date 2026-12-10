@@ -283,6 +283,13 @@ suspend fun homeRows(graph: AppGraph, onRead: (List<TvRow>) -> Unit = {}): List<
     return rows
 }
 
+/**
+ * What Home shows while it's read ([current] now, [soFar] read): opened with nothing shown ([opening]), the rows read so
+ * far once there are any; read again with rows shown, those rows, untouched until all are read (issue #1666).
+ */
+internal fun rowsWhileReading(opening: Boolean, current: List<TvRow>?, soFar: List<TvRow>): List<TvRow>? =
+    if (opening && soFar.isNotEmpty()) soFar else current
+
 /** The rows read so far ([done], in Home's order, null where a row isn't read yet), the empty ones left out. */
 internal fun readSoFar(done: List<List<TvRow>?>): List<TvRow> = done.filterNotNull().flatten().filter { it.items.isNotEmpty() }
 
@@ -525,7 +532,7 @@ fun TvHome() {
         // Opened with nothing to show yet, each row shows once it's read (issue #1666); with rows already shown, they're
         // replaced only once all are read, so a row isn't taken away and put back as Home is read again.
         val opening = rows == null
-        val read = homeRows(graph) { soFar -> if (opening && soFar.isNotEmpty()) rows = soFar }
+        val read = homeRows(graph) { soFar -> rows = rowsWhileReading(opening, rows, soFar) }
         val next = steadyRows(rows, read)
         readHere = true
         if (next !== rows) rows = next

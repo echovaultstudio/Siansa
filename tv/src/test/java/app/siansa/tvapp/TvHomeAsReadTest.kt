@@ -30,4 +30,25 @@ class TvHomeAsReadTest {
         val max = row("Made for Max")
         assertEquals(listOf(kids, max), readSoFar(listOf(null, listOf(kids, max))))
     }
+
+    @Test fun openedWithNothingShownEachRowShowsAsItsRead() {
+        val shortcuts = row("Shortcuts")
+        val genres = row("Your genres")
+        assertEquals(null, rowsWhileReading(opening = true, current = null, soFar = emptyList()))
+        assertEquals(listOf(shortcuts), rowsWhileReading(opening = true, current = null, soFar = listOf(shortcuts)))
+        assertEquals(listOf(shortcuts, genres), rowsWhileReading(opening = true, current = listOf(shortcuts), soFar = listOf(shortcuts, genres)))
+    }
+
+    @Test fun readAgainTheRowsShownStayUntilAllAreRead() {
+        val shown = listOf(row("Shortcuts"), row("Rediscover"), row("Your genres"))
+        // Only Shortcuts read again so far: Rediscover and Your genres don't blink out.
+        assertEquals(shown, rowsWhileReading(opening = false, current = shown, soFar = listOf(row("Shortcuts"))))
+        assertEquals(shown, rowsWhileReading(opening = false, current = shown, soFar = emptyList()))
+    }
+
+    @Test fun aRowThatFailsDoesntTakeAwayTheOnesAlreadyShownWhileOpening() {
+        val shortcuts = row("Shortcuts")
+        // A later read with nothing new (a row failed) keeps what's shown.
+        assertEquals(listOf(shortcuts), rowsWhileReading(opening = true, current = listOf(shortcuts), soFar = listOf(shortcuts)))
+    }
 }
