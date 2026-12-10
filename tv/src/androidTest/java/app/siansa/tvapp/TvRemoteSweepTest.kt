@@ -220,14 +220,16 @@ class TvRemoteSweepTest {
     @Test fun settingsHub() = check("Settings") { TvSettingsHub() }
     @Test fun passthrough() = check("Audio passthrough") { TvPassthrough() }
     @Test fun sources() = check("Show music from") { TvSources() }
-    @Test fun scrobbling() = check("Scrobbling & history") { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
-    @Test fun radios() = check("Radios & mixes") { app.siansa.ui.RadiosScreen(LocalNav.current) }
-    @Test fun sound() = check("Sound") { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
-    @Test fun streaming() = check("Streaming quality") { app.siansa.ui.StreamingDataScreen(LocalNav.current) }
-    @Test fun connections() = check("Connections") { app.siansa.ui.ConnectionsHub(LocalNav.current) }
+    @Test fun scrobbling() = check(app.siansa.ui.SettingsTiles.SCROBBLING.title) { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
+    @Test fun radios() = check(app.siansa.ui.SettingsTiles.MIXES.title) { app.siansa.ui.RadiosScreen(LocalNav.current) }
+    @Test fun sound() = check(app.siansa.ui.SettingsTiles.PLAYBACK.title) { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
+    @Test fun streaming() = check(app.siansa.ui.SettingsTiles.STORAGE.title) { app.siansa.ui.StreamingDataScreen(LocalNav.current) }
+    @Test fun connections() = check(app.siansa.ui.SettingsTiles.SERVER.title) { app.siansa.ui.ConnectionsHub(LocalNav.current) }
+    @Test fun discovery() = check(app.siansa.ui.SettingsTiles.DISCOVERY.title) { app.siansa.ui.DiscoveryScreen(LocalNav.current) }
+    @Test fun services() = check(app.siansa.ui.SettingsTiles.SERVICES.title) { app.siansa.ui.ServicesScreen(LocalNav.current) }
     @Test fun sync() = check("Library sync") { app.siansa.ui.SyncScreen(LocalNav.current) }
     @Test fun report() = check("Report a problem") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
-    @Test fun themes() = check("Colours") { app.siansa.ui.ThemesScreen(LocalNav.current) }
+    @Test fun themes() = check(app.siansa.ui.SettingsTiles.THEME.title) { app.siansa.ui.ThemesScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
 
     /**

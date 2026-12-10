@@ -10,21 +10,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,8 +40,10 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import app.siansa.playback.Passthrough
 import app.siansa.playback.PassthroughMode
 import app.siansa.playback.PassthroughRenderer
+import app.siansa.ui.HubTile
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.LocalNav
+import app.siansa.ui.SettingsTiles
 import app.siansa.ui.Space
 import app.siansa.ui.syncSummary
 import kotlinx.coroutines.Dispatchers
@@ -56,9 +51,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The TV app's settings (issue #860): the phone's settings that matter on a TV, each opening the phone's own page for it
- * (servers, sync, playback, streaming, mixes, scrobbling, colours, help), so the two never drift apart; and the TV's own
- * (audio passthrough). Downloads, mobile data, Android Auto, the mini player, arranging Home and backups are the
- * phone's and aren't here.
+ * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (audio
+ * passthrough, Open Now playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no
+ * mobile data, Android Auto, mini player or nav bar.
  */
 @Composable
 fun TvSettingsHub() {
@@ -99,31 +94,31 @@ fun TvSettingsHub() {
                 AppLog.i("Tv", "Added user ${id + 1} on the TV")
                 Users.switchTo(context, id)
             }, icon = Icons.Rounded.PersonAdd)
-            TvSettingRow("Connections", "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }} · Siansa Beats, Last.fm and more",
-                onClick = { nav.navigate("settings/connections") }, icon = Icons.Rounded.Dns)
+            TvPageRow(SettingsTiles.SERVER, "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }}")
+            TvPageRow(SettingsTiles.SERVICES, "Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more")
         }
-        Group("Music") {
+        // The phone's groups and pages, by the phone's own names (SettingsTiles, issue #895): renamed there, renamed here.
+        Group(SettingsTiles.AUDIO) {
             TvSettingRow("Library sync", syncSummary(progress, library), onClick = { nav.navigate("sync") }, icon = Icons.Rounded.Sync)
-            TvSettingRow("Radios & mixes", "How far a radio wanders and what plays when the queue ends", onClick = { nav.navigate("settings/radios") }, icon = Icons.Rounded.Schedule)
-            // The day's mixes and their vibes (Morning, Daytime, Evening, Night): the phone has them on its Settings start
-            // page, which the TV doesn't open, so they couldn't be reached here.
-            TvSettingRow("Today's mixes and vibes", if (settings.dailyMix.autoUpdate) "Made by themselves each day" else "Made when you pick one",
-                onClick = { nav.navigate("vibes") }, icon = Icons.Rounded.AutoAwesome)
-            TvSettingRow("Scrobbling & history", "Last.fm, ListenBrainz and what you've played", onClick = { nav.navigate("settings/scrobbling") }, icon = Icons.Rounded.GraphicEq)
-        }
-        Group("Sound") {
+            TvPageRow(SettingsTiles.PLAYBACK, "The equaliser, levelling, crossfades and DJ blends")
             TvSettingRow("Audio passthrough", "${settings.audioPassthrough.label} · Dolby and DTS to your receiver",
                 onClick = { nav.navigate(TvRoutes.PASSTHROUGH) }, icon = Icons.Rounded.SpeakerGroup)
-            TvSettingRow("Sound", "The equaliser, levelling, crossfades and DJ blends", onClick = { nav.navigate("settings/sound") }, icon = Icons.Rounded.Equalizer)
-            TvSettingRow("Streaming quality", if (settings.transcodeWifiKbps > 0) "Opus ${settings.transcodeWifiKbps} kbit/s" else "Original files",
-                // Streaming quality is on the Streaming & storage page (the owner, 13 Nov): the row opens it there.
-                onClick = { nav.navigate("settings/streaming") }, icon = Icons.Rounded.SwapVert)
+            // Today's mix and vibes are on the Mixes page, as on the phone; while Siansa Beats makes Home's mixes that
+            // page links to its mix settings instead, so they keep a row of their own here.
+            val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
+            val beatsMixes = app.siansa.ui.beatsMakesHomeMixes(settings, beatsMakes)
+            TvPageRow(SettingsTiles.MIXES, if (beatsMixes) "Siansa Beats' mixes, how far a radio wanders and what plays when the queue ends"
+                else "Today's mix and vibes, how far a radio wanders and what plays when the queue ends")
+            if (beatsMixes) TvSettingRow("Today's mix and vibes", if (settings.dailyMix.autoUpdate) "Made by themselves each day" else "Made when you pick one",
+                onClick = { nav.navigate("vibes") }, icon = Icons.Rounded.AutoAwesome)
+            TvPageRow(SettingsTiles.DISCOVERY, "How genres are told, where similar music comes from, and Flow's moods")
+            TvPageRow(SettingsTiles.SCROBBLING, "Last.fm, ListenBrainz and what you've played")
         }
-        Group("Look") {
+        Group(SettingsTiles.LOOK) {
             // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
-            TvSettingRow("Colours", "Siansa's colours on the TV (always dark)", onClick = { nav.navigate("settings/themes") }, icon = Icons.Rounded.Palette)
+            TvPageRow(SettingsTiles.THEME, "Siansa's colours on the TV (always dark)")
         }
-        Group("Help") {
+        Group(SettingsTiles.SUPPORT) {
             TvSwitchRow(
                 "Debug logs",
                 "Records what the TV app does, to trace problems. Nothing leaves the TV unless you send a report.",
@@ -138,9 +133,11 @@ fun TvSettingsHub() {
                 onClick = { nav.navigate("settings/report") }, icon = Icons.Rounded.BugReport)
             TvSettingRow("Show the log", null, onClick = { nav.navigate("settings/logs") }, icon = Icons.Rounded.Description)
             TvSettingRow("What's new", null, onClick = { nav.navigate("settings/whatsnew") }, icon = Icons.Rounded.NewReleases)
-            TvSettingRow("About", null, onClick = { nav.navigate("settings/about") }, icon = Icons.Rounded.Info)
+            TvPageRow(SettingsTiles.ABOUT, null)
         }
         Group("This TV") {
+            // Streaming quality is on the Storage page (the owner, 13 Nov), as on the phone.
+            TvPageRow(SettingsTiles.STORAGE, "Streaming quality: " + if (settings.transcodeWifiKbps > 0) "Opus ${settings.transcodeWifiKbps} kbit/s" else "original files")
             var opens by remember { mutableStateOf(TvPrefs.opensPlayer(context)) }
             TvSwitchRow("Open Now playing when a song starts", "Picking a song, an album or a radio goes straight to the player.", on = opens, onChange = { on ->
                 opens = on
@@ -314,6 +311,13 @@ private const val LOG_ENTRY_LINES = 8
 private const val LOG_BLOCK_LINES = 10
 /** A long line (a request's address) wraps this far, then ends in "…". */
 private const val LOG_LINE_ROWS = 2
+
+/** A row for one of the phone's Settings pages: its name, icon and page from [SettingsTiles], so the TV can't drift. */
+@Composable
+private fun TvPageRow(page: HubTile, about: String?) {
+    val nav = LocalNav.current
+    TvSettingRow(page.title, about, onClick = { nav.navigate(page.route) }, icon = page.icon)
+}
 
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {

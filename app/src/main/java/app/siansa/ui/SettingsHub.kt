@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.BugReport
@@ -139,30 +140,14 @@ fun SettingsHub(nav: NavController) {
             // at its top); Manage opens the list.
             ServicesCard(settings, health, onService = { nav.navigate(it.settingsRoute) }) { nav.navigate("settings/services") }
             // Grouped by what they do, each setting in one place (the owner, 17 Nov).
-            HubGroupLabel("Audio", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.Equalizer, "Playback", "settings/sound"),
-                HubTile(Icons.Rounded.Schedule, "Mixes", "settings/radios"),
-                HubTile(Icons.Rounded.Explore, "Discovery", "settings/discovery"),
-                HubTile(Icons.Rounded.GraphicEq, "Scrobbling", "settings/scrobbling"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Phone", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming"),
-                HubTile(Icons.Rounded.Backup, "Backup", "settings/backup"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Look", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.Home, "Home", "settings/home"),
-                HubTile(Icons.Rounded.Palette, "Theme", "settings/themes"),
-                HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing"),
-                HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Support", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.BugReport, "Help", "settings/help"),
-                HubTile(Icons.Rounded.Info, "About", "settings/about"),
-            )) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.AUDIO, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.PLAYBACK, SettingsTiles.MIXES, SettingsTiles.DISCOVERY, SettingsTiles.SCROBBLING)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.HOME, SettingsTiles.THEME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
     }
 }
@@ -228,7 +213,7 @@ internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onS
     val on = Service.entries.filter { Service.on(s, it) && Service.setUp(s, it) && !(it == Service.BOOKS && app.siansa.BuildConfig.TV_APP) && !hiddenByBeats(s, it) }
     SettingsCard(tag = "hubServices") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HubGroupLabel("Services", Modifier.weight(1f))
+            HubGroupLabel(SettingsTiles.SERVICES.title, Modifier.weight(1f))
             // As tall as the label's line, not a button's 40 dp: the card's top and bottom margins stay the same.
             TextButton(onClick = onOpen, contentPadding = PaddingValues(horizontal = Space.Small), modifier = Modifier.height(Space.Section).testTag("hubManage")) { Text("All services") }
         }
@@ -261,7 +246,37 @@ private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifi
     }
 }
 
-internal data class HubTile(val icon: ImageVector, val title: String, val route: String)
+data class HubTile(val icon: ImageVector, val title: String, val route: String)
+
+/**
+ * Settings' pages and groups, named once for the phone's Settings and the TV's (issue #895): the TV's rows were copies,
+ * and kept the old names after the phone's became one word each (#1274). Each page's own title is the same word
+ * (SettingsLayoutTest).
+ */
+object SettingsTiles {
+    const val AUDIO = "Audio"
+    const val PHONE = "Phone"
+    const val LOOK = "Look"
+    const val SUPPORT = "Support"
+
+    val PLAYBACK = HubTile(Icons.Rounded.Equalizer, "Playback", "settings/sound")
+    val MIXES = HubTile(Icons.Rounded.Schedule, "Mixes", "settings/radios")
+    val DISCOVERY = HubTile(Icons.Rounded.Explore, "Discovery", "settings/discovery")
+    val SCROBBLING = HubTile(Icons.Rounded.GraphicEq, "Scrobbling", "settings/scrobbling")
+    val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
+    val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
+    val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
+    val THEME = HubTile(Icons.Rounded.Palette, "Theme", "settings/themes")
+    val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
+    val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
+    val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
+    val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
+
+    /** The server and its logins (the card at the top of the phone's Settings opens it). */
+    val SERVER = HubTile(Icons.Rounded.Dns, "Your server", "settings/connections")
+    /** Every service, on or off (the phone's Services card, All services). */
+    val SERVICES = HubTile(Icons.Rounded.Apps, "Services", "settings/services")
+}
 
 /** The pages, two a row, every tile the same height. */
 @Composable
@@ -389,7 +404,7 @@ fun RadiosScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            val beatsOn = byBeats && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
+            val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
             SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
                     PickOne(
@@ -801,3 +816,10 @@ private suspend fun shareLogs(context: Context) {
     }
     context.startActivity(Intent.createChooser(send, "Share logs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/**
+ * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page links to Siansa Beats' mix
+ * settings instead of Today's mix and vibes (which are still the phone's), so the TV keeps a row for those (#895).
+ */
+fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
+    settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
