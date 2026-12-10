@@ -16,11 +16,14 @@ class SettingsLayoutTest {
 
     @Test fun theStartPageHasFourGroupsOfTwelveTiles() {
         val hub = source("SettingsHub.kt").substringAfter("fun SettingsHub(").substringBefore("private fun SearchBox(")
-        val groups = Regex("""HubGroupLabel\("([^"]+)"""").findAll(hub).map { it.groupValues[1] }.toList()
-        // One word each, no "&" (the owner, 20 Nov).
-        // Audio since 6 Dec (Music before).
-        assertEquals(listOf("Audio", "Phone", "Look", "Support"), groups)
-        val tiles = Regex("""HubTile\([^,]+, "([^"]+)", "([^"]+)"\)""").findAll(hub).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        // The names live in SettingsTiles, shared with the TV's Settings (issue #895); the hub lists them in order.
+        val groups = Regex("""HubGroupLabel\(SettingsTiles\.(\w+)""").findAll(hub).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("AUDIO", "PHONE", "LOOK", "SUPPORT"), groups)
+        // One word each, no "&" (the owner, 20 Nov). Audio since 6 Dec (Music before).
+        assertEquals(listOf("Audio", "Phone", "Look", "Support"), listOf(SettingsTiles.AUDIO, SettingsTiles.PHONE, SettingsTiles.LOOK, SettingsTiles.SUPPORT))
+        val tiles = Regex("""HubTiles\(listOf\(([^)]*)\)\)""").findAll(hub)
+            .flatMap { list -> Regex("""SettingsTiles\.(\w+)""").findAll(list.groupValues[1]).map { it.groupValues[1] } }.toList()
+        assertEquals(listOf("PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "STORAGE", "BACKUP", "HOME", "THEME", "PLAYER", "NAVIGATION", "HELP", "ABOUT"), tiles)
         assertEquals(
             listOf(
                 "Playback" to "settings/sound", "Mixes" to "settings/radios", "Discovery" to "settings/discovery", "Scrobbling" to "settings/scrobbling",
@@ -28,7 +31,7 @@ class SettingsLayoutTest {
                 "Home" to "settings/home", "Theme" to "settings/themes", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
                 "Help" to "settings/help", "About" to "settings/about",
             ),
-            tiles,
+            with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, HOME, THEME, PLAYER, NAVIGATION, HELP, ABOUT) }.map { it.title to it.route },
         )
         // Above the groups: the search, you and your server, and the services with Manage.
         for (part in listOf("SearchBox(nav)", "YouCard(", "ServicesCard(")) assertTrue("The start page has no $part", hub.contains(part))

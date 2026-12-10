@@ -80,6 +80,7 @@ its own server.
 | ListenBrainz / Koito | Connected | Plays, now playing; top artists and songs |
 | Open-Meteo | Weather in Use the moment on | Your location rounded to about 10 km |
 | Siansa Beats | Discover: artists like yours, new releases, missing albums, previews | Your listener name; Siansa Beats asks Deezer (`api.deezer.com`) with artist names only |
+| Siansa Beats | Every request to it | The app's name and version and your phone's model (`Siansa/1.4.2 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
 | Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
 | Deezer's preview files (`*.dzcdn.net`) | Discover's 30-second previews | Nothing of yours: the file is fetched when you tap Preview |
 | Radio stations and podcast feeds you add, and your server's radio stations | You add a link, open a podcast, or play a station or episode | A normal web request to that address (your IP address and "Siansa (Android)" as the app); nothing about you or your music |
