@@ -409,8 +409,11 @@ fun RadiosScreen(nav: NavController) {
             // vibes, no Smooth run of the phone's own.
             if (app.siansa.BuildConfig.TV_APP) SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
-                    Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes.")
-                    PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+                    // The same switch as the phone's "Made by" (Gitar's review of #1671): off, the TV's Home has no mixes.
+                    SwitchRow("Siansa Beats' mixes on Home", "For now, Made for you and More of you. Off: none on Home.", beatsOn, tag = "tvBeatsMixes") {
+                        graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it)
+                    }
+                    if (beatsOn) PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
                 } else {
                     Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes. " + if (settings.beatsReady) "They need Siansa Beats 0.53 or newer." else "Set up Siansa Beats under Services to have them.")
                 }

@@ -278,8 +278,9 @@ private val homeKept = HomeRowsKept()
  */
 private suspend fun homeSectionRows(graph: AppGraph, section: Section, card: app.siansa.mix.TimeCard? = null): List<TvRow> {
     val s = settings(graph)
-    // Siansa Beats' mixes are the TV's only mixes (issue #1670), whatever the phone's "Made by" says.
-    val beats = app.siansa.net.BeatsSound.mixes.value && s.beatsReady
+    // Siansa Beats' mixes are the TV's only mixes (issue #1670), shown while its switch for mixes is on, as on the phone
+    // (Gitar's review of #1671; Settings › Mixes on the TV has the switch).
+    val beats = app.siansa.ui.beatsMakesHomeMixes(s, app.siansa.net.BeatsSound.mixes.value)
     val shelf = Section.shelfOf(section)
     return when (rowSource(beats, section)) {
         RowSource.BEATS -> listOfNotNull(beatsRow(graph, graph.beatsMixes, shelf!!, null))
