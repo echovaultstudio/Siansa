@@ -169,6 +169,14 @@ fun bottomBarStops(surface: Color): Array<Pair<Float, Color>> = arrayOf(
 fun bottomBarPadding(extra: Dp = Space.Section): Dp = LocalBottomBarPadding.current + extra
 
 /**
+ * The end of a page's scroll (issue #1674; the owner, 10 Dec: Settings "don't start at the bottom of the screen"): padded
+ * by the bars' height, so the page runs on to the screen's bottom edge behind the mini player and the tabs, and its last
+ * row still scrolls up clear of them. On the scrolling column, after verticalScroll.
+ */
+@Composable
+fun Modifier.endBehindBars(): Modifier = padding(bottom = LocalBottomBarPadding.current)
+
+/**
  * Ends a page at the top of the keyboard, so a focused text box scrolls up above it.
  *
  * Not imePadding(): the page has already taken off the bottom bar's height (consumeWindowInsets in

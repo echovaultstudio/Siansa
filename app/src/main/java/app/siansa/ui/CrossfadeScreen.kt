@@ -75,7 +75,7 @@ fun CrossfadeScreen(nav: NavController) {
     val tv = app.siansa.BuildConfig.TV_APP
     Screen(title = "Playback", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             // What the server sends, and how much of it ahead (load ahead was under Storage until 6 Dec).

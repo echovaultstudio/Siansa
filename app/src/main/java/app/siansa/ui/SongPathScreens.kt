@@ -12,6 +12,7 @@ import app.siansa.log.AppLog
 import androidx.compose.runtime.LaunchedEffect
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,7 +94,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
     }
 
     Screen("Song path", nav) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             item {
                 Text(
                     "Pick a second song. Siansa builds a queue that moves smoothly from the sound of one to the other.",

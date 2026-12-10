@@ -86,7 +86,7 @@ fun ScrobblingScreen(nav: NavController) {
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {

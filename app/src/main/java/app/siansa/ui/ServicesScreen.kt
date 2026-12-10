@@ -193,7 +193,7 @@ fun ServicesScreen(nav: NavController) {
     LaunchedEffect(Unit) { ServiceHealth.refreshInBackground(graph) }
     Screen(title = "Services", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             Hint("What Siansa talks to besides your music server. Each opens its own page.")

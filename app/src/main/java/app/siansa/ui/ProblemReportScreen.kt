@@ -105,7 +105,7 @@ fun ProblemReportScreen(nav: NavController) {
         Column(
             // Ends above the keyboard, so the box being typed in scrolls into view (beta testers #10).
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().aboveKeyboard()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

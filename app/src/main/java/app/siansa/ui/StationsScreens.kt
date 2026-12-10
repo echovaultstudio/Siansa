@@ -363,7 +363,7 @@ fun PodcastScreen(nav: NavController, id: String) {
             }
             return@Screen
         }
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = Space.Section)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
             if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
             items(feed.episodes, key = { it.id }) { ep ->

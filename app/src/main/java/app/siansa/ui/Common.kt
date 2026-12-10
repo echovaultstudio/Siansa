@@ -511,16 +511,15 @@ fun PrefetchCovers(firstVisible: Int, visibleCount: Int, covers: List<String?>, 
 }
 
 /**
- * A screen with a top bar, optional back arrow and actions. [behindBar]: the page runs on behind and below the bottom
- * bar, its scrolling content ending with [bottomBarPadding] itself (the owner, 5 Dec: Search stopped in a black box
- * above the floating bar). Otherwise the page ends above the bar.
+ * A screen with a top bar, optional back arrow and actions. Every page runs on behind and below the bottom bar, its
+ * scrolling content ending with [endBehindBars] or [bottomBarPadding] itself (the owner, 5 Dec: Search stopped in a black
+ * box above the floating bar; 10 Dec, issue #1674: Settings did too). ScreensEndBehindBarsTest checks each page does.
  */
 @Composable
 fun Screen(
     title: String,
     nav: NavController?,
     actions: @Composable () -> Unit = {},
-    behindBar: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -538,8 +537,10 @@ fun Screen(
             )
         },
     ) { padding ->
-        // Settings-style pages end above the see-through bottom bar; a page that pads its own end runs on behind it.
-        Box(Modifier.padding(bottom = if (behindBar) 0.dp else LocalBottomBarPadding.current)) { content(padding) }
+        // Every page runs on to the screen's edge behind the mini player and the tabs (issue #1674): its scroll ends
+        // with the bars' height ([endBehindBars], [bottomBarPadding]) so its last row scrolls clear of them. It ended
+        // above them before, in a straight line with the screen's colour below it.
+        Box { content(padding) }
     }
 }
 

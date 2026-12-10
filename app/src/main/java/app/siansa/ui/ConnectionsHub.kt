@@ -233,7 +233,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(scroll)
+                .verticalScroll(scroll).endBehindBars()
                 .padding(Space.Page)
                 .testTag("connections"),
             verticalArrangement = Arrangement.spacedBy(Space.Small),

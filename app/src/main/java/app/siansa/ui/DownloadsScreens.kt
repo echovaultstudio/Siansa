@@ -184,7 +184,7 @@ fun DownloadsScreen(nav: NavController) {
     val used = list.done.sumOf { it.bytes }
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }
 
-    Screen(title = "Downloads", nav = nav, behindBar = true) { padding ->
+    Screen(title = "Downloads", nav = nav) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -353,7 +353,7 @@ fun DownloadPickerScreen(nav: NavController) {
     }
     val toggle: (OfflineItem) -> Unit = { item -> if (item.key in ids.items) graph.downloads.drop(item.key) else graph.downloads.choose(item) }
 
-    Screen(title = "Add music", nav = nav, behindBar = true) { padding ->
+    Screen(title = "Add music", nav = nav) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
@@ -498,7 +498,7 @@ fun DownloadedSongsScreen(nav: NavController) {
     LaunchedEffect(list.done) { selected = selected intersect list.done.mapTo(HashSet()) { it.song.id } }
     val selectedBytes = list.done.filter { it.song.id in selected }.sumOf { it.bytes }
 
-    Screen(title = "Downloaded songs", nav = nav, behindBar = true) { padding ->
+    Screen(title = "Downloaded songs", nav = nav) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text(

@@ -100,7 +100,7 @@ fun BeatsMixSettingsScreen(nav: NavController) {
     }
     Screen(title = "Mix settings", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page)
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page)
                 .testTag("beatsMixSettings"),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
