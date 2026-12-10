@@ -8,6 +8,13 @@ on:
   push:
     # experiment/…: a try-out (as Siansa Beats' grids) built as its own Siansa Dev download, never dev-latest.
     branches: [dev, "experiment/**"]
+    # A push that changes only the TV app is skipped (issue #1662; the owner, 10 Dec): Siansa TV Dev (tv-dev.yml) builds
+    # it, and the phone never builds or runs tv/. Shared code (app/src/main) still builds both. Every pull request still
+    # builds and tests the phone app in CI (ci.yml), so nothing that breaks it gets past.
+    paths-ignore:
+      - "tv/**"
+      - ".github/workflows/tv-dev.yml"
+      - ".github/workflows/tv-tests.yml"
   workflow_dispatch:
 
 permissions:
