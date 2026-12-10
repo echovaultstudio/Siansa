@@ -607,9 +607,18 @@ class AppTourTest {
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val clear = screen.bottom - with(compose.density) { BARS.toPx() }
         if (bounds.bottom > clear && bounds.top < screen.bottom) {
-            val by = bounds.bottom - clear
-            compose.onRoot().performTouchInput { swipeUp(startY = clear - 1f, endY = clear - 1f - by - 48f, durationMillis = 600) }
-            idle()
+            // By the page's own scroll, exactly that far: a drag flung it on, under the top bar, where the tap then
+            // landed on Back.
+            val by = bounds.bottom - clear + with(compose.density) { 16.dp.toPx() }
+            val page = compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes()
+                .firstOrNull { it.boundsInRoot.contains(bounds.center) && it.boundsInRoot.height > bounds.height * 2 }
+            if (page != null) {
+                compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes().indexOf(page).let { i ->
+                    compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[i]
+                        .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, by) }
+                }
+                idle()
+            }
         }
         return target
     }
