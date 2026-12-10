@@ -23,6 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
@@ -94,6 +98,9 @@ fun TvLibrary() {
     val favouriteArtists by graph.favouriteArtists.ids.collectAsStateWithLifecycle()
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     var shelf by rememberSaveable { mutableStateOf(Shelf.ALBUMS) }
+    var making by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val snack = LocalSnack.current
     var tiles by remember { mutableStateOf<List<TvItem>?>(null) }
     var liked by remember { mutableStateOf<List<Song>?>(null) }
     var shown by remember { mutableStateOf<Shelf?>(null) }
@@ -140,6 +147,21 @@ fun TvLibrary() {
                 item { TvPillDivider() }
                 // Named as on the phone (the owner, 14 Nov): "Your sound" is Home's mix; this page is about your library's sound.
                 item { TvButton("Sonic fingerprint", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
+            }
+            // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
+            if (shelf == Shelf.PLAYLISTS) {
+                item { TvPillDivider() }
+                item { TvButton("New playlist", Icons.Rounded.Add, quiet = true, modifier = Modifier.testTag("tvNewPlaylist"), onClick = { making = true }) }
+            }
+        }
+        if (making) {
+            app.siansa.ui.PlaylistNameDialog(title = "New playlist", initial = "", confirm = "Make", onDismiss = { making = false }) { name ->
+                making = false
+                scope.launch {
+                    graph.playlists.create(name)
+                        .onSuccess { made -> snack.showSnackbar("Made $name"); made?.let { nav.navigate(TvRoutes.playlist(it.id)) } }
+                        .onFailure { snack.showSnackbar(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't make it") }
+                }
             }
         }
         val empty = when (shelf) {
@@ -239,30 +261,97 @@ fun TvAlbum(id: String) {
 @Composable
 fun TvPlaylist(id: String) {
     val graph = LocalGraph.current
-    val detail by produceState<app.siansa.data.PlaylistDetail?>(null, id) {
-        value = runCatching { graph.playlistCache.get(id) }.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull()
-    }
     val nav = LocalNav.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val snack = LocalSnack.current
+    val scope = rememberCoroutineScope()
+    // Read again from the server after a change made here, as the phone's page does.
+    var version by remember { mutableStateOf(0) }
+    val detail by produceState<app.siansa.data.PlaylistDetail?>(null, id, version) {
+        value = runCatching { graph.playlistCache.get(id, force = version > 0) }.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull()
+            ?: value
+    }
+    var renaming by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     val d = detail ?: return Loading()
+    fun say(text: String) { scope.launch { snack.showSnackbar(text) } }
+    // As on the phone: your own playlists (and those kept here) can be renamed and have songs taken out (issue #895).
+    val editable = app.siansa.data.PlaylistEditor.canEdit(d.playlist, settings.navidromeUser)
+    val onPhone = app.siansa.data.LocalPlaylists.isLocal(id)
     // The playlist's own cover from the server (one picked for it, or the one Navidrome makes); a song's only without.
     val cover = d.playlist.coverArt ?: d.songs.firstOrNull()?.cover
     val total = d.songs.sumOf { it.durationSec } / 60
-    CollectionPage(
-        title = d.playlist.name,
-        coverId = cover,
-        songs = d.songs,
-        shortcut = Shortcut("playlist/$id", d.playlist.name, cover),
-        about = listOfNotNull("Playlist", "${d.songs.size} songs", "$total min".takeIf { total > 0 }).joinToString(" · "),
-        note = d.playlist.comment?.takeIf { it.isNotBlank() },
-        // Songs that blend the sound of this playlist's songs, named as on the phone's playlist menu.
-        buttons = if (settings.soundReady) {
-            { TvButton("More like this playlist", Icons.Rounded.AutoAwesome, onClick = { nav.navigate("blend/${android.net.Uri.encode(id)}") }) }
-        } else {
-            null
-        },
-    )
+    val removeSong: ((Int, Song) -> Pair<String, () -> Unit>?)? = if (!editable) null else { index, song ->
+        "Remove from this playlist" to {
+            if (busy) say("One moment, the playlist is still changing") else {
+                busy = true
+                scope.launch {
+                    graph.playlists.remove(d.playlist.id, index)
+                        .onSuccess { say("Removed ${song.title}"); version++ }
+                        .onFailure { say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
+                    busy = false
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSongExtra provides removeSong) {
+        CollectionPage(
+            title = d.playlist.name,
+            coverId = cover,
+            songs = d.songs,
+            shortcut = Shortcut("playlist/$id", d.playlist.name, cover),
+            about = listOfNotNull(if (onPhone) "Playlist kept here" else "Playlist", "${d.songs.size} songs", "$total min".takeIf { total > 0 }).joinToString(" · "),
+            note = d.playlist.comment?.takeIf { it.isNotBlank() },
+            buttons = {
+                // Songs that blend the sound of this playlist's songs, named as on the phone's playlist menu.
+                if (settings.soundReady) TvButton("More like this playlist", Icons.Rounded.AutoAwesome, onClick = { nav.navigate("blend/${android.net.Uri.encode(id)}") })
+                if (editable) TvButton("Rename", Icons.Rounded.Edit, onClick = { renaming = true })
+                if (onPhone) TvButton("Send to your server", Icons.Rounded.CloudUpload, onClick = {
+                    scope.launch {
+                        graph.playlists.moveToServer(d.playlist.id)
+                            .onSuccess { made -> say("Sent to your server"); nav.popBackStack(); made?.let { nav.navigate(TvRoutes.playlist(it.id)) } }
+                            .onFailure { say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't send it") }
+                    }
+                })
+                TvButton(if (onPhone) "Delete" else "Remove from Siansa", Icons.Rounded.Delete, onClick = { removing = true })
+            },
+        )
+    }
+    if (renaming) {
+        // The phone's own name dialog: the TV's keyboard comes up for it.
+        app.siansa.ui.PlaylistNameDialog(title = "Rename playlist", initial = d.playlist.name, confirm = "Save", onDismiss = { renaming = false }) { name ->
+            renaming = false
+            if (name != d.playlist.name) scope.launch {
+                graph.playlists.rename(d.playlist.id, name)
+                    .onSuccess { say("Renamed to $name"); version++ }
+                    .onFailure { say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't rename it") }
+            }
+        }
+    }
+    if (removing) {
+        TvChoices(
+            removeQuestion(d.playlist.name, onPhone),
+            listOf(
+                (if (onPhone) "Delete it" else "Remove it") to {
+                    scope.launch {
+                        graph.playlists.removeFromApp(d.playlist.id)
+                        say(if (onPhone) "Deleted ${d.playlist.name}" else "Removed ${d.playlist.name}")
+                        nav.popBackStack()
+                    }
+                    Unit
+                },
+                "Cancel" to {},
+            ),
+            onDismiss = { removing = false },
+        )
+    }
 }
+
+/** Removing a playlist, said as the phone says it: a server's stays on the server; one kept here is gone for good. */
+internal fun removeQuestion(name: String, onPhone: Boolean): String =
+    if (onPhone) "Delete “$name”? It's only kept here, so it's gone for good. The songs stay in your library."
+    else "Remove “$name” from Siansa? It stays on your server."
 
 /** Your liked songs as a page (the owner, 14 Nov): Play, Shuffle and the songs, as on the phone. */
 @Composable
@@ -491,6 +580,12 @@ private fun LazyListScope.songRows(songs: List<Song>, playingId: String?, shortc
     }
 }
 
+/**
+ * A choice a page adds to its songs' actions, for the song at an index of its list (a playlist you can change: Remove
+ * from this playlist), or null for none.
+ */
+val LocalSongExtra = androidx.compose.runtime.staticCompositionLocalOf<((Int, Song) -> Pair<String, () -> Unit>?)?> { null }
+
 /** Songs, one under the other, with an optional [header] above them. */
 @Composable
 fun SongList(songs: List<Song>, shortcut: Shortcut? = null, header: (@Composable () -> Unit)? = null) {
@@ -620,12 +715,12 @@ fun SongRow(number: Int, song: Song, playing: Boolean, onClick: () -> Unit) {
             Icon(Icons.Rounded.MoreVert, "More for ${song.title}", tint = MaterialTheme.colorScheme.onSurface)
         }
     }
-    if (actions) SongActions(song, liked, onDismiss = { actions = false })
+    if (actions) SongActions(song, liked, onDismiss = { actions = false }, extra = LocalSongExtra.current?.invoke(number - 1, song))
 }
 
 /** A song's other actions: play it next, add it to the queue, like it, start its radio, go to its album or artists. */
 @Composable
-fun SongActions(song: Song, liked: Boolean, onDismiss: () -> Unit) {
+fun SongActions(song: Song, liked: Boolean, onDismiss: () -> Unit, extra: Pair<String, () -> Unit>? = null) {
     val graph = LocalGraph.current
     val nav = LocalNav.current
     val snack = LocalSnack.current
@@ -658,6 +753,8 @@ fun SongActions(song: Song, liked: Boolean, onDismiss: () -> Unit) {
         val artists = song.artists.ifEmpty { listOfNotNull(song.artistId?.let { ArtistRef(it, song.artist) }) }
         for (a in artists.take(MAX_ARTISTS)) add("Go to artist: ${a.name}" to { nav.navigate(TvRoutes.artist(a.id)) })
         add("Song details" to { nav.openSongDetails(song.id) })
+        // What the page adds: Remove from this playlist on a playlist you can change (issue #895).
+        extra?.let { add(it) }
     }
     TvChoices(song.title, choices, onDismiss, keepOpen = setOf("Add to playlist"))
 }

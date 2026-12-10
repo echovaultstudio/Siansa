@@ -75,6 +75,10 @@ what's off the screen, and stop at its ends; up and down change rows.
   song has Play next, Add to queue, Add to playlist, Like, Start (or Stop) a mix, Similar songs, Go to album or
   artist, and Song details. **Similar songs** is a list of songs under a small band in the colour of the song's cover,
   with Play and Shuffle.
+- **Your playlists** (as on the phone): **New playlist** at the top of the Library's playlists makes one on your
+  server (songs go in with **Add to playlist** in their actions); on a playlist of yours, **Rename**, **Remove from
+  this playlist** in a song's actions, and **Remove from Siansa** (it stays on your server). A playlist kept on the
+  device itself can be **Sent to your server** or **Deleted**. Its picture is changed on the phone.
 - **Artists**: their photo (looked up again, so one Navidrome found since your library was read shows instead of a
   placeholder), Play, Shuffle, Artist radio and Add to favourites, then their top three songs (**Show all** for the rest), a row for each kind of release (Albums, EPs, Singles,
   DJ-mixes…) and similar artists.
