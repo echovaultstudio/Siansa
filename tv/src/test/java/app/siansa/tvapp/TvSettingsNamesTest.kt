@@ -31,10 +31,10 @@ class TvSettingsNamesTest {
         assertEquals(listOf("\"Servers and users\"", "SettingsTiles.AUDIO", "SettingsTiles.LOOK", "SettingsTiles.SUPPORT", "\"This TV\""), groups)
     }
 
-    @Test fun theVibesStayReachableWhileSiansaBeatsMakesHomesMixes() {
-        // The Mixes page then links to Siansa Beats' mix settings instead (Gitar's review of #1641).
-        assertTrue(hub.contains("if (beatsMixes) TvSettingRow(\"Today's mix and vibes\"") && hub.contains("nav.navigate(\"vibes\")"))
-        assertEquals(false, app.siansa.ui.beatsMakesHomeMixes(app.siansa.data.AppSettings(), beatsMakes = true))
+    @Test fun noTodaysMixAndVibesOnTheTv() {
+        // Issue #1670: the TV's mixes are Siansa Beats' only (it had a row of its own here since Gitar's review of #1641).
+        assertFalse(hub.contains("Today's mix and vibes\""))
+        assertFalse(hub.contains("nav.navigate(\"vibes\")"))
     }
 
     @Test fun noOldNameIsLeft() {

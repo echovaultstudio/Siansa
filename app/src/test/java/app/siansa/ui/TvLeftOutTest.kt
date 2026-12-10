@@ -26,11 +26,15 @@ class TvLeftOutTest {
     }
 
     @Test fun theTvsMixesPageHasNoVibes() {
-        val radios = File(ui, "SettingsHub.kt").readText().substringAfter("fun RadiosScreen(").substringBefore("SettingsGroup(\"Your cards\")")
-        val tv = radios.substringAfter("if (app.siansa.BuildConfig.TV_APP) SettingsGroup(\"Home's mixes\"").substringBefore("} else SettingsGroup(\"Home's mixes\"")
-        assertTrue("The TV has its own Home's mixes group", tv.length < radios.length)
+        val hub = File(ui, "SettingsHub.kt").readText()
+        val radios = hub.substringAfter("fun RadiosScreen(").substringBefore("SettingsGroup(\"Your cards\")")
+        val tvFirst = radios.indexOf("TvHomesMixes(")
+        assertTrue("The TV has its own Home's mixes", tvFirst > 0 && radios.indexOf("return@SettingsGroup") > tvFirst)
+        assertTrue("…before the phone's Made by", tvFirst < radios.indexOf("\"Made by\""))
+        val tv = hub.substringAfter("private fun TvHomesMixes(").substringBefore("\n}\n")
         assertTrue("…without Today's mix and vibes", "vibes" !in tv)
         assertTrue("…without the phone's Smooth run", "phoneSmoothRun" !in tv)
+        assertTrue("…with Siansa Beats' switch for mixes", "setBeatsUse(app.siansa.data.BeatsUse.MIXES" in tv)
     }
 
     @Test fun theTvsDiscoveryHasNoFlow() {

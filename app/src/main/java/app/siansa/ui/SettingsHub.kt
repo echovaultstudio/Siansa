@@ -405,19 +405,12 @@ fun RadiosScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
-            // The TV's mixes are Siansa Beats' only (issue #1670; the owner, 10 Dec): no "Made by", no Today's mix and
-            // vibes, no Smooth run of the phone's own.
-            if (app.siansa.BuildConfig.TV_APP) SettingsGroup("Home's mixes", tag = "homesMixes") {
-                if (byBeats) {
-                    // The same switch as the phone's "Made by" (Gitar's review of #1671): off, the TV's Home has no mixes.
-                    SwitchRow("Siansa Beats' mixes on Home", "For now, Made for you and More of you. Off: none on Home.", beatsOn, tag = "tvBeatsMixes") {
-                        graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it)
-                    }
-                    if (beatsOn) PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
-                } else {
-                    Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes. " + if (settings.beatsReady) "They need Siansa Beats 0.53 or newer." else "Set up Siansa Beats under Services to have them.")
+            SettingsGroup("Home's mixes", tag = "homesMixes") {
+                // The TV's mixes are Siansa Beats' only (issue #1670): its own Home's mixes.
+                if (app.siansa.BuildConfig.TV_APP) {
+                    TvHomesMixes(byBeats, beatsOn, settings.beatsReady, nav)
+                    return@SettingsGroup
                 }
-            } else SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
                     PickOne(
                         "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
@@ -455,6 +448,24 @@ fun RadiosScreen(nav: NavController) {
                 RelatedLink("Crossfade & DJ blends", "Playback", "relatedBlends", nav, "settings/sound", "crossfade-dj-blends")
             }
         }
+    }
+}
+
+/**
+ * Home's mixes on the TV's Mixes page (issue #1670; the owner, 10 Dec): the TV's mixes are Siansa Beats' only, so no
+ * "Made by", no Today's mix and vibes, no Smooth run of the phone's own. [beatsOn]: its switch for mixes is on.
+ */
+@Composable
+private fun TvHomesMixes(byBeats: Boolean, beatsOn: Boolean, beatsReady: Boolean, nav: NavController) {
+    val graph = LocalGraph.current
+    if (byBeats) {
+        // The same switch as the phone's "Made by" (Gitar's review of #1671): off, the TV's Home has no mixes.
+        SwitchRow("Siansa Beats' mixes on Home", "For now, Made for you and More of you. Off: none on Home.", beatsOn, tag = "tvBeatsMixes") {
+            graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it)
+        }
+        if (beatsOn) PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+    } else {
+        Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes. " + if (beatsReady) "They need Siansa Beats 0.53 or newer." else "Set up Siansa Beats under Services to have them.")
     }
 }
 
