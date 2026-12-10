@@ -578,7 +578,12 @@ class AppTourTest {
         .fetchSemanticsNodes().joinToString(" | ") { it.config[SemanticsProperties.Text].joinToString(" / ") }
 
     private fun waitText(text: String, timeoutMs: Long = 20_000) {
-        compose.waitUntil(timeoutMs) { exists(text) }
+        // Which text never showed, and what was on screen instead, so a failed step says why without its pictures.
+        try {
+            compose.waitUntil(timeoutMs) { exists(text) }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("\"$text\" never showed in ${timeoutMs / 1000} s. On screen: ${onScreenTexts().take(600)}", e)
+        }
     }
 
     private fun node(text: String): SemanticsNodeInteraction {
