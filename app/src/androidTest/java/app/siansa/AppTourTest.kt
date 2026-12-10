@@ -24,6 +24,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -421,7 +422,7 @@ class AppTourTest {
                     graph.settings.setTheme("LIGHT", "SIANSA", false)
                     idle(600)
                     node("Your colour").performScrollTo()
-                    click("Your colour")
+                    click("Your colour")  // dragged clear of the mini player first
                     waitText("Use this colour")
                     idle(800)
                     shot("19g-your-colour-picker-light", popups = true)
@@ -558,6 +559,9 @@ class AppTourTest {
         SystemClock.sleep(500)
     }
 
+    /** More than the floating mini player and tabs are tall, to keep a tap clear of them. */
+    private val BARS = 190.dp
+
     private fun idle(ms: Long = 300) {
         compose.waitForIdle()
         SystemClock.sleep(ms)
@@ -583,8 +587,26 @@ class AppTourTest {
     }
 
     private fun click(text: String) {
-        node(text).performClick()
+        clearOfBars(node(text)).performClick()
         idle()
+    }
+
+    /**
+     * Pages run on behind the mini player and the tabs (issue #1674), so something just scrolled into view can be
+     * under them, where a tap lands on the mini player. Dragged up until it's clear of them, as you'd scroll it.
+     */
+    private fun clearOfBars(target: SemanticsNodeInteraction): SemanticsNodeInteraction {
+        // A dialog or a sheet is a window of its own, above the bars: nothing to clear there.
+        if (compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size != 1) return target
+        val bounds = target.fetchSemanticsNode().boundsInRoot
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val clear = screen.bottom - with(compose.density) { BARS.toPx() }
+        if (bounds.bottom > clear && bounds.top < screen.bottom) {
+            val by = bounds.bottom - clear
+            compose.onRoot().performTouchInput { swipeUp(startY = clear - 1f, endY = clear - 1f - by - 48f, durationMillis = 600) }
+            idle()
+        }
+        return target
     }
 
     /** A chip in Your Library's row, scrolled into view first: chips come in the order last opened (issue #497). */
