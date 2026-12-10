@@ -51,14 +51,23 @@ fun TvArrangeHome() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = TV_EDGE).padding(top = Space.Small, bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Text("Arrange Home", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        // The phone's Home page for the TV (issue #895): its Top of Home and Arrange Home. Its Home menu and Play on tap
+        // are for a touch screen; making your own notices is on the phone.
+        Text(app.siansa.ui.SettingsTiles.HOME.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text("Top of Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Small))
+        val notices = HomeSection.NOTICES !in settings.homeHidden
+        TvSwitchRow("Notices", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, onChange = { on ->
+            graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
+            AppLog.i("Tv", "Home: notices ${if (on) "shown" else "hidden"}")
+        })
+        // Each kind of notice and how it shows, the phone's own choices.
+        if (notices) app.siansa.ui.NoticeKinds(settings.notices) { kind, mode ->
+            AppLog.i("Tv", "Notices › ${kind.label}: ${mode.label}")
+            graph.settings.setNoticeMode(kind, mode)
+        }
+        Text("Arrange Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
         Text("OK on a row to move it, hide it or choose its look.", style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.Small))
-        val notices = HomeSection.NOTICES !in settings.homeHidden
-        TvSwitchRow("Notices at the top", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, onChange = { on ->
-            graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
-            AppLog.i("Tv", "Arrange Home: notices ${if (on) "shown" else "hidden"}")
-        })
         tvRows(settings, cards).forEachIndexed { i, row ->
             val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
             val hidden = if (card != null) !card.shown else row.section in settings.homeHidden

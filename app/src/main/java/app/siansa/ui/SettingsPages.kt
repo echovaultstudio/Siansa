@@ -123,7 +123,7 @@ fun HomeSettingsScreen(nav: NavController) {
 
 /** Each kind of notice with its mode (pinned, automatic, off), as Home page shows them. */
 @Composable
-internal fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
+fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
     NoticeKind.entries.forEach { kind ->
         PickOne(
             kind.label, prefs.modeOf(kind), NoticeMode.entries, "notice-${kind.id}", { it.label }, Modifier.testTag("noticeKind"),
