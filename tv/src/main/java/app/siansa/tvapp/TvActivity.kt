@@ -50,6 +50,8 @@ class TvActivity : ComponentActivity() {
             AppLog.i("Tv", "Animated covers switched off: the TV app doesn't play them")
         }
         logOutput(graph)
+        // What each screen switch and press of the remote costs, in the log (issue #1676).
+        app.siansa.log.SpeedLog.start(speedDevice())
         setContent {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
             // The user's colours, always dark: a TV is watched in a dim room.
@@ -66,6 +68,22 @@ class TvActivity : ComponentActivity() {
      * The remote's rewind and fast-forward keys go back and forward 10 seconds wherever the remote is in the app. Taken
      * here, so they don't depend on what has the focus, and before Android hands them to the media session.
      */
+    /** Every press of the remote, for the speed log (issue #1676), before anything handles it. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) app.siansa.log.SpeedLog.key(event.keyCode, event.eventTime)
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** The device, for the speed log's first line: what it is, its Android, its screen's refresh rate and memory. */
+    private fun speedDevice(): String {
+        val hz = runCatching { @Suppress("DEPRECATION") windowManager.defaultDisplay.refreshRate }.getOrNull()
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        return "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}" +
+            (if (hz != null) ", ${hz.toInt()} Hz" else "") +
+            ", memory ${am?.memoryClass ?: 0} MB (large ${am?.largeMemoryClass ?: 0} MB)" +
+            ", ${Runtime.getRuntime().availableProcessors()} cores"
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val step = when (keyCode) {
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> SEEK_STEP_MS

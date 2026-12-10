@@ -8,6 +8,8 @@ your phone: install it on the TV, and both keep their own settings, library and 
 
 > The TV app is in beta: it does most of what the phone app does, and it's still growing. Problems and ideas are very
 > welcome: **Settings › Help › Report a problem** on the TV sends one with its log.
+> If the TV feels slow, its log says where: how long each screen took to show and to settle, and each press of the
+> remote to show, with what held it up. Use the TV the way that felt slow for a minute, then send a report.
 
 ## Getting the TV app
 
