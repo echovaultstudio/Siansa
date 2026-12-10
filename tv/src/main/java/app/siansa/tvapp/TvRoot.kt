@@ -78,6 +78,12 @@ object TvRoutes {
     /** The phone's pages the TV puts its own in place of. */
     val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, DISCOVER, BOOK_PLAYER)
 
+    /**
+     * The phone's pages the TV leaves out (issue #1670; the owner, 10 Dec: "We only leave the mixes made by beats. No
+     * custom mixes daily mixes on tv or flow"): Flow, and Today's mix and vibes with each vibe's page.
+     */
+    val leftOut = setOf("dscvr", "vibes", "vibe/{id}")
+
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
     fun playlist(id: String) = "playlist/${Uri.encode(id)}"
@@ -88,8 +94,6 @@ object TvRoutes {
 /** The tabs along the top, in order. */
 private val TABS = listOf(
     TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library", TvRoutes.SEARCH to "Search",
-    // Flow, the phone's own page (DSCVR: moods and vibes), a tab as on the phone's bar (issue #895).
-    app.siansa.data.NavTab.DSCVR.route to app.siansa.data.NavTab.DSCVR.label,
     TvRoutes.SETTINGS to "Settings",
 )
 
@@ -204,7 +208,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.DISCOVER) { TvPage { app.siansa.ui.DiscoverBody(LocalNav.current) } }
                     composable(TvRoutes.SIMILAR_SONGS) { TvPage { TvSimilarSongs(it.arguments?.getString("id").orEmpty()) } }
                     // The rest of the app's pages, the phone's own, for what the TV doesn't redo (settings, sync…).
-                    siansaRoutes(nav, except = TvRoutes.own)
+                    siansaRoutes(nav, except = TvRoutes.own + TvRoutes.leftOut)
                 }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(Space.Large))

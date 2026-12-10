@@ -38,17 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.AppGraph
-import app.siansa.car.latestMixes
 import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.Genre
-import app.siansa.data.Mix
 import app.siansa.data.Playlist
 import app.siansa.data.RecentPlay
 import app.siansa.data.cover
 import app.siansa.log.AppLog
-import app.siansa.mix.MixGenerator
-import app.siansa.mix.MixRules
 import app.siansa.mix.MoodRadio
 import app.siansa.mix.moodRadios
 import app.siansa.net.soundReady
@@ -79,13 +75,10 @@ sealed interface TvItem {
     /** An artist's radio: the artist with similar ones, played at once. */
     data class OfArtistRadio(val artist: Artist) : TvItem { override val key get() = "arr:" + artist.id }
     data class OfPlaylist(val playlist: Playlist) : TvItem { override val key get() = "pl:" + playlist.id }
-    data class OfMix(val mix: Mix) : TvItem { override val key get() = "mx:" + mix.id }
     data class OfMood(val radio: MoodRadio) : TvItem { override val key get() = "md:" + radio.id }
     data class OfGenre(val genre: Genre) : TvItem { override val key get() = "gn:" + genre.name }
     /** Something played lately as a whole (Home's shortcuts on the phone): an album, a playlist, a mix… */
     data class OfShortcut(val play: RecentPlay) : TvItem { override val key get() = "sc:" + play.route }
-    /** Today's personal mix of a kind (Your sound, On repeat, Discover for you): made when picked, then played. */
-    data class OfPersonal(val kind: MixGenerator.Personal) : TvItem { override val key get() = "pm:" + kind.id }
     /**
      * One of Siansa Beats' mixes (For now, Made for you, More of you), its songs from the library; [whose] for a shown
      * user's (issue #1624). OK keeps it, as the phone does, and opens its page.
@@ -108,8 +101,6 @@ sealed interface TvItem {
     data class OfReport(val report: app.siansa.ui.ListeningReport) : TvItem { override val key get() = "rp:" + report.id }
     /** An audiobook or a podcast (Audiobookshelf), with what its card says ("Continue", "Up next", "New"): OK opens its page. */
     data class OfBook(val book: app.siansa.data.Book, val label: String) : TvItem { override val key get() = "bk:" + book.id }
-    /** One of the day's mixes that isn't made yet (Morning, Daytime, Evening, Night, or a vibe of your own): made when picked, then played. */
-    data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
 }
 
 /**
@@ -138,13 +129,16 @@ data class TvRow(
  */
 val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.COVER_ROWS, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
 
-/** The look [section] shows on the TV for what's [saved]: that, when the TV draws it; else as it came (Today's mix as cards). */
+/** The look [section] shows on the TV for what's [saved]: that, when the TV draws it; else as it came, Tiles. */
 fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.HomeLook =
-    saved?.takeIf { it in TV_LOOKS } ?: if (section == Section.TODAY) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
+    saved?.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES
 
-/** The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. */
+/**
+ * The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. No
+ * Today's mix (issue #1670): the TV's mixes are Siansa Beats' only.
+ */
 val TV_SECTIONS: List<Section> = listOf(
-    Section.QUICK, Section.TODAY, Section.CAROUSEL, Section.BOOKS, Section.PODCASTS, Section.MADE_FOR_YOU, Section.MORE_OF_YOU,
+    Section.QUICK, Section.CAROUSEL, Section.BOOKS, Section.PODCASTS, Section.MADE_FOR_YOU, Section.MORE_OF_YOU,
     Section.SHOWN_NOW, Section.SHOWN_MADE, Section.SHOWN_MORE, Section.TIME_MACHINE, Section.ON_THIS_DAY,
     Section.REDISCOVER, Section.RADIOS, Section.PLAYLISTS, Section.ARTIST_RADIOS, Section.ADDED, Section.GENRES, Section.RANDOM,
 )
@@ -204,19 +198,6 @@ internal fun arranged(row: TvRow, section: Section, settings: app.siansa.data.Ap
     gridSize = settings.homeGridSizes[section] ?: TV_GRID_SIZE,
     key = if (section in Section.SHOWN) section.id + ":" + row.title else section.id,
 )
-
-/**
- * Today's mixes on the TV: a card for every mix of the day, in the vibes' order, the one already made today or one
- * that makes it. The TV showed only the mixes already made, and with none a single "Make today's mix"; the day's
- * other mixes couldn't be reached. Mixes made today from something else (a carousel's) follow.
- */
-internal fun todayTiles(vibes: List<app.siansa.data.Selector>, made: List<Mix>, today: String = java.time.LocalDate.now().toString()): List<TvItem> {
-    // With no vibe switched on, the day's four from the start (Morning, Daytime, Evening, Night), so there's always a mix to make.
-    val mine = vibes.filter { it.enabled }.ifEmpty { app.siansa.data.DefaultSelectors.all }
-    val byVibe = mine.map { vibe -> made.firstOrNull { it.id == "$today-${vibe.id}" }?.let { TvItem.OfMix(it) } ?: TvItem.MakeVibe(vibe) }
-    val ids = mine.map { "$today-${it.id}" }.toSet()
-    return byVibe + made.filter { it.id !in ids }.map { TvItem.OfMix(it) }
-}
 
 /** What Home's Sync pill shows: at rest, turning while a sync runs, red when the last one failed. */
 enum class SyncPill(val label: String) { IDLE("Sync"), SYNCING("Syncing…"), FAILED("Sync failed") }
@@ -293,11 +274,12 @@ private val homeKept = HomeRowsKept()
 /**
  * [section]'s rows: one, except a shown user's (issue #1624), one for each other user shown with this one. With
  * Siansa Beats making Home's mixes (as on the phone: BeatsSound.mixes and its use for mixes switched on), For now, Made
- * for you, More of you and the shown users' rows are its shelves; without it, the phone's own.
+ * for you, More of you and the shown users' rows are its shelves; without it, they aren't there (issue #1670).
  */
 private suspend fun homeSectionRows(graph: AppGraph, section: Section, card: app.siansa.mix.TimeCard? = null): List<TvRow> {
     val s = settings(graph)
-    val beats = app.siansa.net.BeatsSound.mixes.value && s.beatsFor(app.siansa.data.BeatsUse.MIXES)
+    // Siansa Beats' mixes are the TV's only mixes (issue #1670), whatever the phone's "Made by" says.
+    val beats = app.siansa.net.BeatsSound.mixes.value && s.beatsReady
     val shelf = Section.shelfOf(section)
     return when (rowSource(beats, section)) {
         RowSource.BEATS -> listOfNotNull(beatsRow(graph, graph.beatsMixes, shelf!!, null))
@@ -315,13 +297,16 @@ internal enum class RowSource { BEATS, SHOWN_USERS, PHONE, NONE }
 
 /**
  * Where [section]'s row comes from: Siansa Beats' shelf when it makes Home's mixes ([beats]) and the section has one;
- * a shown user's rows only from Siansa Beats (none without it); otherwise the phone's own.
+ * a shown user's rows only from Siansa Beats; For now, Made for you and More of you without it, none (issue #1670: the
+ * TV's mixes are Siansa Beats' only); the other rows, the phone's own.
  */
 internal fun rowSource(beats: Boolean, section: Section): RowSource {
     val shelf = Section.shelfOf(section)
     return when {
         section in Section.SHOWN -> if (beats && shelf != null) RowSource.SHOWN_USERS else RowSource.NONE
         beats && shelf != null -> RowSource.BEATS
+        // For now, Made for you and More of you without Siansa Beats: none (issue #1670), not the phone's own mixes.
+        shelf != null -> RowSource.NONE
         else -> RowSource.PHONE
     }
 }
@@ -364,18 +349,8 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
     fun albums(list: List<Album>) = list.distinctBy { it.id }.take(ROW_SIZE).map { TvItem.OfAlbum(it) }
     return when (section) {
         Section.QUICK -> TvRow(Section.QUICK.label, graph.recentPlays.all().filter { shortcutOpens(it.route) }.take(ROW_SIZE).map { TvItem.OfShortcut(it) })
-        // Today's personal mixes first (AudioMuse's need it set up), then the mixes made so far.
-        // The daily mixes made today (Today's mix and the ones for each time of day, Settings › Auto Generated Mixes).
-        Section.TODAY -> TvRow(Section.TODAY.label, todayTiles(graph.selectors.all(), todaysMixes(graph)), landscape = true)
-        // Without Siansa Beats' mixes: the phone's own in each row (MixRules.personalIn), Your sound in Made for you
-        // with the mixes made lately, On repeat, Discover for you and Smooth run in More of you (issue #895).
-        Section.MADE_FOR_YOU -> TvRow(
-            Section.MADE_FOR_YOU.label,
-            personalTiles(graph, Section.MADE_FOR_YOU) +
-                latestMixes(graph.mixes.all()).filter { mix -> MixGenerator.Personal.entries.none { mix.selectorId == it.id } && !madeToday(mix) }
-                    .take(ROW_SIZE).map { TvItem.OfMix(it) },
-        )
-        Section.MORE_OF_YOU -> TvRow(Section.MORE_OF_YOU.label, personalTiles(graph, Section.MORE_OF_YOU))
+        // No Today's mix, and no phone's own mixes in Made for you, More of you or For now (issue #1670): the TV's mixes
+        // are Siansa Beats' only (homeSectionRows).
         // Your books and Your podcasts from Audiobookshelf (issue #895), as the phone's carousel picks them: started
         // ones first, then Up next in a series, then new ones.
         Section.BOOKS, Section.PODCASTS -> if (settings(graph).booksReady) {
@@ -400,11 +375,6 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
             TvRow(Section.ON_THIS_DAY.label, app.siansa.ui.OnThisDay.lists(card, app.siansa.ui.OnThisDay.hasHistory(s), app.siansa.ui.OnThisDay.hidden(s.onThisDayHidden))
                 .map { list -> app.siansa.ui.OnThisDay.words(list).let { w -> TvItem.OfTimeList(list, w.title, w.line) } })
         }
-        // For now without Siansa Beats: the phone's carousel for this hour and day, its mixes made today or made when
-        // picked (AI mixes, so only with the search by words set up, as on the phone).
-        Section.CAROUSEL -> if (app.siansa.mix.MixRules.showsAiMixes(settings(graph).wordsReady)) {
-            TvRow(Section.CAROUSEL.label, carouselTiles(graph))
-        } else null
         Section.REDISCOVER -> TvRow("Rediscover", graph.insights.rediscover().take(ROW_SIZE).map { TvItem.OfAlbum(it.album, rediscoverSubtitle(it)) })
         Section.RADIOS -> if (settings(graph).wordsReady) TvRow("Radios", moodRadios.map { TvItem.OfMood(it) }) else null
         Section.PLAYLISTS -> TvRow("Your playlists", graph.playlists.removed.visible(library.playlists()).take(ROW_SIZE).map { TvItem.OfPlaylist(it) })
@@ -444,39 +414,6 @@ internal suspend fun <T> refreshed(refresh: suspend () -> T?): T? = try {
     AppLog.d("Tv", "Home: asking again failed (${e.message}); what was kept is shown")
     null
 }
-
-/** The phone's own mixes from your listening for [row] (MixRules.personalIn), each made when picked. */
-private fun personalTiles(graph: AppGraph, row: Section): List<TvItem> =
-    personalKinds(row, settings(graph).soundReady, settings(graph).phoneSmoothRun).map { TvItem.OfPersonal(it) }
-
-/** The phone's own mixes from your listening in [row], those it shows with [soundReady] and Smooth run [smoothOn]. */
-internal fun personalKinds(row: Section, soundReady: Boolean, smoothOn: Boolean): List<MixGenerator.Personal> =
-    app.siansa.mix.MixRules.personalIn(row).filter { MixRules.showsPersonal(it, soundReady, smoothOn) }
-
-/** For now's mixes for this hour and day (the phone's HomeCarousel): made today, or a card that makes it. */
-private suspend fun carouselTiles(graph: AppGraph, today: String = java.time.LocalDate.now().toString()): List<TvItem> {
-    val now = java.time.LocalDateTime.now()
-    val carousel = app.siansa.data.carouselFor(graph.carousels.all(), now.hour, now.dayOfWeek.value) ?: return emptyList()
-    return carouselItems(carousel, graph.mixes.all(), today)
-}
-
-/**
- * [carousel]'s tiles: none when it has fewer usable mixes than a carousel needs; each the mix [made] today for it, or a
- * card that makes it.
- */
-internal fun carouselItems(carousel: app.siansa.data.Carousel, made: List<Mix>, today: String): List<TvItem> {
-    if (carousel.usable.size < app.siansa.data.Carousel.MIN) return emptyList()
-    return carousel.usable.indices.map { i ->
-        val vibe = carousel.selectorFor(i)
-        made.firstOrNull { it.id == "$today-${vibe.id}" }?.let { TvItem.OfMix(it) } ?: TvItem.MakeVibe(vibe)
-    }
-}
-
-/** A mix made today: mixes are kept by date ("2026-11-05-…"). */
-fun madeToday(mix: Mix, today: String = java.time.LocalDate.now().toString()): Boolean = mix.id.startsWith(today)
-
-private suspend fun todaysMixes(graph: AppGraph): List<Mix> =
-    graph.mixes.all().filter { madeToday(it) && MixGenerator.Personal.entries.none { p -> it.selectorId == p.id } }.sortedByDescending { it.id }
 
 /** The shortcuts the TV can open: albums, playlists, mixes, artists and radios (books and cards are the phone's). */
 fun shortcutOpens(route: String): Boolean =
@@ -686,7 +623,6 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
         is TvItem.OfArtist -> TvTile(item.artist.name, null, freshCovers[item.artist.id] ?: item.artist.coverArt, { nav.navigate(TvRoutes.artist(item.artist.id)) }, modifier, width = width, round = true, wide = wide)
         is TvItem.OfArtistRadio -> TvTile("${item.artist.name} radio", "With similar artists", freshCovers[item.artist.id] ?: item.artist.coverArt, { play.artistRadio(item.artist) }, modifier, width = width, round = true, wide = wide)
         is TvItem.OfPlaylist -> TvTile(item.playlist.name, "${item.playlist.songCount} songs", item.playlist.coverArt, { nav.navigate(TvRoutes.playlist(item.playlist.id)) }, modifier, width = width, wide = wide)
-        is TvItem.OfMix -> TvTile(item.mix.title, "${item.mix.songs.size} songs", item.mix.songs.firstOrNull()?.cover, { nav.navigate(TvRoutes.mix(item.mix.id)) }, modifier, width = width, wide = wide)
         is TvItem.OfMood -> TvTile(item.radio.name, "Sound radio", null, { play.moodRadio(item.radio) }, modifier, width = width,
             colors = Color(item.radio.colors.first) to Color(item.radio.colors.second), wide = wide)
         is TvItem.OfGenre -> TvTile(item.genre.name, "${item.genre.songCount} songs", null, { play.genreRadio(item.genre.name) }, modifier, width = width, colors = app.siansa.ui.genreColors(item.genre.name), wide = wide)
@@ -695,8 +631,6 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
             TvTile(item.play.title, shortcutKind(item.play.route), if (own != null) null else item.play.cover, { nav.navigate(item.play.route) }, modifier,
                 width = width, wide = wide, colors = own)
         }
-        is TvItem.MakeVibe -> TvTile(item.vibe.name, "Make today's ${item.vibe.name} mix", null, { play.vibe(item.vibe) }, modifier, width = width,
-            colors = tileColors(item.vibe.name), wide = wide)
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, item.songs.firstOrNull()?.cover, { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
             modifier, width = width, wide = wide)
         is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
@@ -707,7 +641,6 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
             { nav.navigate("report/${item.report.id}") }, modifier, width = width, colors = tileColors("report-${item.report.id}"), wide = wide)
         is TvItem.OfBook -> TvTile(item.book.title, listOf(item.label, item.book.author).filter { it.isNotBlank() }.joinToString(" · "), item.book.cover,
             { nav.navigate(if (item.book.podcast) "podcast/${item.book.id}" else "book/${item.book.id}") }, modifier, width = width, wide = wide)
-        is TvItem.OfPersonal -> TvTile(item.kind.title, "Made for you today", null, { play.personal(item.kind) }, modifier, width = width, colors = tileColors(item.kind.title), wide = wide)
     }
 }
 
@@ -731,7 +664,6 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
         }
     }
 
-    /** One of the day's mixes ([TvItem.MakeVibe]): made now, then played. */
     /**
      * Plays a list of what was played (Your listening, On this day). On this day's card of today is seen once played,
      * as on the phone (it isn't new any more).
@@ -778,41 +710,6 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
         }
     }
 
-    fun vibe(vibe: app.siansa.data.Selector) {
-        scope.launch {
-            notify("Making ${vibe.name}…")
-            val made = runCatching { graph.generator.ensure(vibe, force = false) }
-                .onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "${vibe.name} mix failed: ${it.message}") }
-            play(made, vibe.name)
-        }
-    }
-
-    /** Plays a mix just made, or says why there is none: the reason the maker gave, not a guess at it. */
-    private suspend fun play(made: Result<Mix?>, what: String) {
-        val mix = made.getOrNull()
-        if (mix == null || mix.songs.isEmpty()) {
-            notify(noMixReason(what, made.exceptionOrNull()?.message))
-            return
-        }
-        graph.player.play(mix.songs)
-        graph.recentPlays.note("mix/${mix.id}", mix.title, mix.songs.firstOrNull()?.cover)
-    }
-
-    /** Today's personal mix of [kind], made if it isn't yet (it can take a moment with AudioMuse), then played. */
-    fun personal(kind: MixGenerator.Personal) {
-        scope.launch {
-            notify("Making ${kind.title}…")
-            val mix = runCatching { graph.generator.ensurePersonal(kind) }.onFailure { AppLog.w("Tv", "${kind.title} failed: ${it.message}") }
-            val made = mix.getOrNull()
-            if (made == null || made.songs.isEmpty()) {
-                notify(mix.exceptionOrNull()?.message ?: "${kind.title} isn't ready yet.")
-                return@launch
-            }
-            graph.player.play(made.songs)
-            graph.recentPlays.note("mix/${made.id}", made.title, made.songs.firstOrNull()?.cover)
-        }
-    }
-
     fun artistRadio(artist: Artist) =
         launcher.progressivePicks("${artist.name} radio", { graph.radios.artistStart(artist) }) { graph.radios.artistMore(artist, it) }
 
@@ -839,10 +736,6 @@ fun rememberTvPlay(): TvPlay {
         TvPlay(graph, app.siansa.ui.PlayLauncher(graph, snack, scope), scope) { message -> scope.launch { snack.showSnackbar(message) } }
     }
 }
-
-/** Why a mix couldn't be made, for the TV: the maker's own [reason] when it gave one. */
-internal fun noMixReason(what: String, reason: String?): String =
-    if (reason.isNullOrBlank()) "$what has no songs yet. Try again once your library has synced." else "$what couldn't be made: $reason"
 
 /** Home's Sync pill: the circle of arrows Sync all has on the phone, turning while a sync runs, red after one failed. */
 @Composable

@@ -405,7 +405,16 @@ fun RadiosScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
-            SettingsGroup("Home's mixes", tag = "homesMixes") {
+            // The TV's mixes are Siansa Beats' only (issue #1670; the owner, 10 Dec): no "Made by", no Today's mix and
+            // vibes, no Smooth run of the phone's own.
+            if (app.siansa.BuildConfig.TV_APP) SettingsGroup("Home's mixes", tag = "homesMixes") {
+                if (byBeats) {
+                    Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes.")
+                    PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+                } else {
+                    Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes. " + if (settings.beatsReady) "They need Siansa Beats 0.53 or newer." else "Set up Siansa Beats under Services to have them.")
+                }
+            } else SettingsGroup("Home's mixes", tag = "homesMixes") {
                 if (byBeats) {
                     PickOne(
                         "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
