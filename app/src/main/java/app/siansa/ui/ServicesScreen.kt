@@ -199,7 +199,6 @@ fun ServicesScreen(nav: NavController) {
             Hint("What Siansa talks to besides your music server. Each opens its own page.")
             SettingsCard(tag = "servicesList") {
                 Service.entries.forEach { service ->
-                    if (service == Service.BOOKS && app.siansa.BuildConfig.TV_APP) return@forEach  // the TV has no books (issue #860)
                     if (hiddenByBeats(settings, service)) return@forEach
                     ServiceRow(settings, service, health[service.id]) { nav.navigate(service.settingsRoute) }
                 }

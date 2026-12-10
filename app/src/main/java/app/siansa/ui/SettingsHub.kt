@@ -210,7 +210,7 @@ internal fun YouCard(
 /** The services that are on, two a row with a dot each (a lone last one spans the row), and Manage for the page. */
 @Composable
 internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onService: (Service) -> Unit = {}, onOpen: () -> Unit) {
-    val on = Service.entries.filter { Service.on(s, it) && Service.setUp(s, it) && !(it == Service.BOOKS && app.siansa.BuildConfig.TV_APP) && !hiddenByBeats(s, it) }
+    val on = Service.entries.filter { Service.on(s, it) && Service.setUp(s, it) && !hiddenByBeats(s, it) }
     SettingsCard(tag = "hubServices") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             HubGroupLabel(SettingsTiles.SERVICES.title, Modifier.weight(1f))
