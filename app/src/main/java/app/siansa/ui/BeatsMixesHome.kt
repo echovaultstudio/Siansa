@@ -180,7 +180,7 @@ fun BeatsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
 private class Found(val songs: Map<String, List<Song>>, val artists: Map<String, List<ForgottenArtist>>)
 
 /** A forgotten artist as Artist radios shows it: the library's [artist] (for its radio, page and photo), and how long since. */
-internal data class ForgottenArtist(val artist: app.siansa.data.Artist, val person: BeatsMixes.Person)
+data class ForgottenArtist(val artist: app.siansa.data.Artist, val person: BeatsMixes.Person)
 
 /**
  * Siansa Beats' artists for Artist radios (the owner, 26 Nov): every mix's in [answer] that names them (Forgotten
@@ -194,7 +194,7 @@ internal suspend fun beatsArtists(answer: BeatsMixes.Shelves?, songsOf: suspend 
  * [mix]'s artists ([BeatsMixes.BeatsMix.people]) found in the library by a song of theirs in [songs], in Siansa
  * Beats' order; one whose song isn't on the phone, or has no artist, is left out.
  */
-internal suspend fun forgottenArtists(mix: BeatsMixes.BeatsMix, songs: List<Song>, artistOf: suspend (String) -> app.siansa.data.Artist?): List<ForgottenArtist> {
+suspend fun forgottenArtists(mix: BeatsMixes.BeatsMix, songs: List<Song>, artistOf: suspend (String) -> app.siansa.data.Artist?): List<ForgottenArtist> {
     val byId = songs.associateBy { it.id }
     return mix.people.mapNotNull { person ->
         val song = byId[person.song] ?: return@mapNotNull null
@@ -274,7 +274,7 @@ internal fun homeItemOf(record: CrateRecord): HomeItem = HomeItem(
  * A Siansa Beats mix as it's kept here, to open its page: its kind ("beats-rediscover") is its selector, so a shortcut
  * pinned to it opens the newest one ([latestMixId]).
  */
-internal fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
+fun keptBeatsMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, whose: String? = null): Mix {
     val today = LocalDate.now().toString()
     return Mix(beatsMixId(mix, today, whose), BeatsMixes.kindFor(mix.id, whose), today, mix.name, beatsMixDescription(mix), "", songs,
         System.currentTimeMillis(), aiNamed = mix.aiNamed, keepDays = keepDays)
