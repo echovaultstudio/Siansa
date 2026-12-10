@@ -12,13 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -118,24 +116,13 @@ fun TvSettingsHub() {
         Group(SettingsTiles.LOOK) {
             // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
             TvPageRow(SettingsTiles.THEME, "Siansa's colours on the TV (always dark)")
-            // Arranged on the TV itself (issue #895): the order, which rows show, and each row's look.
-            TvSettingRow("Arrange Home", "The order of Home's rows, which show, and each row's look", onClick = { nav.navigate(TvRoutes.ARRANGE) },
-                icon = Icons.Rounded.Dashboard)
+            // The phone's Home page for the TV (issue #895): its notices and Arrange Home, on the TV itself.
+            TvSettingRow(SettingsTiles.HOME.title, "Notices at the top, and the order, look, title and lines of Home's rows",
+                onClick = { nav.navigate(TvRoutes.ARRANGE) }, icon = SettingsTiles.HOME.icon)
         }
         Group(SettingsTiles.SUPPORT) {
-            TvSwitchRow(
-                "Debug logs",
-                "Records what the TV app does, to trace problems. Nothing leaves the TV unless you send a report.",
-                on = settings.logging,
-                onChange = { on ->
-                    graph.settings.setLogging(on)
-                    AppLog.setEnabled(on)
-                    AppLog.i("Help", "Debug logs ${if (on) "on" else "off"} (TV)")
-                },
-            )
-            TvSettingRow("Report a problem", "Make it happen a few times with debug logs on, then send: the log goes with it.",
-                onClick = { nav.navigate("settings/report") }, icon = Icons.Rounded.BugReport)
-            TvSettingRow("Show the log", null, onClick = { nav.navigate("settings/logs") }, icon = Icons.Rounded.Description)
+            // The phone's Help page (issue #895): Report a problem, debug logs, full requests and the log (the TV's own).
+            TvPageRow(SettingsTiles.HELP, "Report a problem, debug logs and the log")
             TvSettingRow("What's new", null, onClick = { nav.navigate("settings/whatsnew") }, icon = Icons.Rounded.NewReleases)
             TvPageRow(SettingsTiles.ABOUT, null)
         }

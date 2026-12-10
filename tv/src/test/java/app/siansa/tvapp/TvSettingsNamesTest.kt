@@ -18,10 +18,10 @@ class TvSettingsNamesTest {
 
     @Test fun thePhonesPagesAreRowsByTheirSharedNames() {
         val rows = Regex("""TvPageRow\(SettingsTiles\.(\w+)""").findAll(hub).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("SERVER", "SERVICES", "PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "THEME", "ABOUT", "STORAGE"), rows)
+        assertEquals(listOf("SERVER", "SERVICES", "PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "THEME", "HELP", "ABOUT", "STORAGE"), rows)
         // No row opens one of those pages by a name of its own.
         for (route in listOf("settings/connections", "settings/services", "settings/sound", "settings/radios", "settings/discovery",
-            "settings/scrobbling", "settings/themes", "settings/about", "settings/streaming")) {
+            "settings/scrobbling", "settings/themes", "settings/about", "settings/streaming", "settings/help")) {
             assertFalse("A row opens $route by its own name", hub.contains("nav.navigate(\"$route\")"))
         }
     }
@@ -45,5 +45,7 @@ class TvSettingsNamesTest {
         assertEquals(listOf("Your server", "Services", "Playback", "Mixes", "Discovery", "Scrobbling", "Theme", "Storage"),
             with(SettingsTiles) { listOf(SERVER, SERVICES, PLAYBACK, MIXES, DISCOVERY, SCROBBLING, THEME, STORAGE) }.map { it.title })
         assertTrue(hub.contains("TvRoutes.PASSTHROUGH"))
+        // Home is the TV's own page (Arrange Home on the TV), by the phone's name for it.
+        assertTrue(hub.contains("SettingsTiles.HOME.title") && hub.contains("TvRoutes.ARRANGE"))
     }
 }

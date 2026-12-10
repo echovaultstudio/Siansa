@@ -141,16 +141,18 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
 - **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
   passthrough** (below), **Mixes** (Today's mix and vibes, how far a radio wanders, what plays when the queue ends),
   **Discovery** (how genres are told, where similar music comes from, Flow's moods) and **Scrobbling**.
-- **Look**: **Theme**; the TV is always dark. **Arrange Home**: see Home above.
-- **Support**: debug logs, **Report a problem**, the log, What's new and About. **Show the log** is the TV's own page:
+- **Look**: **Theme** (the TV is always dark) and **Home**: Notices at the top on or off, Arrange Home (see Home
+  above), and at the foot of the page the kinds of notice.
+- **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
+  About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
   block of lines for each press down. There's nothing to copy or save on a TV: the log goes with a report.
 - **This TV**: **Storage** (streaming quality),
   **Open Now playing when a song starts** (on from the start; picking a song, an album or a radio goes straight to the
   player) and **Sign out** of the server on the TV (your phone stays signed in).
 
-Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto and the
-mini player don't exist on a TV; making cards is on the phone. All of them are on the phone only, and so
+Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto, the
+mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. All of them are on the phone only, and so
 are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
 Audiobookshelf, the mobile-data quality).
 
