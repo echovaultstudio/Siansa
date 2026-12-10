@@ -655,8 +655,9 @@ fun ArrangeHomeSheet(
                 state = list, userScrollEnabled = dragging == null,
                 modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
                 // As a page, it runs on behind the mini player and the tabs, its last row scrolling clear of them (issue
-                // #1674); as a sheet, it's above them already.
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (asPage) bottomBarPadding(Space.Small) else Space.Small),
+                // #1674); as a sheet, it's above them already and stays as it was.
+                contentPadding = if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)
+                else androidx.compose.foundation.layout.PaddingValues(),
             ) {
                 // The rows on Home in their order, then the hidden ones under their own heading (the owner, 26 Nov: "the
                 // visible ones reflect actually whats seen on home screen"). Each keeps its place in the order, so one
