@@ -56,7 +56,8 @@ fun TvArrangeHome() {
         Text(app.siansa.ui.SettingsTiles.HOME.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Text("Top of Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Small))
         val notices = HomeSection.NOTICES !in settings.homeHidden
-        TvSwitchRow("Notices", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, onChange = { on ->
+        // The remote starts at the top of the page, so everything on it is reached going down.
+        TvSwitchRow("Notices", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, modifier = Modifier.initialFocus(), onChange = { on ->
             graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
             AppLog.i("Tv", "Home: notices ${if (on) "shown" else "hidden"}")
         })
@@ -68,7 +69,7 @@ fun TvArrangeHome() {
         Text("Arrange Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
         Text("OK on a row to move it, hide it or choose its look.", style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.Small))
-        tvRows(settings, cards).forEachIndexed { i, row ->
+        tvRows(settings, cards).forEach { row ->
             val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
             val hidden = if (card != null) !card.shown else row.section in settings.homeHidden
             TvSettingRow(
@@ -76,7 +77,7 @@ fun TvArrangeHome() {
                 if (card != null) cardSummary(card) else rowSummary(row.section, settings),
                 onClick = { open = row },
                 icon = if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                modifier = (if (i == 0) Modifier.initialFocus() else Modifier).testTag("tvArrange-${row.key}"),
+                modifier = Modifier.testTag("tvArrange-${row.key}"),
             )
         }
         TvSettingRow("Back to how it came", "Every row in its place, shown, in its own look", onClick = {
