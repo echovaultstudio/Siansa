@@ -3,10 +3,6 @@ package app.siansa.tvapp
 import app.siansa.data.AppSettings
 import app.siansa.data.HomeSection
 import app.siansa.net.BeatsMixes
-import app.siansa.data.Carousel
-import app.siansa.data.CarouselMix
-import app.siansa.data.Mix
-import app.siansa.mix.MixGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -38,7 +34,10 @@ class TvBeatsRowsTest {
     @Test fun beatsMakesTheRowsThatHaveAShelfAndShownUsersOnlyWithIt() {
         assertEquals(RowSource.BEATS, rowSource(beats = true, HomeSection.MADE_FOR_YOU))
         assertEquals(RowSource.BEATS, rowSource(beats = true, HomeSection.CAROUSEL))
-        assertEquals(RowSource.PHONE, rowSource(beats = false, HomeSection.MADE_FOR_YOU))
+        // Without Siansa Beats, no mixes of the phone's own on the TV (issue #1670).
+        assertEquals(RowSource.NONE, rowSource(beats = false, HomeSection.MADE_FOR_YOU))
+        assertEquals(RowSource.NONE, rowSource(beats = false, HomeSection.MORE_OF_YOU))
+        assertEquals(RowSource.NONE, rowSource(beats = false, HomeSection.CAROUSEL))
         // A row with no Siansa Beats shelf stays the phone's either way.
         assertEquals(RowSource.PHONE, rowSource(beats = true, HomeSection.ADDED))
         assertEquals(RowSource.SHOWN_USERS, rowSource(beats = true, HomeSection.SHOWN_MADE))
@@ -62,29 +61,4 @@ class TvBeatsRowsTest {
         assertTrue(beatsMixShown(songCount = 2, hasPeople = true, forgottenFound = false, mine = false))
     }
 
-    @Test fun moreOfYouHasThePhonesMixesItCanMake() {
-        assertEquals(listOf(MixGenerator.Personal.REPEAT, MixGenerator.Personal.DISCOVER, MixGenerator.Personal.SMOOTH), personalKinds(HomeSection.MORE_OF_YOU, soundReady = true, smoothOn = true))
-        assertFalse(MixGenerator.Personal.SMOOTH in personalKinds(HomeSection.MORE_OF_YOU, soundReady = true, smoothOn = false))
-        assertEquals(emptyList<MixGenerator.Personal>(), personalKinds(HomeSection.ADDED, soundReady = true, smoothOn = true))
-    }
-
-    private fun carousel(n: Int) = Carousel("c", "Evening", 18, 23, (1..n).map { CarouselMix("Mix $it", "sound $it") })
-
-    @Test fun aCarouselWithTooFewMixesHasNoTiles() {
-        assertEquals(emptyList<TvItem>(), carouselItems(carousel(Carousel.MIN - 1), emptyList(), "2026-12-10"))
-    }
-
-    @Test fun aCarouselMixMadeTodayIsPlayedAndTheRestAreMade() {
-        val c = carousel(Carousel.MIN)
-        val made = Mix("2026-12-10-${c.selectorFor(0).id}", c.selectorFor(0).id, "2026-12-10", "Mix 1", "", "", emptyList(), 0L, false)
-        val yesterday = made.copy(id = "2026-12-09-${c.selectorFor(1).id}")
-        val items = carouselItems(c, listOf(made, yesterday), "2026-12-10")
-        assertEquals(Carousel.MIN, items.size)
-        assertEquals(TvItem.OfMix(made), items[0])
-        assertTrue(items.drop(1).all { it is TvItem.MakeVibe })
-    }
-
-    @Test fun theTvHasTheBeatsRows() {
-        assertTrue(TV_SECTIONS.containsAll(listOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN))
-    }
 }
