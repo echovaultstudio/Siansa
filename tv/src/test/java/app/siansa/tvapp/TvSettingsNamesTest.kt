@@ -31,6 +31,12 @@ class TvSettingsNamesTest {
         assertEquals(listOf("\"Servers and users\"", "SettingsTiles.AUDIO", "SettingsTiles.LOOK", "SettingsTiles.SUPPORT", "\"This TV\""), groups)
     }
 
+    @Test fun theVibesStayReachableWhileSiansaBeatsMakesHomesMixes() {
+        // The Mixes page then links to Siansa Beats' mix settings instead (Gitar's review of #1641).
+        assertTrue(hub.contains("if (beatsMixes) TvSettingRow(\"Today's mix and vibes\"") && hub.contains("nav.navigate(\"vibes\")"))
+        assertEquals(false, app.siansa.ui.beatsMakesHomeMixes(app.siansa.data.AppSettings(), beatsMakes = true))
+    }
+
     @Test fun noOldNameIsLeft() {
         for (old in listOf("\"Sound\"", "Radios & mixes", "Scrobbling & history", "\"Connections\"", "\"Colours\"", "\"Streaming quality\"", "Group(\"Music\")", "Group(\"Help\")")) {
             assertFalse("TV Settings still says $old", hub.contains(old))
