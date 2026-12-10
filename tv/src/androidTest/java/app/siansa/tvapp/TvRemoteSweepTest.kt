@@ -232,6 +232,10 @@ class TvRemoteSweepTest {
     @Test fun themes() = check(app.siansa.ui.SettingsTiles.THEME.title) { app.siansa.ui.ThemesScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
     @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
+    // The phone's pages the TV opens for #895: Flow (a tab), Discover (from Search), a listening report (the Library).
+    @Test fun flow() = check("Flow") { app.siansa.ui.DscvrScreen(LocalNav.current) }
+    @Test fun discover() = check("Discover") { app.siansa.ui.DiscoverBody(LocalNav.current) }
+    @Test fun listeningReport() = check("Your listening report") { app.siansa.ui.ReportScreen(LocalNav.current, "month") }
 
     /**
      * The TV's own log page (the owner, 14 Nov: "Buttons on show the log cannot be pressed … impossible to clear

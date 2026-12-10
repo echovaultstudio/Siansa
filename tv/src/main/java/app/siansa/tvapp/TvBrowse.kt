@@ -85,6 +85,8 @@ import kotlinx.coroutines.launch
 private enum class Shelf(val label: String) {
     ALBUMS("Albums"), ARTISTS("Artists"), PLAYLISTS("Playlists"), LIKED("Liked songs"),
     FAVOURITE_ALBUMS("Favourite albums"), FAVOURITE_ARTISTS("Favourite artists"), GENRES("Genres"),
+    // Your listening's reports, as in the phone's Library (issue #895): this month, last month, this year, a year ago.
+    LISTENING("Your listening"),
 }
 
 /** Albums, artists, playlists, favourites and genres in grids of covers, and the liked songs as a list. */
@@ -128,6 +130,7 @@ fun TvLibrary() {
                     // Siansa Beats' genres as last saved, or the songs' tags (app.siansa.ui.browseGenres).
                     Shelf.GENRES -> graph.browseGenres(GENRES).sortedBy { app.siansa.data.normalizeKey(it.name) }.map { TvItem.OfGenre(it) }
                     Shelf.LIKED -> emptyList()
+                    Shelf.LISTENING -> app.siansa.ui.listeningReports(java.time.LocalDate.now()).map { TvItem.OfReport(it) }
                 }
                 if (next != tiles) tiles = next
             }

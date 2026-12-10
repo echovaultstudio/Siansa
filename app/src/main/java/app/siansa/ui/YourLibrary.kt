@@ -1157,15 +1157,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     )
 
     // Your listening: this month pinned in the full list; all of them under their own filter.
-    val month = { d: LocalDate -> d.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
-    val short = { d: LocalDate -> d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.') }
-    listOf(
-        Triple("month", "Your ${month(now)}", "This month") to short(now),
-        Triple("last-month", "Your ${month(now.minusMonths(1))}", "Last month") to short(now.minusMonths(1)),
-        Triple("year", "Your ${now.year}", "This year") to now.year.toString(),
-        Triple("year-ago", "This time last year", "This time last year") to "${short(now.minusYears(1))} ${now.year - 1}",
-    ).forEach { (t, tileText) ->
-        val (id, title, period) = t
+    listeningReports(now).forEach { (id, title, period, tileText) ->
         entries += Entry(
             key = "report-$id",
             kind = Kind.LISTENING,
@@ -1382,4 +1374,22 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         Kind.PODCASTS to present(Kind.PODCASTS, listOf("Listening", "New", "All")),
     )
     return LibraryData(entries, subFilters)
+}
+
+/** One of Your listening's reports ([ReportScreen], `report/{id}`): its [title], the [period] it covers, the short [badge] for its tile. */
+data class ListeningReport(val id: String, val title: String, val period: String, val badge: String)
+
+/**
+ * Your listening's reports for [now]: this month, last month, this year and this time last year. One list for the
+ * phone's Library and the TV's (issue #895).
+ */
+fun listeningReports(now: LocalDate, locale: Locale = Locale.getDefault()): List<ListeningReport> {
+    val month = { d: LocalDate -> d.month.getDisplayName(TextStyle.FULL, locale) }
+    val short = { d: LocalDate -> d.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.') }
+    return listOf(
+        ListeningReport("month", "Your ${month(now)}", "This month", short(now)),
+        ListeningReport("last-month", "Your ${month(now.minusMonths(1))}", "Last month", short(now.minusMonths(1))),
+        ListeningReport("year", "Your ${now.year}", "This year", now.year.toString()),
+        ListeningReport("year-ago", "This time last year", "This time last year", "${short(now.minusYears(1))} ${now.year - 1}"),
+    )
 }
