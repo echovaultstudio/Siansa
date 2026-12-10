@@ -49,7 +49,9 @@ what's off the screen, and stop at its ends; up and down change rows.
   runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Today's mix (a wide card for
   each of the day's mixes, Morning, Daytime, Evening and Night or your own vibes, scrolling sideways: OK plays one made
   today, or makes it first), Shortcuts (what you played lately, albums included), For now, Made for you, More of you,
-  Rediscover, Radios, Your playlists, Artist radios, Recently added, Your genres and Random picks. With Siansa Beats
+  Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
+  this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
+  playlists, Artist radios, Recently added, Your genres and Random picks. With Siansa Beats
   making Home's mixes, For now, Made for you and More of you are its mixes (OK opens one), and the users shown with
   you have rows of theirs ("Made for Kids"), as on the phone; without it, For now is your own mixes for this part of
   the day, Made for you has Your sound and More of you On repeat, Discover for you and Smooth run. A radio starts playing straight away.

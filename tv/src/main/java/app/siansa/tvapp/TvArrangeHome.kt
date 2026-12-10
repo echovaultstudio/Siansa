@@ -80,8 +80,9 @@ private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepo
         add("Move down" to { store.setHomeOrder(movedAmong(s.homeOrder, section, up = false, among = TV_SECTIONS)) })
         val hidden = section in s.homeHidden
         add((if (hidden) "Show on Home" else "Hide from Home") to { store.setHomeHidden(if (hidden) s.homeHidden - section else s.homeHidden + section) })
-        add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
-        when (look) {
+        // Your listening and On this day have a look of their own, as on the phone (HomeSection.lookable).
+        if (section.lookable) add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
+        if (section.lookable) when (look) {
             HomeLook.COVER_GRID -> {
                 val grid = s.homeCoverGrids[section] ?: CoverGridSize.DEFAULT
                 add("Columns: ${grid.columns}" to { store.setHomeCoverGrid(section, grid.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
@@ -114,7 +115,7 @@ internal fun rowSummary(section: HomeSection, s: AppSettings): String {
         HomeLook.GRID -> "${look.label} of ${s.homeGridSizes[section] ?: TV_GRID_SIZE}"
         else -> look.label
     }
-    return listOfNotNull("Shown", lookWords, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines })
+    return listOfNotNull("Shown", lookWords.takeIf { section.lookable }, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines })
         .joinToString(" · ")
 }
 

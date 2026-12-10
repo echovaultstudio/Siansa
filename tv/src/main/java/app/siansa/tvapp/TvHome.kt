@@ -67,6 +67,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.siansa.data.HomeSection as Section
 
 /** One thing in a row on Home or a grid in the Library: OK opens it, or plays it (a radio). */
@@ -90,6 +92,13 @@ sealed interface TvItem {
      */
     data class OfBeatsMix(val mix: app.siansa.net.BeatsMixes.BeatsMix, val songs: List<app.siansa.data.Song>, val keepDays: Int, val whose: String? = null) : TvItem {
         override val key get() = "bm:" + mix.id + (whose?.let { "~$it" } ?: "")
+    }
+    /**
+     * A list of what you played (Your listening's top songs of a time, or On this day's look back): its [title] and
+     * [line] as the phone's card has them; OK plays its songs.
+     */
+    data class OfTimeList(val list: app.siansa.mix.TimeCardList, val title: String, val line: String) : TvItem {
+        override val key get() = "tl:" + list.kind
     }
     /** One of the day's mixes that isn't made yet (Morning, Daytime, Evening, Night, or a vibe of your own): made when picked, then played. */
     data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
@@ -128,7 +137,7 @@ fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.
 /** The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. */
 val TV_SECTIONS: List<Section> = listOf(
     Section.QUICK, Section.TODAY, Section.CAROUSEL, Section.MADE_FOR_YOU, Section.MORE_OF_YOU,
-    Section.SHOWN_NOW, Section.SHOWN_MADE, Section.SHOWN_MORE,
+    Section.SHOWN_NOW, Section.SHOWN_MADE, Section.SHOWN_MORE, Section.TIME_MACHINE, Section.ON_THIS_DAY,
     Section.REDISCOVER, Section.RADIOS, Section.PLAYLISTS, Section.ARTIST_RADIOS, Section.ADDED, Section.GENRES, Section.RANDOM,
 )
 
@@ -275,6 +284,22 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
                     .take(ROW_SIZE).map { TvItem.OfMix(it) },
         )
         Section.MORE_OF_YOU -> TvRow(Section.MORE_OF_YOU.label, personalTiles(graph, Section.MORE_OF_YOU))
+        // Your listening (issues #1341, #1343): the time chosen on the phone's card (Last 30 days at first), its top
+        // songs to play and its most played artists; nothing without a listening history.
+        Section.TIME_MACHINE -> timeCard(graph)?.let { card ->
+            val range = app.siansa.mix.ListenRange.of(settings(graph).listenRange)
+            val data = card.range(range)
+            val songs = data?.songs?.takeIf { it.songIds.isNotEmpty() }?.let { TvItem.OfTimeList(it, "Your top songs", range.label) }
+            val artists = data?.artists.orEmpty().mapNotNull { a -> a.id?.let { graph.library.artist(it) } }.map { TvItem.OfArtist(it) }
+            TvRow(Section.TIME_MACHINE.label, listOfNotNull(songs) + artists)
+        }
+        // On this day (the owner, 27 Nov): a year ago today, last year this month, last month and last year, as the
+        // phone's card has them (OnThisDay), those hidden in its cog left out.
+        Section.ON_THIS_DAY -> timeCard(graph)?.let { card ->
+            val s = settings(graph)
+            TvRow(Section.ON_THIS_DAY.label, app.siansa.ui.OnThisDay.lists(card, app.siansa.ui.OnThisDay.hasHistory(s), app.siansa.ui.OnThisDay.hidden(s.onThisDayHidden))
+                .map { list -> app.siansa.ui.OnThisDay.words(list).let { w -> TvItem.OfTimeList(list, w.title, w.line) } })
+        }
         // For now without Siansa Beats: the phone's carousel for this hour and day, its mixes made today or made when
         // picked (AI mixes, so only with the search by words set up, as on the phone).
         Section.CAROUSEL -> if (app.siansa.mix.MixRules.showsAiMixes(settings(graph).wordsReady)) {
@@ -299,6 +324,13 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
 }
 
 private fun settings(graph: AppGraph) = graph.settings.current
+
+/** Your listening's card, brought up to date as the phone's Home does when it shows it; null with nothing played yet. */
+private suspend fun timeCard(graph: AppGraph): app.siansa.mix.TimeCard? {
+    if (!settings(graph).navidromeReady) return null
+    val card = runCatching { graph.timeCards.refresh() }.getOrNull() ?: graph.timeCards.current
+    return card?.takeIf { !it.empty }
+}
 
 /** The phone's own mixes from your listening for [row] (MixRules.personalIn), each made when picked. */
 private fun personalTiles(graph: AppGraph, row: Section): List<TvItem> = app.siansa.mix.MixRules.personalIn(row)
@@ -344,7 +376,7 @@ fun TvHome() {
     val beatsMixes by graph.beatsMixes.state.collectAsStateWithLifecycle()
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
     LaunchedEffect(version, settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
-        settings.homeCoverGrids, settings.homeGridSizes, beatsMixes?.askedAt, shownUsers, sync.running) {
+        settings.homeCoverGrids, settings.homeGridSizes, beatsMixes?.askedAt, shownUsers, settings.listenRange, settings.onThisDayHidden, sync.running) {
         if (rows != null) {
             if (sync.running) return@LaunchedEffect
             // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
@@ -543,6 +575,7 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
             colors = tileColors(item.vibe.name), wide = wide)
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, item.songs.firstOrNull()?.cover, { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
             modifier, width = width, wide = wide)
+        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
         is TvItem.OfPersonal -> TvTile(item.kind.title, "Made for you today", null, { play.personal(item.kind) }, modifier, width = width, colors = tileColors(item.kind.title), wide = wide)
     }
 }
@@ -568,6 +601,22 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
     }
 
     /** One of the day's mixes ([TvItem.MakeVibe]): made now, then played. */
+    /**
+     * Plays a list of what was played (Your listening, On this day). On this day's card of today is seen once played,
+     * as on the phone (it isn't new any more).
+     */
+    fun timeList(list: app.siansa.mix.TimeCardList) {
+        scope.launch {
+            val day = graph.timeCards.current?.day
+            if (app.siansa.ui.OnThisDay.isNew(list) && day != null && graph.settings.current.onThisDaySeen != day) {
+                AppLog.i("Tv", "On this day: today's card seen")
+                graph.settings.save(graph.settings.current.copy(onThisDaySeen = day))
+            }
+            val songs = runCatching { withContext(Dispatchers.IO) { graph.library.songs(list.songIds) } }.getOrDefault(emptyList())
+            if (songs.isEmpty()) notify("None of these songs are in your library now.") else graph.player.play(songs)
+        }
+    }
+
     /** Keeps Siansa Beats' mix, as the phone does when one is opened, then opens its page ([open] with its id). */
     fun beatsMix(item: TvItem.OfBeatsMix, open: (String) -> Unit) {
         scope.launch {
