@@ -161,13 +161,12 @@ fun CrossfadeScreen(nav: NavController) {
             SettingsGroup("When the queue ends") {
                 ContinuousChips(settings.continuousPlay, continuousHint(settings.continuousPlay, settings.soundReady, graph.djProblem())) { graph.settings.setContinuousPlay(it) }
             }
-            // The book player's skips (the owner, 17 Nov: "move these into playback"). The TV has no books (issue #860).
-            if (!tv) {
-                SettingsGroup("Books", tag = "book-skips") {
-                    Hint("How far the book player's skip buttons jump.")
-                    SkipChips("Skip back", settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
-                    SkipChips("Skip forward", settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
-                }
+            // The book player's skips (the owner, 17 Nov: "move these into playback"); on the TV, left and right in its
+            // book player (issue #895).
+            SettingsGroup("Books", tag = "book-skips") {
+                Hint(if (tv) "How far left and right jump in the book player." else "How far the book player's skip buttons jump.")
+                SkipChips("Skip back", settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
+                SkipChips("Skip forward", settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
             }
         }
     }

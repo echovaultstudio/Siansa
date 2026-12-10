@@ -73,9 +73,10 @@ object TvRoutes {
     const val LOG = "settings/logs"
     const val ARRANGE = "tv/arrange-home"
     const val DISCOVER = "tv/discover"
+    const val BOOK_PLAYER = "tv/book-player"
 
     /** The phone's pages the TV puts its own in place of. */
-    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, DISCOVER)
+    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, DISCOVER, BOOK_PLAYER)
 
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
@@ -132,6 +133,17 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
             }
         }
     }
+    // A book or an episode starting opens the book player, as a song opens Now playing (issue #895).
+    // Only for a book that starts, not each time one carries on after a pause.
+    val book by graph.bookPlayer.state.collectAsStateWithLifecycle()
+    var bookOpened by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(book.book?.id, book.playing) {
+        val id = book.book?.id
+        if (id != null && book.playing && id != bookOpened) {
+            bookOpened = id
+            if (TvPrefs.opensPlayer(context) && nav.currentDestination?.route != TvRoutes.BOOK_PLAYER) nav.navigate(TvRoutes.BOOK_PLAYER) { launchSingleTop = true }
+        }
+    }
     // A search from Google TV opens the Search page with it.
     LaunchedEffect(search) { if (search != null) nav.switchTab(TvRoutes.SEARCH) }
 
@@ -152,13 +164,14 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
     CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalUriHandler provides links) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                if (route != TvRoutes.NOW_PLAYING) {
+                if (route != TvRoutes.NOW_PLAYING && route != TvRoutes.BOOK_PLAYER) {
                     TopBar(
                         current = tab,
-                        playing = player.hasMedia,
-                        moving = player.isPlaying,
+                        playing = player.hasMedia || book.book != null,
+                        moving = player.isPlaying || book.playing,
                         onTab = { nav.switchTab(it) },
-                        onNowPlaying = { nav.navigate(TvRoutes.NOW_PLAYING) { launchSingleTop = true } },
+                        // The book player while a book plays, or one is loaded and no music is (issue #895).
+                        onNowPlaying = { nav.navigate(if (opensBookPlayer(book.book != null, book.playing, player.isPlaying)) TvRoutes.BOOK_PLAYER else TvRoutes.NOW_PLAYING) { launchSingleTop = true } },
                     )
                 }
                 NavHost(
@@ -186,6 +199,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.LIKED) { TvPage { TvLiked() } }
                     composable(TvRoutes.LOG) { TvPage { TvLog() } }
                     composable(TvRoutes.ARRANGE) { TvPage { TvArrangeHome() } }
+                    composable(TvRoutes.BOOK_PLAYER) { TvPage { TvBookPlayer() } }
                     // Discover, the phone's own (on its Search): artists you may like, new releases, what's missing.
                     composable(TvRoutes.DISCOVER) { TvPage { app.siansa.ui.DiscoverBody(LocalNav.current) } }
                     composable(TvRoutes.SIMILAR_SONGS) { TvPage { TvSimilarSongs(it.arguments?.getString("id").orEmpty()) } }
@@ -310,3 +324,6 @@ private const val WAVE_STEP = 1.1f
 private const val WAVE_MS = 1_600
 private val WAVE_SIZE = 24.dp
 
+/** Whether the Now playing chip opens the book player: a book playing, or one loaded while no music plays. */
+internal fun opensBookPlayer(bookLoaded: Boolean, bookPlaying: Boolean, musicPlaying: Boolean): Boolean =
+    bookLoaded && (bookPlaying || !musicPlaying)

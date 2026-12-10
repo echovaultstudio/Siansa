@@ -106,6 +106,8 @@ sealed interface TvItem {
     }
     /** One of Your listening's reports (the phone's page, `report/{id}`): OK opens it. */
     data class OfReport(val report: app.siansa.ui.ListeningReport) : TvItem { override val key get() = "rp:" + report.id }
+    /** An audiobook or a podcast (Audiobookshelf), with what its card says ("Continue", "Up next", "New"): OK opens its page. */
+    data class OfBook(val book: app.siansa.data.Book, val label: String) : TvItem { override val key get() = "bk:" + book.id }
     /** One of the day's mixes that isn't made yet (Morning, Daytime, Evening, Night, or a vibe of your own): made when picked, then played. */
     data class MakeVibe(val vibe: app.siansa.data.Selector) : TvItem { override val key get() = "mv:" + vibe.id }
 }
@@ -142,7 +144,7 @@ fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.
 
 /** The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. */
 val TV_SECTIONS: List<Section> = listOf(
-    Section.QUICK, Section.TODAY, Section.CAROUSEL, Section.MADE_FOR_YOU, Section.MORE_OF_YOU,
+    Section.QUICK, Section.TODAY, Section.CAROUSEL, Section.BOOKS, Section.PODCASTS, Section.MADE_FOR_YOU, Section.MORE_OF_YOU,
     Section.SHOWN_NOW, Section.SHOWN_MADE, Section.SHOWN_MORE, Section.TIME_MACHINE, Section.ON_THIS_DAY,
     Section.REDISCOVER, Section.RADIOS, Section.PLAYLISTS, Section.ARTIST_RADIOS, Section.ADDED, Section.GENRES, Section.RANDOM,
 )
@@ -339,6 +341,14 @@ private suspend fun homeRow(graph: AppGraph, section: Section): TvRow? {
                     .take(ROW_SIZE).map { TvItem.OfMix(it) },
         )
         Section.MORE_OF_YOU -> TvRow(Section.MORE_OF_YOU.label, personalTiles(graph, Section.MORE_OF_YOU))
+        // Your books and Your podcasts from Audiobookshelf (issue #895), as the phone's carousel picks them: started
+        // ones first, then Up next in a series, then new ones.
+        Section.BOOKS, Section.PODCASTS -> if (settings(graph).booksReady) {
+            val podcasts = section == Section.PODCASTS
+            runCatching { graph.books.refreshShelves(podcasts) }.onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "Books' shelves: ${it.message}") }
+            val shelved = graph.books.shelvesState.value[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }
+            TvRow(section.label, app.siansa.ui.booksForCarousel(shelved, graph.books.progress.value).map { (label, book) -> TvItem.OfBook(book, label) })
+        } else null
         // Your listening (issues #1341, #1343): the time chosen on the phone's card (Last 30 days at first), its top
         // songs to play and its most played artists; nothing without a listening history.
         Section.TIME_MACHINE -> timeCard(graph)?.let { card ->
@@ -637,6 +647,8 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WID
         }
         is TvItem.OfReport -> TvTile(item.report.title, "Your listening · ${item.report.period.lowercase().replaceFirstChar { it.uppercase() }}", null,
             { nav.navigate("report/${item.report.id}") }, modifier, width = width, colors = tileColors("report-${item.report.id}"), wide = wide)
+        is TvItem.OfBook -> TvTile(item.book.title, listOf(item.label, item.book.author).filter { it.isNotBlank() }.joinToString(" · "), item.book.cover,
+            { nav.navigate(if (item.book.podcast) "podcast/${item.book.id}" else "book/${item.book.id}") }, modifier, width = width, wide = wide)
         is TvItem.OfPersonal -> TvTile(item.kind.title, "Made for you today", null, { play.personal(item.kind) }, modifier, width = width, colors = tileColors(item.kind.title), wide = wide)
     }
 }

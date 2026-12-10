@@ -51,7 +51,9 @@ what's off the screen, and stop at its ends; up and down change rows.
   today, or makes it first), Shortcuts (what you played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
   this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
-  playlists, Artist radios, Recently added, Your genres and Random picks, with your cards among them, each a row of
+  playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
+  Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
+  book's page), with your cards among them, each a row of
   its own where you put it (its songs, each playing the card from there, its albums, or the Siansa Beats mixes it
   picked; cards of books and podcasts are on the phone only). With Siansa Beats
   making Home's mixes, For now, Made for you and More of you are its mixes (OK opens one), and the users shown with
@@ -91,6 +93,11 @@ what's off the screen, and stop at its ends; up and down change rows.
 - **Discover** (on Search, as on the phone): artists you may like, new releases and what's missing, from Siansa
   Beats, the phone's own page.
 - **Flow** (a tab along the top, as on the phone's bar): moods and vibes, and each vibe's page, the phone's own.
+- **The book player**: an audiobook or a podcast episode, as the phone's book player plays it (Audiobookshelf keeps
+  your place). Like Now playing, no buttons: **OK** plays and pauses, **left** and **right** jump back and forward by
+  the book skips (Settings › Playback › Books), holding them winds, and **▼** has the previous and next chapter, the
+  speed, a bookmark, the book's page and Stop. The Now playing chip opens it while a book plays. There's no sleep
+  timer on the TV.
 - **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a line saying
   whether it's liked, whether shuffle is on and what plays next, a thin line for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
   round the bars like a record). Under the time line, a short
@@ -153,8 +160,7 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
 
 Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto, the
 mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. All of them are on the phone only, and so
-are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
-Audiobookshelf, the mobile-data quality).
+are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the mobile-data quality).
 
 ## What it keeps on the TV
 
