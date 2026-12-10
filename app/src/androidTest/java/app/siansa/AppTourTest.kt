@@ -422,7 +422,7 @@ class AppTourTest {
                     graph.settings.setTheme("LIGHT", "SIANSA", false)
                     idle(600)
                     node("Your colour").performScrollTo()
-                    click("Your colour")  // dragged clear of the mini player first
+                    click("Your colour")
                     waitText("Use this colour")
                     idle(800)
                     shot("19g-your-colour-picker-light", popups = true)
@@ -592,35 +592,25 @@ class AppTourTest {
     }
 
     private fun click(text: String) {
-        clearOfBars(node(text)).performClick()
+        val target = node(text)
+        if (underBars(target) && target.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)) {
+            target.performSemanticsAction(SemanticsActions.OnClick)
+        } else {
+            target.performClick()
+        }
         idle()
     }
 
     /**
      * Pages run on behind the mini player and the tabs (issue #1674), so something just scrolled into view can be
-     * under them, where a tap lands on the mini player. Dragged up until it's clear of them, as you'd scroll it.
+     * under them, where a tap at its middle lands on the mini player: then it's pressed by its own click action.
+     * Never in a dialog or a sheet, which are windows of their own above the bars.
      */
-    private fun clearOfBars(target: SemanticsNodeInteraction): SemanticsNodeInteraction {
-        // A dialog or a sheet is a window of its own, above the bars: nothing to clear there.
-        if (compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size != 1) return target
+    private fun underBars(target: SemanticsNodeInteraction): Boolean {
+        if (compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size != 1) return false
         val bounds = target.fetchSemanticsNode().boundsInRoot
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        val clear = screen.bottom - with(compose.density) { BARS.toPx() }
-        if (bounds.bottom > clear && bounds.top < screen.bottom) {
-            // By the page's own scroll, exactly that far: a drag flung it on, under the top bar, where the tap then
-            // landed on Back.
-            val by = bounds.bottom - clear + with(compose.density) { 16.dp.toPx() }
-            val page = compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes()
-                .filter { it.boundsInRoot.contains(bounds.center) }.maxByOrNull { it.boundsInRoot.height }  // the page, not a row in it
-            if (page != null) {
-                compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes().indexOf(page).let { i ->
-                    compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[i]
-                        .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, by) }
-                }
-                idle()
-            }
-        }
-        return target
+        return bounds.center.y > screen.bottom - with(compose.density) { BARS.toPx() }
     }
 
     /** A chip in Your Library's row, scrolled into view first: chips come in the order last opened (issue #497). */
