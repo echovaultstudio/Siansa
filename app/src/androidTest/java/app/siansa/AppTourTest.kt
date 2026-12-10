@@ -611,7 +611,7 @@ class AppTourTest {
             // landed on Back.
             val by = bounds.bottom - clear + with(compose.density) { 16.dp.toPx() }
             val page = compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes()
-                .firstOrNull { it.boundsInRoot.contains(bounds.center) && it.boundsInRoot.height > bounds.height * 2 }
+                .filter { it.boundsInRoot.contains(bounds.center) }.maxByOrNull { it.boundsInRoot.height }  // the page, not a row in it
             if (page != null) {
                 compose.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes().indexOf(page).let { i ->
                     compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[i]
