@@ -46,18 +46,19 @@ fun TvArrangeHome() {
         Text("OK on a row to move it, hide it or choose its look.", style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.Small))
         val notices = HomeSection.NOTICES !in settings.homeHidden
-        TvSwitchRow("Notices at the top", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, onChange = { on ->
+        // The remote starts at the top of the page, so everything on it is reached going down.
+        TvSwitchRow("Notices at the top", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, modifier = Modifier.initialFocus(), onChange = { on ->
             graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
             AppLog.i("Tv", "Arrange Home: notices ${if (on) "shown" else "hidden"}")
         })
-        tvOrder(settings).forEachIndexed { i, section ->
+        tvOrder(settings).forEach { section ->
             val hidden = section in settings.homeHidden
             TvSettingRow(
                 section.label,
                 rowSummary(section, settings),
                 onClick = { open = section },
                 icon = if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                modifier = (if (i == 0) Modifier.initialFocus() else Modifier).testTag("tvArrange-${section.id}"),
+                modifier = Modifier.testTag("tvArrange-${section.id}"),
             )
         }
         TvSettingRow("Back to how it came", "Every row in its place, shown, in its own look", onClick = {
