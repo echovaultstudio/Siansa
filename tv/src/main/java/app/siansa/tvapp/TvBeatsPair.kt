@@ -60,6 +60,8 @@ fun TvBeatsPair() {
     app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle().value
     var round by remember { mutableIntStateOf(0) }
     var added by remember { mutableStateOf<String?>(null) }
+    // Siansa Beats' address, changed here: the TV has no Siansa Beats in Services (issue #1699).
+    var changing by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxSize().padding(horizontal = TV_EDGE),
         horizontalArrangement = Arrangement.spacedBy(Space.Large),
@@ -68,7 +70,7 @@ fun TvBeatsPair() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Text("Siansa Beats on this TV", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
             when {
-                !settings.beatsSetUp -> BeatsAddress()
+                !settings.beatsSetUp || changing -> BeatsAddress(settings.beatsUrl, onSaved = { changing = false; round++ })
                 added != null -> {
                     Text("Added as $added. This TV now has a key of its own for Siansa Beats.", style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("tvBeatsAdded"))
@@ -84,6 +86,10 @@ fun TvBeatsPair() {
                     )
                 }
             }
+            if (settings.beatsSetUp && !changing) {
+                TvSettingRow("Siansa Beats' address", AppLog.redact(settings.beatsUrl), onClick = { changing = true },
+                    modifier = Modifier.testTag("tvBeatsAddress"))
+            }
             // What Siansa Beats does here, a switch each (the owner: "via toggles on tv").
             if (settings.beatsSetUp) {
                 Text("What Siansa Beats does on this TV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
@@ -94,7 +100,7 @@ fun TvBeatsPair() {
                 }
             }
         }
-        if (settings.beatsSetUp && added == null) {
+        if (settings.beatsSetUp && added == null && !changing) {
             BeatsCode(settings.beatsUrl, round, onAdded = { name -> added = name })
         }
     }
@@ -118,7 +124,7 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
             val sealed = answer.getOrNull()?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive }?.content
             val failed = answer.exceptionOrNull()
             if (failed is kotlinx.coroutines.CancellationException) throw failed
-            problem = failed?.let { "Siansa Beats isn't answering (${it.message}). Check its address under Settings › Services, and that it's 0.96 or newer." }
+            problem = failed?.let { "Siansa Beats isn't answering (${it.message}). Check its address on this page, and that it's 0.96 or newer." }
             if (sealed == null) continue
             val given = BeatsPairing.open(sealed, key)
             if (given == null) {
@@ -154,19 +160,25 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     }
 }
 
-/** Siansa Beats' address, typed once when the TV has none (a TV signed in from a phone brings it). */
+/**
+ * Siansa Beats' address, typed once when the TV has none (a TV signed in from a phone brings it), or changed from
+ * [now]; [onSaved] once it's kept.
+ */
 @Composable
-private fun BeatsAddress() {
+private fun BeatsAddress(now: String, onSaved: () -> Unit) {
     val graph = LocalGraph.current
-    var address by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf(now) }
     var problem by remember { mutableStateOf<String?>(null) }
-    Note("First, Siansa Beats' address on your home network: the one your phone's Siansa has under Settings › Services › Siansa Beats.")
+    Note(
+        if (now.isBlank()) "First, Siansa Beats' address on your home network: the one your phone's Siansa has under Settings › Services › Siansa Beats."
+        else "Siansa Beats' address on your home network. A new address needs this TV added again with the code.",
+    )
     TvTextBox(address, { address = it }, "Siansa Beats' address", Modifier.width(ADDRESS_WIDTH), placeholder = "192.168.1.10:8090", kind = TvTextKind.ADDRESS)
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium) }
     TvButton("Next", Icons.Rounded.CheckCircle, strong = true, onClick = {
         if (address.isBlank()) { problem = "Type Siansa Beats' address."; return@TvButton }
         problem = runCatching { graph.settings.save(graph.settings.current.copy(beatsUrl = address.trim())) }
-            .fold({ AppLog.i("Beats", "Siansa Beats' address set on the TV: ${AppLog.redact(graph.settings.current.beatsUrl)}"); null }, { it.message ?: "That address can't be used." })
+            .fold({ AppLog.i("Beats", "Siansa Beats' address set on the TV: ${AppLog.redact(graph.settings.current.beatsUrl)}"); onSaved(); null }, { it.message ?: "That address can't be used." })
     })
 }
 

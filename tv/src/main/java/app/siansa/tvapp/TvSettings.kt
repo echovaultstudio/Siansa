@@ -96,9 +96,12 @@ fun TvSettingsHub() {
                 Users.switchTo(context, id)
             }, icon = Icons.Rounded.PersonAdd)
             TvPageRow(SettingsTiles.SERVER, "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }}")
-            TvPageRow(SettingsTiles.SERVICES, "Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more")
-            // Siansa Beats from a QR code, with a switch for each thing it does here (issue #1695; the owner, 11 Dec: "qr
-            // code for all things siansa beats via toggles on tv").
+            // Siansa Beats isn't among them on the TV: it has its card below (issue #1699).
+            TvPageRow(SettingsTiles.SERVICES, "AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more")
+        }
+        // Siansa Beats, a card of its own (issue #1699; the owner, 11 Dec: "remove it from services and let it have its own
+        // card on tv app"): added from a QR code, with a switch for each thing it does here (issue #1695).
+        Group("Siansa Beats") {
             TvSettingRow("Siansa Beats", tvBeatsLine(settings.beatsSetUp, settings.beatsKey.isNotBlank()),
                 onClick = { nav.navigate(TvRoutes.BEATS_PAIR) }, icon = Icons.Rounded.GraphicEq, modifier = Modifier.testTag("tvBeats"))
         }

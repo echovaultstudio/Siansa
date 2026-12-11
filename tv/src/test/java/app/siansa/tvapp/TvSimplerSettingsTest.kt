@@ -51,4 +51,13 @@ class TvSimplerSettingsTest {
         assertTrue(page.contains("app.siansa.ui.beatsSwitchesOnTv(graph, settings)"))
         assertTrue(page.contains("TvSwitchRow(use.label"))
     }
+
+    @Test fun siansaBeatsIsACardOfItsOwn() {
+        // Issue #1699: its own group, not among Services, whose line no longer names it.
+        assertTrue(hub.contains("Group(\"Siansa Beats\")"))
+        assertFalse(hub.substringAfter("SettingsTiles.SERVICES,").substringBefore("\n").contains("Siansa Beats"))
+        val page = source(File(tv, "TvBeatsPair.kt"))
+        assertTrue("The address is changed on the TV's page", page.contains("tvBeatsAddress"))
+        assertFalse(page.contains("under Settings › Services, and"))
+    }
 }
