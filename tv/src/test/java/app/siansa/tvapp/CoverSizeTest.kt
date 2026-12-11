@@ -35,13 +35,27 @@ class CoverSizeTest {
         assertEquals(CoverSize.LARGE, CoverSize.of("LARGE"))
     }
 
-    @Test fun aRowScrollsOnceItHasAsManyAsFitAcross() {
-        assertEquals(RowLook.WIDE_CARDS, rowLook(3, across = 8))
-        assertEquals(RowLook.FILLED, rowLook(7, across = 8))
-        assertEquals(RowLook.SCROLLING, rowLook(8, across = 8))
-        // Four across: four or more scroll, three or fewer are wide cards; none share the width.
-        assertEquals(RowLook.WIDE_CARDS, rowLook(3, across = 4))
-        assertEquals(RowLook.SCROLLING, rowLook(4, across = 4))
+    @Test fun cardsGrowAndShrinkWithTheCovers() {
+        // "Everything is globally sized" (the owner, 11 Dec): the cards beside a name too, as they were at Medium.
+        assertEquals(112.dp, CoverSize.MEDIUM.cardHeight)
+        assertEquals(280.dp, CoverSize.MEDIUM.landscapeWidth)
+        assertEquals(CoverSize.LARGEST.tileWidth / CoverSize.MEDIUM.tileWidth, CoverSize.LARGEST.cardHeight / CoverSize.MEDIUM.cardHeight, 0.001f)
+        CoverSize.entries.zipWithNext().forEach { (a, b) -> assertTrue(b.cardHeight > a.cardHeight && b.landscapeWidth > a.landscapeWidth) }
+    }
+
+    @Test fun aCoverGridHasNoMoreColumnsThanFitAcross() {
+        assertEquals(4, coverGridColumns(4, across = 6))
+        assertEquals(4, coverGridColumns(6, across = 4))
+        assertEquals(1, coverGridColumns(0, across = 6))
+    }
+
+    @Test fun aRowOfAFewKeepsTheCoverSize() {
+        // No wide cards or covers sharing the width any more (issue #996's): every row of covers is one of fixed covers.
+        val home = listOf(java.io.File("src/main/java/app/siansa/tvapp/TvHome.kt"), java.io.File("tv/src/main/java/app/siansa/tvapp/TvHome.kt"))
+            .first { it.isFile }.readText()
+        val row = home.substringAfter("private fun CoversRow(").substringBefore("\n}\n")
+        assertTrue(row.contains("TvItemTile(item)"))
+        assertTrue(!row.contains("weight(") && !row.contains("wide = true"))
     }
 
     @Test fun theChoiceSaysWhichIsInUse() {

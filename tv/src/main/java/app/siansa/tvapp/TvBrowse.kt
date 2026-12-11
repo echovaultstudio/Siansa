@@ -27,8 +27,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
@@ -392,8 +390,9 @@ fun TvMix(id: String) {
 }
 
 /**
- * An artist: their picture and buttons, then their top songs, their albums and similar artists, one under the other.
- * Down from the buttons goes straight to the first song.
+ * An artist: their picture and buttons, then a row for each kind of release and similar artists, one under the other.
+ * No top songs (issue #1685; the owner, 11 Dec: "showing it involves to much scrolling getting to the albums"): down
+ * from the buttons goes straight to the releases.
  */
 @Composable
 fun TvArtist(id: String) {
@@ -401,7 +400,6 @@ fun TvArtist(id: String) {
     val nav = LocalNav.current
     val play = rememberTvPlay()
     val favourites by graph.favouriteArtists.ids.collectAsStateWithLifecycle()
-    val player by graph.player.state.collectAsStateWithLifecycle()
     val artist by produceState<Artist?>(null, id) {
         value = runCatching { graph.library.artist(id) ?: graph.source.artist(id).artist }
             .onFailure { AppLog.w("Tv", "Couldn't open artist $id: ${it.message}") }.getOrNull()
@@ -410,17 +408,12 @@ fun TvArtist(id: String) {
         val a = artist ?: return@produceState
         value = runCatching { graph.library.albumsOf(a).ifEmpty { graph.source.artist(a.id).albums } }.getOrDefault(emptyList())
     }
-    val top by produceState<List<Song>>(emptyList(), artist) {
-        val a = artist ?: return@produceState
-        value = runCatching { graph.source.topSongs(a.name, TOP_SONGS) }.getOrDefault(emptyList())
-    }
     val similar by produceState<List<Artist>>(emptyList(), artist) {
         val a = artist ?: return@produceState
         value = runCatching {
             graph.source.artistInfo(a.id).similar.mapNotNull { s -> s.id?.let { Artist(id = it, name = s.name, coverArt = s.coverArt) } }
         }.getOrDefault(emptyList())
     }
-    var topOpen by rememberSaveable(id) { mutableStateOf(false) }
     // The photo Navidrome found when the artist was looked up, not the placeholder the library may still have
     // (ArtistPhotos, as the phone's artist page).
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
@@ -441,33 +434,12 @@ fun TvArtist(id: String) {
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     albums?.let { Text(if (it.size == 1) "1 release" else "${it.size} releases", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     ButtonsInLine {
-                        PlayButtons(play = { graph.library.songsOf(a).ifEmpty { top } }, note = null, shortcut = Shortcut("artist/$id", a.name, picture), focusFirst = true)
+                        PlayButtons(play = { artistSongs(graph, a) }, note = null, shortcut = Shortcut("artist/$id", a.name, picture), focusFirst = true)
                         TvButton("Artist radio", Icons.Rounded.Radio, onClick = { play.artistRadio(a) })
                         TvButton(
                             if (favourite) "Favourite" else "Add to favourites",
                             if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             onClick = { graph.favouriteArtists.toggle(a) },
-                        )
-                    }
-                }
-            }
-        }
-        if (top.isNotEmpty()) {
-            item("top-title") { SectionTitle("Top songs") }
-            // Folded, as on the phone (issue #943): three, so the albums are a few presses down; Show all for the rest.
-            itemsIndexed(top.take(tvTopShown(top.size, topOpen)), key = { i, s -> "top:$i:${s.id}" }) { i, song ->
-                Box(Modifier.padding(horizontal = TV_EDGE)) {
-                    SongRow(i + 1, song, playing = player.current?.id == song.id) { graph.player.play(top, startIndex = i) }
-                }
-            }
-            if (top.size > TOP_FOLDED) {
-                item("top-more") {
-                    Row(Modifier.padding(start = TV_EDGE, end = TV_EDGE, top = Space.Small)) {
-                        TvButton(
-                            if (topOpen) "Show fewer" else "Show all ${top.size}",
-                            if (topOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            onClick = { topOpen = !topOpen },
-                            modifier = Modifier.testTag("tvTopMore"),
                         )
                     }
                 }
@@ -493,6 +465,17 @@ fun TvArtist(id: String) {
         }
     }
 }
+
+/**
+ * What Play and Shuffle play on an artist's page: their songs in the library, or the server's top songs of theirs when
+ * the library has none (an artist opened from similar artists), as before top songs left the page (issue #1685).
+ */
+private suspend fun artistSongs(graph: app.siansa.AppGraph, artist: Artist): List<Song> =
+    graph.library.songsOf(artist).ifEmpty {
+        runCatching { graph.source.topSongs(artist.name, TOP_SONGS) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Tv", "Top songs of ${artist.name}: ${it.message}") }
+            .getOrDefault(emptyList())
+    }
 
 /** What playing a page as a whole notes as played last (the phone's Home shortcuts, the TV's Jump back in). */
 data class Shortcut(val route: String, val title: String, val cover: String?)
@@ -787,11 +770,6 @@ private val LIKED_ICON = 20.dp
 private const val ROW_GROW = 1.02f
 private const val GENRES = 500
 private const val TOP_SONGS = 10
-/** Top songs shown on an artist's page before Show all (issue #943). */
-internal const val TOP_FOLDED = 3
-
-/** How many top songs show: [TOP_FOLDED], or all of them once opened. */
-internal fun tvTopShown(available: Int, open: Boolean): Int = if (open) available else minOf(available, TOP_FOLDED)
 private const val MAX_ARTISTS = 6
 private const val RELOAD_PAUSE_MS = 4_000L
 

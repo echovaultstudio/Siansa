@@ -84,15 +84,15 @@ what's off the screen, and stop at its ends; up and down change rows.
   this playlist** in a song's actions, and **Remove from Siansa** (it stays on your server). A playlist kept on the
   device itself can be **Sent to your server** or **Deleted**. Its picture is changed on the phone.
 - **Artists**: their photo (looked up again, so one Navidrome found since your library was read shows instead of a
-  placeholder), Play, Shuffle, Artist radio and Add to favourites, then their top three songs (**Show all** for the rest), a row for each kind of release (Albums, EPs, Singles,
-  DJ-mixes…) and similar artists.
+  placeholder), Play, Shuffle, Artist radio and Add to favourites, then a row for each kind of release (Albums, EPs,
+  Singles, DJ-mixes…) and similar artists. There are no top songs on the TV, so the albums are one press down.
 - **Search**: type with the on-screen keyboard or press the microphone button and say it. "Play … on Siansa" from
   Google TV's own search opens it too. With nothing typed, it shows your recent searches (the phone's, kept when you
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
-- **Discover** (on Search, as on the phone): artists you may like, new releases and what's missing, from Siansa
-  Beats, the phone's own page.
+- Search is only search on the TV: Discover (artists you may like, new releases, what's missing) is on the phone
+  only.
 - **The book player**: an audiobook or a podcast episode, as the phone's book player plays it (Audiobookshelf keeps
   your place). Like Now playing, no buttons: **OK** plays and pauses, **left** and **right** jump back and forward by
   the book skips (Settings › Playback › Books), holding them winds, and **▼** has the previous and next chapter, the
@@ -134,24 +134,24 @@ the phone:
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
 - Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
 
-Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Scrobbling** (each server or user on the TV has its own).
+Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Services** (Last.fm or ListenBrainz) (each server or user on the TV has its own).
 
 ## Settings
 
-The TV has the settings that matter on a TV, each the same page as on the phone, by the same name:
+The TV keeps its settings few, so they're quick to get around with the remote. Each is the same page as on the phone, by
+the same name:
 
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
   server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
   **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
   server** (its address and login) and **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more).
-- **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
-  passthrough** (below), **Mixes** (Siansa Beats' mix settings, how far a radio wanders, what plays when the queue
-  ends), **Discovery** (how genres are told, where similar music comes from) and **Scrobbling**.
-- **Look**: **Theme** (the TV is always dark), **Home**: Notices at the top on or off, Arrange Home (see Home
-  above), and at the foot of the page the kinds of notice; and **Cover size**: how big covers are in Home's rows,
-  the Library, Search and an artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6
-  across) is what the TV starts with. A row with fewer covers than fit across still fills the width, and a cover grid
-  chosen in Arrange Home keeps its own columns.
+- **Audio**: **Library sync**, and **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
+  levelling, the equaliser and keep playing.
+- **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
+  kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
+  artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
+  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a cover grid from
+  Arrange Home has at most as many columns as fit across.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
@@ -161,8 +161,9 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
   player) and **Sign out** of the server on the TV (your phone stays signed in).
 
 Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto, the
-mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. All of them are on the phone only, and so
-are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the mobile-data quality).
+mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. Mixes, Discovery,
+Scrobbling and Theme are set on the phone too: what's set for them on the TV stays as it is, and the TV is always dark.
+All of them are on the phone only, and so are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the mobile-data quality).
 
 ## What it keeps on the TV
 
@@ -192,7 +193,7 @@ leaves the TV unless you send a report, and you can turn debug logs off under **
 With an AV receiver or soundbar on the TV's HDMI (eARC or ARC), Siansa can send Dolby and DTS music to it unchanged,
 so the receiver decodes it: Dolby Atmos (E-AC-3 JOC), Dolby Digital Plus, Dolby Digital, Dolby TrueHD, DTS and DTS-HD.
 
-It's on from the start (**Settings › Audio passthrough › Dolby and DTS formats**), and only does something when the TV
+It's on from the start (**Settings › Playback › Audio passthrough › Dolby and DTS formats**), and only does something when the TV
 says the receiver takes the format. The page lists the formats your receiver takes; if it lists none, check the
 receiver is on and connected over HDMI. Without a receiver that takes them, Dolby and DTS songs are decoded on the TV
 and play in stereo, with the centre and surround channels folded in.
@@ -201,7 +202,7 @@ and play in stereo, with the centre and surround channels folded in.
 - Those songs play without crossfades, DJ blends, levelling, the equaliser or Siansa's volume: the receiver decides
   how they sound. Use the receiver's volume.
 - Dolby Atmos songs often play quieter than FLACs or the TV's own sound at the same volume, because the receiver turns
-  them down to the level they're marked with. **Settings › Playback › Dolby songs on your receiver** has them played
+  them down to the level they're marked with. **Settings › Playback › Audio passthrough** has them played
   3 to 12 dB louder: Siansa marks them nearer the receiver's full level on their way, without changing the sound. A
   song can't go past full level, so one already marked near it gets less. It works for Dolby Atmos and Dolby Digital
   Plus, not for Dolby TrueHD, DTS or plain Dolby Digital. If a song doesn't seem louder, send a report after playing

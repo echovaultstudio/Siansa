@@ -219,9 +219,10 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Under the label", rows[0].top - label.bottom, Space.Small)
         assertEven("Between the first two", rows[1].top - rows[0].bottom, Space.Small)
         assertEven("Between the last two", rows[2].top - rows[1].bottom, Space.Small)
-        // One line for each name: as tall as the others.
-        val name = compose.onNodeWithText("OpenSubsonic").getBoundsInRoot()
-        val other = compose.onNodeWithText("Jellyfin").getBoundsInRoot()
+        // One line for each name: as tall as the others. The names themselves, not their rows (a row's tap merges its
+        // words, and OpenSubsonic's longer line under its name wraps on a narrow phone: issue #1693).
+        val name = compose.onNodeWithText("OpenSubsonic", useUnmergedTree = true).getBoundsInRoot()
+        val other = compose.onNodeWithText("Jellyfin", useUnmergedTree = true).getBoundsInRoot()
         assertEven("OpenSubsonic on one line", name.bottom - name.top, other.bottom - other.top, 1.dp)
     }
 

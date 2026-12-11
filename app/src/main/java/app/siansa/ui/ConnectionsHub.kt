@@ -794,8 +794,14 @@ internal fun serviceOf(key: String): Service? = when (key) {
     else -> null
 }
 
-/** What a service is used for, each line opening the page where that job is set (the owner, 17 Nov). */
-internal fun usedFor(service: Service): List<Triple<String, String, String>> = when (service) {
+/**
+ * What a service is used for, each line opening the page where that job is set (the owner, 17 Nov); on the TV, only the
+ * pages it shows ([OnTv], issues #1684 and #1686).
+ */
+internal fun usedFor(service: Service, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Triple<String, String, String>> =
+    usedForEverywhere(service).filter { (_, _, route) -> OnTv.opens(route, tv) }
+
+private fun usedForEverywhere(service: Service): List<Triple<String, String, String>> = when (service) {
     Service.BEATS -> listOf(
         Triple("Loudness and DJ blends", "Playback", "settings/sound"),
         // Its AI names the phone's playlists too (0.57), when it's set up there: they're on the same page.
@@ -838,9 +844,14 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
         }
         Button(onClick = save, modifier = Modifier.focusRing().fillMaxWidth().testTag("serviceSave")) { Text("Save") }
     }
-    HorizontalDivider()
-    Heading("Used for")
-    usedFor(service).forEach { (what, where, route) ->
-        PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+    // Only with something to show: on the TV, AudioMuse's one line is Discovery, which it doesn't have (Gitar's review
+    // of #1689).
+    val uses = usedFor(service)
+    if (uses.isNotEmpty()) {
+        HorizontalDivider()
+        Heading("Used for")
+        uses.forEach { (what, where, route) ->
+            PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+        }
     }
 }

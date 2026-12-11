@@ -132,7 +132,7 @@ val LocalTileLines = androidx.compose.runtime.staticCompositionLocalOf { true }
 @Composable
 private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick: () -> Unit, modifier: Modifier, round: Boolean, colors: Pair<Color, Color>?) {
     val shape = RoundedCornerShape(TILE_CORNER)
-    val card = modifier.height(WIDE_TILE_HEIGHT).tvFocus(shape, onClick, grow = BUTTON_GROW)
+    val card = modifier.height(LocalCoverSize.current.cardHeight).tvFocus(shape, onClick, grow = BUTTON_GROW)
     if (colors != null) {
         // A radio, a genre or a mix made for you: the whole card in its colours, its name on them.
         Box(card.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Page), contentAlignment = Alignment.BottomStart) {
@@ -397,8 +397,6 @@ private val FOCUS_RING = 3.dp
 /** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
 private val TILE_CORNER = 10.dp
-/** A wide card's height: its cover is this tall and as wide. */
-private val WIDE_TILE_HEIGHT = 112.dp
 private const val WIDE_SUBTITLE_ALPHA = 0.85f
 /** Genres and labels on an album's page: quieter than the artist, still well above what accessibility asks. */
 private const val LINK_QUIET_ALPHA = 0.82f

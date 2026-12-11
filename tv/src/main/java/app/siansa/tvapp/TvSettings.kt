@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Sync
@@ -50,9 +49,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * The TV app's settings (issue #860): the phone's settings that matter on a TV, each opening the phone's own page for it
- * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (audio
- * passthrough, Open Now playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no
- * mobile data, Android Auto, mini player or nav bar.
+ * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (Open Now
+ * playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no mobile data, Android
+ * Auto, mini player or nav bar. Kept simple (issue #1686; the owner, 11 Dec: "a simpler app thats easy to navigate and
+ * use"): no Mixes, Discovery, Scrobbling or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Last.fm
+ * and ListenBrainz are set up from Services.
  */
 @Composable
 fun TvSettingsHub() {
@@ -99,17 +100,10 @@ fun TvSettingsHub() {
         // The phone's groups and pages, by the phone's own names (SettingsTiles, issue #895): renamed there, renamed here.
         Group(SettingsTiles.AUDIO) {
             TvSettingRow("Library sync", syncSummary(progress, library), onClick = { nav.navigate("sync") }, icon = Icons.Rounded.Sync)
-            TvPageRow(SettingsTiles.PLAYBACK, "The equaliser, levelling, crossfades and DJ blends")
-            TvSettingRow("Audio passthrough", "${settings.audioPassthrough.label} · Dolby and DTS to your receiver",
-                onClick = { nav.navigate(TvRoutes.PASSTHROUGH) }, icon = Icons.Rounded.SpeakerGroup)
-            // The TV's mixes are Siansa Beats' only (issue #1670): no Today's mix and vibes here.
-            TvPageRow(SettingsTiles.MIXES, "Siansa Beats' mixes, how far a radio wanders and what plays when the queue ends")
-            TvPageRow(SettingsTiles.DISCOVERY, "How genres are told and where similar music comes from")
-            TvPageRow(SettingsTiles.SCROBBLING, "Last.fm, ListenBrainz and what you've played")
+            // Audio passthrough is on Playback (issue #1686), with the rest of how songs play.
+            TvPageRow(SettingsTiles.PLAYBACK, "Audio passthrough, levelling, crossfades and the equaliser")
         }
         Group(SettingsTiles.LOOK) {
-            // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
-            TvPageRow(SettingsTiles.THEME, "Siansa's colours on the TV (always dark)")
             // The phone's Home page for the TV (issue #895): its notices and Arrange Home, on the TV itself.
             TvSettingRow(SettingsTiles.HOME.title, "Notices at the top, and the order, look, title and lines of Home's rows",
                 onClick = { nav.navigate(TvRoutes.ARRANGE) }, icon = SettingsTiles.HOME.icon)

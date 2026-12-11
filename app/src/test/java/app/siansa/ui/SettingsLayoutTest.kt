@@ -75,7 +75,7 @@ class SettingsLayoutTest {
     @Test fun settingsLiveWhereTheirEffectIs() {
         // Playback: everything around playback.
         assertEquals(
-            listOf("Sound", "Loudness", "Dolby songs on your receiver", "Fades", "Crossfade & DJ blends", "When the queue ends", "Books"),
+            listOf("Sound", "Loudness", "Audio passthrough", "Fades", "Crossfade & DJ blends", "When the queue ends", "Books"),
             groups("CrossfadeScreen.kt", "fun CrossfadeScreen(", "internal const val BAD_BLEND_HINT"),
         )
         val sound = source("CrossfadeScreen.kt").substringAfter("fun CrossfadeScreen(").substringBefore("internal const val BAD_BLEND_HINT")
