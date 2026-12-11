@@ -46,7 +46,8 @@ To sign out, go to **Settings › Sign out** on the TV. Your phone stays signed 
 
 Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search,
 Settings) always open that tab's own page, wherever you are. Left and right move along the row you're on, bringing in
-what's off the screen, and stop at its ends; up and down change rows.
+what's off the screen, and stop at its ends; up and down change rows. In Settings, a row of choices or a slider
+answers at once: left and right move along the choices (OK picks one) or move the slider.
 
 - **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
   the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it

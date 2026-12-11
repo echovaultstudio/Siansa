@@ -112,7 +112,7 @@ private fun DbSliderRow(
             onValueChangeFinished = onDone,
             valueRange = -range..range,
             steps = (range * 2).toInt() - 1,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).tvSliderKeys(value, -range..range, 1f, onStep = onChange, onDone = onDone),
         )
         Text(
             "%+.0f dB".format(value),
