@@ -37,9 +37,12 @@ object BeatsJoin {
     /** A key that came and isn't in the page's key box yet ([takeKey]). */
     @Volatile private var keyToShow: String? = null
 
+    /** What [prepare] made for [open]: the graph, the claim code and the key pair, until the page is opened. */
+    private var pending: Triple<AppGraph, String, java.security.KeyPair>? = null
+
     /**
      * Gets a new add ready: a key pair and a claim code, and the number Siansa Beats' page will show, shown on the phone
-     * before the browser opens ([State.Ready]). It asks Siansa Beats for the key from now on. False with no Siansa
+     * before the browser opens ([State.Ready]). Nothing is asked of Siansa Beats until [open]. False with no Siansa
      * Beats address saved.
      */
     fun prepare(graph: AppGraph, model: String): Boolean {
@@ -50,8 +53,29 @@ object BeatsJoin {
         val keys = BeatsPairing.newKeys()
         val code = BeatsPairing.newCode()
         val check = BeatsPairing.checkNumber(keys.public)
+        pending = Triple(graph, code, keys)
         state_.value = State.Ready(check, BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), keys.public))
-        AppLog.i("Beats", "Adding this phone to Siansa Beats: its page shows $check")
+        AppLog.i("Beats", "Adding this phone to Siansa Beats: its page will show $check")
+        return true
+    }
+
+    /**
+     * The page to open now ([State.Ready] or [State.Waiting]); from the first open, the phone asks Siansa Beats for the
+     * key, for ten minutes from then (Gitar's review of #1704: from Add, a slow Open ran out of time unasked). Null with
+     * none ready.
+     */
+    fun open(): String? = when (val now = state_.value) {
+        is State.Ready -> now.page.also {
+            state_.value = State.Waiting(now.check, now.page)
+            pending?.let { (graph, code, keys) -> wait(graph, code, keys) }
+            pending = null
+        }
+        is State.Waiting -> now.page
+        else -> null
+    }
+
+    private fun wait(graph: AppGraph, code: String, keys: java.security.KeyPair) {
+        job?.cancel()
         job = graph.scope.launch {
             val given = BeatsPairing.waitForKey(
                 get = { path -> graph.beats.getOpen(path) },
@@ -72,14 +96,6 @@ object BeatsJoin {
             // Services checked again, so its card says the key works at once, wherever the app is.
             app.siansa.ui.ServiceHealth.refreshInBackground(graph, force = true)
         }
-        return true
-    }
-
-    /** The page to open now ([State.Ready] or [State.Waiting]), the add then waiting; null with none ready. */
-    fun open(): String? = when (val now = state_.value) {
-        is State.Ready -> now.page.also { state_.value = State.Waiting(now.check, now.page) }
-        is State.Waiting -> now.page
-        else -> null
     }
 
     /**
