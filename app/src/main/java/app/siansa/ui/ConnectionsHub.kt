@@ -844,9 +844,14 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
         }
         Button(onClick = save, modifier = Modifier.focusRing().fillMaxWidth().testTag("serviceSave")) { Text("Save") }
     }
-    HorizontalDivider()
-    Heading("Used for")
-    usedFor(service).forEach { (what, where, route) ->
-        PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+    // Only with something to show: on the TV, AudioMuse's one line is Discovery, which it doesn't have (Gitar's review
+    // of #1689).
+    val uses = usedFor(service)
+    if (uses.isNotEmpty()) {
+        HorizontalDivider()
+        Heading("Used for")
+        uses.forEach { (what, where, route) ->
+            PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+        }
     }
 }

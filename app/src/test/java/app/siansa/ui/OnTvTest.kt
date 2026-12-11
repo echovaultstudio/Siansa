@@ -25,4 +25,14 @@ class OnTvTest {
         assertEquals(emptyList<Any>(), usedFor(Service.AUDIOMUSE, tv = true))
         assertTrue(usedFor(Service.BEATS, tv = false).any { it.third == "settings/discovery" })
     }
+
+    @Test fun aServicePageWithNothingToLinkHasNoUsedForHeading() {
+        val page = listOf(java.io.File("src/main/java/app/siansa/ui/ConnectionsHub.kt"), java.io.File("app/src/main/java/app/siansa/ui/ConnectionsHub.kt"))
+            .first { it.isFile }.readText()
+        val heading = page.indexOf("Heading(\"Used for\")")
+        val guard = page.lastIndexOf("if (uses.isNotEmpty()) {", heading)
+        // The heading is just inside the check for lines to show, after its divider.
+        assertTrue(guard in 0 until heading)
+        assertEquals(2, page.substring(guard, heading).count { it == '\n' })
+    }
 }
