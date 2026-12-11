@@ -24,7 +24,9 @@ class TvSimplerSettingsTest {
             rows,
         )
         assertTrue(hub.contains("SettingsTiles.HOME.title") && hub.contains("TvRoutes.ARRANGE"))
-        for (gone in listOf("MIXES", "DISCOVERY", "SCROBBLING", "THEME", "Audio passthrough")) assertFalse("TV Settings still has $gone", hub.contains(gone))
+        for (gone in listOf("MIXES", "DISCOVERY", "SCROBBLING", "THEME")) assertFalse("TV Settings still has $gone", hub.contains(gone))
+        // No row of its own for passthrough (Playback's line still names it: Gitar's review of #1691).
+        assertFalse("TV Settings still has a passthrough row", hub.contains("TvSettingRow(\"Audio passthrough\""))
     }
 
     @Test fun passthroughIsOnPlaybackOnTheTvOnly() {
