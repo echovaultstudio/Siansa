@@ -46,4 +46,18 @@ class ServerColoursTest {
     @Test fun filesOnThisPhoneHaveNoServerColour() {
         assertNull(serverColour(SourceKind.LOCAL, dark = true))
     }
+
+    @Test fun onAnyThemesCardTheColourIsMadeReadable() {
+        // Gitar's review of #1679: whatever the theme's card is (its own colours, a tinted one, Your colour), the words
+        // are at least 4.5 to 1 on it, the kind's own colour where it already is.
+        val cards = listOf(
+            Color.Black, Color(0xFF161124), Color(0xFF1D2A1F), Color(0xFF3A3250), Color(0xFF5A4A70),
+            Color.White, Color(0xFFFBF8FF), Color(0xFFE8F0E0), Color(0xFFFFF4D0), Color(0xFFC9C0DA),
+        )
+        for (kind in servers) for (card in cards) {
+            val c = serverColourOn(kind, card)!!
+            assertTrue("$kind on $card: ${contrast(c, card)}", contrast(c, card) >= 4.5)
+        }
+        assertEquals("kept as it is where it reads", serverColour(SourceKind.EMBY, dark = true), serverColourOn(SourceKind.EMBY, Color(0xFF161124)))
+    }
 }

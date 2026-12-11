@@ -79,7 +79,7 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Each kind of server in its own colour (issue #1678): its name, and its icon on a soft circle of it.
-        val colour = serverColour(kind)
+        val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,

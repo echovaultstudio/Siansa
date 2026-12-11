@@ -40,10 +40,21 @@ internal fun serverColour(kind: SourceKind, dark: Boolean): Color? = when (kind)
     SourceKind.LOCAL -> null
 }
 
-/** [kind]'s colour on the page in use: light or dark by the page's own colour. */
+/**
+ * [kind]'s colour on [card], what it's drawn on: light or dark by the page, then a shade deeper or lighter where the
+ * theme's own card needs it to be read (at least [SERVER_TEXT_CONTRAST], Gitar's review of #1679), whatever the theme.
+ */
 @Composable
 @ReadOnlyComposable
-internal fun serverColour(kind: SourceKind): Color? = serverColour(kind, MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+internal fun serverColour(kind: SourceKind, card: Color = MaterialTheme.colorScheme.surfaceContainerLow): Color? =
+    serverColourOn(kind, card)
+
+/** [kind]'s colour on [card]: its own, light or dark by [card], made readable there. */
+internal fun serverColourOn(kind: SourceKind, card: Color): Color? =
+    serverColour(kind, card.luminance() < 0.5f)?.let { readableOn(it, card, SERVER_TEXT_CONTRAST) }
+
+/** Words need this much contrast with what they're on (WCAG AA for text). */
+internal const val SERVER_TEXT_CONTRAST = 4.5f
 
 /**
  * The new server's type (issue #828, #1678): a row for each kind Siansa can play from, its name in its colour and what
@@ -62,7 +73,7 @@ internal fun ServerKindChips(kind: SourceKind, onKind: (SourceKind) -> Unit) {
 
 @Composable
 private fun ServerKindRow(kind: SourceKind, picked: Boolean, onPick: () -> Unit) {
-    val colour = serverColour(kind) ?: MaterialTheme.colorScheme.primary
+    val colour = serverColour(kind, MaterialTheme.colorScheme.surfaceContainerLowest) ?: MaterialTheme.colorScheme.primary
     Surface(
         selected = picked,
         onClick = onPick,
