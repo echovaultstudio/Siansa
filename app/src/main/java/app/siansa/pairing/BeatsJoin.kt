@@ -17,8 +17,15 @@ import kotlinx.coroutines.launch
 object BeatsJoin {
     sealed interface State {
         data object Idle : State
-        /** Waiting for Add on Siansa Beats' page, which shows [check] too. */
-        data class Waiting(val check: String) : State
+
+        /**
+         * Ready to open Siansa Beats' page ([page]), which will show [check]: shown on the phone first, so it can be
+         * compared there (issue #1703; the owner: "I didnt actually get any number on siansa").
+         */
+        data class Ready(val check: String, val page: String) : State
+
+        /** Waiting for Add on Siansa Beats' page, which shows [check] too; [page] opens it again. */
+        data class Waiting(val check: String, val page: String) : State
         data class Added(val name: String, val key: String) : State
         data class Problem(val words: String) : State
     }
@@ -27,15 +34,24 @@ object BeatsJoin {
     val state: StateFlow<State> = state_.asStateFlow()
     private var job: Job? = null
 
-    /** Starts waiting for a new key and gives the page to open for it, or null with no Siansa Beats address saved. */
-    fun start(graph: AppGraph, model: String): String? {
-        val beatsUrl = graph.settings.current.beatsUrl.takeIf { it.isNotBlank() } ?: return null
+    /** A key that came and isn't in the page's key box yet ([takeKey]). */
+    @Volatile private var keyToShow: String? = null
+
+    /**
+     * Gets a new add ready: a key pair and a claim code, and the number Siansa Beats' page will show, shown on the phone
+     * before the browser opens ([State.Ready]). It asks Siansa Beats for the key from now on. False with no Siansa
+     * Beats address saved.
+     */
+    fun prepare(graph: AppGraph, model: String): Boolean {
+        val beatsUrl = graph.settings.current.beatsUrl.takeIf { it.isNotBlank() } ?: return false
         job?.cancel()
+        keyToShow = null
         // A key pair for this one link: the public half goes in it, the private half never leaves the phone.
         val keys = BeatsPairing.newKeys()
         val code = BeatsPairing.newCode()
-        state_.value = State.Waiting(BeatsPairing.checkNumber(keys.public))
-        AppLog.i("Beats", "Adding this phone to Siansa Beats: its page opens in the browser")
+        val check = BeatsPairing.checkNumber(keys.public)
+        state_.value = State.Ready(check, BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), keys.public))
+        AppLog.i("Beats", "Adding this phone to Siansa Beats: its page shows $check")
         job = graph.scope.launch {
             val given = BeatsPairing.waitForKey(
                 get = { path -> graph.beats.getOpen(path) },
@@ -44,32 +60,37 @@ object BeatsJoin {
                 problem = { words -> if (words != null) AppLog.d("Beats", "Adding this phone: $words") },
             )
             if (given == null) {
-                state_.value = State.Problem("No word from Siansa Beats for ten minutes: tap the button again.")
+                state_.value = State.Problem("No word from Siansa Beats for ten minutes: tap Add again.")
                 AppLog.w("Beats", "This phone wasn't added to Siansa Beats: no key came in ten minutes")
                 return@launch
             }
             // Only the key: what the phone uses Siansa Beats for stays as it is.
             graph.settings.save(graph.settings.current.copy(beatsKey = given.key))
             AppLog.i("Beats", "This phone was added to Siansa Beats (as ${given.name}, id ${given.id})")
+            keyToShow = given.key
             state_.value = State.Added(given.name, given.key)
+            // Services checked again, so its card says the key works at once, wherever the app is.
+            app.siansa.ui.ServiceHealth.refreshInBackground(graph, force = true)
         }
-        return BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), keys.public)
+        return true
+    }
+
+    /** The page to open now ([State.Ready] or [State.Waiting]), the add then waiting; null with none ready. */
+    fun open(): String? = when (val now = state_.value) {
+        is State.Ready -> now.page.also { state_.value = State.Waiting(now.check, now.page) }
+        is State.Waiting -> now.page
+        else -> null
     }
 
     /**
-     * What adding came to (added, or a problem), taken once: back to the button after, so the page applies an added
-     * key once and a key typed later isn't replaced on the next visit (Gitar's review of #1702). Null while waiting
-     * or with nothing to show.
+     * The key that came, once: for the page's key box, so Save doesn't put the old one back and a key typed later isn't
+     * replaced on the next visit (Gitar's review of #1702). The row keeps saying it was added.
      */
-    fun take(): State? {
-        val now = state_.value
-        if (now !is State.Added && now !is State.Problem) return null
-        state_.compareAndSet(now, State.Idle)
-        return now
-    }
+    fun takeKey(): String? = keyToShow.also { keyToShow = null }
 
-    /** For the tests: as if adding had come to [state]. */
-    internal fun cameTo(state: State) {
+    /** For the tests: as if adding had come to [state], with [key] waiting for the box. */
+    internal fun cameTo(state: State, key: String? = null) {
         state_.value = state
+        keyToShow = key
     }
 }
