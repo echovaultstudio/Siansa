@@ -125,11 +125,9 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
                 AppLog.w("Beats", "Siansa Beats gave a key this code can't open")
                 continue
             }
-            // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
-            // scrobble"); the other switches stay as they are.
-            graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
-            // Said to Siansa Beats, which otherwise removes the key after ten minutes; asked again next time round when
-            // it doesn't get through (the key is given again until then).
+            // Said to Siansa Beats first, which otherwise removes the key after ten minutes: the TV keeps the key only
+            // once it's told (Gitar's review of #1696). Asked again next time round when it doesn't get through (the key
+            // is given again until then). The claim is open, so it needs no key of the TV's.
             val said = withContext(Dispatchers.IO) { runCatching { graph.beats.post(BeatsPairing.CLAIMED_PATH, BeatsPairing.claimedBody(code)) } }
             val notSaid = said.exceptionOrNull()
             if (notSaid is kotlinx.coroutines.CancellationException) throw notSaid
@@ -137,6 +135,9 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
                 AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${notSaid.message}")
                 continue
             }
+            // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
+            // scrobble"); the other switches stay as they are.
+            graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
             AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
             onAdded(given.name.ifBlank { "this TV" })
             break
