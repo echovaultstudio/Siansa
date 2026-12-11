@@ -723,10 +723,11 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
 }
 
 /**
- * Adding this phone to Siansa Beats with one button (issue #1701; the owner, 11 Dec: "let users add the phone the same
- * way as tv but just by clicking a button to open siansa beats"): Siansa Beats' page opens in the browser, Add this
- * phone there gives the phone a key of its own, and the app picks it up ([app.siansa.pairing.BeatsJoin]) and puts it in
- * the box above. Needs the address saved, as the app asks the saved Siansa Beats.
+ * Adding this phone to Siansa Beats (issue #1701; the owner, 11 Dec: "let users add the phone the same way as tv but
+ * just by clicking a button to open siansa beats"): Add shows the number Siansa Beats' page will show (issue #1703),
+ * Open opens that page in the browser, Add this phone there gives the phone a key of its own, and the app picks it up
+ * ([app.siansa.pairing.BeatsJoin]) and puts it in the box above. Needs the address saved, as the app asks the saved
+ * Siansa Beats.
  */
 @Composable
 private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit) {
@@ -734,36 +735,41 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
     val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val ready = saved.beatsUrl.isNotBlank() && runCatching { app.siansa.data.parseAddress(draft.beatsUrl).url }.getOrNull() == saved.beatsUrl
-    // The key that came, in the box too, so Save doesn't put the old one back; once only, so a key typed later isn't
-    // replaced on the next visit (Gitar's review of #1702). Its words stay on the row until the page is left.
-    var shown by remember { mutableStateOf<app.siansa.pairing.BeatsJoin.State?>(null) }
+    // The key that came, in the box too, once.
     LaunchedEffect(join) {
-        val done = app.siansa.pairing.BeatsJoin.take() ?: return@LaunchedEffect
-        if (done is app.siansa.pairing.BeatsJoin.State.Added && draft.beatsKey != done.key) onChange(draft.copy(beatsKey = done.key))
-        shown = done
+        if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
+        app.siansa.pairing.BeatsJoin.takeKey()?.let { key -> if (draft.beatsKey != key) onChange(draft.copy(beatsKey = key)) }
     }
-    AddPhoneRow(ready, if (join == app.siansa.pairing.BeatsJoin.State.Idle) shown ?: join else join) {
-        val page = app.siansa.pairing.BeatsJoin.start(graph, android.os.Build.MODEL.orEmpty()) ?: return@AddPhoneRow
-        runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
+    AddPhoneRow(ready, join) {
+        // First the number, on the phone (issue #1703); the browser on the next press.
+        if (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting) {
+            val page = app.siansa.pairing.BeatsJoin.open() ?: return@AddPhoneRow
+            runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
+        } else {
+            app.siansa.pairing.BeatsJoin.prepare(graph, android.os.Build.MODEL.orEmpty())
+        }
     }
 }
 
-/** The row itself: its button opens Siansa Beats' page ([onOpen]) once the address is saved ([ready]). */
+/** The row itself: Add shows the number Siansa Beats will show, then Open opens its page ([onPress] either way). */
 @Composable
-internal fun AddPhoneRow(ready: Boolean, join: app.siansa.pairing.BeatsJoin.State, onOpen: () -> Unit) {
+internal fun AddPhoneRow(ready: Boolean, join: app.siansa.pairing.BeatsJoin.State, onPress: () -> Unit) {
+    val opens = join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting
     ActionRow(
-        "Add this phone to Siansa Beats", "Open", "beatsAddPhone",
-        hint = if (ready) "Opens Siansa Beats' page in your browser, on your home network. Tap Add this phone there and come back: the phone gets a key of its own, with none to type."
+        "Add this phone to Siansa Beats", if (opens) "Open" else "Add", "beatsAddPhone",
+        hint = if (ready) "A key of its own for this phone, with none to type: Siansa Beats' page opens in your browser on your home network. Tap Add this phone there and come back."
         else "Save Siansa Beats' address first, then the phone can be added from its page.",
         enabled = ready,
         result = beatsJoinWords(join),
-        onClick = onOpen,
+        kind = if (join is app.siansa.pairing.BeatsJoin.State.Ready) ActionKind.SAVES else ActionKind.PLAIN,
+        onClick = onPress,
     )
 }
 
 /** What adding the phone came to, under its button; nothing before it's pressed. */
 internal fun beatsJoinWords(state: app.siansa.pairing.BeatsJoin.State): String? = when (state) {
     app.siansa.pairing.BeatsJoin.State.Idle -> null
+    is app.siansa.pairing.BeatsJoin.State.Ready -> "Siansa Beats' page will show ${state.check}. Check it's the same there, then tap Add this phone."
     is app.siansa.pairing.BeatsJoin.State.Waiting -> "Waiting for Add this phone in Siansa Beats, which shows ${state.check}…"
     is app.siansa.pairing.BeatsJoin.State.Added -> "✓ Added as ${state.name}: the phone has a key of its own"
     is app.siansa.pairing.BeatsJoin.State.Problem -> "✗ ${state.words}"
