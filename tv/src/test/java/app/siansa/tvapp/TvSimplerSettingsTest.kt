@@ -20,7 +20,7 @@ class TvSimplerSettingsTest {
         val rows = Regex("""TvSettingRow\("([^"]+)"|TvSwitchRow\("([^"]+)"|TvPageRow\(SettingsTiles\.(\w+)""").findAll(hub)
             .map { m -> m.groupValues.drop(1).first { it.isNotEmpty() } }.toList()
         assertEquals(
-            listOf("Show music from", "Add a server or user", "SERVER", "SERVICES", "Library sync", "PLAYBACK", "SCROBBLING", "Cover size", "HELP", "What's new", "ABOUT",
+            listOf("Show music from", "Add a server or user", "SERVER", "SERVICES", "Siansa Beats", "Library sync", "PLAYBACK", "SCROBBLING", "Cover size", "HELP", "What's new", "ABOUT",
                 "STORAGE", "Open Now playing when a song starts", "Sign out"),
             rows,
         )
@@ -36,5 +36,19 @@ class TvSimplerSettingsTest {
         assertTrue(group.contains("nav.navigate(TV_PASSTHROUGH)"))
         assertTrue("Dolby songs louder stays with passthrough", group.contains("DolbyLouderRow("))
         assertEquals("tv/passthrough", TvRoutes.PASSTHROUGH)
+    }
+
+    @Test fun siansaBeatsRowSaysWhereItIs() {
+        // Issue #1695: Siansa Beats from a QR code, with its switches, from Settings itself.
+        assertEquals("Not set up: add this TV with a code for your phone", tvBeatsLine(setUp = false, hasKey = false))
+        assertEquals("Added · what it does on this TV", tvBeatsLine(setUp = true, hasKey = true))
+        assertTrue(tvBeatsLine(setUp = true, hasKey = false).startsWith("Set up · add this TV"))
+        assertTrue(hub.contains("nav.navigate(TvRoutes.BEATS_PAIR)"))
+    }
+
+    @Test fun theTvsSiansaBeatsPageHasASwitchForEachThingItDoes() {
+        val page = source(File(tv, "TvBeatsPair.kt"))
+        assertTrue(page.contains("app.siansa.ui.beatsSwitchesOnTv(graph, settings)"))
+        assertTrue(page.contains("TvSwitchRow(use.label"))
     }
 }

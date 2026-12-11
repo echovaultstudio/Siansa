@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,39 +45,53 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Adding this TV to Siansa Beats from a QR code (issue #1695; the owner, 11 Dec: "ideally users dont need to set it up
- * though because its difficult with a tv keyboard"): the phone scans it on the home network, Siansa Beats' own page
- * opens, and Add this TV sends the TV a key of its own ([BeatsPairing]). The TV then scrobbles there with nothing
- * typed. Without Siansa Beats' address yet (a TV signed in from a phone brings it), it's asked for first.
+ * Siansa Beats on this TV (issue #1695; the owner, 11 Dec: "ideally users dont need to set it up though because its
+ * difficult with a tv keyboard… qr code for all things siansa beats via toggles on tv not just the scrobbling"): a QR
+ * code the phone scans on the home network, which opens Siansa Beats' own page, where Add this TV sends the TV a key of
+ * its own ([BeatsPairing]); and a switch for each thing Siansa Beats does on the TV (scrobbling, loudness, DJ blends,
+ * genres, similar music, Home's mixes), as on the phone's Siansa Beats card. Without Siansa Beats' address yet (a TV
+ * signed in from a phone brings it), it's asked for first.
  */
 @Composable
 fun TvBeatsPair() {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
+    // What this Siansa Beats can do, as it says (each switch is offered by it).
+    app.siansa.net.BeatsSound.traits.collectAsStateWithLifecycle().value
+    app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle().value
     var round by remember { mutableIntStateOf(0) }
     var added by remember { mutableStateOf<String?>(null) }
     Row(
         Modifier.fillMaxSize().padding(horizontal = TV_EDGE),
         horizontalArrangement = Arrangement.spacedBy(Space.Large),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-            Text("Add this TV to Siansa Beats", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+            Text("Siansa Beats on this TV", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
             when {
                 !settings.beatsSetUp -> BeatsAddress()
                 added != null -> {
-                    Text("Added as $added. This TV sends your listens to Siansa Beats now.", style = MaterialTheme.typography.titleMedium,
+                    Text("Added as $added. This TV now has a key of its own for Siansa Beats.", style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("tvBeatsAdded"))
                     TvButton("Add it again", Icons.Rounded.Refresh, onClick = { added = null; round++ })
                 }
                 else -> {
                     PairStep(1, "Scan the code with your phone, on the same home network as the TV.")
                     PairStep(2, "Siansa Beats' page opens. Sign in if it asks, then tap Add this TV.")
-                    PairStep(3, "The TV gets a key of its own, and sends your listens to Siansa Beats.")
+                    PairStep(3, "The TV gets a key of its own: nothing to type.")
                     Note(
                         if (settings.beatsKey.isNotBlank()) "This TV already has a key for Siansa Beats. Adding it again gives it a new one."
                         else "Siansa Beats lists each TV under Setup › Access, where you can remove it.",
                     )
+                }
+            }
+            // What Siansa Beats does here, a switch each (the owner: "via toggles on tv").
+            if (settings.beatsSetUp) {
+                Text("What Siansa Beats does on this TV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = Space.Small))
+                for (use in app.siansa.ui.beatsSwitchesOnTv(graph, settings)) {
+                    TvSwitchRow(use.label, use.line, on = use.on, onChange = use.set,
+                        modifier = Modifier.testTag(use.tag).then(if (use.offered) Modifier else Modifier.alpha(UNOFFERED_ALPHA)))
                 }
             }
         }
@@ -98,7 +113,8 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit, o
             val given = BeatsPairing.open(body, key) ?: return@PairingServer false
             graph.scope.launch {
                 withContext(Dispatchers.Main) {
-                    // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to scrobble").
+                    // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
+                    // scrobble"); the other switches stay as they are.
                     graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
                     AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (from $from, as ${given.name}, id ${given.id})")
                     onAdded(given.name.ifBlank { "this TV" })
@@ -163,3 +179,5 @@ private fun PairStep(n: Int, text: String) {
 private val BEATS_QR_SIZE = 320.dp
 private val PAIR_DOT = 32.dp
 private val ADDRESS_WIDTH = 480.dp
+/** A switch this Siansa Beats can't do yet: there, but quiet. */
+private const val UNOFFERED_ALPHA = 0.5f

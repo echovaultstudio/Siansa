@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -96,6 +97,10 @@ fun TvSettingsHub() {
             }, icon = Icons.Rounded.PersonAdd)
             TvPageRow(SettingsTiles.SERVER, "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }}")
             TvPageRow(SettingsTiles.SERVICES, "Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more")
+            // Siansa Beats from a QR code, with a switch for each thing it does here (issue #1695; the owner, 11 Dec: "qr
+            // code for all things siansa beats via toggles on tv").
+            TvSettingRow("Siansa Beats", tvBeatsLine(settings.beatsSetUp, settings.beatsKey.isNotBlank()),
+                onClick = { nav.navigate(TvRoutes.BEATS_PAIR) }, icon = Icons.Rounded.GraphicEq, modifier = Modifier.testTag("tvBeats"))
         }
         // The phone's groups and pages, by the phone's own names (SettingsTiles, issue #895): renamed there, renamed here.
         Group(SettingsTiles.AUDIO) {
@@ -157,6 +162,13 @@ fun TvSettingsHub() {
             }
         }
     }
+}
+
+/** Siansa Beats' row in Settings: set up and added, set up only, or not set up (issue #1695). */
+internal fun tvBeatsLine(setUp: Boolean, hasKey: Boolean): String = when {
+    !setUp -> "Not set up: add this TV with a code for your phone"
+    hasKey -> "Added · what it does on this TV"
+    else -> "Set up · add this TV with a code for your phone, and what it does here"
 }
 
 /** A cover size as a choice: its name and how many fit across, the one in use said so. */

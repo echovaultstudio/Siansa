@@ -101,7 +101,7 @@ fun ScrobblingScreen(nav: NavController) {
             if (app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Siansa Beats on this TV", tag = "beats-on-tv") {
                     PageLink(
-                        "Add this TV to Siansa Beats", "Scan a code with your phone: the TV gets a key of its own", "scrobbleBeatsQr",
+                        "Siansa Beats on this TV", "A code for your phone, and what Siansa Beats does here", "scrobbleBeatsQr",
                         value = if (settings.beatsKey.isNotBlank()) "Added" else null,
                     ) { nav.navigate(TV_BEATS_PAIR) }
                 }
