@@ -3,7 +3,7 @@ package app.siansa.playback
 import androidx.media3.common.MimeTypes
 import java.util.Collections
 
-/** Settings › Audio passthrough on the TV app (issue #860). */
+/** Settings › Playback › Audio passthrough on the TV app (issues #860, #1686). */
 enum class PassthroughMode(val label: String) {
     OFF("Off"),
     DOLBY_DTS("Dolby and DTS formats");

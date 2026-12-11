@@ -62,7 +62,7 @@ object TvRoutes {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val NOW_PLAYING = "tv/now-playing"
-    const val PASSTHROUGH = "tv/passthrough"
+    const val PASSTHROUGH = app.siansa.ui.TV_PASSTHROUGH
     const val SOURCES = "tv/sources"
     const val ALBUM = "album/{id}"
     const val ARTIST = "artist/{id}"

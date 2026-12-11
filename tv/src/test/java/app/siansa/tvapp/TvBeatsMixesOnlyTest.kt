@@ -46,7 +46,8 @@ class TvBeatsMixesOnlyTest {
     }
 
     @Test fun siansaBeatsSwitchForMixesTurnsThemOffOnTheTvToo() {
-        // Gitar's review of #1671: the TV follows the same switch as the phone, and has it under Settings › Mixes.
+        // Gitar's review of #1671: the TV follows the same switch as the phone (kept as set: the TV has no Mixes page
+        // since issue #1686).
         val ready = app.siansa.data.AppSettings(beatsUrl = "http://beats")
         assertTrue(app.siansa.ui.beatsMakesHomeMixes(ready, beatsMakes = true))
         assertFalse(app.siansa.ui.beatsMakesHomeMixes(ready.copy(beatsOff = setOf(app.siansa.data.BeatsUse.MIXES)), beatsMakes = true))

@@ -16,14 +16,29 @@ class OnTvTest {
         assertTrue(OnTv.opens("settings/sound", tv = true))
     }
 
+    @Test fun mixesAndThemeHaveNoLinkOnTheTv() {
+        // Issue #1686: Settings on the TV are kept simple. Their routes stay, so they're not left out of the TV's routes.
+        for (route in listOf("settings/radios", "settings/themes")) {
+            assertFalse(route, OnTv.opens(route, tv = true))
+            assertTrue(OnTv.opens(route, tv = false))
+            assertFalse(route in OnTv.leftOutPages)
+        }
+        // Scrobbling has no row, but Services opens it to set up Last.fm and ListenBrainz.
+        assertTrue(OnTv.opens("settings/scrobbling", tv = true))
+        assertEquals("settings/scrobbling", Service.LASTFM.settingsRoute)
+    }
+
     @Test fun aServiceLinksOnlyToPagesTheTvHas() {
         for (service in Service.entries) {
-            assertTrue(usedFor(service, tv = true).none { (_, _, route) -> route in OnTv.leftOutPages })
+            assertTrue(usedFor(service, tv = true).all { (_, _, route) -> OnTv.opens(route, tv = true) })
         }
         // On the phone, nothing changes.
         assertEquals("settings/discovery", usedFor(Service.AUDIOMUSE, tv = false).single().third)
         assertEquals(emptyList<Any>(), usedFor(Service.AUDIOMUSE, tv = true))
         assertTrue(usedFor(Service.BEATS, tv = false).any { it.third == "settings/discovery" })
+        // Siansa Beats on the TV: Playback and Scrobbling, no Mixes or Discovery.
+        assertEquals(listOf("settings/sound", "settings/scrobbling"), usedFor(Service.BEATS, tv = true).map { it.third })
+        assertEquals(emptyList<Any>(), usedFor(Service.AI, tv = true))
     }
 
     @Test fun aServicePageWithNothingToLinkHasNoUsedForHeading() {

@@ -86,7 +86,7 @@ How music sounds and plays.
 | **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. At the bottom, **How mixing works** opens these docs on crossfades and blends. **Bad blend button** shows a **Bad blend** button over the cover on now playing during a DJ blend and for a minute after it; tap it when a change between two songs sounded wrong, and it's written to the log and sent to Siansa Beats' list of bad blends. Off unless you turn it on (on in Siansa Dev). |
 | **When the queue ends** | **Keep playing**: Off, Steady or DJ, when the queue is about to end. A DJ mix's shape and surprises are set in the queue while a DJ radio plays (see [Discovery](discovery.md#shape-the-mix)). |
 | **Books** | How far the book player's ↺ and ↻ skip, 10–90 s each. |
-| **Dolby songs on your receiver** | On the TV app only, with audio passthrough on. |
+| **Audio passthrough** | On the TV app only: Dolby and DTS songs sent unchanged to your receiver (see [the TV app](tv.md#audio-passthrough)), and with it on, how much louder Dolby songs are sent. |
 
 See [Playback](playback.md).
 
