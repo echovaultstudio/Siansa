@@ -626,20 +626,7 @@ fun TvHome() {
 /** A Home row's key in Home's column, apart from the column's own items (the pill bar, the sync line, the empty text). */
 internal fun homeRowKey(row: TvRow): String = "row:" + row.key
 
-/** How a row of [count] covers fills the screen (issue #996). */
-enum class RowLook { WIDE_CARDS, FILLED, SCROLLING }
-
-/**
- * Six covers fill a TV's width: a row with fewer used to leave the rest empty (issue #996). Up to [WIDE_SLOTS], they're
- * wide cards, a third of the width each; four or five, covers sharing the width; six or more, covers that scroll.
- */
-internal fun rowLook(count: Int): RowLook = when {
-    count <= WIDE_SLOTS -> RowLook.WIDE_CARDS
-    count < GRID_COLUMNS -> RowLook.FILLED
-    else -> RowLook.SCROLLING
-}
-
-/** A wide card is a third of the screen: one or two leave room for the rest, as a third card would. */
+/** Arrange Home's grid of cards (HomeLook.GRID): three across, each a third of the screen. */
 internal const val WIDE_SLOTS = 3
 
 /** A titled row of covers that fills the screen, scrolling sideways as the remote moves along it when there are many. */
@@ -660,11 +647,13 @@ fun TvItemRow(row: TvRow) {
                         horizontalArrangement = Arrangement.spacedBy(Space.Page),
                         modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
                     ) {
-                        items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LANDSCAPE_CARD), wide = true) }
+                        items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LocalCoverSize.current.landscapeWidth), wide = true) }
                     }
                 }
-                app.siansa.data.HomeLook.COVER_GRID -> TvGrid(row.items.take(row.coverGrid.count), row.coverGrid.columns, "tvCoverGrid") { item, m ->
-                    TvItemTile(item, m, width = Dp.Unspecified)
+                // At the cover size too (issue #1687): as many columns as Arrange Home says, but no more than fit across.
+                app.siansa.data.HomeLook.COVER_GRID -> {
+                    val columns = coverGridColumns(row.coverGrid.columns, LocalCoverSize.current.across)
+                    TvGrid(row.items.take(columns * row.coverGrid.rows), columns, "tvCoverGrid", fill = false) { item, m -> TvItemTile(item, m) }
                 }
                 app.siansa.data.HomeLook.GRID -> TvGrid(row.items.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
                     TvItemTile(item, m, wide = true)
@@ -675,46 +664,43 @@ fun TvItemRow(row: TvRow) {
     }
 }
 
-/** Covers in a row (Tiles): wide cards for a few, covers sharing the width for a handful, scrolling covers for more. */
+/**
+ * Covers in a row (Tiles), all at the cover size picked (issue #1687; the owner, 11 Dec: "it should just show smaller
+ * covers with more space"): a row of a few leaves the rest empty, and one of more than fit across scrolls. Before, a
+ * row of up to three showed wide cards and one of four or five covers sharing the width (issue #996).
+ */
 @Composable
 private fun CoversRow(items: List<TvItem>) {
-    when (rowLook(items.size)) {
-        RowLook.SCROLLING -> WholeTiles(Space.Page) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
-                horizontalArrangement = Arrangement.spacedBy(Space.Page),
-                modifier = Modifier.testTag("tvScrollingRow").tvRow(),
-            ) {
-                items(items, key = { it.key }) { item -> TvItemTile(item) }
-            }
-        }
-        RowLook.FILLED -> Row(
-            Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).tvRow(),
+    WholeTiles(Space.Page) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
             horizontalArrangement = Arrangement.spacedBy(Space.Page),
+            modifier = Modifier.testTag("tvScrollingRow").tvRow(),
         ) {
-            items.forEach { item -> TvItemTile(item, Modifier.weight(1f), width = Dp.Unspecified) }
-        }
-        RowLook.WIDE_CARDS -> Row(
-            Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).testTag("tvWideRow").tvRow(),
-            horizontalArrangement = Arrangement.spacedBy(Space.Page),
-        ) {
-            items.forEach { item -> TvItemTile(item, Modifier.weight(1f), wide = true) }
-            repeat(WIDE_SLOTS - items.size) { Spacer(Modifier.weight(1f)) }
+            items(items, key = { it.key }) { item -> TvItemTile(item) }
         }
     }
 }
+
+/** A cover grid's columns at the cover size: Arrange Home's [chosen], but no more than fit [across] the screen. */
+internal fun coverGridColumns(chosen: Int, across: Int): Int = chosen.coerceIn(1, across)
 
 /**
  * [items] in lines of [columns] across the screen, each as wide as its share (a cover grid, a shortcut grid). The remote
  * goes along a line and down to the next; a last line that isn't full keeps its cards the same width as the others.
  */
 @Composable
-private fun TvGrid(items: List<TvItem>, columns: Int, tag: String, tile: @Composable (TvItem, Modifier) -> Unit) {
+private fun TvGrid(items: List<TvItem>, columns: Int, tag: String, fill: Boolean = true, tile: @Composable (TvItem, Modifier) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = TV_EDGE, vertical = Space.Small).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
         items.chunked(columns.coerceAtLeast(1)).forEach { line ->
             Row(Modifier.fillMaxWidth().tvRow(), horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
-                line.forEach { item -> tile(item, Modifier.weight(1f)) }
-                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                // Sharing the width ([fill]: the cards of Arrange Home's grid), or each at the cover size (a cover grid).
+                if (fill) {
+                    line.forEach { item -> tile(item, Modifier.weight(1f)) }
+                    repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                } else {
+                    line.forEach { item -> tile(item, Modifier) }
+                }
             }
         }
     }
@@ -722,7 +708,7 @@ private fun TvGrid(items: List<TvItem>, columns: Int, tag: String, tile: @Compos
 
 /** One item as a cover (or a [wide] card): OK opens it (an album, a playlist…) or plays it (a radio). */
 @Composable
-fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WIDTH, wide: Boolean = false) {
+fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCoverSize.current.tileWidth, wide: Boolean = false) {
     val nav = LocalNav.current
     val play = rememberTvPlay()
     // Artists' photos looked up this run (ArtistPhotos): the library's picture id may still be Navidrome's placeholder.
@@ -879,7 +865,6 @@ private const val FULL_TURN = 360f
 private const val SYNC_TURN_MS = 1_400
 
 /** A landscape card's width: three and a bit across the screen, so it shows there are more to the right. */
-private val LANDSCAPE_CARD = 280.dp
 
 private const val SHUFFLE_SONGS = 200
 private const val RELOAD_PAUSE_MS = 4_000L

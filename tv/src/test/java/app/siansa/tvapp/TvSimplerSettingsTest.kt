@@ -15,11 +15,11 @@ class TvSimplerSettingsTest {
 
     @Test fun onlyTheRowsTheOwnerKept() {
         // Kept (the owner, 11 Dec): servers and users, Library sync, Playback, Services, Home (Arrange Home), Help,
-        // What's new, About, Storage, Open Now playing when a song starts and Sign out.
+        // What's new, About, Storage, Open Now playing when a song starts and Sign out; and Cover size (issue #1687).
         val rows = Regex("""TvSettingRow\("([^"]+)"|TvSwitchRow\("([^"]+)"|TvPageRow\(SettingsTiles\.(\w+)""").findAll(hub)
             .map { m -> m.groupValues.drop(1).first { it.isNotEmpty() } }.toList()
         assertEquals(
-            listOf("Show music from", "Add a server or user", "SERVER", "SERVICES", "Library sync", "PLAYBACK", "HELP", "What's new", "ABOUT",
+            listOf("Show music from", "Add a server or user", "SERVER", "SERVICES", "Library sync", "PLAYBACK", "Cover size", "HELP", "What's new", "ABOUT",
                 "STORAGE", "Open Now playing when a song starts", "Sign out"),
             rows,
         )

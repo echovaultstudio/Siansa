@@ -148,7 +148,10 @@ the same name:
 - **Audio**: **Library sync**, and **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
   levelling, the equaliser and keep playing.
 - **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
-  kinds of notice.
+  kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
+  artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
+  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a cover grid from
+  Arrange Home has at most as many columns as fit across.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
