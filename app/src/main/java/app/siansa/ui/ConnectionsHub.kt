@@ -794,8 +794,14 @@ internal fun serviceOf(key: String): Service? = when (key) {
     else -> null
 }
 
-/** What a service is used for, each line opening the page where that job is set (the owner, 17 Nov). */
-internal fun usedFor(service: Service): List<Triple<String, String, String>> = when (service) {
+/**
+ * What a service is used for, each line opening the page where that job is set (the owner, 17 Nov); on the TV, only the
+ * pages it has ([OnTv], issue #1684).
+ */
+internal fun usedFor(service: Service, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Triple<String, String, String>> =
+    usedForEverywhere(service).filter { (_, _, route) -> OnTv.opens(route, tv) }
+
+private fun usedForEverywhere(service: Service): List<Triple<String, String, String>> = when (service) {
     Service.BEATS -> listOf(
         Triple("Loudness and DJ blends", "Playback", "settings/sound"),
         // Its AI names the phone's playlists too (0.57), when it's set up there: they're on the same page.

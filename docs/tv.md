@@ -91,8 +91,8 @@ what's off the screen, and stop at its ends; up and down change rows.
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
-- **Discover** (on Search, as on the phone): artists you may like, new releases and what's missing, from Siansa
-  Beats, the phone's own page.
+- Search is only search on the TV: Discover (artists you may like, new releases, what's missing) is on the phone
+  only.
 - **The book player**: an audiobook or a podcast episode, as the phone's book player plays it (Audiobookshelf keeps
   your place). Like Now playing, no buttons: **OK** plays and pauses, **left** and **right** jump back and forward by
   the book skips (Settings › Playback › Books), holding them winds, and **▼** has the previous and next chapter, the
@@ -146,7 +146,7 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
   server** (its address and login) and **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more).
 - **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
   passthrough** (below), **Mixes** (Siansa Beats' mix settings, how far a radio wanders, what plays when the queue
-  ends), **Discovery** (how genres are told, where similar music comes from) and **Scrobbling**.
+  ends) and **Scrobbling**. Discovery is on the phone only.
 - **Look**: **Theme** (the TV is always dark) and **Home**: Notices at the top on or off, Arrange Home (see Home
   above), and at the foot of the page the kinds of notice.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
