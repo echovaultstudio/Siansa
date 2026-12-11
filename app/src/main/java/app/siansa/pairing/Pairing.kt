@@ -105,6 +105,11 @@ object Pairing {
         val lastFmSession: String = "",
         val listenBrainzUrl: String = "",
         val listenBrainzToken: String = "",
+        /**
+         * Siansa Beats' address, never its key (issue #1695): the TV is then added to Siansa Beats from its own QR code
+         * (Settings › Scrobbling), with a key of its own.
+         */
+        val beatsUrl: String = "",
     ) {
         /** The services' names, as the phone lists what it would send ("AudioMuse, Last.fm"). */
         val names: List<String>
@@ -114,6 +119,7 @@ object Pairing {
                 "Audiobookshelf".takeIf { audiobookshelfUrl.isNotBlank() },
                 "Last.fm".takeIf { lastFmSession.isNotBlank() },
                 "ListenBrainz".takeIf { listenBrainzToken.isNotBlank() },
+                "Siansa Beats' address".takeIf { beatsUrl.isNotBlank() },
             )
 
         fun into(s: AppSettings): AppSettings {
@@ -142,6 +148,8 @@ object Pairing {
             if (listenBrainzToken.isNotBlank()) {
                 out = out.copy(listenBrainzEnabled = true, listenBrainzUrl = listenBrainzUrl, listenBrainzToken = listenBrainzToken)
             }
+            // Only where the TV has none: a Siansa Beats it already reaches keeps its address and key.
+            if (beatsUrl.isNotBlank() && out.beatsUrl.isBlank()) out = out.copy(beatsUrl = beatsUrl)
             return out
         }
 
@@ -162,6 +170,7 @@ object Pairing {
                     lastFmUser = if (s.lastFmReady) s.lastFmUser else "", lastFmSession = if (s.lastFmReady) s.lastFmSession else "",
                     listenBrainzUrl = if (s.listenBrainzReady) s.listenBrainzUrl else "",
                     listenBrainzToken = if (s.listenBrainzReady) s.listenBrainzToken else "",
+                    beatsUrl = s.beatsUrl,
                 )
             }
         }
@@ -208,21 +217,31 @@ object Pairing {
     }
 
     /** [login] sealed with [key]: nonce then ciphertext, as base64. */
-    fun seal(login: Login, key: ByteArray, random: SecureRandom = SecureRandom()): String {
+    fun seal(login: Login, key: ByteArray, random: SecureRandom = SecureRandom()): String =
+        sealText(json.encodeToString(Login.serializer(), login), key, random)
+
+    /** The login in [message], or null when it wasn't sealed with [key] (or was changed on the way). */
+    fun open(message: String, key: ByteArray): Login? = openText(message, key)?.let { text ->
+        runCatching { json.decodeFromString(Login.serializer(), text) }.getOrNull()
+    }?.takeIf { it.url.isNotBlank() }
+
+    /** [text] sealed with [key] (AES-GCM): the nonce then the ciphertext, as base64url without padding. */
+    fun sealText(text: String, key: ByteArray, random: SecureRandom = SecureRandom()): String {
         val nonce = ByteArray(NONCE_BYTES).also { random.nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, nonce))
-        val sealed = cipher.doFinal(json.encodeToString(Login.serializer(), login).toByteArray(Charsets.UTF_8))
-        return b64.encodeToString(nonce + sealed)
+        return b64.encodeToString(nonce + cipher.doFinal(text.toByteArray(Charsets.UTF_8)))
     }
 
-    /** The login in [message], or null when it wasn't sealed with [key] (or was changed on the way). */
-    fun open(message: String, key: ByteArray): Login? = runCatching {
-        val bytes = unb64.decode(message.trim())
+    /**
+     * The text in [message], or null when it wasn't sealed with [key] or was changed on the way. Siansa Beats seals a
+     * TV's key the same way (issue #1695), so padding is taken either way.
+     */
+    fun openText(message: String, key: ByteArray): String? = runCatching {
+        val bytes = unb64.decode(message.trim().trimEnd('='))
         if (bytes.size <= NONCE_BYTES) return null
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, bytes.copyOfRange(0, NONCE_BYTES)))
-        val plain = cipher.doFinal(bytes.copyOfRange(NONCE_BYTES, bytes.size))
-        json.decodeFromString(Login.serializer(), String(plain, Charsets.UTF_8))
-    }.getOrNull()?.takeIf { it.url.isNotBlank() }
+        String(cipher.doFinal(bytes.copyOfRange(NONCE_BYTES, bytes.size)), Charsets.UTF_8)
+    }.getOrNull()
 }

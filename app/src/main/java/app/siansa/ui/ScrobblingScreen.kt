@@ -47,6 +47,9 @@ import app.siansa.scrobble.withListenServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+/** The TV app's page adding it to Siansa Beats from a QR code (TvRoutes.BEATS_PAIR there, issue #1695). */
+internal const val TV_BEATS_PAIR = "tv/beats-pair"
+
 /** Where listens go: Navidrome, Last.fm and a ListenBrainz-compatible server such as Koito. */
 @Composable
 fun ScrobblingScreen(nav: NavController) {
@@ -94,6 +97,15 @@ fun ScrobblingScreen(nav: NavController) {
                 ScrobblePercentChips(settings.scrobblePercent) { graph.settings.save(graph.settings.current.copy(scrobblePercent = it)) }
             }
 
+            // The TV (issue #1695): Siansa Beats from a QR code, so nothing is typed with the remote.
+            if (app.siansa.BuildConfig.TV_APP) {
+                SettingsGroup("Siansa Beats on this TV", tag = "beats-on-tv") {
+                    PageLink(
+                        "Siansa Beats on this TV", "A code for your phone, and what Siansa Beats does here", "scrobbleBeatsQr",
+                        value = if (settings.beatsKey.isNotBlank()) "Added" else null,
+                    ) { nav.navigate(TV_BEATS_PAIR) }
+                }
+            }
             SettingsGroup("Where plays are sent", tag = "your-server") {
                 SwitchRow(
                     "Your server",

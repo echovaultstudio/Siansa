@@ -662,6 +662,25 @@ internal fun SettingsRepository.beatsUseStore(): BeatsUseStore = object : BeatsU
     override fun use(id: String, on: Boolean) = setBeatsUse(id, on)
 }
 
+/**
+ * The TV's switches for Siansa Beats (issue #1695; the owner, 11 Dec: "qr code for all things siansa beats via toggles on
+ * tv not just the scrobbling"): what [beatsUses] has, less Moods in Flow (the TV has no Flow, issue #1670).
+ */
+internal fun tvBeatsUses(s: AppSettings): List<BeatsUseRow> = beatsUses(s).filter { it.tag != "beatsUse-${BeatsUse.MOODS}" }
+
+/** One of the TV's switches for Siansa Beats: [on] only where this Siansa Beats has it ([offered]; else [line] says what's needed). */
+class BeatsSwitch(val tag: String, val label: String, val line: String, val on: Boolean, val offered: Boolean, val set: (Boolean) -> Unit)
+
+/** The TV's switches for Siansa Beats in [s], each writing where its own page would ([tvBeatsUses]). */
+fun beatsSwitchesOnTv(graph: AppGraph, s: AppSettings): List<BeatsSwitch> = tvBeatsUses(s).map { r ->
+    BeatsSwitch(r.tag, r.label, if (r.offered) r.hint else r.needs, r.on && r.offered, r.offered) { on ->
+        if (r.offered) {
+            AppLog.i("Beats", "On the TV, ${r.label}: " + if (on) "on" else "off")
+            r.set(graph.settings.beatsUseStore(), on)
+        }
+    }
+}
+
 /** What the app can ask Siansa Beats for, in [s]: the same settings as Scrobbling, Crossfade and the rest. */
 internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
     fun use(id: String, label: String, hint: String, offered: Boolean = true, needs: String = "") =

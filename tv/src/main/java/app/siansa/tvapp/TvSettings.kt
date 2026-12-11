@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,8 +53,8 @@ import kotlinx.coroutines.withContext
  * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (Open Now
  * playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no mobile data, Android
  * Auto, mini player or nav bar. Kept simple (issue #1686; the owner, 11 Dec: "a simpler app thats easy to navigate and
- * use"): no Mixes, Discovery, Scrobbling or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Last.fm
- * and ListenBrainz are set up from Services.
+ * use"): no Mixes, Discovery or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Scrobbling stays
+ * (issue #1695), with Siansa Beats added from a QR code.
  */
 @Composable
 fun TvSettingsHub() {
@@ -96,12 +97,19 @@ fun TvSettingsHub() {
             }, icon = Icons.Rounded.PersonAdd)
             TvPageRow(SettingsTiles.SERVER, "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }}")
             TvPageRow(SettingsTiles.SERVICES, "Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more")
+            // Siansa Beats from a QR code, with a switch for each thing it does here (issue #1695; the owner, 11 Dec: "qr
+            // code for all things siansa beats via toggles on tv").
+            TvSettingRow("Siansa Beats", tvBeatsLine(settings.beatsSetUp, settings.beatsKey.isNotBlank()),
+                onClick = { nav.navigate(TvRoutes.BEATS_PAIR) }, icon = Icons.Rounded.GraphicEq, modifier = Modifier.testTag("tvBeats"))
         }
         // The phone's groups and pages, by the phone's own names (SettingsTiles, issue #895): renamed there, renamed here.
         Group(SettingsTiles.AUDIO) {
             TvSettingRow("Library sync", syncSummary(progress, library), onClick = { nav.navigate("sync") }, icon = Icons.Rounded.Sync)
             // Audio passthrough is on Playback (issue #1686), with the rest of how songs play.
             TvPageRow(SettingsTiles.PLAYBACK, "Audio passthrough, levelling, crossfades and the equaliser")
+            // Back on the TV (issue #1695; the owner, 11 Dec: "I want the tv app still to scrobble"): Siansa Beats from a
+            // QR code, Last.fm and ListenBrainz / Koito as boxes to fill in.
+            TvPageRow(SettingsTiles.SCROBBLING, "Siansa Beats from a QR code, Last.fm and ListenBrainz / Koito")
         }
         Group(SettingsTiles.LOOK) {
             // The phone's Home page for the TV (issue #895): its notices and Arrange Home, on the TV itself.
@@ -154,6 +162,13 @@ fun TvSettingsHub() {
             }
         }
     }
+}
+
+/** Siansa Beats' row in Settings: set up and added, set up only, or not set up (issue #1695). */
+internal fun tvBeatsLine(setUp: Boolean, hasKey: Boolean): String = when {
+    !setUp -> "Not set up: add this TV with a code for your phone"
+    hasKey -> "Added · what it does on this TV"
+    else -> "Set up · add this TV with a code for your phone, and what it does here"
 }
 
 /** A cover size as a choice: its name and how many fit across, the one in use said so. */
@@ -325,7 +340,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = TEXT_WIDTH))
 }
 

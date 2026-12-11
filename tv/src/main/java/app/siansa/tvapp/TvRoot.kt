@@ -63,6 +63,7 @@ object TvRoutes {
     const val SETTINGS = "settings"
     const val NOW_PLAYING = "tv/now-playing"
     const val PASSTHROUGH = app.siansa.ui.TV_PASSTHROUGH
+    const val BEATS_PAIR = app.siansa.ui.TV_BEATS_PAIR
     const val SOURCES = "tv/sources"
     const val ALBUM = "album/{id}"
     const val ARTIST = "artist/{id}"
@@ -197,6 +198,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.SEARCH) { TvPage { TvSearch(search, onDone = { searches.value = null }) } }
                     composable(TvRoutes.SETTINGS) { TvPage { TvSettingsHub() } }
                     composable(TvRoutes.PASSTHROUGH) { TvPage { TvPassthrough() } }
+                    composable(TvRoutes.BEATS_PAIR) { TvPage { TvBeatsPair() } }
                     composable(TvRoutes.SOURCES) { TvPage { TvSources() } }
                     composable(TvRoutes.NOW_PLAYING) { TvPage { TvNowPlaying() } }
                     composable(TvRoutes.ALBUM) { TvPage { TvAlbum(it.arguments?.getString("id").orEmpty()) } }
