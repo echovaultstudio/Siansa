@@ -103,7 +103,6 @@ fun TvSettingsHub() {
                 onClick = { nav.navigate(TvRoutes.PASSTHROUGH) }, icon = Icons.Rounded.SpeakerGroup)
             // The TV's mixes are Siansa Beats' only (issue #1670): no Today's mix and vibes here.
             TvPageRow(SettingsTiles.MIXES, "Siansa Beats' mixes, how far a radio wanders and what plays when the queue ends")
-            TvPageRow(SettingsTiles.DISCOVERY, "How genres are told and where similar music comes from")
             TvPageRow(SettingsTiles.SCROBBLING, "Last.fm, ListenBrainz and what you've played")
         }
         Group(SettingsTiles.LOOK) {
