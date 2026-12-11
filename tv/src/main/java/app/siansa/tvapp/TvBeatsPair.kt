@@ -129,6 +129,14 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
             // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
             // scrobble"); the other switches stay as they are.
             graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
+            // Said to Siansa Beats, which otherwise removes the key after ten minutes; asked again next time round when
+            // it doesn't get through (the key is given again until then).
+            val said = withContext(Dispatchers.IO) { runCatching { graph.beats.post(BeatsPairing.CLAIMED_PATH, BeatsPairing.claimedBody(code)) } }
+            said.exceptionOrNull()?.let { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${e.message}")
+                continue
+            }
             AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
             onAdded(given.name.ifBlank { "this TV" })
             break

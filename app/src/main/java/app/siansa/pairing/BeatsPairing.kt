@@ -31,6 +31,14 @@ object BeatsPairing {
         beatsUrl.trim().trimEnd('/') + "/add-tv?code=" + URLEncoder.encode(code, "UTF-8") + "&name=" + URLEncoder.encode(name, "UTF-8") +
             "#" + Pairing.encodeKey(key)
 
+    /** Where the TV says it has its key (POST `{"code"}`): until then Siansa Beats keeps it, and removes it after ten minutes. */
+    const val CLAIMED_PATH = "/api/tv/claimed"
+
+    /** The body saying the TV has its key. */
+    fun claimedBody(code: String): String = kotlinx.serialization.json.buildJsonObject {
+        put("code", kotlinx.serialization.json.JsonPrimitive(code))
+    }.toString()
+
     /** Where the TV asks Siansa Beats for its key: `{"sealed"}` once it's added, `{"waiting": true}` until then. */
     fun claimPath(code: String): String = "/api/tv/claim?code=" + URLEncoder.encode(code, "UTF-8")
 

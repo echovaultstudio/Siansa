@@ -21,6 +21,7 @@ class BeatsPairingTest {
         // The one-time key is only after the #, which a browser never sends.
         assertFalse(url.substringBefore('#').contains(Pairing.encodeKey(key)))
         assertEquals("/api/tv/claim?code=AAECAwQFBgcICQoLDA0ODw", BeatsPairing.claimPath(code))
+        assertEquals("""{"code":"AAECAwQFBgcICQoLDA0ODw"}""", BeatsPairing.claimedBody(code))
     }
 
     @Test fun eachClaimCodeIsNewAnd16Bytes() {
