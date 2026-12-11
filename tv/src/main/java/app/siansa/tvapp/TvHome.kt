@@ -32,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -275,6 +278,36 @@ internal fun rowsWhileReading(opening: Boolean, current: List<TvRow>?, soFar: Li
 internal fun readSoFar(done: List<List<TvRow>?>): List<TvRow> = done.filterNotNull().flatten().filter { it.items.isNotEmpty() }
 
 /**
+ * What Home's rows are read from (issue #1683): the library, how Home is arranged, Siansa Beats' mixes (what's in them),
+ * the users shown, the time your listening is from, your cards, and whether a sync runs. Home is read again when one
+ * changes.
+ */
+internal data class HomeReadKeys(
+    val library: Any?,
+    val arrangement: List<Any?>,
+    val beatsMixes: Any?,
+    val shownUsers: Any?,
+    val listening: List<Any?>,
+    val cards: Any?,
+    val syncing: Boolean,
+) {
+    /** What changed since [old], for the log ("opened" the first time): the speed log can then say why Home was read. */
+    fun changedFrom(old: HomeReadKeys?): String {
+        if (old == null) return "opened"
+        val changed = listOfNotNull(
+            "the library".takeIf { library != old.library },
+            "Arrange Home".takeIf { arrangement != old.arrangement },
+            "Siansa Beats' mixes".takeIf { beatsMixes != old.beatsMixes },
+            "the users shown".takeIf { shownUsers != old.shownUsers },
+            "your listening's time".takeIf { listening != old.listening },
+            "your cards".takeIf { cards != old.cards },
+            "a sync".takeIf { syncing != old.syncing },
+        )
+        return changed.joinToString(", ").ifEmpty { "nothing changed" }
+    }
+}
+
+/**
  * Home's rows as last shown (issue #1074), kept while the app runs: Home is left and come back to all the time on the
  * TV (an album, now playing, Back), and each time it started empty, with a spinner for the second or more the rows
  * take to read. Coming back, the rows shown last are there at once, and are read again behind them. Kept for the
@@ -453,28 +486,50 @@ fun TvHome() {
     var rows by remember { mutableStateOf(homeKept.of(graph)) }
     var readHere by remember { mutableStateOf(false) }
     // Read again when the library changes, but only once it has stopped changing for a moment: a sync changes it many
-    // times a minute, and reading Home again each time made the rows jump and the remote lose its place.
-    // While a sync runs, nothing is read again (issue #953): Home is read once it's done, and rows that didn't change
-    // stay as they are, so the TV doesn't redraw them.
-    // Siansa Beats' mixes, asked again now and then (the phone asks every minute while Home shows them), redraw their rows.
+    // times a minute, and reading Home again each time made the rows jump and the remote lose its place. Rows that
+    // didn't change stay as they are, so the TV doesn't redraw them.
+    // Siansa Beats' mixes, asked again now and then (the phone asks every minute while Home shows them), redraw their
+    // rows when they're new.
     val beatsMixes by graph.beatsMixes.state.collectAsStateWithLifecycle()
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
-    LaunchedEffect(version, settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
-        settings.homeCoverGrids, settings.homeGridSizes, beatsMixes?.askedAt, shownUsers, settings.listenRange, settings.onThisDayHidden, settings.homeRows, cards, sync.running) {
-        if (rows != null) {
-            if (sync.running) return@LaunchedEffect
-            // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
-            if (readHere) delay(RELOAD_PAUSE_MS)
+    // What Home is read from (issue #1683): a read started again each time one of these changed, and one that changed
+    // while Home was read threw that read away and started over. The owner's speed log (#1682) had Home read 20 times in
+    // 5 seconds and never once to the end, asking Siansa Beats and Navidrome again each time. Now a read always runs to
+    // the end, and whatever changed meanwhile makes one more read after it. Siansa Beats' mixes count by what's in them,
+    // not by when they were asked, so asking again for the same mixes doesn't read Home again.
+    val keys = HomeReadKeys(
+        library = version,
+        arrangement = listOf(settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
+            settings.homeCoverGrids, settings.homeGridSizes, settings.homeRows),
+        beatsMixes = beatsMixes?.shelves,
+        shownUsers = shownUsers,
+        listening = listOf(settings.listenRange, settings.onThisDayHidden),
+        cards = cards,
+        syncing = sync.running,
+    )
+    val latestKeys by rememberUpdatedState(keys)
+    LaunchedEffect(Unit) {
+        var last: HomeReadKeys? = null
+        snapshotFlow { latestKeys }.conflate().collect { now ->
+            val why = now.changedFrom(last)
+            last = now
+            if (rows != null) {
+                // While a sync runs, nothing is read again (issue #953): Home is read once it's done.
+                if (now.syncing) return@collect
+                // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
+                if (readHere) delay(RELOAD_PAUSE_MS)
+            }
+            AppLog.d("Tv", "Home: reading because $why")
+            // Opened with nothing to show yet, each row shows once it's read (issue #1666); with rows already shown,
+            // they're replaced only once all are read, so a row isn't taken away and put back as Home is read again.
+            val opening = rows == null
+            val read = homeRows(graph) { soFar -> rows = rowsWhileReading(opening, rows, soFar) }
+            val next = steadyRows(rows, read)
+            readHere = true
+            if (next !== rows) rows = next
+            homeKept.keep(graph, next)
         }
-        // Opened with nothing to show yet, each row shows once it's read (issue #1666); with rows already shown, they're
-        // replaced only once all are read, so a row isn't taken away and put back as Home is read again.
-        val opening = rows == null
-        val read = homeRows(graph) { soFar -> rows = rowsWhileReading(opening, rows, soFar) }
-        val next = steadyRows(rows, read)
-        readHere = true
-        if (next !== rows) rows = next
-        homeKept.keep(graph, next)
     }
     // Siansa Beats' genre list brought up to date now and then, as on the phone (Home reads the saved one).
     LaunchedEffect(Unit) { if (graph.library.isSynced && graph.beatsGenres.stale()) graph.beatsGenres.refresh() }
