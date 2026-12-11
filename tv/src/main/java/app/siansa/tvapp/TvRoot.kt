@@ -217,6 +217,9 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(Space.Large))
             // "Start song radio" from a song's actions, here or on a phone page, asks Steady or DJ.
             app.siansa.ui.RadioChooserHost()
+            // A DJ mix with Untouched playback on asks to pause it for the mix, as on the phone (issue #1705: without
+            // this the TV's DJ start waited for a question never shown, so no DJ mix began and Untouched stayed on).
+            app.siansa.ui.DjNeedsBlendsHost()
         }
     }
 }
