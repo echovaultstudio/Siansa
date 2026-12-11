@@ -78,10 +78,7 @@ class TvRemoteSweepTest {
         compose.waitForIdle()
     }
 
-    private var presses = 0
-
     private fun press(keyCode: Int) {
-        android.util.Log.d("SweepFocus", "Sweep focus: press %04d %s".format(++presses, KeyEvent.keyCodeToString(keyCode)))
         instrumentation.sendKeyDownUpSync(keyCode)
         compose.waitForIdle()
     }
@@ -212,7 +209,6 @@ class TvRemoteSweepTest {
     }
 
     private fun check(name: String, content: @Composable () -> Unit) {
-        android.util.Log.d("SweepFocus", "Sweep focus: page " + name)
         page(content)
         val path = mutableListOf<String>()
         val reached = sweep(path)
@@ -340,7 +336,6 @@ class TvRemoteSweepTest {
      * next one and OK picks it; and right and left on a slider move it, without OK first.
      */
     @Test fun playbackChipsAndSlidersNeedNoOkFirst() {
-        android.util.Log.d("SweepFocus", "Sweep focus: page playbackChipsAndSlidersNeedNoOkFirst")
         val s = graph.settings.current
         graph.settings.save(s.copy(transcodeWifiKbps = 0, preloadWifi = 1))
         page { app.siansa.ui.CrossfadeScreen(LocalNav.current) }

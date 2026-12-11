@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
@@ -64,11 +63,8 @@ fun Modifier.tvFocusGroup(): Modifier {
         .fillMaxWidth()
         .focusGroup()
         .onFocusChanged {
-            android.util.Log.d("SweepFocus", "Sweep focus: group now=" + it)
             row.inside = it.hasFocus && !it.isFocused
-            if (it.isFocused) scope.launch {
-                android.util.Log.d("SweepFocus", "Sweep focus: enter -> " + focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter))
-            }
+            if (it.isFocused) scope.launch { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
         }
         // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
         // the chip found the row itself, which gave the focus straight back to the chip (issue #1707).
