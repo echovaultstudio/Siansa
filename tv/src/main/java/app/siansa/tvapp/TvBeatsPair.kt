@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,14 +40,14 @@ import app.siansa.ui.Space
 import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
  * Siansa Beats on this TV (issue #1695; the owner, 11 Dec: "ideally users dont need to set it up though because its
  * difficult with a tv keyboard… qr code for all things siansa beats via toggles on tv not just the scrobbling"): a QR
- * code the phone scans on the home network, which opens Siansa Beats' own page, where Add this TV sends the TV a key of
- * its own ([BeatsPairing]); and a switch for each thing Siansa Beats does on the TV (scrobbling, loudness, DJ blends,
+ * code the phone scans on the home network, which opens Siansa Beats' own page, where Add this TV makes the TV a key of
+ * its own, which the TV then picks up ([BeatsPairing]); and a switch for each thing Siansa Beats does on the TV (scrobbling, loudness, DJ blends,
  * genres, similar music, Home's mixes), as on the phone's Siansa Beats card. Without Siansa Beats' address yet (a TV
  * signed in from a phone brings it), it's asked for first.
  */
@@ -78,7 +77,7 @@ fun TvBeatsPair() {
                 else -> {
                     PairStep(1, "Scan the code with your phone, on the same home network as the TV.")
                     PairStep(2, "Siansa Beats' page opens. Sign in if it asks, then tap Add this TV.")
-                    PairStep(3, "The TV gets a key of its own: nothing to type.")
+                    PairStep(3, "In a few seconds the TV has a key of its own: nothing to type.")
                     Note(
                         if (settings.beatsKey.isNotBlank()) "This TV already has a key for Siansa Beats. Adding it again gives it a new one."
                         else "Siansa Beats lists each TV under Setup › Access, where you can remove it.",
@@ -96,57 +95,53 @@ fun TvBeatsPair() {
             }
         }
         if (settings.beatsSetUp && added == null) {
-            BeatsCode(settings.beatsUrl, round, onAdded = { name -> added = name }, onAgain = { round++ })
+            BeatsCode(settings.beatsUrl, round, onAdded = { name -> added = name })
         }
     }
 }
 
-/** The QR code, with the TV's small server behind it while it shows: it takes the key Siansa Beats sends. */
+/**
+ * The QR code, and the TV asking Siansa Beats for its key every few seconds while it shows ([BeatsPairing]): sealed
+ * with this code's one-time key, so only this TV can open it.
+ */
 @Composable
-private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit, onAgain: () -> Unit) {
+private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     val graph = LocalGraph.current
     val key = remember(round, beatsUrl) { Pairing.newKey() }
-    var url by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
-    var failed by remember(round, beatsUrl) { mutableStateOf(false) }
-    val server = remember(round, beatsUrl) {
-        PairingServer(key, path = BeatsPairing.PATH, page = false) { body, from ->
-            val given = BeatsPairing.open(body, key) ?: return@PairingServer false
-            graph.scope.launch {
-                withContext(Dispatchers.Main) {
-                    // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
-                    // scrobble"); the other switches stay as they are.
-                    graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
-                    AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (from $from, as ${given.name}, id ${given.id})")
-                    onAdded(given.name.ifBlank { "this TV" })
-                }
+    val code = remember(round, beatsUrl) { BeatsPairing.newCode() }
+    val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), key) }
+    var problem by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
+    LaunchedEffect(round, beatsUrl) {
+        while (true) {
+            delay(CLAIM_EVERY_MS)
+            val answer = withContext(Dispatchers.IO) { runCatching { graph.beats.get(BeatsPairing.claimPath(code)) } }
+            val sealed = answer.getOrNull()?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive }?.content
+            problem = answer.exceptionOrNull()?.let { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                "Siansa Beats isn't answering (${e.message}). Check its address under Settings › Services, and that it's 0.96 or newer."
             }
-            true
+            if (sealed == null) continue
+            val given = BeatsPairing.open(sealed, key)
+            if (given == null) {
+                AppLog.w("Beats", "Siansa Beats gave a key this code can't open")
+                continue
+            }
+            // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
+            // scrobble"); the other switches stay as they are.
+            graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
+            AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
+            onAdded(given.name.ifBlank { "this TV" })
+            break
         }
     }
-    LaunchedEffect(server) {
-        val opened = withContext(Dispatchers.IO) { runCatching { server.open() }.getOrNull() }
-        val tv = server.address
-        if (opened == null || tv == null) failed = true
-        else {
-            url = BeatsPairing.pageUrl(beatsUrl, tv, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), key)
-            server.serve()
-        }
-    }
-    DisposableEffect(server) { onDispose { server.close() } }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Page)) {
         Box(
             Modifier.size(BEATS_QR_SIZE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Space.Page)).padding(Space.Section),
             contentAlignment = Alignment.Center,
         ) {
-            val shown = url
-            when {
-                shown != null -> QrCode(shown, Modifier.fillMaxSize().testTag("tvBeatsQr"))
-                failed -> Text("This TV isn't on a home network the phone can reach.", style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> Unit
-            }
+            QrCode(url, Modifier.fillMaxSize().testTag("tvBeatsQr"))
         }
-        if (failed) TvButton("Try again", Icons.Rounded.Refresh, onClick = onAgain)
+        problem?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.width(BEATS_QR_SIZE)) }
     }
 }
 
@@ -177,6 +172,8 @@ private fun PairStep(n: Int, text: String) {
 }
 
 private val BEATS_QR_SIZE = 320.dp
+/** How often the TV asks Siansa Beats for its key while the code shows. */
+private const val CLAIM_EVERY_MS = 3_000L
 private val PAIR_DOT = 32.dp
 private val ADDRESS_WIDTH = 480.dp
 /** A switch this Siansa Beats can't do yet: there, but quiet. */

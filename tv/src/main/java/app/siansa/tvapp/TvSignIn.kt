@@ -101,7 +101,7 @@ private fun PairingCode() {
     var url by remember(round) { mutableStateOf<String?>(null) }
     var failed by remember(round) { mutableStateOf(false) }
     val server = remember(round) {
-        PairingServer.signIn(Pairing.newKey()) { login ->
+        PairingServer(Pairing.newKey()) { login ->
             graph.scope.launch {
                 withContext(Dispatchers.Main) {
                     if (signIn(graph, login) != null) round++

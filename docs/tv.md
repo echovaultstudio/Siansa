@@ -143,7 +143,8 @@ under **Settings › Scrobbling** (each server or user on the TV has its own).
 
 - **Siansa Beats, from a QR code**: **Settings › Siansa Beats** (or **Siansa Beats on this TV** under Scrobbling)
   shows a code. Scan it with your phone on the same home network: Siansa Beats' own page opens (sign in if it asks),
-  and **Add this TV** gives the TV a key of its own, sent to it encrypted. Nothing is typed on the TV. Siansa Beats
+  and **Add this TV** gives the TV a key of its own, which the TV picks up, encrypted, within a few seconds. Nothing
+  is typed on the TV. Siansa Beats
   lists each TV under Setup › Access, where you can remove it. It needs Siansa Beats 0.96 or newer, and its address on
   the TV: a TV signed in from your phone has it; otherwise the page asks for it once. A TV is added only from your
   home network. The same page has a switch for each thing Siansa Beats does on the TV, as on the phone's Siansa Beats

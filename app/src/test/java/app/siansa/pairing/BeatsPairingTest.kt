@@ -12,13 +12,21 @@ class BeatsPairingTest {
     private val key = ByteArray(32) { it.toByte() }
 
     @Test fun theCodeOpensSiansaBeatsPageWithTheKeyAfterTheHash() {
-        val url = BeatsPairing.pageUrl("http://192.168.1.106:8090/", "192.168.1.30:41234", "Siansa TV (SHIELD Android TV)", key)
+        val code = "AAECAwQFBgcICQoLDA0ODw"
+        val url = BeatsPairing.pageUrl("http://192.168.1.106:8090/", code, "Siansa TV (SHIELD Android TV)", key)
         assertEquals(
-            "http://192.168.1.106:8090/add-tv?tv=192.168.1.30%3A41234&name=Siansa+TV+%28SHIELD+Android+TV%29#" + Pairing.encodeKey(key),
+            "http://192.168.1.106:8090/add-tv?code=AAECAwQFBgcICQoLDA0ODw&name=Siansa+TV+%28SHIELD+Android+TV%29#" + Pairing.encodeKey(key),
             url,
         )
         // The one-time key is only after the #, which a browser never sends.
         assertFalse(url.substringBefore('#').contains(Pairing.encodeKey(key)))
+        assertEquals("/api/tv/claim?code=AAECAwQFBgcICQoLDA0ODw", BeatsPairing.claimPath(code))
+    }
+
+    @Test fun eachClaimCodeIsNewAnd16Bytes() {
+        val code = BeatsPairing.newCode()
+        assertEquals(22, code.length)  // 16 bytes, base64url without padding, as Siansa Beats takes it
+        assertFalse(code == BeatsPairing.newCode())
     }
 
     @Test fun theTvIsNamedByItsModel() {
