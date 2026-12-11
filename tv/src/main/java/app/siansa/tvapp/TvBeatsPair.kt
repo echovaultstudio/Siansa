@@ -58,7 +58,8 @@ fun TvBeatsPair() {
     app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle().value
     var round by remember { mutableIntStateOf(0) }
     var added by remember { mutableStateOf<String?>(null) }
-    // Siansa Beats' address, changed here: the TV has no Siansa Beats in Services (issue #1699).
+    // Siansa Beats' address, changed here: the TV has no Siansa Beats in Services (issue #1699). A new address shows a
+    // new code, even after the TV was added to the old one on this page (Gitar's review of #1700).
     var changing by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxSize().padding(horizontal = TV_EDGE),
@@ -68,7 +69,7 @@ fun TvBeatsPair() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Text("Siansa Beats on this TV", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
             when {
-                !settings.beatsSetUp || changing -> BeatsAddress(settings.beatsUrl, onSaved = { changing = false; round++ })
+                !settings.beatsSetUp || changing -> BeatsAddress(settings.beatsUrl, onSaved = { changing = false; added = null; round++ })
                 added != null -> {
                     Text("Added as $added. This TV now has a key of its own for Siansa Beats.", style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("tvBeatsAdded"))

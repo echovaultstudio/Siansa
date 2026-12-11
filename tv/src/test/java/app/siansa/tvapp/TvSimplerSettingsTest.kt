@@ -58,6 +58,8 @@ class TvSimplerSettingsTest {
         assertFalse(hub.substringAfter("SettingsTiles.SERVICES,").substringBefore("\n").contains("Siansa Beats"))
         val page = source(File(tv, "TvBeatsPair.kt"))
         assertTrue("The address is changed on the TV's page", page.contains("tvBeatsAddress"))
+        // A new address shows a new code, not "added" for the old one (Gitar's review of #1700).
+        assertTrue(page.contains("onSaved = { changing = false; added = null; round++ }"))
         assertFalse(page.contains("under Settings › Services, and"))
     }
 }
