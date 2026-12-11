@@ -308,6 +308,31 @@ internal data class HomeReadKeys(
 }
 
 /**
+ * Reads Home ([read], with what started it) each time [keys] change (issue #1683): a read always runs to the end, and
+ * whatever changed while it ran makes one more read after it, not one for each change. With rows shown ([rowsShown]),
+ * nothing is read while a sync runs (issue #953). [pause] waits before a read, for things to settle.
+ */
+internal suspend fun readHomeOnChanges(
+    keys: kotlinx.coroutines.flow.Flow<HomeReadKeys>,
+    rowsShown: () -> Boolean,
+    pause: suspend () -> Unit,
+    read: suspend (why: String) -> Unit,
+) {
+    // What Home was last read for: the log says what changed since (a change skipped during a sync included).
+    var readFor: HomeReadKeys? = null
+    keys.conflate().collect { now ->
+        if (!readsHome(now, rowsShown())) return@collect
+        pause()
+        val why = now.changedFrom(readFor)
+        readFor = now
+        read(why)
+    }
+}
+
+/** Whether Home is read for [now]: not while a sync runs with rows already shown ([rowsShown]); they're read after it. */
+internal fun readsHome(now: HomeReadKeys, rowsShown: Boolean): Boolean = !(rowsShown && now.syncing)
+
+/**
  * Home's rows as last shown (issue #1074), kept while the app runs: Home is left and come back to all the time on the
  * TV (an album, now playing, Back), and each time it started empty, with a spinner for the second or more the rows
  * take to read. Coming back, the rows shown last are there at once, and are read again behind them. Kept for the
@@ -510,16 +535,12 @@ fun TvHome() {
     )
     val latestKeys by rememberUpdatedState(keys)
     LaunchedEffect(Unit) {
-        var last: HomeReadKeys? = null
-        snapshotFlow { latestKeys }.conflate().collect { now ->
-            val why = now.changedFrom(last)
-            last = now
-            if (rows != null) {
-                // While a sync runs, nothing is read again (issue #953): Home is read once it's done.
-                if (now.syncing) return@collect
-                // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
-                if (readHere) delay(RELOAD_PAUSE_MS)
-            }
+        readHomeOnChanges(
+            snapshotFlow { latestKeys },
+            rowsShown = { rows != null },
+            // Coming back to Home, the kept rows are read again straight away; after that, only once things settle.
+            pause = { if (rows != null && readHere) delay(RELOAD_PAUSE_MS) },
+        ) { why ->
             AppLog.d("Tv", "Home: reading because $why")
             // Opened with nothing to show yet, each row shows once it's read (issue #1666); with rows already shown,
             // they're replaced only once all are read, so a row isn't taken away and put back as Home is read again.
