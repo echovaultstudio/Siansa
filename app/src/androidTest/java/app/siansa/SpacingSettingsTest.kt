@@ -202,20 +202,27 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("Clear is under the slider's row", clear.top >= row.bottom)
     }
 
-    /** A music server being added (issue #828): the server types sit evenly between their label and the hint. */
-    @Test fun newServerTypeChipsAreEvenlySpaced() {
+    /**
+     * A music server being added (issue #828, #1678): the server types are a row each, one gap apart, the same gap under
+     * their label; each row shows its kind's name on one line ("OpenSubsonic" broke over two in the bar before).
+     */
+    @Test fun newServerTypeRowsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.Space.Small)) {
+                Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ServerKindChips(app.siansa.net.SourceKind.JELLYFIN) { }
-                    app.siansa.ui.Hint(app.siansa.net.SourceKind.JELLYFIN.detail)
                 }
             }
         }
         val label = compose.onNodeWithText("Server type").getBoundsInRoot()
-        val chips = compose.onNodeWithTag("serverKind").getBoundsInRoot()
-        val hint = compose.onNodeWithText(app.siansa.net.SourceKind.JELLYFIN.detail).getBoundsInRoot()
-        assertEven("Server types", chips.top - label.bottom, hint.top - chips.bottom)
+        val rows = listOf("OPENSUBSONIC", "JELLYFIN", "EMBY").map { compose.onNodeWithTag("serverKind-$it").getBoundsInRoot() }
+        assertEven("Under the label", rows[0].top - label.bottom, Space.Small)
+        assertEven("Between the first two", rows[1].top - rows[0].bottom, Space.Small)
+        assertEven("Between the last two", rows[2].top - rows[1].bottom, Space.Small)
+        // One line for each name: as tall as the others.
+        val name = compose.onNodeWithText("OpenSubsonic").getBoundsInRoot()
+        val other = compose.onNodeWithText("Jellyfin").getBoundsInRoot()
+        assertEven("OpenSubsonic on one line", name.bottom - name.top, other.bottom - other.top, 1.dp)
     }
 
     /** The server form's API key (issue #493): its hint sits evenly between the password and the key field. */

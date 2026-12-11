@@ -255,6 +255,8 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     title = user.title,
                     subtitle = user.serverLine + if (user.id == Users.active) " · In use" else "",
                     accent = user.id == Users.active,
+                    // The kind of server in its own colour (issue #1678), once it's set up.
+                    subtitleColour = if (user.connected) serverColour(user.kind) else null,
                     expanded = key in opened,
                     onToggle = { toggle(key) },
                     tag = "fold-$key",
@@ -289,7 +291,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     tag = "fold-newServer",
                 ) {
                     ServerKindChips(newServer.sourceKind) { newServer = newServer.copy(sourceKind = it); problem = null }
-                    ServerFields(graph, newServer, { newServer = it; problem = null }, newName, { newName = it }, nav, inUse = false)
+                    ServerFields(graph, newServer, { newServer = it; problem = null }, newName, { newName = it }, nav, inUse = false, kindHint = false)
                     NewServerButtons(onSave = { scope.launch { if (keysChecked()) saveNew() } }, onCancel = { adding = false; newServer = AppSettings(); newName = ""; problem = null })
                 }
             } else {
@@ -354,6 +356,8 @@ internal fun FoldCard(
     tag: String,
     accent: Boolean = false,
     jumpTo: ScrollState? = null,
+    // The second line's colour, when it has one of its own (a server's kind, issue #1678).
+    subtitleColour: androidx.compose.ui.graphics.Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
@@ -377,7 +381,7 @@ internal fun FoldCard(
                 Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f).padding(start = Space.Page)) {
                     Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Rounded.ExpandMore, if (expanded) "Fold $title" else "Open $title", Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -426,12 +430,14 @@ private fun ServerFields(
     nav: NavController,
     // Another login's server (issue #687): no Library sync row, which is for the login in use.
     inUse: Boolean = true,
+    // What the kind of server covers: not for a new server, whose type rows say it (issue #1678).
+    kindHint: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     var showProxy by remember { mutableStateOf(draft.proxyUser.isNotBlank()) }
     val kind = draft.sourceKind
-    Hint(kind.detail)
+    if (kindHint) Hint(kind.detail)
     Field("Server address", draft.navidromeUrl, if (kind.embyLike) "192.168.1.10:8096" else "192.168.1.10:4533") { onChange(draft.copy(navidromeUrl = it)) }
     Field("Username", draft.navidromeUser, keyboard = KeyboardType.Text) { onChange(draft.copy(navidromeUser = it)) }
     SecretField("Password", draft.navidromePassword) { onChange(draft.copy(navidromePassword = it)) }
@@ -750,13 +756,6 @@ internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.
 
 /** The Audiobookshelf card's line: the kind of server, and whether it's set up. */
 internal fun absLine(ready: Boolean): String = if (ready) "Audiobooks and podcasts · set up" else "Audiobooks and podcasts · not set up"
-
-/** The new server's type (issue #828): the servers Siansa can play from, as chips. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ServerKindChips(kind: SourceKind, onKind: (SourceKind) -> Unit) {
-    PickOne("Server type", kind, SourceKind.entries.filter { it.ready }, "serverKind", { it.label }, optionTag = { it.name }, onPick = onKind)
-}
 
 /** Save or cancel the server being added (issue #828): switching to it is a separate step, once it's saved. */
 @Composable

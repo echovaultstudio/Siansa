@@ -66,7 +66,6 @@ import app.siansa.ui.HomeItem
 import app.siansa.ui.HomeLookRow
 import app.siansa.ui.ProgressCard
 import app.siansa.net.SourceKind
-import app.siansa.ui.Hint
 import app.siansa.ui.NewServerButtons
 import app.siansa.ui.ApiKeyField
 import app.siansa.ui.TestRow
@@ -1383,12 +1382,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     MenuRow(Icons.Rounded.Bedtime, "Sleep at the end of the chapter, uncharacteristically", badge = "on") {}
                 }
             },
-            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save.
+            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save. The
+            // types a row each in their own colours, OpenSubsonic on one line (issue #1678).
             Scene("new_server") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     ServerKindChips(SourceKind.JELLYFIN) {}
-                    Hint(SourceKind.JELLYFIN.detail)
                     NewServerButtons(onSave = {}, onCancel = {})
+                }
+            },
+            // Each kind of server in its own colour (issue #1678): Settings › Your server's rows, and setup's first page.
+            Scene("server_colours") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for ((kind, name) in listOf(SourceKind.OPENSUBSONIC to "max", SourceKind.JELLYFIN to "living room", SourceKind.EMBY to "kids")) {
+                        app.siansa.ui.FoldCard(
+                            icon = androidx.compose.material.icons.Icons.Rounded.Dns, title = name,
+                            subtitle = kind.label + if (kind == SourceKind.OPENSUBSONIC) " · In use" else "",
+                            expanded = false, onToggle = {}, tag = "fold-$name", accent = kind == SourceKind.OPENSUBSONIC,
+                            subtitleColour = app.siansa.ui.serverColour(kind),
+                        ) {}
+                    }
+                    SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
                 }
             },
             // The OpenSubsonic API key on the server form (issue #493), with Test saying plainly the server doesn't take keys.
