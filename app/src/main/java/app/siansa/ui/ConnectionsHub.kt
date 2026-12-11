@@ -796,7 +796,7 @@ internal fun serviceOf(key: String): Service? = when (key) {
 
 /**
  * What a service is used for, each line opening the page where that job is set (the owner, 17 Nov); on the TV, only the
- * pages it has ([OnTv], issue #1684).
+ * pages it shows ([OnTv], issues #1684 and #1686).
  */
 internal fun usedFor(service: Service, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Triple<String, String, String>> =
     usedForEverywhere(service).filter { (_, _, route) -> OnTv.opens(route, tv) }
