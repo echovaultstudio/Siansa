@@ -115,8 +115,8 @@ class SettingsLayoutTest {
         assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
-        // Siansa Beats on this TV is the TV's only (issue #1695), first.
-        assertEquals(listOf("Siansa Beats on this TV", "When a song counts", "Where plays are sent", "Last.fm", "ListenBrainz / Koito", "Time Machine"), groups("ScrobblingScreen.kt", "fun ScrobblingScreen(", "private fun Status("))
+        // Siansa Beats on this TV is the TV's only (issue #1695), before where plays are sent.
+        assertEquals(listOf("When a song counts", "Siansa Beats on this TV", "Where plays are sent", "Last.fm", "ListenBrainz / Koito", "Time Machine"), groups("ScrobblingScreen.kt", "fun ScrobblingScreen(", "private fun Status("))
         assertEquals(listOf("Backup file", "Automatic"), groups("BackupScreen.kt", "fun BackupScreen(", "restoreUri?.let"))
         assertEquals(listOf("Something wrong?", "Logs", "Related"), groups("SettingsHub.kt", "fun HelpScreen(", "internal fun RelatedLink("))
         assertEquals(listOf("Siansa", "Read"), groups("AboutScreen.kt", "fun AboutScreen(", "\u0000"))
