@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -72,7 +73,9 @@ fun Modifier.tvFocusGroup(): Modifier {
         // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
         // the chip found the row itself, which gave the focus straight back to the chip (issue #1707).
         .focusProperties { canFocus = !row.inside }
-        .focusable()
+        // A bare focus target, not focusable(): that also scrolls the page to the row as the remote lands on it, and
+        // with the chip's own scroll straight after, a row below the screen's edge kept the page busy for good.
+        .focusTarget()
 }
 
 /** Whether the focus is on something inside a [tvFocusGroup] row, rather than on the row itself or elsewhere. */
