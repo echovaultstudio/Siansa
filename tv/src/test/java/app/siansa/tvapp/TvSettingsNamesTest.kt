@@ -28,7 +28,7 @@ class TvSettingsNamesTest {
 
     @Test fun theGroupsAreThePhonesWhereTheyMatch() {
         val groups = Regex("""Group\((SettingsTiles\.\w+|"[^"]+")""").findAll(hub).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("\"Servers and users\"", "SettingsTiles.AUDIO", "SettingsTiles.LOOK", "SettingsTiles.SUPPORT", "\"This TV\""), groups)
+        assertEquals(listOf("\"Servers and users\"", "\"Siansa Beats\"", "SettingsTiles.AUDIO", "SettingsTiles.LOOK", "SettingsTiles.SUPPORT", "\"This TV\""), groups)
     }
 
     @Test fun noTodaysMixAndVibesOnTheTv() {

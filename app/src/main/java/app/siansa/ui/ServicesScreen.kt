@@ -198,8 +198,7 @@ fun ServicesScreen(nav: NavController) {
         ) {
             Hint("What Siansa talks to besides your music server. Each opens its own page.")
             SettingsCard(tag = "servicesList") {
-                Service.entries.forEach { service ->
-                    if (hiddenByBeats(settings, service)) return@forEach
+                servicesListed(settings).forEach { service ->
                     ServiceRow(settings, service, health[service.id]) { nav.navigate(service.settingsRoute) }
                 }
             }
@@ -275,6 +274,14 @@ internal fun SettingsCard(tag: String, modifier: Modifier = Modifier, content: @
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium), content = content)
     }
 }
+
+/**
+ * The services Settings › Services lists in [s]: all but those Siansa Beats does now ([hiddenByBeats]), and on the TV
+ * ([tv]) not Siansa Beats itself, which has a card of its own there (issue #1699; the owner, 11 Dec: "remove it from
+ * services and let it have its own card on tv app").
+ */
+internal fun servicesListed(s: AppSettings, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Service> =
+    Service.entries.filter { !hiddenByBeats(s, it) && !(tv && it == Service.BEATS) }
 
 /** A small amber label over a group of things ("SERVICES", "PLAYING"). */
 @Composable

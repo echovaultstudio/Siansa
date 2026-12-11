@@ -161,9 +161,9 @@ the same name:
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
   server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
   **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
-  server** (its address and login), **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more), and
-  **Siansa Beats**: the TV added from a code for your phone, and a switch for each thing it does here (see
-  [Scrobbling](#scrobbling)).
+  server** (its address and login) and **Services** (AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more).
+- **Siansa Beats**, a card of its own: the TV added from a code for your phone, its address, and a switch for each
+  thing it does here (see [Scrobbling](#scrobbling)). It isn't among Services on the TV.
 - **Audio**: **Library sync**; **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
   levelling, the equaliser and keep playing; and **Scrobbling** (see [Scrobbling](#scrobbling)).
 - **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
