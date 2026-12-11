@@ -87,6 +87,8 @@ jobs:
         if: always()
         run: |
           grep -h "Sweep " logcat.txt | sed 's/.*Sweep /Sweep /' | sort -u | while read -r line; do echo "::notice::$line"; done || true
+          echo "--- focus trace (temporary, issue #1707)"; grep -h "SweepFocus\|TestRunner: started\|TestRunner: finished" logcat.txt | grep -v "Sweep focus: group" | tail -300 || true
+          echo "--- group trace"; grep -h "Sweep focus: group" logcat.txt | tail -200 || true
 
       - uses: actions/upload-artifact@v7
         if: always()

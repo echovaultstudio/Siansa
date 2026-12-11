@@ -58,12 +58,13 @@ fun Modifier.tvFocusGroup(): Modifier {
     var landed by remember { mutableStateOf(0) }
     var inside by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(landed) {
-        if (landed > 0) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter)
+        if (landed > 0) android.util.Log.d("SweepFocus", "Sweep focus: enter #${'$'}landed -> " + focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter))
     }
     return this
         .fillMaxWidth()
         .focusGroup()
         .onFocusChanged {
+            android.util.Log.d("SweepFocus", "Sweep focus: group ${'$'}{System.identityHashCode(focus)} landed=${'$'}landed now=${'$'}it")
             if (it.isFocused) landed++
             inside = it.hasFocus && !it.isFocused
         }

@@ -78,7 +78,10 @@ class TvRemoteSweepTest {
         compose.waitForIdle()
     }
 
+    private var presses = 0
+
     private fun press(keyCode: Int) {
+        android.util.Log.d("SweepFocus", "Sweep focus: press %04d %s".format(++presses, KeyEvent.keyCodeToString(keyCode)))
         instrumentation.sendKeyDownUpSync(keyCode)
         compose.waitForIdle()
     }
