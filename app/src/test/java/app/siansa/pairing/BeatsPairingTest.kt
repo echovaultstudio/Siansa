@@ -115,4 +115,17 @@ class BeatsPairingTest {
         assertNull(given)
         assertTrue(problems.any { it?.contains("refused") == true })
     }
+
+    @Test fun askingForTheKeySendsNoKey() {
+        // Gitar's review of #1702: the open claim mustn't carry a key saved earlier over the network.
+        val files = listOf("app/src/main/java/app/siansa/pairing/BeatsJoin.kt", "tv/src/main/java/app/siansa/tvapp/TvBeatsPair.kt")
+        for (path in files) {
+            val text = listOf(java.io.File(path), java.io.File("../$path")).first { it.isFile }.readText()
+            assertTrue(path, text.contains("graph.beats.getOpen(path)"))
+            assertFalse(path, text.contains("graph.beats.get(path)"))
+        }
+        val api = listOf(java.io.File("src/main/java/app/siansa/net/BeatsApi.kt"), java.io.File("app/src/main/java/app/siansa/net/BeatsApi.kt")).first { it.isFile }.readText()
+        val open = api.substringAfter("suspend fun getOpen(").substringBefore("\n    }\n")
+        assertFalse(open.contains("Authorization") || open.contains("request("))
+    }
 }

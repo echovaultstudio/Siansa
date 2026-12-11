@@ -38,7 +38,7 @@ object BeatsJoin {
         AppLog.i("Beats", "Adding this phone to Siansa Beats: its page opens in the browser")
         job = graph.scope.launch {
             val given = BeatsPairing.waitForKey(
-                get = { path -> graph.beats.get(path) },
+                get = { path -> graph.beats.getOpen(path) },
                 post = { path, body, key -> graph.beats.postWithKey(path, body, key) },
                 code = code, privateKey = keys.private,
                 problem = { words -> if (words != null) AppLog.d("Beats", "Adding this phone: $words") },
@@ -56,8 +56,20 @@ object BeatsJoin {
         return BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), keys.public)
     }
 
-    /** Back to the button, once what happened was shown. */
-    fun seen() {
-        if (state_.value !is State.Waiting) state_.value = State.Idle
+    /**
+     * What adding came to (added, or a problem), taken once: back to the button after, so the page applies an added
+     * key once and a key typed later isn't replaced on the next visit (Gitar's review of #1702). Null while waiting
+     * or with nothing to show.
+     */
+    fun take(): State? {
+        val now = state_.value
+        if (now !is State.Added && now !is State.Problem) return null
+        state_.compareAndSet(now, State.Idle)
+        return now
+    }
+
+    /** For the tests: as if adding had come to [state]. */
+    internal fun cameTo(state: State) {
+        state_.value = state
     }
 }

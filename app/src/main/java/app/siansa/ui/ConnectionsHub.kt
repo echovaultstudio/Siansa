@@ -734,12 +734,15 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
     val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val ready = saved.beatsUrl.isNotBlank() && runCatching { app.siansa.data.parseAddress(draft.beatsUrl).url }.getOrNull() == saved.beatsUrl
-    // The key that came, in the box too, so Save doesn't put the old one back.
+    // The key that came, in the box too, so Save doesn't put the old one back; once only, so a key typed later isn't
+    // replaced on the next visit (Gitar's review of #1702). Its words stay on the row until the page is left.
+    var shown by remember { mutableStateOf<app.siansa.pairing.BeatsJoin.State?>(null) }
     LaunchedEffect(join) {
-        val added = join as? app.siansa.pairing.BeatsJoin.State.Added ?: return@LaunchedEffect
-        if (draft.beatsKey != added.key) onChange(draft.copy(beatsKey = added.key))
+        val done = app.siansa.pairing.BeatsJoin.take() ?: return@LaunchedEffect
+        if (done is app.siansa.pairing.BeatsJoin.State.Added && draft.beatsKey != done.key) onChange(draft.copy(beatsKey = done.key))
+        shown = done
     }
-    AddPhoneRow(ready, join) {
+    AddPhoneRow(ready, if (join == app.siansa.pairing.BeatsJoin.State.Idle) shown ?: join else join) {
         val page = app.siansa.pairing.BeatsJoin.start(graph, android.os.Build.MODEL.orEmpty()) ?: return@AddPhoneRow
         runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
     }

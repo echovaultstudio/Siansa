@@ -120,7 +120,7 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     var problem by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
     LaunchedEffect(round, beatsUrl) {
         val given = BeatsPairing.waitForKey(
-            get = { path -> withContext(Dispatchers.IO) { graph.beats.get(path) } },
+            get = { path -> withContext(Dispatchers.IO) { graph.beats.getOpen(path) } },
             post = { path, body, key -> withContext(Dispatchers.IO) { graph.beats.postWithKey(path, body, key) } },
             code = code, privateKey = keys.private, problem = { problem = it },
         ) ?: run {

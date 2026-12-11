@@ -49,6 +49,16 @@ class BeatsApi(
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
 
     /**
+     * A GET with no key at all: the device asking for the key it's being given (Siansa Beats 0.97, issue #1701), which
+     * is open, so no key saved earlier goes over the network with it (Gitar's review of #1702).
+     */
+    suspend fun getOpen(pathAndQuery: String): JsonElement {
+        val s = settings()
+        if (s.beatsUrl.isBlank()) throw ApiException("Siansa Beats isn't set up yet")
+        return send(Request.Builder().url(s.beatsUrl.trimEnd('/') + pathAndQuery).get().build())
+    }
+
+    /**
      * A POST with [key] as the key in place of the one saved: a device saying it has the key Siansa Beats just gave it,
      * which only that key can say (Siansa Beats 0.97, issue #1701).
      */
