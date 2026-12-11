@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.AppGraph
@@ -50,6 +52,8 @@ class TvActivity : ComponentActivity() {
             AppLog.i("Tv", "Animated covers switched off: the TV app doesn't play them")
         }
         logOutput(graph)
+        // What each screen switch and press of the remote costs, in the log (issue #1676).
+        app.siansa.log.SpeedLog.start(speedDevice())
         setContent {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
             // The user's colours, always dark: a TV is watched in a dim room.
@@ -60,6 +64,16 @@ class TvActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** The device, for the speed log's first line: what it is, its Android, its screen's refresh rate and memory. */
+    private fun speedDevice(): String {
+        val hz = runCatching { @Suppress("DEPRECATION") windowManager.defaultDisplay.refreshRate }.getOrNull()
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        return "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}" +
+            (if (hz != null) ", ${hz.toInt()} Hz" else "") +
+            ", memory ${am?.memoryClass ?: 0} MB (large ${am?.largeMemoryClass ?: 0} MB)" +
+            ", ${Runtime.getRuntime().availableProcessors()} cores"
     }
 
     /**
@@ -110,7 +124,17 @@ fun TvSurface(content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.primary,
         rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = FOCUSED_ALPHA, hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
     )
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+    Surface(
+        Modifier.fillMaxSize()
+            // Every press of the remote, for the speed log (issue #1676), before anything on the page takes it.
+            .onPreviewKeyEvent { e ->
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
+                    app.siansa.log.SpeedLog.key(e.nativeKeyEvent.keyCode, e.nativeKeyEvent.eventTime)
+                }
+                false
+            },
+        color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground,
+    ) {
         CompositionLocalProvider(LocalRippleConfiguration provides focusRipple, content = content)
     }
 }

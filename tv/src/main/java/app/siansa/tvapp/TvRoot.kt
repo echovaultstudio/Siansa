@@ -124,6 +124,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
         if (route != null) {
             AppLog.i("Nav", "tv: $route")
             AppLog.screen = "tv:$route"
+            app.siansa.log.SpeedLog.screen("tv:$route")
             if (TABS.any { it.first == route }) tab = route
         }
     }
