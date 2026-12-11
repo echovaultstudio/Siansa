@@ -116,10 +116,9 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
             delay(CLAIM_EVERY_MS)
             val answer = withContext(Dispatchers.IO) { runCatching { graph.beats.get(BeatsPairing.claimPath(code)) } }
             val sealed = answer.getOrNull()?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive }?.content
-            problem = answer.exceptionOrNull()?.let { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                "Siansa Beats isn't answering (${e.message}). Check its address under Settings › Services, and that it's 0.96 or newer."
-            }
+            val failed = answer.exceptionOrNull()
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
+            problem = failed?.let { "Siansa Beats isn't answering (${it.message}). Check its address under Settings › Services, and that it's 0.96 or newer." }
             if (sealed == null) continue
             val given = BeatsPairing.open(sealed, key)
             if (given == null) {
@@ -132,9 +131,10 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
             // Said to Siansa Beats, which otherwise removes the key after ten minutes; asked again next time round when
             // it doesn't get through (the key is given again until then).
             val said = withContext(Dispatchers.IO) { runCatching { graph.beats.post(BeatsPairing.CLAIMED_PATH, BeatsPairing.claimedBody(code)) } }
-            said.exceptionOrNull()?.let { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${e.message}")
+            val notSaid = said.exceptionOrNull()
+            if (notSaid is kotlinx.coroutines.CancellationException) throw notSaid
+            if (notSaid != null) {
+                AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${notSaid.message}")
                 continue
             }
             AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
