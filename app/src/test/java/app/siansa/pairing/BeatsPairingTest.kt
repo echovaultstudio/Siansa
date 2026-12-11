@@ -46,7 +46,8 @@ class BeatsPairingTest {
         val phone = AppSettings(beatsUrl = "http://192.168.1.106:8090", beatsKey = "phone-key")
         val services = Pairing.Services.of(phone)
         assertEquals("http://192.168.1.106:8090", services.beatsUrl)
-        assertFalse(Pairing.Services.serializer().descriptor.elementNames.any { it.contains("beatsKey") })
+        val fields = Pairing.Services.serializer().descriptor.let { d -> (0 until d.elementsCount).map { d.getElementName(it) } }
+        assertFalse(fields.any { it.contains("beatsKey") })
         assertTrue("Siansa Beats' address" in services.names)
         val tv = services.into(AppSettings())
         assertEquals("http://192.168.1.106:8090", tv.beatsUrl)
