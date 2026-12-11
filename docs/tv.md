@@ -84,8 +84,8 @@ what's off the screen, and stop at its ends; up and down change rows.
   this playlist** in a song's actions, and **Remove from Siansa** (it stays on your server). A playlist kept on the
   device itself can be **Sent to your server** or **Deleted**. Its picture is changed on the phone.
 - **Artists**: their photo (looked up again, so one Navidrome found since your library was read shows instead of a
-  placeholder), Play, Shuffle, Artist radio and Add to favourites, then their top three songs (**Show all** for the rest), a row for each kind of release (Albums, EPs, Singles,
-  DJ-mixes…) and similar artists.
+  placeholder), Play, Shuffle, Artist radio and Add to favourites, then a row for each kind of release (Albums, EPs,
+  Singles, DJ-mixes…) and similar artists. There are no top songs on the TV, so the albums are one press down.
 - **Search**: type with the on-screen keyboard or press the microphone button and say it. "Play … on Siansa" from
   Google TV's own search opens it too. With nothing typed, it shows your recent searches (the phone's, kept when you
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
