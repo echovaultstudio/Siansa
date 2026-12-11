@@ -525,7 +525,7 @@ fun Screen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(beatsNamed(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (nav != null) {
                         IconButton(onClick = { nav.popBackStack() }) {

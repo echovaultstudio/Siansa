@@ -57,7 +57,7 @@ it open. **Save** keeps every change on the page, and **Test** uses what's typed
 its own page. A service's page has its switch (off: left alone and shown nowhere, its login kept), how to reach it
 (address, key, **Test**, **Save**) and **Used for**: what it does, each line opening the page where that's set.
 
-- **Siansa Beats**: its address (port 8090) and, if it asks for one, its API key or password. Used for loudness and DJ
+- **Siansa Beats** (its name in Settings has its S in amber, as in its logo): its address (port 8090) and, if it asks for one, its API key or password. Used for loudness and DJ
   blends (Playback), Home's mixes (Mixes), genres, similar music and moods (Discovery) and your
   listens (Scrobbling). See [Siansa Beats](siansa-beats.md).
 - **AudioMuse-AI**: address, and an API token or user name and password. Not listed while Siansa Beats is on: Beats
