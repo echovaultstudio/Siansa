@@ -47,7 +47,8 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
  * there left and right move along the row, and up or down leave it. On a phone it does nothing.
  *
  * The row watches its own focus, so it's after [focusGroup] (issue #1707): before it, it watched the group, which only
- * ever holds the focus, so the hand-over never came and OK had to be pressed first.
+ * ever holds the focus, so the hand-over never came and OK had to be pressed first. While the focus is in the row, the
+ * row itself can't take it, so the remote moves on from a chip rather than back to the row around it.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -55,13 +56,20 @@ fun Modifier.tvFocusGroup(): Modifier {
     if (!app.siansa.BuildConfig.TV_APP) return this
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     var landed by remember { mutableStateOf(0) }
+    var inside by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(landed) {
         if (landed > 0) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter)
     }
     return this
         .fillMaxWidth()
         .focusGroup()
-        .onFocusChanged { if (it.isFocused) landed++ }
+        .onFocusChanged {
+            if (it.isFocused) landed++
+            inside = it.hasFocus && !it.isFocused
+        }
+        // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
+        // the chip found the row itself, which gave the focus straight back to the chip (issue #1707).
+        .focusProperties { canFocus = !inside }
         .focusable()
 }
 
