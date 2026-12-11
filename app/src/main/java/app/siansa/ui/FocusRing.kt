@@ -23,6 +23,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
  * On the TV app, a ring in the accent colour around a button while the remote is on it, as the TV's own buttons have
@@ -55,24 +56,27 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
 fun Modifier.tvFocusGroup(): Modifier {
     if (!app.siansa.BuildConfig.TV_APP) return this
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    var landed by remember { mutableStateOf(0) }
-    var inside by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(landed) {
-        if (landed > 0) android.util.Log.d("SweepFocus", "Sweep focus: enter #" + landed + " -> " + focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter))
-    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Plain, not state: where the focus is changes nothing on screen, so it mustn't redraw the page around the row.
+    val row = remember { GroupFocus() }
     return this
         .fillMaxWidth()
         .focusGroup()
         .onFocusChanged {
-            android.util.Log.d("SweepFocus", "Sweep focus: group landed=" + landed + " now=" + it)
-            if (it.isFocused) landed++
-            inside = it.hasFocus && !it.isFocused
+            android.util.Log.d("SweepFocus", "Sweep focus: group now=" + it)
+            row.inside = it.hasFocus && !it.isFocused
+            if (it.isFocused) scope.launch {
+                android.util.Log.d("SweepFocus", "Sweep focus: enter -> " + focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter))
+            }
         }
         // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
         // the chip found the row itself, which gave the focus straight back to the chip (issue #1707).
-        .focusProperties { canFocus = !inside }
+        .focusProperties { canFocus = !row.inside }
         .focusable()
 }
+
+/** Whether the focus is on something inside a [tvFocusGroup] row, rather than on the row itself or elsewhere. */
+private class GroupFocus { var inside = false }
 
 /**
  * Where a press of left ([right] false) or right on the remote takes a slider at [value], in [range] with places [step]
