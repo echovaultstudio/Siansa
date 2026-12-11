@@ -84,18 +84,21 @@ class HomeReadsOnChangesTest {
     }
 
     @Test fun nothingIsReadWhileASyncRunsWithRowsShown() = kotlinx.coroutines.runBlocking {
-        val source = kotlinx.coroutines.flow.MutableStateFlow(keys(syncing = true))
+        val source = kotlinx.coroutines.flow.MutableStateFlow(keys())
         val reads = mutableListOf<String>()
-        val job = launch { readHomeOnChanges(source, rowsShown = { true }, pause = {}) { reads += it } }
+        val job = launch { readHomeOnChanges(source, rowsShown = { reads.isNotEmpty() }, pause = {}) { reads += it } }
         repeat(3) { kotlinx.coroutines.yield() }
-        assertEquals(emptyList<String>(), reads)
+        assertEquals(listOf("opened"), reads)
+        // A sync starts, and changes the library: Home isn't read while it runs.
+        source.value = keys(syncing = true)
+        repeat(3) { kotlinx.coroutines.yield() }
         source.value = keys(library = 2, syncing = true)
         repeat(3) { kotlinx.coroutines.yield() }
-        assertEquals(emptyList<String>(), reads)
-        // The sync ends: Home is read once, for both the sync and what it changed.
+        assertEquals(listOf("opened"), reads)
+        // The sync ends: Home is read once, and the log says what changed since it was last read.
         source.value = keys(library = 2, syncing = false)
         repeat(3) { kotlinx.coroutines.yield() }
-        assertEquals(listOf("the library, a sync"), reads)
+        assertEquals(listOf("opened", "the library"), reads)
         job.cancel()
     }
 
