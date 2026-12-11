@@ -19,12 +19,26 @@ import java.net.SocketException
  * The TV's side of signing in from the phone (issue #860): a small web server on the home network, open only while the
  * sign-in screen shows. It answers the QR code's page (which hands the key to the phone's Siansa) and takes the
  * sealed login at [Pairing.PATH]. Anything not sealed with this screen's key is turned away.
+ *
+ * The same server takes the TV's key from Siansa Beats (issue #1695) at [app.siansa.pairing.BeatsPairing.PATH], with no
+ * page of its own ([page] false): [take] is given each body that comes to [path], and says whether it was this
+ * screen's (sealed with its key) and taken.
  */
-class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Login) -> Unit) {
+class PairingServer(
+    private val key: ByteArray,
+    private val path: String = Pairing.PATH,
+    private val page: Boolean = true,
+    private val take: (body: String, from: String) -> Boolean,
+) {
+
     private var socket: ServerSocket? = null
 
     /** Where the QR code points, or null when the TV has no home-network address. */
     var pageUrl: String? = null
+        private set
+
+    /** Where the TV is on the home network, "192.168.1.20:8123", once [open]. */
+    var address: String? = null
         private set
 
     /** Opens the server on any free port; returns the page's address, or null. */
@@ -35,6 +49,7 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
         }
         val server = ServerSocket(0, BACKLOG, InetAddress.getByName(address))
         socket = server
+        this.address = "$address:${server.localPort}"
         pageUrl = Pairing.pageUrl(address, server.localPort, key)
         AppLog.i("Pairing", "Waiting for a phone at $address:${server.localPort}")
         return pageUrl
@@ -71,11 +86,11 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
         }
         val out = client.getOutputStream()
         return when {
-            method == "GET" && (path == "/" || path.startsWith("/?")) -> {
+            method == "GET" && page && (path == "/" || path.startsWith("/?")) -> {
                 respond(out, 200, "text/html; charset=utf-8", page(client.localAddress.hostAddress.orEmpty(), port))
                 false
             }
-            method == "POST" && path == Pairing.PATH -> {
+            method == "POST" && path == this.path -> {
                 if (length !in 1..MAX_BODY) { respond(out, 413, "text/plain", "Too large"); return false }
                 val body = ByteArray(length)
                 var read = 0
@@ -84,16 +99,14 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
                     if (n < 0) break
                     read += n
                 }
-                val login = Pairing.open(String(body, 0, read, Charsets.UTF_8), key)
-                if (login == null) {
-                    AppLog.w("Pairing", "A sign-in that wasn't sealed with this screen's code was turned away")
+                val from = client.inetAddress.hostAddress.orEmpty()
+                if (take(String(body, 0, read, Charsets.UTF_8), from)) {
+                    respond(out, 200, "text/plain", "Done")
+                    true
+                } else {
+                    AppLog.w("Pairing", "Something not sealed with this screen's code was turned away (from $from, to ${this.path})")
                     respond(out, 403, "text/plain", "Not for this TV")
                     false
-                } else {
-                    respond(out, 200, "text/plain", "Signed in")
-                    AppLog.i("Pairing", "Signed in from ${client.inetAddress.hostAddress}: ${AppLog.redact(login.url)}")
-                    onLogin(login)
-                    true
                 }
             }
             else -> { respond(out, 404, "text/plain", "Not found"); false }
@@ -120,6 +133,16 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
     }
 
     companion object {
+        /** Signing in from the phone: [onLogin] gets a login sealed with [key]. */
+        fun signIn(key: ByteArray, onLogin: (Pairing.Login) -> Unit) = PairingServer(key) { body, from ->
+            val login = Pairing.open(body, key)
+            if (login != null) {
+                AppLog.i("Pairing", "Signed in from $from: ${AppLog.redact(login.url)}")
+                onLogin(login)
+            }
+            login != null
+        }
+
         private const val BACKLOG = 4
         private const val READ_TIMEOUT_MS = 10_000
         private const val MAX_BODY = 16_384

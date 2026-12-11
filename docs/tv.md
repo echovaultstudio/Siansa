@@ -27,7 +27,9 @@ The first time you open it, the TV shows a QR code.
 
 1. Scan the code with your phone's camera.
 2. Tap **Open in Siansa**. Leave **Also set up … on the TV** ticked to bring your phone's other services too
-   (AudioMuse, the AI service, Audiobookshelf, Last.fm and ListenBrainz, whichever are set up), then tap **Sign in**.
+   (AudioMuse, the AI service, Audiobookshelf, Last.fm and ListenBrainz, whichever are set up, and Siansa Beats'
+   address), then tap **Sign in**. Siansa Beats' key isn't sent: the TV gets one of its own (see
+   [Scrobbling](#scrobbling)).
 3. The TV signs in to the same server as your phone and syncs its library.
 
 The phone and the TV must be on the same home network. Your phone sends the TV the server address and the login it
@@ -134,7 +136,18 @@ the phone:
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
 - Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
 
-Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Services** (Last.fm or ListenBrainz) (each server or user on the TV has its own).
+## Scrobbling
+
+The TV sends what you play to your server, and to Siansa Beats, Last.fm or ListenBrainz / Koito once they're set up
+under **Settings › Scrobbling** (each server or user on the TV has its own).
+
+- **Siansa Beats, from a QR code**: **Add this TV to Siansa Beats** shows a code. Scan it with your phone on the same
+  home network: Siansa Beats' own page opens (sign in if it asks), and **Add this TV** gives the TV a key of its own,
+  sent to it encrypted. Nothing is typed on the TV. Siansa Beats lists each TV under Setup › Access, where you can
+  remove it. It needs Siansa Beats 0.96 or newer, and its address on the TV: a TV signed in from your phone has it;
+  otherwise the page asks for it once. A TV is added only from your home network.
+- **Last.fm** and **ListenBrainz / Koito**: their boxes, filled in with the remote or a phone's keyboard, as on the
+  phone.
 
 ## Settings
 
@@ -145,8 +158,8 @@ the same name:
   server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
   **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
   server** (its address and login) and **Services** (Siansa Beats, AudioMuse, Last.fm, ListenBrainz and more).
-- **Audio**: **Library sync**, and **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
-  levelling, the equaliser and keep playing.
+- **Audio**: **Library sync**; **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
+  levelling, the equaliser and keep playing; and **Scrobbling** (see [Scrobbling](#scrobbling)).
 - **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
   kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
   artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
@@ -161,8 +174,8 @@ the same name:
   player) and **Sign out** of the server on the TV (your phone stays signed in).
 
 Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto, the
-mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. Mixes, Discovery,
-Scrobbling and Theme are set on the phone too: what's set for them on the TV stays as it is, and the TV is always dark.
+mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. Mixes, Discovery
+and Theme are set on the phone too: what's set for them on the TV stays as it is, and the TV is always dark.
 All of them are on the phone only, and so are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the mobile-data quality).
 
 ## What it keeps on the TV
