@@ -190,7 +190,9 @@ internal fun SliderRow(
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            modifier = Modifier.fillMaxWidth().testTag("${tag}Slider").semantics { stateDescription = label(snapped(at)) },
+            modifier = Modifier.fillMaxWidth()
+                .tvSliderKeys(at, range.first.toFloat()..range.last.toFloat(), step.toFloat(), onStep = { at = snapped(it).toFloat() }, onDone = { onDone(snapped(at)) })
+                .testTag("${tag}Slider").semantics { stateDescription = label(snapped(at)) },
         )
     }
 }

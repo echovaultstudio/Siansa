@@ -15,6 +15,11 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -40,6 +45,9 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
  * than a full-width row below it, so down went past it. Here the row itself is a focusable the page's width, so the
  * remote lands on it, and the moment it does the focus is passed on into the row, to its first chip or button; from
  * there left and right move along the row, and up or down leave it. On a phone it does nothing.
+ *
+ * The row watches its own focus, so it's after [focusGroup] (issue #1707): before it, it watched the group, which only
+ * ever holds the focus, so the hand-over never came and OK had to be pressed first.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -52,9 +60,63 @@ fun Modifier.tvFocusGroup(): Modifier {
     }
     return this
         .fillMaxWidth()
-        .onFocusChanged { if (it.isFocused) landed++ }
         .focusGroup()
+        .onFocusChanged { if (it.isFocused) landed++ }
         .focusable()
+}
+
+/**
+ * Where a press of left ([right] false) or right on the remote takes a slider at [value], in [range] with places [step]
+ * apart: [remoteStep]'s places along, kept in the range.
+ */
+internal fun sliderKeyed(value: Float, range: ClosedFloatingPointRange<Float>, step: Float, right: Boolean): Float {
+    val jump = remoteStep(range, step)
+    return (if (right) value + jump else value - jump).coerceIn(range.start, range.endInclusive)
+}
+
+/**
+ * How far one press moves a slider: one place, or a few on a long one, so end to end is never more than
+ * [REMOTE_PRESSES] presses.
+ */
+internal fun remoteStep(range: ClosedFloatingPointRange<Float>, step: Float): Float {
+    if (step <= 0f) return (range.endInclusive - range.start) / REMOTE_PRESSES
+    val places = kotlin.math.round((range.endInclusive - range.start) / step).toInt()
+    return step * maxOf(1, (places + REMOTE_PRESSES - 1) / REMOTE_PRESSES)
+}
+
+/** The most presses of the remote from one end of a slider to the other. */
+internal const val REMOTE_PRESSES = 25
+
+/**
+ * On the TV app, left and right on the remote move a slider at once (issue #1707): Material's slider here doesn't take
+ * them, so they moved the focus away, and only after OK did they move the value. Each press goes [sliderKeyed]'s way,
+ * through [onStep]; letting the key go is [onDone], as letting the finger go is. [value] is read as each key comes.
+ * On a phone it does nothing.
+ */
+@Composable
+fun Modifier.tvSliderKeys(
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    onStep: (Float) -> Unit,
+    onDone: () -> Unit,
+): Modifier {
+    if (!app.siansa.BuildConfig.TV_APP) return this
+    val now by androidx.compose.runtime.rememberUpdatedState(value)
+    val stepTo by androidx.compose.runtime.rememberUpdatedState(onStep)
+    val done by androidx.compose.runtime.rememberUpdatedState(onDone)
+    return onPreviewKeyEvent { e ->
+        val right = when (e.key) {
+            Key.DirectionRight -> true
+            Key.DirectionLeft -> false
+            else -> return@onPreviewKeyEvent false
+        }
+        when (e.type) {
+            KeyEventType.KeyDown -> stepTo(sliderKeyed(now, range, step, right))
+            KeyEventType.KeyUp -> done()
+        }
+        true
+    }
 }
 
 /** As thick as the TV's own focus ring. */

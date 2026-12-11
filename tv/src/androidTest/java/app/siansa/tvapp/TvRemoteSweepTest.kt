@@ -320,6 +320,38 @@ class TvRemoteSweepTest {
     }
     @Test fun about() = check("About") { app.siansa.ui.AboutScreen(LocalNav.current) }
 
+    private fun focusedTag(): String? = focused()?.config?.getOrNull(SemanticsProperties.TestTag)
+
+    /** Presses down until the control tagged [tag] has the focus. */
+    private fun downTo(tag: String) {
+        var steps = 0
+        while (focusedTag() != tag && steps++ < 30) press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue("Down never reached $tag (focus on: ${focused()?.let(::label)})", focusedTag() == tag)
+    }
+
+    /**
+     * Playback's chips and sliders answer the remote at once (issue #1707; the owner, 11 Dec: "I can select them but
+     * need to press on them first to activate"): down lands on a chip itself, not on its row, so right goes to the
+     * next one and OK picks it; and right and left on a slider move it, without OK first.
+     */
+    @Test fun playbackChipsAndSlidersNeedNoOkFirst() {
+        val s = graph.settings.current
+        graph.settings.save(s.copy(transcodeWifiKbps = 0, preloadWifi = 1))
+        page { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
+        downTo("quality-wifi-0")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue("Right goes to the next chip (focus on: ${focused()?.let(::label)})", focusedTag() == "quality-wifi-96")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.waitUntil(5_000) { graph.settings.current.transcodeWifiKbps == 96 }
+        downTo("preload-wifiSlider")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.waitUntil(5_000) { graph.settings.current.preloadWifi == 2 }
+        assertTrue("Right keeps the focus on the slider (focus on: ${focused()?.let(::label)})", focusedTag() == "preload-wifiSlider")
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.waitUntil(5_000) { graph.settings.current.preloadWifi == 1 }
+        assertTrue("Left keeps the focus on the slider", focusedTag() == "preload-wifiSlider")
+    }
+
     /**
      * Home with something in Shortcuts (issue #1664): its row's key was "quick", the same as the pill bar's, and Home
      * stopped the app as soon as it was read. The sweep's Home had no shortcuts, so it never saw it.
