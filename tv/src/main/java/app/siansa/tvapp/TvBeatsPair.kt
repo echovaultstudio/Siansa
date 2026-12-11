@@ -40,7 +40,6 @@ import app.siansa.ui.Space
 import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -118,36 +117,19 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), key) }
     var problem by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
     LaunchedEffect(round, beatsUrl) {
-        while (true) {
-            delay(CLAIM_EVERY_MS)
-            val answer = withContext(Dispatchers.IO) { runCatching { graph.beats.get(BeatsPairing.claimPath(code)) } }
-            val sealed = answer.getOrNull()?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive }?.content
-            val failed = answer.exceptionOrNull()
-            if (failed is kotlinx.coroutines.CancellationException) throw failed
-            problem = failed?.let { "Siansa Beats isn't answering (${it.message}). Check its address on this page, and that it's 0.96 or newer." }
-            if (sealed == null) continue
-            val given = BeatsPairing.open(sealed, key)
-            if (given == null) {
-                AppLog.w("Beats", "Siansa Beats gave a key this code can't open")
-                continue
-            }
-            // Said to Siansa Beats first, which otherwise removes the key after ten minutes: the TV keeps the key only
-            // once it's told (Gitar's review of #1696). Asked again next time round when it doesn't get through (the key
-            // is given again until then). The claim is open, so it needs no key of the TV's.
-            val said = withContext(Dispatchers.IO) { runCatching { graph.beats.post(BeatsPairing.CLAIMED_PATH, BeatsPairing.claimedBody(code)) } }
-            val notSaid = said.exceptionOrNull()
-            if (notSaid is kotlinx.coroutines.CancellationException) throw notSaid
-            if (notSaid != null) {
-                AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${notSaid.message}")
-                continue
-            }
-            // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
-            // scrobble"); the other switches stay as they are.
-            graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
-            AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
-            onAdded(given.name.ifBlank { "this TV" })
-            break
+        val given = BeatsPairing.waitForKey(
+            get = { path -> withContext(Dispatchers.IO) { graph.beats.get(path) } },
+            post = { path, body -> withContext(Dispatchers.IO) { graph.beats.post(path, body) } },
+            code = code, key = key, problem = { problem = it },
+        ) ?: run {
+            problem = "No word from Siansa Beats for ten minutes. Add it again for a new code."
+            return@LaunchedEffect
         }
+        // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
+        // scrobble"); the other switches stay as they are.
+        graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
+        AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
+        onAdded(given.name.ifBlank { "this TV" })
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Page)) {
         Box(
@@ -193,8 +175,6 @@ private fun PairStep(n: Int, text: String) {
 }
 
 private val BEATS_QR_SIZE = 320.dp
-/** How often the TV asks Siansa Beats for its key while the code shows. */
-private const val CLAIM_EVERY_MS = 3_000L
 private val PAIR_DOT = 32.dp
 private val ADDRESS_WIDTH = 480.dp
 /** A switch this Siansa Beats can't do yet: there, but quiet. */

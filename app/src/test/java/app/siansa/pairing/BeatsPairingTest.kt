@@ -71,4 +71,38 @@ class BeatsPairingTest {
         assertEquals(login, Pairing.open(Pairing.seal(login, key), key))
         assertNull(Pairing.open(Pairing.seal(login, key), ByteArray(32)))
     }
+
+    @Test fun aPhoneIsNamedAndItsPageSaysPhone() {
+        assertEquals("Siansa (Pixel 8)", BeatsPairing.phoneName("Pixel 8"))
+        val url = BeatsPairing.phonePageUrl("http://192.168.1.106:8090", "AAECAwQFBgcICQoLDA0ODw", "Siansa (Pixel 8)", key)
+        assertTrue(url.substringBefore('#').endsWith("&kind=phone"))
+        assertEquals(Pairing.encodeKey(key), url.substringAfter('#'))
+    }
+
+    @Test fun theKeyIsTakenOnceSiansaBeatsKnowsItArrived() = kotlinx.coroutines.runBlocking {
+        val sealed = Pairing.sealText("""{"id":"a","key":"k","name":"Siansa (Pixel 8)"}""", key)
+        val asked = mutableListOf<String>()
+        val told = mutableListOf<String>()
+        var answers = listOf("""{"waiting":true}""", """{"sealed":"$sealed"}""")
+        val given = BeatsPairing.waitForKey(
+            get = { path -> asked += path; kotlinx.serialization.json.Json.parseToJsonElement(answers.first()).also { answers = answers.drop(1).ifEmpty { answers } } },
+            post = { path, body -> told += "$path $body"; kotlinx.serialization.json.JsonObject(emptyMap()) },
+            code = "c0de", key = key, everyMs = 0, tries = 5,
+        )
+        assertEquals("k", given?.key)
+        assertEquals(2, asked.size)
+        assertEquals(listOf("""/api/tv/claimed {"code":"c0de"}"""), told)
+    }
+
+    @Test fun noKeyIsKeptWhenSiansaBeatsIsntTold() = kotlinx.coroutines.runBlocking {
+        val sealed = Pairing.sealText("""{"id":"a","key":"k"}""", key)
+        val problems = mutableListOf<String?>()
+        val given = BeatsPairing.waitForKey(
+            get = { kotlinx.serialization.json.Json.parseToJsonElement("""{"sealed":"$sealed"}""") },
+            post = { _, _ -> throw java.io.IOException("refused") },
+            code = "c0de", key = key, everyMs = 0, tries = 3, problem = { problems += it },
+        )
+        assertNull(given)
+        assertTrue(problems.any { it?.contains("refused") == true })
+    }
 }

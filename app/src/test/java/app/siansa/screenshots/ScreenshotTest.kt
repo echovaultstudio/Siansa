@@ -1404,6 +1404,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
                 }
             },
+            // Adding the phone to Siansa Beats with one button (issue #1701): before, waiting, added, and without an address.
+            Scene("beats_add_phone") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Idle) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Waiting) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Added("Siansa (Pixel 9 Pro XL with the longest name)", "k")) {}
+                    app.siansa.ui.AddPhoneRow(false, app.siansa.pairing.BeatsJoin.State.Idle) {}
+                }
+            },
             // Siansa Beats' S in amber wherever a setting names it (issue #1697): a group's heading, a switch, a link.
             Scene("beats_name_in_settings") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {

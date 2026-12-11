@@ -45,6 +45,64 @@ object BeatsPairing {
     /** What the TV is listed as on Siansa Beats: "Siansa TV (SHIELD Android TV)". */
     fun tvName(model: String): String = model.trim().takeIf { it.isNotEmpty() }?.let { "Siansa TV ($it)" } ?: "Siansa TV"
 
+    /** What a phone is listed as on Siansa Beats (issue #1701): "Siansa (Pixel 8)". */
+    fun phoneName(model: String): String = model.trim().takeIf { it.isNotEmpty() }?.let { "Siansa ($it)" } ?: "Siansa"
+
+    /**
+     * The page's address for a phone (issue #1701): as a TV's, with `kind=phone` so Siansa Beats says "this phone". The
+     * phone opens it in its own browser; nothing is scanned.
+     */
+    fun phonePageUrl(beatsUrl: String, code: String, name: String, key: ByteArray): String =
+        pageUrl(beatsUrl, code, name, key).replaceFirst("#", "&kind=phone#")
+
+    /**
+     * Asks Siansa Beats for the key added under [code] every [everyMs], up to [tries] times, and tells it the key arrived
+     * (it removes one never confirmed after ten minutes). The key, once Siansa Beats knows it arrived; null when none
+     * came. [problem] says what went wrong meanwhile (null when the last ask got an answer). Shared by the TV's QR code
+     * and the phone's button (issue #1701).
+     */
+    suspend fun waitForKey(
+        get: suspend (String) -> kotlinx.serialization.json.JsonElement,
+        post: suspend (String, String) -> kotlinx.serialization.json.JsonElement,
+        code: String,
+        key: ByteArray,
+        everyMs: Long = CLAIM_EVERY_MS,
+        tries: Int = CLAIM_TRIES,
+        problem: (String?) -> Unit = {},
+    ): Added? {
+        repeat(tries) {
+            kotlinx.coroutines.delay(everyMs)
+            val answer = try {
+                get(claimPath(code))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem("Siansa Beats isn't answering (${e.message}). Check its address, and that it's 0.96 or newer.")
+                return@repeat
+            }
+            problem(null)
+            val sealed = ((answer as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                ?: return@repeat
+            val given = open(sealed, key) ?: return@repeat
+            // Siansa Beats told first: the key is kept only once it knows (Gitar's review of #1696). The key is given
+            // again until then, so a failed telling is tried next round.
+            try {
+                post(CLAIMED_PATH, claimedBody(code))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem("Siansa Beats wasn't told the key arrived (${e.message}): trying again.")
+                return@repeat
+            }
+            return given
+        }
+        return null
+    }
+
+    /** How often the key is asked for, and for how long in all: Siansa Beats keeps it ten minutes. */
+    const val CLAIM_EVERY_MS = 3_000L
+    const val CLAIM_TRIES = 200
+
     /** The key in [message], or null when it wasn't sealed with this code's [key] or has no key in it. */
     fun open(message: String, key: ByteArray): Added? = Pairing.openText(message, key)?.let { text ->
         runCatching { json.decodeFromString(Added.serializer(), text) }.getOrNull()
