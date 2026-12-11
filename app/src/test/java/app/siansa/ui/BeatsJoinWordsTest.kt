@@ -9,7 +9,7 @@ import org.junit.Test
 class BeatsJoinWordsTest {
     @Test fun eachState() {
         assertNull(beatsJoinWords(BeatsJoin.State.Idle))
-        assertEquals("Waiting for Add this phone in Siansa Beats…", beatsJoinWords(BeatsJoin.State.Waiting))
+        assertEquals("Waiting for Add this phone in Siansa Beats, which shows 482 913…", beatsJoinWords(BeatsJoin.State.Waiting("482 913")))
         assertEquals("✓ Added as Siansa (Pixel 8): the phone has a key of its own", beatsJoinWords(BeatsJoin.State.Added("Siansa (Pixel 8)", "k")))
         assertEquals("✗ No answer", beatsJoinWords(BeatsJoin.State.Problem("No answer")))
     }

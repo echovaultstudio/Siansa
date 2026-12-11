@@ -761,7 +761,7 @@ internal fun AddPhoneRow(ready: Boolean, join: app.siansa.pairing.BeatsJoin.Stat
 /** What adding the phone came to, under its button; nothing before it's pressed. */
 internal fun beatsJoinWords(state: app.siansa.pairing.BeatsJoin.State): String? = when (state) {
     app.siansa.pairing.BeatsJoin.State.Idle -> null
-    app.siansa.pairing.BeatsJoin.State.Waiting -> "Waiting for Add this phone in Siansa Beats…"
+    is app.siansa.pairing.BeatsJoin.State.Waiting -> "Waiting for Add this phone in Siansa Beats, which shows ${state.check}…"
     is app.siansa.pairing.BeatsJoin.State.Added -> "✓ Added as ${state.name}: the phone has a key of its own"
     is app.siansa.pairing.BeatsJoin.State.Problem -> "✗ ${state.words}"
 }

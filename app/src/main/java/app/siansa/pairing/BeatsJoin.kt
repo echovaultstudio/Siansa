@@ -17,7 +17,8 @@ import kotlinx.coroutines.launch
 object BeatsJoin {
     sealed interface State {
         data object Idle : State
-        data object Waiting : State
+        /** Waiting for Add on Siansa Beats' page, which shows [check] too. */
+        data class Waiting(val check: String) : State
         data class Added(val name: String, val key: String) : State
         data class Problem(val words: String) : State
     }
@@ -30,15 +31,16 @@ object BeatsJoin {
     fun start(graph: AppGraph, model: String): String? {
         val beatsUrl = graph.settings.current.beatsUrl.takeIf { it.isNotBlank() } ?: return null
         job?.cancel()
-        val key = Pairing.newKey()
+        // A key pair for this one link: the public half goes in it, the private half never leaves the phone.
+        val keys = BeatsPairing.newKeys()
         val code = BeatsPairing.newCode()
-        state_.value = State.Waiting
+        state_.value = State.Waiting(BeatsPairing.checkNumber(keys.public))
         AppLog.i("Beats", "Adding this phone to Siansa Beats: its page opens in the browser")
         job = graph.scope.launch {
             val given = BeatsPairing.waitForKey(
                 get = { path -> graph.beats.get(path) },
-                post = { path, body -> graph.beats.post(path, body) },
-                code = code, key = key,
+                post = { path, body, key -> graph.beats.postWithKey(path, body, key) },
+                code = code, privateKey = keys.private,
                 problem = { words -> if (words != null) AppLog.d("Beats", "Adding this phone: $words") },
             )
             if (given == null) {
@@ -51,7 +53,7 @@ object BeatsJoin {
             AppLog.i("Beats", "This phone was added to Siansa Beats (as ${given.name}, id ${given.id})")
             state_.value = State.Added(given.name, given.key)
         }
-        return BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), key)
+        return BeatsPairing.phonePageUrl(beatsUrl, code, BeatsPairing.phoneName(model), keys.public)
     }
 
     /** Back to the button, once what happened was shown. */

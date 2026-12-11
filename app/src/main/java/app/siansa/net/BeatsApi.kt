@@ -49,6 +49,13 @@ class BeatsApi(
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
 
     /**
+     * A POST with [key] as the key in place of the one saved: a device saying it has the key Siansa Beats just gave it,
+     * which only that key can say (Siansa Beats 0.97, issue #1701).
+     */
+    suspend fun postWithKey(path: String, body: String, key: String): JsonElement =
+        send(request(path).header("Authorization", "Bearer $key").post(body.toRequestBody(JSON)).build())
+
+    /**
      * A playlist's plan from Siansa Beats' AI (0.57): [brief] is what the phone's AI was asked (the moment, the guidance,
      * recent plays, the sound words the search knows); the answer is `{"title", "query", "description", "steer"}`.
      */

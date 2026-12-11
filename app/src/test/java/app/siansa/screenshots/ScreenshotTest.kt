@@ -1408,7 +1408,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("beats_add_phone") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Idle) {}
-                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Waiting) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Waiting("482 913")) {}
                     app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Added("Siansa (Pixel 9 Pro XL with the longest name)", "k")) {}
                     app.siansa.ui.AddPhoneRow(false, app.siansa.pairing.BeatsJoin.State.Idle) {}
                 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.log.AppLog
 import app.siansa.pairing.BeatsPairing
-import app.siansa.pairing.Pairing
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
 import app.siansa.ui.TvTextBox
@@ -77,7 +76,7 @@ fun TvBeatsPair() {
                 }
                 else -> {
                     PairStep(1, "Scan the code with your phone, on the same home network as the TV.")
-                    PairStep(2, "Siansa Beats' page opens. Sign in if it asks, then tap Add this TV.")
+                    PairStep(2, "Siansa Beats' page opens. Sign in if it asks, check it shows the number under the code, then tap Add this TV.")
                     PairStep(3, "In a few seconds the TV has a key of its own: nothing to type.")
                     Note(
                         if (settings.beatsKey.isNotBlank()) "This TV already has a key for Siansa Beats. Adding it again gives it a new one."
@@ -112,15 +111,17 @@ fun TvBeatsPair() {
 @Composable
 private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     val graph = LocalGraph.current
-    val key = remember(round, beatsUrl) { Pairing.newKey() }
+    // A key pair for this code (issue #1701): the public half in the code, the private half never leaves the TV.
+    val keys = remember(round, beatsUrl) { BeatsPairing.newKeys() }
     val code = remember(round, beatsUrl) { BeatsPairing.newCode() }
-    val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), key) }
+    val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), keys.public) }
+    val check = remember(keys) { BeatsPairing.checkNumber(keys.public) }
     var problem by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
     LaunchedEffect(round, beatsUrl) {
         val given = BeatsPairing.waitForKey(
             get = { path -> withContext(Dispatchers.IO) { graph.beats.get(path) } },
-            post = { path, body -> withContext(Dispatchers.IO) { graph.beats.post(path, body) } },
-            code = code, key = key, problem = { problem = it },
+            post = { path, body, key -> withContext(Dispatchers.IO) { graph.beats.postWithKey(path, body, key) } },
+            code = code, privateKey = keys.private, problem = { problem = it },
         ) ?: run {
             problem = "No word from Siansa Beats for ten minutes. Add it again for a new code."
             return@LaunchedEffect
@@ -138,6 +139,9 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
         ) {
             QrCode(url, Modifier.fillMaxSize().testTag("tvBeatsQr"))
         }
+        // The same six digits as Siansa Beats' page: a request changed on the way wouldn't match.
+        Text("Siansa Beats shows $check", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("tvBeatsCheck"))
         problem?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.width(BEATS_QR_SIZE)) }
     }
 }
