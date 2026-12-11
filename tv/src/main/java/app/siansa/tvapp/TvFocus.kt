@@ -84,7 +84,7 @@ fun TvTile(
     coverId: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp = TILE_WIDTH,
+    width: Dp = LocalCoverSize.current.tileWidth,
     round: Boolean = false,
     /** A radio or genre has no cover: its two colours instead, with its name on them. */
     colors: Pair<Color, Color>? = null,
@@ -394,9 +394,7 @@ private val CHOICES_WIDTH = 520.dp
 /** Buttons sit close together: they grow less than covers, so a grown one stays clear of the next. */
 private const val BUTTON_GROW = 1.04f
 private val FOCUS_RING = 3.dp
-/** Six covers across a TV (960 dp wide less its edges), in Home's rows and the Library. */
-val TILE_WIDTH = 136.dp
-/** The Library's covers across. */
+/** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
 private val TILE_CORNER = 10.dp
 /** A wide card's height: its cover is this tall and as wide. */

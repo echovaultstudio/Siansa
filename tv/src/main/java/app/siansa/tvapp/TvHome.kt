@@ -554,12 +554,13 @@ internal fun homeRowKey(row: TvRow): String = "row:" + row.key
 enum class RowLook { WIDE_CARDS, FILLED, SCROLLING }
 
 /**
- * Six covers fill a TV's width: a row with fewer used to leave the rest empty (issue #996). Up to [WIDE_SLOTS], they're
- * wide cards, a third of the width each; four or five, covers sharing the width; six or more, covers that scroll.
+ * [across] covers fill a TV's width (six at the Medium [CoverSize]): a row with fewer used to leave the rest empty (issue
+ * #996). Up to [WIDE_SLOTS], they're wide cards, a third of the width each; fewer than [across], covers sharing the
+ * width; [across] or more, covers that scroll.
  */
-internal fun rowLook(count: Int): RowLook = when {
+internal fun rowLook(count: Int, across: Int = GRID_COLUMNS): RowLook = when {
     count <= WIDE_SLOTS -> RowLook.WIDE_CARDS
-    count < GRID_COLUMNS -> RowLook.FILLED
+    count < across -> RowLook.FILLED
     else -> RowLook.SCROLLING
 }
 
@@ -602,7 +603,7 @@ fun TvItemRow(row: TvRow) {
 /** Covers in a row (Tiles): wide cards for a few, covers sharing the width for a handful, scrolling covers for more. */
 @Composable
 private fun CoversRow(items: List<TvItem>) {
-    when (rowLook(items.size)) {
+    when (rowLook(items.size, LocalCoverSize.current.across)) {
         RowLook.SCROLLING -> WholeTiles(Space.Page) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
@@ -646,7 +647,7 @@ private fun TvGrid(items: List<TvItem>, columns: Int, tag: String, tile: @Compos
 
 /** One item as a cover (or a [wide] card): OK opens it (an album, a playlist…) or plays it (a radio). */
 @Composable
-fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = TILE_WIDTH, wide: Boolean = false) {
+fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCoverSize.current.tileWidth, wide: Boolean = false) {
     val nav = LocalNav.current
     val play = rememberTvPlay()
     // Artists' photos looked up this run (ArtistPhotos): the library's picture id may still be Navidrome's placeholder.

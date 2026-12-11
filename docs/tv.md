@@ -147,8 +147,11 @@ The TV has the settings that matter on a TV, each the same page as on the phone,
 - **Audio**: **Library sync**, **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing), **Audio
   passthrough** (below), **Mixes** (Siansa Beats' mix settings, how far a radio wanders, what plays when the queue
   ends), **Discovery** (how genres are told, where similar music comes from) and **Scrobbling**.
-- **Look**: **Theme** (the TV is always dark) and **Home**: Notices at the top on or off, Arrange Home (see Home
-  above), and at the foot of the page the kinds of notice.
+- **Look**: **Theme** (the TV is always dark), **Home**: Notices at the top on or off, Arrange Home (see Home
+  above), and at the foot of the page the kinds of notice; and **Cover size**: how big covers are in Home's rows,
+  the Library, Search and an artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6
+  across) is what the TV starts with. A row with fewer covers than fit across still fills the width, and a cover grid
+  chosen in Arrange Home keeps its own columns.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a

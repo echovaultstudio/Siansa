@@ -183,9 +183,9 @@ fun TvLibrary() {
                 }
             }
             tiles.isNullOrEmpty() -> EmptyNote(empty)
-            // Six across, as many as Home's rows show.
+            // As many across as Home's rows show, by the cover size picked (issue #1687).
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(GRID_COLUMNS),
+                columns = GridCells.Fixed(LocalCoverSize.current.across),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Page),
                 horizontalArrangement = Arrangement.spacedBy(Space.Page),

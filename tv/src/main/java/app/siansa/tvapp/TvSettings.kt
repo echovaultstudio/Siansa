@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,6 +113,19 @@ fun TvSettingsHub() {
             // The phone's Home page for the TV (issue #895): its notices and Arrange Home, on the TV itself.
             TvSettingRow(SettingsTiles.HOME.title, "Notices at the top, and the order, look, title and lines of Home's rows",
                 onClick = { nav.navigate(TvRoutes.ARRANGE) }, icon = SettingsTiles.HOME.icon)
+            // One size for the covers in every row and grid (issue #1687): Home, the Library, Search, an artist's releases.
+            val coverSize by remember { TvPrefs.coverSize(context) }.collectAsStateWithLifecycle()
+            var pickSize by remember { mutableStateOf(false) }
+            TvSettingRow("Cover size", "${coverSize.label} · how big covers are in rows and in the Library", onClick = { pickSize = true },
+                icon = Icons.Rounded.PhotoSizeSelectLarge, modifier = Modifier.testTag("tvCoverSize"))
+            if (pickSize) {
+                TvChoices("Cover size", CoverSize.entries.map { size ->
+                    coverSizeChoice(size, coverSize) to {
+                        TvPrefs.setCoverSize(context, size)
+                        AppLog.i("Tv", "Cover size: ${size.label} (${size.across} across)")
+                    }
+                }, onDismiss = { pickSize = false })
+            }
         }
         Group(SettingsTiles.SUPPORT) {
             // The phone's Help page (issue #895): Report a problem, debug logs, full requests and the log (the TV's own).
@@ -147,6 +161,10 @@ fun TvSettingsHub() {
         }
     }
 }
+
+/** A cover size as a choice: its name and how many fit across, the one in use said so. */
+internal fun coverSizeChoice(size: CoverSize, now: CoverSize): String =
+    "${size.label} · ${size.across} across" + if (size == now) " · in use" else ""
 
 /**
  * Whose music shows on the TV, and which of their libraries (music folders): the phone's Sources panel (Home's menu

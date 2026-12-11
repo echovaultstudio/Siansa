@@ -166,7 +166,9 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
         }
     }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalUriHandler provides links) {
+    // The cover size picked in Settings › Look (issue #1687), for every page's rows and grids.
+    val coverSize by remember { TvPrefs.coverSize(context) }.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalUriHandler provides links, LocalCoverSize provides coverSize) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 if (route != TvRoutes.NOW_PLAYING && route != TvRoutes.BOOK_PLAYER) {
@@ -223,6 +225,8 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
 object TvPrefs {
     private const val FILE = "tv"
     private const val OPENS_PLAYER = "opens_player"
+    private const val COVER_SIZE = "cover_size"
+    private var coverSizeNow: kotlinx.coroutines.flow.MutableStateFlow<CoverSize>? = null
 
     private fun prefs(context: android.content.Context) = context.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
 
@@ -230,6 +234,17 @@ object TvPrefs {
     fun opensPlayer(context: android.content.Context): Boolean = prefs(context).getBoolean(OPENS_PLAYER, true)
 
     fun setOpensPlayer(context: android.content.Context, on: Boolean) = prefs(context).edit().putBoolean(OPENS_PLAYER, on).apply()
+
+    /** How big covers are in rows and grids (issue #1687): Medium until another is picked, on this TV for every user. */
+    fun coverSize(context: android.content.Context): kotlinx.coroutines.flow.StateFlow<CoverSize> = coverSizeFlow(context)
+
+    fun setCoverSize(context: android.content.Context, size: CoverSize) {
+        prefs(context).edit().putString(COVER_SIZE, size.name).apply()
+        coverSizeFlow(context).value = size
+    }
+
+    private fun coverSizeFlow(context: android.content.Context) = coverSizeNow
+        ?: kotlinx.coroutines.flow.MutableStateFlow(CoverSize.of(prefs(context).getString(COVER_SIZE, null))).also { coverSizeNow = it }
 }
 
 /**
