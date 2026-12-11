@@ -1,6 +1,7 @@
 package app.siansa.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import app.siansa.net.SourceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,5 +29,19 @@ class YouCardTitleTest {
             .map { youCardTitle("max", it, serverColour(it, dark = true)).spanStyles.single().item.color }
         assertEquals(3, colours.toSet().size)
         assertTrue(colours.none { it == Color.Unspecified })
+    }
+
+    @Test fun theKindIsReadableOnTheCardInEitherTheme() {
+        // Gitar's review of #1681: the colour the card draws (made readable on it), not the raw one.
+        fun contrast(a: Color, b: Color): Double {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05) / (lo + 0.05)
+        }
+        for (card in listOf(Color.White, Color(0xFFF7F2FA), Color(0xFF1B1B1F), Color(0xFF161124))) {
+            for (kind in listOf(SourceKind.OPENSUBSONIC, SourceKind.EMBY, SourceKind.JELLYFIN)) {
+                val drawn = youCardTitle("max", kind, serverColourOn(kind, card)).spanStyles.single().item.color
+                assertTrue("$kind on $card", contrast(drawn, card) >= 4.5)
+            }
+        }
     }
 }

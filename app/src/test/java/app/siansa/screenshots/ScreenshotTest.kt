@@ -1870,6 +1870,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // The Settings start page (the owner, 13 Nov): you and your server, the services with their dots, and the
             // first group of tiles; a long server name and a service that doesn't answer.
+            // The top of Settings with each kind of server in its own colour (issue #1680), a short login so it shows.
+            Scene("settings_you_card_kinds") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    for (kind in listOf(SourceKind.OPENSUBSONIC, SourceKind.JELLYFIN, SourceKind.EMBY)) {
+                        app.siansa.ui.YouCard(
+                            app.siansa.data.AppSettings(navidromeUrl = "https://music.home.example", navidromeUser = "max", navidromePassword = "x", sourceKind = kind),
+                            listOf(app.siansa.data.UserEntry(0, "max", true)),
+                            app.siansa.data.LibraryStatus(1_762_000_000_000L, 2_100, 5_300, 45_093),
+                            app.siansa.data.SyncProgress(),
+                            app.siansa.ui.ServiceCheck(true, "Connected"),
+                        ) {}
+                    }
+                }
+            },
             Scene("settings_start") {
                 val s = app.siansa.data.AppSettings(
                     navidromeUrl = "https://music.home.example", navidromeUser = "maximilian-the-longest-login", navidromePassword = "x",
