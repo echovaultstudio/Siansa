@@ -200,8 +200,9 @@ class TvRemoteSweepTest {
 
     /** Every control on the page (a click or toggle action and some words) that the sweep never had the focus on. */
     private fun missed(reached: Set<String>): List<String> {
+        // A control that's greyed out (the only source's switch, which can't hide it) takes no focus, rightly.
         val controls = compose.onAllNodes(
-            hasClickAction() or SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick),
+            (hasClickAction() or SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)) and androidx.compose.ui.test.isEnabled(),
         ).fetchSemanticsNodes()
         return controls.mapNotNull { node ->
             val words = wordsOf(node).filter { it.isNotBlank() }
@@ -211,6 +212,7 @@ class TvRemoteSweepTest {
     }
 
     private fun check(name: String, content: @Composable () -> Unit) {
+        android.util.Log.d("SweepFocus", "Sweep focus: page " + name)
         page(content)
         val path = mutableListOf<String>()
         val reached = sweep(path)
@@ -338,6 +340,7 @@ class TvRemoteSweepTest {
      * next one and OK picks it; and right and left on a slider move it, without OK first.
      */
     @Test fun playbackChipsAndSlidersNeedNoOkFirst() {
+        android.util.Log.d("SweepFocus", "Sweep focus: page playbackChipsAndSlidersNeedNoOkFirst")
         val s = graph.settings.current
         graph.settings.save(s.copy(transcodeWifiKbps = 0, preloadWifi = 1))
         page { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
