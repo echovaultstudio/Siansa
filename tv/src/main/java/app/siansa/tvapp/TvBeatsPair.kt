@@ -34,13 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.log.AppLog
 import app.siansa.pairing.BeatsPairing
-import app.siansa.pairing.Pairing
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
 import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -79,7 +77,7 @@ fun TvBeatsPair() {
                 }
                 else -> {
                     PairStep(1, "Scan the code with your phone, on the same home network as the TV.")
-                    PairStep(2, "Siansa Beats' page opens. Sign in if it asks, then tap Add this TV.")
+                    PairStep(2, "Siansa Beats' page opens. Sign in if it asks, check it shows the number under the code, then tap Add this TV.")
                     PairStep(3, "In a few seconds the TV has a key of its own: nothing to type.")
                     Note(
                         if (settings.beatsKey.isNotBlank()) "This TV already has a key for Siansa Beats. Adding it again gives it a new one."
@@ -114,41 +112,26 @@ fun TvBeatsPair() {
 @Composable
 private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     val graph = LocalGraph.current
-    val key = remember(round, beatsUrl) { Pairing.newKey() }
+    // A key pair for this code (issue #1701): the public half in the code, the private half never leaves the TV.
+    val keys = remember(round, beatsUrl) { BeatsPairing.newKeys() }
     val code = remember(round, beatsUrl) { BeatsPairing.newCode() }
-    val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), key) }
+    val url = remember(round, beatsUrl) { BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), keys.public) }
+    val check = remember(keys) { BeatsPairing.checkNumber(keys.public) }
     var problem by remember(round, beatsUrl) { mutableStateOf<String?>(null) }
     LaunchedEffect(round, beatsUrl) {
-        while (true) {
-            delay(CLAIM_EVERY_MS)
-            val answer = withContext(Dispatchers.IO) { runCatching { graph.beats.get(BeatsPairing.claimPath(code)) } }
-            val sealed = answer.getOrNull()?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("sealed") as? kotlinx.serialization.json.JsonPrimitive }?.content
-            val failed = answer.exceptionOrNull()
-            if (failed is kotlinx.coroutines.CancellationException) throw failed
-            problem = failed?.let { "Siansa Beats isn't answering (${it.message}). Check its address on this page, and that it's 0.96 or newer." }
-            if (sealed == null) continue
-            val given = BeatsPairing.open(sealed, key)
-            if (given == null) {
-                AppLog.w("Beats", "Siansa Beats gave a key this code can't open")
-                continue
-            }
-            // Said to Siansa Beats first, which otherwise removes the key after ten minutes: the TV keeps the key only
-            // once it's told (Gitar's review of #1696). Asked again next time round when it doesn't get through (the key
-            // is given again until then). The claim is open, so it needs no key of the TV's.
-            val said = withContext(Dispatchers.IO) { runCatching { graph.beats.post(BeatsPairing.CLAIMED_PATH, BeatsPairing.claimedBody(code)) } }
-            val notSaid = said.exceptionOrNull()
-            if (notSaid is kotlinx.coroutines.CancellationException) throw notSaid
-            if (notSaid != null) {
-                AppLog.w("Beats", "Siansa Beats wasn't told the TV has its key: ${notSaid.message}")
-                continue
-            }
-            // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
-            // scrobble"); the other switches stay as they are.
-            graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
-            AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
-            onAdded(given.name.ifBlank { "this TV" })
-            break
+        val given = BeatsPairing.waitForKey(
+            get = { path -> withContext(Dispatchers.IO) { graph.beats.getOpen(path) } },
+            post = { path, body, key -> withContext(Dispatchers.IO) { graph.beats.postWithKey(path, body, key) } },
+            code = code, privateKey = keys.private, problem = { problem = it },
+        ) ?: run {
+            problem = "No word from Siansa Beats for ten minutes. Add it again for a new code."
+            return@LaunchedEffect
         }
+        // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
+        // scrobble"); the other switches stay as they are.
+        graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
+        AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
+        onAdded(given.name.ifBlank { "this TV" })
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Page)) {
         Box(
@@ -157,6 +140,9 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
         ) {
             QrCode(url, Modifier.fillMaxSize().testTag("tvBeatsQr"))
         }
+        // The same six digits as Siansa Beats' page: a request changed on the way wouldn't match.
+        Text("Siansa Beats shows $check", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("tvBeatsCheck"))
         problem?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.width(BEATS_QR_SIZE)) }
     }
 }
@@ -194,8 +180,6 @@ private fun PairStep(n: Int, text: String) {
 }
 
 private val BEATS_QR_SIZE = 320.dp
-/** How often the TV asks Siansa Beats for its key while the code shows. */
-private const val CLAIM_EVERY_MS = 3_000L
 private val PAIR_DOT = 32.dp
 private val ADDRESS_WIDTH = 480.dp
 /** A switch this Siansa Beats can't do yet: there, but quiet. */
