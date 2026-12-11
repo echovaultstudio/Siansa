@@ -67,4 +67,20 @@ class SpeedLogTest {
         k.message(260, "a frame (layout and drawing)")
         assertEquals("Slow press: Down on 'tv:home' took 290 ms to show (longest: a frame (layout and drawing), 260 ms)", k.slowLine(290, "tv:home"))
     }
+
+    @Test fun aScreenThatSettledBeforeTheNextOneIsSettled() {
+        // Gitar's review of #1677: settled, then a quiet main thread until the next press: settled, at its own time.
+        val s = SwitchTiming("tv:home", startedAt = 0, by = "OK")
+        s.message(end = 100, ms = 40, frame = true, name = "a frame (layout and drawing)")
+        assertTrue("settled by the time the next screen opens", s.settled(now = 5_000))
+        val line = s.line(now = 5_000, pictures = 0, gcs = 0, usedMb = 30, maxMb = 192, replaced = !s.settled(5_000))
+        assertTrue(line, "settled 100 ms" in line)
+    }
+
+    @Test fun aFrameLongAfterAPressIsntThePresss() {
+        // Gitar's review of #1677: a press that changed nothing isn't timed by a later animation's frame.
+        val k = SpeedLog.PendingKey("Right", at = 1_000)
+        assertTrue(k.counts(1_000 + 250))
+        assertFalse(k.counts(1_000 + SpeedLog.PRESS_GIVE_UP_MS + 1))
+    }
 }

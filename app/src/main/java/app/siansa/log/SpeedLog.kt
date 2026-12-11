@@ -25,6 +25,8 @@ object SpeedLog {
     const val GIVE_UP_MS = 10_000L
     const val SLOW_FRAME_MS = 34L
     const val SLOW_PRESS_MS = 200L
+    /** A frame this long after a press isn't the press's own: it changed nothing, and this is something else's. */
+    const val PRESS_GIVE_UP_MS = 3_000L
     /** A press before a screen switch started it when it's this recent. */
     const val PRESS_STARTS_SWITCH_MS = 1_000L
     /** A screen's presses are summed up after this long, or when the screen changes. */
@@ -46,27 +48,50 @@ object SpeedLog {
         pictures.incrementAndGet()
     }
 
-    /** Starts it on the main thread: once, for the TV app. Costs a line of text per main-thread message while on. */
+    private var printing = false
+
+    /** The main thread's messages as they start and finish: what each took and what it was. */
+    private val printer = android.util.Printer { line ->
+        val now = SystemClock.uptimeMillis()
+        if (line.startsWith(">")) {
+            messageStart = now
+            messageName = line
+        } else if (line.startsWith("<") && messageStart != 0L) {
+            finished(now, now - messageStart, messageName)
+            messageStart = 0L
+        }
+    }
+
+    /** Starts it on the main thread: once, for the TV app. */
     fun start(device: String) {
         if (started) return
         started = true
         AppLog.i("Speed", "Speed log on: $device")
-        Looper.getMainLooper().setMessageLogging { line ->
-            if (!AppLog.enabled) return@setMessageLogging
-            val now = SystemClock.uptimeMillis()
-            if (line.startsWith(">")) {
-                messageStart = now
-                messageName = line
-            } else if (line.startsWith("<") && messageStart != 0L) {
-                finished(now, now - messageStart, messageName)
-                messageStart = 0L
-            }
+        followLog()
+    }
+
+    /**
+     * The main thread's messages are read only while the log is on (Gitar's review of #1677): Android writes a line of
+     * text for each one while something reads them, a cost on the very thread being measured. Checked as it starts and
+     * at each press and screen, so it follows the log being switched on or off.
+     */
+    private fun followLog() {
+        val on = AppLog.enabled
+        if (on == printing) return
+        printing = on
+        Looper.getMainLooper().setMessageLogging(if (on) printer else null)
+        if (!on) {
+            switch = null
+            pendingKey = null
+            messageStart = 0L
         }
     }
 
     /** A press of the remote ([keyCode], at [eventTime] on the uptime clock). */
     fun key(keyCode: Int, eventTime: Long) {
-        if (!started || !AppLog.enabled) return
+        if (!started) return
+        followLog()
+        if (!AppLog.enabled) return
         lastKeyAt = eventTime
         lastKeyName = keyName(keyCode)
         pendingKey = PendingKey(lastKeyName, eventTime)
@@ -74,9 +99,13 @@ object SpeedLog {
 
     /** The screen changed to [route]. */
     fun screen(route: String) {
-        if (!started || !AppLog.enabled) return
+        if (!started) return
+        followLog()
+        if (!AppLog.enabled) return
         val now = SystemClock.uptimeMillis()
-        switch?.let { finish(it, now, replaced = true) }
+        // Settled already when nothing has run since (Gitar's review of #1677): a quiet main thread finishes no message
+        // to say so.
+        switch?.let { finish(it, now, replaced = !it.settled(now)) }
         presses.line()?.let { AppLog.i("Speed", it) }
         presses = Presses(route)
         val fromKey = lastKeyAt != 0L && now - lastKeyAt in 0..PRESS_STARTS_SWITCH_MS
@@ -99,9 +128,13 @@ object SpeedLog {
         pendingKey?.let { k ->
             k.message(ms, name)
             if (frame) {
+                // A press that changed nothing has no frame of its own: a later frame (an animation, the progress)
+                // isn't its, once it's older than a press could take (Gitar's review of #1677).
                 val took = end - k.at
-                presses.add(k.key, took, end)
-                if (took > SLOW_PRESS_MS) AppLog.i("Speed", k.slowLine(took, presses.route))
+                if (k.counts(end)) {
+                    presses.add(k.key, took, end)
+                    if (took > SLOW_PRESS_MS) AppLog.i("Speed", k.slowLine(took, presses.route))
+                }
                 pendingKey = null
             }
         }
@@ -146,6 +179,9 @@ object SpeedLog {
 
     /** A press waiting for its frame: the longest piece of work in between, to say what held it up. */
     internal class PendingKey(val key: String, val at: Long) {
+        /** Whether a frame ending at [end] is this press's: within [PRESS_GIVE_UP_MS] of it. */
+        fun counts(end: Long): Boolean = end - at <= SpeedLog.PRESS_GIVE_UP_MS
+
         var longest = 0L
         var longestName = ""
         fun message(ms: Long, name: String) {

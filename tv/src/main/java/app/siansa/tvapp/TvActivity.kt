@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.AppGraph
@@ -64,16 +66,6 @@ class TvActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * The remote's rewind and fast-forward keys go back and forward 10 seconds wherever the remote is in the app. Taken
-     * here, so they don't depend on what has the focus, and before Android hands them to the media session.
-     */
-    /** Every press of the remote, for the speed log (issue #1676), before anything handles it. */
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) app.siansa.log.SpeedLog.key(event.keyCode, event.eventTime)
-        return super.dispatchKeyEvent(event)
-    }
-
     /** The device, for the speed log's first line: what it is, its Android, its screen's refresh rate and memory. */
     private fun speedDevice(): String {
         val hz = runCatching { @Suppress("DEPRECATION") windowManager.defaultDisplay.refreshRate }.getOrNull()
@@ -84,6 +76,10 @@ class TvActivity : ComponentActivity() {
             ", ${Runtime.getRuntime().availableProcessors()} cores"
     }
 
+    /**
+     * The remote's rewind and fast-forward keys go back and forward 10 seconds wherever the remote is in the app. Taken
+     * here, so they don't depend on what has the focus, and before Android hands them to the media session.
+     */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val step = when (keyCode) {
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> SEEK_STEP_MS
@@ -128,7 +124,17 @@ fun TvSurface(content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.primary,
         rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = FOCUSED_ALPHA, hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
     )
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+    Surface(
+        Modifier.fillMaxSize()
+            // Every press of the remote, for the speed log (issue #1676), before anything on the page takes it.
+            .onPreviewKeyEvent { e ->
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
+                    app.siansa.log.SpeedLog.key(e.nativeKeyEvent.keyCode, e.nativeKeyEvent.eventTime)
+                }
+                false
+            },
+        color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground,
+    ) {
         CompositionLocalProvider(LocalRippleConfiguration provides focusRipple, content = content)
     }
 }
