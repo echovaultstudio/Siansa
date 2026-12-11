@@ -248,7 +248,7 @@ private fun ServiceRow(s: AppSettings, service: Service, check: ServiceCheck?, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(service.label, style = MaterialTheme.typography.bodyLarge)
+            Text(beatsNamed(service.label), style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(if (!on || !setUp) null else check?.ok)
                 Text(
@@ -280,7 +280,7 @@ internal fun SettingsCard(tag: String, modifier: Modifier = Modifier, content: @
 @Composable
 internal fun HubGroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        beatsNamed(text.uppercase()),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,

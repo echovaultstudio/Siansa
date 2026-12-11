@@ -254,7 +254,7 @@ private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifi
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.height(64.dp).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
         // The name on its own line, so "Audiobookshelf" fits; the dot beside the words it stands for, as on the Services page.
         Column(Modifier.fillMaxSize().padding(horizontal = Space.Medium), verticalArrangement = Arrangement.Center) {
-            Text(service.short, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(beatsNamed(service.short), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(check?.ok)
                 Text(check?.words ?: "Checking…", style = MaterialTheme.typography.labelSmall, color = if (check?.ok == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

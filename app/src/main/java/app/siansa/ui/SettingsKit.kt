@@ -95,7 +95,8 @@ internal fun settingValueColor(surface: Color): Color = if (surface.luminance() 
 /** A setting's name. */
 @Composable
 internal fun SettingName(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
+    // Siansa Beats' S in amber, as in its logo, wherever a setting names it.
+    Text(beatsNamed(text), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
 }
 
 /** What's set now. */
