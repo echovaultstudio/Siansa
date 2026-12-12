@@ -120,12 +120,25 @@ object PhonePairing {
      * opening Siansa Beats' Add this TV page ([openPage]), as before Siansa Beats 0.98.
      */
     suspend fun addTvToBeats(graph: AppGraph, reply: Pairing.Reply, openPage: (String) -> Unit): BeatsAdd {
-        if (reply.beatsPage.isBlank()) return BeatsAdd.NONE
         val s = graph.settings.current
-        val body = beatsAddBody(reply, s.beatsUrl, s.beatsKey)
+        return addTvToBeats(reply, s.beatsUrl, s.beatsKey, post = { path, body, key -> graph.beats.postWithKey(path, body, key) }) { page ->
+            withContext(Dispatchers.Main) { openPage(page) }
+        }
+    }
+
+    /** [addTvToBeats] with the request to Siansa Beats ([post]) and the page's opening ([openPage]) given, for tests. */
+    internal suspend fun addTvToBeats(
+        reply: Pairing.Reply,
+        phoneBeatsUrl: String,
+        phoneKey: String,
+        post: suspend (path: String, body: String, key: String) -> Unit,
+        openPage: suspend (String) -> Unit,
+    ): BeatsAdd {
+        if (reply.beatsPage.isBlank()) return BeatsAdd.NONE
+        val body = beatsAddBody(reply, phoneBeatsUrl, phoneKey)
         if (body != null) {
             try {
-                graph.beats.postWithKey(TV_ADD_PATH, body, s.beatsKey)
+                post(TV_ADD_PATH, body, phoneKey)
                 AppLog.i("Pairing", "This phone added the TV to Siansa Beats with its own key")
                 return BeatsAdd.ADDED
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -140,7 +153,7 @@ object PhonePairing {
         } else {
             AppLog.i("Pairing", "This phone can't add the TV to Siansa Beats itself (no key of its own, or another Siansa Beats): opening its page")
         }
-        withContext(Dispatchers.Main) { openPage(reply.beatsPage) }
+        openPage(reply.beatsPage)
         return BeatsAdd.PAGE
     }
 

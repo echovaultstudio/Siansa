@@ -175,6 +175,27 @@ class TvSetupTest {
         assertTrue(PhonePairing.sameBeats("HTTP://192.168.1.10:8090/", "192.168.1.10:8090"))
     }
 
+    @Test fun eachWayAddingTheTvToSiansaBeatsGoesIsSaid() = kotlinx.coroutines.runBlocking {
+        val reply = Pairing.Reply("http://192.168.1.10:8090/add-tv?code=c", "123 456", beatsCode = "c0de", beatsPublicKey = "BPK", beatsName = "TV")
+        val opened = mutableListOf<String>()
+        suspend fun add(r: Pairing.Reply = reply, key: String = "phone-key", post: suspend () -> Unit) =
+            PhonePairing.addTvToBeats(r, "http://192.168.1.10:8090", key, post = { path, _, k ->
+                assertEquals(PhonePairing.TV_ADD_PATH, path); assertEquals(key, k); post()
+            }) { opened += it }
+        assertEquals(PhonePairing.BeatsAdd.ADDED, add {})
+        assertEquals(PhonePairing.BeatsAdd.ADDED, add { throw app.siansa.net.ApiException("added already", 409) })
+        assertTrue(opened.isEmpty())
+        // Refused (an older Siansa Beats), or not reached: its page instead.
+        assertEquals(PhonePairing.BeatsAdd.PAGE, add { throw app.siansa.net.ApiException("Sign in", 403) })
+        assertEquals(PhonePairing.BeatsAdd.PAGE, add { throw java.io.IOException("no route") })
+        assertEquals(2, opened.size)
+        // No key of the phone's own: the page, without asking Siansa Beats at all.
+        assertEquals(PhonePairing.BeatsAdd.PAGE, add(key = "") { error("asked") })
+        // Nothing to add.
+        assertEquals(PhonePairing.BeatsAdd.NONE, add(Pairing.Reply()) { error("asked") })
+        assertEquals(listOf(reply.beatsPage, reply.beatsPage, reply.beatsPage), opened)
+    }
+
     @Test fun setUpYourTvSaysHowSiansaBeatsWent() {
         val reply = Pairing.Reply("http://beats/add-tv", "123 456")
         assertNull(app.siansa.ui.beatsDoneLine(Pairing.Reply(), null))
