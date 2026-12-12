@@ -1,6 +1,7 @@
 package app.siansa.tvapp
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
@@ -12,6 +13,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.siansa.SiansaApp
+import app.siansa.ui.LocalGraph
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.ThemeChoice
 import app.siansa.ui.ThemeMode
@@ -19,6 +23,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Siansa Beats' number on the TV after the phone's setup (issue #1710; Gitar's review of #1715): it shows full screen
@@ -62,5 +67,19 @@ class TvBeatsNumberTest {
         // A new setup's number shows again.
         show(TvPhoneSetup.Beats.Waiting("123 456"))
         compose.onNodeWithTag("tvBeatsNumberDigits").assertTextEquals("123 456")
+    }
+
+    @Test fun theNumberShowsOverTheWholeTvApp() {
+        // The whole TV app, signed in or not (the sign-in screen or Home): the number shows over it all the same.
+        val graph = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        TvPhoneSetup.showForTest(null)
+        compose.setContent {
+            CompositionLocalProvider(LocalGraph provides graph) {
+                SiansaTheme(ThemeChoice(mode = ThemeMode.DARK)) { TvRoot(MutableStateFlow(null)) }
+            }
+        }
+        shown(0)
+        show(TvPhoneSetup.Beats.Waiting("066 929"))
+        compose.onNodeWithTag("tvBeatsNumberDigits").assertTextEquals("066 929")
     }
 }

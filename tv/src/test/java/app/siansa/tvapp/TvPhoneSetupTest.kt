@@ -136,13 +136,6 @@ class TvPhoneSetupTest {
         assertFalse(tvBeatsNumberShows(TvPhoneSetup.Beats.Added("TV"), tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV"))))
     }
 
-    @Test fun theNumberShowsOverEveryScreen() {
-        val dir = listOf(java.io.File("src/main/java/app/siansa/tvapp"), java.io.File("tv/src/main/java/app/siansa/tvapp")).first { it.isDirectory }
-        val root = java.io.File(dir, "TvRoot.kt").readText()
-        // Before the sign-in screen's early return, so it shows over that and over Home alike.
-        assertTrue(root.indexOf("TvBeatsNumber()") in 0 until root.indexOf("TvSignIn()"))
-    }
-
     @Test fun theBeatsPageSaysWhereAddingFromThePhoneIs() {
         assertEquals(
             "Adding this TV from your phone. If Siansa Beats' page opened there, check it shows 123 456 and tap Add this TV.",
