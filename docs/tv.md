@@ -37,8 +37,9 @@ The first time you open it, the TV shows a QR code. One scan sets up everything 
 4. With **Siansa Beats** on, the phone adds the TV to Siansa Beats itself, with the phone's own key: nothing to open
    or check, and the TV connects with a key of its own within a few seconds (see [Scrobbling](#scrobbling)). This
    needs Siansa Beats 0.98 or newer and the phone added to it (Settings › Services › Siansa Beats › Add this phone).
-   Otherwise Siansa Beats' **Add this TV** page opens on the phone: check it shows the same six digits as the phone
-   (the TV shows them under Settings › Siansa Beats), sign in if it asks, and tap **Add this TV**. Siansa Beats' own
+   Otherwise Siansa Beats' **Add this TV** page opens on the phone: check it shows the same six digits as the TV,
+   sign in if it asks, and tap **Add this TV**. The TV shows the digits full screen as soon as it's set up, until it's
+   connected (**Hide** or Back closes them; they're under Settings › Siansa Beats too). Siansa Beats' own
    key never leaves the phone.
 
 Only what's switched on leaves the phone. The phone and the TV must be on the same home network: the phone only sends

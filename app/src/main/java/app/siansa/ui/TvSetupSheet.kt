@@ -237,7 +237,7 @@ internal fun beatsDoneLine(reply: Pairing.Reply, beats: PhonePairing.BeatsAdd?):
     beats == null -> "Siansa Beats: adding the TV…"
     beats == PhonePairing.BeatsAdd.ADDED -> "✓ Siansa Beats: the TV is added, with a key of its own. It connects in a few seconds."
     else -> "Siansa Beats: check its page shows ${reply.check}, then tap Add this TV. Sign in there if it asks. " +
-        "The TV shows the same number under Settings › Siansa Beats."
+        "The TV shows the same number."
 }
 
 private fun openBeats(links: androidx.compose.ui.platform.UriHandler, page: String) {

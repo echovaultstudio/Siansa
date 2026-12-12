@@ -108,6 +108,29 @@ class TvPhoneSetupTest {
         assertEquals("", TvPhoneSetup.beatsAddress("", ""))
     }
 
+    @Test fun theTvShowsSiansaBeatsNumberFirstThing() {
+        val waiting = tvBeatsNumberWords(TvPhoneSetup.Beats.Waiting("066 929"))
+        assertEquals("066 929", waiting.number)
+        assertTrue(waiting.line.contains("check it shows this number"))
+        assertEquals("Hide", waiting.button)
+        val problem = tvBeatsNumberWords(TvPhoneSetup.Beats.Waiting("066 929", "Siansa Beats isn't answering."))
+        assertTrue(problem.line.endsWith("\nSiansa Beats isn't answering."))
+        val added = tvBeatsNumberWords(TvPhoneSetup.Beats.Added("Siansa TV (SHIELD)"))
+        assertEquals(null, added.number)
+        assertEquals("✓ This TV was added as Siansa TV (SHIELD).", added.line)
+        assertEquals(null, tvBeatsNumberWords(TvPhoneSetup.Beats.Failed("No word.")).number)
+        // A hidden number stays hidden while it's waiting, even as a problem comes and goes; being added shows again.
+        assertEquals(tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929")), tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929", "x")))
+        assertTrue(tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929")) != tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV")))
+    }
+
+    @Test fun theNumberShowsOverEveryScreen() {
+        val dir = listOf(java.io.File("src/main/java/app/siansa/tvapp"), java.io.File("tv/src/main/java/app/siansa/tvapp")).first { it.isDirectory }
+        val root = java.io.File(dir, "TvRoot.kt").readText()
+        // Before the sign-in screen's early return, so it shows over that and over Home alike.
+        assertTrue(root.indexOf("TvBeatsNumber()") in 0 until root.indexOf("TvSignIn()"))
+    }
+
     @Test fun theBeatsPageSaysWhereAddingFromThePhoneIs() {
         assertEquals(
             "Adding this TV from your phone. If Siansa Beats' page opened there, check it shows 123 456 and tap Add this TV.",
