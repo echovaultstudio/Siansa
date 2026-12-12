@@ -251,7 +251,7 @@ internal fun partLine(part: Pairing.Part): String = when (part) {
     Pairing.Part.BOOKS -> "Your audiobooks and podcasts"
     Pairing.Part.LASTFM -> "Scrobbling to Last.fm"
     Pairing.Part.LISTENBRAINZ -> "Scrobbling to ListenBrainz or Koito"
-    Pairing.Part.BEATS -> "Its address, then its page opens to add the TV with a key of its own"
+    Pairing.Part.BEATS -> "Adds the TV, with a key of its own"
 }
 
 /** The services the picked servers have between them, in the order they're listed. */
