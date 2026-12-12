@@ -1,8 +1,5 @@
 <!-- release: 1.10.0 -->
 ### Fixed
-**This release is mostly about the TV app.** Siansa TV now does nearly everything the phone does, and sets itself up
-from your phone in one step.
-
 - **TV:** Home shows each row as soon as it's ready, no longer closes with Shortcuts, and stays still while you move
   along a row. A DJ mix with Untouched playback starts.
 - Pages run to the bottom of the screen behind the mini player, and Play buttons no longer flash grey before taking
@@ -10,6 +7,8 @@ from your phone in one step.
 - DJ mixes no longer play a song twice when another release names who's featured.
 
 ### Added
+- **This release is mostly about the TV app.** Siansa TV now does nearly everything the phone does, and sets itself
+  up from your phone in one step.
 - **TV: set up from your phone with one QR code.** Scan the code on the TV and pick the servers, users, libraries and
   services to bring over, with their logins. The phone adds the TV to Siansa Beats by itself (needs Siansa Beats
   0.98). Works on your home network only, locked with the TV's code.
