@@ -34,6 +34,12 @@ object TvPhoneSetup {
     private val beats_ = MutableStateFlow<Beats?>(null)
     val beats: StateFlow<Beats?> = beats_.asStateFlow()
 
+    /** Sets where adding to Siansa Beats has got to, for the TV's number to be tested on an emulator. */
+    @androidx.annotation.VisibleForTesting
+    fun showForTest(state: Beats?) {
+        beats_.value = state
+    }
+
     /**
      * Puts [setup] in place, then answers it (Gitar's review of #1713: the phone is told it worked only once it has):
      * null when the user in use couldn't be signed in, so the phone says it failed and opens no Siansa Beats page.

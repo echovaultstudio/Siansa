@@ -59,8 +59,12 @@ internal fun tvBeatsNumberKey(state: TvPhoneSetup.Beats): String = when (state) 
     is TvPhoneSetup.Beats.Failed -> "failed:${state.words}"
 }
 
+/** Whether the number shows for [state], when the showing [hidden] was closed: not when there's nothing, or it's that one. */
+internal fun tvBeatsNumberShows(state: TvPhoneSetup.Beats?, hidden: String?): Boolean =
+    state != null && tvBeatsNumberKey(state) != hidden
+
 /** How long "Siansa Beats is connected" stays before it goes by itself. */
-private const val ADDED_SHOWS_MS = 4_000L
+internal const val ADDED_SHOWS_MS = 4_000L
 
 /**
  * Siansa Beats' number on the TV, first thing (issue #1710): as soon as the TV is set up from the phone with Siansa Beats
@@ -73,8 +77,8 @@ fun TvBeatsNumber() {
     val state by TvPhoneSetup.beats.collectAsStateWithLifecycle()
     var hidden by rememberSaveable { mutableStateOf<String?>(null) }
     val now = state ?: return
+    if (!tvBeatsNumberShows(now, hidden)) return
     val key = tvBeatsNumberKey(now)
-    if (key == hidden) return
     val words = tvBeatsNumberWords(now)
     val hide = { hidden = key; AppLog.i("Beats", "The TV's Siansa Beats number was closed (${key.substringBefore(':')})") }
     if (now is TvPhoneSetup.Beats.Added) LaunchedEffect(key) { delay(ADDED_SHOWS_MS); hidden = key }

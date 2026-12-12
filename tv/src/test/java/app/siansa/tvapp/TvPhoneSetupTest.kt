@@ -124,6 +124,18 @@ class TvPhoneSetupTest {
         assertTrue(tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929")) != tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV")))
     }
 
+    @Test fun aClosedNumberStaysClosedUntilSomethingNewHappens() {
+        val waiting = TvPhoneSetup.Beats.Waiting("066 929")
+        assertFalse(tvBeatsNumberShows(null, null))
+        assertTrue(tvBeatsNumberShows(waiting, null))
+        val closed = tvBeatsNumberKey(waiting)
+        assertFalse(tvBeatsNumberShows(waiting, closed))
+        assertFalse(tvBeatsNumberShows(TvPhoneSetup.Beats.Waiting("066 929", "Siansa Beats isn't answering."), closed))
+        assertTrue(tvBeatsNumberShows(TvPhoneSetup.Beats.Added("TV"), closed))
+        assertTrue(tvBeatsNumberShows(TvPhoneSetup.Beats.Waiting("123 456"), closed))
+        assertFalse(tvBeatsNumberShows(TvPhoneSetup.Beats.Added("TV"), tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV"))))
+    }
+
     @Test fun theNumberShowsOverEveryScreen() {
         val dir = listOf(java.io.File("src/main/java/app/siansa/tvapp"), java.io.File("tv/src/main/java/app/siansa/tvapp")).first { it.isDirectory }
         val root = java.io.File(dir, "TvRoot.kt").readText()
