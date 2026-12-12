@@ -1,0 +1,49 @@
+# Contributing to Siansa
+
+Bug reports and feature requests go in [issues](https://github.com/echovaultstudio/Siansa/issues), or
+**Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome. `CLAUDE.md`
+has the full conventions; the short version is below.
+
+## Pull requests
+
+- Branch from `dev` and open the pull request against `dev`, one issue per pull request (`Fixes #N`).
+- Add a note in `changelog.d/` for anything a user notices (see [its README](changelog.d/README.md)). Don't edit
+  `CHANGELOG.md` or `version.txt`: the release writes them.
+- Add or update unit tests for any logic you change, and update the [docs](docs/README.md) for anything a user notices,
+  in the same pull request.
+
+## Branches and releases
+
+Everything goes to `dev` first. Each push to `dev` builds **Siansa Dev** and **Siansa TV Dev**, test builds installed
+next to the real apps (`.github/workflows/dev-app.yml`, `tv-dev.yml`). When `dev` is ready for everyone, it goes to
+`main` in one pull request, and that merge is the release: once the checks pass, CI raises the version by the size of
+the change (fixes 1.9.0 → 1.9.1, new features 1.9.1 → 1.10.0), tags `v<version>` with the notes, records them in
+`CHANGELOG.md` and the version in `version.txt`, sends the APK to the F-Droid repository and the app bundle to Google
+Play's testing tracks, and comments on each fixed issue with the version that has the fix. `RELEASES.md` lists every
+release with the pull requests in it.
+
+The app is never published as a file on GitHub: it reaches people only through F-Droid and Google Play.
+
+## Checks
+
+| Check | What it catches |
+|---|---|
+| **Build** (`assembleRelease`, `bundleRelease`) | Syntax and type errors; the release must compile and shrink with R8. |
+| **Unit tests** (`app/src/test`) | Mistakes in the app's own logic. Anything that reads a server's answers is tested against Navidrome, Emby and Jellyfin (`EveryServer.all`). |
+| **Screenshot tests** (`app/src/test/java/app/siansa/screenshots`) | Parts of the app drawn in light and dark, at normal and large font size, compared pixel by pixel with the approved pictures. When a new look is meant, label the pull request `record screenshots`: CI draws the pictures again, commits them and comments with each one that differs, before and after. |
+| **Android Lint** | Likely crashes, wrong Android API use and security issues. Errors fail the build. |
+| **Secret scan** (gitleaks) | Passwords, tokens or API keys anywhere in the history. |
+| **Real servers** (`.github/workflows/servers.yml`) | What the app asks of Navidrome, Emby and Jellyfin, against real ones with a test library. |
+| **Emulator tests** (`app/src/androidTest`) | The app on an Android emulator against a real Navidrome: spacing, scrolling, gestures and playback. They run nightly, after merges to `main`, and on a pull request labelled `ui`. |
+| **TV remote sweep** (`tv/src/androidTest`) | Every TV page walked with the remote, checking each control can be reached and works. On a pull request labelled `tv`. |
+| **Dependabot** | Pull requests for outdated libraries and alerts for known vulnerabilities. |
+
+## Building it yourself
+
+`gradle :app:assembleRelease` with Gradle 8.14+, JDK 17 and the Android SDK (platform 36). Before a pull request, run
+`gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
+
+The release signing key isn't in the repository: CI gets it from its secrets, and a local build is unsigned. To sign
+one with a key of your own, set `SIANSA_KEYSTORE` (the file's path), `SIANSA_KEYSTORE_PASSWORD`, `SIANSA_KEY_ALIAS` and
+`SIANSA_KEY_PASSWORD`. A build signed with your own key can't update a copy installed from Google Play or F-Droid, and
+the other way round.

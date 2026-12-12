@@ -32,21 +32,23 @@ More in [Getting started](docs/getting-started.md).
 
 ## What it does
 
-- **New in 1.0**: slide from the play button to start a DJ mix, a radio, a song path or songs that sound like the one
-  playing; a new audio engine with beat-matched DJ blends;
-  Android Auto; Siansa's own screen on a Chromecast or Google TV; internet radio and podcasts in Your Stations; and
-  Siansa for Android TV and Google TV ([in beta](docs/tv.md)).
-- **Library**: albums (A–Z, recently added, most played, random), artists, album and artist pages, search.
-- **Player**: background playback with notification and lock-screen controls, gapless playback, shuffle and repeat, a queue, ReplayGain (track or album, with pre-amp), and scrobbling back to Navidrome.
-- **Lyrics**: synced lyrics from Navidrome's OpenSubsonic API that scroll and highlight along with the song (tap a line to jump), plain lyrics otherwise.
-- **Animated covers**: animated cover.gif / cover.webp move on the album page and in now playing (lists show the first frame). An animated WebP, which Navidrome can't shrink, is downloaded once and kept on the phone.
-- **Covers offline**: covers are kept on the phone as you see them, new music gets its covers as it arrives, and one button downloads every album, artist and playlist cover at once, with an image cache that can have no size limit.
-- **Vibes and daily mixes**: each vibe covers part of the day (Morning, Daytime, Evening, Night by default). When you open the app, the vibe for the current hour builds today's mix:
-  1. If AI is on, the AI service you chose gets a small prompt: the vibe's guidance, its forbidden words, the day and time, the audio device (car Bluetooth, headphones…), your last 20 plays and the sound concepts AudioMuse understands. It answers with a title, a sound search and a one-line description. **Your library is never sent.**
-  2. The answer is rejected if it uses a forbidden word, and the vibe's fallback search is used instead.
-  3. AudioMuse's text search finds matching tracks by sound. The app picks a varied set, skips songs from recent days, limits tracks per artist and avoids the same artist twice in a row.
-  4. The mix is saved **only on the phone**. Nothing is written to Navidrome's playlists.
-- **Sound search**: the Search tab can also describe a sound ("rainy jazz piano") and play what AudioMuse finds.
+- **Mixes made for the moment**: today's mix for the time of day, vibes, mood radios, and **For now**, **Made for you**
+  and **More of you** made from your own listening. See [Home and your mixes](docs/home-and-mixes.md).
+- **DJ mixes**: slide up from the play button for a DJ mix, a radio, a song path or songs that sound like the one
+  playing, with blends that keep to the beat.
+- **Discovery**: song radio, Keep playing, similar albums and artists, Song path, Flow (describe a sound, set the
+  dials), Roll the dice, and artists and new releases you don't have yet. See [Discovery](docs/discovery.md).
+- **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
+  a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
+- **Your listening**: your month and your year, Time Machine, your sonic fingerprint, and scrobbling to Siansa Beats,
+  Last.fm or Koito. See [Your listening](docs/your-listening.md).
+- **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
+- **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)), signed in from your phone, with audio
+  passthrough.
+- **Yours to arrange**: Home's sections, cards and colours, several servers and users, and a source filter.
+
+The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
+never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
 
 ## A look around
 
@@ -80,60 +82,22 @@ More in [Getting started](docs/getting-started.md).
 
 <p align="center"><sub>The covers, artist pictures and names in these screenshots are made up; in the app you see your own library.</sub></p>
 
-## Getting it
+## What you need
 
-There's no APK to download here: the app comes from
+- An Android phone (8.0 or newer), or an Android TV or Google TV.
+- A music server your phone can reach: Navidrome (or another OpenSubsonic server), Jellyfin (10.9 or later) or Emby.
+- For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), one
+  Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
+- Optional: an AI service for mix titles ([AI features](docs/ai.md)), Last.fm or Koito for scrobbling, and
+  Audiobookshelf.
 
-- **Google Play**, a closed test for now: [join it](https://siansa.app/#join), or
-- the **Siansa F-Droid repository**, open to everyone: the address is at [siansa.app](https://siansa.app).
-
-Both update on their own. Or build it from this source (below): a build of your own is signed with your own key, so it can't update an installed copy from Play or F-Droid, and the other way round.
-
-## Setup
-
-1. In Settings, enter:
-   - **Your server**: address (e.g. `http://192.168.1.10:4533`), username, password.
-   - **Siansa Beats** (under Settings › Services): its address, for the mixes, radios, levelling and DJ blends.
-   - **AudioMuse-AI** (optional, when there's no Siansa Beats): address of its web/API port (e.g. `http://192.168.1.10:8000`) and its API token if authentication is on. Text search (CLAP) must be enabled.
-   - **AI** (optional, under Settings › Services): a service, its key and a model, for mix titles. See [AI features](docs/ai.md).
-   - **Audiobookshelf** (optional, under Settings › Services): address and an API token or login.
-2. Use **Test** next to each section, then **Save**.
-3. Only with AudioMuse-AI and no Siansa Beats: install the **Siansa plugin** on it (see [siansa-beats](https://github.com/echovaultstudio/siansa-beats)) and choose it
-   under Settings › Playback › Loudness. It measures each song's loudness and how it starts and ends, for
-   levelling and smooth crossfades, and finds similar albums and artists.
-
-## Quality checks
-
-Every push to `main` and every pull request runs `.github/workflows/ci.yml`:
-
-| Check | What it catches |
-|---|---|
-| **Build** (`assembleRelease`) | Syntax and type errors; the release APK must compile and shrink with R8. |
-| **Unit tests** (`app/src/test`) | Mistakes in the app's own logic: server addresses, cover detection, ReplayGain, release types, name matching, the home-network check. Run in seconds, no phone needed. |
-| **Screenshot tests** (`app/src/test/java/app/siansa/screenshots`) | Parts of the app drawn in light and dark, at normal and 130 % font size, and compared pixel by pixel with the approved pictures in `app/src/test/screenshots`: words cut off, text too faint in light mode, gaps that moved. Drawn on the build machine (Roborazzi on Robolectric), no phone needed. Pull requests only. When a new look is meant, label the pull request `record screenshots`: `.github/workflows/screenshots.yml` draws the pictures again, commits them to it and comments on it with each picture that differs from main, before and after. Merging the pull request approves them. |
-| **Plugin tests** (in the [siansa-beats](https://github.com/echovaultstudio/siansa-beats) repository, `plugins/SiansaAnalysis/tests`) | Mistakes in the AudioMuse-AI plugin: loudness against the BS.1770 reference, fade shapes, the ramp layout the app reads, similar lists and when they rebuild. |
-| **Android Lint** | Likely crashes, wrong Android API use for older versions, and security issues. Errors appear as annotations on the commit. |
-| **Secret scan** (gitleaks, `.gitleaks.toml`) | Passwords, tokens or API keys committed anywhere in the history. |
-| **Emulator tests** (`app/src/androidTest`) | The app on an Android emulator against a real Navidrome behind a phone-speed link: animated covers downloaded once and shown as stills in lists, songs playing while covers load, and a tour of every page that plays songs from several of them. Screenshots of every page and the app's log go to the `ci-screens` branch. They run after each merge to main and nightly, and on a pull request labelled `ui` (`.github/workflows/ui-tests.yml`, on GitHub's runner, again on each push while the label is on), and report problems without holding back releases (song start times on the throttled emulator vary too much to fail on; slow starts are listed in the run). |
-| **Dependabot** (`.github/dependabot.yml`) | Weekly pull requests for outdated libraries and alerts for known vulnerabilities in them. |
-
-Every pull request, push and nightly run builds the app and runs Lint, the unit tests and the secret scan, whatever changed, and compiles the emulator tests so a pull request can't break them unseen. The emulator tests run every night, and after merges to main that can change the app. Gradle's build cache reuses unchanged work. Pull requests and the quick checks run on GitHub's runners; pushes to main, the emulator tests and releases run on the owner's own runner when the `RUNS_ON` repository variable names it (see `.github/workflows/ci.yml`).
-
-A release is published from main when the build, Lint, unit tests and secret scan pass. A failing check shows a red cross on the commit, and its details are in the run's annotations.
-
-Inside the app, with **Settings › Help › Debug logs** on, the log records each start (version, phone, settings that change behaviour), why the app last closed (crash, freeze, killed for memory, swiped away; Android 11+), every error in background work, playback decisions, downloads and covers. **Problems** on the Logs page shows only warnings and errors.
-
-## Building
-
-GitHub Actions builds the app on every push to `main` and publishes a release once all quality checks pass. The version comes from `version.txt` (e.g. `0.0.3beta`). Each change adds a note in `changelog.d/` (see its README). When changes are merged to `main` and the checks pass, CI raises the version by the size of the change (fixes 0.1.3 → 0.1.4, new features 0.1.3 → 0.2.0, 1.0 only when asked for; see `changelog.d/README.md`), tags `v<version>` with the notes, records the section in `CHANGELOG.md` and the version in `version.txt`, sends the APK to the F-Droid repository and the app bundle to Google Play's beta (closed and internal testing). Edits to older changelog sections are copied to their releases too. `RELEASES.md` lists every release with the pull requests in it and is updated after each release.
-
-The release signing key isn't in the repository: CI gets it from the secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`, and a build without them is unsigned.
-
-To build locally: `gradle :app:assembleRelease` with Gradle 8.14+, JDK 17 and the Android SDK (platform 36). To sign it with a key of your own, set `SIANSA_KEYSTORE` (the file's path), `SIANSA_KEYSTORE_PASSWORD`, `SIANSA_KEY_ALIAS` and `SIANSA_KEY_PASSWORD` in the environment.
+[Getting started](docs/getting-started.md) walks through it. Everything else is in the [docs](docs/README.md).
 
 ## Contributing and reporting
 
-Bug reports and feature requests go in this repository's [issues](https://github.com/echovaultstudio/Siansa/issues), or **Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome here: one issue per pull request, with a note in `changelog.d/` and tests for what changes (see `CLAUDE.md` for the conventions CI checks).
+Bug reports and feature requests go in this repository's [issues](https://github.com/echovaultstudio/Siansa/issues),
+or **Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome: how the
+app is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
