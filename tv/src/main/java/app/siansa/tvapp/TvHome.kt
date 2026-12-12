@@ -731,7 +731,8 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCov
             TvTile(item.play.title, shortcutKind(item.play.route), if (own != null) null else item.play.cover, { nav.navigate(item.play.route) }, modifier,
                 width = width, wide = wide, colors = own)
         }
-        is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, item.songs.firstOrNull()?.cover, { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
+        // The cover Siansa Beats drew for it, as the phone's Siansa Beats rows show (issue #1717), else its first song's.
+        is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, tvBeatsMixCover(item.mix, item.songs), { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
             modifier, width = width, wide = wide)
         is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
         is TvItem.OfCardSong -> item.songs[item.index].let { song ->
@@ -897,3 +898,14 @@ internal fun steadyRows(old: List<TvRow>?, new: List<TvRow>): List<TvRow> {
  */
 internal fun showsSyncLine(sync: app.siansa.data.SyncProgress): Boolean =
     !sync.quiet && sync.running
+
+/** A Siansa Beats mix's cover on the TV (issue #1717): the one Siansa Beats drew for it, else its first song's. */
+internal fun tvBeatsMixCover(mix: app.siansa.net.BeatsMixes.BeatsMix, songs: List<app.siansa.data.Song>): String? =
+    mix.cover ?: songs.firstOrNull()?.cover
+
+/**
+ * The cover Siansa Beats drew for the mix kept here as [keptId] (its page, issue #1717): the mix of [mixes] with that key
+ * (kept as "beats-" and its key, then whose it is), or null when it isn't one of Siansa Beats' or has none.
+ */
+internal fun tvKeptBeatsCover(keptId: String, mixes: List<app.siansa.net.BeatsMixes.BeatsMix>): String? =
+    mixes.firstOrNull { it.key.isNotBlank() && (keptId == "beats-" + it.key || keptId.startsWith("beats-" + it.key + "~")) }?.cover
