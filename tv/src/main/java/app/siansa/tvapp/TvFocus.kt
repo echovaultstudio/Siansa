@@ -302,8 +302,42 @@ val LocalStartFocus = androidx.compose.runtime.staticCompositionLocalOf<StartFoc
 /** One of the TV's pages: where the remote starts on it is set once, when it opens, not again as it scrolls. */
 @Composable
 fun TvPage(content: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalStartFocus provides remember { StartFocus() }, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalStartFocus provides remember { StartFocus() },
+        // The page's lists keep still while the remote moves along a row (issue #1716; the owner, 12 Dec: "when moving across in the
+        // list the whole screen shifts ever so slightly up and down quickly"). Rows of covers set their own (WholeTiles).
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SteadyPivot,
+        content = content,
+    )
 }
+
+/**
+ * How a TV page's list follows the remote: as the TV's own lists do (the focused part brought about [PIVOT] of the way
+ * down), but never for a nudge of a few pixels. A focused cover grows a little ([FOCUS_GROW]), and the list measured it
+ * grown: going along a row, each cover taking the focus grew while the last one shrank, and the page moved up and down
+ * by that much each time. A move smaller than [NUDGE] of the focused part's size is a cover growing, not the remote
+ * going somewhere, so the page keeps still.
+ */
+private object SteadyPivot : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        steadyPivotScroll(offset, size, containerSize)
+}
+
+/**
+ * How far to scroll a list so the part at [offset] ([size] long, in a list [containerSize] long) sits about [PIVOT] of
+ * the way along (as Compose's own TV lists), unless that's only a nudge ([NUDGE] of [size] or less): then not at all.
+ */
+internal fun steadyPivotScroll(offset: Float, size: Float, containerSize: Float): Float {
+    if (containerSize <= 0f) return 0f
+    val pivot = PIVOT * containerSize
+    // A part that fits but wouldn't end before the list does is brought to end with it instead.
+    val target = if (size <= containerSize && containerSize - pivot < size) containerSize - size else pivot
+    val distance = offset - target
+    return if (kotlin.math.abs(distance) <= size * NUDGE) 0f else distance
+}
+
+/** A move this small, as a share of the focused part's size, is a cover growing: more than [FOCUS_GROW] makes it move. */
+internal const val NUDGE = 0.08f
 
 /**
  * A value as plain words that opens something (issue #996): an artist's name, a genre, a label, on an album's page.
