@@ -50,12 +50,20 @@ object TvPhoneSetup {
         val plan = TvSetup.plan(setup, users, Users.active, activeSignedIn = now.navidromeReady)
         AppLog.i("Pairing", "Setup on the TV: ${if (plan.active != null) "signs in, " else ""}${plan.updates.size} updated, ${plan.adds.size} added")
         if (!withContext(Dispatchers.Main) { apply(context, graph, plan, signIn) }) return@withContext null
-        // Siansa Beats' address as the TV has it now: its own, or the phone's.
-        val beatsUrl = graph.settings.current.beatsUrl
+        // Siansa Beats' address as the TV has it now, or else the phone's, kept on the TV so it can ask for its key there
+        // (Gitar's review of #1713: a TV already signed in took no address from the sign-in).
+        val phoneBeats = (plan.active ?: setup.inUse).login.services?.beatsUrl.orEmpty()
+        val beatsUrl = beatsAddress(graph.settings.current.beatsUrl, phoneBeats)
+        if (setup.beats && beatsUrl.isNotBlank() && graph.settings.current.beatsUrl.isBlank()) {
+            withContext(Dispatchers.Main) { graph.settings.save(graph.settings.current.copy(beatsUrl = beatsUrl)) }
+        }
         val claim = if (setup.beats && beatsUrl.isNotBlank()) Claim.new(beatsUrl) else null
         claim?.let { graph.scope.launch { waitForBeats(graph, it) } }
         claim?.let { Pairing.Reply(beatsPage = it.page, check = it.check) } ?: Pairing.Reply()
     }
+
+    /** The Siansa Beats address to add the TV to: the TV's own when it has one, else the one from the phone. */
+    internal fun beatsAddress(tv: String, phone: String): String = tv.ifBlank { phone }
 
     /** One code for Siansa Beats: its key pair, the page the phone opens and the six digits both show. */
     private class Claim(val code: String, val keys: java.security.KeyPair, val page: String, val check: String) {

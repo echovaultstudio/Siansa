@@ -102,6 +102,12 @@ class TvPhoneSetupTest {
         }
     }
 
+    @Test fun siansaBeatsIsTheTvsOwnOrElseThePhones() {
+        assertEquals("http://tv-beats", TvPhoneSetup.beatsAddress("http://tv-beats", "http://phone-beats"))
+        assertEquals("http://phone-beats", TvPhoneSetup.beatsAddress("", "http://phone-beats"))
+        assertEquals("", TvPhoneSetup.beatsAddress("", ""))
+    }
+
     @Test fun theBeatsPageSaysWhereAddingFromThePhoneIs() {
         assertEquals(
             "Adding this TV from your phone: tap Add this TV on Siansa Beats' page there, which shows 123 456.",

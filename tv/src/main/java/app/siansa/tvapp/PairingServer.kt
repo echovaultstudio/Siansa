@@ -93,8 +93,10 @@ class PairingServer(
                 val from = client.inetAddress.hostAddress.orEmpty()
                 if (!fromHome(from)) {
                     AppLog.w("Pairing", "A setup from $from, outside the home network, was turned away")
+                    // Counted (and closed at the limit) before answering, so nothing queued behind it is heard.
+                    val closing = refusedOnce()
                     respond(out, 403, "text/plain", "Not for this TV")
-                    return refusedOnce()
+                    return closing
                 }
                 if (length !in 1..MAX_BODY) { respond(out, 413, "text/plain", "Too large"); return false }
                 val body = ByteArray(length)
@@ -107,8 +109,9 @@ class PairingServer(
                 val setup = Pairing.openSetup(String(body, 0, read, Charsets.UTF_8), key)
                 if (setup == null) {
                     AppLog.w("Pairing", "A setup that wasn't sealed with this screen's code was turned away")
+                    val closing = refusedOnce()
                     respond(out, 403, "text/plain", "Not for this TV")
-                    refusedOnce()
+                    closing
                 } else {
                     AppLog.i("Pairing", "Set up from $from: " + setup.servers.joinToString { AppLog.redact(it.login.url) + (if (it.inUse) " (in use)" else "") } +
                         if (setup.beats) ", and Siansa Beats" else "")
@@ -117,8 +120,10 @@ class PairingServer(
                         respond(out, 500, "text/plain", "Couldn't set up")
                         false
                     } else {
-                        respond(out, 200, "text/plain", Pairing.sealReply(reply, key))
+                        // Closed before answering, so nothing queued behind it is heard: one setup per code.
                         taken = true
+                        close()
+                        respond(out, 200, "text/plain", Pairing.sealReply(reply, key))
                         true
                     }
                 }
@@ -130,8 +135,10 @@ class PairingServer(
     /** One more request turned away; true (the server closes) once there were too many. */
     private fun refusedOnce(): Boolean {
         refused++
-        if (refused >= MAX_REFUSED) AppLog.w("Pairing", "Too many setups turned away: the code is closed")
-        return refused >= MAX_REFUSED
+        if (refused < MAX_REFUSED) return false
+        AppLog.w("Pairing", "Too many setups turned away: the code is closed")
+        close()
+        return true
     }
 
     private fun readLine(input: InputStream): String? {
