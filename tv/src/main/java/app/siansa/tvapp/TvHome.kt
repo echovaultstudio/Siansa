@@ -202,8 +202,11 @@ internal fun arranged(row: TvRow, section: Section, settings: app.siansa.data.Ap
     key = if (section in Section.SHOWN) section.id + ":" + row.title else section.id,
 )
 
-/** What Home's Sync pill shows: at rest, turning while a sync runs, red when the last one failed. */
-enum class SyncPill(val label: String) { IDLE("Sync"), SYNCING("Syncing…"), FAILED("Sync failed") }
+/**
+ * What Home's Sources pill shows: at rest, turning while a sync runs, red when the last one failed. Each opens Sources,
+ * where the servers are synced from and shown or hidden.
+ */
+enum class SyncPill(val label: String) { IDLE("Sources"), SYNCING("Syncing…"), FAILED("Sync failed") }
 
 /** Failed only for a sync that was asked for: the quiet check at start says nothing. */
 internal fun syncPill(sync: app.siansa.data.SyncProgress): SyncPill = when {
@@ -582,9 +585,11 @@ fun TvHome() {
                     // Opens the list, as Liked songs does on the phone (the owner, 14 Nov: it started playing instead).
                     TvButton("Liked songs", Icons.Rounded.Favorite, quiet = true, onClick = { nav.navigate(TvRoutes.LIKED) })
                 }
-                // Sync, here on Home (the owner, 14 Nov): OK syncs the library and its covers; no page opens and
-                // nothing pops up. The arrows turn while it runs and go red when it failed.
-                item("sync") { SyncPillButton(sync) }
+                // Sources, as the phone's Home pill with the same arrows (issue #1709; the owner, 12 Dec: "on phone when pressing
+                // the sync button it shows toggles for users on same server and they can be shown together"): OK opens
+                // the Sources page, with Sync all, each server's switch, its sync and its libraries. The arrows turn
+                // while a sync runs and go red when it failed.
+                item("sync") { SyncPillButton(sync, onOpen = { nav.navigate(TvRoutes.SOURCES) { launchSingleTop = true } }) }
                 if (notices.isNotEmpty()) {
                     item("divider") { TvPillDivider() }
                 }
@@ -834,8 +839,7 @@ fun rememberTvPlay(): TvPlay {
 
 /** Home's Sync pill: the circle of arrows Sync all has on the phone, turning while a sync runs, red after one failed. */
 @Composable
-private fun SyncPillButton(sync: app.siansa.data.SyncProgress) {
-    val graph = LocalGraph.current
+private fun SyncPillButton(sync: app.siansa.data.SyncProgress, onOpen: () -> Unit) {
     val state = syncPill(sync)
     val turn = if (state == SyncPill.SYNCING) {
         val turning = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync")
@@ -853,10 +857,8 @@ private fun SyncPillButton(sync: app.siansa.data.SyncProgress) {
         iconTurn = turn,
         modifier = Modifier.testTag("tvSync"),
         onClick = {
-            if (state == SyncPill.SYNCING) return@TvButton
-            AppLog.i("Tv", "Sync from Home's pill")
-            graph.refreshCovers(afterSync = true)
-            graph.sync.start(full = true)
+            AppLog.i("Tv", "Sources from Home's pill (${state.name.lowercase()})")
+            onOpen()
         },
     )
 }
