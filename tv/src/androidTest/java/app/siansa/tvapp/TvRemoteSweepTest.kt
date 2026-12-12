@@ -220,7 +220,7 @@ class TvRemoteSweepTest {
 
     @Test fun settingsHub() = check("Settings") { TvSettingsHub() }
     @Test fun passthrough() = check("Audio passthrough") { TvPassthrough() }
-    @Test fun sources() = check("Show music from") { TvSources() }
+    @Test fun sources() = check("Sources") { TvSources() }
     // Scrobbling has no row on the TV (issue #1686), but Services opens it for Last.fm and ListenBrainz.
     @Test fun scrobbling() = check(app.siansa.ui.SettingsTiles.SCROBBLING.title) { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
     @Test fun sound() = check(app.siansa.ui.SettingsTiles.PLAYBACK.title) { app.siansa.ui.CrossfadeScreen(LocalNav.current) }

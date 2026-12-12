@@ -20,7 +20,7 @@ class TvSimplerSettingsTest {
         val rows = Regex("""TvSettingRow\("([^"]+)"|TvSwitchRow\("([^"]+)"|TvPageRow\(SettingsTiles\.(\w+)""").findAll(hub)
             .map { m -> m.groupValues.drop(1).first { it.isNotEmpty() } }.toList()
         assertEquals(
-            listOf("Show music from", "Add a server or user", "SERVER", "SERVICES", "Siansa Beats", "Library sync", "PLAYBACK", "SCROBBLING", "Cover size", "HELP", "What's new", "ABOUT",
+            listOf("Sources", "Add a server or user", "SERVER", "SERVICES", "Siansa Beats", "Library sync", "PLAYBACK", "SCROBBLING", "Cover size", "HELP", "What's new", "ABOUT",
                 "STORAGE", "Open Now playing when a song starts", "Sign out"),
             rows,
         )
