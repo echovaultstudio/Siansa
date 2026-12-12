@@ -379,7 +379,9 @@ fun TvMix(id: String) {
     val graph = LocalGraph.current
     val mix by produceState<app.siansa.data.Mix?>(null, id) { value = runCatching { graph.mixes.get(id) }.getOrNull() }
     val m = mix ?: return Loading()
-    val cover = m.songs.firstOrNull()?.cover
+    // A Siansa Beats mix's own cover, as on Home (issue #1717), else its first song's.
+    val beats by graph.beatsMixes.state.collectAsStateWithLifecycle()
+    val cover = tvKeptBeatsCover(id, beats?.shelves.orEmpty().flatMap { it.mixes }) ?: m.songs.firstOrNull()?.cover
     CollectionPage(
         title = m.title,
         coverId = cover,
