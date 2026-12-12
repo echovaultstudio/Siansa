@@ -106,7 +106,12 @@ private fun PairingCode() {
     val server = remember(round) {
         PairingServer(Pairing.newKey()) { setup ->
             // A sign-in that fails is answered as failed, and the same code can be scanned again.
-            TvPhoneSetup.take(context.applicationContext, graph, setup) { login, extra -> signIn(graph, login, extra) }
+            TvPhoneSetup.take(context.applicationContext, graph, setup) { login, extra -> signIn(graph, login, extra) }.also { reply ->
+                // Every server picked was already this TV's (brought up to date): this new user stays empty.
+                if (reply != null && !graph.settings.current.navidromeReady) withContext(Dispatchers.Main) {
+                    signInProblem = "This TV already has the servers you picked. Use one below, or pick another on your phone."
+                }
+            }
         }
     }
     LaunchedEffect(server) {

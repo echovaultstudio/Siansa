@@ -134,6 +134,14 @@ class TvSetupTest {
         assertTrue(plan.adds.isEmpty())
     }
 
+    @Test fun aTvThatHasThemAllSignsNothingInTwice() {
+        // Max is the TV's first user; Add a server or user made user 1, empty and in use; the phone sends only max.
+        val plan = TvSetup.plan(Pairing.Setup(listOf(server("max", inUse = true))), listOf(tvUser(0, "max"), tvUser(1, "")), activeId = 1, activeSignedIn = false)
+        assertNull(plan.active)
+        assertEquals(setOf(0), plan.updates.keys)
+        assertTrue(plan.adds.isEmpty())
+    }
+
     @Test fun aSignedInTvOnlyUpdatesAndAdds() {
         val setup = Pairing.Setup(listOf(server("MAX", inUse = true), server("kids"), server("kids")))
         val plan = TvSetup.plan(setup, listOf(tvUser(0, "max"), tvUser(1, "kids")), activeId = 0, activeSignedIn = true)

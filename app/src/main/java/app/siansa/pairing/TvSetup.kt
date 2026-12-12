@@ -8,7 +8,7 @@ import app.siansa.net.SourceKind
  *
  * A TV not signed in yet (the first time, or after Add a server or user made it a new, empty user) takes one server
  * into the user in use: the one marked in use on the phone, unless the TV already has that one as another user, then the
- * first one it doesn't have. Every other server updates the TV's user that has it (a new password, other libraries), or
+ * first one it doesn't have; none when it has them all, so nothing is signed in twice. Every other server updates the TV's user that has it (a new password, other libraries), or
  * becomes a new user. A server the TV's user in use already has changes nothing there: it's signed in.
  */
 object TvSetup {
@@ -29,9 +29,11 @@ object TvSetup {
 
     fun plan(setup: Pairing.Setup, users: List<TvUser>, activeId: Int, activeSignedIn: Boolean): Plan {
         val others = users.filter { it.id != activeId }
+        // Only a server the TV doesn't have yet (Gitar's review of #1713): with none, the user in use stays as it is,
+        // and the TV's own users are brought up to date.
         val active: Pairing.Server? = if (activeSignedIn) null else {
             val ordered = listOf(setup.inUse) + setup.servers.filter { it !== setup.inUse }
-            ordered.firstOrNull { s -> others.none { same(s, it) } } ?: setup.inUse
+            ordered.firstOrNull { s -> others.none { same(s, it) } }
         }
         val activeUser = users.firstOrNull { it.id == activeId }
         val updates = linkedMapOf<Int, Pairing.Server>()
