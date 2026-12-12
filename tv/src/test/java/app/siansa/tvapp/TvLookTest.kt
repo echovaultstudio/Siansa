@@ -53,4 +53,26 @@ class TvLookTest {
         assertEquals("Next: Untitled", nowLine(false, false, Song(id = "3", title = "Untitled")))
         assertEquals("", nowLine(false, false, null))
     }
+
+    @Test
+    fun aPageKeepsStillWhileACoverGrowsButFollowsTheRemote() {
+        // The owner, 12 Dec: going along a row, the whole page moved up and down a little each time.
+        val page = 1000f
+        val cover = 300f
+        val pivot = PIVOT * page
+        // At its place: no move; the same cover grown by the focus (its top a few pixels higher, it a bit bigger): still none.
+        assertEquals(0f, steadyPivotScroll(pivot, cover, page), 0.01f)
+        val grownBy = (1.06f - 1f) / 2f * cover
+        assertEquals(0f, steadyPivotScroll(pivot - grownBy, cover * 1.06f, page), 0.01f)
+        // Down to the next row (a cover and a gap further): the page follows, all the way.
+        assertEquals(cover + 24f, steadyPivotScroll(pivot + cover + 24f, cover, page), 0.01f)
+        // Up to the row above: back again.
+        assertEquals(-(cover + 24f), steadyPivotScroll(pivot - cover - 24f, cover, page), 0.01f)
+        // A part too near the end to sit at the pivot is brought to end with the list.
+        assertEquals(300f, steadyPivotScroll(500f, 800f, page), 0.01f)
+        // A cover ending a few pixels past the bottom, or starting a few before the top, is brought in all the same.
+        assertTrue(steadyPivotScroll(710f, cover, page) > 0f)
+        assertTrue(steadyPivotScroll(-10f, cover, page) < 0f)
+        assertTrue(NUDGE > (1.06f - 1f) / 2f * 1.06f)
+    }
 }
