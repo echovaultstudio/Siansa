@@ -191,7 +191,7 @@ private const val UNOFFERED_ALPHA = 0.5f
 
 /** What the Siansa Beats page says about adding the TV from the phone's setup (issue #1710). */
 internal fun tvBeatsFromPhoneLine(state: TvPhoneSetup.Beats): String = when (state) {
-    is TvPhoneSetup.Beats.Waiting -> "Adding this TV from your phone: tap Add this TV on Siansa Beats' page there, which shows ${state.check}." +
+    is TvPhoneSetup.Beats.Waiting -> "Adding this TV from your phone. If Siansa Beats' page opened there, check it shows ${state.check} and tap Add this TV." +
         (state.problem?.let { " $it" } ?: "")
     is TvPhoneSetup.Beats.Added -> "Added from your phone as ${state.name}."
     is TvPhoneSetup.Beats.Failed -> state.words

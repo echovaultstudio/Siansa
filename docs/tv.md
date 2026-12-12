@@ -34,9 +34,12 @@ The first time you open it, the TV shows a QR code. One scan sets up everything 
 3. Tap **Set up TV**. The TV signs in with your phone's server in use (or the first one picked), adds the others as
    its other users, with their logins and libraries, and syncs. Users shown together on your phone are shown
    together on the TV.
-4. With **Siansa Beats** on, its **Add this TV** page opens on the phone. Check it shows the same six digits as the
-   phone, sign in if it asks, and tap **Add this TV**. The TV picks up a key of its own within a few seconds (see
-   [Scrobbling](#scrobbling)). Siansa Beats' own key never leaves the phone.
+4. With **Siansa Beats** on, the phone adds the TV to Siansa Beats itself, with the phone's own key: nothing to open
+   or check, and the TV connects with a key of its own within a few seconds (see [Scrobbling](#scrobbling)). This
+   needs Siansa Beats 0.98 or newer and the phone added to it (Settings › Services › Siansa Beats › Add this phone).
+   Otherwise Siansa Beats' **Add this TV** page opens on the phone: check it shows the same six digits as the phone
+   (the TV shows them under Settings › Siansa Beats), sign in if it asks, and tap **Add this TV**. Siansa Beats' own
+   key never leaves the phone.
 
 Only what's switched on leaves the phone. The phone and the TV must be on the same home network: the phone only sends
 to a TV at a home-network address, and the TV only takes it from one. It's sealed with a key that's only in the QR
@@ -155,7 +158,7 @@ The TV sends what you play to your server, and to Siansa Beats, Last.fm or Liste
 under **Settings › Scrobbling** (each server or user on the TV has its own).
 
 - **Siansa Beats, from the sign-in code**: leave Siansa Beats on in **Set up your TV** on the phone (see
-  [Signing in](#signing-in)), and its Add this TV page opens there. While the TV waits for its key, **Settings ›
+  [Signing in](#signing-in)), and the phone adds the TV (or, with an older Siansa Beats, opens its Add this TV page). While the TV waits for its key, **Settings ›
   Siansa Beats** says so, with the six digits to check.
 - **Siansa Beats, from its own QR code** (to add it again, or to a TV that was typed in): **Settings › Siansa Beats**
   (or **Siansa Beats on this TV** under Scrobbling) shows a code. Scan it with your phone on the same home network: Siansa Beats' own page opens (sign in if it asks),
