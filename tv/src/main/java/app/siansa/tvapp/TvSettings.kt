@@ -91,7 +91,7 @@ fun TvSettingsHub() {
             // By the phone's name (issue #1709): the same page as Home's Sources pill.
             TvSettingRow("Sources", "Show or hide each user's music and libraries, and sync them. Also from Home's Sources pill.",
                 onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic, modifier = Modifier.testTag("tvSourcesRow"))
-            TvSettingRow("Add a server or user", "Sign in with the code on the TV, as the first time. Each keeps its own library.", onClick = {
+            TvSettingRow("Add a server or user", "Scan the code with your phone and pick what to add, or type one in. Each keeps its own library.", onClick = {
                 val id = Users.add(context) { }
                 AppLog.i("Tv", "Added user ${id + 1} on the TV")
                 Users.switchTo(context, id)

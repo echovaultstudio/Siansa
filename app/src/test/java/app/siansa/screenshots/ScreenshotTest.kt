@@ -1415,6 +1415,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.AddPhoneRow(false, app.siansa.pairing.BeatsJoin.State.Idle) {}
                 }
             },
+            // Set up your TV on the phone (issue #1710): servers with their libraries, one off, the services, and once sent.
+            Scene("tv_setup_from_phone") {
+                Column {
+                    app.siansa.ui.PanelLabel("SERVERS")
+                    app.siansa.ui.TvSetupServerRow("max", "OpenSubsonic · Home · In use on this phone", picked = true,
+                        libraries = listOf("Music" to true, "Two-hour mixes and continuous DJ sets" to false, "Kids" to true), onToggle = {}, onLibrary = {})
+                    app.siansa.ui.TvSetupServerRow("kids", "OpenSubsonic · Home", picked = false, libraries = listOf("Music" to true, "Kids" to true), onToggle = {}, onLibrary = {})
+                    app.siansa.ui.PanelLabel("SERVICES")
+                    app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.LISTENBRAINZ, picked = true) {}
+                    app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.BEATS, picked = false) {}
+                    app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), onOpenBeats = {}, onDone = {})
+                }
+            },
             // Siansa Beats' S in amber wherever a setting names it (issue #1697): a group's heading, a switch, a link.
             Scene("beats_name_in_settings") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {

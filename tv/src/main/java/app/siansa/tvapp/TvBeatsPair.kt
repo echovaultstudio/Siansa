@@ -68,6 +68,10 @@ fun TvBeatsPair() {
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Text("Siansa Beats on this TV", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            // Being added from the phone's setup (issue #1710): the phone opened Siansa Beats' page for it.
+            TvPhoneSetup.beats.collectAsStateWithLifecycle().value?.let { fromPhone ->
+                Note(tvBeatsFromPhoneLine(fromPhone))
+            }
             when {
                 !settings.beatsSetUp || changing -> BeatsAddress(settings.beatsUrl, onSaved = { changing = false; added = null; round++ })
                 added != null -> {
@@ -184,3 +188,11 @@ private val PAIR_DOT = 32.dp
 private val ADDRESS_WIDTH = 480.dp
 /** A switch this Siansa Beats can't do yet: there, but quiet. */
 private const val UNOFFERED_ALPHA = 0.5f
+
+/** What the Siansa Beats page says about adding the TV from the phone's setup (issue #1710). */
+internal fun tvBeatsFromPhoneLine(state: TvPhoneSetup.Beats): String = when (state) {
+    is TvPhoneSetup.Beats.Waiting -> "Adding this TV from your phone: tap Add this TV on Siansa Beats' page there, which shows ${state.check}." +
+        (state.problem?.let { " $it" } ?: "")
+    is TvPhoneSetup.Beats.Added -> "Added from your phone as ${state.name}."
+    is TvPhoneSetup.Beats.Failed -> state.words
+}
