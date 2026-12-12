@@ -149,7 +149,8 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.height(Space.Small))
-        SourceRow(
+        // A TV keeps no downloads (the owner, 10 Dec), so only the servers there.
+        if (!app.siansa.BuildConfig.TV_APP) SourceRow(
             name = "Only downloaded music",
             status = "Everything that isn't on your phone is hidden. Handy on a flight.",
             icon = Icons.Rounded.DownloadForOffline,
@@ -161,7 +162,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
                 graph.settings.setDownloadedOnly(on)
             },
         )
-        androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        if (!app.siansa.BuildConfig.TV_APP) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         PanelLabel("SERVERS")
         Column {
             users.forEach { user ->

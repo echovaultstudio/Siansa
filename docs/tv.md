@@ -59,9 +59,11 @@ Settings) always open that tab's own page, wherever you are. Left and right move
 what's off the screen, and stop at its ends; up and down change rows. In Settings, a row of choices or a slider
 answers at once: left and right move along the choices (OK picks one) or move the slider.
 
-- **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
-  the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it
-  runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
+- **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sources**, then your notices, as on
+  the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sources**
+  opens the same page as the phone's Sources: **Sync all**, then each server or user with its sync button, a switch to
+  show or hide their music (users on the same server can be shown together, as on the phone) and their libraries to
+  tick. Its circle of arrows turns while a sync runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
   played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
   this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
@@ -177,7 +179,8 @@ the same name:
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
   server or user** shows the code again: scan it with your phone and leave on the servers to add. Each keeps its own
   library and settings.
-  **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
+  **Sources**: whose music shows on the TV and which of their libraries, and syncing them, as Home's Sources pill
+  and the phone's Sources. **Your
   server** (its address and login) and **Services** (AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more).
 - **Siansa Beats**, a card of its own: the TV added from a code for your phone, its address, and a switch for each
   thing it does here (see [Scrobbling](#scrobbling)). It isn't among Services on the TV.

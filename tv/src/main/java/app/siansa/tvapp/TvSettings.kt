@@ -88,8 +88,9 @@ fun TvSettingsHub() {
                     modifier = if (active) Modifier.initialFocus() else Modifier,
                 )
             }
-            TvSettingRow("Show music from", "Each user's music and libraries: show or hide them here, as in the phone's Sources",
-                onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic)
+            // By the phone's name (issue #1709): the same page as Home's Sources pill.
+            TvSettingRow("Sources", "Show or hide each user's music and libraries, and sync them. Also from Home's Sources pill.",
+                onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic, modifier = Modifier.testTag("tvSourcesRow"))
             TvSettingRow("Add a server or user", "Scan the code with your phone and pick what to add, or type one in. Each keeps its own library.", onClick = {
                 val id = Users.add(context) { }
                 AppLog.i("Tv", "Added user ${id + 1} on the TV")
@@ -179,16 +180,13 @@ internal fun coverSizeChoice(size: CoverSize, now: CoverSize): String =
     "${size.label} · ${size.across} across" + if (size == now) " · in use" else ""
 
 /**
- * Whose music shows on the TV, and which of their libraries (music folders): the phone's Sources panel (Home's menu
- * there), the same switches and the same rules.
+ * Sources on the TV, from Home's Sources pill and Settings (issue #1709): the phone's Sources panel (Home's menu
+ * there), the same switches and the same rules. Sync all, each server's sync and its switch, and its libraries. Its own
+ * title is the page's, so there's no second one above it.
  */
 @Composable
 fun TvSources() {
-    Column(Modifier.fillMaxSize().padding(horizontal = TV_EDGE), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("Show music from", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-        Note("Pick whose music shows here, and which of their libraries. The user in use keeps their own settings and history.")
-        app.siansa.ui.SourcesPanel(Modifier.fillMaxSize())
-    }
+    app.siansa.ui.SourcesPanel(Modifier.fillMaxSize().padding(horizontal = TV_EDGE).testTag("tvSources"))
 }
 
 /** Audio passthrough (issue #860): Dolby and DTS music sent unchanged to the AV receiver. */
