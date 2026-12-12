@@ -107,6 +107,9 @@ private val TABS = listOf(
 fun TvRoot(searches: MutableStateFlow<String?>) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
+    // Siansa Beats' number full screen, first thing, while the phone's setup adds the TV there (issue #1710): over the
+    // sign-in screen or whichever page opens after it.
+    TvBeatsNumber()
     if (!settings.navidromeReady || signingIn) {
         TvSignIn()
         return

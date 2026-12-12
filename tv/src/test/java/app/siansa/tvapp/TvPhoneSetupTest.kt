@@ -108,6 +108,34 @@ class TvPhoneSetupTest {
         assertEquals("", TvPhoneSetup.beatsAddress("", ""))
     }
 
+    @Test fun theTvShowsSiansaBeatsNumberFirstThing() {
+        val waiting = tvBeatsNumberWords(TvPhoneSetup.Beats.Waiting("066 929"))
+        assertEquals("066 929", waiting.number)
+        assertTrue(waiting.line.contains("check it shows this number"))
+        assertEquals("Hide", waiting.button)
+        val problem = tvBeatsNumberWords(TvPhoneSetup.Beats.Waiting("066 929", "Siansa Beats isn't answering."))
+        assertTrue(problem.line.endsWith("\nSiansa Beats isn't answering."))
+        val added = tvBeatsNumberWords(TvPhoneSetup.Beats.Added("Siansa TV (SHIELD)"))
+        assertEquals(null, added.number)
+        assertEquals("✓ This TV was added as Siansa TV (SHIELD).", added.line)
+        assertEquals(null, tvBeatsNumberWords(TvPhoneSetup.Beats.Failed("No word.")).number)
+        // A hidden number stays hidden while it's waiting, even as a problem comes and goes; being added shows again.
+        assertEquals(tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929")), tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929", "x")))
+        assertTrue(tvBeatsNumberKey(TvPhoneSetup.Beats.Waiting("066 929")) != tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV")))
+    }
+
+    @Test fun aClosedNumberStaysClosedUntilSomethingNewHappens() {
+        val waiting = TvPhoneSetup.Beats.Waiting("066 929")
+        assertFalse(tvBeatsNumberShows(null, null))
+        assertTrue(tvBeatsNumberShows(waiting, null))
+        val closed = tvBeatsNumberKey(waiting)
+        assertFalse(tvBeatsNumberShows(waiting, closed))
+        assertFalse(tvBeatsNumberShows(TvPhoneSetup.Beats.Waiting("066 929", "Siansa Beats isn't answering."), closed))
+        assertTrue(tvBeatsNumberShows(TvPhoneSetup.Beats.Added("TV"), closed))
+        assertTrue(tvBeatsNumberShows(TvPhoneSetup.Beats.Waiting("123 456"), closed))
+        assertFalse(tvBeatsNumberShows(TvPhoneSetup.Beats.Added("TV"), tvBeatsNumberKey(TvPhoneSetup.Beats.Added("TV"))))
+    }
+
     @Test fun theBeatsPageSaysWhereAddingFromThePhoneIs() {
         assertEquals(
             "Adding this TV from your phone. If Siansa Beats' page opened there, check it shows 123 456 and tap Add this TV.",
