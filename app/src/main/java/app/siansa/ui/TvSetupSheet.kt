@@ -40,6 +40,7 @@ import app.siansa.log.AppLog
 import app.siansa.pairing.Pairing
 import app.siansa.pairing.PhonePairing
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -157,7 +158,8 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                             sending = if (reply == null) TvSending.Failed else TvSending.Done(reply)
                             // Siansa Beats: the phone adds the TV with its own key, or else opens its page, once.
                             if (reply != null && reply.beatsPage.isNotBlank()) {
-                                val how = PhonePairing.addTvToBeats(graph, reply) { page -> openBeats(links, page) }
+                                // On the app's scope (Gitar's review of #1714): tapping Done mustn't cut the add off halfway.
+                                val how = graph.scope.async { PhonePairing.addTvToBeats(graph, reply) { page -> openBeats(links, page) } }.await()
                                 sending = TvSending.Done(reply, how)
                             }
                         }

@@ -7,7 +7,9 @@ import app.siansa.AppGraph
 import app.siansa.data.AppSettings
 import app.siansa.data.UserEntry
 import app.siansa.log.AppLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.MediaType.Companion.toMediaType
@@ -138,7 +140,7 @@ object PhonePairing {
         } else {
             AppLog.i("Pairing", "This phone can't add the TV to Siansa Beats itself (no key of its own, or another Siansa Beats): opening its page")
         }
-        openPage(reply.beatsPage)
+        withContext(Dispatchers.Main) { openPage(reply.beatsPage) }
         return BeatsAdd.PAGE
     }
 
