@@ -54,7 +54,7 @@ fun TvSetupHost() {
 private sealed interface TvSending {
     data object Not : TvSending
     data object Busy : TvSending
-    data class Done(val reply: Pairing.Reply) : TvSending
+    data class Done(val reply: Pairing.Reply, val beats: PhonePairing.BeatsAdd? = null) : TvSending
     data object Failed : TvSending
 }
 
@@ -95,7 +95,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
             }
             when (val now = sending) {
                 is TvSending.Done -> {
-                    SetUpDone(now.reply, onOpenBeats = { page -> openBeats(links, page) }, onDone = onDone)
+                    SetUpDone(now.reply, now.beats, onOpenBeats = { page -> openBeats(links, page) }, onDone = onDone)
                     return@Column
                 }
                 else -> Unit
@@ -155,8 +155,11 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                         scope.launch {
                             val reply = withContext(Dispatchers.IO) { PhonePairing.send(graph.http, link, setup) }
                             sending = if (reply == null) TvSending.Failed else TvSending.Done(reply)
-                            // Siansa Beats' page for adding the TV, opened once, straight away.
-                            reply?.beatsPage?.takeIf { it.isNotBlank() }?.let { openBeats(links, it) }
+                            // Siansa Beats: the phone adds the TV with its own key, or else opens its page, once.
+                            if (reply != null && reply.beatsPage.isNotBlank()) {
+                                val how = PhonePairing.addTvToBeats(graph, reply) { page -> openBeats(links, page) }
+                                sending = TvSending.Done(reply, how)
+                            }
                         }
                     },
                 ) { Text(if (sending == TvSending.Busy) "Setting up…" else "Set up TV") }
@@ -208,23 +211,31 @@ internal fun TvSetupServiceRow(part: Pairing.Part, picked: Boolean, onToggle: (B
     )
 }
 
-/** Sent: what happens on the TV now, and Siansa Beats' page again if it's to be added. */
+/**
+ * Sent: what happens on the TV now, and Siansa Beats: being added ([beats] null), added by this phone, or its page
+ * opened to add it by hand (then offered again).
+ */
 @Composable
-internal fun SetUpDone(reply: Pairing.Reply, onOpenBeats: (String) -> Unit, onDone: () -> Unit) {
+internal fun SetUpDone(reply: Pairing.Reply, beats: PhonePairing.BeatsAdd?, onOpenBeats: (String) -> Unit, onDone: () -> Unit) {
     Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Page).testTag("tvSetupDone"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         Text("✓ Your TV is set up. It's syncing its library.", style = MaterialTheme.typography.bodyLarge)
-        if (reply.beatsPage.isNotBlank()) {
-            Text(
-                "Siansa Beats: check its page shows ${reply.check}, the same as the TV, then tap Add this TV. Sign in there if it asks.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        beatsDoneLine(reply, beats)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("tvSetupBeats"))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small, Alignment.End)) {
-            if (reply.beatsPage.isNotBlank()) TextButton(onClick = { onOpenBeats(reply.beatsPage) }) { Text("Open Siansa Beats") }
+            if (beats == PhonePairing.BeatsAdd.PAGE) TextButton(onClick = { onOpenBeats(reply.beatsPage) }) { Text("Open Siansa Beats") }
             Button(onClick = onDone) { Text("Done") }
         }
     }
+}
+
+/** What Set up your TV says about Siansa Beats once sent; null when it wasn't to be added. */
+internal fun beatsDoneLine(reply: Pairing.Reply, beats: PhonePairing.BeatsAdd?): String? = when {
+    reply.beatsPage.isBlank() || beats == PhonePairing.BeatsAdd.NONE -> null
+    beats == null -> "Siansa Beats: adding the TV…"
+    beats == PhonePairing.BeatsAdd.ADDED -> "✓ Siansa Beats: the TV is added, with a key of its own. It connects in a few seconds."
+    else -> "Siansa Beats: check its page shows ${reply.check}, then tap Add this TV. Sign in there if it asks. " +
+        "The TV shows the same number under Settings › Siansa Beats."
 }
 
 private fun openBeats(links: androidx.compose.ui.platform.UriHandler, page: String) {

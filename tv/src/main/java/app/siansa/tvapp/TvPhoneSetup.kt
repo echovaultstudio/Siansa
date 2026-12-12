@@ -20,7 +20,8 @@ import kotlinx.coroutines.withContext
  * A setup sent from the phone put in place on the TV (issue #1710): the server for the user in use (signed in as
  * before), the TV's other users brought up to date or added, each with the libraries and services picked on the phone,
  * the users shown together as on the phone, and, with Siansa Beats picked, the TV added to it with a key of its own:
- * the phone opens Siansa Beats' Add this TV page ([Pairing.Reply]) and the TV picks the key up here.
+ * the phone adds it with its own key (Siansa Beats 0.98), or else opens Siansa Beats' Add this TV page ([Pairing.Reply]),
+ * and the TV picks the key up here.
  */
 object TvPhoneSetup {
     /** Where adding the TV to Siansa Beats from a phone's setup has got to. */
@@ -59,20 +60,23 @@ object TvPhoneSetup {
         }
         val claim = if (setup.beats && beatsUrl.isNotBlank()) Claim.new(beatsUrl) else null
         claim?.let { graph.scope.launch { waitForBeats(graph, it) } }
-        claim?.let { Pairing.Reply(beatsPage = it.page, check = it.check) } ?: Pairing.Reply()
+        claim?.let { Pairing.Reply(beatsPage = it.page, check = it.check, beatsCode = it.code, beatsPublicKey = it.publicKey, beatsName = it.name) }
+            ?: Pairing.Reply()
     }
 
     /** The Siansa Beats address to add the TV to: the TV's own when it has one, else the one from the phone. */
     internal fun beatsAddress(tv: String, phone: String): String = tv.ifBlank { phone }
 
     /** One code for Siansa Beats: its key pair, the page the phone opens and the six digits both show. */
-    private class Claim(val code: String, val keys: java.security.KeyPair, val page: String, val check: String) {
+    private class Claim(val code: String, val keys: java.security.KeyPair, val name: String, val page: String, val check: String) {
+        val publicKey: String get() = BeatsPairing.encodePublic(keys.public)
+
         companion object {
             fun new(beatsUrl: String): Claim {
                 val keys = BeatsPairing.newKeys()
                 val code = BeatsPairing.newCode()
-                val page = BeatsPairing.pageUrl(beatsUrl, code, BeatsPairing.tvName(android.os.Build.MODEL.orEmpty()), keys.public)
-                return Claim(code, keys, page, BeatsPairing.checkNumber(keys.public))
+                val name = BeatsPairing.tvName(android.os.Build.MODEL.orEmpty())
+                return Claim(code, keys, name, BeatsPairing.pageUrl(beatsUrl, code, name, keys.public), BeatsPairing.checkNumber(keys.public))
             }
         }
     }

@@ -110,7 +110,7 @@ class TvPhoneSetupTest {
 
     @Test fun theBeatsPageSaysWhereAddingFromThePhoneIs() {
         assertEquals(
-            "Adding this TV from your phone: tap Add this TV on Siansa Beats' page there, which shows 123 456.",
+            "Adding this TV from your phone. If Siansa Beats' page opened there, check it shows 123 456 and tap Add this TV.",
             tvBeatsFromPhoneLine(TvPhoneSetup.Beats.Waiting("123 456")),
         )
         assertTrue(tvBeatsFromPhoneLine(TvPhoneSetup.Beats.Waiting("123 456", "Siansa Beats isn't answering.")).endsWith("isn't answering."))

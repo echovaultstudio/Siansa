@@ -1415,7 +1415,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.AddPhoneRow(false, app.siansa.pairing.BeatsJoin.State.Idle) {}
                 }
             },
-            // Set up your TV on the phone (issue #1710): servers with their libraries, one off, the services, and once sent.
+            // Set up your TV on the phone (issue #1710): servers with their libraries, one off, the services, and once sent:
+            // Siansa Beats added by the phone, or its page opened (Siansa Beats before 0.98).
             Scene("tv_setup_from_phone") {
                 Column {
                     app.siansa.ui.PanelLabel("SERVERS")
@@ -1425,7 +1426,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.PanelLabel("SERVICES")
                     app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.LISTENBRAINZ, picked = true) {}
                     app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.BEATS, picked = false) {}
-                    app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), onOpenBeats = {}, onDone = {})
+                    app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), app.siansa.pairing.PhonePairing.BeatsAdd.ADDED, onOpenBeats = {}, onDone = {})
+                    app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), app.siansa.pairing.PhonePairing.BeatsAdd.PAGE, onOpenBeats = {}, onDone = {})
                 }
             },
             // Siansa Beats' S in amber wherever a setting names it (issue #1697): a group's heading, a switch, a link.

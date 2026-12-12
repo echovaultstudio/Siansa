@@ -247,11 +247,19 @@ object Pairing {
     }
 
     /**
-     * The TV's answer to a [Setup], sealed with the same key so the phone knows it's from that TV: Siansa Beats' page
-     * for adding it and the six digits that page shows, when it's to be added; blank otherwise.
+     * The TV's answer to a [Setup], sealed with the same key so the phone knows it's from that TV: when it's to be added
+     * to Siansa Beats, its claim code, public key and name there, for the phone to add it with its own key (Siansa
+     * Beats 0.98), and Siansa Beats' page for adding it by hand with the six digits that page shows, if that can't be;
+     * blank otherwise.
      */
     @Serializable
-    data class Reply(val beatsPage: String = "", val check: String = "")
+    data class Reply(
+        val beatsPage: String = "",
+        val check: String = "",
+        val beatsCode: String = "",
+        val beatsPublicKey: String = "",
+        val beatsName: String = "",
+    )
 
     /** The most servers one setup takes: more is no phone's. */
     const val MAX_SERVERS = 16

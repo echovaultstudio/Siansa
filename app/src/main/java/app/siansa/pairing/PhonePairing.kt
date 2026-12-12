@@ -87,6 +87,64 @@ object PhonePairing {
         )
     }
 
+    /** How the TV got onto Siansa Beats after its setup: added by this phone, its page opened instead, or not asked. */
+    enum class BeatsAdd { ADDED, PAGE, NONE }
+
+    /**
+     * The request for this phone to add the TV to Siansa Beats with its own key (Siansa Beats 0.98; the owner, 12 Dec:
+     * it should connect automatically), as `POST /api/tv/add`'s body: the TV's claim code, public key and name from its
+     * sealed [reply]. Null when there's nothing to add, this phone has no key of its own for Siansa Beats ([phoneKey]),
+     * or the TV is to be added to another Siansa Beats than this phone's ([phoneBeatsUrl]).
+     */
+    fun beatsAddBody(reply: Pairing.Reply, phoneBeatsUrl: String, phoneKey: String): String? {
+        if (reply.beatsCode.isBlank() || reply.beatsPublicKey.isBlank() || phoneKey.isBlank()) return null
+        if (sameBeats(reply.beatsPage.substringBefore("/add-tv"), phoneBeatsUrl).not()) return null
+        return kotlinx.serialization.json.buildJsonObject {
+            put("code", kotlinx.serialization.json.JsonPrimitive(reply.beatsCode))
+            put("pk", kotlinx.serialization.json.JsonPrimitive(reply.beatsPublicKey))
+            put("name", kotlinx.serialization.json.JsonPrimitive(reply.beatsName))
+            put("kind", kotlinx.serialization.json.JsonPrimitive("tv"))
+        }.toString()
+    }
+
+    /** Whether two Siansa Beats addresses are the same one, written with or without `http://` and a last `/`. */
+    internal fun sameBeats(a: String, b: String): Boolean {
+        fun clean(s: String) = s.trim().trimEnd('/').substringAfter("://").lowercase()
+        return a.isNotBlank() && clean(a) == clean(b)
+    }
+
+    /**
+     * Adds the TV to Siansa Beats after its setup: with this phone's own key when it can ([beatsAddBody]), else by
+     * opening Siansa Beats' Add this TV page ([openPage]), as before Siansa Beats 0.98.
+     */
+    suspend fun addTvToBeats(graph: AppGraph, reply: Pairing.Reply, openPage: (String) -> Unit): BeatsAdd {
+        if (reply.beatsPage.isBlank()) return BeatsAdd.NONE
+        val s = graph.settings.current
+        val body = beatsAddBody(reply, s.beatsUrl, s.beatsKey)
+        if (body != null) {
+            try {
+                graph.beats.postWithKey(TV_ADD_PATH, body, s.beatsKey)
+                AppLog.i("Pairing", "This phone added the TV to Siansa Beats with its own key")
+                return BeatsAdd.ADDED
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: app.siansa.net.ApiException) {
+                // Added already: it picks its key up all the same.
+                if (e.code == 409) return BeatsAdd.ADDED
+                AppLog.w("Pairing", "Siansa Beats didn't take the TV from this phone (${e.code}: ${e.message}); opening its page instead")
+            } catch (e: Exception) {
+                AppLog.w("Pairing", "Couldn't reach Siansa Beats to add the TV (${e.message}); opening its page instead")
+            }
+        } else {
+            AppLog.i("Pairing", "This phone can't add the TV to Siansa Beats itself (no key of its own, or another Siansa Beats): opening its page")
+        }
+        openPage(reply.beatsPage)
+        return BeatsAdd.PAGE
+    }
+
+    /** Where a phone adds a TV it set up (Siansa Beats 0.98). */
+    const val TV_ADD_PATH = "/api/tv/add"
+
     /**
      * Sends [setup] to the TV; the TV's sealed answer once it has put it in place, or null when it couldn't be reached,
      * couldn't sign in with it (the TV says why) or didn't answer as that TV.
