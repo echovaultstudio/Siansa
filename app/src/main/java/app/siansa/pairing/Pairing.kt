@@ -17,8 +17,9 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Signing in the TV app from the phone (issue #860). The TV shows a QR code with its address on the home network and
- * a one-time key; the phone's Siansa sends it the server and login, sealed with that key (AES-GCM), so nothing on the
- * network can read or change it. The key only ever travels in the QR code, on screen.
+ * a one-time key; the phone's Siansa sends it the servers, logins, libraries and services picked there ([Setup], issue
+ * #1710), sealed with that key (AES-GCM), so nothing on the network can read or change it, and the TV answers sealed the
+ * same way ([Reply]). The key only ever travels in the QR code, on screen.
  *
  * The QR code opens a small page on the TV, `http://<tv>:<port>/#<key>`, in the phone's browser. The key is after the
  * `#`, which browsers never send, and the page's button opens `siansa://pair?tv=<tv>:<port>&k=<key>` in the app.
@@ -111,6 +112,44 @@ object Pairing {
          */
         val beatsUrl: String = "",
     ) {
+        /** Which services these hold (each one set up on the phone it came from). */
+        val parts: Set<Part>
+            get() = buildSet {
+                if (audioMuseUrl.isNotBlank()) add(Part.AUDIOMUSE)
+                if (aiProvider.isNotBlank()) add(Part.AI)
+                if (audiobookshelfUrl.isNotBlank()) add(Part.BOOKS)
+                if (lastFmSession.isNotBlank()) add(Part.LASTFM)
+                if (listenBrainzToken.isNotBlank()) add(Part.LISTENBRAINZ)
+                if (beatsUrl.isNotBlank()) add(Part.BEATS)
+            }
+
+        /**
+         * Only the services in [keep], the rest left out as if the phone had none of them (issue #1710): what isn't
+         * picked on the phone never leaves it.
+         */
+        fun only(keep: Set<Part>): Services = copy(
+            audioMuseUrl = if (Part.AUDIOMUSE in keep) audioMuseUrl else "",
+            audioMuseToken = if (Part.AUDIOMUSE in keep) audioMuseToken else "",
+            audioMuseUser = if (Part.AUDIOMUSE in keep) audioMuseUser else "",
+            audioMusePassword = if (Part.AUDIOMUSE in keep) audioMusePassword else "",
+            audioMuseServer = if (Part.AUDIOMUSE in keep) audioMuseServer else "",
+            aiProvider = if (Part.AI in keep) aiProvider else "",
+            aiKey = if (Part.AI in keep) aiKey else "",
+            aiModel = if (Part.AI in keep) aiModel else "",
+            aiAddress = if (Part.AI in keep) aiAddress else "",
+            audiobookshelfUrl = if (Part.BOOKS in keep) audiobookshelfUrl else "",
+            audiobookshelfToken = if (Part.BOOKS in keep) audiobookshelfToken else "",
+            audiobookshelfUser = if (Part.BOOKS in keep) audiobookshelfUser else "",
+            audiobookshelfPassword = if (Part.BOOKS in keep) audiobookshelfPassword else "",
+            lastFmApiKey = if (Part.LASTFM in keep) lastFmApiKey else "",
+            lastFmSecret = if (Part.LASTFM in keep) lastFmSecret else "",
+            lastFmUser = if (Part.LASTFM in keep) lastFmUser else "",
+            lastFmSession = if (Part.LASTFM in keep) lastFmSession else "",
+            listenBrainzUrl = if (Part.LISTENBRAINZ in keep) listenBrainzUrl else "",
+            listenBrainzToken = if (Part.LISTENBRAINZ in keep) listenBrainzToken else "",
+            beatsUrl = if (Part.BEATS in keep) beatsUrl else "",
+        )
+
         /** The services' names, as the phone lists what it would send ("AudioMuse, Last.fm"). */
         val names: List<String>
             get() = listOfNotNull(
@@ -174,6 +213,71 @@ object Pairing {
                 )
             }
         }
+    }
+
+    /** A service the phone can set up on the TV, a switch each on the phone (issue #1710). */
+    enum class Part(val label: String) {
+        AUDIOMUSE("AudioMuse-AI"), AI("AI service"), BOOKS("Audiobookshelf"), LASTFM("Last.fm"),
+        LISTENBRAINZ("ListenBrainz / Koito"), BEATS("Siansa Beats"),
+    }
+
+    /**
+     * One server or user the phone sends (issue #1710): its login (with the services picked, from that user's own
+     * settings on the phone), the name the phone gives it, the libraries ticked (none: all of them), whether it's the
+     * one to use, and whether its music shows with the one in use, as on the phone.
+     */
+    @Serializable
+    data class Server(
+        val login: Login,
+        val name: String = "",
+        val libraries: Set<String> = emptySet(),
+        val inUse: Boolean = false,
+        val shown: Boolean = false,
+    )
+
+    /**
+     * Everything one scan of the TV's code sets up (issue #1710): the servers and users picked on the phone, each with
+     * its libraries and services, and whether the TV is to be added to Siansa Beats (the phone then opens Siansa
+     * Beats' Add this TV page for it, with [Reply]'s address).
+     */
+    @Serializable
+    data class Setup(val servers: List<Server>, val beats: Boolean = false) {
+        /** The server to use on the TV: the one marked so, or else the first. */
+        val inUse: Server get() = servers.firstOrNull { it.inUse } ?: servers.first()
+    }
+
+    /**
+     * The TV's answer to a [Setup], sealed with the same key so the phone knows it's from that TV: Siansa Beats' page
+     * for adding it and the six digits that page shows, when it's to be added; blank otherwise.
+     */
+    @Serializable
+    data class Reply(val beatsPage: String = "", val check: String = "")
+
+    /** The most servers one setup takes: more is no phone's. */
+    const val MAX_SERVERS = 16
+
+    /** [setup] sealed with [key], as [seal]. */
+    fun sealSetup(setup: Setup, key: ByteArray, random: SecureRandom = SecureRandom()): String =
+        sealText(json.encodeToString(Setup.serializer(), setup), key, random)
+
+    /**
+     * The setup in [message], or null when it wasn't sealed with [key], was changed on the way or holds no server.
+     * A plain [Login] from a phone with an older Siansa is taken as a setup of that one server.
+     */
+    fun openSetup(message: String, key: ByteArray): Setup? {
+        val text = openText(message, key) ?: return null
+        val setup = runCatching { json.decodeFromString(Setup.serializer(), text) }.getOrNull()
+            ?: runCatching { json.decodeFromString(Login.serializer(), text) }.getOrNull()?.let { Setup(listOf(Server(it, inUse = true))) }
+            ?: return null
+        return setup.takeIf { s -> s.servers.isNotEmpty() && s.servers.size <= MAX_SERVERS && s.servers.all { it.login.url.isNotBlank() } }
+    }
+
+    fun sealReply(reply: Reply, key: ByteArray, random: SecureRandom = SecureRandom()): String =
+        sealText(json.encodeToString(Reply.serializer(), reply), key, random)
+
+    /** The TV's answer in [message], or null when it isn't sealed with [key] (not from that TV). */
+    fun openReply(message: String, key: ByteArray): Reply? = openText(message, key)?.let { text ->
+        runCatching { json.decodeFromString(Reply.serializer(), text) }.getOrNull()
     }
 
     /** What a pairing link says: the TV's address ("192.168.1.20:8123") and the key. */

@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val graph = (application as SiansaApp).graph
         graph.player.connect()
-        // Signing in the TV app from its QR code (issue #860).
+        // Setting up the TV app from its QR code (issues #860, #1710).
         PhonePairing.handle(this, graph, intent)
         setContent {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
                     } else Modifier.fillMaxSize()
                     Box(root) {
                         SiansaRoot()
+                        // Set up your TV, after a TV's QR code opened Siansa (issue #1710).
+                        app.siansa.ui.TvSetupHost()
                         // Since Android 15 the bar itself can't be coloured, so the app paints under it.
                         if (topBar == TopBarStyle.BLACK) {
                             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(ComposeColor.Black).testTag("blackTopBar"))

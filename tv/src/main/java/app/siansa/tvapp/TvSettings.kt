@@ -90,7 +90,7 @@ fun TvSettingsHub() {
             }
             TvSettingRow("Show music from", "Each user's music and libraries: show or hide them here, as in the phone's Sources",
                 onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic)
-            TvSettingRow("Add a server or user", "Sign in with the code on the TV, as the first time. Each keeps its own library.", onClick = {
+            TvSettingRow("Add a server or user", "Scan the code with your phone and pick what to add, or type one in. Each keeps its own library.", onClick = {
                 val id = Users.add(context) { }
                 AppLog.i("Tv", "Added user ${id + 1} on the TV")
                 Users.switchTo(context, id)

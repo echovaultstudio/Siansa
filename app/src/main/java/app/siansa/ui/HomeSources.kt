@@ -382,7 +382,7 @@ internal fun SourceRow(
 
 /** A library to tick on or off: a tick and the name in a rounded box. */
 @Composable
-private fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     // The listening pages' faint tile when it's on, only an edge when it's off (the owner, 12 Nov).
     val shape = RoundedCornerShape(50)
     Row(
@@ -409,7 +409,7 @@ private fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: ()
 }
 
 @Composable
-private fun PanelLabel(text: String) {
+internal fun PanelLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,

@@ -23,19 +23,29 @@ The TV app is the same Siansa as on your phone, in the same places: your TV gets
 
 ## Signing in
 
-The first time you open it, the TV shows a QR code.
+The first time you open it, the TV shows a QR code. One scan sets up everything from your phone.
 
 1. Scan the code with your phone's camera.
-2. Tap **Open in Siansa**. Leave **Also set up … on the TV** ticked to bring your phone's other services too
-   (AudioMuse, the AI service, Audiobookshelf, Last.fm and ListenBrainz, whichever are set up, and Siansa Beats'
-   address), then tap **Sign in**. Siansa Beats' key isn't sent: the TV gets one of its own (see
-   [Scrobbling](#scrobbling)).
-3. The TV signs in to the same server as your phone and syncs its library.
+2. Tap **Open in Siansa**. **Set up your TV** opens on the phone, with everything switched on:
+   - **Servers**: every server and user on your phone. Switch off any the TV shouldn't have, and tick the libraries
+     it should show under each one.
+   - **Services**: each one your phone has (AudioMuse-AI, the AI service, Audiobookshelf, Last.fm, ListenBrainz /
+     Koito and Siansa Beats). Switch off any the TV shouldn't have.
+3. Tap **Set up TV**. The TV signs in with your phone's server in use (or the first one picked), adds the others as
+   its other users, with their logins and libraries, and syncs. Users shown together on your phone are shown
+   together on the TV.
+4. With **Siansa Beats** on, its **Add this TV** page opens on the phone. Check it shows the same six digits as the
+   phone, sign in if it asks, and tap **Add this TV**. The TV picks up a key of its own within a few seconds (see
+   [Scrobbling](#scrobbling)). Siansa Beats' own key never leaves the phone.
 
-The phone and the TV must be on the same home network. Your phone sends the TV the server address and the login it
-uses, and the services you ticked, sealed with a key that's only in the QR code, so nothing else on the network can
-read them. A code that points anywhere other than your home network is ignored. Services the TV already has and the
-phone doesn't send stay as they are.
+Only what's switched on leaves the phone. The phone and the TV must be on the same home network: the phone only sends
+to a TV at a home-network address, and the TV only takes it from one. It's sealed with a key that's only in the QR
+code (AES-256-GCM), so nothing else on the network can read or change it. The TV answers sealed with the same key, so
+the phone knows it's that TV. The code takes one setup; after ten tries that weren't sealed with its key it closes
+and a new code shows. Services the TV already has and the phone doesn't send stay as they are.
+
+To add a server later, use **Settings › Add a server or user** on the TV: scan the new code and leave on what you
+want. A server the TV already has is brought up to date instead of added twice.
 
 No Siansa on your phone, or the TV isn't on Wi-Fi or Ethernet? Pick **Type it in instead** and enter the server
 address, username and password with the remote.
@@ -142,8 +152,11 @@ the phone:
 The TV sends what you play to your server, and to Siansa Beats, Last.fm or ListenBrainz / Koito once they're set up
 under **Settings › Scrobbling** (each server or user on the TV has its own).
 
-- **Siansa Beats, from a QR code**: **Settings › Siansa Beats** (or **Siansa Beats on this TV** under Scrobbling)
-  shows a code. Scan it with your phone on the same home network: Siansa Beats' own page opens (sign in if it asks),
+- **Siansa Beats, from the sign-in code**: leave Siansa Beats on in **Set up your TV** on the phone (see
+  [Signing in](#signing-in)), and its Add this TV page opens there. While the TV waits for its key, **Settings ›
+  Siansa Beats** says so, with the six digits to check.
+- **Siansa Beats, from its own QR code** (to add it again, or to a TV that was typed in): **Settings › Siansa Beats**
+  (or **Siansa Beats on this TV** under Scrobbling) shows a code. Scan it with your phone on the same home network: Siansa Beats' own page opens (sign in if it asks),
   and **Add this TV** gives the TV a key of its own, which the TV picks up, encrypted, within a few seconds. Nothing
   is typed on the TV. Siansa Beats
   lists each TV under Setup › Access, where you can remove it. Check that Siansa Beats' page shows the same six-digit number as the TV under the code before you tap Add.
@@ -162,7 +175,8 @@ The TV keeps its settings few, so they're quick to get around with the remote. E
 the same name:
 
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
-  server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
+  server or user** shows the code again: scan it with your phone and leave on the servers to add. Each keeps its own
+  library and settings.
   **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources. **Your
   server** (its address and login) and **Services** (AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more).
 - **Siansa Beats**, a card of its own: the TV added from a code for your phone, its address, and a switch for each
