@@ -400,10 +400,13 @@ internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: (
             Icon(Icons.Rounded.Check, null, Modifier.size(16.dp), tint = Accent)
             Spacer(Modifier.width(Space.Tight))
         }
+        // One line in its rounded box: a long library name ends in "…" rather than spilling out of it (issue #1710).
         Text(
             name,
             style = MaterialTheme.typography.labelMedium,
             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
