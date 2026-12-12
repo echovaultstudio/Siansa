@@ -22,7 +22,13 @@ import java.net.SocketException
  * code's key, or sent from outside the home network, is turned away; after [MAX_REFUSED] of those the server closes,
  * and a setup is taken once.
  */
-class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Setup) -> Pairing.Reply) {
+class PairingServer(
+    private val key: ByteArray,
+    /** Where a phone may send from: the home network (a test may say otherwise). */
+    private val fromHome: (String) -> Boolean = ::isHomeAddress,
+    /** Puts a setup in place and answers it; null when it couldn't be (the phone is told it failed). */
+    private val onSetup: suspend (Pairing.Setup) -> Pairing.Reply?,
+) {
     private var refused = 0
 
     /** Whether a setup was taken (the server then closes). */
@@ -34,9 +40,9 @@ class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Se
     var pageUrl: String? = null
         private set
 
-    /** Opens the server on any free port; returns the page's address, or null. */
-    fun open(): String? {
-        val address = homeAddress() ?: run {
+    /** Opens the server on any free port of [address] (the TV's on the home network); returns the page's address, or null. */
+    fun open(address: String? = homeAddress()): String? {
+        address ?: run {
             AppLog.w("Pairing", "No home-network address to show a sign-in code on")
             return null
         }
@@ -64,8 +70,8 @@ class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Se
         socket = null
     }
 
-    /** One request; true once a login was taken. */
-    private fun answer(client: Socket, port: Int): Boolean {
+    /** One request; true once a setup was taken, or too many were turned away (the server then closes). */
+    private suspend fun answer(client: Socket, port: Int): Boolean {
         client.soTimeout = READ_TIMEOUT_MS
         val input = BufferedInputStream(client.getInputStream())
         val requestLine = readLine(input) ?: return false
@@ -85,7 +91,7 @@ class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Se
             method == "POST" && path == Pairing.PATH -> {
                 // Only a phone on the home network (issue #1710): the server listens there, and asks anyway.
                 val from = client.inetAddress.hostAddress.orEmpty()
-                if (LanAddress.ipv4(from)?.let { LanAddress.usableAddress(it) && LanAddress.private(it) } != true) {
+                if (!fromHome(from)) {
                     AppLog.w("Pairing", "A setup from $from, outside the home network, was turned away")
                     respond(out, 403, "text/plain", "Not for this TV")
                     return refusedOnce()
@@ -156,6 +162,10 @@ class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Se
         const val MAX_REFUSED = 10
         private const val MAX_LINE = 8_192
 
+        /** Whether [address] is on a home network: a private IPv4 address, not a loopback. */
+        fun isHomeAddress(address: String): Boolean =
+            LanAddress.ipv4(address)?.let { LanAddress.usableAddress(it) && LanAddress.private(it) } == true
+
         /** The TV's IPv4 address on the home network: Ethernet or Wi-Fi, never a VPN's or a loopback. */
         fun homeAddress(): String? = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
@@ -163,7 +173,7 @@ class PairingServer(private val key: ByteArray, private val onSetup: (Pairing.Se
                 .flatMap { it.inetAddresses.toList() }
                 .filterIsInstance<Inet4Address>()
                 .mapNotNull { it.hostAddress }
-                .firstOrNull { a -> LanAddress.ipv4(a)?.let { LanAddress.usableAddress(it) && LanAddress.private(it) } == true }
+                .firstOrNull { isHomeAddress(it) }
         }.getOrNull()
 
         /**

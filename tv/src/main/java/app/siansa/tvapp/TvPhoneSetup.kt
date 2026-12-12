@@ -34,27 +34,27 @@ object TvPhoneSetup {
     val beats: StateFlow<Beats?> = beats_.asStateFlow()
 
     /**
-     * Takes [setup] (on the pairing server's thread): the reply at once, and the rest started in the app's scope.
+     * Puts [setup] in place, then answers it (Gitar's review of #1713: the phone is told it worked only once it has):
+     * null when the user in use couldn't be signed in, so the phone says it failed and opens no Siansa Beats page.
      * [signIn] signs the user in use in with a login and what goes with it, and says what went wrong (null: signed in).
      */
-    fun take(
+    suspend fun take(
         context: Context,
         graph: AppGraph,
         setup: Pairing.Setup,
         signIn: suspend (Pairing.Login, (AppSettings) -> AppSettings) -> String?,
-    ): Pairing.Reply {
+    ): Pairing.Reply? = withContext(kotlinx.coroutines.NonCancellable) {
+        // Not cut short when the sign-in screen gives way to Home part-way: the other users and the answer still come.
         val now = graph.settings.current
         val users = Users.all(context).map { TvSetup.TvUser(it.id, it.kind, it.server, it.user) }
         val plan = TvSetup.plan(setup, users, Users.active, activeSignedIn = now.navidromeReady)
         AppLog.i("Pairing", "Setup on the TV: ${if (plan.active != null) "signs in, " else ""}${plan.updates.size} updated, ${plan.adds.size} added")
-        // Siansa Beats' address as the TV will have it: its own, or the phone's.
-        val beatsUrl = now.beatsUrl.ifBlank { (plan.active ?: setup.inUse).login.services?.beatsUrl.orEmpty() }
+        if (!withContext(Dispatchers.Main) { apply(context, graph, plan, signIn) }) return@withContext null
+        // Siansa Beats' address as the TV has it now: its own, or the phone's.
+        val beatsUrl = graph.settings.current.beatsUrl
         val claim = if (setup.beats && beatsUrl.isNotBlank()) Claim.new(beatsUrl) else null
-        graph.scope.launch {
-            val ok = withContext(Dispatchers.Main) { apply(context, graph, plan, signIn) }
-            if (ok && claim != null) waitForBeats(graph, claim)
-        }
-        return claim?.let { Pairing.Reply(beatsPage = it.page, check = it.check) } ?: Pairing.Reply()
+        claim?.let { graph.scope.launch { waitForBeats(graph, it) } }
+        claim?.let { Pairing.Reply(beatsPage = it.page, check = it.check) } ?: Pairing.Reply()
     }
 
     /** One code for Siansa Beats: its key pair, the page the phone opens and the six digits both show. */

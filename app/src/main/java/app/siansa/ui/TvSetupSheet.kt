@@ -131,7 +131,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
             }
             if (sending == TvSending.Failed) {
                 Text(
-                    "Couldn't reach the TV. Check it's on the same Wi-Fi as this phone and still shows its code.",
+                    "The TV couldn't be set up. Check it's on the same Wi-Fi as this phone and still shows its code; if it says why, fix that and try again.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
@@ -212,7 +212,7 @@ internal fun TvSetupServiceRow(part: Pairing.Part, picked: Boolean, onToggle: (B
 @Composable
 internal fun SetUpDone(reply: Pairing.Reply, onOpenBeats: (String) -> Unit, onDone: () -> Unit) {
     Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Page).testTag("tvSetupDone"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("✓ Your TV is setting up. It syncs its library in a moment.", style = MaterialTheme.typography.bodyLarge)
+        Text("✓ Your TV is set up. It's syncing its library.", style = MaterialTheme.typography.bodyLarge)
         if (reply.beatsPage.isNotBlank()) {
             Text(
                 "Siansa Beats: check its page shows ${reply.check}, the same as the TV, then tap Add this TV. Sign in there if it asks.",

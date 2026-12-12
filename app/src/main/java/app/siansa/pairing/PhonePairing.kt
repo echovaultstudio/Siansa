@@ -87,9 +87,13 @@ object PhonePairing {
         )
     }
 
-    /** Sends [setup] to the TV; the TV's sealed answer, or null when it couldn't be reached or didn't answer as that TV. */
+    /**
+     * Sends [setup] to the TV; the TV's sealed answer once it has put it in place, or null when it couldn't be reached,
+     * couldn't sign in with it (the TV says why) or didn't answer as that TV.
+     */
     fun send(http: OkHttpClient, link: Pairing.Link, setup: Pairing.Setup): Pairing.Reply? {
-        val client = http.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
+        // The TV answers once it has signed in with the setup (asking the server first), so give it time.
+        val client = http.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(45, TimeUnit.SECONDS).build()
         val request = Request.Builder()
             .url("http://${link.tv}${Pairing.PATH}")
             .post(Pairing.sealSetup(setup, link.key).toRequestBody("text/plain".toMediaType()))

@@ -93,8 +93,8 @@ private fun Step(n: Int, text: String) {
 
 /**
  * The QR code, with a server of its own behind it for as long as it shows (issue #1710: the phone picks the servers,
- * libraries and services to set up, [TvPhoneSetup]). A login the server turns down (it couldn't be reached), or a code
- * closed after requests it turned away, brings a fresh code and says why.
+ * libraries and services to set up, [TvPhoneSetup]). A login the server turns down (it couldn't be reached) says why,
+ * and the phone is told; the same code can be scanned again. A code closed after requests it turned away is replaced.
  */
 @Composable
 private fun PairingCode() {
@@ -105,9 +105,8 @@ private fun PairingCode() {
     var failed by remember(round) { mutableStateOf(false) }
     val server = remember(round) {
         PairingServer(Pairing.newKey()) { setup ->
-            TvPhoneSetup.take(context.applicationContext, graph, setup) { login, extra ->
-                signIn(graph, login, extra).also { problem -> if (problem != null) round++ }
-            }
+            // A sign-in that fails is answered as failed, and the same code can be scanned again.
+            TvPhoneSetup.take(context.applicationContext, graph, setup) { login, extra -> signIn(graph, login, extra) }
         }
     }
     LaunchedEffect(server) {
