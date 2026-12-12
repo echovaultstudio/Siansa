@@ -148,11 +148,23 @@ as the vibe plays) and re-ranks the results:
 
 ## Time Machine counts
 
-Plays from Koito and Last.fm are merged by artist and title. The same listen usually reached both, so a song's
-count is the **higher** of the two, never the sum.
+Plays come from Siansa Beats or Koito, with Siansa's own history, merged by artist and title. The same listen usually
+reached each of them, so a song's count is the **highest** of them, never the sum. Last.fm isn't read for these.
 
-## Artists you might like
+## Discover's artists
 
-For each artist you play (most played first), similar artists come from your server (Last.fm through Navidrome),
-and from Deezer when that's too few. An artist similar to several you like comes first; then the more you play the
-artist it's like, and the more similar it is, the higher. Artists you already have are left out.
+Siansa Beats works them out each night (Siansa Beats' own README says more). It takes your 25 most played artists:
+each one's plays in the last 30 days count most, and all your plays add up to a little more, so this month's
+favourites lead and old ones still come. For the first 15 of them it asks Deezer for related artists. An artist is
+scored by how much you play the artists it's like, and how near it is to each (Deezer's first is nearest). Artists
+you already have, and the ones you said aren't for you, are left out; up to 18 are kept.
+
+Each artist says which of Siansa Beats' music servers the artists it's like are on. On Discover, a server chip
+that's off leaves out what came only from that user's server; an artist your library doesn't have at all (heard
+elsewhere) is on no server and stays.
+
+**Whether you have an album** (Missing albums, New releases): the two names are compared by their words, without
+what's in brackets (unless it says remix, live, acoustic, instrumental or demo), without the artist's own name and
+without words that only say which release it is (deluxe, edition, remastered, mixed, EP…). The same words, or all
+the words of the shorter name (two at least) in the longer, is the same album. A release named after a song of
+theirs you have is a single of that song.

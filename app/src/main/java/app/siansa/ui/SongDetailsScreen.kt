@@ -51,7 +51,7 @@ fun SongDetailsScreen(nav: NavController, songId: String) {
 
     Screen("Song details", nav) { padding ->
         LoadBox(page, Modifier.padding(padding)) { p ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars()) {
                 Row(Modifier.fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
                     Cover(p.song.cover, 300, Modifier.size(72.dp), RoundedCornerShape(8.dp))
                     Spacer(Modifier.width(Space.Page))

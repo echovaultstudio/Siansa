@@ -53,7 +53,9 @@ import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
-import app.siansa.mix.ArtistSuggestions
+import app.siansa.net.BeatsListens
+import app.siansa.net.BeatsDiscover
+import app.siansa.playback.PreviewPlayer
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
 import app.siansa.mix.Dice
@@ -80,13 +82,16 @@ import app.siansa.net.ActiveSource
 import app.siansa.net.AudioMuseApi
 import app.siansa.net.AudiobookshelfApi
 import app.siansa.net.BeatsApi
+import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsSound
+import app.siansa.net.BeatsCoverSource
+import app.siansa.ui.MixPictures
+import app.siansa.net.BeatsCovers
 import app.siansa.net.BookCoverSource
 import app.siansa.net.ChatApi
 import app.siansa.net.Connection
-import app.siansa.net.DeezerApi
 import app.siansa.net.EmbyApi
 import app.siansa.net.EmbyLogins
 import app.siansa.net.HistoryApi
@@ -142,6 +147,7 @@ import okhttp3.Protocol
 /** Everything the app shares, created once in [SiansaApp]. */
 @OptIn(UnstableApi::class)
 class AppGraph(val app: Application) {
+    init { MixPictures.attach(app) }  // how each mix's card was shown, for its page
     /**
      * Background work. An error in one job is logged (with where it happened) instead of closing the
      * app, and the other jobs carry on.
@@ -189,6 +195,18 @@ class AppGraph(val app: Application) {
                 chain.proceed(request)
             }
         }
+        // To Siansa Beats: the app's name, version and phone, and an id for the request, which the line below has
+        // too, so Siansa Beats' request log (0.95) and this one can be matched.
+        .addInterceptor { chain ->
+            val request = chain.request()
+            if (!BeatsHeaders.isBeats(settings.current.beatsUrl, request.url)) return@addInterceptor chain.proceed(request)
+            chain.proceed(
+                request.newBuilder()
+                    .header("User-Agent", BeatsHeaders.userAgent(BuildConfig.VERSION_NAME, android.os.Build.MODEL, BuildConfig.TV_APP))
+                    .header(BeatsHeaders.ID, BeatsHeaders.newId())
+                    .build()
+            )
+        }
         // Request log (only while logging is on): one line per request, covers counted (RequestTally). The
         // full detail of what went over the network (IP address, parameters, headers, size) is NetLog's, when asked for.
         .addInterceptor { chain ->
@@ -196,6 +214,7 @@ class AppGraph(val app: Application) {
             if (!AppLog.enabled) return@addInterceptor chain.proceed(request)
             val started = System.nanoTime()
             val where = request.url.host + request.url.encodedPath
+            val id = request.header(BeatsHeaders.ID)?.let { " · id $it" }.orEmpty()
             try {
                 val response = chain.proceed(request)
                 val ms = (System.nanoTime() - started) / 1_000_000
@@ -203,11 +222,11 @@ class AppGraph(val app: Application) {
                 val local = if (response.networkResponse == null && response.cacheResponse == null) " (from the phone)" else ""
                 // Covers are counted, not listed (the owner, 30 Nov): a page of them, or the cover download, was all the log held.
                 if (response.isSuccessful && !AppLog.fullRequests && RequestTally.isPicture(request.url.encodedPath)) RequestTally.add(ms, local.isNotEmpty())
-                else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local")
-                else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local")
+                else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local$id")
+                else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local$id")
                 response
             } catch (e: Exception) {
-                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}")
+                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}$id")
                 throw e
             }
         }
@@ -222,6 +241,15 @@ class AppGraph(val app: Application) {
     val imageHttp: OkHttpClient = http.newBuilder()
         .dispatcher(Dispatcher().apply { maxRequests = 24; maxRequestsPerHost = 6 })
         .connectionPool(ConnectionPool(6, 5, TimeUnit.MINUTES))
+        // A mix's cover from Siansa Beats is asked for with the app's key, as every call to it is (BeatsApi): a
+        // picture's address can't carry one. Only that address at Siansa Beats' own gets it.
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val s = settings.current
+            if (s.beatsKey.isNotBlank() && BeatsCovers.isCover(s.beatsUrl, request.url.toString())) {
+                chain.proceed(request.newBuilder().header("Authorization", "Bearer ${s.beatsKey}").build())
+            } else chain.proceed(request)
+        }
         // Animated covers Navidrome can't shrink: downloaded once, then answered from the phone.
         .addInterceptor(CoverStore.interceptor)
         // The server's stand-in for a cover it doesn't have right now: its fingerprint is kept, so one kept on the
@@ -302,6 +330,7 @@ class AppGraph(val app: Application) {
         route = { id ->
             when {
                 id != null && id.startsWith(Book.COVER_PREFIX) -> bookCovers
+                BeatsCovers.handles(id) -> beatsCovers  // a mix's own cover, drawn by Siansa Beats
                 OutsideSource.handles(id) -> outside
                 else -> guests.sourceFor(id)
             }
@@ -309,6 +338,8 @@ class AppGraph(val app: Application) {
     )
     /** Stations and podcast episodes (issue #353): only ever asked about their own ids. */
     private val outside: MusicSource by lazy { OutsideSource(subsonic) }
+    /** A Siansa Beats mix's own cover: only [MusicSource.coverUrl] is ever asked of it. */
+    private val beatsCovers: MusicSource by lazy { BeatsCoverSource({ settings.current.beatsUrl }, subsonic) }
     /** Only [MusicSource.coverUrl] is ever asked of it: book cover ids are routed here and nowhere else. */
     private val bookCovers: MusicSource by lazy { BookCoverSource(audiobookshelf, subsonic) }
     // Users shown together share a music server, but AudioMuse reads each login as a server of its own: a shown
@@ -388,7 +419,6 @@ class AppGraph(val app: Application) {
     )
     /** The AI service that writes mix titles and sound searches (issue #665). */
     val ai = ChatApi(http) { settings.current }
-    val deezer = DeezerApi(http)
 
     val selectors = SelectorStore(app)
     /** The home carousels set in Vibes (issue #253). */
@@ -442,7 +472,9 @@ class AppGraph(val app: Application) {
     val listenBrainz = ListenBrainzApi(http)
     val scrobbler = Scrobbler(app, settings, source, lastFm, listenBrainz, scope,
         beats = { path, body -> beats.post(path, body) }, sourceOf = { id -> library.userOf(id) },
-        albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist })
+        albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist },
+        // A shown user's song is their listen in Siansa Beats (issue #1624).
+        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } })
     val favorites = Favorites(subsonic, source, lastFm, settings, library, scope, beats = { path, body -> beats.post(path, body) })
     /** Favourite albums, starred in Navidrome (issue #275). */
     val favouriteAlbums = FavouriteAlbums(app, source, scope)
@@ -497,6 +529,23 @@ class AppGraph(val app: Application) {
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
     )
+    private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
+
+    /**
+     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * Max's): asked under their own login, kept on the phone apart, and asked while the user in use's are.
+     */
+    fun beatsMixesOf(user: Int): BeatsMixes = if (user == Users.active) beatsMixes else othersMixes.getOrPut(user) {
+        val file = java.io.File(app.filesDir, "beats_mixes__shown$user.json")
+        BeatsMixes(
+            { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
+            loadKept = { file.takeIf { it.exists() }?.readText() },
+            saveKept = { text -> file.writeText(text) },
+            weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+            isOn = { beatsMixes.on },
+        )
+    }
+
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)
@@ -508,7 +557,16 @@ class AppGraph(val app: Application) {
     /** What Home's rows showed last, so Home opens complete (HomeStore). */
     val homeStore = HomeStore(java.io.File(app.filesDir, Users.scoped("home")))
     val radios = Radios(this)
-    val suggestions = ArtistSuggestions(this)
+    /** Discover, worked out by Siansa Beats each night and kept on the phone to show at once (issue #1610). */
+    private val discoverFile get() = java.io.File(app.filesDir, Users.scoped("beats_discover.json"))
+    val discover = BeatsDiscover(
+        { path -> beats.get(path) }, { path, body -> beats.post(path, body) }, { BeatsListens.listener(settings.current) },
+        loadKept = { discoverFile.takeIf { it.exists() }?.readText() },
+        saveKept = { text -> discoverFile.writeText(text) },
+    )
+    // A preview takes the mini player's place, so whatever it would show is paused, the book too (Gitar, #1634).
+    // Only a loaded book is paused: pausing connects the book's service, which nobody without one needs (Gitar).
+    val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause(); if (bookPlayer.state.value.book != null) bookPlayer.pause() } }
     val notices = NoticeStore(app)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)

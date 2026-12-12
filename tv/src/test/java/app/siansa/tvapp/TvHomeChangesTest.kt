@@ -1,7 +1,5 @@
 package app.siansa.tvapp
 
-import app.siansa.data.DefaultSelectors
-import app.siansa.data.Mix
 import app.siansa.data.SyncPhase
 import app.siansa.data.SyncProgress
 import org.junit.Assert.assertEquals
@@ -9,35 +7,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The owner's TV list of 14 Nov: Today's mixes, Home's Sync pill, a mix's reason, the lyrics alone. */
+/** The owner's TV list of 14 Nov: Home's Sync pill, the lyrics alone (Today's mixes left the TV with issue #1670). */
 class TvHomeChangesTest {
-    private val today = "2026-11-14"
-    private fun mix(id: String, selector: String = id.substringAfter("$today-")) =
-        Mix(id = id, selectorId = selector, date = today, title = selector, description = "", query = "", songs = emptyList(), createdAt = 0, aiNamed = false)
-
     @Test
-    fun everyMixOfTheDayHasACardMadeOrToMake() {
-        val tiles = todayTiles(DefaultSelectors.all, listOf(mix("$today-evening")), today)
-        assertEquals(listOf("mv:morning", "mv:day", "mx:$today-evening", "mv:night"), tiles.map { it.key })
-    }
-
-    @Test
-    fun withNoVibeOnTheDaysFourAreThere() {
-        val off = DefaultSelectors.all.map { it.copy(enabled = false) }
-        assertEquals(listOf("mv:morning", "mv:day", "mv:evening", "mv:night"), todayTiles(off, emptyList(), today).map { it.key })
-        assertEquals(4, todayTiles(emptyList(), emptyList(), today).size)
-    }
-
-    @Test
-    fun aVibeSwitchedOffHasNoCardAndOtherMixesOfTodayFollow() {
-        val vibes = DefaultSelectors.all.map { if (it.id == "night") it.copy(enabled = false) else it }
-        val tiles = todayTiles(vibes, listOf(mix("$today-carousel-1", "carousel-1")), today)
-        assertEquals(listOf("mv:morning", "mv:day", "mv:evening", "mx:$today-carousel-1"), tiles.map { it.key })
-    }
-
-    @Test
-    fun todaysMixesAreLandscapeCards() {
-        assertTrue(TvRow("Today's mixes", emptyList(), landscape = true).landscape)
+    fun aRowCanBeLandscapeCards() {
+        assertTrue(TvRow("Wide cards", emptyList(), landscape = true).landscape)
         assertFalse(TvRow("Recently added", emptyList()).landscape)
     }
 
@@ -48,14 +22,23 @@ class TvHomeChangesTest {
         assertEquals(SyncPill.FAILED, syncPill(SyncProgress(error = "Couldn't reach the server")))
         // The quiet check at start says nothing when it fails.
         assertEquals(SyncPill.IDLE, syncPill(SyncProgress(error = "offline", quiet = true)))
-        assertEquals(listOf("Sync", "Syncing…", "Sync failed"), SyncPill.entries.map { it.label })
+        // Named as the phone's Home pill (issue #1709): it opens Sources.
+        assertEquals(listOf("Sources", "Syncing…", "Sync failed"), SyncPill.entries.map { it.label })
     }
 
     @Test
-    fun aMixThatCantBeMadeSaysWhy() {
-        assertEquals("Evening couldn't be made: Set up your server in Settings first", noMixReason("Evening", "Set up your server in Settings first"))
-        assertEquals("Today's mix has no songs yet. Try again once your library has synced.", noMixReason("Today's mix", null))
-        assertEquals("Today's mix has no songs yet. Try again once your library has synced.", noMixReason("Today's mix", " "))
+    fun homesPillOpensSourcesAsOnThePhone() {
+        val dir = listOf(java.io.File("src/main/java/app/siansa/tvapp"), java.io.File("tv/src/main/java/app/siansa/tvapp")).first { it.isDirectory }
+        val home = java.io.File(dir, "TvHome.kt").readText()
+        val pill = home.substringAfter("private fun SyncPillButton(").substringBefore("\n}\n")
+        // OK opens the page, whatever the pill shows; it doesn't start a sync by itself any more.
+        assertTrue(pill.contains("onOpen()"))
+        assertFalse(pill.contains("sync.start("))
+        assertTrue(home.contains("SyncPillButton(sync, onOpen = { nav.navigate(TvRoutes.SOURCES)"))
+        // The page is the phone's Sources panel, with no second title above it.
+        val sources = java.io.File(dir, "TvSettings.kt").readText().substringAfter("fun TvSources(").substringBefore("\n}\n")
+        assertTrue(sources.contains("SourcesPanel("))
+        assertFalse(sources.contains("Show music from"))
     }
 
     @Test

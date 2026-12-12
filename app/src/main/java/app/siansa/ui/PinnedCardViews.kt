@@ -124,7 +124,7 @@ private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> U
  * each opening its album ([openAlbum]); else its songs, each playing the card from there ([playFrom]).
  */
 internal fun pinnedItems(card: PinnedCard, content: CardContent, playFrom: (Int) -> Unit, openAlbum: (String) -> Unit): List<HomeItem> =
-    if (card.contents == CardContents.ALBUMS || (card.look == CardLook.ALBUMS && card.row == null)) {
+    if (card.showsAlbums) {
         content.albums.map { a -> HomeItem(a.id, a.name, a.artist, a.coverArt, open = { openAlbum(a.id) }) }
     } else {
         content.songs.mapIndexed { i, song -> HomeItem("$i-${song.id}", song.title, song.artist, song.cover, open = { playFrom(i) }, songIdList = listOf(song.id)) }

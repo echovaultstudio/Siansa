@@ -5,6 +5,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -83,7 +84,7 @@ fun TvTile(
     coverId: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp = TILE_WIDTH,
+    width: Dp = LocalCoverSize.current.tileWidth,
     round: Boolean = false,
     /** A radio or genre has no cover: its two colours instead, with its name on them. */
     colors: Pair<Color, Color>? = null,
@@ -103,9 +104,14 @@ fun TvTile(
         } else {
             Cover(coverId, SMALL_COVER, art, shape)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) {
+        // Names and lines as the row's Arrange Home settings say (issue #895), each on its own: a cover grid of many
+        // columns has no names, and its lines still show when they're on (Gitar's review of #1651).
+        val names = LocalTileNames.current
+        val lines = LocalTileLines.current && !subtitle.isNullOrBlank()
+        if (names || lines) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
+            if (names && colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (lines && subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -118,17 +124,21 @@ fun TvTile(
     }
 }
 
+/** Whether [TvTile]s show their names under the cover, and their lines (an album's artist, a playlist's songs). */
+val LocalTileNames = androidx.compose.runtime.staticCompositionLocalOf { true }
+val LocalTileLines = androidx.compose.runtime.staticCompositionLocalOf { true }
+
 /** [TvTile] as a card: the cover (or the colours) at the left, the title and its line beside it. */
 @Composable
 private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick: () -> Unit, modifier: Modifier, round: Boolean, colors: Pair<Color, Color>?) {
     val shape = RoundedCornerShape(TILE_CORNER)
-    val card = modifier.height(WIDE_TILE_HEIGHT).tvFocus(shape, onClick, grow = BUTTON_GROW)
+    val card = modifier.height(LocalCoverSize.current.cardHeight).tvFocus(shape, onClick, grow = BUTTON_GROW)
     if (colors != null) {
         // A radio, a genre or a mix made for you: the whole card in its colours, its name on them.
         Box(card.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Page), contentAlignment = Alignment.BottomStart) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -137,7 +147,7 @@ private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick
         Cover(coverId, SMALL_COVER, Modifier.fillMaxHeight().aspectRatio(1f), if (round) CircleShape else shape)
         Column(Modifier.weight(1f).padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -166,7 +176,9 @@ fun TvButton(
     }
     val fore = if (strong) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier.tvFocus(shape, onClick, grow = BUTTON_GROW).background(back, shape).padding(horizontal = Space.Section, vertical = Space.Medium),
+        // Closer in a bar of pills, so the Library's seven shelves fit across the TV (issue #895).
+        modifier.tvFocus(shape, onClick, grow = BUTTON_GROW).background(back, shape)
+            .padding(horizontal = if (LocalInPillBar.current) Space.Page else Space.Section, vertical = Space.Medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
@@ -217,7 +229,9 @@ fun TvChoices(
     val first = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Page)).padding(Space.Section),
+            // Scrolls when the choices are more than a TV's height holds (a row's in Arrange Home: issue #895).
+            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Page))
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(Space.Section),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -288,8 +302,47 @@ val LocalStartFocus = androidx.compose.runtime.staticCompositionLocalOf<StartFoc
 /** One of the TV's pages: where the remote starts on it is set once, when it opens, not again as it scrolls. */
 @Composable
 fun TvPage(content: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalStartFocus provides remember { StartFocus() }, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalStartFocus provides remember { StartFocus() },
+        // The page's lists keep still while the remote moves along a row (issue #1716; the owner, 12 Dec: "when moving across in the
+        // list the whole screen shifts ever so slightly up and down quickly"). Rows of covers set their own (WholeTiles).
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SteadyPivot,
+        content = content,
+    )
 }
+
+/**
+ * How a TV page's list follows the remote: as the TV's own lists do (the focused part brought about [PIVOT] of the way
+ * down), but never for a nudge of a few pixels. A focused cover grows a little ([FOCUS_GROW]), and the list measured it
+ * grown: going along a row, each cover taking the focus grew while the last one shrank, and the page moved up and down
+ * by that much each time. A move smaller than [NUDGE] of the focused part's size is a cover growing, not the remote
+ * going somewhere, so the page keeps still.
+ */
+private object SteadyPivot : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        steadyPivotScroll(offset, size, containerSize)
+}
+
+/**
+ * How far to scroll a list so the part at [offset] ([size] long, in a list [containerSize] long) sits about [PIVOT] of
+ * the way along (as Compose's own TV lists), unless that's only a nudge ([NUDGE] of [size] or less) and the part is in
+ * sight: then not at all.
+ */
+internal fun steadyPivotScroll(offset: Float, size: Float, containerSize: Float): Float {
+    if (containerSize <= 0f) return 0f
+    val pivot = PIVOT * containerSize
+    // A part that fits but wouldn't end before the list does is brought to end with it instead.
+    val target = if (size <= containerSize && containerSize - pivot < size) containerSize - size else pivot
+    val distance = offset - target
+    // A part hanging past either end of the list is always brought in, however small the move (Gitar's review of
+    // #1718): its ring and its edge mustn't stay cut off. A cover that grew past the edge moves the page once, and the
+    // next one, at its own size, is in sight: no going back and forth.
+    val hangsOver = size <= containerSize && (offset < 0f || offset + size > containerSize)
+    return if (!hangsOver && kotlin.math.abs(distance) <= size * NUDGE) 0f else distance
+}
+
+/** A move this small, as a share of the focused part's size, is a cover growing: more than [FOCUS_GROW] makes it move. */
+internal const val NUDGE = 0.08f
 
 /**
  * A value as plain words that opens something (issue #996): an artist's name, a genre, a label, on an album's page.
@@ -314,14 +367,56 @@ fun TvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
  */
 @Composable
 fun TvPillBar(modifier: Modifier = Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
-        horizontalArrangement = Arrangement.spacedBy(Space.Tight),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50)).tvRow(),
-        content = content,
-    )
+    androidx.compose.runtime.CompositionLocalProvider(LocalInPillBar provides true) {
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
+            horizontalArrangement = Arrangement.spacedBy(Space.Tight),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50)).tvRow(),
+            content = content,
+        )
+    }
 }
+
+/** Whether a [TvButton] is in a [TvPillBar]: its pills sit closer. */
+private val LocalInPillBar = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * A row of covers moved by the remote keeps whole covers in sight (issue #895): the focused cover is brought to about a
+ * third of the way across, as the TV's own rows do, but onto the row's grid, so the first cover on screen starts at the
+ * page's edge ([edge], the row's start padding) instead of being cut in half. All a row's covers are one width, [gap]
+ * apart.
+ */
+@Composable
+fun WholeTiles(gap: Dp, edge: Dp = TV_EDGE, content: @Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = with(density) { gap.toPx() }
+    val edgePx = with(density) { edge.toPx() }
+    val spec = remember(gapPx, edgePx) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                wholeTileScroll(offset, size, containerSize, gapPx, edgePx)
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
+}
+
+/**
+ * How far to scroll a row so the cover at [offset] ([size] wide, in a row [containerSize] wide, both from the row's
+ * visible start) lands on the row's grid (covers [gap] apart from [edge]) about [PIVOT] of the way across. On the grid
+ * whatever was scrolled before: after the row's end stopped a scroll short, the next press lines it up again.
+ */
+internal fun wholeTileScroll(offset: Float, size: Float, containerSize: Float, gap: Float, edge: Float): Float {
+    val step = size + gap
+    if (step <= 0f || containerSize <= 0f) return 0f
+    // The slot on the grid nearest the pivot, then one nearer the start while the cover would end past the row.
+    var slot = kotlin.math.round((PIVOT * containerSize - edge) / step).coerceAtLeast(0f)
+    while (slot > 0f && edge + slot * step + size > containerSize) slot -= 1f
+    return offset - (edge + slot * step)
+}
+
+/** Where along a row the focused cover is brought (the TV's own rows use about a third). */
+internal const val PIVOT = 0.3f
 
 /** A thin line between groups of pills in a [TvPillBar]. */
 @Composable
@@ -338,13 +433,9 @@ private val CHOICES_WIDTH = 520.dp
 /** Buttons sit close together: they grow less than covers, so a grown one stays clear of the next. */
 private const val BUTTON_GROW = 1.04f
 private val FOCUS_RING = 3.dp
-/** Six covers across a TV (960 dp wide less its edges), in Home's rows and the Library. */
-val TILE_WIDTH = 136.dp
-/** The Library's covers across. */
+/** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
 private val TILE_CORNER = 10.dp
-/** A wide card's height: its cover is this tall and as wide. */
-private val WIDE_TILE_HEIGHT = 112.dp
 private const val WIDE_SUBTITLE_ALPHA = 0.85f
 /** Genres and labels on an album's page: quieter than the artist, still well above what accessibility asks. */
 private const val LINK_QUIET_ALPHA = 0.82f

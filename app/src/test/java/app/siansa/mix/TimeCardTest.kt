@@ -237,7 +237,7 @@ class TimeCardTest {
         assertFalse(HomeSection.TIME_MACHINE.lookable)
         assertEquals(listOf(HomeSection.TIME_MACHINE), HomeSection.entries.filter { it.fixed })
         // A saved order from before it existed gets it after More of you.
-        val order = HomeSection.parse("quick,more_of_you,recent")
+        val order = HomeSection.parse("quick,more_of_you,recent").filterNot { it.shown }  // the shown users' rows (issue #1624) left out
         assertEquals(HomeSection.TIME_MACHINE, order[order.indexOf(HomeSection.MORE_OF_YOU) + 1])
     }
 }

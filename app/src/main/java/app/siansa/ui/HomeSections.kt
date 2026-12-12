@@ -124,7 +124,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             contentPadding = PaddingValues(
                                 start = if (grid) Space.Small else 0.dp,
                                 end = (if (grid) Space.Small else 0.dp) + (if (fast || starts != null) AlphabetBarWidth else 0.dp),
-                                bottom = Space.Section,
+                                bottom = bottomBarPadding(Space.Section),
                             ),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) { GridListHeader("${list.size} ${if (list.size == 1) "item" else "items"}", grid) { grid = !grid } }

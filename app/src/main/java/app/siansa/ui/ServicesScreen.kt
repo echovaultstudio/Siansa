@@ -193,14 +193,12 @@ fun ServicesScreen(nav: NavController) {
     LaunchedEffect(Unit) { ServiceHealth.refreshInBackground(graph) }
     Screen(title = "Services", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             Hint("What Siansa talks to besides your music server. Each opens its own page.")
             SettingsCard(tag = "servicesList") {
-                Service.entries.forEach { service ->
-                    if (service == Service.BOOKS && app.siansa.BuildConfig.TV_APP) return@forEach  // the TV has no books (issue #860)
-                    if (hiddenByBeats(settings, service)) return@forEach
+                servicesListed(settings).forEach { service ->
                     ServiceRow(settings, service, health[service.id]) { nav.navigate(service.settingsRoute) }
                 }
             }
@@ -249,7 +247,7 @@ private fun ServiceRow(s: AppSettings, service: Service, check: ServiceCheck?, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(service.label, style = MaterialTheme.typography.bodyLarge)
+            Text(beatsNamed(service.label), style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(if (!on || !setUp) null else check?.ok)
                 Text(
@@ -277,11 +275,19 @@ internal fun SettingsCard(tag: String, modifier: Modifier = Modifier, content: @
     }
 }
 
+/**
+ * The services Settings › Services lists in [s]: all but those Siansa Beats does now ([hiddenByBeats]), and on the TV
+ * ([tv]) not Siansa Beats itself, which has a card of its own there (issue #1699; the owner, 11 Dec: "remove it from
+ * services and let it have its own card on tv app").
+ */
+internal fun servicesListed(s: AppSettings, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Service> =
+    Service.entries.filter { !hiddenByBeats(s, it) && !(tv && it == Service.BEATS) }
+
 /** A small amber label over a group of things ("SERVICES", "PLAYING"). */
 @Composable
 internal fun HubGroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        beatsNamed(text.uppercase()),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,

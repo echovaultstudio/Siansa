@@ -16,12 +16,15 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -293,13 +296,24 @@ class AppTourTest {
                 shot("14d-time-machine-year")
                 back()
             }
-            step("other artists you might like") {
-                libraryAll()
-                chip("Your listening")
-                click("Other artists you might like")
+            // Discover (issue #1616): part of Search, from the pill at the end of the search box.
+            step("discover") {
+                tab("Search")
+                idle(1500)
+                compose.onNodeWithTag("searchTab-discover").performClick()
                 idle(2500)
-                shot("14b-other-artists")
-                back()
+                compose.onNodeWithTag("discoverPage").assertExists()
+                shot("14b-discover")
+                // The pill again goes back to Search (issue #1620: the bar stays, the pill shrinks back).
+                compose.onNodeWithTag("searchTab-discover").performClick()
+                idle(1500)
+                // The same by a swipe (the owner, 8 Dec: "one fluid motion"): left to Discover, right back.
+                compose.onNodeWithTag("searchPager").performTouchInput { swipeLeft() }
+                idle(1500)
+                compose.onNodeWithTag("discoverPage").assertExists()
+                compose.onNodeWithTag("searchPager").performTouchInput { swipeRight() }
+                idle(1500)
+                compose.onNodeWithTag("searchField").assertExists()
             }
             step("search and playing from it") {
                 tab("Search")
@@ -357,7 +371,7 @@ class AppTourTest {
                 tab("Settings")
                 waitText("All services")
                 // Scrolled into view: the start page stays where the last tile left it.
-                compose.onNodeWithTag("hubManage").performScrollTo().performClick()
+                compose.onNodeWithTag("hubManage").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                 idle(1500)
                 shot("19-settings-services")
                 if (!exists("Siansa Beats")) problems += "Services doesn't list Siansa Beats"
@@ -365,7 +379,7 @@ class AppTourTest {
                 idle(400)
                 // The search: "battery" finds Pure black and lands on Theme.
                 tab("Settings")
-                compose.onNodeWithTag("hubSearch").performScrollTo().performClick()
+                compose.onNodeWithTag("hubSearch").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                 idle(600)
                 compose.onNodeWithTag("findSetting").performTextInput("battery")
                 idle(800)
@@ -545,6 +559,9 @@ class AppTourTest {
         SystemClock.sleep(500)
     }
 
+    /** More than the floating mini player and tabs are tall, to keep a tap clear of them. */
+    private val BARS = 190.dp
+
     private fun idle(ms: Long = 300) {
         compose.waitForIdle()
         SystemClock.sleep(ms)
@@ -561,7 +578,12 @@ class AppTourTest {
         .fetchSemanticsNodes().joinToString(" | ") { it.config[SemanticsProperties.Text].joinToString(" / ") }
 
     private fun waitText(text: String, timeoutMs: Long = 20_000) {
-        compose.waitUntil(timeoutMs) { exists(text) }
+        // Which text never showed, and what was on screen instead, so a failed step says why without its pictures.
+        try {
+            compose.waitUntil(timeoutMs) { exists(text) }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("\"$text\" never showed in ${timeoutMs / 1000} s. On screen: ${onScreenTexts().take(600)}", e)
+        }
     }
 
     private fun node(text: String): SemanticsNodeInteraction {
@@ -570,8 +592,25 @@ class AppTourTest {
     }
 
     private fun click(text: String) {
-        node(text).performClick()
+        val target = node(text)
+        if (underBars(target) && target.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)) {
+            target.performSemanticsAction(SemanticsActions.OnClick)
+        } else {
+            target.performClick()
+        }
         idle()
+    }
+
+    /**
+     * Pages run on behind the mini player and the tabs (issue #1674), so something just scrolled into view can be
+     * under them, where a tap at its middle lands on the mini player: then it's pressed by its own click action.
+     * Never in a dialog or a sheet, which are windows of their own above the bars.
+     */
+    private fun underBars(target: SemanticsNodeInteraction): Boolean {
+        if (compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size != 1) return false
+        val bounds = target.fetchSemanticsNode().boundsInRoot
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        return bounds.center.y > screen.bottom - with(compose.density) { BARS.toPx() }
     }
 
     /** A chip in Your Library's row, scrolled into view first: chips come in the order last opened (issue #497). */
@@ -604,8 +643,11 @@ class AppTourTest {
     private fun settingsRow(page: String) {
         tab("Settings")
         waitText(page)
-        // The tile itself, not the Home tab of the same name, scrolled into view on the longer page.
-        compose.onAllNodes(hasTestTag("hubTile") and hasText(page)).onFirst().performScrollTo().performClick()
+        // The tile itself, not the Home tab of the same name, scrolled into view on the longer page. Pressed by its own
+        // click: the page runs on behind the mini player (issue #1674), so a tile just scrolled into view can be under
+        // it, where a tap at its middle would land on the mini player.
+        compose.onAllNodes(hasTestTag("hubTile") and hasText(page)).onFirst().performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         idle()
     }
 

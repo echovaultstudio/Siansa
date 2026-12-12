@@ -395,4 +395,23 @@ class SpacingPlayerTest : SpacingCheck() {
         val chosen = compose.onNodeWithTag("djBarChosenCircle", useUnmergedTree = true).getBoundsInRoot()
         assertEven("Room above and below the chosen place", chosen.top - bar.top, bar.bottom - chosen.bottom, 1.dp)
     }
+
+    /**
+     * A preview in the mini player's place (the owner, 9 Dec): as high as the floating mini player at its size, with
+     * Stop in the middle, the same room above and below it.
+     */
+    @Test fun aPreviewInTheMiniPlayersPlaceIsEven() {
+        val playing = app.siansa.playback.PreviewPlayer.Playing("a", "Ravage · Novelists", loading = false, lengthMs = 30_000)
+        compose.setContent {
+            app.siansa.ui.SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.PreviewMini(playing, app.siansa.ui.FloatingMini(swipe = false, onHold = {}, leading = {}, size = 1f), at = 0.5f) {}
+                }
+            }
+        }
+        val mini = compose.onNodeWithTag("previewMini").getBoundsInRoot()
+        val stop = compose.onNodeWithTag("previewStop").getBoundsInRoot()
+        assertEven("Room above and below Stop", stop.top - mini.top, mini.bottom - stop.bottom, tolerance = 1.dp)
+        assertTrue("as high as the mini player: ${mini.bottom - mini.top}", mini.bottom - mini.top >= app.siansa.ui.miniSize(1f).height - 1.dp)
+    }
 }

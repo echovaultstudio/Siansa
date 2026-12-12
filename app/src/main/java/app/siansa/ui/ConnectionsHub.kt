@@ -233,7 +233,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(scroll)
+                .verticalScroll(scroll).endBehindBars()
                 .padding(Space.Page)
                 .testTag("connections"),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
@@ -255,6 +255,8 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     title = user.title,
                     subtitle = user.serverLine + if (user.id == Users.active) " · In use" else "",
                     accent = user.id == Users.active,
+                    // The kind of server in its own colour (issue #1678), once it's set up.
+                    subtitleColour = if (user.connected) serverColour(user.kind) else null,
                     expanded = key in opened,
                     onToggle = { toggle(key) },
                     tag = "fold-$key",
@@ -289,7 +291,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     tag = "fold-newServer",
                 ) {
                     ServerKindChips(newServer.sourceKind) { newServer = newServer.copy(sourceKind = it); problem = null }
-                    ServerFields(graph, newServer, { newServer = it; problem = null }, newName, { newName = it }, nav, inUse = false)
+                    ServerFields(graph, newServer, { newServer = it; problem = null }, newName, { newName = it }, nav, inUse = false, kindHint = false)
                     NewServerButtons(onSave = { scope.launch { if (keysChecked()) saveNew() } }, onCancel = { adding = false; newServer = AppSettings(); newName = ""; problem = null })
                 }
             } else {
@@ -354,6 +356,8 @@ internal fun FoldCard(
     tag: String,
     accent: Boolean = false,
     jumpTo: ScrollState? = null,
+    // The second line's colour, when it has one of its own (a server's kind, issue #1678).
+    subtitleColour: androidx.compose.ui.graphics.Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
@@ -377,7 +381,7 @@ internal fun FoldCard(
                 Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f).padding(start = Space.Page)) {
                     Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Rounded.ExpandMore, if (expanded) "Fold $title" else "Open $title", Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -426,12 +430,14 @@ private fun ServerFields(
     nav: NavController,
     // Another login's server (issue #687): no Library sync row, which is for the login in use.
     inUse: Boolean = true,
+    // What the kind of server covers: not for a new server, whose type rows say it (issue #1678).
+    kindHint: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     var showProxy by remember { mutableStateOf(draft.proxyUser.isNotBlank()) }
     val kind = draft.sourceKind
-    Hint(kind.detail)
+    if (kindHint) Hint(kind.detail)
     Field("Server address", draft.navidromeUrl, if (kind.embyLike) "192.168.1.10:8096" else "192.168.1.10:4533") { onChange(draft.copy(navidromeUrl = it)) }
     Field("Username", draft.navidromeUser, keyboard = KeyboardType.Text) { onChange(draft.copy(navidromeUser = it)) }
     SecretField("Password", draft.navidromePassword) { onChange(draft.copy(navidromePassword = it)) }
@@ -656,6 +662,25 @@ internal fun SettingsRepository.beatsUseStore(): BeatsUseStore = object : BeatsU
     override fun use(id: String, on: Boolean) = setBeatsUse(id, on)
 }
 
+/**
+ * The TV's switches for Siansa Beats (issue #1695; the owner, 11 Dec: "qr code for all things siansa beats via toggles on
+ * tv not just the scrobbling"): what [beatsUses] has, less Moods in Flow (the TV has no Flow, issue #1670).
+ */
+internal fun tvBeatsUses(s: AppSettings): List<BeatsUseRow> = beatsUses(s).filter { it.tag != "beatsUse-${BeatsUse.MOODS}" }
+
+/** One of the TV's switches for Siansa Beats: [on] only where this Siansa Beats has it ([offered]; else [line] says what's needed). */
+class BeatsSwitch(val tag: String, val label: String, val line: String, val on: Boolean, val offered: Boolean, val set: (Boolean) -> Unit)
+
+/** The TV's switches for Siansa Beats in [s], each writing where its own page would ([tvBeatsUses]). */
+fun beatsSwitchesOnTv(graph: AppGraph, s: AppSettings): List<BeatsSwitch> = tvBeatsUses(s).map { r ->
+    BeatsSwitch(r.tag, r.label, if (r.offered) r.hint else r.needs, r.on && r.offered, r.offered) { on ->
+        if (r.offered) {
+            AppLog.i("Beats", "On the TV, ${r.label}: " + if (on) "on" else "off")
+            r.set(graph.settings.beatsUseStore(), on)
+        }
+    }
+}
+
 /** What the app can ask Siansa Beats for, in [s]: the same settings as Scrobbling, Crossfade and the rest. */
 internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
     fun use(id: String, label: String, hint: String, offered: Boolean = true, needs: String = "") =
@@ -673,7 +698,9 @@ internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
             BeatsSound.available, "Needs Siansa Beats 0.25"),
         use(BeatsUse.MOODS, "Moods in Flow", "Vocals, a woman's or a man's voice, and how songs feel.",
             BeatsSound.traits.value, "Needs Siansa Beats 0.51"),
-        use(BeatsUse.MIXES, "Mixes on Home", "Made from your listening, for the time of day. Off: your own carousels.",
+        use(BeatsUse.MIXES, "Mixes on Home", "Made from your listening, for the time of day. " +
+            // The TV has no mixes of its own (issue #1670): off, Home has none.
+            if (app.siansa.BuildConfig.TV_APP) "Off: none on Home." else "Off: your own carousels.",
             BeatsSound.mixes.value, "Needs Siansa Beats 0.53"),
     )
 }
@@ -690,7 +717,62 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
     Field("Server address", draft.beatsUrl, "192.168.1.10:8090") { onChange(draft.copy(beatsUrl = it)) }
     SecretField("API key or password", draft.beatsKey) { onChange(draft.copy(beatsKey = it)) }
     Hint("Only if Siansa Beats asks for one (BEATS_API_KEY or BEATS_PASSWORD).")
+    // Or no key typed at all: the phone added from Siansa Beats' own page, as the TV is from its code (issue #1701).
+    if (!app.siansa.BuildConfig.TV_APP) AddPhoneToBeats(graph, draft, onChange)
     TestRow(result) { test(graph, draft, scope, { result = it }, "Siansa Beats") { s -> testBeats(graph, s) } }
+}
+
+/**
+ * Adding this phone to Siansa Beats (issue #1701; the owner, 11 Dec: "let users add the phone the same way as tv but
+ * just by clicking a button to open siansa beats"): Add shows the number Siansa Beats' page will show (issue #1703),
+ * Open opens that page in the browser, Add this phone there gives the phone a key of its own, and the app picks it up
+ * ([app.siansa.pairing.BeatsJoin]) and puts it in the box above. Needs the address saved, as the app asks the saved
+ * Siansa Beats.
+ */
+@Composable
+private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit) {
+    val saved by graph.settings.state.collectAsStateWithLifecycle()
+    val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val ready = saved.beatsUrl.isNotBlank() && runCatching { app.siansa.data.parseAddress(draft.beatsUrl).url }.getOrNull() == saved.beatsUrl
+    // The key that came, in the box too, once.
+    LaunchedEffect(join) {
+        if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
+        app.siansa.pairing.BeatsJoin.takeKey()?.let { key -> if (draft.beatsKey != key) onChange(draft.copy(beatsKey = key)) }
+    }
+    AddPhoneRow(ready, join) {
+        // First the number, on the phone (issue #1703); the browser on the next press.
+        if (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting) {
+            val page = app.siansa.pairing.BeatsJoin.open() ?: return@AddPhoneRow
+            runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
+        } else {
+            app.siansa.pairing.BeatsJoin.prepare(graph, android.os.Build.MODEL.orEmpty())
+        }
+    }
+}
+
+/** The row itself: Add shows the number Siansa Beats will show, then Open opens its page ([onPress] either way). */
+@Composable
+internal fun AddPhoneRow(ready: Boolean, join: app.siansa.pairing.BeatsJoin.State, onPress: () -> Unit) {
+    val opens = join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting
+    ActionRow(
+        "Add this phone to Siansa Beats", if (opens) "Open" else "Add", "beatsAddPhone",
+        hint = if (ready) "A key of its own for this phone, with none to type: Siansa Beats' page opens in your browser on your home network. Tap Add this phone there and come back."
+        else "Save Siansa Beats' address first, then the phone can be added from its page.",
+        enabled = ready,
+        result = beatsJoinWords(join),
+        kind = if (join is app.siansa.pairing.BeatsJoin.State.Ready) ActionKind.SAVES else ActionKind.PLAIN,
+        onClick = onPress,
+    )
+}
+
+/** What adding the phone came to, under its button; nothing before it's pressed. */
+internal fun beatsJoinWords(state: app.siansa.pairing.BeatsJoin.State): String? = when (state) {
+    app.siansa.pairing.BeatsJoin.State.Idle -> null
+    is app.siansa.pairing.BeatsJoin.State.Ready -> "Siansa Beats' page will show ${state.check}. Check it's the same there, then tap Add this phone."
+    is app.siansa.pairing.BeatsJoin.State.Waiting -> "Waiting for Add this phone in Siansa Beats, which shows ${state.check}…"
+    is app.siansa.pairing.BeatsJoin.State.Added -> "✓ Added as ${state.name}: the phone has a key of its own"
+    is app.siansa.pairing.BeatsJoin.State.Problem -> "✗ ${state.words}"
 }
 
 /** Siansa Beats' Test: what it can do, said as the DJ check says it. */
@@ -749,13 +831,6 @@ internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.
 /** The Audiobookshelf card's line: the kind of server, and whether it's set up. */
 internal fun absLine(ready: Boolean): String = if (ready) "Audiobooks and podcasts · set up" else "Audiobooks and podcasts · not set up"
 
-/** The new server's type (issue #828): the servers Siansa can play from, as chips. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ServerKindChips(kind: SourceKind, onKind: (SourceKind) -> Unit) {
-    PickOne("Server type", kind, SourceKind.entries.filter { it.ready }, "serverKind", { it.label }, optionTag = { it.name }, onPick = onKind)
-}
-
 /** Save or cancel the server being added (issue #828): switching to it is a separate step, once it's saved. */
 @Composable
 internal fun NewServerButtons(onSave: () -> Unit, onCancel: () -> Unit) {
@@ -793,8 +868,14 @@ internal fun serviceOf(key: String): Service? = when (key) {
     else -> null
 }
 
-/** What a service is used for, each line opening the page where that job is set (the owner, 17 Nov). */
-internal fun usedFor(service: Service): List<Triple<String, String, String>> = when (service) {
+/**
+ * What a service is used for, each line opening the page where that job is set (the owner, 17 Nov); on the TV, only the
+ * pages it shows ([OnTv], issues #1684 and #1686).
+ */
+internal fun usedFor(service: Service, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Triple<String, String, String>> =
+    usedForEverywhere(service).filter { (_, _, route) -> OnTv.opens(route, tv) }
+
+private fun usedForEverywhere(service: Service): List<Triple<String, String, String>> = when (service) {
     Service.BEATS -> listOf(
         Triple("Loudness and DJ blends", "Playback", "settings/sound"),
         // Its AI names the phone's playlists too (0.57), when it's set up there: they're on the same page.
@@ -837,9 +918,14 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
         }
         Button(onClick = save, modifier = Modifier.focusRing().fillMaxWidth().testTag("serviceSave")) { Text("Save") }
     }
-    HorizontalDivider()
-    Heading("Used for")
-    usedFor(service).forEach { (what, where, route) ->
-        PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+    // Only with something to show: on the TV, AudioMuse's one line is Discovery, which it doesn't have (Gitar's review
+    // of #1689).
+    val uses = usedFor(service)
+    if (uses.isNotEmpty()) {
+        HorizontalDivider()
+        Heading("Used for")
+        uses.forEach { (what, where, route) ->
+            PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+        }
     }
 }

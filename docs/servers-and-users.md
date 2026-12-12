@@ -6,8 +6,12 @@
 |---|---|
 | **Navidrome** (OpenSubsonic) | Everything. Navidrome is what Siansa is tested on most. If your Navidrome has the AudioMuse-AI Navidrome plugin, "similar songs" and Song path can use Navidrome's own sonic similarity. |
 | **Other OpenSubsonic servers** (Gonic, Airsonic, Ampache…) | Browsing, playback, playlists, favourites, scrobbling. Some extras depend on what the server supports (lyrics with timings, sonic similarity). |
-| **Emby** | Browsing, playback, playlists, favourites, play history and "now playing" on Emby. The smart features go through AudioMuse-AI directly. Without AudioMuse, similar songs use Emby's Instant Mix. |
-| **Jellyfin** (10.9 or later) | The same as Emby: browsing, playback, playlists, favourites, play history, "now playing" and lyrics (timed when Jellyfin has them). The smart features go through AudioMuse-AI directly; without it, similar songs use Jellyfin's Instant Mix. |
+| **Emby** | Browsing, playback, playlists, favourites, play history and "now playing" on Emby. The smart features come from Siansa Beats (or AudioMuse-AI). Without either, similar songs use Emby's Instant Mix. |
+| **Jellyfin** (10.9 or later) | The same as Emby: browsing, playback, playlists, favourites, play history, "now playing" and lyrics (timed when Jellyfin has them). The smart features come from Siansa Beats (or AudioMuse-AI); without either, similar songs use Jellyfin's Instant Mix. |
+
+Each type has its own colour in Siansa: OpenSubsonic yellow, Emby green and Jellyfin purple. It's on each server's
+line in **Settings › Your server**, at the top of **Settings** beside your login, on the types to pick from when you
+add a server, and on the first page of setup.
 
 ## Connecting
 
@@ -54,6 +58,8 @@ shows or hides its music, a sync button beside it and its libraries under its na
   one Navidrome). Their albums, artists, songs and playlists appear in your library, and everything about their
   music (streaming, covers, lyrics, scrobbles) uses *their* login. Users on another server (another address, or
   Emby next to Navidrome) can't be shown together: switch to them in **Settings › Your server** instead.
+  With Siansa Beats making Home's mixes, their mixes show on Home after yours, named as theirs, and what you play of
+  their music counts as their listen in Siansa Beats ([Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats)).
   Siansa recognises your server by its songs, so a user who reaches it at another address (a domain instead
   of an IP) still counts as the same server; while it checks, that user shows "Checking whether it's your server…".
 - **Hide your own music** (its switch), to see only another user's.

@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.BugReport
@@ -130,7 +131,7 @@ fun SettingsHub(nav: NavController) {
     val users = remember(settings.navidromeUrl, settings.navidromeUser) { Users.all(context) }
     Screen(title = "Settings", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             SearchBox(nav)
@@ -139,30 +140,14 @@ fun SettingsHub(nav: NavController) {
             // at its top); Manage opens the list.
             ServicesCard(settings, health, onService = { nav.navigate(it.settingsRoute) }) { nav.navigate("settings/services") }
             // Grouped by what they do, each setting in one place (the owner, 17 Nov).
-            HubGroupLabel("Audio", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.Equalizer, "Playback", "settings/sound"),
-                HubTile(Icons.Rounded.Schedule, "Mixes", "settings/radios"),
-                HubTile(Icons.Rounded.Explore, "Discovery", "settings/discovery"),
-                HubTile(Icons.Rounded.GraphicEq, "Scrobbling", "settings/scrobbling"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Phone", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming"),
-                HubTile(Icons.Rounded.Backup, "Backup", "settings/backup"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Look", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.Home, "Home", "settings/home"),
-                HubTile(Icons.Rounded.Palette, "Theme", "settings/themes"),
-                HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing"),
-                HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar"),
-            )) { nav.navigate(it) }
-            HubGroupLabel("Support", Modifier.padding(top = Space.Small))
-            HubTiles(listOf(
-                HubTile(Icons.Rounded.BugReport, "Help", "settings/help"),
-                HubTile(Icons.Rounded.Info, "About", "settings/about"),
-            )) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.AUDIO, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.PLAYBACK, SettingsTiles.MIXES, SettingsTiles.DISCOVERY, SettingsTiles.SCROBBLING)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.HOME, SettingsTiles.THEME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
+            HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
+            HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
     }
 }
@@ -181,6 +166,22 @@ private fun SearchBox(nav: NavController) {
         }
     }
 }
+
+/**
+ * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680;
+ * the owner, 11 Dec: "I also want the server colour show on the main settings page at the top").
+ */
+internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color?): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        append("$name · ")
+        if (colour != null) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = colour))
+            append(kind.label)
+            pop()
+        } else {
+            append(kind.label)
+        }
+    }
 
 /** Who's signed in, on what, with how much music, and the other logins: tap it for Connections. */
 @Composable
@@ -205,7 +206,8 @@ internal fun YouCard(
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text("$name · ${s.sourceKind.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    // The kind of server in its own colour, as in Your server (the owner, 11 Dec).
+                    Text(youCardTitle(name, s.sourceKind, serverColour(s.sourceKind)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     ServiceDot(if (s.navidromeReady) server?.ok else null)
                 }
                 Text(
@@ -225,10 +227,10 @@ internal fun YouCard(
 /** The services that are on, two a row with a dot each (a lone last one spans the row), and Manage for the page. */
 @Composable
 internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onService: (Service) -> Unit = {}, onOpen: () -> Unit) {
-    val on = Service.entries.filter { Service.on(s, it) && Service.setUp(s, it) && !(it == Service.BOOKS && app.siansa.BuildConfig.TV_APP) && !hiddenByBeats(s, it) }
+    val on = Service.entries.filter { Service.on(s, it) && Service.setUp(s, it) && !hiddenByBeats(s, it) }
     SettingsCard(tag = "hubServices") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HubGroupLabel("Services", Modifier.weight(1f))
+            HubGroupLabel(SettingsTiles.SERVICES.title, Modifier.weight(1f))
             // As tall as the label's line, not a button's 40 dp: the card's top and bottom margins stay the same.
             TextButton(onClick = onOpen, contentPadding = PaddingValues(horizontal = Space.Small), modifier = Modifier.height(Space.Section).testTag("hubManage")) { Text("All services") }
         }
@@ -252,7 +254,7 @@ private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifi
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.height(64.dp).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
         // The name on its own line, so "Audiobookshelf" fits; the dot beside the words it stands for, as on the Services page.
         Column(Modifier.fillMaxSize().padding(horizontal = Space.Medium), verticalArrangement = Arrangement.Center) {
-            Text(service.short, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(beatsNamed(service.short), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(check?.ok)
                 Text(check?.words ?: "Checking…", style = MaterialTheme.typography.labelSmall, color = if (check?.ok == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -261,7 +263,37 @@ private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifi
     }
 }
 
-internal data class HubTile(val icon: ImageVector, val title: String, val route: String)
+data class HubTile(val icon: ImageVector, val title: String, val route: String)
+
+/**
+ * Settings' pages and groups, named once for the phone's Settings and the TV's (issue #895): the TV's rows were copies,
+ * and kept the old names after the phone's became one word each (#1274). Each page's own title is the same word
+ * (SettingsLayoutTest).
+ */
+object SettingsTiles {
+    const val AUDIO = "Audio"
+    const val PHONE = "Phone"
+    const val LOOK = "Look"
+    const val SUPPORT = "Support"
+
+    val PLAYBACK = HubTile(Icons.Rounded.Equalizer, "Playback", "settings/sound")
+    val MIXES = HubTile(Icons.Rounded.Schedule, "Mixes", "settings/radios")
+    val DISCOVERY = HubTile(Icons.Rounded.Explore, "Discovery", "settings/discovery")
+    val SCROBBLING = HubTile(Icons.Rounded.GraphicEq, "Scrobbling", "settings/scrobbling")
+    val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
+    val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
+    val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
+    val THEME = HubTile(Icons.Rounded.Palette, "Theme", "settings/themes")
+    val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
+    val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
+    val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
+    val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
+
+    /** The server and its logins (the card at the top of the phone's Settings opens it). */
+    val SERVER = HubTile(Icons.Rounded.Dns, "Your server", "settings/connections")
+    /** Every service, on or off (the phone's Services card, All services). */
+    val SERVICES = HubTile(Icons.Rounded.Apps, "Services", "settings/services")
+}
 
 /** The pages, two a row, every tile the same height. */
 @Composable
@@ -293,7 +325,7 @@ fun HelpScreen(nav: NavController) {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     Screen(title = "Help", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Something wrong?", tag = "report") {
@@ -386,11 +418,16 @@ fun RadiosScreen(nav: NavController) {
     val byBeats = settings.beatsReady && beatsMakes
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            val beatsOn = byBeats && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
+            val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
             SettingsGroup("Home's mixes", tag = "homesMixes") {
+                // The TV's mixes are Siansa Beats' only (issue #1670): its own Home's mixes.
+                if (app.siansa.BuildConfig.TV_APP) {
+                    TvHomesMixes(byBeats, beatsOn, settings.beatsReady, nav)
+                    return@SettingsGroup
+                }
                 if (byBeats) {
                     PickOne(
                         "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
@@ -428,6 +465,24 @@ fun RadiosScreen(nav: NavController) {
                 RelatedLink("Crossfade & DJ blends", "Playback", "relatedBlends", nav, "settings/sound", "crossfade-dj-blends")
             }
         }
+    }
+}
+
+/**
+ * Home's mixes on the TV's Mixes page (issue #1670; the owner, 10 Dec): the TV's mixes are Siansa Beats' only, so no
+ * "Made by", no Today's mix and vibes, no Smooth run of the phone's own. [beatsOn]: its switch for mixes is on.
+ */
+@Composable
+private fun TvHomesMixes(byBeats: Boolean, beatsOn: Boolean, beatsReady: Boolean, nav: NavController) {
+    val graph = LocalGraph.current
+    if (byBeats) {
+        // The same switch as the phone's "Made by" (Gitar's review of #1671): off, the TV's Home has no mixes.
+        SwitchRow("Siansa Beats' mixes on Home", "For now, Made for you and More of you. Off: none on Home.", beatsOn, tag = "tvBeatsMixes") {
+            graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it)
+        }
+        if (beatsOn) PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+    } else {
+        Hint("For now, Made for you and More of you on the TV are Siansa Beats' mixes. " + if (beatsReady) "They need Siansa Beats 0.53 or newer." else "Set up Siansa Beats under Services to have them.")
     }
 }
 
@@ -545,13 +600,14 @@ fun StreamingDataScreen(nav: NavController) {
 
     Screen(title = "Storage", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
             val u = usage.valueOrNull()
-            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads.
-            DownloadsGroup(nav)
+            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads. Not on the
+            // TV, which has no downloads (the owner, 10 Dec: "Dont include them in tv build not needed").
+            if (!tv) DownloadsGroup(nav)
 
             // The TV sets its own size (StorageBudget, issue #1104): the sizes to pick from did nothing there.
             val tvSongsMb = if (tv) app.siansa.data.StorageBudget.ofTv(context).songsMb else null
@@ -663,7 +719,7 @@ fun LogsScreen(nav: NavController) {
     ) { padding ->
         LazyColumn(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
-            contentPadding = PaddingValues(Space.Page),
+            contentPadding = PaddingValues(start = Space.Page, top = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Page)),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
             item {
@@ -801,3 +857,10 @@ private suspend fun shareLogs(context: Context) {
     }
     context.startActivity(Intent.createChooser(send, "Share logs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/**
+ * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page links to Siansa Beats' mix
+ * settings instead of Today's mix and vibes (which are still the phone's), so the TV keeps a row for those (#895).
+ */
+fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
+    settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)

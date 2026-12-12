@@ -9,6 +9,22 @@ import app.siansa.mix.VibeTuning
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.flow.drop
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -105,6 +121,44 @@ fun SearchScreen(nav: NavController) {
     val history by graph.searchHistory.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.searchHistory.all() }
     val recent = oneSearchList(history.orEmpty())
+    // Search and Discover share one bar while Discover is on (issue #1612; the owner, 8 Dec: "just have one bar saying
+    // search and discover separately"; "swiping left should switch to discover and right back to search"). Search
+    // opens on Search from the bottom bar ([SearchReset.open]); Back from a page opened on Discover comes back to it.
+    val discoverOn = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
+    var discover by rememberSaveable { mutableStateOf(false) }
+    val opened by SearchReset.opened.collectAsStateWithLifecycle()
+    var handledOpen by rememberSaveable { mutableStateOf(opened) }
+    LaunchedEffect(opened) {
+        if (opened > handledOpen) discover = false
+        handledOpen = opened
+    }
+    val toDiscover by SearchReset.discover.collectAsStateWithLifecycle()
+    LaunchedEffect(toDiscover) {
+        if (toDiscover) {
+            // Discover opens with an empty box (Gitar, #1621): the bar is the box now, and a search left in it would
+            // hide the pill and hold the page still, with no way back but the bottom bar.
+            query = ""
+            results = null
+            books = null
+            soundSongs = null
+            error = null
+            focusManager.clearFocus()
+            discover = true
+            SearchReset.discoverHandled()
+        }
+    }
+    val onDiscover = discover && discoverOn
+    // Search and Discover side by side (issue #1618; the owner, 8 Dec: "one fluid motion… swipe fully through the animation"): the
+    // page follows the finger and settles on whichever is nearer, as any swipe between pages does.
+    // Opened straight on Discover when that's what was asked for (Home's "artists for you"), with no slide.
+    val pager = rememberPagerState(initialPage = if (discoverOn && (onDiscover || toDiscover)) 1 else 0) { if (discoverOn) 2 else 1 }
+    LaunchedEffect(onDiscover) {
+        val want = if (onDiscover) 1 else 0
+        if (pager.settledPage != want && !pager.isScrollInProgress) pager.animateScrollToPage(want)
+    }
+    // Only pages settled on after the start count (Gitar, #1619): the first value is where the pager began, and taking
+    // it would undo a request to open on Discover made in the same moment.
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { discover = it == 1 } }
 
     // The Search tab tapped again (issue #189): a new search, with an empty box ready to type in.
     val focus = remember { FocusRequester() }
@@ -119,6 +173,7 @@ fun SearchScreen(nav: NavController) {
         books = null
         soundSongs = null
         error = null
+        discover = false
         runCatching { focus.requestFocus() }
     }
 
@@ -187,65 +242,70 @@ fun SearchScreen(nav: NavController) {
     // Not while now playing is open over it: back closes that first.
     val sheet = LocalPlayerSheet.current
     BackHandler(enabled = active && !sheet.isOpen) { leaveSearch() }
+    // From Discover, back is Search first.
+    BackHandler(enabled = onDiscover && !sheet.isOpen) { discover = false }
 
-    Screen(title = "Search", nav = null, behindBar = true) { padding ->
+    Screen(title = "Search", nav = null) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
-            // Rounder, on a slightly lighter grey than the page (issue #373).
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page).focusRequester(focus).onFocusChanged { focused = it.isFocused }.testTag("searchField"),
-                placeholder = { Text("Artists, albums, songs or a sound") },
-                leadingIcon = {
-                    if (active) {
-                        IconButton(onClick = { leaveSearch() }, modifier = Modifier.testTag("searchBack")) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
-                        }
-                    } else {
-                        Icon(Icons.Rounded.Search, null)
-                    }
+            // The bar stays where it is while the pages slide under it (issue #1620; the owner, 9 Dec: "the search bar
+            // should be static, and the discover chip should expand within the search bar upon swiping"): its Discover
+            // pill grows and fills with how far the swipe has come.
+            SearchBox(
+                query, { query = it }, active,
+                modifier = Modifier.focusRequester(focus).onFocusChanged {
+                    focused = it.isFocused
+                    // The box tapped on Discover: back to searching.
+                    if (it.isFocused) discover = false
                 },
-                singleLine = true,
-                shape = RoundedCornerShape(SEARCH_CORNER),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {
+                onBack = { leaveSearch() },
+                onDiscover = if (discoverOn && !active) ({ discover = !discover }) else null,
+                onSearchKey = {
                     keepSearch()
                     focusManager.clearFocus()
-                }),
+                },
+                progress = { if (discoverOn) (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f) else 0f },
             )
-            Spacer(Modifier.height(Space.Small))
-            if (busy) {
-                Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
-            error?.let { ErrorText(it) }
-            when {
-                focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
-                    recent,
-                    onPick = { picked ->
-                        query = picked.query
-                        focusManager.clearFocus()
-                        keepSearch()
-                    },
-                    onRemove = { scope.launch { graph.searchHistory.remove(it) } },
-                    onClear = { scope.launch { graph.searchHistory.clear() } },
-                )
-                query.trim().length < 2 -> BrowseGrid(nav)
-                else -> SearchResultsList(
-                    results,
-                    books,
-                    soundSongs,
-                    soundBusy,
-                    nav,
-                    onOpen = ::keepSearch,
-                    query = query.trim(),
-                    canSound = aiProblem == null,
-                )
+            HorizontalPager(
+                pager,
+                Modifier.weight(1f).fillMaxWidth().testTag("searchPager"),
+                // Not while typing or looking at results: a sideways move then belongs to them.
+                userScrollEnabled = discoverOn && !active,
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                if (page == 1) {
+                    Column(Modifier.fillMaxSize()) { DiscoverBody(nav) }
+                    return@HorizontalPager
+                }
+                Column(Modifier.fillMaxSize()) {
+                    Spacer(Modifier.height(Space.Small))
+                    if (busy) {
+                        Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                    error?.let { ErrorText(it) }
+                    when {
+                        focused && query.trim().length < 2 && recent.isNotEmpty() -> RecentSearchList(
+                            recent,
+                            onPick = { picked ->
+                                query = picked.query
+                                focusManager.clearFocus()
+                                keepSearch()
+                            },
+                            onRemove = { scope.launch { graph.searchHistory.remove(it) } },
+                            onClear = { scope.launch { graph.searchHistory.clear() } },
+                        )
+                        query.trim().length < 2 -> BrowseGrid(nav)
+                        else -> SearchResultsList(
+                            results,
+                            books,
+                            soundSongs,
+                            soundBusy,
+                            nav,
+                            onOpen = ::keepSearch,
+                            query = query.trim(),
+                            canSound = aiProblem == null,
+                        )
+                    }
+                }
             }
         }
     }
@@ -257,6 +317,125 @@ internal const val SOUND_SEARCH_DELAY_MS = 900L
 
 /** The search box's corner (issue #373): fully round ends at its usual height. */
 private val SEARCH_CORNER = 28.dp
+
+/**
+ * The search box (issue #373): rounder, on a slightly lighter grey than the page. While Discover is on and nothing is
+ * being searched, a Discover pill sits at its end ([onDiscover], issue #1612).
+ */
+@Composable
+internal fun SearchBox(
+    query: String,
+    onQuery: (String) -> Unit,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onDiscover: (() -> Unit)? = null,
+    onSearchKey: () -> Unit = {},
+    /** How far the swipe to Discover has come, 0 (Search) to 1 (Discover): the pill grows and fills with it. */
+    progress: () -> Float = { 0f },
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
+        // On Discover the pill takes the bar up to the magnifier and the word "Search", which stay to tap.
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current.merge(MaterialTheme.typography.bodyLarge)
+        val word = with(LocalDensity.current) { measurer.measure(SEARCH_HINTS.last(), style, maxLines = 1).size.width.toDp() }
+        val wide = (maxWidth - LEADING - word - Space.Section - Space.Small).coerceAtLeast(0.dp)
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            modifier = modifier.fillMaxWidth().testTag("searchField"),
+            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is (the
+            // owner: "make sure the text in search bar isn't cut off").
+            placeholder = { FittingHint(SEARCH_HINTS) },
+            leadingIcon = {
+                if (active) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("searchBack")) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                    }
+                } else {
+                    Icon(Icons.Rounded.Search, null)
+                }
+            },
+            trailingIcon = onDiscover?.let { go -> { BarPill("Discover", Icons.Rounded.AutoAwesome, "searchTab-discover", Modifier.padding(end = Space.Small), progress, wide, go) } },
+            singleLine = true,
+            shape = RoundedCornerShape(SEARCH_CORNER),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearchKey() }),
+        )
+    }
+}
+
+/** The room the box keeps for its magnifier, as Material's text field lays it out. */
+private val LEADING = 48.dp
+
+/** The search box's hints, the longest first: the first that fits is shown. */
+internal val SEARCH_HINTS = listOf("Artists, albums, songs or a sound", "Artists, songs or a sound", "Songs or a sound", "Search")
+
+
+/** The first of [hints] that fits the room it's given on one line; the last is cut with … if even it doesn't. */
+@Composable
+internal fun FittingHint(hints: List<String>) {
+    BoxWithConstraints {
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current
+        val room = constraints.maxWidth
+        // Measured, not tried: the room changes with every step of a swipe, and the hint must never be seen cut.
+        val fits = remember(hints, room, style) { hints.firstOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room } ?: hints.last() }
+        Text(fits, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("searchHint"))
+    }
+}
+
+/**
+ * The Discover pill at the end of the search box, a finger high. Outlined on Search; as the swipe to Discover comes
+ * ([progress], 0 to 1) it grows towards [wide] and fills with the accent, so on Discover it is most of the bar.
+ */
+@Composable
+internal fun BarPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    modifier: Modifier = Modifier,
+    progress: () -> Float = { 0f },
+    wide: Dp = 0.dp,
+    onClick: () -> Unit,
+) {
+    val p = progress().coerceIn(0f, 1f)
+    val accent = MaterialTheme.colorScheme.primary
+    // The words keep their colour until the fill is strong enough to carry the new one, then change quickly:
+    // a slow blend would leave them grey on a half-filled pill, hard to read mid-swipe.
+    val turned = ((p - 0.6f) / 0.25f).coerceIn(0f, 1f)
+    val ink = lerp(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onPrimary, turned)
+    Row(
+        modifier
+            .layout { measurable, constraints ->
+                // Its own width on Search, [wide] on Discover, and every width between as the page moves.
+                val own = measurable.maxIntrinsicWidth(constraints.maxHeight)
+                val width = (own + ((wide.roundToPx() - own).coerceAtLeast(0) * progress().coerceIn(0f, 1f))).toInt()
+                val placed = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }
+            .heightIn(min = 40.dp)  // spacing: exact (a pill inside the 56 dp bar)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = p))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 1f - p), CircleShape)
+            // Said as what a tap does (Gitar, #1621): on Discover the pill goes back to Search.
+            .clickable(onClickLabel = if (p > 0.5f) "Back to Search" else label, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .semantics { selected = p > 0.5f }
+            .padding(horizontal = Space.Medium)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+    }
+}
 
 /** Whether the words should also be searched by sound: at least three letters, with AudioMuse reachable. */
 internal fun soundSearchWanted(query: String, aiDown: Boolean): Boolean = !aiDown && query.trim().length >= 3

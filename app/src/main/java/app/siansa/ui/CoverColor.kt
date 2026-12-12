@@ -1,6 +1,11 @@
 package app.siansa.ui
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -10,15 +15,35 @@ import androidx.compose.ui.graphics.lerp
 /**
  * The cover's main colour (for page backgrounds), toned down so white text stays readable. The same colour Play is
  * worked out from ([CoverTones.main]). Known in the page's first frame when the cover has been seen before (its colours
- * are kept on the phone, [CoverToneStore]); otherwise the theme's grey until the cover is read. It fades only from
+ * are kept on the phone, [CoverToneStore]); otherwise the theme's grey until the cover is read, then its colour at once. It fades only from
  * one cover's colour to another's (now playing's next song), never in from the grey a page started with.
  */
 @Composable
 fun rememberCoverColor(coverId: String?): Color {
     val fallback = MaterialTheme.colorScheme.surfaceVariant
     val main = rememberCoverTarget(coverId)?.takeIf { it != Color.Unspecified }
-    // Starts at the colour it has in the first frame: no fade when it's known then.
-    return animateColorAsState(coverTone(main ?: fallback), tween(350), label = "cover-color").value
+    return rememberSettledColour(coverTone(main ?: fallback), known = main != null)
+}
+
+/**
+ * [target] as a page shows it. Until a [known] colour has been shown, it's taken at once: a page whose cover was still
+ * loading (or unknown in its first frame) never fades in from the grey it started with (issue #1622; the owner, 9 Dec:
+ * "play button and background colours flash and change colours when switching pages"). After that, one colour fades
+ * into the next (now playing's next song).
+ */
+@Composable
+internal fun rememberSettledColour(target: Color, known: Boolean): Color {
+    var shown by remember { mutableStateOf(known) }
+    val fade = remember { Animatable(target) }
+    LaunchedEffect(target) {
+        if (!shown) {
+            fade.snapTo(target)
+            if (known) shown = true
+        } else {
+            fade.animateTo(target, tween(350))
+        }
+    }
+    return if (shown) fade.value else target
 }
 
 /** A cover's main colour as a page is painted in it: toned down so white text stays readable. */

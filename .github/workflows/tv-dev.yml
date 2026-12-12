@@ -20,6 +20,8 @@ on:
       - "app/src/dev/**"
       - "app/src/test/**"
       - "app/src/androidTest/**"
+      # Siansa Dev's own workflow (issue #1662).
+      - ".github/workflows/dev-app.yml"
 
 permissions:
   contents: write

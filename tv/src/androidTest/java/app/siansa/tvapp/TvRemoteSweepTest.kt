@@ -197,8 +197,9 @@ class TvRemoteSweepTest {
 
     /** Every control on the page (a click or toggle action and some words) that the sweep never had the focus on. */
     private fun missed(reached: Set<String>): List<String> {
+        // A control that's greyed out (the only source's switch, which can't hide it) takes no focus, rightly.
         val controls = compose.onAllNodes(
-            hasClickAction() or SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick),
+            (hasClickAction() or SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)) and androidx.compose.ui.test.isEnabled(),
         ).fetchSemanticsNodes()
         return controls.mapNotNull { node ->
             val words = wordsOf(node).filter { it.isNotBlank() }
@@ -219,16 +220,20 @@ class TvRemoteSweepTest {
 
     @Test fun settingsHub() = check("Settings") { TvSettingsHub() }
     @Test fun passthrough() = check("Audio passthrough") { TvPassthrough() }
-    @Test fun sources() = check("Show music from") { TvSources() }
-    @Test fun scrobbling() = check("Scrobbling & history") { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
-    @Test fun radios() = check("Radios & mixes") { app.siansa.ui.RadiosScreen(LocalNav.current) }
-    @Test fun sound() = check("Sound") { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
-    @Test fun streaming() = check("Streaming quality") { app.siansa.ui.StreamingDataScreen(LocalNav.current) }
-    @Test fun connections() = check("Connections") { app.siansa.ui.ConnectionsHub(LocalNav.current) }
+    @Test fun sources() = check("Sources") { TvSources() }
+    // Scrobbling has no row on the TV (issue #1686), but Services opens it for Last.fm and ListenBrainz.
+    @Test fun scrobbling() = check(app.siansa.ui.SettingsTiles.SCROBBLING.title) { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
+    @Test fun sound() = check(app.siansa.ui.SettingsTiles.PLAYBACK.title) { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
+    @Test fun streaming() = check(app.siansa.ui.SettingsTiles.STORAGE.title) { app.siansa.ui.StreamingDataScreen(LocalNav.current) }
+    @Test fun connections() = check(app.siansa.ui.SettingsTiles.SERVER.title) { app.siansa.ui.ConnectionsHub(LocalNav.current) }
+    @Test fun services() = check(app.siansa.ui.SettingsTiles.SERVICES.title) { app.siansa.ui.ServicesScreen(LocalNav.current) }
     @Test fun sync() = check("Library sync") { app.siansa.ui.SyncScreen(LocalNav.current) }
     @Test fun report() = check("Report a problem") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
-    @Test fun themes() = check("Colours") { app.siansa.ui.ThemesScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
+    @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
+    // The phone's pages the TV opens for #895: a listening report (the Library). No Discover (issue #1684).
+    @Test fun help() = check(app.siansa.ui.SettingsTiles.HELP.title) { app.siansa.ui.HelpScreen(LocalNav.current) }
+    @Test fun listeningReport() = check("Your listening report") { app.siansa.ui.ReportScreen(LocalNav.current, "month") }
 
     /**
      * The TV's own log page (the owner, 14 Nov: "Buttons on show the log cannot be pressed … impossible to clear
@@ -315,4 +320,49 @@ class TvRemoteSweepTest {
         assertTrue("Left left the row", focused()?.let { "Mix 1" in wordsOf(it) } == true)
     }
     @Test fun about() = check("About") { app.siansa.ui.AboutScreen(LocalNav.current) }
+
+    private fun focusedTag(): String? = focused()?.config?.getOrNull(SemanticsProperties.TestTag)
+
+    /** Presses down until the control tagged [tag] has the focus. */
+    private fun downTo(tag: String) {
+        var steps = 0
+        while (focusedTag() != tag && steps++ < 30) press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue("Down never reached $tag (focus on: ${focused()?.let(::label)})", focusedTag() == tag)
+    }
+
+    /**
+     * Playback's chips and sliders answer the remote at once (issue #1707; the owner, 11 Dec: "I can select them but
+     * need to press on them first to activate"): down lands on a chip itself, not on its row, so right goes to the
+     * next one and OK picks it; and right and left on a slider move it, without OK first.
+     */
+    @Test fun playbackChipsAndSlidersNeedNoOkFirst() {
+        val s = graph.settings.current
+        graph.settings.save(s.copy(transcodeWifiKbps = 0, preloadWifi = 1))
+        page { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
+        downTo("quality-wifi-0")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue("Right goes to the next chip (focus on: ${focused()?.let(::label)})", focusedTag() == "quality-wifi-96")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.waitUntil(5_000) { graph.settings.current.transcodeWifiKbps == 96 }
+        downTo("preload-wifiSlider")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.waitUntil(5_000) { graph.settings.current.preloadWifi == 2 }
+        assertTrue("Right keeps the focus on the slider (focus on: ${focused()?.let(::label)})", focusedTag() == "preload-wifiSlider")
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.waitUntil(5_000) { graph.settings.current.preloadWifi == 1 }
+        assertTrue("Left keeps the focus on the slider", focusedTag() == "preload-wifiSlider")
+    }
+
+    /**
+     * Home with something in Shortcuts (issue #1664): its row's key was "quick", the same as the pill bar's, and Home
+     * stopped the app as soon as it was read. The sweep's Home had no shortcuts, so it never saw it.
+     */
+    @Test fun homeWithAShortcutOpens() {
+        graph.settings.setHomeHidden(emptySet())
+        kotlinx.coroutines.runBlocking { graph.recentPlays.note("album/sweep-album", "Sweep album", null) }
+        page { TvHome() }
+        val shortcut = androidx.compose.ui.test.hasText("Sweep album", substring = true) or androidx.compose.ui.test.hasContentDescription("Sweep album", substring = true)
+        compose.waitUntil(20_000) { compose.onAllNodes(shortcut, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("The pill bar is there beside the Shortcuts row", compose.onAllNodesWithTag("tvPillBar").fetchSemanticsNodes().isNotEmpty())
+    }
 }

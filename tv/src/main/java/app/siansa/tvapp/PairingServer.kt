@@ -16,20 +16,33 @@ import java.net.Socket
 import java.net.SocketException
 
 /**
- * The TV's side of signing in from the phone (issue #860): a small web server on the home network, open only while the
- * sign-in screen shows. It answers the QR code's page (which hands the key to the phone's Siansa) and takes the
- * sealed login at [Pairing.PATH]. Anything not sealed with this screen's key is turned away.
+ * The TV's side of setting up from the phone (issues #860, #1710): a small web server on the home network, open only
+ * while the code shows. It answers the QR code's page (which hands the key to the phone's Siansa) and takes the sealed
+ * setup at [Pairing.PATH], answering with [onSetup]'s reply sealed with the same key. Anything not sealed with this
+ * code's key, or sent from outside the home network, is turned away; after [MAX_REFUSED] of those the server closes,
+ * and a setup is taken once.
  */
-class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Login) -> Unit) {
+class PairingServer(
+    private val key: ByteArray,
+    /** Where a phone may send from: the home network (a test may say otherwise). */
+    private val fromHome: (String) -> Boolean = ::isHomeAddress,
+    /** Puts a setup in place and answers it; null when it couldn't be (the phone is told it failed). */
+    private val onSetup: suspend (Pairing.Setup) -> Pairing.Reply?,
+) {
+    private var refused = 0
+
+    /** Whether a setup was taken (the server then closes). */
+    @Volatile var taken: Boolean = false
+        private set
     private var socket: ServerSocket? = null
 
     /** Where the QR code points, or null when the TV has no home-network address. */
     var pageUrl: String? = null
         private set
 
-    /** Opens the server on any free port; returns the page's address, or null. */
-    fun open(): String? {
-        val address = homeAddress() ?: run {
+    /** Opens the server on any free port of [address] (the TV's on the home network); returns the page's address, or null. */
+    fun open(address: String? = homeAddress()): String? {
+        address ?: run {
             AppLog.w("Pairing", "No home-network address to show a sign-in code on")
             return null
         }
@@ -57,8 +70,8 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
         socket = null
     }
 
-    /** One request; true once a login was taken. */
-    private fun answer(client: Socket, port: Int): Boolean {
+    /** One request; true once a setup was taken, or too many were turned away (the server then closes). */
+    private suspend fun answer(client: Socket, port: Int): Boolean {
         client.soTimeout = READ_TIMEOUT_MS
         val input = BufferedInputStream(client.getInputStream())
         val requestLine = readLine(input) ?: return false
@@ -76,6 +89,15 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
                 false
             }
             method == "POST" && path == Pairing.PATH -> {
+                // Only a phone on the home network (issue #1710): the server listens there, and asks anyway.
+                val from = client.inetAddress.hostAddress.orEmpty()
+                if (!fromHome(from)) {
+                    AppLog.w("Pairing", "A setup from $from, outside the home network, was turned away")
+                    // Counted (and closed at the limit) before answering, so nothing queued behind it is heard.
+                    val closing = refusedOnce()
+                    respond(out, 403, "text/plain", "Not for this TV")
+                    return closing
+                }
                 if (length !in 1..MAX_BODY) { respond(out, 413, "text/plain", "Too large"); return false }
                 val body = ByteArray(length)
                 var read = 0
@@ -84,20 +106,39 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
                     if (n < 0) break
                     read += n
                 }
-                val login = Pairing.open(String(body, 0, read, Charsets.UTF_8), key)
-                if (login == null) {
-                    AppLog.w("Pairing", "A sign-in that wasn't sealed with this screen's code was turned away")
+                val setup = Pairing.openSetup(String(body, 0, read, Charsets.UTF_8), key)
+                if (setup == null) {
+                    AppLog.w("Pairing", "A setup that wasn't sealed with this screen's code was turned away")
+                    val closing = refusedOnce()
                     respond(out, 403, "text/plain", "Not for this TV")
-                    false
+                    closing
                 } else {
-                    respond(out, 200, "text/plain", "Signed in")
-                    AppLog.i("Pairing", "Signed in from ${client.inetAddress.hostAddress}: ${AppLog.redact(login.url)}")
-                    onLogin(login)
-                    true
+                    AppLog.i("Pairing", "Set up from $from: " + setup.servers.joinToString { AppLog.redact(it.login.url) + (if (it.inUse) " (in use)" else "") } +
+                        if (setup.beats) ", and Siansa Beats" else "")
+                    val reply = runCatching { onSetup(setup) }.onFailure { AppLog.w("Pairing", "Setting up failed: ${it.message}") }.getOrNull()
+                    if (reply == null) {
+                        respond(out, 500, "text/plain", "Couldn't set up")
+                        false
+                    } else {
+                        // Closed before answering, so nothing queued behind it is heard: one setup per code.
+                        taken = true
+                        close()
+                        respond(out, 200, "text/plain", Pairing.sealReply(reply, key))
+                        true
+                    }
                 }
             }
             else -> { respond(out, 404, "text/plain", "Not found"); false }
         }
+    }
+
+    /** One more request turned away; true (the server closes) once there were too many. */
+    private fun refusedOnce(): Boolean {
+        refused++
+        if (refused < MAX_REFUSED) return false
+        AppLog.w("Pairing", "Too many setups turned away: the code is closed")
+        close()
+        return true
     }
 
     private fun readLine(input: InputStream): String? {
@@ -113,7 +154,7 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
 
     private fun respond(out: OutputStream, code: Int, type: String, body: String) {
         val bytes = body.toByteArray(Charsets.UTF_8)
-        val reason = when (code) { 200 -> "OK"; 403 -> "Forbidden"; 413 -> "Payload Too Large"; else -> "Not Found" }
+        val reason = when (code) { 200 -> "OK"; 403 -> "Forbidden"; 413 -> "Payload Too Large"; 500 -> "Internal Server Error"; else -> "Not Found" }
         out.write("HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
         out.write(bytes)
         out.flush()
@@ -122,8 +163,15 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
     companion object {
         private const val BACKLOG = 4
         private const val READ_TIMEOUT_MS = 10_000
-        private const val MAX_BODY = 16_384
+        // Sixteen servers with their services fit (issue #1710).
+        private const val MAX_BODY = 131_072
+        /** Requests turned away before the code closes (a new one shows). */
+        const val MAX_REFUSED = 10
         private const val MAX_LINE = 8_192
+
+        /** Whether [address] is on a home network: a private IPv4 address, not a loopback. */
+        fun isHomeAddress(address: String): Boolean =
+            LanAddress.ipv4(address)?.let { LanAddress.usableAddress(it) && LanAddress.private(it) } == true
 
         /** The TV's IPv4 address on the home network: Ethernet or Wi-Fi, never a VPN's or a loopback. */
         fun homeAddress(): String? = runCatching {
@@ -132,7 +180,7 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
                 .flatMap { it.inetAddresses.toList() }
                 .filterIsInstance<Inet4Address>()
                 .mapNotNull { it.hostAddress }
-                .firstOrNull { a -> LanAddress.ipv4(a)?.let { LanAddress.usableAddress(it) && LanAddress.private(it) } == true }
+                .firstOrNull { isHomeAddress(it) }
         }.getOrNull()
 
         /**
@@ -141,7 +189,7 @@ class PairingServer(private val key: ByteArray, private val onLogin: (Pairing.Lo
          */
         fun page(address: String, port: Int): String = """<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in your TV</title>
+<title>Set up your TV</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#EEF2F5;
 font-family:system-ui,sans-serif;text-align:center}
@@ -150,8 +198,8 @@ h1{font-size:1.6rem;margin:0 0 1rem}
 p{color:#9DB4C8;line-height:1.5}
 a.b{display:block;margin:2rem 0 1rem;padding:1rem;border-radius:999px;background:#FFB547;color:#000;font-weight:700;text-decoration:none;font-size:1.1rem}
 </style></head><body><main>
-<h1>Sign in your TV</h1>
-<p>Siansa on your phone sends your TV the server and login it uses. Nothing else is shared.</p>
+<h1>Set up your TV</h1>
+<p>Siansa on your phone asks which servers, libraries and services to set up on the TV, and sends only those.</p>
 <a class="b" id="go" href="#">Open in Siansa</a>
 <p>No Siansa on this phone? Pick “Type it in” on the TV instead.</p>
 </main><script>

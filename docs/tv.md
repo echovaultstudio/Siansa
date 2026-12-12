@@ -8,6 +8,8 @@ your phone: install it on the TV, and both keep their own settings, library and 
 
 > The TV app is in beta: it does most of what the phone app does, and it's still growing. Problems and ideas are very
 > welcome: **Settings › Help › Report a problem** on the TV sends one with its log.
+> If the TV feels slow, its log says where: how long each screen took to show and to settle, and each press of the
+> remote to show, with what held it up. Use the TV the way that felt slow for a minute, then send a report.
 
 ## Getting the TV app
 
@@ -15,22 +17,39 @@ The TV app is the same Siansa as on your phone, in the same places: your TV gets
 
 - **F-Droid:** install an F-Droid app on the TV (F-Droid itself, or one made for TVs), add Siansa's repository
   `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app.
-- **Google Play:** while Siansa is a closed test on Google Play, [ask for a place](https://siansa.app/#join), then open
-  the Play Store on your TV and search for Siansa.
+- **Google Play:** while Siansa is a closed test on Google Play, [join the test](https://siansa.app/#join) with
+  your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
+  on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the test).
 
 ## Signing in
 
-The first time you open it, the TV shows a QR code.
+The first time you open it, the TV shows a QR code. One scan sets up everything from your phone.
 
 1. Scan the code with your phone's camera.
-2. Tap **Open in Siansa**. Leave **Also set up … on the TV** ticked to bring your phone's other services too
-   (AudioMuse, the AI service, Audiobookshelf, Last.fm and ListenBrainz, whichever are set up), then tap **Sign in**.
-3. The TV signs in to the same server as your phone and syncs its library.
+2. Tap **Open in Siansa**. **Set up your TV** opens on the phone, with everything switched on:
+   - **Servers**: every server and user on your phone. Switch off any the TV shouldn't have, and tick the libraries
+     it should show under each one.
+   - **Services**: each one your phone has (AudioMuse-AI, the AI service, Audiobookshelf, Last.fm, ListenBrainz /
+     Koito and Siansa Beats). Switch off any the TV shouldn't have.
+3. Tap **Set up TV**. The TV signs in with your phone's server in use (or the first one picked), adds the others as
+   its other users, with their logins and libraries, and syncs. Users shown together on your phone are shown
+   together on the TV.
+4. With **Siansa Beats** on, the phone adds the TV to Siansa Beats itself, with the phone's own key: nothing to open
+   or check, and the TV connects with a key of its own within a few seconds (see [Scrobbling](#scrobbling)). This
+   needs Siansa Beats 0.98 or newer and the phone added to it (Settings › Services › Siansa Beats › Add this phone).
+   Otherwise Siansa Beats' **Add this TV** page opens on the phone: check it shows the same six digits as the TV,
+   sign in if it asks, and tap **Add this TV**. The TV shows the digits full screen as soon as it's set up, until it's
+   connected (**Hide** or Back closes them; they're under Settings › Siansa Beats too). Siansa Beats' own
+   key never leaves the phone.
 
-The phone and the TV must be on the same home network. Your phone sends the TV the server address and the login it
-uses, and the services you ticked, sealed with a key that's only in the QR code, so nothing else on the network can
-read them. A code that points anywhere other than your home network is ignored. Services the TV already has and the
-phone doesn't send stay as they are.
+Only what's switched on leaves the phone. The phone and the TV must be on the same home network: the phone only sends
+to a TV at a home-network address, and the TV only takes it from one. It's sealed with a key that's only in the QR
+code (AES-256-GCM), so nothing else on the network can read or change it. The TV answers sealed with the same key, so
+the phone knows it's that TV. The code takes one setup; after ten tries that weren't sealed with its key it closes
+and a new code shows. Services the TV already has and the phone doesn't send stay as they are.
+
+To add a server later, use **Settings › Add a server or user** on the TV: scan the new code and leave on what you
+want. A server the TV already has is brought up to date instead of added twice.
 
 No Siansa on your phone, or the TV isn't on Wi-Fi or Ethernet? Pick **Type it in instead** and enter the server
 address, username and password with the remote.
@@ -39,20 +58,39 @@ To sign out, go to **Settings › Sign out** on the TV. Your phone stays signed 
 
 ## Finding your way
 
-Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search, Left and right move along the row you're on, bringing in what's off the screen, and stop at its ends; up and down change rows.
-Settings) always open that tab's own page, wherever you are.
+Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search,
+Settings) always open that tab's own page, wherever you are. Left and right move along the row you're on, bringing in
+what's off the screen, and stop at its ends; up and down change rows. In Settings, a row of choices or a slider
+answers at once: left and right move along the choices (OK picks one) or move the slider.
 
-- **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sync**, then your notices, as on
-  the phone (what needs you, what you're partway through, what's new; shown or hidden in Settings › Home ›
-  Notices). **Sync** syncs your library and its covers without opening a page: its circle of arrows turns while it
-  runs, and goes red if the sync failed. Then the rows of your phone's Home, in the same order
-  and with the same rows hidden: Today's mixes (a wide card for each of the day's mixes, Morning, Daytime, Evening and
-  Night or your own vibes, scrolling sideways: OK plays one made today, or makes it first), Jump back in (what you played lately, albums included), Your mixes, Rediscover, Radios, Your playlists, Artist
-  radios, Recently added, Your genres and Random picks. A radio starts playing straight away. Rows fill the screen: a
-  row of only two or three is wide cards, a third of the screen each, with the cover beside the name. Coming back to
+- **Home**: one bar of pills at the top: Shuffle your library, Liked songs (opens the list) and **Sources**, then your notices, as on
+  the phone (what needs you, what you're partway through, what's new; shown or hidden in Arrange Home). **Sources**
+  opens the same page as the phone's Sources: **Sync all**, then each server or user with its sync button, a switch to
+  show or hide their music (users on the same server can be shown together, as on the phone) and their libraries to
+  tick. Its circle of arrows turns while a sync runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
+  played lately, albums included), For now, Made for you, More of you,
+  Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
+  this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
+  playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
+  Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
+  book's page), with your cards among them, each a row of
+  its own where you put it (its songs, each playing the card from there, its albums, or the Siansa Beats mixes it
+  picked; cards of books and podcasts are on the phone only). The TV's mixes are Siansa Beats' only: For now, Made for
+  you and More of you are its mixes (OK opens one), and the users shown with you have rows of theirs ("Made for Kids"),
+  as on the phone. Without Siansa Beats, those rows aren't there. Today's mix, your vibes and the phone's own mixes
+  (Your sound, On repeat, Discover for you, Smooth run) are on the phone only. A radio starts playing straight away.
+  Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
+  beside the name.
+- **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
+  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
+  **Cover grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
+  **Shortcut grid** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
+  covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
+  the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and
-  favourite artists. Time machine is on the phone only for now. Similar albums and the other pages with many albums
+  favourite artists, and **Your listening**: this month, last month, this year and this time last year, each opening
+  its report, as on the phone. Time machine is on the phone only for now. Similar albums and the other pages with many albums
   (a genre, a label, Appears on) are six across too.
 - **Albums, playlists and mixes**: the cover (a playlist's own cover from the server) and what it is at the top, with the artists, genre and label in
   plain words to open, then Play, Shuffle and Add to favourites in line under them (an album also has **Similar albums**,
@@ -60,16 +98,27 @@ Settings) always open that tab's own page, wherever you are.
   song has Play next, Add to queue, Add to playlist, Like, Start (or Stop) a mix, Similar songs, Go to album or
   artist, and Song details. **Similar songs** is a list of songs under a small band in the colour of the song's cover,
   with Play and Shuffle.
+- **Your playlists** (as on the phone): **New playlist** at the top of the Library's playlists makes one on your
+  server (songs go in with **Add to playlist** in their actions); on a playlist of yours, **Rename**, **Remove from
+  this playlist** in a song's actions, and **Remove from Siansa** (it stays on your server). A playlist kept on the
+  device itself can be **Sent to your server** or **Deleted**. Its picture is changed on the phone.
 - **Artists**: their photo (looked up again, so one Navidrome found since your library was read shows instead of a
-  placeholder), Play, Shuffle, Artist radio and Add to favourites, then their top three songs (**Show all** for the rest), a row for each kind of release (Albums, EPs, Singles,
-  DJ-mixes…) and similar artists.
+  placeholder), Play, Shuffle, Artist radio and Add to favourites, then a row for each kind of release (Albums, EPs,
+  Singles, DJ-mixes…) and similar artists. There are no top songs on the TV, so the albums are one press down.
 - **Search**: type with the on-screen keyboard or press the microphone button and say it. "Play … on Siansa" from
   Google TV's own search opens it too. With nothing typed, it shows your recent searches (the phone's, kept when you
   search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
-- **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a thin line
-  for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
+- Search is only search on the TV: Discover (artists you may like, new releases, what's missing) is on the phone
+  only.
+- **The book player**: an audiobook or a podcast episode, as the phone's book player plays it (Audiobookshelf keeps
+  your place). Like Now playing, no buttons: **OK** plays and pauses, **left** and **right** jump back and forward by
+  the book skips (Settings › Playback › Books), holding them winds, and **▼** has the previous and next chapter, the
+  speed, a bookmark, the book's page and Stop. The Now playing chip opens it while a book plays. There's no sleep
+  timer on the TV.
+- **Now playing**: as simple as Siansa's Chromecast screen: the cover, the song, its artist and album, a line saying
+  whether it's liked, whether shuffle is on and what plays next, a thin line for the time, over the cover blurred as on the phone, and Siansa's logo in the corner (while a DJ mix plays, its half circles turn
   round the bars like a record). Under the time line, a short
   guide to the remote's keys on one line. There are no buttons: **OK**
   plays and pauses (paused, the cover darkens under a pause sign), **left** and **right** go to the previous and next
@@ -91,7 +140,7 @@ Settings) always open that tab's own page, wherever you are.
 
 ## AudioMuse
 
-With AudioMuse set up (on the phone or under **Settings › Services** on the TV), the TV has what it adds on
+With AudioMuse set up (on the phone or under **Settings › Connections** on the TV), the TV has what it adds on
 the phone:
 
 - **Your sound** and **Discover for you** among Your mixes on Home, made when you pick them.
@@ -102,34 +151,62 @@ the phone:
 - **Sonic fingerprint** in the Library: how your library sounds, as on the phone.
 - **Song path** in Now playing and in a song's actions: from that song to another, through songs that sound in between.
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
-- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, and the vibes of your daily mixes, as
-  on the phone.
+- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
 
-Scrobbling to Last.fm or ListenBrainz works on the TV as on the phone once it's set up under **Settings › Scrobbling
-and history** (each server or user on the TV has its own).
+## Scrobbling
+
+The TV sends what you play to your server, and to Siansa Beats, Last.fm or ListenBrainz / Koito once they're set up
+under **Settings › Scrobbling** (each server or user on the TV has its own).
+
+- **Siansa Beats, from the sign-in code**: leave Siansa Beats on in **Set up your TV** on the phone (see
+  [Signing in](#signing-in)), and the phone adds the TV (or, with an older Siansa Beats, opens its Add this TV page). While the TV waits for its key, **Settings ›
+  Siansa Beats** says so, with the six digits to check.
+- **Siansa Beats, from its own QR code** (to add it again, or to a TV that was typed in): **Settings › Siansa Beats**
+  (or **Siansa Beats on this TV** under Scrobbling) shows a code. Scan it with your phone on the same home network: Siansa Beats' own page opens (sign in if it asks),
+  and **Add this TV** gives the TV a key of its own, which the TV picks up, encrypted, within a few seconds. Nothing
+  is typed on the TV. Siansa Beats
+  lists each TV under Setup › Access, where you can remove it. Check that Siansa Beats' page shows the same six-digit number as the TV under the code before you tap Add.
+  Nothing secret crosses your network: the code holds only the TV's public key, and the key Siansa Beats gives is
+  encrypted to it, so only the TV can open it. It needs Siansa Beats 0.97 or newer, and its address on
+  the TV: a TV signed in from your phone has it; otherwise the page asks for it once. A TV is added only from your
+  home network. The same page has a switch for each thing Siansa Beats does on the TV, as on the phone's Siansa Beats
+  card: scrobbling and history, loudness and smooth fades, DJ blends, genres by sound, similar music and sound
+  search, and mixes on Home.
+- **Last.fm** and **ListenBrainz / Koito**: their boxes, filled in with the remote or a phone's keyboard, as on the
+  phone.
 
 ## Settings
 
-The TV has the settings that matter on a TV, each the same page as on the phone:
+The TV keeps its settings few, so they're quick to get around with the remote. Each is the same page as on the phone, by
+the same name:
 
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
-  server or user** signs in with the code on the TV, like the first time, and keeps its own library and settings.
-- **Show music from**: whose music shows on the TV and which of their libraries, as in the phone's Sources.
-- **Connections** (Siansa Beats, Last.fm and more), **Library sync**, **Radios & mixes**, **Today's mixes and vibes**
-  (the day's mixes and when each plays) and **Scrobbling & history**.
-- **Audio passthrough** (below), **Playback** (crossfades, DJ blends, levelling, the equaliser, keep playing) and
-  **Streaming quality** (on the Playback page).
-- **Colours**: the TV is always dark.
-- **Help**: debug logs, **Report a problem**, the log, What's new and About. **Show the log** is the TV's own page:
+  server or user** shows the code again: scan it with your phone and leave on the servers to add. Each keeps its own
+  library and settings.
+  **Sources**: whose music shows on the TV and which of their libraries, and syncing them, as Home's Sources pill
+  and the phone's Sources. **Your
+  server** (its address and login) and **Services** (AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more).
+- **Siansa Beats**, a card of its own: the TV added from a code for your phone, its address, and a switch for each
+  thing it does here (see [Scrobbling](#scrobbling)). It isn't among Services on the TV.
+- **Audio**: **Library sync**; **Playback**: [Audio passthrough](#audio-passthrough), crossfades, DJ blends,
+  levelling, the equaliser and keep playing; and **Scrobbling** (see [Scrobbling](#scrobbling)).
+- **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
+  kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
+  artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
+  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a cover grid from
+  Arrange Home has at most as many columns as fit across.
+- **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
+  About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
   block of lines for each press down. There's nothing to copy or save on a TV: the log goes with a report.
-- **Open Now playing when a song starts**: on from the start; picking a song, an album or a radio goes straight to the
-  player.
-- **Sign out** of the server on the TV; your phone stays signed in.
+- **This TV**: **Storage** (streaming quality),
+  **Open Now playing when a song starts** (on from the start; picking a song, an album or a radio goes straight to the
+  player) and **Sign out** of the server on the TV (your phone stays signed in).
 
-Downloads, mobile data, Android Auto, the mini player, arranging Home, cards and backups are on the phone only, and so
-are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the book player's skips,
-Audiobookshelf, the mobile-data quality).
+Downloads, backups and the sleep timer are left off the TV, as it doesn't need them; mobile data, Android Auto, the
+mini player and the nav bar don't exist on a TV; making cards and your own notices are on the phone. Mixes, Discovery
+and Theme are set on the phone too: what's set for them on the TV stays as it is, and the TV is always dark.
+All of them are on the phone only, and so are their settings: the TV's pages leave out what it can't use (the Time Machine's option, the mobile-data quality).
 
 ## What it keeps on the TV
 
@@ -159,7 +236,7 @@ leaves the TV unless you send a report, and you can turn debug logs off under **
 With an AV receiver or soundbar on the TV's HDMI (eARC or ARC), Siansa can send Dolby and DTS music to it unchanged,
 so the receiver decodes it: Dolby Atmos (E-AC-3 JOC), Dolby Digital Plus, Dolby Digital, Dolby TrueHD, DTS and DTS-HD.
 
-It's on from the start (**Settings › Audio passthrough › Dolby and DTS formats**), and only does something when the TV
+It's on from the start (**Settings › Playback › Audio passthrough › Dolby and DTS formats**), and only does something when the TV
 says the receiver takes the format. The page lists the formats your receiver takes; if it lists none, check the
 receiver is on and connected over HDMI. Without a receiver that takes them, Dolby and DTS songs are decoded on the TV
 and play in stereo, with the centre and surround channels folded in.
@@ -168,7 +245,7 @@ and play in stereo, with the centre and surround channels folded in.
 - Those songs play without crossfades, DJ blends, levelling, the equaliser or Siansa's volume: the receiver decides
   how they sound. Use the receiver's volume.
 - Dolby Atmos songs often play quieter than FLACs or the TV's own sound at the same volume, because the receiver turns
-  them down to the level they're marked with. **Settings › Playback › Dolby songs on your receiver** has them played
+  them down to the level they're marked with. **Settings › Playback › Audio passthrough** has them played
   3 to 12 dB louder: Siansa marks them nearer the receiver's full level on their way, without changing the sound. A
   song can't go past full level, so one already marked near it gets less. It works for Dolby Atmos and Dolby Digital
   Plus, not for Dolby TrueHD, DTS or plain Dolby Digital. If a song doesn't seem louder, send a report after playing
@@ -178,7 +255,7 @@ and play in stereo, with the centre and surround channels folded in.
   its real last frame, read from the file's own audio, so the next one still follows straight on. Most Atmos files
   start with a short priming frame; it goes to the receiver with the rest of the song, as Kodi sends it, so the output
   doesn't stop for it.
-- They always stream as the original file, whatever **Streaming quality** says, since a converted song can't go to the
+- They always stream as the original file, whatever the streaming quality under **Storage** says, since a converted song can't go to the
   receiver.
 
 Your server must send these files untouched. Navidrome does, unless a transcoding rule of its own applies to them.

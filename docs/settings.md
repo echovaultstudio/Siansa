@@ -47,8 +47,9 @@ it open. **Save** keeps every change on the page, and **Test** uses what's typed
   user name, password or an API key (OpenSubsonic), an optional proxy login, its **Name shown in Siansa**, its **Server name in AudioMuse-AI** and
   its **Library sync**. Another one has **Switch to it** (Siansa restarts) and **Remove**. See
   [Servers, users and libraries](servers-and-users.md).
-- **Add a music server**: another login on a server, or another server. It's filled in on the page and added when
-  you save it, without restarting Siansa; switch to it from its card.
+- **Add a music server**: another login on a server, or another server. Its type is picked from a row each
+  (OpenSubsonic, Jellyfin, Emby), with what each covers. It's filled in on the page and added when you save it,
+  without restarting Siansa; switch to it from its card. Each server's type shows in its own colour.
 
 ## Services
 
@@ -56,7 +57,7 @@ it open. **Save** keeps every change on the page, and **Test** uses what's typed
 its own page. A service's page has its switch (off: left alone and shown nowhere, its login kept), how to reach it
 (address, key, **Test**, **Save**) and **Used for**: what it does, each line opening the page where that's set.
 
-- **Siansa Beats**: its address (port 8090) and, if it asks for one, its API key or password. Used for loudness and DJ
+- **Siansa Beats** (its name in Settings has its S in amber, as in its logo): its address (port 8090) and, if it asks for one, its API key or password. Or no key to type: **Add this phone to Siansa Beats › Add** shows a six-digit number, and **Open** opens Siansa Beats' page in your browser on your home network. Check it shows the same number, and **Add this phone** there gives the phone a key of its own, which the app picks up and puts in the box; the row then says it was added. Nothing secret crosses your network: the link holds only the phone's public key, and the key Siansa Beats gives is encrypted to it. Needs Siansa Beats 0.97 or newer; Siansa Beats lists the phone under Setup › Access with when it was last used, and it can be removed there. A key typed in the box works as before; one made on Siansa Beats' page is listed and removed there the same way. Used for loudness and DJ
   blends (Playback), Home's mixes (Mixes), genres, similar music and moods (Discovery) and your
   listens (Scrobbling). See [Siansa Beats](siansa-beats.md).
 - **AudioMuse-AI**: address, and an API token or user name and password. Not listed while Siansa Beats is on: Beats
@@ -85,7 +86,7 @@ How music sounds and plays.
 | **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. At the bottom, **How mixing works** opens these docs on crossfades and blends. **Bad blend button** shows a **Bad blend** button over the cover on now playing during a DJ blend and for a minute after it; tap it when a change between two songs sounded wrong, and it's written to the log and sent to Siansa Beats' list of bad blends. Off unless you turn it on (on in Siansa Dev). |
 | **When the queue ends** | **Keep playing**: Off, Steady or DJ, when the queue is about to end. A DJ mix's shape and surprises are set in the queue while a DJ radio plays (see [Discovery](discovery.md#shape-the-mix)). |
 | **Books** | How far the book player's ↺ and ↻ skip, 10–90 s each. |
-| **Dolby songs on your receiver** | On the TV app only, with audio passthrough on. |
+| **Audio passthrough** | On the TV app only: Dolby and DTS songs sent unchanged to your receiver (see [the TV app](tv.md#audio-passthrough)), and with it on, how much louder Dolby songs are sent. |
 
 See [Playback](playback.md).
 
@@ -101,6 +102,10 @@ See [Playback](playback.md).
 What plays when the queue ends is under [Playback](#playback).
 
 ## Discovery
+
+**Discover page** (needs Siansa Beats, which works it out each night): **Discover** turns the whole [Discover](discovery.md#discover) page on or off: off, its pill in
+Search's box is gone. **Artists like yours**, **New releases**, **Missing albums** and
+**Previews** each turn only that part off.
 
 With Siansa Beats set up: **Genres** by sound (off: your songs' tags), **Similar music & search by words**, and
 **Moods in Flow** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.

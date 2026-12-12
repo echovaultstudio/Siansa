@@ -94,7 +94,7 @@ other row as **Tiles**. **Reset this row** puts a row back to the one it came as
 | **Play button** | A slim card: its ▶ plays the section; a tap anywhere else on the card opens it. |
 | **Cover rows** | Covers with their details beside them, three to a column, to swipe through: the same look as a custom card's. The cover plays that album or opens that item; the row opens it. Books and podcasts show how far you are along the cover. A radio or genre shows its colours instead of a cover. |
 | **Shortcut grid** | Small tiles two to a row, like Shortcuts. Pick **2, 4, 6 or 8 tiles** under it in the same dialog. A tile opens its item; the title opens the rest. Shortcuts comes as this grid, with **Rows** (1 to 4) instead of the tile count. Its **Tiles**: **Two a row**, **Three a row** (smaller, six in the space of four), **Big tiles** (two a row, with what each is: a mix, an album, your hearts) or **Pill chips** (round chips, as many to a line as fit). Shortcuts has the same choice under its cog. |
-| **Carousel** | Big covers to flick through, the one in the middle in focus and the ones beside it blurred. Its name and what it is show under the row (the middle one's) or on each cover, as **Names** says (below). **Size**: **Big**, **Compact** (smaller covers, three in view, the name and details a size smaller), or **Small** (a strip of small squares like a row of albums, every one named, none dimmed). Tap the middle one to open it. An artist's picture (Artist radios) is always a round photo, in every look: centred on the card's colours where the look has a big picture. |
+| **Carousel** | Big covers to flick through, the one in the middle in focus and the ones beside it blurred. Big and Compact go round: after the last cover comes the first again, either way (with three or more). Its name and what it is show under the row (the middle one's) or on each cover, as **Names** says (below). **Size**: **Big**, **Compact** (smaller covers, three in view, the name and details a size smaller), or **Small** (a strip of small squares like a row of albums, every one named, none dimmed). Tap the middle one to open it. An artist's picture (Artist radios) is always a round photo, in every look: centred on the card's colours where the look has a big picture. |
 | **Cover grid** | The cards in a grid across the screen, each with its own picture: an album its cover, a mix four of its covers, an artist its round photo. Pick its **Columns** (2 to 6) and **Rows** (1 to 6) under it in the same dialog: the squares grow or shrink to fill the width, and cards beyond columns × rows are left out (the title opens the rest). Names show under the pictures up to 3 columns. Its **Layout**: **Even**, or **One featured**: the first card two by two with its name and line on it, five smaller ones around it, names on their covers. |
 
 A section in another look says which under its name. **Play** in a banner or the ▶ of a play button card plays the section:
@@ -118,7 +118,9 @@ that move: **Aura** (its colours drifting like light through water, slow for a c
 name big at the foot), **Frost** (its cover blurred and slowly breathing, the sleeve floating on it, its name and main
 artists on glass) and **Poster** (three of its covers washed in one bold colour, its name in heavy type with its
 artists), and three made of its covers: **Stickers** (stuck on at angles, with white edges), **Taped** (taped on paper,
-its name on a label) and **Cut-outs** (circles and squares, like a scrapbook). Each album shows once: a mix of three albums has three stickers. Where each sticker sits comes from the card itself, so no two look
+its name on a label) and **Cut-outs** (circles and squares, like a scrapbook). A row Siansa Beats fills has one more,
+**Siansa Beats**: the cover Siansa Beats drew for each mix (0.85 or newer); no other look uses that cover. A Siansa
+Beats mix's own page shows the picture its card has. Each album shows once: a mix of three albums has three stickers. Where each sticker sits comes from the card itself, so no two look
 the same and one always looks the same. A card without enough covers for its style shows one cover, or Aura when it has
 none. A card's covers are each a different album: two songs from one album show its cover once, also when the album is in two libraries or split into discs. An artist keeps its round photo.
 
@@ -135,6 +137,16 @@ its songs' moods (happy is gold, relaxed teal, sad blue, party pink, intense red
 songs are: it needs Siansa Beats or AudioMuse-AI, and a mix whose songs haven't been analysed yet keeps its covers'
 colours until they have. Or **Siansa** (amber and frost) or **Mono** (greys). A card keeps its colours while it's on
 screen. Moving cards stand still while Home scrolls, and when Android's "Remove animations" is on. A name over a picture fades into the picture's own deep colour, not black.
+
+One rule decides a picture's colours, so they always go with the covers it shows:
+
+1. **By mood**, **Siansa** or **Mono**, when that's the row's choice.
+2. Otherwise, a picture made of covers (a mosaic, stickers, cut-outs, taped, one cover, Glow, Poster, Frost) takes
+   **the colours of those covers**. With one colour among them, the second is a deeper shade of it.
+3. A section's card **Colour** (Moss and the others) paints only a picture that has no covers.
+
+A mix's page takes the colour of the picture it shows: the cover Siansa Beats drew when it shows that, otherwise the
+same covers' colour its picture is painted in.
 
 The same cog has **Show its title**: turn it off and the section shows without the heading above it ("Your evening",
 "Recently played"), keeping the gap where it was. And its **Colour**: a card shows the section's cards in the chosen
@@ -275,7 +287,7 @@ If you'd rather have them together, **Mix settings › In Siansa › All in one 
 
 Each shelf is a row of mixes: the one in the middle is sharp, the ones beside it smaller and blurred. Swipe to flick through,
 and tap the front one to open it and play it from there. Under it is its name and a few words on what's in it ("Wiry guitars and
-restless drums"); the artists it's like are on its own page. Siansa Beats makes the next part of the day's mixes a few
+restless drums"); the artists it's like are on its own page. When that page shows the cover Siansa Beats drew, it's painted in that cover's colour. Siansa Beats makes the next part of the day's mixes a few
 minutes before it starts, so they're there when the hour turns. With an AI service set up on Siansa Beats' page, the
 mixes get their name and words from it; without one, from their sound ("Calm Indie Rock", "Calm ambient, mostly
 instrumental").
@@ -294,6 +306,14 @@ In **Arrange Home**, the rows have the same names as on Siansa Beats' Mixes page
 More of you has a row of its own, **More of you**. While Siansa Beats makes them, each row has a small **Siansa Beats** tag under its name. Move or hide them as any other; their cog picks any look: **As it is** is the **Carousel** (big covers to
 flick through), **Tiles** is a row of tiles each with four of the mix's covers, and the others are as for any section
 (Play in a banner or the play button card plays the first mix).
+
+**Another user's mixes beside yours.** With another user's music shown next to yours (**Sources**, see
+[Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), their Siansa Beats
+mixes come on Home too, after yours: **Kids · For now**, **Made for Kids** and **More of Kids** (with their own name),
+and each of their covers has a small tag with their name. They're made from their own listening, and playing one counts
+as their listen in Siansa Beats, not yours. In **Arrange Home** they're rows of their own, and while several users are
+shown each of Siansa Beats' rows has a two-tone tag saying whose it is (**Siansa Beats | Max**, **Siansa Beats | Kids**),
+so you can move or hide them apart. Hide that user in Sources and their rows go.
 
 **Mix settings** (Settings › Mixes, under **Home's mixes**; Siansa Beats 0.56 or newer). Siansa Beats makes your
 mixes by itself, from what you play, the time of day, the season and the light outside: change only what you want.

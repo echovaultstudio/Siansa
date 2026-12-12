@@ -21,7 +21,16 @@ The album, artist or song isn't on the server Siansa asked. Common reasons:
 - It was removed or moved on the server. **Sync now** in Library sync.
 - It belongs to another user's server that you've since hidden in the source filter. Show that user again.
 
+## "Needs Siansa Beats", or similar music is thin
+
+- **Settings › Services** shows whether Siansa Beats answers; **Test** on its page says why when it doesn't. Its address
+  ends in its port, `:8090`.
+- Songs it hasn't analysed yet can't be matched: the Overview on its own page shows how far it is.
+- More in [Siansa Beats › When something's wrong](siansa-beats.md#when-somethings-wrong).
+
 ## AudioMuse doesn't know this song
+
+Only with AudioMuse-AI in place of Siansa Beats.
 
 Song radio, similar songs or similar albums say "AudioMuse doesn't know this song".
 
@@ -44,10 +53,10 @@ Song radio, similar songs or similar albums say "AudioMuse doesn't know this son
 
 ## Mixes or Flow come out empty
 
-- Is AudioMuse-AI set up and does **Test** work?
-- Do the songs AudioMuse-AI finds belong to music you're showing? With your own music hidden in the source filter,
+- Is Siansa Beats (or AudioMuse-AI) set up under **Settings › Services**, and does **Test** work?
+- With AudioMuse-AI: do the songs it finds belong to music you're showing? With your own music hidden in the source filter,
   searches use the other shown user's server; make sure its server name is set.
-- The log line "Left out N songs that aren't in the libraries you sync" means AudioMuse-AI found songs, but not in
+- The log line "Left out N songs that aren't in the libraries you sync" means songs were found, but not in
   the music shown.
 
 ## An album's cover shows while it plays but not on its page (Emby, Jellyfin)
@@ -98,8 +107,10 @@ closed. Siansa tries once more by itself; it's only a problem if the second try 
 
 ## Crossfades or levelling don't seem to do anything
 
-- Levelling needs ReplayGain tags in your files, or the Siansa plugin as the source.
-- Smart crossfades need the plugin's measurements; until a song is measured, the fixed length is used.
+- Levelling needs Siansa Beats (or the Siansa plugin on AudioMuse-AI), or ReplayGain tags in your files: pick which under
+  **Settings › Playback › Loudness**.
+- Smart crossfades need the same measurements; until a song is measured, the fixed length is used.
+- **Untouched playback** switches crossfades off.
 - Crossfades don't happen while casting, with Repeat one, or while the sleep timer lets a song finish.
 - Repeat and shuffle are changed in Siansa only, in the app or with Siansa's own Shuffle and Repeat buttons in
   Android Auto and the notification: a car's or a headset's own repeat or shuffle button doesn't change them (some

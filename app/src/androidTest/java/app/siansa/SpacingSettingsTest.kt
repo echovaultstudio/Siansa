@@ -3,6 +3,7 @@ package app.siansa
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
@@ -33,6 +35,7 @@ import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceRow
 import app.siansa.ui.Space
+import app.siansa.ui.endBehindBars
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +52,11 @@ class SpacingSettingsTest : SpacingCheck() {
             assertEven("$what: the gap between choices", b.left - a.right, Space.Tight, 1.dp)
         }
         assertTrue("$what: a choice is lower than a touch", boxes.all { it.bottom - it.top >= 44.dp })
+        // As tall as each other, top to bottom: a name on two lines doesn't leave the picked one short (issue #1595).
+        boxes.zipWithNext().forEach { (a, b) ->
+            assertEven("$what: the choices start as high", a.top, b.top, 1.dp)
+            assertEven("$what: the choices are as tall", a.bottom - a.top, b.bottom - b.top, 1.dp)
+        }
     }
 
     /**
@@ -194,20 +202,28 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("Clear is under the slider's row", clear.top >= row.bottom)
     }
 
-    /** A music server being added (issue #828): the server types sit evenly between their label and the hint. */
-    @Test fun newServerTypeChipsAreEvenlySpaced() {
+    /**
+     * A music server being added (issue #828, #1678): the server types are a row each, one gap apart, the same gap under
+     * their label; each row shows its kind's name on one line ("OpenSubsonic" broke over two in the bar before).
+     */
+    @Test fun newServerTypeRowsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.Space.Small)) {
+                Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ServerKindChips(app.siansa.net.SourceKind.JELLYFIN) { }
-                    app.siansa.ui.Hint(app.siansa.net.SourceKind.JELLYFIN.detail)
                 }
             }
         }
         val label = compose.onNodeWithText("Server type").getBoundsInRoot()
-        val chips = compose.onNodeWithTag("serverKind").getBoundsInRoot()
-        val hint = compose.onNodeWithText(app.siansa.net.SourceKind.JELLYFIN.detail).getBoundsInRoot()
-        assertEven("Server types", chips.top - label.bottom, hint.top - chips.bottom)
+        val rows = listOf("OPENSUBSONIC", "JELLYFIN", "EMBY").map { compose.onNodeWithTag("serverKind-$it").getBoundsInRoot() }
+        assertEven("Under the label", rows[0].top - label.bottom, Space.Small)
+        assertEven("Between the first two", rows[1].top - rows[0].bottom, Space.Small)
+        assertEven("Between the last two", rows[2].top - rows[1].bottom, Space.Small)
+        // One line for each name: as tall as the others. The names themselves, not their rows (a row's tap merges its
+        // words, and OpenSubsonic's longer line under its name wraps on a narrow phone: issue #1693).
+        val name = compose.onNodeWithText("OpenSubsonic", useUnmergedTree = true).getBoundsInRoot()
+        val other = compose.onNodeWithText("Jellyfin", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("OpenSubsonic on one line", name.bottom - name.top, other.bottom - other.top, 1.dp)
     }
 
     /** The server form's API key (issue #493): its hint sits evenly between the password and the key field. */
@@ -313,6 +329,64 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEquals(4, rows.size)
         val gaps = rows.zipWithNext { a, b -> with(compose.density) { (b.top - a.bottom).toDp() } }
         gaps.forEach { assertEven("Arrange rows", gaps[0], it, 1.dp) }
+    }
+
+    /**
+     * Arrange Home's two-tone tag (issue #1624: "Siansa Beats | Kids") is one line, as tall as a plain tag, and sits as
+     * far under its row's name as a plain tag does, a long name too.
+     */
+    @Test fun arrangeWhoseTagIsEvenWithAPlainTag() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.SHOWN_NOW).map(app.siansa.data.HomeRow::of),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
+                    names = app.siansa.ui.shownNames(listOf("Christopherson")),
+                    whose = mapOf(app.siansa.data.HomeSection.SHOWN_NOW to "Christopherson Christopherson"),
+                )
+            }
+        }
+        val tags = compose.onAllNodesWithTag("arrangeRowTag", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(2, tags.size)
+        val whose = compose.onAllNodesWithTag("arrangeRowWhose", useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        with(compose.density) {
+            assertEven("Tag heights", tags[0].height.toDp(), tags[1].height.toDp(), 1.dp)
+            assertEven("Whose half", tags[1].height.toDp(), whose.height.toDp(), 1.dp)
+        }
+    }
+
+    /**
+     * Settings and every Screen page (issue #1674; the owner, 10 Dec: they stopped above the mini player in a black band):
+     * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above
+     * them.
+     */
+    @Test fun aPageRunsBehindTheBarsAndItsLastRowScrollsClearOfThem() {
+        val bars = 120.dp
+        val scroll = androidx.compose.foundation.ScrollState(0)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalBottomBarPadding provides bars) {
+                    app.siansa.ui.Screen("A page", null) { padding ->
+                        Column(
+                            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page")
+                                .verticalScroll(scroll).endBehindBars().padding(Space.Page),
+                        ) {
+                            repeat(40) { androidx.compose.material3.Text("Row ${it + 1}", Modifier.height(48.dp).testTag("row")) }
+                        }
+                    }
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        assertEven("The page runs on to the screen's bottom edge", page.bottom, screen.bottom, 1.dp)
+        compose.runOnIdle { kotlinx.coroutines.runBlocking { scroll.scrollTo(scroll.maxValue) } }
+        compose.waitForIdle()
+        val last = compose.onNodeWithText("Row 40").getBoundsInRoot()
+        assertTrue("Scrolled to its end, the last row is clear of the bars (${last.bottom} vs ${screen.bottom - bars})", last.bottom <= screen.bottom - bars)
+        // …and it ends a page margin above them, as it ended above the bars before.
+        assertEven("Room under the last row, above the bars", screen.bottom - bars - last.bottom, Space.Page, 2.dp)
     }
 
     /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */

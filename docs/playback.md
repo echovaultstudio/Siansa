@@ -334,14 +334,14 @@ At the top, now playing says what you're playing from: **Playing from mix** and 
 one made on the phone), **Playing from playlist**, **Playing from radio**, **Playing from artist**, or **Playing from
 album** and the song's album. Tap the name to open its page.
 
-A **DJ mix** (from the play button, the DJ mix bar, Start a mix, an album's or playlist's Shuffle, or Keep playing in DJ
+A **DJ mix** (from the play button, the DJ mix bar, Start a mix, or Keep playing in DJ
 mode) is only offered when **Siansa Beats** answers with everything it needs: the beat grids its blends follow, and
 each song's tempo, key and energy to put the songs in order (Siansa Beats 0.25 or newer, with the songs' sound taken
 over on its page). The tempo is always the one Siansa Beats finds from the song's beats; AudioMuse-AI's is never used
 for a DJ mix, and AudioMuse-AI on its own (or with the old Siansa plugin, which isn't kept up any more) doesn't make
 one possible. Siansa checks at the start, every half hour after that, and every two minutes while Siansa Beats
 doesn't answer. Until then the DJ choices are greyed out with the reason ("Needs Siansa Beats", "Needs Siansa Beats
-0.25"), an album's Shuffle is a plain shuffle, and Keep playing in DJ mode adds songs as Steady does. Steady radio,
+0.25"), and Keep playing in DJ mode adds songs as Steady does. Steady radio,
 shuffle and crossfades work without it, with AudioMuse-AI or your server's similar songs as before.
 
 Slide a finger from the play button to start something from the song playing: **up** for a DJ mix, **down** for a

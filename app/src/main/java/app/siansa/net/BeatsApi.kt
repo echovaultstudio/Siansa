@@ -38,8 +38,32 @@ class BeatsApi(
     suspend fun get(pathAndQuery: String): JsonElement =
         send(request(forServer(pathAndQuery, songIdsIn(pathAndQuery))).get().build())
 
+    /**
+     * A GET for login [login] (a user shown with the one in use): its server named, as for that user's songs (issue
+     * #1624: a shown user's own mixes). Siansa Beats' address and key are the one in use's, as for every request.
+     */
+    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement =
+        send(request(forLogin(pathAndQuery, login)).get().build())
+
     suspend fun post(path: String, body: String): JsonElement =
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
+
+    /**
+     * A GET with no key at all: the device asking for the key it's being given (Siansa Beats 0.97, issue #1701), which
+     * is open, so no key saved earlier goes over the network with it (Gitar's review of #1702).
+     */
+    suspend fun getOpen(pathAndQuery: String): JsonElement {
+        val s = settings()
+        if (s.beatsUrl.isBlank()) throw ApiException("Siansa Beats isn't set up yet")
+        return send(Request.Builder().url(s.beatsUrl.trimEnd('/') + pathAndQuery).get().build())
+    }
+
+    /**
+     * A POST with [key] as the key in place of the one saved: a device saying it has the key Siansa Beats just gave it,
+     * which only that key can say (Siansa Beats 0.97, issue #1701).
+     */
+    suspend fun postWithKey(path: String, body: String, key: String): JsonElement =
+        send(request(path).header("Authorization", "Bearer $key").post(body.toRequestBody(JSON)).build())
 
     /**
      * A playlist's plan from Siansa Beats' AI (0.57): [brief] is what the phone's AI was asked (the moment, the guidance,
@@ -128,19 +152,34 @@ class BeatsApi(
         // A name already there is AudioMuse-AI's own for a server ("Server name in AudioMuse-AI"): left as it is.
         val similar = path.startsWith(SIMILAR)
         if (similar && Regex("[?&]server=").containsMatchIn(path)) return path
-        val s = whoseSongs?.invoke(about) ?: settings()
+        return forLogin(path, whoseSongs?.invoke(about) ?: settings())
+    }
+
+    /** [path] with login [s]'s server. */
+    private suspend fun forLogin(path: String, s: AppSettings): String {
+        if (!path.startsWith("/api/v1/")) return path
+        val similar = path.startsWith(SIMILAR)
+        if (similar && Regex("[?&]server=").containsMatchIn(path)) return path
+        val pick = pick(s)
+        // Before 0.43 Siansa Beats passed similar albums and artists on to AudioMuse-AI, whose server names are its own.
+        if (pick.id == null || (similar && !pick.similar)) return path
+        return withServer(path, pick.id)
+    }
+
+    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure. */
+    private suspend fun pick(s: AppSettings): Chosen {
         val kept = chosen[key(s)]?.takeIf { it.id != null || System.currentTimeMillis() - it.at < AGAIN_MS }
-        val pick = kept ?: try {
+        return kept ?: try {
             remember(Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: JsonObject(emptyMap())), s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Chosen(null, System.currentTimeMillis(), similar = false).also { chosen[key(s)] = it }
         }
-        // Before 0.43 Siansa Beats passed similar albums and artists on to AudioMuse-AI, whose server names are its own.
-        if (pick.id == null || (similar && !pick.similar)) return path
-        return withServer(path, pick.id)
     }
+
+    /** Siansa Beats' id for the server of login [s] (another user's on this phone too); null when it names none. */
+    suspend fun serverOf(s: AppSettings): String? = pick(s).id
 
     private fun request(path: String): Request.Builder {
         val s = settings()

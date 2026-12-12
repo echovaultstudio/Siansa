@@ -541,12 +541,12 @@ internal fun chapterWindow(state: BookPlayerState): Triple<Double, Double, Doubl
 /** The speeds the button steps through (issue #521). */
 internal val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 0.5f)
 
-internal fun nextSpeed(speed: Float): Float {
+fun nextSpeed(speed: Float): Float {
     val i = SPEEDS.indexOfFirst { kotlin.math.abs(it - speed) < 0.01f }
     return SPEEDS[(i + 1) % SPEEDS.size]
 }
 
-internal fun speedLabel(speed: Float): String = (if (speed == speed.toInt().toFloat()) "${speed.toInt()}" else "%.2f".format(speed).trimEnd('0').trimEnd('.')) + "×"
+fun speedLabel(speed: Float): String = (if (speed == speed.toInt().toFloat()) "${speed.toInt()}" else "%.2f".format(speed).trimEnd('0').trimEnd('.')) + "×"
 
 /** The width of the buttons' slots at the bottom row's ends, as in now playing. */
 private val SIDE_WIDTH = 72.dp

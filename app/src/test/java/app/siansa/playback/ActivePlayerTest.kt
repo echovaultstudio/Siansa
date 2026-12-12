@@ -106,4 +106,21 @@ class ActivePlayerTest {
         assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.BOOK, Players(true, false, false, false)))
         assertEquals(MiniFor.NONE, notificationFor(MiniFor.MUSIC, Players(false, false, false, false)))
     }
+
+    /** One player in the mini player's place (the owner, 9 Dec): a preview takes it from the song or the book. */
+    @Test fun aPreviewTakesTheMiniPlayersPlace() {
+        assertEquals(MiniSlot.PREVIEW, miniSlot(MiniFor.MUSIC, previewing = true))
+        assertEquals(MiniSlot.PREVIEW, miniSlot(MiniFor.BOOK, previewing = true))
+        assertEquals(MiniSlot.PREVIEW, miniSlot(MiniFor.NONE, previewing = true))
+        assertEquals(MiniSlot.MUSIC, miniSlot(MiniFor.MUSIC, previewing = false))
+        assertEquals(MiniSlot.BOOK, miniSlot(MiniFor.BOOK, previewing = false))
+        assertEquals(MiniSlot.NONE, miniSlot(MiniFor.NONE, previewing = false))
+    }
+
+    @Test fun aPreviewsProgressRunsFromNoneToAll() {
+        assertEquals(0f, app.siansa.ui.previewDone(1_000, 1_000, 30_000), 0f)
+        assertEquals(0.5f, app.siansa.ui.previewDone(16_000, 1_000, 30_000), 0.001f)
+        assertEquals(1f, app.siansa.ui.previewDone(99_000, 1_000, 30_000), 0f)
+        assertEquals(0f, app.siansa.ui.previewDone(5_000, 1_000, 0), 0f)
+    }
 }

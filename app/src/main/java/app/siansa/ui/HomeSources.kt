@@ -149,7 +149,8 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.height(Space.Small))
-        SourceRow(
+        // A TV keeps no downloads (the owner, 10 Dec), so only the servers there.
+        if (!app.siansa.BuildConfig.TV_APP) SourceRow(
             name = "Only downloaded music",
             status = "Everything that isn't on your phone is hidden. Handy on a flight.",
             icon = Icons.Rounded.DownloadForOffline,
@@ -161,7 +162,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
                 graph.settings.setDownloadedOnly(on)
             },
         )
-        androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        if (!app.siansa.BuildConfig.TV_APP) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         PanelLabel("SERVERS")
         Column {
             users.forEach { user ->
@@ -382,7 +383,7 @@ internal fun SourceRow(
 
 /** A library to tick on or off: a tick and the name in a rounded box. */
 @Composable
-private fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     // The listening pages' faint tile when it's on, only an edge when it's off (the owner, 12 Nov).
     val shape = RoundedCornerShape(50)
     Row(
@@ -400,16 +401,19 @@ private fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: ()
             Icon(Icons.Rounded.Check, null, Modifier.size(16.dp), tint = Accent)
             Spacer(Modifier.width(Space.Tight))
         }
+        // One line in its rounded box: a long library name ends in "…" rather than spilling out of it (issue #1710).
         Text(
             name,
             style = MaterialTheme.typography.labelMedium,
             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 @Composable
-private fun PanelLabel(text: String) {
+internal fun PanelLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,

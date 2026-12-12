@@ -168,6 +168,12 @@ fun TvNowPlaying() {
                         }
                     }
                 }
+                // Liked, shuffle and what plays next, without opening ▼ (issue #895); not with Up next open, which lists it.
+                val line = nowLine(song != null && liked, state.shuffle, if (panel == Panel.QUEUE) null else nextSong(state.queue, state.index, state.repeatMode))
+                if (line.isNotEmpty()) {
+                    Text(line, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("tvNowLine"))
+                }
                 ProgressBlock(progress, details(state.codec, state.transcodeKbps), windTo, windForward)
                 // What the remote does here, on one line centred under the bar (the owner, 12 Nov; was under the
                 // cover, #1077): the keys bold, the words soft, the three an even gap apart. Not with the lyrics open,
@@ -439,6 +445,24 @@ private fun UpNext(queue: List<app.siansa.data.Song>, index: Int, auto: Set<Int>
         }
     }
 }
+
+/**
+ * What plays after the song at [index] of [queue], by the repeat mode: nothing to name while this song repeats, the
+ * first again after the last with Repeat all, else the one after it.
+ */
+internal fun nextSong(queue: List<app.siansa.data.Song>, index: Int, repeatMode: Int): app.siansa.data.Song? = when {
+    repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE -> null
+    index + 1 < queue.size -> queue[index + 1]
+    repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL -> queue.firstOrNull()
+    else -> null
+}
+
+/** Under the song on Now playing: "♥ Liked · Shuffle on · Next: Slow Return · Glass Harbour", each part only when so. */
+internal fun nowLine(liked: Boolean, shuffle: Boolean, next: app.siansa.data.Song?): String = listOfNotNull(
+    "♥ Liked".takeIf { liked },
+    "Shuffle on".takeIf { shuffle },
+    next?.let { n -> "Next: " + listOf(n.title, n.artist).filter { it.isNotBlank() }.joinToString(" · ") },
+).joinToString("  ·  ")
 
 /** "FLAC", "Opus 160 kbit/s", or nothing until the player knows. */
 fun details(codec: String?, kbps: Int): String = when {

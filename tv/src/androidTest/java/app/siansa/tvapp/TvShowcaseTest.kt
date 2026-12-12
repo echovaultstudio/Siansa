@@ -123,7 +123,7 @@ class TvShowcaseTest {
             runCatching { play(20_000) }.onFailure { println("Showcase: playing: $it") }
 
             step("home") {
-                waitText("Today's mixes", 90_000)
+                waitText("Today's mix", 90_000)
                 // The library syncs again as the app opens: its line on Home goes when it's done.
                 runCatching { compose.waitUntil(120_000) { compose.onAllNodes(hasText("Syncing your library", substring = true)).fetchSemanticsNodes().isEmpty() } }
                 idle(5000)

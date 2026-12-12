@@ -47,7 +47,7 @@ fun EqualiserScreen(nav: NavController) {
     val eq by graph.equaliser.state.collectAsStateWithLifecycle()
     Screen(title = "Equaliser", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             SwitchRow("Equaliser", eq.enabled) { graph.equaliser.set(eq.copy(enabled = it)) }
@@ -112,7 +112,7 @@ private fun DbSliderRow(
             onValueChangeFinished = onDone,
             valueRange = -range..range,
             steps = (range * 2).toInt() - 1,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).tvSliderKeys(value, -range..range, 1f, onStep = onChange, onDone = onDone),
         )
         Text(
             "%+.0f dB".format(value),

@@ -162,7 +162,8 @@ private fun SearchBrowse(recent: List<app.siansa.data.RecentSearch>, radios: Boo
         }
         if (radios) item("radios") { TvItemRow(TvRow("Radios", moodRadios.map { TvItem.OfMood(it) })) }
         if (genres.isNotEmpty()) item("genres") { TvItemRow(TvRow("Genres", genres.map { TvItem.OfGenre(it) })) }
-        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { EmptyNote("Type or say what you're looking for.") }
+        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { Text("Type or say what you're looking for.", style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = TV_EDGE)) }
     }
 }
 

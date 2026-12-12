@@ -66,7 +66,6 @@ import app.siansa.ui.HomeItem
 import app.siansa.ui.HomeLookRow
 import app.siansa.ui.ProgressCard
 import app.siansa.net.SourceKind
-import app.siansa.ui.Hint
 import app.siansa.ui.NewServerButtons
 import app.siansa.ui.ApiKeyField
 import app.siansa.ui.TestRow
@@ -695,6 +694,50 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // One rule for a picture's colours (issue #1672; the owner, 10 Dec: a Made for Kids mix in Cut-outs, painted
+            // in the row's Moss green, on a maroon page made up from the mix's id): Moss cards of covers in the covers'
+            // own colours, and a mix's page in its picture's colour.
+            Scene("picture_colours_from_covers") {
+                val fakes = mapOf(
+                    "pc-arne" to Color(0xFF2E9A3A), "pc-pinocchio" to Color(0xFF2F6FB0),
+                    "pc-sponge" to Color(0xFFF0E070), "pc-maffay" to Color(0xFF151515),
+                )
+                // Their colours as the phone has read them, so the rule has covers' colours to paint with.
+                fakes.forEach { (id, c) -> app.siansa.ui.CoverToneStore.put(id, app.siansa.ui.CoverTones(c, c)) }
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(c, colorFilter = filter) })
+                }
+                val covers = listOf("pc-arne", "pc-arne", "pc-pinocchio", "pc-sponge", "pc-maffay")
+                val songs = covers.mapIndexed { i, c -> app.siansa.data.Song(id = "pc$i", title = "Song $i", albumId = "pc-a$c", coverArt = c) }
+                val mix = app.siansa.data.Mix("pc-mix", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", songs, 0L, false)
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.MOSS) {
+                    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        // Wrapping, so the card with no covers shows beside them.
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                            for (style in listOf(app.siansa.data.PictureStyle.CUTOUTS, app.siansa.data.PictureStyle.PILE, app.siansa.data.PictureStyle.MOSAIC)) {
+                                Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                                    app.siansa.ui.CardPicture(covers, null, Color(0xFF7A2040) to Color(0xFF402030), "Candlelit Cabin Chorus, Made for Kids",
+                                        Modifier.size(104.dp), style = style, showName = true)
+                                    Text("${style.label} · Moss", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                                app.siansa.ui.CardPicture(emptyList(), null, Color(0xFF7A2040) to Color(0xFF402030), "No covers: Moss", Modifier.size(104.dp),
+                                    style = app.siansa.data.PictureStyle.GLOW, showName = true)
+                                Text("No covers", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        // A mix's page: its colour behind its picture, as the page paints it.
+                        Box(Modifier.fillMaxWidth().background(app.siansa.ui.mixPageColour(mix, mix.id, drawn = null)).padding(Space.Page), contentAlignment = Alignment.Center) {
+                            androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.DEFAULT) {
+                                app.siansa.ui.CardPicture(covers, null, app.siansa.ui.tileColors(mix.id), mix.title, Modifier.size(160.dp),
+                                    style = app.siansa.data.PictureStyle.CUTOUTS, names = false)
+                            }
+                        }
+                    }
+                }
+            },
             // On this day (the owner, 27 Nov): the day's card new with its ring, a month's covers scattered, a year's two by two.
             Scene("on_this_day") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
@@ -960,6 +1003,35 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         }
                     }
                 }
+            },
+            // A shown user's mixes on Home (issue #1624; the owner's mockup, 9 Dec): their name on the row and a tag on each
+            // cover, here with a long name, as tiles and in the carousel.
+            Scene("shown_user_mixes") {
+                fun record(key: String, name: String, caption: String) = app.siansa.ui.CrateRecord(key, name, caption, emptyList(), emptyList(), {})
+                val records = listOf(
+                    record("now-1", "Sunny Singalong", "Bouncy songs to clap along to"),
+                    record("now-2", "Tractor Morning", "Farm songs and silly animals"),
+                    record("now-3", "Quiet Time", "Soft songs for winding down"),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalWhose provides "Kids") {
+                        app.siansa.ui.Shelf(app.siansa.net.BeatsMixes.titleFor("Made for you", "Kids"), records, key = { it.key }) { app.siansa.ui.MixMosaicTile(it) }
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalWhose provides "Christopherson") {
+                        app.siansa.ui.SectionTitle(app.siansa.net.BeatsMixes.titleFor("For now", "Christopherson"))
+                        app.siansa.ui.RecordCrate(records, size = app.siansa.data.CrateSize.COMPACT)
+                    }
+                }
+            },
+            // Arrange Home with Max's and Kids' rows (issue #1624): two-tone tags with whose they are, a long name too.
+            Scene("arrange_home_shown_users") {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.SHOWN_NOW, app.siansa.data.HomeSection.SHOWN_MADE, app.siansa.data.HomeSection.SHOWN_MORE).map(app.siansa.data.HomeRow::of),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
+                    names = app.siansa.ui.shownNames(listOf("Kids", "Christopherson")),
+                    whose = app.siansa.ui.rowOwners(true, "Max", listOf("Kids", "Christopherson")),
+                )
             },
             // Arrange Home with Siansa Beats' rows: the line under a name wraps instead of being cut (the owner, 19 Nov).
             Scene("arrange_home_beats_rows") {
@@ -1310,12 +1382,65 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     MenuRow(Icons.Rounded.Bedtime, "Sleep at the end of the chapter, uncharacteristically", badge = "on") {}
                 }
             },
-            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save.
+            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save. The
+            // types a row each in their own colours, OpenSubsonic on one line (issue #1678).
             Scene("new_server") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     ServerKindChips(SourceKind.JELLYFIN) {}
-                    Hint(SourceKind.JELLYFIN.detail)
                     NewServerButtons(onSave = {}, onCancel = {})
+                }
+            },
+            // Each kind of server in its own colour (issue #1678): Settings › Your server's rows, and setup's first page.
+            Scene("server_colours") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for ((kind, name) in listOf(SourceKind.OPENSUBSONIC to "max", SourceKind.JELLYFIN to "living room", SourceKind.EMBY to "kids")) {
+                        app.siansa.ui.FoldCard(
+                            icon = androidx.compose.material.icons.Icons.Rounded.Dns, title = name,
+                            subtitle = kind.label + if (kind == SourceKind.OPENSUBSONIC) " · In use" else "",
+                            expanded = false, onToggle = {}, tag = "fold-$name", accent = kind == SourceKind.OPENSUBSONIC,
+                            subtitleColour = app.siansa.ui.serverColour(kind),
+                        ) {}
+                    }
+                    SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
+                }
+            },
+            // Adding the phone to Siansa Beats (issues #1701, #1703): before, the number shown before Open, waiting, added, and
+            // without an address.
+            Scene("beats_add_phone") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Idle) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Ready("482 913", "http://beats/add-tv")) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Waiting("482 913", "http://beats/add-tv")) {}
+                    app.siansa.ui.AddPhoneRow(true, app.siansa.pairing.BeatsJoin.State.Added("Siansa (Pixel 9 Pro XL with the longest name)", "k")) {}
+                    app.siansa.ui.AddPhoneRow(false, app.siansa.pairing.BeatsJoin.State.Idle) {}
+                }
+            },
+            // Set up your TV on the phone (issue #1710): servers with their libraries, one off, the services, and once sent,
+            // Siansa Beats added by the phone.
+            Scene("tv_setup_from_phone") {
+                Column {
+                    app.siansa.ui.PanelLabel("SERVERS")
+                    app.siansa.ui.TvSetupServerRow("max", "OpenSubsonic · Home · In use on this phone", picked = true,
+                        libraries = listOf("Music" to true, "Two-hour mixes and continuous DJ sets" to false, "Kids" to true), onToggle = {}, onLibrary = {})
+                    app.siansa.ui.TvSetupServerRow("kids", "OpenSubsonic · Home", picked = false, libraries = listOf("Music" to true, "Kids" to true), onToggle = {}, onLibrary = {})
+                    app.siansa.ui.PanelLabel("SERVICES")
+                    app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.LISTENBRAINZ, picked = true) {}
+                    app.siansa.ui.TvSetupServiceRow(app.siansa.pairing.Pairing.Part.BEATS, picked = false) {}
+                    app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), app.siansa.pairing.PhonePairing.BeatsAdd.ADDED, onOpenBeats = {}, onDone = {})
+                }
+            },
+            // Set up your TV, sent, where Siansa Beats' page opened instead (no key of the phone's own, or before 0.98).
+            Scene("tv_setup_beats_page") {
+                app.siansa.ui.SetUpDone(app.siansa.pairing.Pairing.Reply("http://beats/add-tv", "482 913"), app.siansa.pairing.PhonePairing.BeatsAdd.PAGE, onOpenBeats = {}, onDone = {})
+            },
+            // Siansa Beats' S in amber wherever a setting names it (issue #1697): a group's heading, a switch, a link.
+            Scene("beats_name_in_settings") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.HubGroupLabel("Siansa Beats")
+                    app.siansa.ui.SwitchRow("Use Siansa Beats", "Beats and phrases for DJ blends, loudness and keys, genres by sound and where your listening is kept.", true) {}
+                    app.siansa.ui.SwitchRow("Siansa Beats", "Keeps your listening history in Siansa Beats, as max.", true) {}
+                    app.siansa.ui.PageLink("Siansa Beats on this TV", "A code for your phone, and what Siansa Beats does here", "beatsLink") {}
+                    app.siansa.ui.SwitchRow("Your server", "Keeps play counts there.", false) {}
                 }
             },
             // The OpenSubsonic API key on the server form (issue #493), with Test saying plainly the server doesn't take keys.
@@ -1782,6 +1907,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.MixingDocsLink()
                 }
             },
+            // The top of Settings with each kind of server in its own colour (issue #1680), a short login so it shows.
+            Scene("settings_you_card_kinds") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    for (kind in listOf(SourceKind.OPENSUBSONIC, SourceKind.JELLYFIN, SourceKind.EMBY)) {
+                        app.siansa.ui.YouCard(
+                            app.siansa.data.AppSettings(navidromeUrl = "https://music.home.example", navidromeUser = "max", navidromePassword = "x", sourceKind = kind),
+                            listOf(app.siansa.data.UserEntry(0, "max", true)),
+                            app.siansa.data.LibraryStatus(1_762_000_000_000L, 2_100, 5_300, 45_093),
+                            app.siansa.data.SyncProgress(),
+                            app.siansa.ui.ServiceCheck(true, "Connected"),
+                        ) {}
+                    }
+                }
+            },
             // The Settings start page (the owner, 13 Nov): you and your server, the services with their dots, and the
             // first group of tiles; a long server name and a service that doesn't answer.
             Scene("settings_start") {
@@ -1956,6 +2095,64 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Discover (issue #1600): the server chips, your artists to pick from, and the map of the one picked with six
+            // around it, long names among them; then the same as a list.
+            Scene("discover_map") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    app.siansa.ui.ServerChips(listOf(app.siansa.ui.Discover.Server(0, "Main", true), app.siansa.ui.Discover.Server(2, "Kids", false), app.siansa.ui.Discover.Server(3, "Jellyfin in the living room", true))) {}
+                    val (seeds, around) = discoverScene()
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around, mapOf("Viagra Boys" to 96), map = true, onView = {}, onPick = {}) {}
+                }
+            },
+            Scene("discover_list") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    val (seeds, around) = discoverScene()
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around.take(3), mapOf("Viagra Boys" to 96), map = false, onView = {}, onPick = {}) {}
+                }
+            },
+            // Discover's tabs, new releases with Preview (one playing), and the bar while a preview plays (issue #1603).
+            Scene("discover_releases") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.DiscoverTabs(app.siansa.ui.Discover.Tab.entries, app.siansa.ui.Discover.Tab.RELEASES) {}
+                    app.siansa.ui.KindChips(app.siansa.mix.DiscoverAlbums.Kind.entries, app.siansa.mix.DiscoverAlbums.Kind.SINGLES) {}
+                    app.siansa.ui.AlbumRow(null, "Night Bus Tapes", "Fred again.. · Album · 3 days ago", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
+                    app.siansa.ui.AlbumRow(null, "An Unbelievably Long Album Name That Goes On And On (Deluxe Anniversary Edition)", "The Unbelievably Long Named Orchestra · Single · 2 weeks ago", onOpen = {}) { app.siansa.ui.PreviewPill("Stop", on = true) {} }
+                    app.siansa.ui.AlbumRow(null, "Without Previews", "Northlane · EP · yesterday", onOpen = {}, preview = null)
+                }
+            },
+            // A preview in the mini player's place (the owner, 9 Dec): playing, in the floating bar's slim and full
+            // sizes and the classic bar, then loading; a light wash of the accent, never beside the song.
+            Scene("preview_mini") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    val long = app.siansa.playback.PreviewPlayer.Playing("a", "An Unbelievably Long Song Name · The Unbelievably Long Named Orchestra", loading = false, startedAt = 0L, lengthMs = 30_000)
+                    Box(Modifier.padding(horizontal = Space.Medium)) { app.siansa.ui.PreviewMini(long, app.siansa.ui.FloatingMini(swipe = false, onHold = {}, leading = {}, size = 0f), at = 0.4f) {} }
+                    Box(Modifier.padding(horizontal = Space.Medium)) { app.siansa.ui.PreviewMini(long, app.siansa.ui.FloatingMini(swipe = false, onHold = {}, leading = {}, size = 1f), at = 0.4f) {} }
+                    app.siansa.ui.PreviewMini(long, at = 0.4f) {}
+                    app.siansa.ui.PreviewMini(app.siansa.playback.PreviewPlayer.Playing("b", "Ravage · Novelists", loading = true)) {}
+                }
+            },
+            // Missing albums: how many you have, the bar, and the ones the library lacks.
+            Scene("discover_missing") {
+                Column(Modifier.padding(vertical = Space.Page)) {
+                    val albums = listOf(app.siansa.net.DeezerAlbum(1, "Obsidian", "2022-04-22", "album", null, null), app.siansa.net.DeezerAlbum(2, "5G", "2021-03-12", "ep", null, null))
+                    app.siansa.ui.MissingAlbumsList("Northlane", app.siansa.mix.MissingAlbums(2, 4, albums)) { a ->
+                        app.siansa.ui.AlbumRow(null, a.title, "${app.siansa.mix.DiscoverAlbums.kindWord(a.kind)} · ${app.siansa.mix.DiscoverAlbums.year(a.released)}", onOpen = {}) { app.siansa.ui.PreviewPill("Preview", on = false) {} }
+                    }
+                }
+            },
+            // Discover without Siansa Beats (issue #1610): it's worked out there.
+            // The static bar (issues #1612, #1620): on Search, halfway through the swipe, on Discover, and without Discover.
+            Scene("search_bar") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {})
+                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {}, progress = { 0.5f })
+                    app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {}, progress = { 1f })
+                    app.siansa.ui.SearchBox("", {}, active = false)
+                }
+            },
+            Scene("discover_needs_beats") {
+                Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.DiscoverNeedsBeats {} }
+            },
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
@@ -1963,6 +2160,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
         )
     }
+}
+
+/** Discover's scenes: four of your artists, and seven artists like the first (one more than the map holds). */
+private fun discoverScene(): Pair<List<app.siansa.ui.Discover.Seed>, List<app.siansa.mix.SuggestedArtist>> {
+    val seeds = listOf(
+        app.siansa.ui.Discover.Seed("Viagra Boys", 96, 7), app.siansa.ui.Discover.Seed("Fred again..", 42, 3),
+        app.siansa.ui.Discover.Seed("The Unbelievably Long Named Orchestra", 12, 2), app.siansa.ui.Discover.Seed("Northlane", 0, 1),
+    )
+    fun like(name: String, vararg because: String) = app.siansa.mix.SuggestedArtist(name, "", albums = 6, fans = 21_000, because = because.toList())
+    val around = listOf(
+        like("Royal Blood", "Viagra Boys", "Northlane", "Fred again.."), like("Test Icicles", "Viagra Boys"), like("Peter Bjorn and John and Friends", "Viagra Boys", "Northlane"),
+        like("Grenadiers", "Viagra Boys"), like("B-Movie", "Viagra Boys"), like("Mickey Kojak", "Viagra Boys"), like("Seventh One", "Viagra Boys"),
+    )
+    return seeds to around
 }
 
 /** Siansa Beats' mix settings for the scenes: every setting it has, For now tuned to 3 mixes, Made for you off, two genres left out. */

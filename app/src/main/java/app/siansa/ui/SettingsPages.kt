@@ -51,7 +51,7 @@ fun HomeSettingsScreen(nav: NavController) {
     val shown = HomeSection.NOTICES !in settings.homeHidden
     Screen(title = "Home", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Top of Home") {
@@ -123,7 +123,7 @@ fun HomeSettingsScreen(nav: NavController) {
 
 /** Each kind of notice with its mode (pinned, automatic, off), as Home page shows them. */
 @Composable
-internal fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
+fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
     NoticeKind.entries.forEach { kind ->
         PickOne(
             kind.label, prefs.modeOf(kind), NoticeMode.entries, "notice-${kind.id}", { it.label }, Modifier.testTag("noticeKind"),

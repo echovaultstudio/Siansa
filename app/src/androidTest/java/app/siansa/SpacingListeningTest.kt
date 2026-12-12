@@ -1,5 +1,7 @@
 package app.siansa
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -49,6 +51,56 @@ class SpacingListeningTest : SpacingCheck() {
         val ranges = compose.onNodeWithTag("ranges").getBoundsInRoot()
         assertEven("Name to title", title.top - name.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
         assertEven("Title to ranges", ranges.top - title.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
+    }
+
+    /**
+     * Discover (issue #1600): the row of your artists, Map or List and the map are one even gap apart, and every server
+     * chip is a finger high.
+     */
+    @Test fun discoverIsEvenlySpaced() {
+        val seeds = listOf(app.siansa.ui.Discover.Seed("Viagra Boys", 96, 2), app.siansa.ui.Discover.Seed("Northlane", 3, 1))
+        val around = listOf("Royal Blood", "Test Icicles").map { app.siansa.mix.SuggestedArtist(it, "", because = listOf("Viagra Boys")) }
+        compose.setContent {
+            SiansaTheme {
+                Column {
+                    app.siansa.ui.ServerChips(listOf(app.siansa.ui.Discover.Server(0, "Main", true), app.siansa.ui.Discover.Server(2, "Kids", false))) {}
+                    app.siansa.ui.DiscoverArtists(seeds, seeds[0], emptyMap(), around, emptyMap(), map = true, onView = {}, onPick = {}) {}
+                }
+            }
+        }
+        val row = compose.onNodeWithTag("discoverSeeds").getBoundsInRoot()
+        val bar = compose.onNodeWithTag("discoverView-map").getBoundsInRoot()
+        val map = compose.onNodeWithTag("discoverMap").getBoundsInRoot()
+        val list = compose.onNodeWithTag("discoverView-list").getBoundsInRoot()
+        // The bar's own edge and padding are around its cells: the same above the cell as below it.
+        assertEven("Your artists to Map or List, and on to the map", bar.top - row.bottom, map.top - bar.bottom, tolerance = 1.dp)
+        assertEquals("Map and List are one height", (bar.bottom - bar.top).value, (list.bottom - list.top).value, 0.5f)
+        listOf(0, 2).forEach { id ->
+            val chip = compose.onNodeWithTag("discoverServer-$id").getBoundsInRoot()
+            assertTrue("a server chip is a finger high: ${chip.bottom - chip.top}", chip.bottom - chip.top >= 48.dp)
+        }
+        assertEquals(2, compose.onAllNodesWithTag("discoverNode").fetchSemanticsNodes().size)
+    }
+
+    /**
+     * Search's static bar (issues #1612, #1620): the Discover pill sits in the middle of the bar on Search and on
+     * Discover, where it has grown to most of the bar and the box is still the same height.
+     */
+    @Test fun searchAndDiscoverBarIsEvenlySpaced() {
+        var progress by androidx.compose.runtime.mutableFloatStateOf(0f)
+        compose.setContent { SiansaTheme { app.siansa.ui.SearchBox("", {}, active = false, onDiscover = {}, progress = { progress }) } }
+        val box = compose.onNodeWithTag("searchField").getBoundsInRoot()
+        val pill = compose.onNodeWithTag("searchTab-discover").getBoundsInRoot()
+        assertEven("The Discover pill in the search box", pill.top - box.top, box.bottom - pill.bottom, tolerance = 1.dp)
+        compose.onNodeWithTag("searchHint", useUnmergedTree = true).assertExists()
+        progress = 1f
+        compose.waitForIdle()
+        val on = compose.onNodeWithTag("searchField").getBoundsInRoot()
+        val grown = compose.onNodeWithTag("searchTab-discover").getBoundsInRoot()
+        assertEquals("The bar keeps its height", (box.bottom - box.top).value, (on.bottom - on.top).value, 0.5f)
+        assertEven("The grown pill in the bar", grown.top - on.top, on.bottom - grown.bottom, tolerance = 1.dp)
+        assertTrue("on Discover the pill is most of the bar: ${grown.right - grown.left} of ${on.right - on.left}", (grown.right - grown.left) > (on.right - on.left) * 0.5f)
+        assertTrue("and wider than on Search", grown.right - grown.left > pill.right - pill.left)
     }
 
     /** Recent searches: the rows are one height, follow each other without gaps, and their words sit in the middle (issue #177). */

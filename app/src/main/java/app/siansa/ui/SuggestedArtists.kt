@@ -24,15 +24,20 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.siansa.log.AppLog
 import app.siansa.mix.SuggestedArtist
 import coil3.compose.AsyncImage
 import java.util.Locale
 
-/** What we know about a suggested artist, with a link to listen on Deezer. */
+/**
+ * What we know about a suggested artist, with a link to listen on Deezer. With [onHide] (issue #1600), "Not for me":
+ * the artist isn't suggested again. [extra] goes under what's said of them: Discover's Preview button (issue #1603).
+ */
 @Composable
-fun SuggestedArtistDialog(artist: SuggestedArtist, onDismiss: () -> Unit) {
+fun SuggestedArtistDialog(artist: SuggestedArtist, onHide: (() -> Unit)? = null, extra: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -45,6 +50,8 @@ fun SuggestedArtistDialog(artist: SuggestedArtist, onDismiss: () -> Unit) {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 Text("Not in your library", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Thirty seconds of them, played here (issue #1603).
+                extra?.invoke()
             }
         },
         confirmButton = {
@@ -55,7 +62,12 @@ fun SuggestedArtistDialog(artist: SuggestedArtist, onDismiss: () -> Unit) {
                 }) { Text("Open in Deezer") }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = {
+            Row {
+                onHide?.let { TextButton(onClick = it, modifier = Modifier.testTag("notForMe")) { Text("Not for me") } }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        },
     )
 }
 

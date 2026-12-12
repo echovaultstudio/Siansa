@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
@@ -521,14 +522,23 @@ fun MixScreen(nav: NavController, id: String) {
             version++
         }
     }
-    val m = mix.valueOrNull()
+    // The mix as last shown while it loads again (issue #1622; the owner, 9 Dec: "play button and background colours
+    // flash and change colours when switching pages"): the page has its colours in its first frame, coming back to it.
+    // Only while it loads: a mix that's gone shows its error alone, with nothing to play or pin.
+    val m = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
+    if (mix is Load.Err) SideEffect { ShownMixes.forget(id) }
+    // Painted in its cover's colour when it shows the one Siansa Beats drew, as an album's page is (issue #1597). Known
+    // from the page's id, not the loaded mix, so it's there from the first frame.
+    val drawn = mixPageCover(MixPictures.of(id))
+    val drawnColour = rememberCoverColor(drawn)
     CollectionPage(
         nav = nav,
         title = m?.title ?: "Mix",
-        color = lerp(tileColors(m?.selectorId ?: "mix").first, Color.Black, 0.25f),
+        // The colour of the picture it shows, by the picture's own rule (issue #1672).
+        color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
-        cover = { mod -> if (m != null) CoverMosaic(m, mod) else Box(mod) },
+        cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
         saveAsPlaylist = true,
         // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one (the owner, 30 Nov).
         pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",
@@ -540,10 +550,28 @@ fun MixScreen(nav: NavController, id: String) {
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.
-                CollectionByline(null, null, null, "Made for you · ${m.songs.size} songs" + if (m.query.isNotBlank()) " · sound search: ${m.query}" else "")
+                CollectionByline(null, null, null, "Made for ${app.siansa.net.BeatsMixes.madeFor(m.selectorId) ?: "you"} · ${m.songs.size} songs" + if (m.query.isNotBlank()) " · sound search: ${m.query}" else "")
             }
         },
     )
+}
+
+/**
+ * The mixes whose pages were shown lately (issue #1622), by id: a page opened again shows its mix, and its colours,
+ * at once while the saved one is read again.
+ */
+internal object ShownMixes {
+    private const val MOST = 20
+    private val kept = LinkedHashMap<String, app.siansa.data.Mix>(MOST, 0.75f, true)
+
+    fun keep(mix: app.siansa.data.Mix) = synchronized(kept) {
+        kept[mix.id] = mix
+        while (kept.size > MOST) kept.remove(kept.keys.first())
+    }
+
+    fun of(id: String): app.siansa.data.Mix? = synchronized(kept) { kept[id] }
+
+    fun forget(id: String) = synchronized(kept) { kept.remove(id) }
 }
 
 /** When each song was last heard in Siansa, from the play history (issue #257). */

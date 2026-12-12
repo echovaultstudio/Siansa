@@ -81,7 +81,7 @@ jobs:
           adb="$ANDROID_HOME/platform-tools/adb"
           "$adb" logcat -v brief > logcat.txt &
           gradle :tv:connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=app.siansa.tvapp.TvRemoteSweepTest 2>&1 | tee gradle.txt
+            -Pandroid.testInstrumentationRunnerArguments.class=app.siansa.tvapp.TvRemoteSweepTest,app.siansa.tvapp.TvBeatsNumberTest 2>&1 | tee gradle.txt
 
       - name: What the sweep found
         if: always()

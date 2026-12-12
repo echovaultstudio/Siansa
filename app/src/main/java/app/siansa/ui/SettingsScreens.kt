@@ -140,7 +140,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

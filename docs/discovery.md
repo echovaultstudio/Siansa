@@ -239,12 +239,50 @@ Roll the dice is in Home's menu (the round button at the top of Home): tap it th
 button. While the song is found, the dice tumbles in the menu button and lands on a new face when the song starts.
 With animations turned off on the phone, it only fades.
 
-## Artists you might like
+## Discover
 
-Artists you don't have yet, similar to the ones you play most. They come from your server's artist info (Last.fm
-via Navidrome), and from Deezer when that's too few. Deezer also gives each one a photo, its number of albums and
-fans; only the artist's name is sent to Deezer. Made once a day, after a library sync. Lines join each artist to
-the ones you play that it's like; the thicker the line, the more you play that artist.
+Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left. The
+page follows your finger while the bar stays put, and the Discover pill grows and fills as you go. Tap the pill
+again, tap the search box, or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
+you" opens Discover. The **Servers** chips below apply to every part.
+
+Discover needs [Siansa Beats](siansa-beats.md). Siansa Beats works it out each night after 3 am from your listening,
+so your phone doesn't: the artists you've played most in the last 30 days lead, and all your listening counts a
+little. The first time you open Discover, Siansa Beats looks straight away; that takes a minute or two. Without
+Siansa Beats, Discover says how to set it up.
+
+**Artists like yours.** Artists you don't have yet, like the ones you play most this month. They're Deezer's related
+artists, with Deezer's photo, number of albums and fans; an artist you play a lot leads to more of them.
+
+- **Because you play**: a row of your artists. Pick one and it sits in the middle of the **Map**, with the artists
+  like it around it. A thicker line is an artist that's like more of the artists you play. **List** shows the same
+  artists as cards, with why each is there.
+- Tap an artist for more and a link to Deezer. **Not for me** stops that artist being suggested again.
+- **Servers**: when more than one user's music shows on the phone (Settings › Connections), each has a chip here.
+  Turn one off and its artists no longer count towards what's suggested: the kids' music, for one. At least one
+  stays on.
+
+**New releases.** New albums, EPs and singles from the artists you play most (up to twelve of them) that came out
+in the last three months and aren't in your library. Tap one to open it on Deezer. With
+more than one kind in the list, chips narrow it to **Albums**, **EPs** or **Singles**.
+
+**Missing albums.** Pick one of your artists (up to twenty, the most played first): Discover says how many of their albums and EPs you have, and lists
+the ones you don't. An album counts as yours whatever its edition ("Deluxe", "Remastered", "Mixed") and whether
+or not its name carries the artist's; remixes and live albums are their own. An EP named after a song you already
+have is a single of it and isn't counted.
+
+**Previews.** **Preview** on a suggested artist, a new release or a missing album plays 30 seconds of it in the app,
+straight from Deezer. Your music (or book) pauses for it and stays paused after; a preview is never in your queue, your
+history or a scrobble. While it plays it takes the mini player's place, in a light accent colour, and
+the song comes back when it ends. **Stop** is on the button and in the mini player.
+
+Artists, new releases and missing albums come from Deezer's public catalogue, asked by Siansa Beats with no
+account: only artist names are sent. Your phone fetches the pictures from Deezer, and a preview's sound when you
+tap Preview.
+
+Discover has tabs for the parts that are on. Each can be turned off under **Settings › Discovery › Discover
+page**: Discover altogether (its pill in Search's box goes, and nothing is asked of Siansa Beats for it), or
+**Artists like yours**, **New releases**, **Missing albums** and **Previews** one by one.
 
 ## Rediscover
 

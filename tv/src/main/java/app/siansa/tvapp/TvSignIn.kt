@@ -35,6 +35,7 @@ import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
 import androidx.compose.ui.unit.dp
 import app.siansa.AppGraph
+import app.siansa.data.AppSettings
 import app.siansa.log.AppLog
 import app.siansa.pairing.Pairing
 import app.siansa.ui.LocalGraph
@@ -60,8 +61,8 @@ fun TvSignIn() {
             signInProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium) }
             if (!typing) {
                 Step(1, "Scan the code with your phone's camera.")
-                Step(2, "Tap \"Open in Siansa\", then \"Sign in\".")
-                Step(3, "Your TV signs in to the same server as your phone.")
+                Step(2, "Tap \"Open in Siansa\", pick your servers, libraries and services, then \"Set up TV\".")
+                Step(3, "Your TV signs in with them. With Siansa Beats picked, its page opens on your phone to add the TV.")
                 TvButton("Type it in instead", Icons.Rounded.Keyboard, onClick = { typing = true })
                 // A server or user added from Settings that isn't wanted after all: back to one already signed in.
                 val context = androidx.compose.ui.platform.LocalContext.current
@@ -91,27 +92,35 @@ private fun Step(n: Int, text: String) {
 }
 
 /**
- * The QR code, with a server of its own behind it for as long as it shows. A login the server turns down (it couldn't
- * be reached) brings a fresh code and says why.
+ * The QR code, with a server of its own behind it for as long as it shows (issue #1710: the phone picks the servers,
+ * libraries and services to set up, [TvPhoneSetup]). A login the server turns down (it couldn't be reached) says why,
+ * and the phone is told; the same code can be scanned again. A code closed after requests it turned away is replaced.
  */
 @Composable
 private fun PairingCode() {
     val graph = LocalGraph.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var round by remember { mutableIntStateOf(0) }
     var url by remember(round) { mutableStateOf<String?>(null) }
     var failed by remember(round) { mutableStateOf(false) }
     val server = remember(round) {
-        PairingServer(Pairing.newKey()) { login ->
-            graph.scope.launch {
-                withContext(Dispatchers.Main) {
-                    if (signIn(graph, login) != null) round++
+        PairingServer(Pairing.newKey()) { setup ->
+            // A sign-in that fails is answered as failed, and the same code can be scanned again.
+            TvPhoneSetup.take(context.applicationContext, graph, setup) { login, extra -> signIn(graph, login, extra) }.also { reply ->
+                // Every server picked was already this TV's (brought up to date): this new user stays empty.
+                if (reply != null && !graph.settings.current.navidromeReady) withContext(Dispatchers.Main) {
+                    signInProblem = "This TV already has the servers you picked. Use one below, or pick another on your phone."
                 }
             }
         }
     }
     LaunchedEffect(server) {
         url = withContext(Dispatchers.IO) { runCatching { server.open() }.getOrNull() }
-        if (url == null) failed = true else server.serve()
+        if (url == null) failed = true else {
+            server.serve()
+            // Closed without a setup (too many turned away): a fresh code.
+            if (!server.taken) round++
+        }
     }
     DisposableEffect(server) { onDispose { server.close() } }
 
@@ -179,20 +188,21 @@ internal var signingIn by mutableStateOf(false)
  * Saves [login] as this TV's server and starts the library sync. Returns the problem (also shown on the sign-in
  * screen), or null once signed in (the sign-in screen then gives way to Home).
  */
-private suspend fun signIn(graph: AppGraph, login: Pairing.Login): String? {
+private suspend fun signIn(graph: AppGraph, login: Pairing.Login, extra: (AppSettings) -> AppSettings = { it }): String? {
     signInProblem = null
     signingIn = true
     try {
-        return tryLogin(graph, login)
+        return tryLogin(graph, login, extra)
     } finally {
         signingIn = false
     }
 }
 
-private suspend fun tryLogin(graph: AppGraph, login: Pairing.Login): String? {
+private suspend fun tryLogin(graph: AppGraph, login: Pairing.Login, extra: (AppSettings) -> AppSettings): String? {
     val before = graph.settings.current
     try {
-        graph.settings.save(login.into(before))
+        // The libraries picked on the phone too (issue #1710), before the first sync reads them.
+        graph.settings.save(extra(login.into(before)))
     } catch (e: Exception) {
         signInProblem = e.message ?: "That address can't be used."
         return signInProblem

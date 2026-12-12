@@ -166,7 +166,7 @@ object Notices {
         Notice(NoticeKind.CUSTOM, "custom:$id:$found", if (showCount) "$found ${name.trim()}" else name.trim().replaceFirstChar { it.uppercase() }, "pinned/$id", icon)
 
     fun newArtists(count: Int, today: LocalDate): Notice? = if (count <= 0) null else
-        Notice(NoticeKind.NEW_ARTISTS, "artists:$today", if (count == 1) "1 artist for you" else "$count artists for you", "discover/artists")
+        Notice(NoticeKind.NEW_ARTISTS, "artists:$today", if (count == 1) "1 artist for you" else "$count artists for you", "discover")
 
     private const val DAY_MS = 24L * 60 * 60 * 1000
 }

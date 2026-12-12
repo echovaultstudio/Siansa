@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -112,6 +113,8 @@ fun HomeScreen(nav: NavController) {
     LaunchedEffect(Unit) { graph.recentPlays.all() }
     // Albums played from libraries or users the source filter now hides drop out of the shortcuts (beta #17).
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
+    // The users shown with the one in use, for their Siansa Beats mixes (issue #1624).
+    val shownOthers = remember(shownUsers) { (shownUsers - app.siansa.data.Users.active).sorted() }
     val ownHidden by graph.library.ownHidden.collectAsStateWithLifecycle()
     val libraryVersion by graph.library.version.collectAsStateWithLifecycle()
     val shownRecentAlbums by produceState<Set<String>?>(null, recentPlays, shownUsers, ownHidden, libraryVersion) {
@@ -748,6 +751,10 @@ fun HomeScreen(nav: NavController) {
                         )
                     }
                 }
+                // The shown users' Siansa Beats mixes (issue #1624): Kids' beside Max's, rows of their own.
+                HomeSection.SHOWN_NOW, HomeSection.SHOWN_MADE, HomeSection.SHOWN_MORE -> if (beatsMixesShown) {
+                    if (homeSettings.navidromeReady && shownOthers.isNotEmpty()) titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "beats_${section.id}") { ShownBeatsMixes(nav, section, shownOthers, look) }
+                }
                 // More of you, a row of its own (the owner, 17 Nov): Siansa Beats', or this phone's own.
                 HomeSection.MORE_OF_YOU -> if (beatsMixesShown) {
                     if (homeSettings.navidromeReady) titledItem(section !in homeSettings.homeUntitled, gridSize = homeSettings.homeGridSizes[section] ?: GRID_LOOK_MOST, names = homeSettings.cardNames(section), crateSize = homeSettings.carouselSize(section), variant = homeSettings.homeVariants[section], picture = homeSettings.homePictures[section] ?: app.siansa.data.PictureStyle.AUTO, heroCardPicture = homeSettings.homeHeroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO, lines = section !in homeSettings.homeNoLines, pictureColours = homeSettings.homePictureColours[section] ?: app.siansa.data.PictureColours.COVERS, cardLook = cardLookOf(section), shortcutLook = shortcutLookOf(homeSettings.homeCardLooks[section], homeSettings.homePictureColours[section]), coverGrid = homeSettings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT, key = "beats_more") { BeatsMixesHome(nav, setOf("more"), look) }
@@ -945,6 +952,52 @@ private fun BuildingCard() {
 
 @Composable
 fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
+
+/**
+ * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
+ * look, with the cover Siansa Beats drew where that's the look), else four of its covers as before.
+ */
+@Composable
+fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
+    val shown = MixPictures.of(mix.id)
+    if (shown == null) {
+        CoverMosaic(mix, modifier)
+        return
+    }
+    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(8.dp), 600, names = false, style = shown.style,
+        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
+}
+
+/**
+ * A mix's page colour (issue #1672): the colour of the picture it shows. The cover Siansa Beats drew, when it shows
+ * that ([drawn], its colour); else its covers' own, by the rule its picture is painted by ([pictureGround]) with the same
+ * covers and the same fallback, so the page and the picture are one colour. Before, the page took a colour made up from
+ * the mix's id, whatever its covers. [mix] null (not read yet): the colour made up from [id].
+ */
+internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): Color {
+    if (drawn != null) return drawn
+    if (mix == null) return lerp(tileColors(id).first, Color.Black, 0.25f)
+    val covers = mixPageCovers(mix, mosaic)
+    val paint = pictureGround(null, null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
+    return lerp(paint.first, Color.Black, 0.25f)
+}
+
+/**
+ * The covers a mix's page picture shows (Gitar's review of #1673): with no look kept from Home ([mosaic]), the four the
+ * mosaic draws, or the one it shows with fewer than four ([CoverMosaic]); else the six its card picture is made of
+ * ([MixPagePicture]).
+ */
+internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
+    if (mosaic) app.siansa.data.albumCovers(mix.songs).distinct().let { if (it.size < 4) it.take(1) else it.take(4) }
+    else app.siansa.data.albumCovers(mix.songs, 6)
+
+/**
+ * The cover a mix's page takes its colour from (issue #1597; the owner, 7 Dec: the page's colour "seems totally off"): the
+ * one Siansa Beats drew, when that's the picture the page shows. Null for any other picture: the page keeps the colour
+ * of its kind of mix, which is the one its made-up pictures are drawn in.
+ */
+internal fun mixPageCover(shown: MixPictures.Shown?): String? = shown?.takeIf { it.style == app.siansa.data.PictureStyle.BEATS }?.own
 
 /** Four of [covers] in a square, two by two (one when there are fewer than four). */
 @Composable

@@ -34,4 +34,13 @@ class SteadyRowsTest {
         val first = listOf(row(RANDOM_PICKS, "1"))
         assertSame(first, steadyRows(null, first))
     }
+
+    @Test fun randomPicksTakesItsNewLookButKeepsItsAlbums() {
+        val shown = listOf(row(RANDOM_PICKS, "7", "8"))
+        val again = listOf(row(RANDOM_PICKS, "3", "4").copy(look = app.siansa.data.HomeLook.COVER_GRID, titled = false))
+        val kept = steadyRows(shown, again).single()
+        assertEquals(shown.single().items, kept.items)
+        assertEquals(app.siansa.data.HomeLook.COVER_GRID, kept.look)
+        assertEquals(false, kept.titled)
+    }
 }

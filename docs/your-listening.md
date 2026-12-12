@@ -31,7 +31,7 @@ the current one shows what the phone had and then updates with your latest plays
 ## Sonic fingerprint
 
 What the music you play most sounds like: average moods and genres, typical tempo and the most common scale,
-from AudioMuse-AI's analysis of the songs closest to the sound of your most played ones.
+from Siansa Beats' (or AudioMuse-AI's) analysis of the songs closest to the sound of your most played ones.
 The top of the page is a soft blend of the covers of the first few songs.
 
 All three pages share one look: only the picture at the top changes with the music; the tiles with the big numbers are the
@@ -47,7 +47,7 @@ same faint, see-through white everywhere, so they read on any picture.
   what's playing. If your server itself is linked to Last.fm or ListenBrainz, leave the matching option below off,
   or plays count twice.
 - **Siansa Beats** (**Scrobble to Siansa Beats**; shown when Siansa Beats 0.29 or newer is set up in Settings ›
-  Connections): keeps your listening history in Siansa Beats, under the name you sign in to your music server with.
+  Services): keeps your listening history in Siansa Beats, under the name you sign in to your music server with.
   Siansa reads it back from there for **Time Machine**, **Your month and your year**, **Rediscover** and the taste
   your mixes are made from, so Koito needn't be set up for those.
   A listen reaches it by the same rules as everywhere else: **When a song counts**, and **Users**.

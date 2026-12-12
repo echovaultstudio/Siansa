@@ -37,4 +37,14 @@ class SearchResetTest {
         assertTrue(searchIsActive(focused = false, query = "", soundResults = true))
         assertFalse(searchIsActive(focused = false, query = "", soundResults = false))
     }
+
+    /** Issue #1616: a request to open on Discover waits until Search takes it, even if Search was never shown. */
+    @Test fun aDiscoverRequestMadeBeforeSearchOpensWaitsForIt() {
+        SearchReset.discoverHandled()
+        assertFalse(SearchReset.discover.value)
+        SearchReset.showDiscover()  // Home's "artists for you", before Search was ever shown
+        assertTrue(SearchReset.discover.value)  // still there when Search first looks
+        SearchReset.discoverHandled()
+        assertFalse(SearchReset.discover.value)  // taken once
+    }
 }

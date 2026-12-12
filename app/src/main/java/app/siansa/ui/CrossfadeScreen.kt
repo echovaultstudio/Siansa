@@ -59,6 +59,9 @@ import kotlin.math.roundToInt
 /** The gap between the pieces of this screen. */
 internal val CROSSFADE_GAP = Space.Medium
 
+/** The TV app's Audio passthrough page (TvRoutes.PASSTHROUGH there), opened from Playback (issue #1686). */
+internal const val TV_PASSTHROUGH = "tv/passthrough"
+
 /**
  * Settings › Playback (the owner, 13 Nov; regrouped 6 Dec: "everything around playback"): what the server sends and
  * how far ahead it's loaded, how the phone plays it (untouched, the equaliser), loudness (levelling, its target and
@@ -75,7 +78,7 @@ fun CrossfadeScreen(nav: NavController) {
     val tv = app.siansa.BuildConfig.TV_APP
     Screen(title = "Playback", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             // What the server sends, and how much of it ahead (load ahead was under Storage until 6 Dec).
@@ -114,10 +117,16 @@ fun CrossfadeScreen(nav: NavController) {
                 }
                 LevellingNow(settings)
             }
-            // Dolby songs go to the receiver unchanged, so levelling can't reach them (issue #930).
-            if (tv && settings.audioPassthrough != app.siansa.playback.PassthroughMode.OFF) {
-                SettingsGroup("Dolby songs on your receiver", tag = "dolby-louder") {
-                    DolbyLouderRow(settings.dolbyLouderDb, graph.settings::setDolbyLouder)
+            // Audio passthrough, here on the TV (issue #1686; the owner, 11 Dec: "passthrough mode needs to move into
+            // playback"; a row of Settings before): the TV's own page, which asks what the receiver takes. Dolby songs go
+            // to the receiver unchanged, so levelling can't reach them: how much louder they're sent (issue #930).
+            if (tv) {
+                SettingsGroup("Audio passthrough", tag = "audio-passthrough") {
+                    PageLink("Audio passthrough", "Dolby and DTS to your receiver, unchanged", "playbackPassthrough",
+                        value = settings.audioPassthrough.label) { nav.navigate(TV_PASSTHROUGH) }
+                    if (settings.audioPassthrough != app.siansa.playback.PassthroughMode.OFF) {
+                        DolbyLouderRow(settings.dolbyLouderDb, graph.settings::setDolbyLouder)
+                    }
                 }
             }
             SettingsGroup("Fades") {
@@ -161,13 +170,12 @@ fun CrossfadeScreen(nav: NavController) {
             SettingsGroup("When the queue ends") {
                 ContinuousChips(settings.continuousPlay, continuousHint(settings.continuousPlay, settings.soundReady, graph.djProblem())) { graph.settings.setContinuousPlay(it) }
             }
-            // The book player's skips (the owner, 17 Nov: "move these into playback"). The TV has no books (issue #860).
-            if (!tv) {
-                SettingsGroup("Books", tag = "book-skips") {
-                    Hint("How far the book player's skip buttons jump.")
-                    SkipChips("Skip back", settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
-                    SkipChips("Skip forward", settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
-                }
+            // The book player's skips (the owner, 17 Nov: "move these into playback"); on the TV, left and right in its
+            // book player (issue #895).
+            SettingsGroup("Books", tag = "book-skips") {
+                Hint(if (tv) "How far left and right jump in the book player." else "How far the book player's skip buttons jump.")
+                SkipChips("Skip back", settings.bookSkipBackSec, "bookSkipBack") { graph.settings.save(graph.settings.current.copy(bookSkipBackSec = it)) }
+                SkipChips("Skip forward", settings.bookSkipForwardSec, "bookSkipForward") { graph.settings.save(graph.settings.current.copy(bookSkipForwardSec = it)) }
             }
         }
     }

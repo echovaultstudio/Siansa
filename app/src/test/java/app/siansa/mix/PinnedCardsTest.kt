@@ -102,7 +102,8 @@ class PinnedCardsTest {
     }
 
     @Test fun homeHasAPlaceForTheCardsAfterMadeForYou() {
-        val order = HomeSection.parse("quick,today,made,rediscover")  // saved before the section existed
+        // saved before the section existed; the shown users' rows (issue #1624), there only while another user is shown, left out
+        val order = HomeSection.parse("quick,today,made,rediscover").filterNot { it.shown }
         // After Made for you, Siansa Beats' More of you, which follows it (the owner, 17 Nov), the Time Machine card (#1341)
         // and On this day (the owner, 27 Nov).
         assertEquals(listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY),

@@ -122,7 +122,7 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
  * Which books the carousel shows and what each card says: started ones first ("Continue", "Pick up" for a
  * podcast), then "Up next" from the series shelf, then "New"; each book once, at most [CAROUSEL_MAX].
  */
-internal fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, BookProgress>): List<Pair<String, Book>> {
+fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, BookProgress>): List<Pair<String, Book>> {
     val seen = HashSet<String>()
     val out = ArrayList<Pair<String, Book>>()
     fun add(label: String, book: Book) { if (seen.add(book.id)) out += label to book }

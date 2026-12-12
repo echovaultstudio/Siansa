@@ -46,6 +46,17 @@ internal fun notificationFor(active: MiniFor, now: Players): MiniFor = when {
     else -> MiniFor.NONE
 }
 
+/** What the mini player's place holds: one at a time, a Discover preview over the rest (the owner, 9 Dec). */
+enum class MiniSlot { NONE, MUSIC, BOOK, PREVIEW }
+
+/** A preview playing takes the place of the song or the book (they're paused for it), never beside them. */
+fun miniSlot(shown: MiniFor, previewing: Boolean): MiniSlot = when {
+    previewing -> MiniSlot.PREVIEW
+    shown == MiniFor.MUSIC -> MiniSlot.MUSIC
+    shown == MiniFor.BOOK -> MiniSlot.BOOK
+    else -> MiniSlot.NONE
+}
+
 /** The mini player to draw: the owner's, while it has something loaded. */
 fun miniShown(active: MiniFor, musicLoaded: Boolean, bookLoaded: Boolean): MiniFor = when (active) {
     MiniFor.MUSIC -> if (musicLoaded) MiniFor.MUSIC else MiniFor.NONE

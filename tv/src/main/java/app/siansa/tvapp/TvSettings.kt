@@ -11,21 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SpeakerGroup
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +39,10 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import app.siansa.playback.Passthrough
 import app.siansa.playback.PassthroughMode
 import app.siansa.playback.PassthroughRenderer
+import app.siansa.ui.HubTile
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.LocalNav
+import app.siansa.ui.SettingsTiles
 import app.siansa.ui.Space
 import app.siansa.ui.syncSummary
 import kotlinx.coroutines.Dispatchers
@@ -56,9 +50,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * The TV app's settings (issue #860): the phone's settings that matter on a TV, each opening the phone's own page for it
- * (servers, sync, playback, streaming, mixes, scrobbling, colours, help), so the two never drift apart; and the TV's own
- * (audio passthrough). Downloads, mobile data, Android Auto, the mini player, arranging Home and backups are the
- * phone's and aren't here.
+ * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (Open Now
+ * playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no mobile data, Android
+ * Auto, mini player or nav bar. Kept simple (issue #1686; the owner, 11 Dec: "a simpler app thats easy to navigate and
+ * use"): no Mixes, Discovery or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Scrobbling stays
+ * (issue #1695), with Siansa Beats added from a QR code.
  */
 @Composable
 fun TvSettingsHub() {
@@ -92,55 +88,60 @@ fun TvSettingsHub() {
                     modifier = if (active) Modifier.initialFocus() else Modifier,
                 )
             }
-            TvSettingRow("Show music from", "Each user's music and libraries: show or hide them here, as in the phone's Sources",
-                onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic)
-            TvSettingRow("Add a server or user", "Sign in with the code on the TV, as the first time. Each keeps its own library.", onClick = {
+            // By the phone's name (issue #1709): the same page as Home's Sources pill.
+            TvSettingRow("Sources", "Show or hide each user's music and libraries, and sync them. Also from Home's Sources pill.",
+                onClick = { nav.navigate(TvRoutes.SOURCES) }, icon = Icons.Rounded.LibraryMusic, modifier = Modifier.testTag("tvSourcesRow"))
+            TvSettingRow("Add a server or user", "Scan the code with your phone and pick what to add, or type one in. Each keeps its own library.", onClick = {
                 val id = Users.add(context) { }
                 AppLog.i("Tv", "Added user ${id + 1} on the TV")
                 Users.switchTo(context, id)
             }, icon = Icons.Rounded.PersonAdd)
-            TvSettingRow("Connections", "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }} · Siansa Beats, Last.fm and more",
-                onClick = { nav.navigate("settings/connections") }, icon = Icons.Rounded.Dns)
+            TvPageRow(SettingsTiles.SERVER, "${AppLog.redact(settings.navidromeUrl)} · ${settings.navidromeUser.ifBlank { "API key" }}")
+            // Siansa Beats isn't among them on the TV: it has its card below (issue #1699).
+            TvPageRow(SettingsTiles.SERVICES, "AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more")
         }
-        Group("Music") {
+        // Siansa Beats, a card of its own (issue #1699; the owner, 11 Dec: "remove it from services and let it have its own
+        // card on tv app"): added from a QR code, with a switch for each thing it does here (issue #1695).
+        Group("Siansa Beats") {
+            TvSettingRow("Siansa Beats", tvBeatsLine(settings.beatsSetUp, settings.beatsKey.isNotBlank()),
+                onClick = { nav.navigate(TvRoutes.BEATS_PAIR) }, icon = Icons.Rounded.GraphicEq, modifier = Modifier.testTag("tvBeats"))
+        }
+        // The phone's groups and pages, by the phone's own names (SettingsTiles, issue #895): renamed there, renamed here.
+        Group(SettingsTiles.AUDIO) {
             TvSettingRow("Library sync", syncSummary(progress, library), onClick = { nav.navigate("sync") }, icon = Icons.Rounded.Sync)
-            TvSettingRow("Radios & mixes", "How far a radio wanders and what plays when the queue ends", onClick = { nav.navigate("settings/radios") }, icon = Icons.Rounded.Schedule)
-            // The day's mixes and their vibes (Morning, Daytime, Evening, Night): the phone has them on its Settings start
-            // page, which the TV doesn't open, so they couldn't be reached here.
-            TvSettingRow("Today's mixes and vibes", if (settings.dailyMix.autoUpdate) "Made by themselves each day" else "Made when you pick one",
-                onClick = { nav.navigate("vibes") }, icon = Icons.Rounded.AutoAwesome)
-            TvSettingRow("Scrobbling & history", "Last.fm, ListenBrainz and what you've played", onClick = { nav.navigate("settings/scrobbling") }, icon = Icons.Rounded.GraphicEq)
+            // Audio passthrough is on Playback (issue #1686), with the rest of how songs play.
+            TvPageRow(SettingsTiles.PLAYBACK, "Audio passthrough, levelling, crossfades and the equaliser")
+            // Back on the TV (issue #1695; the owner, 11 Dec: "I want the tv app still to scrobble"): Siansa Beats from a
+            // QR code, Last.fm and ListenBrainz / Koito as boxes to fill in.
+            TvPageRow(SettingsTiles.SCROBBLING, "Siansa Beats from a QR code, Last.fm and ListenBrainz / Koito")
         }
-        Group("Sound") {
-            TvSettingRow("Audio passthrough", "${settings.audioPassthrough.label} · Dolby and DTS to your receiver",
-                onClick = { nav.navigate(TvRoutes.PASSTHROUGH) }, icon = Icons.Rounded.SpeakerGroup)
-            TvSettingRow("Sound", "The equaliser, levelling, crossfades and DJ blends", onClick = { nav.navigate("settings/sound") }, icon = Icons.Rounded.Equalizer)
-            TvSettingRow("Streaming quality", if (settings.transcodeWifiKbps > 0) "Opus ${settings.transcodeWifiKbps} kbit/s" else "Original files",
-                // Streaming quality is on the Streaming & storage page (the owner, 13 Nov): the row opens it there.
-                onClick = { nav.navigate("settings/streaming") }, icon = Icons.Rounded.SwapVert)
+        Group(SettingsTiles.LOOK) {
+            // The phone's Home page for the TV (issue #895): its notices and Arrange Home, on the TV itself.
+            TvSettingRow(SettingsTiles.HOME.title, "Notices at the top, and the order, look, title and lines of Home's rows",
+                onClick = { nav.navigate(TvRoutes.ARRANGE) }, icon = SettingsTiles.HOME.icon)
+            // One size for the covers in every row and grid (issue #1687): Home, the Library, Search, an artist's releases.
+            val coverSize by remember { TvPrefs.coverSize(context) }.collectAsStateWithLifecycle()
+            var pickSize by remember { mutableStateOf(false) }
+            TvSettingRow("Cover size", "${coverSize.label} · how big covers are in rows and in the Library", onClick = { pickSize = true },
+                icon = Icons.Rounded.PhotoSizeSelectLarge, modifier = Modifier.testTag("tvCoverSize"))
+            if (pickSize) {
+                TvChoices("Cover size", CoverSize.entries.map { size ->
+                    coverSizeChoice(size, coverSize) to {
+                        TvPrefs.setCoverSize(context, size)
+                        AppLog.i("Tv", "Cover size: ${size.label} (${size.across} across)")
+                    }
+                }, onDismiss = { pickSize = false })
+            }
         }
-        Group("Look") {
-            // No Animated covers here (the owner, 14 Nov): the TV never plays them, to save what it has.
-            TvSettingRow("Colours", "Siansa's colours on the TV (always dark)", onClick = { nav.navigate("settings/themes") }, icon = Icons.Rounded.Palette)
-        }
-        Group("Help") {
-            TvSwitchRow(
-                "Debug logs",
-                "Records what the TV app does, to trace problems. Nothing leaves the TV unless you send a report.",
-                on = settings.logging,
-                onChange = { on ->
-                    graph.settings.setLogging(on)
-                    AppLog.setEnabled(on)
-                    AppLog.i("Help", "Debug logs ${if (on) "on" else "off"} (TV)")
-                },
-            )
-            TvSettingRow("Report a problem", "Make it happen a few times with debug logs on, then send: the log goes with it.",
-                onClick = { nav.navigate("settings/report") }, icon = Icons.Rounded.BugReport)
-            TvSettingRow("Show the log", null, onClick = { nav.navigate("settings/logs") }, icon = Icons.Rounded.Description)
+        Group(SettingsTiles.SUPPORT) {
+            // The phone's Help page (issue #895): Report a problem, debug logs, full requests and the log (the TV's own).
+            TvPageRow(SettingsTiles.HELP, "Report a problem, debug logs and the log")
             TvSettingRow("What's new", null, onClick = { nav.navigate("settings/whatsnew") }, icon = Icons.Rounded.NewReleases)
-            TvSettingRow("About", null, onClick = { nav.navigate("settings/about") }, icon = Icons.Rounded.Info)
+            TvPageRow(SettingsTiles.ABOUT, null)
         }
         Group("This TV") {
+            // Streaming quality is on the Storage page (the owner, 13 Nov), as on the phone.
+            TvPageRow(SettingsTiles.STORAGE, "Streaming quality: " + if (settings.transcodeWifiKbps > 0) "Opus ${settings.transcodeWifiKbps} kbit/s" else "original files")
             var opens by remember { mutableStateOf(TvPrefs.opensPlayer(context)) }
             TvSwitchRow("Open Now playing when a song starts", "Picking a song, an album or a radio goes straight to the player.", on = opens, onChange = { on ->
                 opens = on
@@ -167,17 +168,25 @@ fun TvSettingsHub() {
     }
 }
 
+/** Siansa Beats' row in Settings: set up and added, set up only, or not set up (issue #1695). */
+internal fun tvBeatsLine(setUp: Boolean, hasKey: Boolean): String = when {
+    !setUp -> "Not set up: add this TV with a code for your phone"
+    hasKey -> "Added · what it does on this TV"
+    else -> "Set up · add this TV with a code for your phone, and what it does here"
+}
+
+/** A cover size as a choice: its name and how many fit across, the one in use said so. */
+internal fun coverSizeChoice(size: CoverSize, now: CoverSize): String =
+    "${size.label} · ${size.across} across" + if (size == now) " · in use" else ""
+
 /**
- * Whose music shows on the TV, and which of their libraries (music folders): the phone's Sources panel (Home's menu
- * there), the same switches and the same rules.
+ * Sources on the TV, from Home's Sources pill and Settings (issue #1709): the phone's Sources panel (Home's menu
+ * there), the same switches and the same rules. Sync all, each server's sync and its switch, and its libraries. Its own
+ * title is the page's, so there's no second one above it.
  */
 @Composable
 fun TvSources() {
-    Column(Modifier.fillMaxSize().padding(horizontal = TV_EDGE), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("Show music from", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-        Note("Pick whose music shows here, and which of their libraries. The user in use keeps their own settings and history.")
-        app.siansa.ui.SourcesPanel(Modifier.fillMaxSize())
-    }
+    app.siansa.ui.SourcesPanel(Modifier.fillMaxSize().padding(horizontal = TV_EDGE).testTag("tvSources"))
 }
 
 /** Audio passthrough (issue #860): Dolby and DTS music sent unchanged to the AV receiver. */
@@ -315,16 +324,24 @@ private const val LOG_BLOCK_LINES = 10
 /** A long line (a request's address) wraps this far, then ends in "…". */
 private const val LOG_LINE_ROWS = 2
 
+/** A row for one of the phone's Settings pages: its name, icon and page from [SettingsTiles], so the TV can't drift. */
+@Composable
+private fun TvPageRow(page: HubTile, about: String?) {
+    val nav = LocalNav.current
+    TvSettingRow(page.title, about, onClick = { nav.navigate(page.route) }, icon = page.icon)
+}
+
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.widthIn(max = TEXT_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+    // As wide as the other pages (issue #895: it stopped short of the right edge); the notes keep a reading width.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Tight))
         content()
     }
 }
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = TEXT_WIDTH))
 }
 

@@ -78,7 +78,8 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         big -> false
         else -> true
     }
-    val styles = PictureStyle.entries.filter { it != PictureStyle.AUTO }
+    // Siansa Beats' own cover is a look of the rows it fills, and of no other.
+    val styles = PictureStyle.entries.filter { it != PictureStyle.AUTO && (it != PictureStyle.BEATS || beats) }
     val effective: List<PictureStyle> = when {
         look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> emptyList()
         kind == RowKind.COLOURED -> emptyList()

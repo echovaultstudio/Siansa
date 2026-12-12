@@ -41,7 +41,8 @@ internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: 
     val personal = MixGenerator.Personal.entries.map { it.id }.toSet()
     fun ofBeats(m: Mix) = m.selectorId.startsWith("beats-")
     fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", firstCover(m.songs.take(COVER_LOOK).map { it.cover }), m.selectorId, m.createdAt, tag, m.date == today)
-    val newest = kept.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
+    // A shown user's Siansa Beats mixes (issue #1624) are theirs, on Home: not in the user in use's Library.
+    val newest = kept.filter { BeatsMixes.madeFor(it.selectorId) == null }.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
     // Today's mix: the day's vibe's, the phone's own beside Siansa Beats' (the owner, 26 Nov).
     val todays = newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today }.map { own(it, "Today") }

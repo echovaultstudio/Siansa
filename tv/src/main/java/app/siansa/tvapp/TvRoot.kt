@@ -62,7 +62,8 @@ object TvRoutes {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val NOW_PLAYING = "tv/now-playing"
-    const val PASSTHROUGH = "tv/passthrough"
+    const val PASSTHROUGH = app.siansa.ui.TV_PASSTHROUGH
+    const val BEATS_PAIR = app.siansa.ui.TV_BEATS_PAIR
     const val SOURCES = "tv/sources"
     const val ALBUM = "album/{id}"
     const val ARTIST = "artist/{id}"
@@ -71,9 +72,18 @@ object TvRoutes {
     const val SIMILAR_SONGS = "similar/songs/{id}"
     const val LIKED = "liked"
     const val LOG = "settings/logs"
+    const val ARRANGE = "tv/arrange-home"
+    const val BOOK_PLAYER = "tv/book-player"
 
     /** The phone's pages the TV puts its own in place of. */
-    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG)
+    val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, BOOK_PLAYER)
+
+    /**
+     * The phone's pages the TV leaves out (issue #1670; the owner, 10 Dec: "We only leave the mixes made by beats. No
+     * custom mixes daily mixes on tv or flow"): Flow, and Today's mix and vibes with each vibe's page. And Discover with
+     * Settings › Discovery (issue #1684: Search is only search), as [app.siansa.ui.OnTv] has them.
+     */
+    val leftOut = setOf("dscvr", "vibes", "vibe/{id}") + app.siansa.ui.OnTv.leftOutPages
 
     fun album(id: String) = "album/${Uri.encode(id)}"
     fun artist(id: String) = "artist/${Uri.encode(id)}"
@@ -83,7 +93,10 @@ object TvRoutes {
 }
 
 /** The tabs along the top, in order. */
-private val TABS = listOf(TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library", TvRoutes.SEARCH to "Search", TvRoutes.SETTINGS to "Settings")
+private val TABS = listOf(
+    TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library", TvRoutes.SEARCH to "Search",
+    TvRoutes.SETTINGS to "Settings",
+)
 
 /**
  * The TV app's frame: sign-in until a server is set, then the tabs along the top and the page under them. Every page of
@@ -94,6 +107,9 @@ private val TABS = listOf(TvRoutes.HOME to "Home", TvRoutes.LIBRARY to "Library"
 fun TvRoot(searches: MutableStateFlow<String?>) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
+    // Siansa Beats' number full screen, first thing, while the phone's setup adds the TV there (issue #1710): over the
+    // sign-in screen or whichever page opens after it.
+    TvBeatsNumber()
     if (!settings.navidromeReady || signingIn) {
         TvSignIn()
         return
@@ -112,6 +128,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
         if (route != null) {
             AppLog.i("Nav", "tv: $route")
             AppLog.screen = "tv:$route"
+            app.siansa.log.SpeedLog.screen("tv:$route")
             if (TABS.any { it.first == route }) tab = route
         }
     }
@@ -123,6 +140,17 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
             if (TvPrefs.opensPlayer(context) && nav.currentDestination?.route != TvRoutes.NOW_PLAYING) {
                 nav.navigate(TvRoutes.NOW_PLAYING) { launchSingleTop = true }
             }
+        }
+    }
+    // A book or an episode starting opens the book player, as a song opens Now playing (issue #895).
+    // Only for a book that starts, not each time one carries on after a pause.
+    val book by graph.bookPlayer.state.collectAsStateWithLifecycle()
+    var bookOpened by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(book.book?.id, book.playing) {
+        val id = book.book?.id
+        if (id != null && book.playing && id != bookOpened) {
+            bookOpened = id
+            if (TvPrefs.opensPlayer(context) && nav.currentDestination?.route != TvRoutes.BOOK_PLAYER) nav.navigate(TvRoutes.BOOK_PLAYER) { launchSingleTop = true }
         }
     }
     // A search from Google TV opens the Search page with it.
@@ -142,16 +170,19 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
         }
     }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalUriHandler provides links) {
+    // The cover size picked in Settings › Look (issue #1687), for every page's rows and grids.
+    val coverSize by remember { TvPrefs.coverSize(context) }.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalUriHandler provides links, LocalCoverSize provides coverSize) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                if (route != TvRoutes.NOW_PLAYING) {
+                if (route != TvRoutes.NOW_PLAYING && route != TvRoutes.BOOK_PLAYER) {
                     TopBar(
                         current = tab,
-                        playing = player.hasMedia,
-                        moving = player.isPlaying,
+                        playing = player.hasMedia || book.book != null,
+                        moving = player.isPlaying || book.playing,
                         onTab = { nav.switchTab(it) },
-                        onNowPlaying = { nav.navigate(TvRoutes.NOW_PLAYING) { launchSingleTop = true } },
+                        // The book player while a book plays, or one is loaded and no music is (issue #895).
+                        onNowPlaying = { nav.navigate(if (opensBookPlayer(book.book != null, book.playing, player.isPlaying)) TvRoutes.BOOK_PLAYER else TvRoutes.NOW_PLAYING) { launchSingleTop = true } },
                     )
                 }
                 NavHost(
@@ -170,6 +201,7 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.SEARCH) { TvPage { TvSearch(search, onDone = { searches.value = null }) } }
                     composable(TvRoutes.SETTINGS) { TvPage { TvSettingsHub() } }
                     composable(TvRoutes.PASSTHROUGH) { TvPage { TvPassthrough() } }
+                    composable(TvRoutes.BEATS_PAIR) { TvPage { TvBeatsPair() } }
                     composable(TvRoutes.SOURCES) { TvPage { TvSources() } }
                     composable(TvRoutes.NOW_PLAYING) { TvPage { TvNowPlaying() } }
                     composable(TvRoutes.ALBUM) { TvPage { TvAlbum(it.arguments?.getString("id").orEmpty()) } }
@@ -178,14 +210,19 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
                     composable(TvRoutes.MIX) { TvPage { TvMix(it.arguments?.getString("id").orEmpty()) } }
                     composable(TvRoutes.LIKED) { TvPage { TvLiked() } }
                     composable(TvRoutes.LOG) { TvPage { TvLog() } }
+                    composable(TvRoutes.ARRANGE) { TvPage { TvArrangeHome() } }
+                    composable(TvRoutes.BOOK_PLAYER) { TvPage { TvBookPlayer() } }
                     composable(TvRoutes.SIMILAR_SONGS) { TvPage { TvSimilarSongs(it.arguments?.getString("id").orEmpty()) } }
                     // The rest of the app's pages, the phone's own, for what the TV doesn't redo (settings, sync…).
-                    siansaRoutes(nav, except = TvRoutes.own)
+                    siansaRoutes(nav, except = TvRoutes.own + TvRoutes.leftOut)
                 }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(Space.Large))
             // "Start song radio" from a song's actions, here or on a phone page, asks Steady or DJ.
             app.siansa.ui.RadioChooserHost()
+            // A DJ mix with Untouched playback on asks to pause it for the mix, as on the phone (issue #1705: without
+            // this the TV's DJ start waited for a question never shown, so no DJ mix began and Untouched stayed on).
+            app.siansa.ui.DjNeedsBlendsHost()
         }
     }
 }
@@ -194,6 +231,8 @@ fun TvRoot(searches: MutableStateFlow<String?>) {
 object TvPrefs {
     private const val FILE = "tv"
     private const val OPENS_PLAYER = "opens_player"
+    private const val COVER_SIZE = "cover_size"
+    private var coverSizeNow: kotlinx.coroutines.flow.MutableStateFlow<CoverSize>? = null
 
     private fun prefs(context: android.content.Context) = context.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
 
@@ -201,6 +240,17 @@ object TvPrefs {
     fun opensPlayer(context: android.content.Context): Boolean = prefs(context).getBoolean(OPENS_PLAYER, true)
 
     fun setOpensPlayer(context: android.content.Context, on: Boolean) = prefs(context).edit().putBoolean(OPENS_PLAYER, on).apply()
+
+    /** How big covers are in rows and grids (issue #1687): Medium until another is picked, on this TV for every user. */
+    fun coverSize(context: android.content.Context): kotlinx.coroutines.flow.StateFlow<CoverSize> = coverSizeFlow(context)
+
+    fun setCoverSize(context: android.content.Context, size: CoverSize) {
+        prefs(context).edit().putString(COVER_SIZE, size.name).apply()
+        coverSizeFlow(context).value = size
+    }
+
+    private fun coverSizeFlow(context: android.content.Context) = coverSizeNow
+        ?: kotlinx.coroutines.flow.MutableStateFlow(CoverSize.of(prefs(context).getString(COVER_SIZE, null))).also { coverSizeNow = it }
 }
 
 /**
@@ -300,3 +350,6 @@ private const val WAVE_STEP = 1.1f
 private const val WAVE_MS = 1_600
 private val WAVE_SIZE = 24.dp
 
+/** Whether the Now playing chip opens the book player: a book playing, or one loaded while no music plays. */
+internal fun opensBookPlayer(bookLoaded: Boolean, bookPlaying: Boolean, musicPlaying: Boolean): Boolean =
+    bookLoaded && (bookPlaying || !musicPlaying)

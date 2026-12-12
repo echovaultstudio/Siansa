@@ -150,6 +150,12 @@ data class PinnedCard(
             CardLook.CAROUSEL -> if (source == CardSource.BEATS) app.siansa.data.HomeLook.CAROUSEL else app.siansa.data.HomeLook.TILES
         }
 
+    /**
+     * Whether its row shows albums, each opening its album: an album card's, and an old Album row card's (its songs'
+     * albums); else its songs, each playing the card from there. One rule for the phone's Home and the TV's (#895).
+     */
+    val showsAlbums: Boolean get() = contents == CardContents.ALBUMS || (look == CardLook.ALBUMS && row == null)
+
     /** Its row's choices: those made, else as it came (its old grid size kept). */
     val homeRow: CardRow get() = row ?: CardRow(homeLook, gridSize = gridSize)
 

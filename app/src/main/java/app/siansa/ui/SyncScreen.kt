@@ -62,7 +62,7 @@ fun SyncScreen(nav: NavController) {
             Modifier
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).endBehindBars()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

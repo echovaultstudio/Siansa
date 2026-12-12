@@ -102,8 +102,16 @@ fun CardPicture(
     // An artist's picture (issue #1355; the owner, 24 Nov: "artist images always round"): its photo round, centred on
     // the card's own colours, whatever the row's Pictures say.
     round: Boolean = false,
+    // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
+    own: String? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
+    if (style == PictureStyle.BEATS) {
+        // Its own cover, whole; without one, as Auto shows it.
+        CardPicture(if (own != null) listOf(own) else covers, if (own != null) own else cover, colors, title, modifier, shape, px, showName, nameOver,
+            names, line, if (own != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, content)
+        return
+    }
     val draw = LocalCoverDraw.current
     val palette = LocalPictureColours.current
     val ownName = names != false && !nameOver
@@ -114,13 +122,13 @@ fun CardPicture(
     val shown = remember(style, distinct, top, mix) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
     }
-    // The row's Colour, whichever it is (the owner, 1 Dec: every colour on every card type): a set or its songs'
-    // moods, else the row's card colour, else (Vivid, From its cover) the picture's own.
+    // Where its colours come from, by one rule (pictureGround, issue #1672): a set or its songs' moods when the row's
+    // Colour picks one, else the covers it shows; the row's card colour only for a picture with no covers.
     val chosen = chosenPaint(title, songIds, colors)
     val look = LocalCardLook.current
     val paint = remember(palette, chosen, look, distinct, top, colors, title) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
-        chosen ?: lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS } ?: pictureColors(top, distinct, colors).let { PicturePaint.of(it.first, it.second) }
+        pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
     }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
@@ -133,7 +141,8 @@ fun CardPicture(
                     for (col in 0..1) draw(distinct[row * 2 + col], px / 2, Modifier.weight(1f).fillMaxSize(), RectangleShape, null)
                 }
             }
-            PictureStyle.COVER, PictureStyle.AUTO -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
+            // Siansa Beats' own cover comes here as One cover (above).
+            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
             PictureStyle.AURA -> AuraPicture(paint, title, ownName)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
@@ -147,8 +156,28 @@ fun CardPicture(
         // A picture with no name of its own gets one on a fade of its own colour, when names go on the picture.
         if (names == true && !nameOver && shown in UNNAMED) NameOnPicture(title, line, paint)
         content(paint)
+        // Whose it is, on a shown user's mixes (issue #1624; the owner's mockup, 9 Dec: "Kids" in the corner).
+        LocalWhose.current?.let { WhoseTag(it) }
     }
 }
+
+/** Whose the cards being drawn are: a shown user's name on their Siansa Beats mixes (issue #1624), else null. */
+val LocalWhose = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/** A small tag with whose a card is, in its top corner; left off a card too small for it. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.WhoseTag(name: String) {
+    BoxWithConstraints(Modifier.align(Alignment.TopStart)) {
+        if (maxWidth < COLOUR_SMALLEST) return@BoxWithConstraints
+        Text(
+            name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(Space.Small).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = WHOSE_SCRIM))
+                .padding(horizontal = Space.Small, vertical = 2.dp).testTag("whoseTag"),  // spacing: exact (a tag's inner)
+        )
+    }
+}
+
+private const val WHOSE_SCRIM = 0.72f
 
 /**
  * Whether a card's picture in [style] puts its name on itself (Aura, Frost, Poster), with the row's Names on Auto: its
@@ -486,6 +515,7 @@ internal fun pictureShown(
         PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> if (distinct >= 2) style else one
         PictureStyle.COVER, PictureStyle.GLOW, PictureStyle.FROST, PictureStyle.POSTER -> if (hasCover) style else PictureStyle.AURA
         PictureStyle.AURA -> style
+        PictureStyle.BEATS -> one  // shown as its own cover before it gets here (CardPicture)
     }
 }
 
@@ -509,12 +539,38 @@ internal fun topCover(covers: List<String?>, fallback: String?): String? {
     return covers.firstOrNull { it != null && counts[it] == most } ?: fallback
 }
 
-/** Its colours from its covers' own, where known; else [fallback] (the card's colours). */
-internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>): Pair<Color, Color> {
-    val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull { id -> CoverToneStore.get(id)?.main?.takeIf { it != Color.Unspecified } }
+/** A cover's main colour, where it's known (CoverToneStore); null until it's read. */
+internal fun coverMain(id: String): Color? = CoverToneStore.get(id)?.main?.takeIf { it != Color.Unspecified }
+
+/**
+ * Its colours from its covers' own, where known; else [fallback] (the card's colours). Both from the covers (issue
+ * #1672): with one colour among them, the second is a deeper shade of it, never the card's own colour mixed in.
+ */
+internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>, tone: (String) -> Color? = ::coverMain): Pair<Color, Color> {
+    val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull(tone)
     val first = mains.firstOrNull() ?: return fallback
-    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, fallback.second, 0.5f))
+    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, Color.Black, 0.4f))
 }
+
+/**
+ * The one rule for what a card's picture is painted in (issue #1672; the owner, 10 Dec: "make a defined rule where the
+ * colour picker for background comes from so it always suits with whatever cover picture is shown"):
+ * 1. a set or its songs' moods, when the row's Colour picks one ([chosen]);
+ * 2. else, a picture made of covers ([top], [distinct]): those covers' own colours ([pictureColors]);
+ * 3. the row's card colour ([look], Moss and the others) only for a picture with no covers;
+ * 4. else the card's own colours ([fallback]).
+ * A mix's page takes the colour of the picture it shows from the same rule ([mixPageColour]).
+ */
+internal fun pictureGround(
+    chosen: PicturePaint?,
+    look: PicturePaint?,
+    top: String?,
+    distinct: List<String>,
+    fallback: Pair<Color, Color>,
+    tone: (String) -> Color? = ::coverMain,
+): PicturePaint = chosen
+    ?: look.takeIf { top == null && distinct.isEmpty() }
+    ?: pictureColors(top, distinct, fallback, tone).let { PicturePaint.of(it.first, it.second) }
 
 internal fun chroma(c: Color): Float = max(c.red, max(c.green, c.blue)) - min(c.red, min(c.green, c.blue))
 

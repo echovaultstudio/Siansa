@@ -66,6 +66,8 @@ data class CrateRecord(
     val colors: Pair<Color, Color>? = null,
     /** An artist: its photo is round on the sleeve (issue #1355). */
     val round: Boolean = false,
+    /** The cover Siansa Beats drew for it (a mix of its own, 0.85): the Siansa Beats look shows it. */
+    val own: String? = null,
     /** Plays it straight away, when it can be (a mix): a tap does it with Play on tap on (the owner, 27 Nov). */
     val onPlay: (() -> Unit)? = null,
     /** Held: with Play on tap on, what a tap would otherwise do, open it. */
@@ -118,7 +120,9 @@ fun RecordCrate(
     val compact = size == app.siansa.data.CrateSize.COMPACT
     val look = if (compact) CrateLook.COMPACT else CrateLook.BIG
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val pager = rememberPagerState(initialPage = startAt.coerceIn(0, records.lastIndex)) { records.size }
+    // Endless (the owner, 7 Dec: "infinite scroll, so it scrolls all the way to the end then right back to the start"):
+    // past the last sleeve comes the first again, either way.
+    val pager = rememberPagerState(initialPage = crateStart(records.size, startAt.coerceIn(0, records.lastIndex))) { cratePages(records.size) }
     Column(modifier.fillMaxWidth().testTag("recordCrate"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // A sleeve a little over half the width, so the neighbours show on both sides; never huge on a tablet.
@@ -138,7 +142,7 @@ fun RecordCrate(
                 ),
                 modifier = Modifier.fillMaxWidth().height(sleeve),
             ) { page ->
-                val record = records[page]
+                val record = records[crateRecord(page, records.size)]
                 Sleeve(
                     record,
                     namesOnCover,
@@ -164,7 +168,7 @@ fun RecordCrate(
         }
         // The front sleeve's name and line: gone halfway between two sleeves, back as the next settles in front.
         if (!namesOnCover) {
-            val record = records[pager.currentPage.coerceIn(0, records.lastIndex)]
+            val record = records[crateRecord(pager.currentPage, records.size)]
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -183,6 +187,21 @@ fun RecordCrate(
         }
     }
 }
+
+/**
+ * An endless carousel is its sleeves many times over, opened in the middle: flicking either way, the first follows
+ * the last. With fewer than three there's nothing to come round to (the same sleeve would show on both sides).
+ */
+internal const val CRATE_ROUNDS = 400
+
+/** How many pages a carousel of [count] sleeves has. */
+internal fun cratePages(count: Int): Int = if (count >= 3) count * CRATE_ROUNDS else count
+
+/** The page it opens on, to show sleeve [startAt]: in the middle round, so there's as far to go either way. */
+internal fun crateStart(count: Int, startAt: Int): Int = if (count >= 3) count * (CRATE_ROUNDS / 2) + startAt else startAt
+
+/** Which sleeve page [page] shows. */
+internal fun crateRecord(page: Int, count: Int): Int = if (count <= 0) 0 else page.mod(count)
 
 /** The size of the carousel of the row being drawn (Arrange Home, the owner 20 Nov). */
 val LocalCrateSize = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CrateSize.BIG }
@@ -257,7 +276,7 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
         CardPicture(record.covers, null, colors, record.name, Modifier.fillMaxSize(), RectangleShape, 600, nameOver = nameOnIt, songIds = ids,
             // Names under the row, as the row's Names says: none on the sleeve then (the owner, 21 Nov).
             names = if (LocalCardNames.current == app.siansa.data.CardNames.UNDER) false else null,
-            artists = remember(record.songs) { artistLine(record.songs) }, round = record.round) { paint ->
+            artists = remember(record.songs) { artistLine(record.songs) }, round = record.round, own = record.own) { paint ->
             if (!nameOnIt) return@CardPicture
             Column(
                 Modifier

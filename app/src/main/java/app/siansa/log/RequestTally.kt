@@ -21,6 +21,7 @@ object RequestTally {
 
     /** One picture answered in [ms]; [local] when Siansa answered it from the phone. Writes the count when it's due. */
     fun add(ms: Long, local: Boolean, now: Long = System.currentTimeMillis()) {
+        SpeedLog.picture()
         val line = synchronized(this) {
             if (count == 0) since = now
             count++
