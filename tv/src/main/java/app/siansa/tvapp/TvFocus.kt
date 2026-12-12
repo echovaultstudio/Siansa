@@ -325,7 +325,8 @@ private object SteadyPivot : androidx.compose.foundation.gestures.BringIntoViewS
 
 /**
  * How far to scroll a list so the part at [offset] ([size] long, in a list [containerSize] long) sits about [PIVOT] of
- * the way along (as Compose's own TV lists), unless that's only a nudge ([NUDGE] of [size] or less): then not at all.
+ * the way along (as Compose's own TV lists), unless that's only a nudge ([NUDGE] of [size] or less) and the part is in
+ * sight: then not at all.
  */
 internal fun steadyPivotScroll(offset: Float, size: Float, containerSize: Float): Float {
     if (containerSize <= 0f) return 0f
@@ -333,7 +334,11 @@ internal fun steadyPivotScroll(offset: Float, size: Float, containerSize: Float)
     // A part that fits but wouldn't end before the list does is brought to end with it instead.
     val target = if (size <= containerSize && containerSize - pivot < size) containerSize - size else pivot
     val distance = offset - target
-    return if (kotlin.math.abs(distance) <= size * NUDGE) 0f else distance
+    // A part hanging past either end of the list is always brought in, however small the move (Gitar's review of
+    // #1718): its ring and its edge mustn't stay cut off. A cover that grew past the edge moves the page once, and the
+    // next one, at its own size, is in sight: no going back and forth.
+    val hangsOver = size <= containerSize && (offset < 0f || offset + size > containerSize)
+    return if (!hangsOver && kotlin.math.abs(distance) <= size * NUDGE) 0f else distance
 }
 
 /** A move this small, as a share of the focused part's size, is a cover growing: more than [FOCUS_GROW] makes it move. */

@@ -70,6 +70,9 @@ class TvLookTest {
         assertEquals(-(cover + 24f), steadyPivotScroll(pivot - cover - 24f, cover, page), 0.01f)
         // A part too near the end to sit at the pivot is brought to end with the list.
         assertEquals(300f, steadyPivotScroll(500f, 800f, page), 0.01f)
+        // A cover ending a few pixels past the bottom, or starting a few before the top, is brought in all the same.
+        assertTrue(steadyPivotScroll(710f, cover, page) > 0f)
+        assertTrue(steadyPivotScroll(-10f, cover, page) < 0f)
         assertTrue(NUDGE > (1.06f - 1f) / 2f * 1.06f)
     }
 }
