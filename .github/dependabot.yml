@@ -17,6 +17,9 @@ updates:
         patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp"]
       coil:
         patterns: ["io.coil-kt*"]
+      # The screenshot tests' plugin and its three libraries must share one version (#1583–#1586 came apart).
+      roborazzi:
+        patterns: ["io.github.takahirom.roborazzi*"]
     ignore:
       # A new major version of the Android build plugin needs build-script changes; done by hand.
       - dependency-name: "com.android.application"
