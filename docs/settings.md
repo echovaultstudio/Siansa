@@ -193,6 +193,13 @@ each with one plain choice:
 
 ## Navigation
 
+<p>
+<img src="screenshots/home.png" alt="Home with the Classic bar, fixed along the bottom" width="220">
+<img src="screenshots/floating-bar.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player above it" width="220">
+<img src="screenshots/navigation.png" alt="Settings, Navigation, with Floating chosen and its settings" width="220">
+<br><sub>Classic, Floating, and the Floating bar's settings</sub>
+</p>
+
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
 with a one-line mini player (the progress line along its bottom) floating just above it. Floating has these settings:
 

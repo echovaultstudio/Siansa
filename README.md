@@ -33,19 +33,23 @@ More in [Getting started](docs/getting-started.md).
 ## What it does
 
 - **Mixes made for the moment**: today's mix for the time of day, vibes, mood radios, and **For now**, **Made for you**
-  and **More of you** made from your own listening. See [Home and your mixes](docs/home-and-mixes.md).
+  and **More of you** made from your own listening, each with a cover Siansa Beats draws for it. See
+  [Home and your mixes](docs/home-and-mixes.md).
 - **DJ mixes**: slide up from the play button for a DJ mix, a radio, a song path or songs that sound like the one
   playing, with blends that keep to the beat.
 - **Discovery**: song radio, Keep playing, similar albums and artists, Song path, Flow (describe a sound, set the
-  dials), Roll the dice, and artists and new releases you don't have yet. See [Discovery](docs/discovery.md).
+  dials) and Roll the dice. **Discover**, on Search, shows music you don't have yet: artists like the ones you play,
+  their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
 - **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
   a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
 - **Your listening**: your month and your year, Time Machine, your sonic fingerprint, and scrobbling to Siansa Beats,
   Last.fm or Koito. See [Your listening](docs/your-listening.md).
 - **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
-- **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)), signed in from your phone, with audio
-  passthrough.
-- **Yours to arrange**: Home's sections, cards and colours, several servers and users, and a source filter.
+- **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and
+  your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
+  podcasts, and audio passthrough.
+- **Yours to arrange**: two bottom bars to pick from (Classic, or a Floating one the page shows through), a theme
+  you set part by part, Home's sections, cards and colours, several servers and users, and a source filter.
 
 The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
 never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
@@ -77,6 +81,42 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 <td align="center"><img src="docs/screenshots/dj-start.png" alt="Sliding up from the play button: Start a DJ mix" width="240"><br><sub><b>Slide up</b> for a DJ mix</sub></td>
 <td align="center"><img src="docs/screenshots/dj-bar.png" alt="The DJ mix bar: steady, a build, stop, euphoric or a wind down" width="240"><br><sub><b>Shape the mix</b> while it plays</sub></td>
 <td align="center"><img src="docs/screenshots/services.png" alt="Services: Siansa Beats and the others, each with whether it's working" width="240"><br><sub><b>Your services</b>, Siansa Beats first</sub></td>
+</tr>
+</table>
+
+### Two bottom bars
+
+Every picture in the grid above has the **Classic** bar. Under **Settings › Navigation** you can switch to the **Floating** one: a
+rounded bar over the page, with the mini player just above it and the page showing through both.
+
+<table align="center">
+<tr>
+<td align="center" width="33%"><img src="docs/screenshots/floating-bar.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player floating above it" width="240"><br><sub><b>Floating bar</b> on Home</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/floating-library.png" alt="Your Library under the Floating bar: the covers run on behind it" width="240"><br><sub>The page <b>runs on behind it</b></sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/navigation.png" alt="Settings, Navigation: Classic or Floating, names under the icons, Shrink while scrolling and Opacity" width="240"><br><sub><b>Settings › Navigation</b>: yours to tune</sub></td>
+</tr>
+</table>
+
+### Discover, and your TV from your phone
+
+<table align="center">
+<tr>
+<td align="center" width="33%"><img src="docs/screenshots/discover.png" alt="Discover: a map of artists like Glass Harbour, the artist picked" width="240"><br><sub><b>Discover</b>: artists like yours</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/discover-releases.png" alt="Discover, New releases: albums, EPs and singles from the artists you play, each with a preview button" width="240"><br><sub><b>New releases</b>, with previews</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/tv-setup.png" alt="Set up your TV on the phone: a switch for each server and each service to bring over" width="240"><br><sub><b>Set up your TV</b> from your phone</sub></td>
+</tr>
+</table>
+
+### On the TV
+
+<table align="center">
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/tv-home.png" alt="The TV app's Home: Siansa Beats' mixes with their covers, then your books" width="420"><br><sub><b>Home</b>, with Siansa Beats' mixes</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/tv-now-playing.png" alt="Now playing on the TV, with the lyrics following the song" width="420"><br><sub><b>Now playing</b>, with lyrics</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/tv-signin.png" alt="The TV's first screen: a QR code to scan with your phone" width="420"><br><sub><b>One code</b> sets it up</sub></td>
+<td align="center"><img src="docs/screenshots/tv-library.png" alt="The Library on the TV: albums as a grid of covers" width="420"><br><sub><b>Your Library</b></sub></td>
 </tr>
 </table>
 
