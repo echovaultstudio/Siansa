@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
-import app.siansa.ui.padAt
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -25,9 +24,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
@@ -37,12 +36,27 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.data.AiProvider
 import app.siansa.data.AppJson
+import app.siansa.data.NavBarStyle
 import app.siansa.data.PlayEvent
 import app.siansa.data.SavedVibe
 import app.siansa.data.Song
 import app.siansa.data.SyncPhase
 import app.siansa.data.Users
 import app.siansa.mix.MixGenerator
+import app.siansa.mix.NewRelease
+import app.siansa.mix.SuggestedArtist
+import app.siansa.net.BeatsDiscovery
+import app.siansa.net.DeezerAlbum
+import app.siansa.net.DiscoverMissing
+import app.siansa.net.DiscoverSeed
+import app.siansa.pairing.Pairing
+import app.siansa.pairing.PhonePairing
+import app.siansa.ui.padAt
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
@@ -51,11 +65,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.time.LocalDate
-import java.time.ZoneId
-import kotlin.random.Random
 
 /**
  * The README's and website's screenshots (issue #741): the app against the made-up showcase library and the
@@ -459,7 +468,7 @@ class ShowcaseTest {
                 // The animation: Home with the Classic bar, the Floating bar in its place, then the page scrolling
                 // down (the bar's tabs fold away under the mini player) and back up.
                 frame("navbar", 2000)
-                instrumentation.runOnMainSync { graph.settings.setNavBarStyle(app.siansa.data.NavBarStyle.FLOATING) }
+                instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.FLOATING) }
                 idle(2500)
                 shot("home-floating")
                 frame("navbar", 2000)
@@ -497,7 +506,7 @@ class ShowcaseTest {
                 shot("search-floating")
             }
             // Always back to the Classic bar, also when the step above stopped halfway.
-            runCatching { instrumentation.runOnMainSync { graph.settings.setNavBarStyle(app.siansa.data.NavBarStyle.CLASSIC) } }
+            runCatching { instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.CLASSIC) } }
             idle(1500)
             step("theme") {
                 tab("Settings")
@@ -541,13 +550,13 @@ class ShowcaseTest {
                 tab("Home")
                 idle(800)
                 @Suppress("UNCHECKED_CAST")
-                val pending = app.siansa.pairing.PhonePairing::class.java.getDeclaredField("pending_").apply { isAccessible = true }
-                    .get(app.siansa.pairing.PhonePairing) as MutableStateFlow<Any?>
-                pending.value = app.siansa.pairing.Pairing.Link("192.168.1.42:8123", ByteArray(32))
+                val pending = PhonePairing::class.java.getDeclaredField("pending_").apply { isAccessible = true }
+                    .get(PhonePairing) as MutableStateFlow<Any?>
+                pending.value = Pairing.Link("192.168.1.42:8123", ByteArray(32))
                 waitText("Set up your TV")
                 idle(2500)
                 shot("tv-setup", popups = true)
-                app.siansa.pairing.PhonePairing.done()
+                PhonePairing.done()
                 idle(800)
             }
             step("books") {
@@ -676,7 +685,7 @@ class ShowcaseTest {
             "$services/made/cover?artist=${enc(artist)}&album=${enc(album)}&style=$style&palette=$palette"
         var id = 9000L
         fun artist(name: String, palette: String, albums: Int, fans: Int, vararg because: String) =
-            app.siansa.mix.SuggestedArtist(name, face(name, palette), albums, fans, null, because.toList(), emptyList(), ++id)
+            SuggestedArtist(name, face(name, palette), albums, fans, null, because.toList(), emptyList(), ++id)
         val artists = listOf(
             artist("Paper Tides", "harbour", 4, 48_200, "Glass Harbour", "Velvet Coast"),
             artist("Odessa Vale", "dusk", 3, 31_900, "Glass Harbour"),
@@ -693,7 +702,7 @@ class ShowcaseTest {
         )
         val today = LocalDate.now()
         fun release(artist: String, title: String, daysAgo: Long, kind: String, style: String, palette: String) =
-            app.siansa.mix.NewRelease(artist, ++id, title, today.minusDays(daysAgo).toString(), kind, cover(artist, title, style, palette), null, emptyList())
+            NewRelease(artist, ++id, title, today.minusDays(daysAgo).toString(), kind, cover(artist, title, style, palette), null, emptyList())
         val releases = listOf(
             release("Glass Harbour", "Tide Tables", 6, "album", "waves", "seaglass"),
             release("Neon Parish", "Signal Bloom", 13, "single", "sunset", "ultraviolet"),
@@ -703,29 +712,29 @@ class ShowcaseTest {
             release("Iris Okafor", "Small Hours", 62, "ep", "moon", "midnight"),
         )
         fun album(artist: String, title: String, year: Int, kind: String, style: String, palette: String) =
-            app.siansa.net.DeezerAlbum(++id, title, "$year-03-14", kind, cover(artist, title, style, palette), null)
+            DeezerAlbum(++id, title, "$year-03-14", kind, cover(artist, title, style, palette), null)
         val missing = listOf(
-            app.siansa.net.DiscoverMissing("Glass Harbour", 2, 5, emptyList(), listOf(
+            DiscoverMissing("Glass Harbour", 2, 5, emptyList(), listOf(
                 album("Glass Harbour", "Tide Tables", today.year, "album", "waves", "seaglass"),
                 album("Glass Harbour", "Breakwater", 2021, "album", "fog", "glacier"),
                 album("Glass Harbour", "Salt & Signal", 2019, "ep", "line", "paperlight"),
             )),
-            app.siansa.net.DiscoverMissing("Neon Parish", 2, 4, emptyList(), listOf(
+            DiscoverMissing("Neon Parish", 2, 4, emptyList(), listOf(
                 album("Neon Parish", "Signal Bloom", today.year, "single", "sunset", "ultraviolet"),
                 album("Neon Parish", "Coin-Op Dreams", 2021, "album", "grid", "atlas"),
             )),
-            app.siansa.net.DiscoverMissing("Mara Lux", 2, 4, emptyList(), listOf(
+            DiscoverMissing("Mara Lux", 2, 4, emptyList(), listOf(
                 album("Mara Lux", "Glasshouse", today.year, "ep", "bauhaus", "polaroid"),
                 album("Mara Lux", "First Light", 2022, "album", "sun", "sundial"),
             )),
-            app.siansa.net.DiscoverMissing("Velvet Coast", 1, 3, emptyList(), listOf(
+            DiscoverMissing("Velvet Coast", 1, 3, emptyList(), listOf(
                 album("Velvet Coast", "Second Summer", today.year, "album", "blobs", "honey"),
                 album("Velvet Coast", "Porch Light", 2023, "ep", "retro", "golden"),
             )),
         )
         val month = mapOf("Glass Harbour" to 212, "Neon Parish" to 164, "Velvet Coast" to 131, "Mara Lux" to 118, "Kel Arden" to 87, "Iris Okafor" to 64, "Sunborn" to 41)
-        val seeds = month.entries.map { (name, plays) -> app.siansa.net.DiscoverSeed(name, plays / 212.0, plays, emptyList()) }
-        val made = app.siansa.net.BeatsDiscovery(System.currentTimeMillis() / 1000, false, seeds, artists, releases, missing)
+        val seeds = month.entries.map { (name, plays) -> DiscoverSeed(name, plays / 212.0, plays, emptyList()) }
+        val made = BeatsDiscovery(System.currentTimeMillis() / 1000, false, seeds, artists, releases, missing)
         val discover = graph.discover
         fun field(name: String) = discover.javaClass.getDeclaredField(name).apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")

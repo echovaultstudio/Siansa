@@ -173,7 +173,7 @@ class TvShowcaseTest {
                 click("Library")
                 waitText("Playlists")
                 click("Playlists")
-                waitTag("tvNewPlaylist")
+                waitText("Deep Focus")
                 idle(3000)
                 shot("tv-playlists")
                 click("Albums")
