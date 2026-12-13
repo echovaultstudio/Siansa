@@ -86,7 +86,7 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 
 ### Two bottom bars
 
-Every picture above has the **Classic** bar. Under **Settings › Navigation** you can switch to the **Floating** one: a
+Every picture in the grid above has the **Classic** bar. Under **Settings › Navigation** you can switch to the **Floating** one: a
 rounded bar over the page, with the mini player just above it and the page showing through both.
 
 <table align="center">
