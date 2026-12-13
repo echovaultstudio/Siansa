@@ -173,7 +173,9 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.class=app.siansa.tvapp.TvShowcaseTest \
             -Pandroid.testInstrumentationRunnerArguments.showcase=true \
             -Pandroid.testInstrumentationRunnerArguments.navidromeUrl=http://10.0.2.2:4533 \
-            -Pandroid.testInstrumentationRunnerArguments.servicesUrl=http://10.0.2.2:8000 2>&1 | tee gradle.txt
+            -Pandroid.testInstrumentationRunnerArguments.servicesUrl=http://10.0.2.2:8000 \
+            -Pandroid.testInstrumentationRunnerArguments.beatsUrl=http://10.0.2.2:8090 \
+            -Pandroid.testInstrumentationRunnerArguments.booksUrl=http://10.0.2.2:13378 2>&1 | tee gradle.txt
 
       - name: The pictures, from the log
         if: always()

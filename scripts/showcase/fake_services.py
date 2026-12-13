@@ -179,6 +179,28 @@ def ai_answer(messages):
     return {"title": title, "query": query, "description": description, "steer": []}
 
 
+_made = {}
+_made_lock = threading.Lock()
+
+
+def made_picture(path, q):
+    """A made-up artist's picture (name, palette) or album's cover (artist, album, style, palette), as a JPEG: drawn once."""
+    import io
+
+    import covers
+    key = (path, q.get("name"), q.get("artist"), q.get("album"), q.get("style"), q.get("palette"))
+    with _made_lock:
+        if key not in _made:
+            if path == "/made/artist":
+                image = covers.artist_picture(q["name"], q["palette"])
+            else:
+                image = covers.cover(q["artist"], q["album"], q["style"], q["palette"]).resize((600, 600))
+            out = io.BytesIO()
+            image.convert("RGB").save(out, "JPEG", quality=90)
+            _made[key] = out.getvalue()
+        return _made[key]
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def send(self, code, body):
         data = json.dumps(body).encode()
@@ -226,7 +248,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(200, {"tracks": [features(s) for s in library() if s["id"] in ids]})
         if path == "/api/health":
             return self.send(200, {"status": "ok"})
+        # Pictures for Discover's made-up artists and albums (ShowcaseTest's showDiscover), drawn as the library's are.
+        if path in ("/made/artist", "/made/cover"):
+            try:
+                return self.picture(made_picture(path, q))
+            except (KeyError, ValueError) as e:
+                return self.send(400, {"error": f"no such picture: {e}"})
         return self.send(404, {"error": "not here"})
+
+    def picture(self, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "max-age=86400")
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path.rstrip("/")
