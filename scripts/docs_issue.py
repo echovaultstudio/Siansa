@@ -5,9 +5,9 @@
 
 Prints the description of an issue, labelled `claude` by the release, that the owner's hourly scheduled task picks
 up like any other: it reads what the release changed and checks `docs/` against it (docs/MAINTAINING.md says which
-page holds what), then opens one pull request against main with the pages brought up to date. The pull request is
-never merged by the task: the owner reviews it. The issue's title, from :func:`title`, lets the release ask only
-once per version.
+page holds what), then opens one pull request against dev with the pages brought up to date (everything goes to dev
+first). The pull request is never merged by the task: the owner reviews it. The issue's title, from :func:`title`,
+lets the release ask only once per version.
 """
 import argparse
 import re
@@ -51,8 +51,9 @@ def body(version, notes, play_held=False):
    setting. Change what's wrong or missing; leave alone what's already right.
 3. Also look for pages that still describe things this release changed or removed elsewhere (screens, setting
    names, defaults, steps).
-4. One pull request against `main` with `Fixes #<this issue>`, listing the pages changed and why. No changelog note:
-   the docs aren't part of the app.
+4. One pull request against `dev` (everything goes to `dev` first) with `Fixes #<this issue>`, listing the pages
+   changed and why. No changelog note: the docs aren't part of the app. Leave this issue open: it closes when `dev`
+   reaches `main`.
 5. **Don't merge it.** The owner reviews it.
 
 Write as `docs/MAINTAINING.md` says: plain, short English, names exactly as the app shows them, nothing private.
