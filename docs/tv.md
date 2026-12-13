@@ -25,6 +25,12 @@ The TV app is the same Siansa as on your phone, in the same places: your TV gets
 
 The first time you open it, the TV shows a QR code. One scan sets up everything from your phone.
 
+<p>
+<img src="screenshots/tv-signin.png" alt="The TV's first screen: a QR code to scan with your phone" width="520">
+<img src="screenshots/tv-setup.png" alt="Set up your TV on the phone: a switch for each server and each service" width="150">
+<br><sub>The code on the TV, and what it opens on your phone</sub>
+</p>
+
 1. Scan the code with your phone's camera.
 2. Tap **Open in Siansa**. **Set up your TV** opens on the phone, with everything switched on:
    - **Servers**: every server and user on your phone. Switch off any the TV shouldn't have, and tick the libraries
@@ -57,6 +63,12 @@ address, username and password with the remote.
 To sign out, go to **Settings › Sign out** on the TV. Your phone stays signed in.
 
 ## Finding your way
+
+<p>
+<img src="screenshots/tv-home.png" alt="The TV app's Home: Siansa Beats' mixes with their covers, then your books" width="420">
+<img src="screenshots/tv-now-playing.png" alt="Now playing on the TV, with the lyrics following the song" width="420">
+<br><sub>Home and Now playing. Everything in the pictures is made up.</sub>
+</p>
 
 Everything works with the remote's arrows and the centre button; what the remote is on is lit or ringed in the accent colour, buttons on the settings pages included. The tabs along the top (Home, Library, Search,
 Settings) always open that tab's own page, wherever you are. Left and right move along the row you're on, bringing in

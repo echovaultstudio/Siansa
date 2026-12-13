@@ -241,6 +241,12 @@ With animations turned off on the phone, it only fades.
 
 ## Discover
 
+<p>
+<img src="screenshots/discover.png" alt="Discover: a map of artists like the one picked" width="220">
+<img src="screenshots/discover-releases.png" alt="Discover, New releases, each with a preview button" width="220">
+<br><sub>Artists like yours, and new releases. The artists and albums in the pictures are made up.</sub>
+</p>
+
 Finding music you don't have, on **Search**: tap **Discover** at the end of the search box, or swipe left. The
 page follows your finger while the bar stays put, and the Discover pill grows and fills as you go. Tap the pill
 again, tap the search box, or swipe right to go back. **Search** in the bottom bar always opens on searching, and Home's "artists for
