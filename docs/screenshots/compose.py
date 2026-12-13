@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The README's pictures from the showcase screenshots (issue #741): each screen in a phone, and the three-phone
-picture at the top.
+"""The README's and docs' pictures from the showcase screenshots (issue #741): each screen in a phone, the TV app's
+in a TV's frame, and the three-phone picture at the top.
 
     python3 docs/screenshots/compose.py SHOTS_FOLDER docs/screenshots
 
@@ -28,10 +28,27 @@ SINGLES = [
     ("slide-dj", "dj-start"),
     ("dj-bar", "dj-bar"),
     ("services", "services"),
+    # The two bottom bars (1.9.1): Classic is in every picture above; these are the Floating one and its settings.
+    ("home-floating", "floating-bar"),
+    ("library-floating", "floating-library"),
+    ("navigation-floating", "navigation"),
+    # Discover (1.10), with made-up artists and albums.
+    ("discover", "discover"),
+    ("discover-releases", "discover-releases"),
+    # Set up your TV (1.10): what a TV's QR code opens on the phone.
+    ("tv-setup", "tv-setup"),
 ]
+# The TV app's pictures (the showcase's tv-NAME.jpg, 1920 x 1080), each shown 400 px wide or more: (screenshot, file).
+TVS = [
+    ("tv-home", "tv-home"),
+    ("tv-lyrics", "tv-now-playing"),
+    ("tv-signin", "tv-signin"),
+    ("tv-library", "tv-library"),
+]
+TV_WIDTH = 1280
 # Each in the grid is shown 240 px wide: 540 px stays sharp on high-density screens.
 SINGLE_WIDTH = 540
-HERO = ["listening", "home", "now-playing"]  # left, middle (in front), right
+HERO = ["listening", "home-floating", "now-playing"]  # left, middle (in front), right
 
 
 def rounded_mask(size, radius):
@@ -54,6 +71,22 @@ def phone(shot, width):
     body.paste(inner, (1, 1), rounded_mask(inner.size, radius - 1))
     screen = shot.convert("RGB").resize((screen_w, screen_h), Image.LANCZOS)
     body.paste(screen, (bezel, bezel), rounded_mask((screen_w, screen_h), radius - bezel))
+    return body
+
+
+def tv(shot, width):
+    """[shot] as a TV shows it: a thin dark frame with slightly rounded corners, [width] px wide, on transparent."""
+    bezel = round(width * 0.008)
+    screen_w = width - 2 * bezel
+    screen_h = round(shot.height * screen_w / shot.width)
+    height = screen_h + 2 * bezel
+    radius = round(width * 0.014)
+    body = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    body.paste(Image.new("RGBA", (width, height), (52, 58, 66, 255)), (0, 0), rounded_mask((width, height), radius))
+    inner = Image.new("RGBA", (width - 2, height - 2), (8, 9, 11, 255))
+    body.paste(inner, (1, 1), rounded_mask(inner.size, radius - 1))
+    screen = shot.convert("RGB").resize((screen_w, screen_h), Image.LANCZOS)
+    body.paste(screen, (bezel, bezel), rounded_mask((screen_w, screen_h), max(1, radius - bezel)))
     return body
 
 
@@ -97,12 +130,15 @@ def hero(shots, out):
 def main(src, out):
     os.makedirs(out, exist_ok=True)
     shots = {os.path.splitext(f)[0]: Image.open(os.path.join(src, f)) for f in os.listdir(src) if f.endswith((".jpg", ".png"))}
-    missing = [n for n, _ in SINGLES if n not in shots] + [n for n in HERO if n not in shots]
+    missing = [n for n, _ in SINGLES + TVS if n not in shots] + [n for n in HERO if n not in shots]
     if missing:
         print("Missing screenshots:", ", ".join(sorted(set(missing))))
     for name, file in SINGLES:
         if name in shots:
             phone(shots[name], SINGLE_WIDTH).save(os.path.join(out, f"{file}.png"), optimize=True)
+    for name, file in TVS:
+        if name in shots:
+            tv(shots[name], TV_WIDTH).save(os.path.join(out, f"{file}.png"), optimize=True)
     if all(n in shots for n in HERO):
         hero(shots, out)
     print("Written to", out)
