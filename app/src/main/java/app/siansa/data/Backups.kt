@@ -56,7 +56,7 @@ class Backups(
         } else {
             require(password.length >= BackupLock.SHORTEST) { "A backup password has ${BackupLock.SHORTEST} characters or more" }
             prefs.edit().putBoolean(KEY_BEATS_ON, true).putString(KEY_BEATS_PASS, seal(password)).remove(KEY_BEATS_LAST_ERROR).apply()
-            AppLog.i("Backup", "Backups to Siansa Beats on, once a day")
+            AppLog.i("Backup", "Backups to Siansa Beats on: ${plan.every.label.lowercase()}, ${plan.time.label.lowercase()}")
         }
         schedule()
     }
@@ -72,6 +72,15 @@ class Backups(
         prefs.edit().putString(KEY_EVERY, plan.every.name).putString(KEY_TIME, plan.time.name).putBoolean(KEY_CHARGING, plan.charging).apply()
         AppLog.i("Backup", "Backup to Siansa Beats: ${plan.every.label.lowercase()}, ${plan.time.label.lowercase()}" + if (plan.charging) ", only while charging" else "")
         schedule()
+    }
+
+    /**
+     * A job started before there was a plan (once a day, from whenever it was turned on, with no network needed) is
+     * started again on the plan's times, once.
+     */
+    fun planJobOnce() {
+        if (!beatsOn || prefs.contains(KEY_EVERY)) return
+        setPlan(plan)
     }
 
     /** The backup's job runs while the backup to Siansa Beats is on, as [plan] says; it's stopped when it's off. */
@@ -264,8 +273,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val user = app.siansa.net.BeatsListens.listener(graph.settings.state.value)
             backups.backUpToBeats { locked, device, name, version -> graph.beats.keepBackup(user, device, "phone", name, version, locked) }
         }
-        // Last: letting go of an old folder starts the job again, which would stop this run.
+        // Last, as either starts the job again, which would stop this run: an old folder let go, and a job from before
+        // there was a plan put on the plan's times.
         backups.forgetFolder()
+        backups.planJobOnce()
         return Result.success()
     }
 }
@@ -292,9 +303,10 @@ enum class BackupTime(val label: String, val hour: Int) {
 data class BackupPlan(val every: BackupEvery = BackupEvery.DAY, val time: BackupTime = BackupTime.NIGHT, val charging: Boolean = false) {
     /** From [nowMs] to the next [time]'s hour on the clock of [zone]: when the first run may start. */
     fun delayMs(nowMs: Long, zone: java.util.TimeZone): Long {
+        val hour = time.hour  // outside: inside the calendar's block, "time" is the calendar's own
         val next = java.util.Calendar.getInstance(zone).apply {
             timeInMillis = nowMs
-            set(java.util.Calendar.HOUR_OF_DAY, time.hour)
+            set(java.util.Calendar.HOUR_OF_DAY, hour)
             set(java.util.Calendar.MINUTE, 0)
             set(java.util.Calendar.SECOND, 0)
             set(java.util.Calendar.MILLISECOND, 0)

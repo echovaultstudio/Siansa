@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
@@ -49,7 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Save and restore a backup of your settings and on-phone data, by hand or once a day to a folder. */
+/** Save and restore a backup of your settings and on-phone data: to a file by hand, or to Siansa Beats as often as you choose. */
 @Composable
 fun BackupScreen(nav: NavController) {
     val context = LocalContext.current
@@ -58,7 +59,7 @@ fun BackupScreen(nav: NavController) {
     val snack = LocalSnack.current
     var busy by remember { mutableStateOf(false) }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
-    // Re-reads the automatic backup's state after a change.
+    // Re-reads the backup to Siansa Beats' state after a change.
     var refresh by remember { mutableIntStateOf(0) }
     // Backups on Siansa Beats (issue #1735): what it can do and has, asked when the page opens and after a change.
     val graph = LocalGraph.current
@@ -223,11 +224,15 @@ fun BackupScreen(nav: NavController) {
                             // Opened first and once (it takes about a second), so a wrong password is said in the
                             // dialog and nothing is changed.
                             val opened = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.siansa.data.BackupLock.unlock(locked, password) }
-                            restoreKept = null
                             restoreSteps({ restoring = it }) {
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { backups.restore(opened, withSecrets = true) }
                             }
-                            restartAfterRestore(context)
+                            if (!restartAfterRestore(context)) {
+                                restoring = null
+                                busy = false
+                                restoreKept = null
+                                snack.showSnackbar("Restored. Close Siansa and open it again to use it.")
+                            }
                         } catch (e: BackupException) {
                             busy = false
                             restoring = null
@@ -260,7 +265,11 @@ fun BackupScreen(nav: NavController) {
                     scope.launch {
                         try {
                             restoreSteps({ restoring = it }) { backups.restoreFrom(uri) }
-                            restartAfterRestore(context)
+                            if (!restartAfterRestore(context)) {
+                                restoring = null
+                                busy = false
+                                snack.showSnackbar("Restored. Close Siansa and open it again to use it.")
+                            }
                         } catch (e: BackupException) {
                             busy = false
                             restoring = null
@@ -292,15 +301,18 @@ internal enum class RestoreStep(val words: String) {
 /** The least each step shows, so a quick restore can still be followed. */
 private const val RESTORE_STEP_MS = 700L
 
-/** How long "Restored" shows before Siansa starts again. */
-private const val RESTORE_DONE_MS = 1_200L
+/** How long "Restored" shows before Siansa starts again: long enough to be seen, and Siansa then says it again. */
+private const val RESTORE_DONE_MS = 400L
 
-/** Runs [restore], saying each step through [show]: putting back, then done, each long enough to be read. */
+/**
+ * Runs [restore], saying each step through [show]: putting back, long enough to be read, then done, drawn for a
+ * moment. The pause is before the restore, not after: once it's written, the app still running could write its old
+ * settings over it, so it starts again at once.
+ */
 internal suspend fun restoreSteps(show: (RestoreStep) -> Unit, restore: suspend () -> Unit) {
     show(RestoreStep.PUTTING_BACK)
-    val started = System.currentTimeMillis()
+    kotlinx.coroutines.delay(RESTORE_STEP_MS)
     restore()
-    kotlinx.coroutines.delay((RESTORE_STEP_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
     show(RestoreStep.DONE)
     kotlinx.coroutines.delay(RESTORE_DONE_MS)
 }
@@ -320,7 +332,7 @@ internal fun RestoringOverlay(step: RestoreStep) {
             ) {
                 androidx.compose.animation.Crossfade(step == RestoreStep.DONE, label = "restoring") { done ->
                     androidx.compose.foundation.layout.Box(Modifier.size(RESTORE_MARK), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        if (done) Icon(androidx.compose.material.icons.Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
+                        if (done) Icon(Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
                         else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)
                     }
                 }
@@ -389,10 +401,11 @@ internal fun beatsBackupLine(kept: app.siansa.net.BeatsApi.KeptBackup, locale: L
 
 private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date())
 
-/** Settings and stores are kept in memory, so the app starts again to load the restored ones. */
-private fun restartAfterRestore(context: Context) {
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-    val component = launch.component ?: return
+/** Settings and stores are kept in memory, so the app starts again to load the restored ones; false when it can't. */
+private fun restartAfterRestore(context: Context): Boolean {
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
+    val component = launch.component ?: return false
     context.startActivity(Intent.makeRestartActivityTask(component))
     Runtime.getRuntime().exit(0)
+    return true
 }

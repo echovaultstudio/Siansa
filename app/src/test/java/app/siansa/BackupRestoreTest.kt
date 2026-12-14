@@ -142,6 +142,20 @@ class BackupRestoreTest {
         assertEquals(20, weekly.time.hour)
     }
 
+    /** A job from before there was a plan is put on the plan's times once, and only while the backup is on. */
+    @Test fun aJobFromBeforeThePlanIsPutOnItOnce() {
+        val a = phone("A")
+        a.planJobOnce()
+        assertEquals("off: nothing", emptyList<app.siansa.data.BackupPlan?>(), dailyJob)
+        a.setBeats("correct horse battery")
+        store("backup").edit().remove("beats_every").remove("beats_time").remove("beats_charging").commit()
+        dailyJob.clear()
+        a.planJobOnce()
+        assertEquals(listOf(app.siansa.data.BackupPlan()), dailyJob)
+        a.planJobOnce()
+        assertEquals(1, dailyJob.size)
+    }
+
     @Test fun theFirstRunWaitsForItsHour() {
         val utc = java.util.TimeZone.getTimeZone("UTC")
         val night = app.siansa.data.BackupPlan(time = app.siansa.data.BackupTime.NIGHT)
