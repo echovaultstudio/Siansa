@@ -44,7 +44,7 @@ object BackupLock {
     /** What a backup's rounds may say: fewer is no lock, and more would keep the phone busy for minutes. */
     private val ROUNDS_READ = 100_000..5_000_000
     /** The most a backup opens to, so a file made to swell can't fill the phone's memory. */
-    private const val MOST_OPEN = 512L * 1024 * 1024
+    private const val MOST_OPEN = 256L * 1024 * 1024
 
     fun isLocked(bytes: ByteArray): Boolean = bytes.size >= MAGIC.size && bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 

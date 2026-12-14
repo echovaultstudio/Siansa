@@ -123,6 +123,8 @@ class BackupLockTest {
         assertTrue(BackupRules.isSecret("connections", "beats_key"))
         assertTrue(BackupRules.isSecret("connections", "abs_token"))
         assertTrue(BackupRules.isSecret("connections", "abs_pass"))
+        assertTrue(BackupRules.isSecret("emby", "token"))
+        assertTrue("each user's own", BackupRules.isSecret("emby__u2", "token"))
     }
 
     private fun kept(json: String) = BeatsApi.parseBackups(Json.parseToJsonElement(json) as JsonObject)

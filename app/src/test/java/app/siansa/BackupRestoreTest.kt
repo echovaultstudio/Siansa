@@ -44,7 +44,10 @@ class BackupRestoreTest {
         wipe()
         // Phone B was added to Siansa Beats to fetch the backup, so it has a key of its own there.
         store("connections").edit().putString("beats_url", "http://beats-b:8090").putString("beats_key", "B:key-of-b").commit()
-        phone("B").restore(text)
+        // And an old token of its own for a service the backup has none for: it mustn't go to the backup's address.
+        store("settings").edit().putString("lb_token", "B:an old token").commit()
+        phone("B").restore(text, withSecrets = true)
+        assertFalse(store("settings").contains("lb_token"))
         assertEquals("http://server:4533", store("settings").getString("nd_url", null))
         assertEquals(true, store("settings").getBoolean("gapless", false))
         assertEquals("B:hunter2", store("settings").getString("nd_pass", null))
@@ -58,9 +61,30 @@ class BackupRestoreTest {
     @Test fun aPhoneWithNoLinkOfItsOwnTakesTheBackups() {
         val text = backupOfA(withSecrets = true)
         wipe()
-        phone("B").restore(text)
+        phone("B").restore(text, withSecrets = true)
         assertEquals("http://beats-a:8090", store("connections").getString("beats_url", null))
         assertEquals("B:key-of-a", store("connections").getString("beats_key", null))
+    }
+
+    /** A Siansa Beats with no password gives no key: the phone is linked by its address alone, and that stays. */
+    @Test fun aLinkWithNoKeyIsThePhonesOwnToo() {
+        val text = backupOfA(withSecrets = true)
+        wipe()
+        store("connections").edit().putString("beats_url", "http://beats-b:8090").commit()
+        phone("B").restore(text, withSecrets = true)
+        assertEquals("http://beats-b:8090", store("connections").getString("beats_url", null))
+        assertFalse(store("connections").contains("beats_key"))
+    }
+
+    /** A file made by hand to say it has passwords: a file never sets one (the review of #1736). */
+    @Test fun aFileCantSetAPasswordOrAKey() {
+        val made = backupOfA(withSecrets = true)
+        wipe()
+        store("settings").edit().putString("nd_pass", "B:mine").commit()
+        phone("B").restore(made)
+        assertEquals("B:mine", store("settings").getString("nd_pass", null))
+        assertFalse(store("connections").contains("beats_key"))
+        assertFalse(store("connections").contains("or_key"))
     }
 
     @Test fun aBackupFileHasNoPasswordsAndLeavesThePhonesAsTheyAre() {

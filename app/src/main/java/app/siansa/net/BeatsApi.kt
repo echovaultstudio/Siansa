@@ -202,7 +202,12 @@ class BeatsApi(
                 AppLog.w("Beats", "/api/v1/backups/file failed: HTTP ${response.code}")
                 throw ApiException(message(response.code, "the backup isn't there any more"), response.code)
             }
-            response.body?.bytes()?.takeIf { it.isNotEmpty() } ?: throw ApiException("Siansa Beats sent an empty backup")
+            val body = response.body ?: throw ApiException("Siansa Beats sent an empty backup")
+            // Siansa Beats keeps 64 MB at most: more than that isn't a backup, and isn't read into the phone's memory.
+            if (body.contentLength() > BACKUP_MOST) throw ApiException("Siansa Beats sent something too big to be a backup")
+            val bytes = body.source().let { source -> if (source.request(BACKUP_MOST + 1)) null else source.readByteArray() }
+                ?: throw ApiException("Siansa Beats sent something too big to be a backup")
+            bytes.takeIf { it.isNotEmpty() } ?: throw ApiException("Siansa Beats sent an empty backup")
         }
     }
 
@@ -319,11 +324,14 @@ class BeatsApi(
         /** From this version Siansa Beats finds similar albums and artists itself, among the named server's songs. */
         const val SIMILAR_OWN = "0.43.0"
 
-        /** Whether [version] ("0.44.1") is [wanted] or newer; an unreadable one isn't. */
+        /** The biggest backup Siansa Beats keeps (its `backups.MOST`). */
+        const val BACKUP_MOST = 64L * 1024 * 1024
+
         fun parseBackup(o: JsonObject?): KeptBackup? {
-            fun long(name: String) = (o?.get(name) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+            o ?: return null
+            fun long(name: String) = (o[name] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
             return KeptBackup(
-                id = o?.str("id")?.takeIf { it.isNotBlank() } ?: return null,
+                id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null,
                 device = o.str("device").orEmpty(), kind = o.str("kind") ?: "phone", name = o.str("name").orEmpty(),
                 app = o.str("app").orEmpty(), atSec = long("at") ?: 0, size = long("size") ?: 0,
             )
@@ -333,6 +341,7 @@ class BeatsApi(
         fun parseBackups(o: JsonObject?): List<KeptBackup> =
             (o?.get("backups") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { parseBackup(it as? JsonObject) }
 
+        /** Whether [version] ("0.44.1") is [wanted] or newer; an unreadable one isn't. */
         fun atLeast(version: String, wanted: String): Boolean {
             fun parts(v: String): List<Int>? = v.trim().split('.', '-').take(3).map { it.toIntOrNull() ?: return null }
             val have = parts(version) ?: return false

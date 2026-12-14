@@ -54,6 +54,9 @@ object BackupRules {
         "settings" to setOf("nd_pass", "nd_api_key", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
         // abs_token and abs_pass (issue #1735): sealed like the others, they were saved as they were, unreadable anywhere else.
         "connections" to setOf("am_token", "am_pass", "or_key", "beats_key", "abs_token", "abs_pass"),
+        // An Emby or Jellyfin sign-in's token (issue #1735): sealed too, and a restore on another phone replaced that
+        // phone's working one with a sealed one it couldn't open.
+        "emby" to setOf("token"),
     )
 
     /** Files that are only a queue or a cache: restoring them later would do things twice. */

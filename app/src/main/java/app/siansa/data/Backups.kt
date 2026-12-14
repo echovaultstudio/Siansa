@@ -98,7 +98,7 @@ class Backups(
 
     /** Restores a backup locked with a backup password ([locked], as Siansa Beats handed it back), opened with [password]. */
     suspend fun restoreLocked(locked: ByteArray, password: String): RestoreResult = withContext(Dispatchers.IO) {
-        restore(BackupLock.unlock(locked, password))
+        restore(BackupLock.unlock(locked, password), withSecrets = true)
     }
 
     private fun version(): String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -148,15 +148,20 @@ class Backups(
      * has them (a backup that was locked), are sealed again for this phone; the ones it hasn't stay as they are. This
      * phone's own link to Siansa Beats stays whatever the backup says ([BackupRules.OWN_LINK]).
      */
-    internal fun restore(text: String): RestoreResult {
-        val data = BackupRules.unpack(text)
+    internal fun restore(text: String, withSecrets: Boolean = false): RestoreResult {
+        // Only a backup that was locked brings passwords and keys ([withSecrets]): a file never has them, and one made
+        // by hand to say it has mustn't be able to set a password or a key on this phone.
+        val data = BackupRules.unpack(text).let { if (withSecrets) it else it.copy(secrets = emptyMap()) }
         val connections = app.getSharedPreferences(BackupRules.CONNECTIONS, Context.MODE_PRIVATE)
+        // Linked at all: an address, with or without a key (a Siansa Beats with no password has none).
         val ownLink = BackupRules.OWN_LINK.associateWith { connections.getString(it, null) }
-            .takeIf { open(it["beats_key"].orEmpty()).isNotEmpty() }
+            .takeIf { !it["beats_url"].isNullOrBlank() || open(it["beats_key"].orEmpty()).isNotEmpty() }
         data.prefs.forEach { (name, values) ->
             val store = app.getSharedPreferences(name, Context.MODE_PRIVATE)
             val edit = store.edit()
-            store.all.keys.filterNot { BackupRules.isSecret(name, it) }.forEach { edit.remove(it) }
+            // A backup with its secrets says all of them: one it hasn't (no token for a service, since it had none)
+            // goes too, or the phone's old token would be sent to the address the backup brings. A file's leaves them.
+            store.all.keys.filterNot { !withSecrets && BackupRules.isSecret(name, it) }.forEach { edit.remove(it) }
             values.forEach { (key, saved) ->
                 when (val value = BackupRules.decodeValue(saved)) {
                     is String -> edit.putString(key, value)

@@ -64,6 +64,9 @@ fun BackupScreen(nav: NavController) {
     val listener = app.siansa.net.BeatsListens.listener(settings)
     var onBeats by remember { mutableStateOf<BeatsBackups>(BeatsBackups.Asking) }
     var newPassword by remember { mutableStateOf("") }
+    var newPasswordAgain by remember { mutableStateOf("") }
+    // The backup wasn't opened by the password tried: asked for then, and not after a failure of another kind.
+    var restoreAsks by remember { mutableStateOf(false) }
     var restoreKept by remember { mutableStateOf<app.siansa.net.BeatsApi.KeptBackup?>(null) }
     var restorePassword by remember { mutableStateOf("") }
     var restoreError by remember { mutableStateOf<String?>(null) }
@@ -168,13 +171,17 @@ fun BackupScreen(nav: NavController) {
                         )
                         if (!on) {
                             SecretField("Backup password", newPassword) { newPassword = it }
+                            // Twice: one typed wrong would lock every backup with a password nobody knows.
+                            SecretField("The same again", newPasswordAgain) { newPasswordAgain = it }
                             Hint("${app.siansa.data.BackupLock.SHORTEST} characters or more. Keep it somewhere safe: a forgotten backup password can't be reset, and its backups can't be opened.")
+                            val differ = newPasswordAgain.isNotEmpty() && newPassword != newPasswordAgain
                             ActionRow(
-                                "Back up to Siansa Beats", "Turn on", "beatsBackupOn", hint = "The first backup is sent now",
-                                enabled = !busy && newPassword.length >= app.siansa.data.BackupLock.SHORTEST,
+                                "Back up to Siansa Beats", "Turn on", "beatsBackupOn", hint = if (differ) "The two aren't the same" else "The first backup is sent now",
+                                enabled = !busy && newPassword.length >= app.siansa.data.BackupLock.SHORTEST && newPassword == newPasswordAgain,
                             ) {
                                 backups.setBeats(newPassword)
                                 newPassword = ""
+                                newPasswordAgain = ""
                                 busy = true
                                 scope.launch {
                                     val sent = sendToBeats()
@@ -208,6 +215,7 @@ fun BackupScreen(nav: NavController) {
                         KeptBackupRows(state.kept, backups.deviceId, enabled = !busy) { kept ->
                             restorePassword = ""
                             restoreError = null
+                            restoreAsks = false
                             restoreKept = kept
                         }
                     }
@@ -220,7 +228,7 @@ fun BackupScreen(nav: NavController) {
         // One tap and a confirm on a phone that knows the backup password; where it doesn't, or the backup was locked
         // with another one, the password is asked for here.
         val known = remember(refresh) { backups.beatsPassword() }
-        val asks = known.isEmpty() || restoreError != null
+        val asks = known.isEmpty() || restoreAsks
         AlertDialog(
             onDismissRequest = { if (!busy) restoreKept = null },
             title = { Text("Restore this backup?") },
@@ -242,6 +250,7 @@ fun BackupScreen(nav: NavController) {
                         } catch (e: BackupException) {
                             busy = false
                             restoreError = e.message ?: "Couldn't restore the backup"
+                            if (e.message == app.siansa.data.BackupLock.WRONG_PASSWORD) restoreAsks = true
                         } catch (e: Exception) {
                             AppLog.w("Backup", "Restoring a backup from Siansa Beats failed: ${e.message}")
                             busy = false
