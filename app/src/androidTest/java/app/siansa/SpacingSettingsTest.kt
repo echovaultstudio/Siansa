@@ -453,6 +453,28 @@ class SpacingSettingsTest : SpacingCheck() {
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
     }
 
+    /** Settings › Backup › Siansa Beats (issue #1735): each backup's Restore is one size, in line, the same gap apart. */
+    @Test fun keptBackupRowsAreEven() {
+        val kept = listOf("a" to "SM-S937B", "b" to "A phone with a very long name that someone gave it", "c" to "").map { (id, name) ->
+            app.siansa.net.BeatsApi.KeptBackup(id, "phone-$id", "phone", name, "1.11.0", 1_797_270_000, 1_258_291)
+        }
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.KeptBackupRows(kept, thisDevice = "phone-a", enabled = true) {}
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val buttons = kept.map { compose.onNodeWithTag("beatsRestore-${it.id}").getBoundsInRoot() }
+        buttons.forEach {
+            assertEven("Restore's width", buttons[0].right - buttons[0].left, it.right - it.left, 1.dp)
+            assertEven("Restore's height", buttons[0].bottom - buttons[0].top, it.bottom - it.top, 1.dp)
+            assertEven("Restore's right edge", screen.right - buttons[0].right, screen.right - it.right, 1.dp)
+        }
+        assertEven("The page margin on its right", Space.Page, screen.right - buttons[0].right, 1.dp)
+    }
+
     /** Settings › Connections (issue #665): folded cards are one height, evenly spaced, the page margin from the edges. */
     @Test fun connectionCardsAreEven() {
         compose.setContent {

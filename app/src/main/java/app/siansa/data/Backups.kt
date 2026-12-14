@@ -32,6 +32,8 @@ class Backups(
     /** How a password or key is sealed on this phone, and opened: the Android Keystore's, except in a test. */
     private val seal: (String) -> String = SecretBox::encrypt,
     private val open: (String) -> String = SecretBox::decrypt,
+    /** Starts the daily backup or stops it: WorkManager's job, except in a test. */
+    private val daily: ((on: Boolean) -> Unit)? = null,
 ) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("backup", Context.MODE_PRIVATE)
@@ -64,6 +66,7 @@ class Backups(
 
     /** The daily backup runs while there's somewhere for it to go: a folder, Siansa Beats or both. */
     private fun schedule() {
+        daily?.let { return it(folder != null || beatsOn) }
         if (folder == null && !beatsOn) {
             WorkManager.getInstance(app).cancelUniqueWork(WORK)
             return
@@ -153,9 +156,8 @@ class Backups(
         // by hand to say it has mustn't be able to set a password or a key on this phone.
         val data = BackupRules.unpack(text).let { if (withSecrets) it else it.copy(secrets = emptyMap()) }
         val connections = app.getSharedPreferences(BackupRules.CONNECTIONS, Context.MODE_PRIVATE)
-        // Linked at all: an address, with or without a key (a Siansa Beats with no password has none).
+        // This phone's own link to Siansa Beats, set or not: put back as it is after the backup's settings are in.
         val ownLink = BackupRules.OWN_LINK.associateWith { connections.getString(it, null) }
-            .takeIf { !it["beats_url"].isNullOrBlank() || open(it["beats_key"].orEmpty()).isNotEmpty() }
         data.prefs.forEach { (name, values) ->
             val store = app.getSharedPreferences(name, Context.MODE_PRIVATE)
             val edit = store.edit()
@@ -180,11 +182,9 @@ class Backups(
             values.forEach { (key, plain) -> edit.putString(key, seal(plain)) }
             edit.commit()
         }
-        if (ownLink != null) {
-            val edit = connections.edit()
+        connections.edit().also { edit ->
             ownLink.forEach { (key, value) -> if (value == null) edit.remove(key) else edit.putString(key, value) }
-            edit.commit()
-        }
+        }.commit()
         data.files.forEach { (name, json) ->
             val file = File(app.filesDir, name)
             val tmp = File(app.filesDir, "$name.tmp")

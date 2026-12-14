@@ -23,10 +23,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class BackupRestoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private fun phone(letter: String) = Backups(context, seal = { if (it.isEmpty()) "" else "$letter:$it" }, open = { it.removePrefix("$letter:") })
+    private val dailyJob = mutableListOf<Boolean>()
+    private fun phone(letter: String) = Backups(
+        context, seal = { if (it.isEmpty()) "" else "$letter:$it" }, open = { it.removePrefix("$letter:") }, daily = { dailyJob += it },
+    )
     private fun store(name: String) = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
-    private fun wipe() = listOf("settings", "connections", "library_pins").forEach { store(it).edit().clear().commit() }
+    private fun wipe() = listOf("settings", "connections", "library_pins", "backup").forEach { store(it).edit().clear().commit() }
 
     @Before fun phoneA() {
         wipe()
@@ -58,12 +61,61 @@ class BackupRestoreTest {
         assertEquals("http://beats-b:8090", store("connections").getString("beats_url", null))
     }
 
-    @Test fun aPhoneWithNoLinkOfItsOwnTakesTheBackups() {
+    /** Gitar's review of #1736: a phone never runs on another device's key, which goes when that device is removed. */
+    @Test fun aPhoneWithNoLinkOfItsOwnIsntGivenAnothers() {
         val text = backupOfA(withSecrets = true)
+        assertFalse("A's key to Siansa Beats is in no backup", text.contains("key-of-a"))
         wipe()
         phone("B").restore(text, withSecrets = true)
-        assertEquals("http://beats-a:8090", store("connections").getString("beats_url", null))
-        assertEquals("B:key-of-a", store("connections").getString("beats_key", null))
+        assertFalse(store("connections").contains("beats_url"))
+        assertFalse(store("connections").contains("beats_key"))
+        assertEquals("B:ai-key", store("connections").getString("or_key", null))  // the rest of the connections came
+    }
+
+    @Test fun aLockedBackupGoesThereAndComesBackWithItsPassword() = runBlocking {
+        val a = phone("A")
+        a.setBeats("correct horse battery")
+        assertTrue(a.beatsOn)
+        assertEquals(listOf(true), dailyJob)
+        var sent = ByteArray(0)
+        assertTrue(a.backUpToBeats { locked, device, _, _ -> sent = locked; assertEquals(a.deviceId, device) })
+        assertTrue(app.siansa.data.BackupLock.isLocked(sent))
+        assertFalse(String(sent, Charsets.ISO_8859_1).contains("hunter2"))
+        assertTrue(a.beatsLastAt > 0)
+        assertEquals(null, a.beatsLastError)
+        // Another phone, another password tried: nothing of it changes.
+        wipe()
+        store("settings").edit().putString("nd_url", "http://b-before").commit()
+        val wrong = runCatching { phone("B").restoreLocked(sent, "correct horse batterx") }.exceptionOrNull()
+        assertEquals(app.siansa.data.BackupLock.WRONG_PASSWORD, wrong?.message)
+        assertEquals("http://b-before", store("settings").getString("nd_url", null))
+        phone("B").restoreLocked(sent, "correct horse battery")
+        assertEquals("http://server:4533", store("settings").getString("nd_url", null))
+        assertEquals("B:hunter2", store("settings").getString("nd_pass", null))
+    }
+
+    @Test fun aBackupThatCouldntBeSentSaysWhyUntilOneIs() = runBlocking {
+        val a = phone("A")
+        a.setBeats("correct horse battery")
+        assertFalse(a.backUpToBeats { _, _, _, _ -> throw java.io.IOException("Siansa Beats didn't answer") })
+        assertEquals("Siansa Beats didn't answer", a.beatsLastError)
+        assertEquals(0L, a.beatsLastAt)
+        assertTrue(a.backUpToBeats { _, _, _, _ -> })
+        assertEquals(null, a.beatsLastError)
+    }
+
+    @Test fun offForgetsThePasswordAndStopsTheDailyJob() = runBlocking {
+        val a = phone("A")
+        assertTrue(runCatching { a.setBeats("short") }.exceptionOrNull() is IllegalArgumentException)
+        assertFalse(a.beatsOn)
+        a.setBeats("correct horse battery")
+        val device = a.deviceId
+        a.setBeats(null)
+        assertFalse(a.beatsOn)
+        assertEquals("", a.beatsPassword())
+        assertEquals(listOf(true, false), dailyJob)
+        assertFalse("nothing is sent once it's off", a.backUpToBeats { _, _, _, _ -> error("sent") })
+        assertEquals("the phone keeps its id for Siansa Beats", device, a.deviceId)
     }
 
     /** A Siansa Beats with no password gives no key: the phone is linked by its address alone, and that stays. */

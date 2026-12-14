@@ -96,7 +96,7 @@ class BackupLockTest {
 
     @Test fun aLockedBackupHoldsThePasswordsAndKeysAndAFileDoesnt() {
         val secrets = BackupRules.secretsOf(stores, ::open)
-        assertEquals(mapOf("connections" to mapOf("abs_token" to "abs", "beats_key" to "key"), "settings" to mapOf("nd_pass" to "hunter2"),
+        assertEquals(mapOf("connections" to mapOf("abs_token" to "abs"), "settings" to mapOf("nd_pass" to "hunter2"),
             "settings__u2" to mapOf("nd_pass" to "kids")), secrets)
         // The backup password itself is in no backup: its store isn't one a backup includes.
         assertFalse(secrets.containsKey("backup"))

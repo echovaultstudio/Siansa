@@ -248,7 +248,8 @@ below, yours from this phone and from other devices; **Restore** brings one back
 Siansa restarts. On a phone that knows the backup password that's a tap and a confirm; otherwise you're asked for
 it. Keep the password somewhere safe: **a forgotten backup password can't be reset**, and its backups can't be
 opened. To change it, turn the backup off and on again with a new one (older backups keep the old password). A
-restore keeps this phone's own link to Siansa Beats.
+restore never changes this phone's own link to Siansa Beats: on a new phone, connect Siansa Beats first (that is how
+it reaches the backups), and everything else comes back with the restore.
 
 ## Help
 

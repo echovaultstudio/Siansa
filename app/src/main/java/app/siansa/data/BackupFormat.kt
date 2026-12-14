@@ -107,7 +107,8 @@ object BackupRules {
     /** Each secret a store has, by its name: the settings stores a backup includes only, and what's set only. */
     fun secretsOf(prefs: Map<String, Map<String, Any?>>, open: (String) -> String): Map<String, Map<String, String>> =
         prefs.filterKeys { includesPrefs(it) }.mapValues { (name, values) ->
-            values.filterKeys { isSecret(name, it) }
+            // Not the phone's own key to Siansa Beats ([OWN_LINK]): it's that device's alone, and no restore uses it.
+            values.filterKeys { isSecret(name, it) && !(UserFiles.base(name) == CONNECTIONS && it in OWN_LINK) }
                 .mapNotNull { (key, value) -> (value as? String)?.let(open)?.takeIf { it.isNotEmpty() }?.let { key to it } }
                 .toMap().toSortedMap()
         }.filterValues { it.isNotEmpty() }.toSortedMap()
@@ -150,9 +151,10 @@ object BackupRules {
     }
 
     /**
-     * Siansa Beats' address and this phone's key to it, in the settings store of the connections: a restore keeps the
-     * ones this phone has. Each device has a key of its own there, so a restore on another phone mustn't hand it the
-     * first phone's, which stops working when that phone is removed.
+     * Siansa Beats' address and this phone's key to it, in the settings store of the connections: a restore leaves
+     * them as this phone has them, set or not, whatever the backup says. Each device has a key of its own there, so
+     * a restore never hands a phone another's, which stops working when that phone is removed (Gitar's review of
+     * #1736). The key is in no backup at all ([secretsOf]).
      */
     const val CONNECTIONS = "connections"
     val OWN_LINK = setOf("beats_url", "beats_key")
