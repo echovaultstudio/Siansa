@@ -130,16 +130,7 @@ fun BackupScreen(nav: NavController) {
                             plan = next
                             backups.setPlan(next)
                         }
-                        PickOne("How often", plan.every, app.siansa.data.BackupEvery.entries, "beatsBackupEvery", { it.label }, optionTag = { it.name }) {
-                            change(plan.copy(every = it))
-                        }
-                        PickOne(
-                            "Around", plan.time, app.siansa.data.BackupTime.entries, "beatsBackupTime", { it.label }, optionTag = { it.name },
-                            hint = "From about ${"%02d".format(plan.time.hour)}:00, when the phone is on a network. Android picks the moment.",
-                        ) { change(plan.copy(time = it)) }
-                        SwitchRow("Only while charging", "The backup waits until the phone is charging", plan.charging, tag = "beatsBackupCharging") {
-                            change(plan.copy(charging = it))
-                        }
+                        BackupPlanRows(plan, ::change)
                         if (!on) {
                             SecretField("Backup password", newPassword) { newPassword = it }
                             // Twice: one typed wrong would lock every backup with a password nobody knows.
@@ -301,13 +292,13 @@ internal enum class RestoreStep(val words: String) {
 /** The least each step shows, so a quick restore can still be followed. */
 private const val RESTORE_STEP_MS = 700L
 
-/** How long "Restored" shows before Siansa starts again: long enough to be seen, and Siansa then says it again. */
-private const val RESTORE_DONE_MS = 400L
+/** How long "Restored" shows before Siansa starts again: a moment, kept short for the reason above. */
+private const val RESTORE_DONE_MS = 600L
 
 /**
- * Runs [restore], saying each step through [show]: putting back, long enough to be read, then done, drawn for a
- * moment. The pause is before the restore, not after: once it's written, the app still running could write its old
- * settings over it, so it starts again at once.
+ * Runs [restore], saying each step through [show]: putting back, long enough to be read, then done. The longer pause
+ * is before the restore: once it's written, the app still running could write its old settings over it, so done is
+ * only shown for a moment (and said again when Siansa is back).
  */
 internal suspend fun restoreSteps(show: (RestoreStep) -> Unit, restore: suspend () -> Unit) {
     show(RestoreStep.PUTTING_BACK)
@@ -323,27 +314,31 @@ internal fun RestoringOverlay(step: RestoreStep) {
     androidx.compose.ui.window.Dialog(
         onDismissRequest = {},
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-    ) {
-        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), modifier = Modifier.testTag("restoring")) {
-            Column(
-                Modifier.padding(Space.Section).width(RESTORE_BOX_WIDTH),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Space.Page),
-            ) {
-                androidx.compose.animation.Crossfade(step == RestoreStep.DONE, label = "restoring") { done ->
-                    androidx.compose.foundation.layout.Box(Modifier.size(RESTORE_MARK), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        if (done) Icon(Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
-                        else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)
-                    }
+    ) { RestoringBox(step) }
+}
+
+/** What the box over a restore shows: the ring or the tick, the step, and the steps as dots. */
+@Composable
+internal fun RestoringBox(step: RestoreStep) {
+    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), modifier = Modifier.testTag("restoring")) {
+        Column(
+            Modifier.padding(Space.Section).width(RESTORE_BOX_WIDTH),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.Page),
+        ) {
+            androidx.compose.animation.Crossfade(step == RestoreStep.DONE, label = "restoring") { done ->
+                androidx.compose.foundation.layout.Box(Modifier.size(RESTORE_MARK), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    if (done) Icon(Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
+                    else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)
                 }
-                Text(step.words, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("restoringStep"))
-                // The steps as dots: done, now, still to come.
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    RestoreStep.entries.forEach { one ->
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.size(RESTORE_DOT).clip(androidx.compose.foundation.shape.CircleShape).background(if (one.ordinal <= step.ordinal) Accent else MaterialTheme.colorScheme.surfaceContainerHighest),
-                        )
-                    }
+            }
+            Text(step.words, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("restoringStep"))
+            // The steps as dots: done, now, still to come.
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                RestoreStep.entries.forEach { one ->
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.size(RESTORE_DOT).clip(androidx.compose.foundation.shape.CircleShape).background(if (one.ordinal <= step.ordinal) Accent else MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
                 }
             }
         }
@@ -353,6 +348,21 @@ internal fun RestoringOverlay(step: RestoreStep) {
 private val RESTORE_BOX_WIDTH = 260.dp
 private val RESTORE_MARK = 48.dp
 private val RESTORE_DOT = 8.dp
+
+/** When the backup to Siansa Beats runs: how often, around which time, only while charging. */
+@Composable
+internal fun BackupPlanRows(plan: app.siansa.data.BackupPlan, change: (app.siansa.data.BackupPlan) -> Unit) {
+    PickOne("How often", plan.every, app.siansa.data.BackupEvery.entries, "beatsBackupEvery", { it.label }, optionTag = { it.name }) {
+        change(plan.copy(every = it))
+    }
+    PickOne(
+        "Around", plan.time, app.siansa.data.BackupTime.entries, "beatsBackupTime", { it.label }, optionTag = { it.name },
+        hint = "From about ${"%02d".format(plan.time.hour)}:00, when the phone is on a network. Android picks the moment.",
+    ) { change(plan.copy(time = it)) }
+    SwitchRow("Only while charging", "The backup waits until the phone is charging", plan.charging, tag = "beatsBackupCharging") {
+        change(plan.copy(charging = it))
+    }
+}
 
 /** The backups Siansa Beats has, each with Restore: whose device, when and how big. */
 @Composable
