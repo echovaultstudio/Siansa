@@ -41,7 +41,7 @@ class AccentEverywhereTest {
         for (s in seen) {
             assertEquals("${s.what}: controls are the accent", s.accent, s.primary)
             assertEquals("${s.what}: what's on them", s.onAccent, s.onPrimary)
-            assertTrue("${s.what}: seen on its page", contrastOf(s.primary, s.page) >= ACCENT_MIN_CONTRAST)
+            assertTrue("${s.what}: seen on its page", contrastOf(s.primary, s.page) >= ACCENT_WORDS_CONTRAST)
             // Near black or white, whichever is better: the worst colour for both still gives 4.3 to 1.
             assertTrue("${s.what}: read on a button, ${contrastOf(s.onPrimary, s.primary)}", contrastOf(s.onPrimary, s.primary) >= 4.2f)
         }

@@ -270,7 +270,13 @@ internal fun previewAccent(selection: SelectionColour, themeColour: Color, page:
     accentFor(selectionColourOf(selection, themeColour, dark), page)
 
 /** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
-internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page)
+internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page, ACCENT_WORDS_CONTRAST)
+
+/**
+ * The accent is words too (group headings, text buttons, a text box's label), so it gets the contrast words need,
+ * not the 3 to 1 of an icon: on a light page amber was a pale tan at 3 to 1 once every control took it (#1727).
+ */
+internal const val ACCENT_WORDS_CONTRAST = 4.5f
 
 /** Text and icons on [selected]: near black or white, whichever stands out more. */
 internal fun onSelectionColourOf(selected: Color): Color {

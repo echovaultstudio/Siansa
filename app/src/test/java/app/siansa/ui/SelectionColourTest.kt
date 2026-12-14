@@ -41,18 +41,20 @@ class SelectionColourTest {
             val accent = accentFor(selectionColourOf(choice, Color(0xFF1F6FD1), dark), page)
             val made = ocean.withAccent(accent)
             assertTrue("${choice.label}, dark $dark: on the page", contrastOf(made.primary, page) >= ACCENT_MIN_CONTRAST)
-            // Words on a button: 4.5 to 1 (Pink and Red had white at 3.6).
-            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= 4.5f)
+            assertTrue("${choice.label}, dark $dark: as words", contrastOf(made.primary, page) >= ACCENT_WORDS_CONTRAST)
+            // Words on a button: near black or white, whichever is better (Pink and Red had white at 3.6). The worst
+            // colour for both still gives 4.3 to 1.
+            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= 4.2f)
         }
     }
 
     /** Your colour's preview: the play button is the picked colour with "Match theme", else the accent that's set. */
     @Test fun aPreviewShowsTheAccentThatThemeWouldHave() {
-        val picked = Color(0xFF1F6FD1); val page = Color(0xFF121212)
+        val picked = Color(0xFF6CB0FF); val page = Color(0xFF121212)
         assertEquals(picked, previewAccent(SelectionColour.THEME, picked, page, dark = true))
         assertEquals(Color(0xFF2BB5A8), previewAccent(SelectionColour.TEAL, picked, page, dark = true))
         // On a light preview it's the shade for that page.
-        assertTrue(contrastOf(previewAccent(SelectionColour.AMBER, picked, Color.White, dark = false), Color.White) >= ACCENT_MIN_CONTRAST)
+        assertTrue(contrastOf(previewAccent(SelectionColour.AMBER, picked, Color.White, dark = false), Color.White) >= ACCENT_WORDS_CONTRAST)
     }
 
     @Test fun aChosenColourIsUsedAsItIs() {
