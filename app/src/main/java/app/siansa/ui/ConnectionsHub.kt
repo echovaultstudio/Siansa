@@ -739,9 +739,12 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
         if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
         app.siansa.pairing.BeatsJoin.takeKey()?.let { key -> if (draft.beatsKey != key) onChange(draft.copy(beatsKey = key)) }
     }
-    AddPhoneRow(address != null, join) {
+    // The number shown is for the address kept when it was made: a box changed since makes a new one, so Open never
+    // takes the browser to another Siansa Beats' page.
+    val stale = address != null && address != saved.beatsUrl
+    AddPhoneRow(address != null, if (stale) app.siansa.pairing.BeatsJoin.State.Idle else join) {
         // First the number, on the phone (issue #1703); the browser on the next press.
-        if (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting) {
+        if (!stale && (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting)) {
             val page = app.siansa.pairing.BeatsJoin.open() ?: return@AddPhoneRow
             runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
         } else {
