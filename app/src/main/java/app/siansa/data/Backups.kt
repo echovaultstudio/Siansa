@@ -55,7 +55,9 @@ class Backups(
             AppLog.i("Backup", "Backups to Siansa Beats off")
         } else {
             require(password.length >= BackupLock.SHORTEST) { "A backup password has ${BackupLock.SHORTEST} characters or more" }
-            prefs.edit().putBoolean(KEY_BEATS_ON, true).putString(KEY_BEATS_PASS, seal(password)).remove(KEY_BEATS_LAST_ERROR).apply()
+            val now = plan  // kept as it is, so a job started from here has a plan ([planJobOnce] leaves it be)
+            prefs.edit().putBoolean(KEY_BEATS_ON, true).putString(KEY_BEATS_PASS, seal(password)).remove(KEY_BEATS_LAST_ERROR)
+                .putString(KEY_EVERY, now.every.name).putString(KEY_TIME, now.time.name).putBoolean(KEY_CHARGING, now.charging).apply()
             AppLog.i("Backup", "Backups to Siansa Beats on: ${plan.every.label.lowercase()}, ${plan.time.label.lowercase()}")
         }
         schedule()
