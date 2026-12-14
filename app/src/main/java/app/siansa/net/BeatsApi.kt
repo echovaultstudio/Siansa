@@ -181,6 +181,38 @@ class BeatsApi(
     /** Siansa Beats' id for the server of login [s] (another user's on this phone too); null when it names none. */
     suspend fun serverOf(s: AppSettings): String? = pick(s).id
 
+    /** A backup Siansa Beats keeps (0.102): which device's, when, how big. What's in it only its password opens. */
+    data class KeptBackup(val id: String, val device: String, val kind: String, val name: String, val app: String, val atSec: Long, val size: Long)
+
+    /** [user]'s backups on Siansa Beats, the newest first. */
+    suspend fun backups(user: String): List<KeptBackup> =
+        parseBackups(send(request("/api/v1/backups?user=" + enc(user)).get().build()) as? JsonObject)
+
+    /** Hands over [locked], a backup locked with the backup password ([app.siansa.data.BackupLock]): Siansa Beats takes no other. */
+    suspend fun keepBackup(user: String, device: String, kind: String, name: String, appVersion: String, locked: ByteArray): KeptBackup? {
+        val path = "/api/v1/backups?user=${enc(user)}&device=${enc(device)}&kind=${enc(kind)}&name=${enc(name)}&app=${enc(appVersion)}"
+        val answer = send(request(path).post(locked.toRequestBody("application/octet-stream".toMediaType())).build()) as? JsonObject
+        return parseBackup(answer?.get("backup") as? JsonObject)
+    }
+
+    /** One of them, as it was sent. */
+    suspend fun backupFile(user: String, id: String): ByteArray = withContext(Dispatchers.IO) {
+        http.newCall(request("/api/v1/backups/file?user=${enc(user)}&id=${enc(id)}").get().build()).execute().use { response ->
+            if (!response.isSuccessful) {
+                AppLog.w("Beats", "/api/v1/backups/file failed: HTTP ${response.code}")
+                throw ApiException(message(response.code, "the backup isn't there any more"), response.code)
+            }
+            val body = response.body ?: throw ApiException("Siansa Beats sent an empty backup")
+            // Siansa Beats keeps 64 MB at most: more than that isn't a backup, and isn't read into the phone's memory.
+            if (body.contentLength() > BACKUP_MOST) throw ApiException("Siansa Beats sent something too big to be a backup")
+            val bytes = body.source().let { source -> if (source.request(BACKUP_MOST + 1)) null else source.readByteArray() }
+                ?: throw ApiException("Siansa Beats sent something too big to be a backup")
+            bytes.takeIf { it.isNotEmpty() } ?: throw ApiException("Siansa Beats sent an empty backup")
+        }
+    }
+
+    private fun enc(text: String) = java.net.URLEncoder.encode(text, "UTF-8")
+
     private fun request(path: String): Request.Builder {
         val s = settings()
         if (s.beatsUrl.isBlank()) throw ApiException("Siansa Beats isn't set up yet")
@@ -232,6 +264,8 @@ class BeatsApi(
         val blendPicks: Boolean = false,
         /** Whether it tells where two songs' ends meet by their fingerprints (0.78, `POST /api/v1/meet`). */
         val meet: Boolean = false,
+        /** Whether it keeps the apps' backups, locked with a backup password (0.102, `/api/v1/backups`). */
+        val backups: Boolean = false,
     ) {
         companion object {
             fun parse(body: JsonObject): Capabilities {
@@ -256,6 +290,7 @@ class BeatsApi(
                     plans = feature("plans")?.get("available")?.toString() == "true",
                     blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
                     meet = feature("meet")?.get("available")?.toString() == "true",
+                    backups = feature("backups")?.get("available")?.toString() == "true",
                     musicServer = (body["music_server"] as? JsonObject)?.str("kind"),
                     serverId = (body["music_server"] as? JsonObject)?.str("id"),
                     servers = (body["servers"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
@@ -288,6 +323,23 @@ class BeatsApi(
         const val AGAIN_MS = 60_000L
         /** From this version Siansa Beats finds similar albums and artists itself, among the named server's songs. */
         const val SIMILAR_OWN = "0.43.0"
+
+        /** The biggest backup Siansa Beats keeps (its `backups.MOST`). */
+        const val BACKUP_MOST = 64L * 1024 * 1024
+
+        fun parseBackup(o: JsonObject?): KeptBackup? {
+            o ?: return null
+            fun long(name: String) = (o[name] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+            return KeptBackup(
+                id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null,
+                device = o.str("device").orEmpty(), kind = o.str("kind") ?: "phone", name = o.str("name").orEmpty(),
+                app = o.str("app").orEmpty(), atSec = long("at") ?: 0, size = long("size") ?: 0,
+            )
+        }
+
+        /** The list as `GET /api/v1/backups` answers it; what can't be read is left out. */
+        fun parseBackups(o: JsonObject?): List<KeptBackup> =
+            (o?.get("backups") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { parseBackup(it as? JsonObject) }
 
         /** Whether [version] ("0.44.1") is [wanted] or newer; an unreadable one isn't. */
         fun atLeast(version: String, wanted: String): Boolean {

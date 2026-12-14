@@ -112,6 +112,7 @@ object SettingsIndex {
         SettingEntry("Time Machine", "Scrobbling", "settings/scrobbling", "time-machine", "songs not in your library history"),
         SettingEntry("Save backup", "Backup", "settings/backup", "backup-file",  "restore export import file"),
         SettingEntry("Automatic backup", "Backup", "settings/backup", "automatic-backup",  "daily folder keep 7"),
+        SettingEntry("Back up to Siansa Beats", "Backup", "settings/backup", "beats-backup", "backup password restore passwords keys another phone new phone"),
         SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
         SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
         SettingEntry("Report a problem", "Help", "settings/help", "report",  "bug issue log"),
