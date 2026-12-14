@@ -535,7 +535,7 @@ fun HomeScreen(nav: NavController) {
                         fun latestKept(r: RecentPlay) = kindOf(r)?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
                         // Its covers, for a picture of several: Siansa Beats' newest, else the newest kept one's.
                         fun pinMosaic(r: RecentPlay): List<String?> = kindOf(r)?.let { pinCovers[it] }?.takeIf { it.isNotEmpty() } ?: app.siansa.data.albumCovers(latestKept(r)?.songs.orEmpty())
-                        fun colorsOf(r: RecentPlay) = if (r.route == "liked") Color(0xFF4B2BD6) to Color(0xFF8FD3C8) else generatedCoverColors(r.route) ?: tileColors(r.title)
+                        fun colorsOf(r: RecentPlay) = if (r.route == "liked") LikedGradient else generatedCoverColors(r.route) ?: tileColors(r.title)
                         // A radio's (or another page whose cover Siansa draws) is its own cover, in its colours, never one
                         // of its songs' (the owner, 10 Nov), also for shortcuts noted before.
                         fun coverOf(r: RecentPlay) = if (generatedCoverColors(r.route) != null) null else r.cover

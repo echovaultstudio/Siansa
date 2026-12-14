@@ -55,6 +55,17 @@ class IconColoursTest {
         assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }
 
+    /** Issue #1742: Liked songs' picture is red, and its white heart stands out on all of it. */
+    @Test fun likedSongsPictureIsRedWithAHeartThatStandsOut() {
+        for (c in listOf(LikedGradient.first, LikedGradient.second)) {
+            val hue = hslOf(c).first
+            assertTrue("hue $hue", hue < 20f || hue > 340f)
+        }
+        // The heart sits in the middle, where the two meet.
+        val middle = androidx.compose.ui.graphics.lerp(LikedGradient.first, LikedGradient.second, 0.5f)
+        assertTrue("heart on the middle", contrastOf(Color.White, middle) >= ACCENT_MIN_CONTRAST)
+    }
+
     @Test fun theFixedColoursCanBeSeenOnLightAndDarkPages() {
         for (page in listOf(Color(0xFF121212), Color.Black, Color(0xFFFCFCFC))) for (colour in listOf(FavouriteRed, Gold, Brand.Amber)) {
             assertTrue("$colour on $page", contrastOf(shadeOn(colour, page, ACCENT_MIN_CONTRAST), page) >= ACCENT_MIN_CONTRAST)

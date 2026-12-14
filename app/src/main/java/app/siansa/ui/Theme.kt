@@ -571,7 +571,13 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Two colours for gradient tiles (Liked songs): Siansa's amber and violet, or the theme's main and third colours. */
+/**
+ * Liked songs' picture behind its white heart (issue #1742): a deep red to a warm coral, the hearts' red family, the
+ * same in every theme and wherever it's drawn (its page, Your Library, Home, Downloads, the theme preview).
+ */
+val LikedGradient: Pair<Color, Color> = Color(0xFF7A1426) to Color(0xFFFF6B5E)
+
+/** Two colours for gradient tiles (the library's avatar): Siansa's amber and violet, or the theme's main and third colours. */
 val BrandGradient: List<Color>
     @Composable @ReadOnlyComposable get() =
         if (LocalChoice.current.colours == ThemeColours.SIANSA) listOf(Brand.Amber, Brand.VioletDeep)
