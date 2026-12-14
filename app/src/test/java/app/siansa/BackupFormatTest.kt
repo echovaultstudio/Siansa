@@ -73,12 +73,6 @@ class BackupFormatTest {
         assertThrows(BackupException::class.java) { BackupRules.unpack("""{"app":"siansa","format":99}""") }
     }
 
-    @Test fun keepsOnlyTheNewestAutomaticBackups() {
-        val names = (1..9).map { "siansa-backup-2026-10-0$it-0300.json" } + "my-notes.json" + "siansa-backup-manual.json"
-        val gone = BackupRules.autoBackupsToDelete(names, keep = 7)
-        assertEquals(listOf("siansa-backup-2026-10-02-0300.json", "siansa-backup-2026-10-01-0300.json"), gone)
-    }
-
     /** Backups made before the app was called Siansa (issue #360) restore too. */
     @Test fun backupsFromBeforeTheNewNameRestore() {
         val earlier = BackupRules.pack(stores, files, 42L, "0.27.0beta").replace("\"app\":\"siansa\"", "\"app\":\"musix\"")

@@ -3,7 +3,6 @@ package app.siansa.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -15,25 +14,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** What a restore brought back. */
 data class RestoreResult(val stores: Int, val files: Int, val createdAt: Long)
 
 /**
- * Saves and restores a backup of everything you set up in Siansa (see [BackupData]), to a file you pick or,
- * once a day, to a folder you choose. Passwords, tokens and API keys are never in a backup.
+ * Saves and restores a backup of everything you set up in Siansa (see [BackupData]): to a file you pick, without
+ * passwords, tokens and API keys, or to Siansa Beats, locked with a backup password and with them.
  */
 class Backups(
     context: Context,
     /** How a password or key is sealed on this phone, and opened: the Android Keystore's, except in a test. */
     private val seal: (String) -> String = SecretBox::encrypt,
     private val open: (String) -> String = SecretBox::decrypt,
-    /** Starts the daily backup or stops it: WorkManager's job, except in a test. */
-    private val daily: ((on: Boolean) -> Unit)? = null,
+    /** Starts the backup's job with this plan, or stops it (null): WorkManager's, except in a test. */
+    private val daily: ((plan: BackupPlan?) -> Unit)? = null,
 ) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("backup", Context.MODE_PRIVATE)
@@ -64,17 +61,41 @@ class Backups(
         schedule()
     }
 
-    /** The daily backup runs while there's somewhere for it to go: a folder, Siansa Beats or both. */
+    /** How often the backup to Siansa Beats runs, around which time, and whether only while charging (issue #1744). */
+    val plan: BackupPlan
+        get() = BackupPlan(
+            BackupEvery.parse(prefs.getString(KEY_EVERY, null)), BackupTime.parse(prefs.getString(KEY_TIME, null)),
+            prefs.getBoolean(KEY_CHARGING, false),
+        )
+
+    fun setPlan(plan: BackupPlan) {
+        prefs.edit().putString(KEY_EVERY, plan.every.name).putString(KEY_TIME, plan.time.name).putBoolean(KEY_CHARGING, plan.charging).apply()
+        AppLog.i("Backup", "Backup to Siansa Beats: ${plan.every.label.lowercase()}, ${plan.time.label.lowercase()}" + if (plan.charging) ", only while charging" else "")
+        schedule()
+    }
+
+    /** The backup's job runs while the backup to Siansa Beats is on, as [plan] says; it's stopped when it's off. */
     private fun schedule() {
-        daily?.let { return it(folder != null || beatsOn) }
-        if (folder == null && !beatsOn) {
-            WorkManager.getInstance(app).cancelUniqueWork(WORK)
+        val now = if (beatsOn) plan else null
+        daily?.let { return it(now) }
+        val work = WorkManager.getInstance(app)
+        if (now == null) {
+            work.cancelUniqueWork(WORK)
             return
         }
-        val request = PeriodicWorkRequestBuilder<BackupWorker>(1, TimeUnit.DAYS)
-            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+        val request = PeriodicWorkRequestBuilder<BackupWorker>(now.every.days.toLong(), TimeUnit.DAYS)
+            .setInitialDelay(now.delayMs(System.currentTimeMillis(), java.util.TimeZone.getDefault()), TimeUnit.MILLISECONDS)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiresBatteryNotLow(true)
+                    .setRequiresCharging(now.charging)
+                    // Offline it waits for a network instead of failing and waiting for the next time.
+                    .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                    .build(),
+            )
             .build()
-        WorkManager.getInstance(app).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        // Started again from the new time: an update would keep the time it was first started from.
+        work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
     }
 
     /**
@@ -99,17 +120,19 @@ class Backups(
         }
     }
 
+    /** Which backup was restored before Siansa started again (its date), once; null after that or when none was. */
+    fun takeRestored(): Long? {
+        val at = prefs.getLong(KEY_RESTORED, 0).takeIf { it > 0 } ?: return null
+        prefs.edit().remove(KEY_RESTORED).commit()
+        return at
+    }
+
     /** Restores a backup locked with a backup password ([locked], as Siansa Beats handed it back), opened with [password]. */
     suspend fun restoreLocked(locked: ByteArray, password: String): RestoreResult = withContext(Dispatchers.IO) {
         restore(BackupLock.unlock(locked, password), withSecrets = true)
     }
 
     private fun version(): String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull().orEmpty()
-
-    /** The folder chosen for automatic backups, or null when they're off. */
-    val folder: Uri? get() = prefs.getString(KEY_FOLDER, null)?.let(Uri::parse)
-    val lastAutoAt: Long get() = prefs.getLong(KEY_LAST_AT, 0)
-    val lastAutoError: String? get() = prefs.getString(KEY_LAST_ERROR, null)
 
     /** The backup as text; [withSecrets] only for one that's then locked with a backup password. */
     suspend fun create(withSecrets: Boolean = false): String = withContext(Dispatchers.IO) {
@@ -194,69 +217,23 @@ class Backups(
                 tmp.delete()
             }
         }
+        // Said when Siansa is back; this store is in no backup, so the restore doesn't wipe it.
+        prefs.edit().putLong(KEY_RESTORED, data.createdAt.coerceAtLeast(1)).commit()
         AppLog.i("Backup", "Restored a backup from ${Date(data.createdAt)}: ${data.prefs.size} settings stores, ${data.files.size} files" +
             if (data.secrets.isNotEmpty()) ", ${data.secrets.values.sumOf { it.size }} passwords and keys" else "")
         return RestoreResult(data.prefs.size, data.files.size, data.createdAt)
     }
 
-    /** Turns automatic backups on for [tree] (a folder picked in the system file picker), or off with null. */
-    fun setFolder(tree: Uri?) {
-        val resolver = app.contentResolver
-        folder?.let { old ->
-            if (old != tree) runCatching { resolver.releasePersistableUriPermission(old, RW) }
-        }
-        if (tree == null) {
-            prefs.edit().remove(KEY_FOLDER).remove(KEY_LAST_ERROR).apply()
-            schedule()
-            AppLog.i("Backup", "Automatic backups off")
-            return
-        }
-        resolver.takePersistableUriPermission(tree, RW)
-        prefs.edit().putString(KEY_FOLDER, tree.toString()).remove(KEY_LAST_ERROR).apply()
+    /**
+     * The automatic backup to a folder is gone (issue #1744): a phone that had one lets go of the folder it was given.
+     * Its backups stay in the folder.
+     */
+    fun forgetFolder() {
+        val tree = prefs.getString(KEY_FOLDER, null) ?: return
+        runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(tree), RW) }
+        prefs.edit().remove(KEY_FOLDER).remove(KEY_LAST_AT).remove(KEY_LAST_ERROR).apply()
+        AppLog.i("Backup", "The automatic backup to a folder is gone: the folder was let go")
         schedule()
-        AppLog.i("Backup", "Automatic backups on, once a day")
-    }
-
-    /** Writes a backup to the chosen folder and deletes the oldest automatic ones beyond [BackupRules.KEEP]. */
-    suspend fun backUpToFolder(): Boolean = withContext(Dispatchers.IO) {
-        val tree = folder ?: return@withContext false
-        try {
-            val resolver = app.contentResolver
-            val parentId = DocumentsContract.getTreeDocumentId(tree)
-            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
-            val stamp = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date())
-            val doc = DocumentsContract.createDocument(resolver, parent, "application/json", BackupRules.autoName(stamp))
-                ?: throw IOException("The folder can't be written to")
-            val text = create()
-            val out = resolver.openOutputStream(doc, "wt") ?: throw IOException("The backup file couldn't be opened")
-            out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
-            val existing = HashMap<String, String>()
-            resolver.query(
-                children,
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null, null, null,
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val id = c.getString(0) ?: continue
-                    val name = c.getString(1) ?: continue
-                    existing[name] = id
-                }
-            }
-            BackupRules.autoBackupsToDelete(existing.keys.toList()).forEach { name ->
-                val id = existing[name] ?: return@forEach
-                runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
-                    .onFailure { AppLog.w("Backup", "Couldn't delete an old backup: ${it.message}") }
-            }
-            prefs.edit().putLong(KEY_LAST_AT, System.currentTimeMillis()).remove(KEY_LAST_ERROR).apply()
-            AppLog.i("Backup", "Automatic backup saved")
-            true
-        } catch (e: Exception) {
-            prefs.edit().putString(KEY_LAST_ERROR, e.message ?: e.javaClass.simpleName).apply()
-            AppLog.w("Backup", "Automatic backup failed: ${e.message ?: e.javaClass.simpleName}")
-            false
-        }
     }
 
     private companion object {
@@ -269,21 +246,60 @@ class Backups(
         const val KEY_BEATS_LAST_AT = "beats_last_at"
         const val KEY_BEATS_LAST_ERROR = "beats_last_error"
         const val KEY_DEVICE = "device_id"
+        const val KEY_EVERY = "beats_every"
+        const val KEY_TIME = "beats_time"
+        const val KEY_CHARGING = "beats_charging"
+        const val KEY_RESTORED = "restored_from"
         const val RW = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }
 
-/** The daily automatic backup. */
+/** The backup to Siansa Beats, when [Backups.plan] says. */
 class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val backups = Backups(applicationContext)
-        // A failure is shown in Settings → Backup; the next day's run tries again.
-        if (backups.folder != null) backups.backUpToFolder()
+        // A failure is shown in Settings › Backup; the next run tries again.
         if (backups.beatsOn) {
             val graph = (applicationContext as? app.siansa.SiansaApp)?.graph ?: return Result.success()
             val user = app.siansa.net.BeatsListens.listener(graph.settings.state.value)
             backups.backUpToBeats { locked, device, name, version -> graph.beats.keepBackup(user, device, "phone", name, version, locked) }
         }
+        // Last: letting go of an old folder starts the job again, which would stop this run.
+        backups.forgetFolder()
         return Result.success()
+    }
+}
+
+/** How often the backup to Siansa Beats runs. */
+enum class BackupEvery(val label: String, val days: Int) {
+    DAY("Every day", 1), THREE_DAYS("Every 3 days", 3), WEEK("Every week", 7);
+
+    companion object {
+        fun parse(saved: String?): BackupEvery = entries.firstOrNull { it.name == saved } ?: DAY
+    }
+}
+
+/** Around which time it runs: Android picks the moment, after this hour, when the phone allows. */
+enum class BackupTime(val label: String, val hour: Int) {
+    NIGHT("Night", 3), MORNING("Morning", 8), AFTERNOON("Afternoon", 14), EVENING("Evening", 20);
+
+    companion object {
+        fun parse(saved: String?): BackupTime = entries.firstOrNull { it.name == saved } ?: NIGHT
+    }
+}
+
+/** When the backup to Siansa Beats runs: how often, from which hour, and whether only while charging. */
+data class BackupPlan(val every: BackupEvery = BackupEvery.DAY, val time: BackupTime = BackupTime.NIGHT, val charging: Boolean = false) {
+    /** From [nowMs] to the next [time]'s hour on the clock of [zone]: when the first run may start. */
+    fun delayMs(nowMs: Long, zone: java.util.TimeZone): Long {
+        val next = java.util.Calendar.getInstance(zone).apply {
+            timeInMillis = nowMs
+            set(java.util.Calendar.HOUR_OF_DAY, time.hour)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= nowMs) add(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        return next.timeInMillis - nowMs
     }
 }

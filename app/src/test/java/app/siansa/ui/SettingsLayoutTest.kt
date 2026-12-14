@@ -117,7 +117,7 @@ class SettingsLayoutTest {
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
         // Siansa Beats on this TV is the TV's only (issue #1695), before where plays are sent.
         assertEquals(listOf("When a song counts", "Siansa Beats on this TV", "Where plays are sent", "Last.fm", "ListenBrainz / Koito", "Time Machine"), groups("ScrobblingScreen.kt", "fun ScrobblingScreen(", "private fun Status("))
-        assertEquals(listOf("Backup file", "Automatic", "Siansa Beats"), groups("BackupScreen.kt", "fun BackupScreen(", "restoreKept?.let"))
+        assertEquals(listOf("Backup file", "Siansa Beats"), groups("BackupScreen.kt", "fun BackupScreen(", "restoring?.let"))
         assertEquals(listOf("Something wrong?", "Logs", "Related"), groups("SettingsHub.kt", "fun HelpScreen(", "internal fun RelatedLink("))
         assertEquals(listOf("Siansa", "Read"), groups("AboutScreen.kt", "fun AboutScreen(", "\u0000"))
         assertTrue(source("ScrobblingScreen.kt").contains("\"Show songs not in your library\""))

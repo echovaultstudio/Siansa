@@ -43,8 +43,6 @@ object BackupRules {
     /** The app's name before it was Siansa (issue #360): its backups restore here too. */
     val EARLIER_APPS = setOf("musix")
     const val FORMAT = 1
-    /** Automatic backups kept in the chosen folder. */
-    const val KEEP = 7
 
     /** Settings stores that only hold caches or details of this phone. */
     private val SKIPPED_PREFS = setOf("animated_covers", "artist_suggestions", "cover_aliases", "diagnostics", "backup")
@@ -64,7 +62,6 @@ object BackupRules {
 
     private val PREFS_NAME = Regex("[A-Za-z0-9_]+")
     private val FILE_NAME = Regex("[A-Za-z0-9_-]+\\.json")
-    private val AUTO_NAME = Regex("siansa-backup-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json")
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -158,10 +155,4 @@ object BackupRules {
      */
     const val CONNECTIONS = "connections"
     val OWN_LINK = setOf("beats_url", "beats_key")
-
-    fun autoName(stamp: String): String = "siansa-backup-$stamp.json"
-
-    /** Older automatic backups to delete so only the newest [keep] stay. Other files are never touched. */
-    fun autoBackupsToDelete(names: List<String>, keep: Int = KEEP): List<String> =
-        names.filter { AUTO_NAME.matches(it) }.sortedDescending().drop(keep)
 }

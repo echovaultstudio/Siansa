@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class BackupRestoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val dailyJob = mutableListOf<Boolean>()
+    private val dailyJob = mutableListOf<app.siansa.data.BackupPlan?>()
     private fun phone(letter: String) = Backups(
         context, seal = { if (it.isEmpty()) "" else "$letter:$it" }, open = { it.removePrefix("$letter:") }, daily = { dailyJob += it },
     )
@@ -76,7 +76,7 @@ class BackupRestoreTest {
         val a = phone("A")
         a.setBeats("correct horse battery")
         assertTrue(a.beatsOn)
-        assertEquals(listOf(true), dailyJob)
+        assertEquals(listOf(app.siansa.data.BackupPlan()), dailyJob)
         var sent = ByteArray(0)
         assertTrue(a.backUpToBeats { locked, device, _, _ -> sent = locked; assertEquals(a.deviceId, device) })
         assertTrue(app.siansa.data.BackupLock.isLocked(sent))
@@ -113,7 +113,7 @@ class BackupRestoreTest {
         a.setBeats(null)
         assertFalse(a.beatsOn)
         assertEquals("", a.beatsPassword())
-        assertEquals(listOf(true, false), dailyJob)
+        assertEquals(listOf(app.siansa.data.BackupPlan(), null), dailyJob)
         assertFalse("nothing is sent once it's off", a.backUpToBeats { _, _, _, _ -> error("sent") })
         assertEquals("the phone keeps its id for Siansa Beats", device, a.deviceId)
     }
@@ -126,6 +126,50 @@ class BackupRestoreTest {
         phone("B").restore(text, withSecrets = true)
         assertEquals("http://beats-b:8090", store("connections").getString("beats_url", null))
         assertFalse(store("connections").contains("beats_key"))
+    }
+
+    /** Issue #1744: how often, around which time and whether only while charging, kept and handed to the job. */
+    @Test fun thePlanIsKeptAndTheJobFollowsIt() {
+        val a = phone("A")
+        assertEquals(app.siansa.data.BackupPlan(app.siansa.data.BackupEvery.DAY, app.siansa.data.BackupTime.NIGHT, charging = false), a.plan)
+        val weekly = app.siansa.data.BackupPlan(app.siansa.data.BackupEvery.WEEK, app.siansa.data.BackupTime.EVENING, charging = true)
+        a.setPlan(weekly)
+        assertEquals(weekly, phone("A").plan)
+        assertEquals("off: no job yet", listOf<app.siansa.data.BackupPlan?>(null), dailyJob)
+        a.setBeats("correct horse battery")
+        assertEquals(weekly, dailyJob.last())
+        assertEquals(7, weekly.every.days)
+        assertEquals(20, weekly.time.hour)
+    }
+
+    @Test fun theFirstRunWaitsForItsHour() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val night = app.siansa.data.BackupPlan(time = app.siansa.data.BackupTime.NIGHT)
+        val at = { h: Int, m: Int -> 1_797_206_400_000L + h * 3_600_000L + m * 60_000L }  // 14 Dec 2026, 00:00 UTC + h:m
+        assertEquals(3 * 3_600_000L, night.delayMs(at(0, 0), utc))
+        assertEquals(24 * 3_600_000L - 60_000L, night.delayMs(at(3, 1), utc))  // just past: tomorrow's
+        assertEquals(24 * 3_600_000L, night.delayMs(at(3, 0), utc))
+        val evening = app.siansa.data.BackupPlan(time = app.siansa.data.BackupTime.EVENING)
+        assertEquals(6 * 3_600_000L + 30 * 60_000L, evening.delayMs(at(13, 30), utc))
+    }
+
+    @Test fun afterARestoreSiansaSaysWhichBackupCameBackOnce() {
+        val text = backupOfA(withSecrets = false)
+        phone("B").restore(text)
+        val at = phone("B").takeRestored()
+        assertTrue(at != null && at > 0)
+        assertEquals(null, phone("B").takeRestored())
+    }
+
+    @Test fun aFolderThatWasChosenIsLetGo() {
+        store("backup").edit().putString("folder", "content://com.android.externalstorage.documents/tree/primary%3ABackups")
+            .putLong("last_at", 5).commit()
+        phone("A").forgetFolder()
+        assertFalse(store("backup").contains("folder"))
+        assertFalse(store("backup").contains("last_at"))
+        assertEquals(listOf<app.siansa.data.BackupPlan?>(null), dailyJob)
+        phone("A").forgetFolder()  // nothing to do the second time
+        assertEquals(1, dailyJob.size)
     }
 
     /** A file made by hand to say it has passwords: a file never sets one (the review of #1736). */

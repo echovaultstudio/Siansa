@@ -3,20 +3,20 @@ package app.siansa.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
@@ -33,7 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +69,8 @@ fun BackupScreen(nav: NavController) {
     var newPasswordAgain by remember { mutableStateOf("") }
     // The backup wasn't opened by the password tried: asked for then, and not after a failure of another kind.
     var restoreAsks by remember { mutableStateOf(false) }
+    // While a restore works (issue #1744): what it's at, shown over the page until Siansa starts again.
+    var restoring by remember { mutableStateOf<RestoreStep?>(null) }
     var restoreKept by remember { mutableStateOf<app.siansa.net.BeatsApi.KeptBackup?>(null) }
     var restorePassword by remember { mutableStateOf("") }
     var restoreError by remember { mutableStateOf<String?>(null) }
@@ -90,70 +94,20 @@ fun BackupScreen(nav: NavController) {
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) restoreUri = uri
     }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val ok = runCatching { backups.setFolder(uri) }
-            .onFailure { AppLog.w("Backup", "Couldn't use the chosen folder: ${it.message}") }
-            .isSuccess
-        refresh++
-        if (ok) {
-            busy = true
-            scope.launch {
-                val saved = backups.backUpToFolder()
-                busy = false
-                refresh++
-                snack.showSnackbar(if (saved) "Backups on. The first one is saved." else "Couldn't write to that folder")
-            }
-        } else {
-            scope.launch { snack.showSnackbar("Couldn't use that folder") }
-        }
-    }
-
     Screen(title = "Backup", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Backup file") {
-                Hint("A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never included: enter them again under Settings › Your server and Settings › Services after restoring.")
+                Hint("A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never in a file: enter them again under Settings › Your server and Settings › Services after restoring.")
                 ActionRow("Save a backup", "Save", "backupSave", hint = "To a file you choose", kind = ActionKind.SAVES, enabled = !busy) { saver.launch("siansa-backup-${stamp()}.json") }
                 ActionRow("Restore a backup", "Restore", "backupRestore", hint = "Replaces what's on this phone, then Siansa restarts", enabled = !busy) {
                     opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
                 }
             }
 
-            SettingsGroup("Automatic", tag = "automatic-backup") {
-                Hint(
-                    "Once a day, Siansa saves a backup to a folder you choose and keeps the last 7. " +
-                        "To back up to your NAS, choose a folder from an app that shows it in the file picker " +
-                        "(for example an SMB, Nextcloud or Syncthing app).",
-                )
-                val folder = remember(refresh) { backups.folder }
-                val lastAt = remember(refresh) { backups.lastAutoAt }
-                val lastError = remember(refresh) { backups.lastAutoError }
-                if (folder != null) {
-                    val last = if (lastAt > 0) "Last backup " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastAt)) else "No backup yet"
-                    ActionRow("Back up now", "Back up", "backupNow", hint = last, enabled = !busy, result = lastError?.let { "✗ Last try failed: $it" }) {
-                        busy = true
-                        scope.launch {
-                            val saved = backups.backUpToFolder()
-                            busy = false
-                            refresh++
-                            snack.showSnackbar(if (saved) "Backup saved" else "Couldn't save the backup")
-                        }
-                    }
-                    ActionRow("Folder", "Change", "backupFolder", hint = folderName(context, folder), enabled = !busy) { folderPicker.launch(null) }
-                    ActionRow("Turn off automatic backup", "Turn off", "backupOff", hint = "The backups already saved stay in the folder", kind = ActionKind.REMOVES, enabled = !busy) {
-                        backups.setFolder(null)
-                        refresh++
-                    }
-                } else {
-                    ActionRow("Automatic backup", "Choose", "backupFolder", hint = "Off. Choose a folder to turn it on.", enabled = !busy) { folderPicker.launch(null) }
-                }
-            }
-
-            // On Siansa Beats (issue #1735; the owner, 14 Dec 2026: "add siansa beats as a backup location", "the backup
-            // would be protected by a password and restoration would be a one click action").
+            // On Siansa Beats (issue #1735): locked with a backup password, with the passwords and keys in it.
             SettingsGroup("Siansa Beats", tag = "beats-backup") {
                 when (val state = onBeats) {
                     BeatsBackups.Asking -> Hint("Asking Siansa Beats…")
@@ -166,9 +120,25 @@ fun BackupScreen(nav: NavController) {
                     is BeatsBackups.Ready -> {
                         val on = remember(refresh) { backups.beatsOn }
                         Hint(
-                            "Once a day, Siansa sends a backup to Siansa Beats, which keeps the last 7 of this phone. Unlike a backup file, it holds your " +
+                            "Siansa sends a backup to Siansa Beats as often as you choose, and it keeps the last 7 of this phone. Unlike a backup file, it holds your " +
                                 "passwords, tokens and API keys too. It's locked on this phone with your backup password before it leaves, so Siansa Beats can't read it.",
                         )
+                        // When it runs (issue #1744): how often, around which time, only while charging. Set before or after it's on.
+                        var plan by remember(refresh) { mutableStateOf(backups.plan) }
+                        fun change(next: app.siansa.data.BackupPlan) {
+                            plan = next
+                            backups.setPlan(next)
+                        }
+                        PickOne("How often", plan.every, app.siansa.data.BackupEvery.entries, "beatsBackupEvery", { it.label }, optionTag = { it.name }) {
+                            change(plan.copy(every = it))
+                        }
+                        PickOne(
+                            "Around", plan.time, app.siansa.data.BackupTime.entries, "beatsBackupTime", { it.label }, optionTag = { it.name },
+                            hint = "From about ${"%02d".format(plan.time.hour)}:00, when the phone is on a network. Android picks the moment.",
+                        ) { change(plan.copy(time = it)) }
+                        SwitchRow("Only while charging", "The backup waits until the phone is charging", plan.charging, tag = "beatsBackupCharging") {
+                            change(plan.copy(charging = it))
+                        }
                         if (!on) {
                             SecretField("Backup password", newPassword) { newPassword = it }
                             // Twice: one typed wrong would lock every backup with a password nobody knows.
@@ -224,6 +194,8 @@ fun BackupScreen(nav: NavController) {
         }
     }
 
+    restoring?.let { RestoringOverlay(it) }
+
     restoreKept?.let { kept ->
         // One tap and a confirm on a phone that knows the backup password; where it doesn't, or the backup was locked
         // with another one, the password is asked for here.
@@ -244,16 +216,29 @@ fun BackupScreen(nav: NavController) {
                     busy = true
                     scope.launch {
                         try {
+                            restoring = RestoreStep.FETCHING
                             val locked = graph.beats.backupFile(listener, kept.id)
-                            backups.restoreLocked(locked, if (asks) restorePassword else known)
+                            restoring = RestoreStep.OPENING
+                            val password = if (asks) restorePassword else known
+                            // Opened first and once (it takes about a second), so a wrong password is said in the
+                            // dialog and nothing is changed.
+                            val opened = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.siansa.data.BackupLock.unlock(locked, password) }
+                            restoreKept = null
+                            restoreSteps({ restoring = it }) {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { backups.restore(opened, withSecrets = true) }
+                            }
                             restartAfterRestore(context)
                         } catch (e: BackupException) {
                             busy = false
+                            restoring = null
                             restoreError = e.message ?: "Couldn't restore the backup"
                             if (e.message == app.siansa.data.BackupLock.WRONG_PASSWORD) restoreAsks = true
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             AppLog.w("Backup", "Restoring a backup from Siansa Beats failed: ${e.message}")
                             busy = false
+                            restoring = null
                             restoreError = "Couldn't restore the backup: ${e.message ?: "no details"}"
                         }
                     }
@@ -274,14 +259,18 @@ fun BackupScreen(nav: NavController) {
                     busy = true
                     scope.launch {
                         try {
-                            backups.restoreFrom(uri)
+                            restoreSteps({ restoring = it }) { backups.restoreFrom(uri) }
                             restartAfterRestore(context)
                         } catch (e: BackupException) {
                             busy = false
+                            restoring = null
                             snack.showSnackbar(e.message ?: "Couldn't restore the backup")
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             AppLog.w("Backup", "Restoring a backup failed: ${e.message}")
                             busy = false
+                            restoring = null
                             snack.showSnackbar("Couldn't restore the backup")
                         }
                     }
@@ -291,6 +280,67 @@ fun BackupScreen(nav: NavController) {
         )
     }
 }
+
+/** Where a restore is: shown with a turning ring, then a tick, before Siansa starts again (issue #1744). */
+internal enum class RestoreStep(val words: String) {
+    FETCHING("Fetching the backup…"),
+    OPENING("Opening it…"),
+    PUTTING_BACK("Putting your settings back…"),
+    DONE("Restored. Siansa starts again…"),
+}
+
+/** The least each step shows, so a quick restore can still be followed. */
+private const val RESTORE_STEP_MS = 700L
+
+/** How long "Restored" shows before Siansa starts again. */
+private const val RESTORE_DONE_MS = 1_200L
+
+/** Runs [restore], saying each step through [show]: putting back, then done, each long enough to be read. */
+internal suspend fun restoreSteps(show: (RestoreStep) -> Unit, restore: suspend () -> Unit) {
+    show(RestoreStep.PUTTING_BACK)
+    val started = System.currentTimeMillis()
+    restore()
+    kotlinx.coroutines.delay((RESTORE_STEP_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
+    show(RestoreStep.DONE)
+    kotlinx.coroutines.delay(RESTORE_DONE_MS)
+}
+
+/** Over the whole page while a restore works: nothing can be tapped, and Back doesn't leave it half done. */
+@Composable
+internal fun RestoringOverlay(step: RestoreStep) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = {},
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+    ) {
+        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), modifier = Modifier.testTag("restoring")) {
+            Column(
+                Modifier.padding(Space.Section).width(RESTORE_BOX_WIDTH),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.Page),
+            ) {
+                androidx.compose.animation.Crossfade(step == RestoreStep.DONE, label = "restoring") { done ->
+                    androidx.compose.foundation.layout.Box(Modifier.size(RESTORE_MARK), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        if (done) Icon(androidx.compose.material.icons.Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
+                        else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)
+                    }
+                }
+                Text(step.words, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("restoringStep"))
+                // The steps as dots: done, now, still to come.
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    RestoreStep.entries.forEach { one ->
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(RESTORE_DOT).clip(androidx.compose.foundation.shape.CircleShape).background(if (one.ordinal <= step.ordinal) Accent else MaterialTheme.colorScheme.surfaceContainerHighest),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val RESTORE_BOX_WIDTH = 260.dp
+private val RESTORE_MARK = 48.dp
+private val RESTORE_DOT = 8.dp
 
 /** The backups Siansa Beats has, each with Restore: whose device, when and how big. */
 @Composable
@@ -338,13 +388,6 @@ internal fun beatsBackupLine(kept: app.siansa.net.BeatsApi.KeptBackup, locale: L
 }
 
 private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date())
-
-/** The folder's name as the file picker shows it. */
-private fun folderName(context: Context, tree: Uri): String = runCatching {
-    val doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-    context.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
-        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-}.getOrNull() ?: "the chosen folder"
 
 /** Settings and stores are kept in memory, so the app starts again to load the restored ones. */
 private fun restartAfterRestore(context: Context) {
