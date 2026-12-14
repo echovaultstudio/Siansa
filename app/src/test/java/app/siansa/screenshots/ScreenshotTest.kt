@@ -2098,6 +2098,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Backups on Siansa Beats (issue #1735): the ones it has, this phone's and another device's with a long name,
+            // each with Restore.
+            Scene("beats_backups") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.KeptBackupRows(
+                        listOf(
+                            app.siansa.net.BeatsApi.KeptBackup("1797270000-aaaaaaaa", "phone-1", "phone", "SM-S937B", "1.11.0", 1_797_270_000, 1_258_291),
+                            app.siansa.net.BeatsApi.KeptBackup("1797180000-bbbbbbbb", "phone-2", "phone", "A phone with a very long name that someone gave it", "1.10.0", 1_797_180_000, 412_000),
+                            app.siansa.net.BeatsApi.KeptBackup("1797090000-cccccccc", "tv-1", "tv", "", "1.10.0", 1_797_090_000, 90_000),
+                        ),
+                        thisDevice = "phone-1", enabled = true,
+                    ) {}
+                }
+            },
             // A colour for each notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the
             // icons"): under two kinds of notice, one on Auto and one picked, the icon as it shows, what's picked and
             // the twelve to pick from; then pills in the picked colours.
