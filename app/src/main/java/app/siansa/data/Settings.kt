@@ -962,6 +962,15 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(dynamicColours = on)
     }
 
+    /**
+     * Siansa Beats' address alone, kept now (issue #1737): adding the phone asks the Siansa Beats that's kept, and a
+     * fresh install's Add waited for a Save. The key and the rest of the services stay as they are.
+     */
+    fun setBeatsAddress(url: String) {
+        shared.edit().putString("beats_url", url).apply()
+        _state.value = _state.value.copy(beatsUrl = url)
+    }
+
     /** Switches one thing the app asks Siansa Beats for ([BeatsUse]) on or off. */
     fun setBeatsUse(use: String, on: Boolean) {
         val off = if (on) _state.value.beatsOff - use else _state.value.beatsOff + use
