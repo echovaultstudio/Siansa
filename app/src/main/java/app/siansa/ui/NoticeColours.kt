@@ -143,6 +143,40 @@ internal fun NoticeColourRow(tone: NoticeTone, chosen: NoticeColour, onPick: (No
     }
 }
 
+/**
+ * The colours a notice's icon can have, as circles in a row, each a radio button (issue #1733): Auto first, marked
+ * "A" in the colour Auto gives ([auto]), then the accent, the Icon colour and the palette's nine. Under Settings ›
+ * Home for each kind of notice, and beside a notice of your own's icon.
+ */
+@Composable
+internal fun NoticeIconColourPicker(name: String, picked: String, auto: Color, tag: String, onPick: (String) -> Unit) {
+    val chosen = noticeIconChoice(picked)
+    Row(Modifier.fillMaxWidth().testTag(tag)) {
+        NOTICE_ICON_CHOICES.forEach { option ->
+            val on = option.key == chosen.key
+            val colour = noticeIconColour(option.key, auto)
+            Box(
+                Modifier.weight(1f).height(NOTICE_SWATCH_TAP)
+                    .selectable(on, role = Role.RadioButton) { onPick(option.key) }
+                    .semantics { contentDescription = "$name: ${option.label}" }
+                    .testTag("$tag-${option.key.ifEmpty { "AUTO" }}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(NOTICE_ICON_SWATCH)
+                        .then(if (on) Modifier.border(NOTICE_SWATCH_RING, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                        .clip(CircleShape)
+                        .background(colour),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (option.key.isEmpty()) Text("A", style = MaterialTheme.typography.labelSmall, color = onSelectionColourOf(colour))
+                }
+            }
+        }
+    }
+}
+
+private val NOTICE_ICON_SWATCH = 20.dp
 private val NOTICE_SWATCH = 24.dp
 private val NOTICE_SWATCH_TAP = 48.dp
 private val NOTICE_SWATCH_RING = 3.dp

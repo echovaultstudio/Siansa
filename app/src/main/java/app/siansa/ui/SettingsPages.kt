@@ -68,7 +68,10 @@ fun HomeSettingsScreen(nav: NavController) {
             }
             if (shown) {
                 SettingsGroup("Kinds of notice", tag = "notice-kinds") {
-                    NoticeKinds(settings.notices) { kind, mode ->
+                    NoticeKinds(settings.notices, settings.noticeIconColours, onColour = { kind, colour ->
+                        AppLog.i("Settings", "Notices › ${kind.label}: icon ${noticeIconChoice(colour).label}")
+                        graph.settings.setNoticeIconColour(kind, colour)
+                    }) { kind, mode ->
                         AppLog.i("Settings", "Notices › ${kind.label}: ${mode.label}")
                         graph.settings.setNoticeMode(kind, mode)
                     }
@@ -120,14 +123,32 @@ fun HomeSettingsScreen(nav: NavController) {
     }
 }
 
-/** Each kind of notice with its mode (pinned, automatic, off), as Home page shows them. */
+/**
+ * Each kind of notice with its mode (pinned, automatic, off), as Home page shows them, and with [onColour] the colour
+ * of its icon under it (issue #1733): the icon as it shows now, the name of what's picked, and the colours to pick
+ * from. Your own notices have theirs on their own page.
+ */
 @Composable
-fun NoticeKinds(prefs: NoticePrefs, onPick: (NoticeKind, NoticeMode) -> Unit) {
+fun NoticeKinds(
+    prefs: NoticePrefs,
+    colours: app.siansa.mix.NoticeIconColours = app.siansa.mix.NoticeIconColours(),
+    onColour: ((NoticeKind, String) -> Unit)? = null,
+    onPick: (NoticeKind, NoticeMode) -> Unit,
+) {
     NoticeKind.entries.forEach { kind ->
         PickOne(
             kind.label, prefs.modeOf(kind), NoticeMode.entries, "notice-${kind.id}", { it.label }, Modifier.testTag("noticeKind"),
             hint = kind.hint, optionTag = { it.id },
         ) { onPick(kind, it) }
+        if (onColour != null && kind != NoticeKind.CUSTOM) {
+            val auto = autoNoticeIconColour(app.siansa.mix.Notice(kind, "", "", ""))
+            val picked = colours.of(kind)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                Icon(noticeIcon(kind), null, tint = noticeIconColour(picked, auto))
+                Hint("Icon colour: ${noticeIconChoice(picked).label}")
+            }
+            NoticeIconColourPicker(kind.label, picked, auto, "noticeIconColour-${kind.id}") { onColour(kind, it) }
+        }
     }
 }
 
