@@ -21,6 +21,30 @@ class SelectionColourTest {
         assertEquals(MonoOnDark, selectionColourOf(SelectionColour.THEME, Color(0xFF777777), dark = true))
     }
 
+    /**
+     * Issue #1727 (the owner, 14 Dec 2026: "activated stuff like search bar takes on theme colour instead of accent"):
+     * what Material draws as on or focused (a field's line, a switch, a loading ring, a text button) is the accent.
+     */
+    @Test fun controlsTakeTheAccentNotTheThemesColour() {
+        val ocean = androidx.compose.material3.lightColorScheme(primary = Color(0xFF1F6FD1), onPrimary = Color.White)
+        val scheme = ocean.withAccent(Brand.Amber)
+        assertEquals(Brand.Amber, scheme.primary)
+        assertEquals(onSelectionColourOf(Brand.Amber), scheme.onPrimary)
+        // Only the two change: pages, boxes and the chosen items' fill are as they were.
+        assertEquals(ocean.surface, scheme.surface)
+        assertEquals(ocean.primaryContainer, scheme.primaryContainer)
+        assertEquals(ocean.secondaryContainer, scheme.secondaryContainer)
+        assertEquals(ocean.tertiary, scheme.tertiary)
+        // Every accent that can be picked: what's written on a filled control can be read.
+        for (choice in SelectionColour.entries) for (dark in listOf(true, false)) {
+            val page = if (dark) Color(0xFF121212) else Color(0xFFFCFCFC)
+            val accent = accentFor(selectionColourOf(choice, Color(0xFF1F6FD1), dark), page)
+            val made = ocean.withAccent(accent)
+            assertTrue("${choice.label}, dark $dark: on the page", contrastOf(made.primary, page) >= ACCENT_MIN_CONTRAST)
+            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= ACCENT_MIN_CONTRAST)
+        }
+    }
+
     @Test fun aChosenColourIsUsedAsItIs() {
         assertEquals(Color(0xFF2BB5A8), selectionColourOf(SelectionColour.TEAL, Brand.Amber, dark = true))
     }
