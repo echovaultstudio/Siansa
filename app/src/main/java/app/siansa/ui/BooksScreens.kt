@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -447,9 +446,9 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
                         color = Accent,
                         strokeWidth = 2.5.dp,
                     )
-                    Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = Accent.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
                 }
-                b.id in downloads.done -> Icon(Icons.Rounded.DownloadForOffline, "On this phone", tint = Accent, modifier = Modifier.size(28.dp))
+                b.id in downloads.done -> Icon(Icons.Rounded.DownloadForOffline, "On this phone", tint = DoneGreen, modifier = Modifier.size(28.dp))
                 else -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(28.dp))
             }
         }

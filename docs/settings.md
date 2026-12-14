@@ -153,6 +153,7 @@ each with one plain choice:
 | **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright** (20 % at first). On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 | **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
+| **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.

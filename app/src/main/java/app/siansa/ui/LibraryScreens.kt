@@ -60,7 +60,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
@@ -608,7 +607,7 @@ internal fun FavouriteAlbumButton(album: Album, tag: String = "favouriteAlbum", 
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite albums" else "Add to favourite albums",
-            tint = if (on) Accent else offTint,
+            tint = if (on) HeartRed else offTint,
             modifier = Modifier.size(ICON_SIZE),
         )
     }
@@ -646,7 +645,7 @@ internal fun FavouriteHeart(
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite artists" else "Add to favourite artists",
-            tint = if (on) FavouriteRed else offTint,
+            tint = if (on) HeartRed else offTint,
             modifier = Modifier.size(iconSize),
         )
     }

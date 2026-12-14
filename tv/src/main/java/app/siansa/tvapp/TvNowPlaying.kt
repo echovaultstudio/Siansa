@@ -1,7 +1,7 @@
 package app.siansa.tvapp
 
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.Icon
+import app.siansa.ui.Icon
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -436,7 +436,7 @@ private fun UpNext(queue: List<app.siansa.data.Song>, index: Int, auto: Set<Int>
                             Icon(
                                 Icons.Rounded.AutoAwesome, "Added automatically",
                                 Modifier.padding(start = Space.Small).size(AUTO_MARK).testTag("autoAdded"),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = app.siansa.ui.SparkleOrange,
                             )
                         }
                     }

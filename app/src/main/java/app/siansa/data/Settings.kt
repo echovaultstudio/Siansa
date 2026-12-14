@@ -375,6 +375,8 @@ data class AppSettings(
     val boxOutline: Boolean = false,
     val textStrength: String = "NORMAL",
     val valueColour: String = "FROST",
+    /** The colour of normal icons (issue #1729): "SOFT" (the hints' grey), "TEXT" or "ACCENT". */
+    val iconShade: String = "SOFT",
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -749,6 +751,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         boxOutline = prefs.getBoolean("box_outline", false),
         textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
         valueColour = prefs.getString("value_colour", null) ?: "FROST",
+        iconShade = prefs.getString("icon_shade", null) ?: "SOFT",
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -1295,14 +1298,15 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
     /** The theme's other parts; each one left out stays as it is. */
-    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null) {
+    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null, iconShade: String? = null) {
         val now = _state.value
         val next = now.copy(
             boxColour = boxColour ?: now.boxColour, boxLight = (boxLight ?: now.boxLight).coerceIn(BOX_LIGHT), boxOutline = boxOutline ?: now.boxOutline,
             textStrength = textStrength ?: now.textStrength, valueColour = valueColour ?: now.valueColour,
+            iconShade = iconShade ?: now.iconShade,
         )
         prefs.edit().putString("box_colour", next.boxColour).putInt("box_light", next.boxLight).putBoolean("box_outline", next.boxOutline)
-            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).apply()
+            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).putString("icon_shade", next.iconShade).apply()
         _state.value = next
     }
 

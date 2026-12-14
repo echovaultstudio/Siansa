@@ -84,7 +84,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
@@ -739,7 +738,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
                 Icon(
                     if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     if (liked) "Remove from liked songs" else "Like",
-                    tint = if (liked) Accent else LocalContentColor.current,
+                    tint = if (liked) HeartRed else iconColour(),
                 )
             }
         }

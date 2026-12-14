@@ -45,7 +45,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +102,7 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
     ) {
         when {
             !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(28.dp))
-            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = Accent, modifier = Modifier.size(28.dp))
+            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.size(28.dp))
             else -> Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { if (songIds.isEmpty()) 0f else songIds.count { it in ids.done }.toFloat() / songIds.size },
@@ -111,7 +110,7 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
                     color = Accent,
                     strokeWidth = 2.5.dp,
                 )
-                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = Accent.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -124,7 +123,7 @@ fun DownloadedMark(songId: String) {
     val graph = LocalGraph.current
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     if (songId in ids.done) {
-        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = Accent, modifier = Modifier.padding(end = Space.Tight).size(16.dp))
+        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.padding(end = Space.Tight).size(16.dp))
     }
 }
 

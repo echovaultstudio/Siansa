@@ -79,7 +79,6 @@ import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -194,7 +193,7 @@ fun PlayerMenu(
                     }
                 }
                 HorizontalDivider(Modifier.padding(top = Space.Medium, bottom = Space.Tight))
-                MenuRow(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from Liked songs" else "Add to Liked songs", tint = if (liked) Accent else null) {
+                MenuRow(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from Liked songs" else "Add to Liked songs", tint = if (liked) HeartRed else null) {
                     graph.favorites.toggle(song)
                     onDismiss()
                 }
@@ -424,7 +423,7 @@ fun StarRow(stars: Int, modifier: Modifier = Modifier, big: Boolean = false, tag
                 Icon(
                     Icons.Rounded.Star,
                     if (n == stars) "Remove the rating" else StarRatings.words(n),
-                    tint = if (n <= stars) Accent else dim,
+                    tint = if (n <= stars) StarGold else dim,
                     modifier = Modifier.size(if (big) STAR_SIZE_BIG else STAR_SIZE),
                 )
             }

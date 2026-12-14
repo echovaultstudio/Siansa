@@ -76,7 +76,6 @@ import app.siansa.data.bestFirst
 import app.siansa.data.RecentSearch
 import app.siansa.data.picture
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -569,7 +568,7 @@ private fun MakeVibeRow(query: String, nav: NavController, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) // spacing: exact
-        else Icon(DscvrStars, null, tint = MaterialTheme.colorScheme.primary)
+        else Icon(DscvrStars, null, tint = SparkleOrange)
         Spacer(Modifier.width(Space.Medium))
         Text(
             if (busy) "Making your vibe…" else "Make a vibe from “$query”",
