@@ -34,7 +34,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import app.siansa.ui.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -243,6 +243,7 @@ fun TvAlbum(id: String) {
             TvButton(
                 if (favourite) "Favourite" else "Add to favourites",
                 if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                iconTint = if (favourite) app.siansa.ui.HeartRed else null,
                 onClick = { graph.favouriteAlbums.toggle(album) },
             )
             // Through one of its songs, as on the phone: the sound is known by song, and the album's own id was answered
@@ -441,6 +442,7 @@ fun TvArtist(id: String) {
                         TvButton(
                             if (favourite) "Favourite" else "Add to favourites",
                             if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            iconTint = if (favourite) app.siansa.ui.HeartRed else null,
                             onClick = { graph.favouriteArtists.toggle(a) },
                         )
                     }
@@ -693,7 +695,7 @@ fun SongRow(number: Int, song: Song, playing: Boolean, onClick: () -> Unit) {
                 )
                 Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (liked) Icon(Icons.Rounded.Favorite, "Liked", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(LIKED_ICON))
+            if (liked) Icon(Icons.Rounded.Favorite, "Liked", tint = app.siansa.ui.HeartRed, modifier = Modifier.size(LIKED_ICON))
             Text(minutes(song.durationSec * 1000L), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(

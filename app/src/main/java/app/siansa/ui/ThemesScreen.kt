@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -188,6 +187,14 @@ fun ThemesScreen(nav: NavController) {
                     graph.settings.setThemeParts(valueColour = it.name)
                 }
             }
+
+            // One colour for the icons that aren't on and don't mark something (issue #1729).
+            SettingsGroup("Icons") {
+                PickOne("Colour", choice.icons, IconShade.entries, "iconShade", { it.label }, hint = "Search, back, the three dots and other plain icons. Hearts stay red, stars gold, and icons that are on take the accent.", optionTag = { it.name }) {
+                    AppLog.i("Themes", "Icons: ${it.label}")
+                    graph.settings.setThemeParts(iconShade = it.name)
+                }
+            }
             // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Screen", tag = "status-bar") {
@@ -217,7 +224,7 @@ internal fun boxLightLabel(light: Int): String = when {
 
 /** Whether a part of the theme was changed from what its colour scheme gives. */
 internal fun partsChanged(s: app.siansa.data.AppSettings): Boolean =
-    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
+    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST" || s.iconShade != "SOFT"
 
 /** A swatch row's name and what it colours, over the swatches. */
 @Composable

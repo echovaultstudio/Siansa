@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import app.siansa.playback.SongRegistry
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.CheckCircle

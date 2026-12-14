@@ -99,7 +99,6 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -319,7 +318,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
         }
     }
 
-    MaterialTheme(colorScheme = playerColors(), typography = MaterialTheme.typography) {
+    CoverPageTheme(colorScheme = playerColors(), typography = MaterialTheme.typography) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -813,7 +812,7 @@ private fun TitleAndHeart(song: Song?, liked: Boolean, onArtist: () -> Unit, onH
             Icon(
                 if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 if (liked) "Remove from liked songs" else "Like",
-                tint = if (liked) Accent else Color.White,
+                tint = if (liked) HeartRed else Color.White,
                 modifier = Modifier.size(28.dp),
             )
         }

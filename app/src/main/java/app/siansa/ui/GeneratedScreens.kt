@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -335,7 +334,7 @@ internal fun RadioHeart(nav: NavController, title: String, colors: Pair<Color, C
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite radios" else "Add to favourite radios",
-            tint = if (on) FavouriteRed else MaterialTheme.colorScheme.onSurface,
+            tint = if (on) HeartRed else iconColour(),
         )
     }
 }

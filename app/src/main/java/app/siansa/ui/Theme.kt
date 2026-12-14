@@ -270,15 +270,18 @@ internal fun previewAccent(selection: SelectionColour, themeColour: Color, page:
     accentFor(selectionColourOf(selection, themeColour, dark), page)
 
 /** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
-internal fun accentFor(fill: Color, page: Color): Color {
-    if (contrastOf(fill, page) >= ACCENT_WORDS_CONTRAST) return fill
+internal fun accentFor(fill: Color, page: Color): Color = shadeOn(fill, page, ACCENT_WORDS_CONTRAST)
+
+/** [colour] in the shade that has [min] contrast on [page]: deeper on a light page, lighter on a dark one. */
+internal fun shadeOn(colour: Color, page: Color, min: Float): Color {
+    if (contrastOf(colour, page) >= min) return colour
     // Deeper or lighter with its hue and strength kept: mixed with black, amber came out a dull brown.
-    val (h, sat, l) = hslOf(fill)
+    val (h, sat, l) = hslOf(colour)
     val lighter = luminanceOf(page) <= 0.18f
     for (step in 1..ACCENT_SHADES) {
         val t = step / ACCENT_SHADES.toFloat()
         val c = Color.hsl(h, sat, if (lighter) l + (1f - l) * t else l * (1f - t))
-        if (contrastOf(c, page) >= ACCENT_WORDS_CONTRAST) return c
+        if (contrastOf(c, page) >= min) return c
     }
     return if (lighter) Color.White else Color.Black
 }
@@ -343,6 +346,8 @@ data class ThemeChoice(
     val outline: Boolean = false,
     val text: TextStrength = TextStrength.NORMAL,
     val values: ValueColour = ValueColour.FROST,
+    /** The colour of normal icons (issue #1729). */
+    val icons: IconShade = IconShade.SOFT,
 )
 
 /** [this] with [choice]'s boxes and text: the parts of the theme set apart from its colour scheme. */
@@ -529,6 +534,7 @@ fun SiansaTheme(choice: ThemeChoice = ThemeChoice(), content: @Composable () -> 
         LocalOnAccent provides onSelectionColourOf(accent),
         LocalThemeAccent provides selectionColourOf(SelectionColour.THEME, accentOf(choice.colours, plain), dark),
         LocalDarkColours provides darkScheme,
+        LocalIconColours provides iconColoursOf(choice.icons, scheme.onSurface, scheme.onSurfaceVariant, accent),
     ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
@@ -549,6 +555,8 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
         // Text on these pages is light, also when the phone is in light mode: before, text without a colour
         // of its own took the light theme's dark one and all but vanished ("Top artists" on Your month).
         androidx.compose.material3.LocalContentColor provides scheme.onSurface,
+        // Over a cover, icons keep the colour around them (#1729).
+        LocalIconColours provides null,
     ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
@@ -573,4 +581,5 @@ fun themeChoiceOf(settings: app.siansa.data.AppSettings): ThemeChoice = ThemeCho
     outline = settings.boxOutline,
     text = TextStrength.parse(settings.textStrength),
     values = ValueColour.parse(settings.valueColour),
+    icons = IconShade.parse(settings.iconShade),
 )

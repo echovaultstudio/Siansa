@@ -3,6 +3,9 @@
 package app.siansa.screenshots
 
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -2092,6 +2095,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         app.siansa.ui.NoticePillContent(app.siansa.ui.NoticeIcons.of("fire")!!, "103 Test")
                         app.siansa.ui.NoticePillContent(app.siansa.ui.NoticeIcons.of("album")!!, "12 new releases")
+                    }
+                }
+            },
+            // Icon colours (issue #1729; the owner, 14 Dec 2026: "the heart symbol on notices is not red"): a notice's
+            // heart red, star gold, what needs you orange and the rest the accent; then a plain icon in the Icon
+            // colour beside a heart, a star, the downloaded mark and the AI sparkle.
+            Scene("icon_colours") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    listOf(
+                        app.siansa.mix.Notices.liked(),
+                        app.siansa.mix.Notice(app.siansa.mix.NoticeKind.CUSTOM, "custom:a", "5 stars this week", "pinned/a", "star"),
+                        app.siansa.mix.Notices.needsYou(),
+                        app.siansa.mix.Notice(app.siansa.mix.NoticeKind.CUSTOM, "custom:b", "12 new releases", "pinned/b", "album"),
+                    ).forEach { notice ->
+                        app.siansa.ui.NoticePillContent(app.siansa.ui.noticeIcon(notice), notice.text, app.siansa.ui.noticeIconColour(notice))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.Icon(Icons.Rounded.Search, null)
+                        app.siansa.ui.Icon(Icons.Rounded.Favorite, null, tint = app.siansa.ui.HeartRed)
+                        app.siansa.ui.Icon(Icons.Rounded.Star, null, tint = app.siansa.ui.StarGold)
+                        app.siansa.ui.Icon(Icons.Rounded.DownloadForOffline, null, tint = app.siansa.ui.DoneGreen)
+                        app.siansa.ui.Icon(Icons.Rounded.AutoAwesome, null, tint = app.siansa.ui.SparkleOrange)
                     }
                 }
             },
