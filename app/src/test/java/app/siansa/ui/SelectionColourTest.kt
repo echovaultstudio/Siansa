@@ -68,6 +68,15 @@ class SelectionColourTest {
         assertEquals(Brand.Amber, accentFor(Brand.Amber, Color(0xFF121212)))
     }
 
+    /** A light page's deep accent on something dark (the taped card's label) is made light again. */
+    @Test fun anAccentForALightPageCanStillBeReadOnADarkLabel() {
+        val label = Color(0xFF1A1206)
+        for (choice in SelectionColour.entries) {
+            val onLightPage = accentFor(selectionColourOf(choice, Color(0xFF777777), dark = false), Color(0xFFFCFCFC))
+            assertTrue(choice.label, contrastOf(accentFor(onLightPage, label), label) >= ACCENT_WORDS_CONTRAST)
+        }
+    }
+
     @Test fun aChosenColourIsUsedAsItIs() {
         assertEquals(Color(0xFF2BB5A8), selectionColourOf(SelectionColour.TEAL, Brand.Amber, dark = true))
     }

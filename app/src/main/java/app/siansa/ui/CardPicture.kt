@@ -481,7 +481,7 @@ private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePai
             if (taped) {
                 // Its name on a label stuck on the paper.
                 Text(title, style = (if (maxWidth >= COLOUR_BIG) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium).copy(hyphens = androidx.compose.ui.text.style.Hyphens.None),
-                    fontWeight = FontWeight.Black, color = Brand.Amber,  // the label is always dark: a page's accent can be dark too (#1727)
+                    fontWeight = FontWeight.Black, color = accentFor(Accent, LABEL),  // the accent, in the shade for the label, which is always dark (#1727)
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.BottomStart).padding(Space.Small).graphicsLayer { rotationZ = -2f }.background(LABEL).padding(horizontal = Space.Small, vertical = Space.Tight))
             } else {
