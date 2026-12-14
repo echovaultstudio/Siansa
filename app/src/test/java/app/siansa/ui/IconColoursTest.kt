@@ -23,6 +23,8 @@ class IconColoursTest {
         assertEquals(IconShade.SOFT, themeChoiceOf(AppSettings()).icons)
         assertEquals(IconShade.ACCENT, themeChoiceOf(AppSettings(iconShade = "ACCENT")).icons)
         assertEquals(IconShade.SOFT, IconShade.parse("gone"))
+        // Not one of the scheme's parts: "Back to the scheme's own" neither shows for it nor undoes it.
+        org.junit.Assert.assertFalse(partsChanged(AppSettings(iconShade = "ACCENT")))
         assertEquals(soft, iconColoursOf(IconShade.SOFT, text, soft, accent).icon)
         assertEquals(text, iconColoursOf(IconShade.TEXT, text, soft, accent).icon)
         assertEquals(accent, iconColoursOf(IconShade.ACCENT, text, soft, accent).icon)

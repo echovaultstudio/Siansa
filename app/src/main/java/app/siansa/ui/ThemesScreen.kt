@@ -224,7 +224,7 @@ internal fun boxLightLabel(light: Int): String = when {
 
 /** Whether a part of the theme was changed from what its colour scheme gives. */
 internal fun partsChanged(s: app.siansa.data.AppSettings): Boolean =
-    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST" || s.iconShade != "SOFT"
+    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
 
 /** A swatch row's name and what it colours, over the swatches. */
 @Composable
