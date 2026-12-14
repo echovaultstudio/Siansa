@@ -192,6 +192,9 @@ private fun HueSlider(hue: Double, onHue: (Double) -> Unit, modifier: Modifier =
 @Composable
 private fun ColourPreview(seed: Int, dark: Boolean, modifier: Modifier) {
     val scheme = themeScheme(ThemeColours.YOURS, dark, seed = seed)
+    // The play button as the app would draw it with this colour: the accent that's picked, or this colour itself with
+    // "Match theme", in the shade for this preview's page (not the page behind it; Gitar's review of #1728).
+    val accent = previewAccent(LocalChoice.current.selection, scheme.primary, scheme.surface, dark)
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = scheme.surface,
@@ -207,8 +210,8 @@ private fun ColourPreview(seed: Int, dark: Boolean, modifier: Modifier) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
                 Text("Midnight City", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1,
                     modifier = Modifier.weight(1f).padding(horizontal = Space.Tight))
-                Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = scheme.onPrimary)
+                Box(Modifier.size(26.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = onSelectionColourOf(accent))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -237,6 +240,7 @@ private fun OpacitySlider(seed: Int, onChange: (Double) -> Unit, modifier: Modif
             Text(ThemeTones.opacityLabel(seed), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
+            colors = sliderColours(),
             value = ThemeTones.opacityOf(seed).toFloat(),
             onValueChange = { onChange(it.toDouble()) },
             valueRange = ThemeTones.MIN_OPACITY.toFloat()..1f,

@@ -265,6 +265,7 @@ private fun NumberRow(setting: BeatsMixSettings.Setting, value: Int, onPick: (In
         }
         val range = (setting.high - setting.low).coerceAtLeast(1)
         Slider(
+            colors = sliderColours(),
             value = moving,
             onValueChange = { moving = it },
             onValueChangeFinished = { if (moving.toInt() != value) onPick(moving.toInt()) },

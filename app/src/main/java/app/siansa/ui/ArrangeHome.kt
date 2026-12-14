@@ -58,7 +58,6 @@ import androidx.compose.runtime.Composable
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.AppSettings
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -1104,7 +1103,7 @@ internal fun SpacingRow(gap: Int, onChange: (Int) -> Unit) {
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = 0f..AppSettings.HOME_GAP_MAX.toFloat(),
             steps = AppSettings.HOME_GAP_MAX - 1,
-            colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
+            colors = sliderColours(),
             modifier = Modifier.weight(1f).testTag("homeSpacingSlider"),
         )
         Spacer(Modifier.width(Space.Page))

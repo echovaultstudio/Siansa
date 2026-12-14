@@ -265,16 +265,66 @@ internal fun readableOn(colour: Color, page: Color, min: Float = ACCENT_MIN_CONT
     return toward
 }
 
-/** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
-internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page)
+/** The accent a theme whose own colour is [themeColour] would have on [page], for a preview of that theme. */
+internal fun previewAccent(selection: SelectionColour, themeColour: Color, page: Color, dark: Boolean): Color =
+    accentFor(selectionColourOf(selection, themeColour, dark), page)
 
-/** Text and icons on [selected]: near black on light colours, white on dark ones. */
-internal fun onSelectionColourOf(selected: Color): Color =
-    if (0.2126f * selected.red + 0.7152f * selected.green + 0.0722f * selected.blue > 0.5f) Color(0xFF1A1400) else Color.White
+/** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
+internal fun accentFor(fill: Color, page: Color): Color {
+    if (contrastOf(fill, page) >= ACCENT_WORDS_CONTRAST) return fill
+    // Deeper or lighter with its hue and strength kept: mixed with black, amber came out a dull brown.
+    val (h, sat, l) = hslOf(fill)
+    val lighter = luminanceOf(page) <= 0.18f
+    for (step in 1..ACCENT_SHADES) {
+        val t = step / ACCENT_SHADES.toFloat()
+        val c = Color.hsl(h, sat, if (lighter) l + (1f - l) * t else l * (1f - t))
+        if (contrastOf(c, page) >= ACCENT_WORDS_CONTRAST) return c
+    }
+    return if (lighter) Color.White else Color.Black
+}
+private const val ACCENT_SHADES = 40
+
+/**
+ * The accent is words too (group headings, text buttons, a text box's label), so it gets the contrast words need,
+ * not the 3 to 1 of an icon: on a light page amber was a pale tan at 3 to 1 once every control took it (#1727).
+ */
+internal const val ACCENT_WORDS_CONTRAST = 4.5f
+
+/** Text and icons on [selected]: near black or white, whichever stands out more. */
+internal fun onSelectionColourOf(selected: Color): Color {
+    // Whichever reads better: Pink and Red got white at 3.6 to 1 where near black is 5 to 1, and buttons' words
+    // are on the accent now (#1727).
+    val ink = Color(0xFF1A1400)
+    return if (contrastOf(ink, selected) >= contrastOf(Color.White, selected)) ink else Color.White
+}
 
 /** [this] with selected items in [selected]: Material's chips, tab bar and segmented buttons use the secondary container. */
 private fun ColorScheme.withSelection(selected: Color): ColorScheme =
     copy(secondaryContainer = selected, onSecondaryContainer = onSelectionColourOf(selected))
+
+/**
+ * [this] with everything Material draws as on, focused or pressable in [accent] (issue #1727; the owner, 14 Dec 2026:
+ * "activated stuff like search bar takes on theme colour instead of accent"). A text field's line and cursor, a
+ * switch, a slider, a tick box, a loading ring and a text button all take the scheme's `primary`, which was the
+ * theme's colour: with the Ocean theme and the Amber accent a page showed blue and amber as "on". The theme now only
+ * tints pages and boxes; the theme's own colour is still [ThemeAccent].
+ */
+internal fun ColorScheme.withAccent(accent: Color): ColorScheme =
+    copy(primary = accent, onPrimary = onSelectionColourOf(accent))
+
+/**
+ * A slider whose way still to go is grey, so how far it's set reads at a glance: Material draws that part in the
+ * chosen items' fill, which is the accent too, and the whole track came out one colour (#1727).
+ */
+@Composable
+fun sliderColours(): androidx.compose.material3.SliderColors = androidx.compose.material3.SliderDefaults.colors(
+    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** The part of a progress bar not reached yet: grey, for the same reason as [sliderColours]. */
+val ProgressTrack: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
 /** The chosen theme; a fresh install's is Mono with the Amber accent (issue #728). */
 data class ThemeChoice(
@@ -468,11 +518,11 @@ fun SiansaTheme(choice: ThemeChoice = ThemeChoice(), content: @Composable () -> 
     val dark = isDark(choice)
     val plain = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), dark)
-    val scheme = plain.withSelection(fill).withParts(choice, dark, fill)
     val accent = accentFor(fill, plain.surface)
+    val scheme = plain.withSelection(fill).withParts(choice, dark, fill).withAccent(accent)
     val darkPlain = if (dark) plain else themeScheme(choice.colours, true, choice.pureBlack, choice.seed, choice.surfaces)
     val darkFill = selectionColourOf(choice.selection, accentOf(choice.colours, darkPlain), true)
-    val darkScheme = darkPlain.withSelection(darkFill).withParts(choice, true, darkFill)
+    val darkScheme = darkPlain.withSelection(darkFill).withParts(choice, true, darkFill).withAccent(accentFor(darkFill, darkPlain.surface))
     CompositionLocalProvider(
         LocalChoice provides choice,
         LocalAccent provides accent,
@@ -490,8 +540,8 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
     val choice = LocalChoice.current
     val plain = themeScheme(choice.colours, true, seed = choice.seed, surfaces = choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), true)
-    val scheme = plain.withSelection(fill).withParts(choice, true, fill)
     val accent = accentFor(fill, plain.surface)
+    val scheme = plain.withSelection(fill).withParts(choice, true, fill).withAccent(accent)
     CompositionLocalProvider(
         LocalAccent provides accent,
         LocalOnAccent provides onSelectionColourOf(accent),
@@ -508,7 +558,7 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
 val BrandGradient: List<Color>
     @Composable @ReadOnlyComposable get() =
         if (LocalChoice.current.colours == ThemeColours.SIANSA) listOf(Brand.Amber, Brand.VioletDeep)
-        else listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+        else listOf(ThemeAccent, MaterialTheme.colorScheme.tertiary)  // the theme's own: the scheme's primary is the accent (#1727)
 
 /** The theme saved in [settings]. */
 fun themeChoiceOf(settings: app.siansa.data.AppSettings): ThemeChoice = ThemeChoice(

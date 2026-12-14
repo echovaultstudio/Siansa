@@ -21,6 +21,62 @@ class SelectionColourTest {
         assertEquals(MonoOnDark, selectionColourOf(SelectionColour.THEME, Color(0xFF777777), dark = true))
     }
 
+    /**
+     * Issue #1727 (the owner, 14 Dec 2026: "activated stuff like search bar takes on theme colour instead of accent"):
+     * what Material draws as on or focused (a field's line, a switch, a loading ring, a text button) is the accent.
+     */
+    @Test fun controlsTakeTheAccentNotTheThemesColour() {
+        val ocean = androidx.compose.material3.lightColorScheme(primary = Color(0xFF1F6FD1), onPrimary = Color.White)
+        val scheme = ocean.withAccent(Brand.Amber)
+        assertEquals(Brand.Amber, scheme.primary)
+        assertEquals(onSelectionColourOf(Brand.Amber), scheme.onPrimary)
+        // Only the two change: pages, boxes and the chosen items' fill are as they were.
+        assertEquals(ocean.surface, scheme.surface)
+        assertEquals(ocean.primaryContainer, scheme.primaryContainer)
+        assertEquals(ocean.secondaryContainer, scheme.secondaryContainer)
+        assertEquals(ocean.tertiary, scheme.tertiary)
+        // Every accent that can be picked: what's written on a filled control can be read.
+        for (choice in SelectionColour.entries) for (dark in listOf(true, false)) {
+            val page = if (dark) Color(0xFF121212) else Color(0xFFFCFCFC)
+            val accent = accentFor(selectionColourOf(choice, Color(0xFF1F6FD1), dark), page)
+            val made = ocean.withAccent(accent)
+            assertTrue("${choice.label}, dark $dark: on the page", contrastOf(made.primary, page) >= ACCENT_MIN_CONTRAST)
+            assertTrue("${choice.label}, dark $dark: as words", contrastOf(made.primary, page) >= ACCENT_WORDS_CONTRAST)
+            // Words on a button: near black or white, whichever is better (Pink and Red had white at 3.6). The worst
+            // colour for both still gives 4.3 to 1.
+            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= 4.2f)
+        }
+    }
+
+    /** Your colour's preview: the play button is the picked colour with "Match theme", else the accent that's set. */
+    @Test fun aPreviewShowsTheAccentThatThemeWouldHave() {
+        val picked = Color(0xFF6CB0FF); val page = Color(0xFF121212)
+        assertEquals(picked, previewAccent(SelectionColour.THEME, picked, page, dark = true))
+        assertEquals(Color(0xFF2BB5A8), previewAccent(SelectionColour.TEAL, picked, page, dark = true))
+        // On a light preview it's the shade for that page.
+        assertTrue(contrastOf(previewAccent(SelectionColour.AMBER, picked, Color.White, dark = false), Color.White) >= ACCENT_WORDS_CONTRAST)
+    }
+
+    /** On a light page amber is a deep amber, not the brown that mixing it with black gave (#1727). */
+    @Test fun aDeeperAccentKeepsItsColour() {
+        val deep = accentFor(Brand.Amber, Color(0xFFFCFCFC))
+        assertTrue(contrastOf(deep, Color(0xFFFCFCFC)) >= ACCENT_WORDS_CONTRAST)
+        val (hue, strength, _) = hslOf(deep)
+        assertEquals(hslOf(Brand.Amber).first, hue, 2f)
+        assertTrue("strength $strength", strength > 0.9f)
+        // Readable already: left as it is.
+        assertEquals(Brand.Amber, accentFor(Brand.Amber, Color(0xFF121212)))
+    }
+
+    /** A light page's deep accent on something dark (the taped card's label) is made light again. */
+    @Test fun anAccentForALightPageCanStillBeReadOnADarkLabel() {
+        val label = Color(0xFF1A1206)
+        for (choice in SelectionColour.entries) {
+            val onLightPage = accentFor(selectionColourOf(choice, Color(0xFF777777), dark = false), Color(0xFFFCFCFC))
+            assertTrue(choice.label, contrastOf(accentFor(onLightPage, label), label) >= ACCENT_WORDS_CONTRAST)
+        }
+    }
+
     @Test fun aChosenColourIsUsedAsItIs() {
         assertEquals(Color(0xFF2BB5A8), selectionColourOf(SelectionColour.TEAL, Brand.Amber, dark = true))
     }

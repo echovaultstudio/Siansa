@@ -107,6 +107,7 @@ private fun DbSliderRow(
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp))
         Slider(
+            colors = sliderColours(),
             value = value,
             onValueChange = { onChange(it.roundToInt().toFloat()) },
             onValueChangeFinished = onDone,
