@@ -270,7 +270,19 @@ internal fun previewAccent(selection: SelectionColour, themeColour: Color, page:
     accentFor(selectionColourOf(selection, themeColour, dark), page)
 
 /** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
-internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page, ACCENT_WORDS_CONTRAST)
+internal fun accentFor(fill: Color, page: Color): Color {
+    if (contrastOf(fill, page) >= ACCENT_WORDS_CONTRAST) return fill
+    // Deeper or lighter with its hue and strength kept: mixed with black, amber came out a dull brown.
+    val (h, sat, l) = hslOf(fill)
+    val lighter = luminanceOf(page) <= 0.18f
+    for (step in 1..ACCENT_SHADES) {
+        val t = step / ACCENT_SHADES.toFloat()
+        val c = Color.hsl(h, sat, if (lighter) l + (1f - l) * t else l * (1f - t))
+        if (contrastOf(c, page) >= ACCENT_WORDS_CONTRAST) return c
+    }
+    return if (lighter) Color.White else Color.Black
+}
+private const val ACCENT_SHADES = 40
 
 /**
  * The accent is words too (group headings, text buttons, a text box's label), so it gets the contrast words need,

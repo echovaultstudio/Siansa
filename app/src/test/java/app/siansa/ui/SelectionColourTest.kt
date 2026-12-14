@@ -57,6 +57,17 @@ class SelectionColourTest {
         assertTrue(contrastOf(previewAccent(SelectionColour.AMBER, picked, Color.White, dark = false), Color.White) >= ACCENT_WORDS_CONTRAST)
     }
 
+    /** On a light page amber is a deep amber, not the brown that mixing it with black gave (#1727). */
+    @Test fun aDeeperAccentKeepsItsColour() {
+        val deep = accentFor(Brand.Amber, Color(0xFFFCFCFC))
+        assertTrue(contrastOf(deep, Color(0xFFFCFCFC)) >= ACCENT_WORDS_CONTRAST)
+        val (hue, strength, _) = hslOf(deep)
+        assertEquals(hslOf(Brand.Amber).first, hue, 2f)
+        assertTrue("strength $strength", strength > 0.9f)
+        // Readable already: left as it is.
+        assertEquals(Brand.Amber, accentFor(Brand.Amber, Color(0xFF121212)))
+    }
+
     @Test fun aChosenColourIsUsedAsItIs() {
         assertEquals(Color(0xFF2BB5A8), selectionColourOf(SelectionColour.TEAL, Brand.Amber, dark = true))
     }
