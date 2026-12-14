@@ -46,6 +46,15 @@ class SelectionColourTest {
         }
     }
 
+    /** Your colour's preview: the play button is the picked colour with "Match theme", else the accent that's set. */
+    @Test fun aPreviewShowsTheAccentThatThemeWouldHave() {
+        val picked = Color(0xFF1F6FD1); val page = Color(0xFF121212)
+        assertEquals(picked, previewAccent(SelectionColour.THEME, picked, page, dark = true))
+        assertEquals(Color(0xFF2BB5A8), previewAccent(SelectionColour.TEAL, picked, page, dark = true))
+        // On a light preview it's the shade for that page.
+        assertTrue(contrastOf(previewAccent(SelectionColour.AMBER, picked, Color.White, dark = false), Color.White) >= ACCENT_MIN_CONTRAST)
+    }
+
     @Test fun aChosenColourIsUsedAsItIs() {
         assertEquals(Color(0xFF2BB5A8), selectionColourOf(SelectionColour.TEAL, Brand.Amber, dark = true))
     }

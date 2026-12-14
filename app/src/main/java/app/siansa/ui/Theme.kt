@@ -265,6 +265,10 @@ internal fun readableOn(colour: Color, page: Color, min: Float = ACCENT_MIN_CONT
     return toward
 }
 
+/** The accent a theme whose own colour is [themeColour] would have on [page], for a preview of that theme. */
+internal fun previewAccent(selection: SelectionColour, themeColour: Color, page: Color, dark: Boolean): Color =
+    accentFor(selectionColourOf(selection, themeColour, dark), page)
+
 /** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
 internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page)
 
