@@ -316,6 +316,13 @@ internal fun ColorScheme.withAccent(accent: Color): ColorScheme =
     copy(primary = accent, onPrimary = onSelectionColourOf(accent))
 
 /**
+ * [this] with what went wrong in the Problem colour that's set (issue #1731): Material's own error red is what a
+ * failed line, a wrong text box and a "Remove" in words are drawn in, so setting it here reaches them all.
+ */
+internal fun ColorScheme.withProblem(problem: NoticeColour): ColorScheme =
+    problem.on(surface).let { copy(error = it, onError = onSelectionColourOf(it)) }
+
+/**
  * A slider whose way still to go is grey, so how far it's set reads at a glance: Material draws that part in the
  * chosen items' fill, which is the accent too, and the whole track came out one colour (#1727).
  */
@@ -348,6 +355,8 @@ data class ThemeChoice(
     val values: ValueColour = ValueColour.FROST,
     /** The colour of normal icons (issue #1729). */
     val icons: IconShade = IconShade.SOFT,
+    /** The colour of each kind of notice (issue #1731). */
+    val notices: NoticeColours = NoticeColours(),
 )
 
 /** [this] with [choice]'s boxes and text: the parts of the theme set apart from its colour scheme. */
@@ -524,10 +533,10 @@ fun SiansaTheme(choice: ThemeChoice = ThemeChoice(), content: @Composable () -> 
     val plain = themeScheme(choice.colours, dark, choice.pureBlack, choice.seed, choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), dark)
     val accent = accentFor(fill, plain.surface)
-    val scheme = plain.withSelection(fill).withParts(choice, dark, fill).withAccent(accent)
+    val scheme = plain.withSelection(fill).withParts(choice, dark, fill).withAccent(accent).withProblem(choice.notices.problem)
     val darkPlain = if (dark) plain else themeScheme(choice.colours, true, choice.pureBlack, choice.seed, choice.surfaces)
     val darkFill = selectionColourOf(choice.selection, accentOf(choice.colours, darkPlain), true)
-    val darkScheme = darkPlain.withSelection(darkFill).withParts(choice, true, darkFill).withAccent(accentFor(darkFill, darkPlain.surface))
+    val darkScheme = darkPlain.withSelection(darkFill).withParts(choice, true, darkFill).withAccent(accentFor(darkFill, darkPlain.surface)).withProblem(choice.notices.problem)
     CompositionLocalProvider(
         LocalChoice provides choice,
         LocalAccent provides accent,
@@ -547,7 +556,7 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
     val plain = themeScheme(choice.colours, true, seed = choice.seed, surfaces = choice.surfaces)
     val fill = selectionColourOf(choice.selection, accentOf(choice.colours, plain), true)
     val accent = accentFor(fill, plain.surface)
-    val scheme = plain.withSelection(fill).withParts(choice, true, fill).withAccent(accent)
+    val scheme = plain.withSelection(fill).withParts(choice, true, fill).withAccent(accent).withProblem(choice.notices.problem)
     CompositionLocalProvider(
         LocalAccent provides accent,
         LocalOnAccent provides onSelectionColourOf(accent),
@@ -582,4 +591,5 @@ fun themeChoiceOf(settings: app.siansa.data.AppSettings): ThemeChoice = ThemeCho
     text = TextStrength.parse(settings.textStrength),
     values = ValueColour.parse(settings.valueColour),
     icons = IconShade.parse(settings.iconShade),
+    notices = NoticeColours.parse(settings.noticeColours),
 )

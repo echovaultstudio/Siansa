@@ -52,7 +52,7 @@ class IconColoursTest {
         assertEquals(NoticeIconGroup.STAR, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:b", "Five stars", "pinned/b", "star")))
         assertEquals(NoticeIconGroup.WARNING, noticeIconGroup(Notices.needsYou()))
         assertEquals(NoticeIconGroup.PLAIN, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:c", "New", "pinned/c", "album")))
-        assertEquals(NoticeIconGroup.PLAIN, noticeIconGroup(Notices.update("1.11.0")))
+        assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }
 
     @Test fun theFixedColoursCanBeSeenOnLightAndDarkPages() {

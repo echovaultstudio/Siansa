@@ -2098,6 +2098,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Notice colours (issue #1731): the four kinds under Settings › Theme, each with its icon and nine colours
+            // to pick from, one of them changed; then a service's dot and lines in the Done, Warning and Problem colours.
+            Scene("notice_colours") {
+                val set = app.siansa.ui.NoticeColours(tip = app.siansa.ui.NoticeColour.VIOLET)
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoticeTone.entries.forEach { tone -> app.siansa.ui.NoticeColourRow(tone, set.of(tone)) {} }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.NoticeTone.entries.forEach { tone ->
+                            Text(tone.label, color = app.siansa.ui.noticeColour(tone), style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text("Wrong password", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            },
             // Icon colours (issue #1729; the owner, 14 Dec 2026: "the heart symbol on notices is not red"): a notice's
             // heart red, star gold, what needs you orange and the rest the accent; then a plain icon in the Icon
             // colour beside a heart, a star, the downloaded mark and the AI sparkle.

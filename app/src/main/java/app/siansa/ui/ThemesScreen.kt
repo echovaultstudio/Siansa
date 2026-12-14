@@ -195,6 +195,23 @@ fun ThemesScreen(nav: NavController) {
                     graph.settings.setThemeParts(iconShade = it.name)
                 }
             }
+
+            // What the app says about itself, in four kinds with a colour each (issue #1731).
+            SettingsGroup("Notices") {
+                Hint("The colour of a notice's icon, or of the line that says it. Other words stay as they are.")
+                NoticeTone.entries.forEach { tone ->
+                    NoticeColourRow(tone, choice.notices.of(tone)) { pick ->
+                        AppLog.i("Themes", "Notice colour, ${tone.label}: ${pick.label}")
+                        graph.settings.setNoticeColours(choice.notices.with(tone, pick).format())
+                    }
+                }
+                if (choice.notices != NoticeColours()) {
+                    ActionRow("Back to their own colours", "Reset", "noticeColoursReset", hint = "Blue, green, orange and red.") {
+                        AppLog.i("Themes", "Notice colours: reset")
+                        graph.settings.setNoticeColours("")
+                    }
+                }
+            }
             // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Screen", tag = "status-bar") {
