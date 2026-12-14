@@ -164,14 +164,10 @@ internal fun bestLines(s: AppSettings, health: Map<String, ServiceCheck>): List<
 internal fun okGreen(background: Color): Color =
     if (background.luminance() > 0.5f) Color(0xFF1E7A46) else Color(0xFF7FD1A0)
 
-/** The orange of "look at this", kept apart from the accent, which can be red or green (#1727). */
-internal fun warnOrange(background: Color): Color =
-    if (background.luminance() > 0.5f) Color(0xFFB4500A) else Color(0xFFFF9A5C)
-
 /** A dot: green when a check passed, red when it failed, grey while unchecked or off. */
 @Composable
 internal fun ServiceDot(ok: Boolean?, modifier: Modifier = Modifier) {
-    val colour = when (ok) { true -> okGreen(MaterialTheme.colorScheme.background); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }
+    val colour = when (ok) { true -> noticeColour(NoticeTone.DONE); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }
     Box(modifier.size(8.dp).background(colour, CircleShape))  // spacing: exact
 }
 
@@ -221,7 +217,7 @@ fun ServicesScreen(nav: NavController) {
                                 when (line.mark) { "ok" -> "✓"; "bad" -> "✕"; "warn" -> "!"; "dash" -> "–"; else -> "○" },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = when (line.mark) { "ok" -> okGreen(MaterialTheme.colorScheme.background); "bad" -> MaterialTheme.colorScheme.error; "warn" -> warnOrange(MaterialTheme.colorScheme.background); else -> MaterialTheme.colorScheme.onSurfaceVariant },
+                                color = when (line.mark) { "ok" -> noticeColour(NoticeTone.DONE); "bad" -> MaterialTheme.colorScheme.error; "warn" -> noticeColour(NoticeTone.WARNING); else -> MaterialTheme.colorScheme.onSurfaceVariant },
                             )
                         }
                         Column(Modifier.weight(1f)) {

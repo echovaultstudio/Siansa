@@ -377,6 +377,8 @@ data class AppSettings(
     val valueColour: String = "FROST",
     /** The colour of normal icons (issue #1729): "SOFT" (the hints' grey), "TEXT" or "ACCENT". */
     val iconShade: String = "SOFT",
+    /** The colour of each kind of notice, Tip, Done, Warning and Problem in that order (issue #1731); "": their own. */
+    val noticeColours: String = "",
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -752,6 +754,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
         valueColour = prefs.getString("value_colour", null) ?: "FROST",
         iconShade = prefs.getString("icon_shade", null) ?: "SOFT",
+        noticeColours = prefs.getString("notice_colours", null).orEmpty(),
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -1308,6 +1311,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         prefs.edit().putString("box_colour", next.boxColour).putInt("box_light", next.boxLight).putBoolean("box_outline", next.boxOutline)
             .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).putString("icon_shade", next.iconShade).apply()
         _state.value = next
+    }
+
+    /** The four notice colours, as [app.siansa.ui.NoticeColours] writes them. */
+    fun setNoticeColours(saved: String) {
+        prefs.edit().putString("notice_colours", saved).apply()
+        _state.value = _state.value.copy(noticeColours = saved)
     }
 
     fun setSelectionColour(name: String) {

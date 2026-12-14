@@ -96,22 +96,23 @@ internal val Gold = Color(0xFFFFC93C)
 val StarGold: Color
     @Composable @ReadOnlyComposable get() = shadeOn(Gold, iconPage, ACCENT_MIN_CONTRAST)
 
-/** Done, and kept on the phone: the green of "working". */
+/** Done, and kept on the phone: the Done colour of the notices (green until it's set, issue #1731). */
 val DoneGreen: Color
-    @Composable @ReadOnlyComposable get() = okGreen(iconPage)
+    @Composable @ReadOnlyComposable get() = noticeColour(NoticeTone.DONE)
 
 /** Made by Siansa: Siansa's own orange, whatever the accent. */
 val SparkleOrange: Color
     @Composable @ReadOnlyComposable get() = shadeOn(Brand.Amber, iconPage, ACCENT_MIN_CONTRAST)
 
 /** What a notice's icon is, for its colour. */
-enum class NoticeIconGroup { HEART, STAR, WARNING, PLAIN }
+enum class NoticeIconGroup { HEART, STAR, WARNING, TIP, PLAIN }
 
-/** A notice's icon's group: a heart, a star and what needs you have their own colours, the rest take the accent. */
+/** A notice's icon's group: a heart, a star, what needs you and a newer Siansa have their own colours, the rest take the accent. */
 fun noticeIconGroup(notice: Notice): NoticeIconGroup = when (noticeIcon(notice)) {
     NoticeIcons.of("heart") -> NoticeIconGroup.HEART
     NoticeIcons.of("star") -> NoticeIconGroup.STAR
     noticeIcon(app.siansa.mix.NoticeKind.NEEDS_YOU) -> NoticeIconGroup.WARNING
+    noticeIcon(app.siansa.mix.NoticeKind.UPDATE) -> NoticeIconGroup.TIP
     else -> NoticeIconGroup.PLAIN
 }
 
@@ -121,6 +122,7 @@ fun noticeIconGroup(notice: Notice): NoticeIconGroup = when (noticeIcon(notice))
 fun noticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice)) {
     NoticeIconGroup.HEART -> HeartRed
     NoticeIconGroup.STAR -> StarGold
-    NoticeIconGroup.WARNING -> warnOrange(iconPage)
+    NoticeIconGroup.WARNING -> noticeColour(NoticeTone.WARNING)
+    NoticeIconGroup.TIP -> noticeColour(NoticeTone.TIP)
     NoticeIconGroup.PLAIN -> Accent
 }
