@@ -116,10 +116,40 @@ fun noticeIconGroup(notice: Notice): NoticeIconGroup = when (noticeIcon(notice))
     else -> NoticeIconGroup.PLAIN
 }
 
-/** The colour of a notice's icon (the owner, 14 Dec 2026: "the heart symbol on notices is not red"). */
+/** What a notice's icon can be coloured: Auto, the accent, the Icon colour, or one of the palette's colours. */
+class NoticeIconChoice(val key: String, val label: String)
+
+/** Every choice, Auto first. Its key is what's saved; "" is Auto. */
+val NOTICE_ICON_CHOICES: List<NoticeIconChoice> =
+    listOf(NoticeIconChoice("", "Auto"), NoticeIconChoice("ACCENT", "Accent"), NoticeIconChoice("ICON", "Icon colour")) +
+        NoticeColour.entries.map { NoticeIconChoice(it.name, it.label) }
+
+/** The choice saved as [key]; what can't be read is Auto. */
+fun noticeIconChoice(key: String?): NoticeIconChoice = NOTICE_ICON_CHOICES.firstOrNull { it.key == key?.trim() } ?: NOTICE_ICON_CHOICES.first()
+
+/**
+ * The colour of a notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the icons"): the one
+ * picked for it under Settings › Home, or, on Auto, the one that suits its icon. The colours themselves are the
+ * theme's: change the accent, the Icon colour or what Blue is there, and every notice that wears it follows.
+ */
 @Composable
 @ReadOnlyComposable
-fun noticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice)) {
+fun noticeIconColour(notice: Notice): Color = noticeIconColour(notice.colour, autoNoticeIconColour(notice))
+
+/** [picked] as a colour on this page; [auto] when it's Auto. */
+@Composable
+@ReadOnlyComposable
+fun noticeIconColour(picked: String?, auto: Color): Color = when (val key = noticeIconChoice(picked).key) {
+    "" -> auto
+    "ACCENT" -> Accent
+    "ICON" -> LocalIconColours.current?.icon ?: MaterialTheme.colorScheme.onSurfaceVariant
+    else -> NoticeColour.valueOf(key).on(iconPage)
+}
+
+/** Auto: the colour that suits a notice's icon (the owner, 14 Dec 2026: "the heart symbol on notices is not red"). */
+@Composable
+@ReadOnlyComposable
+fun autoNoticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice)) {
     NoticeIconGroup.HEART -> HeartRed
     NoticeIconGroup.STAR -> StarGold
     NoticeIconGroup.WARNING -> noticeColour(NoticeTone.WARNING)

@@ -153,6 +153,13 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 // Its icon on the pill (the owner, 18 Nov): Auto is an album for albums and a note for songs.
                 EditorHeading("Icon")
                 NoticeIconPicker(c.noticeIcon) { change(c.copy(noticeIcon = it)) }
+                // Its colour (issue #1733): Auto is the colour that suits the icon, a heart red, a star gold.
+                EditorHeading("Icon colour: ${noticeIconChoice(c.noticeColour).label}")
+                NoticeIconColourPicker(
+                    c.title.ifBlank { "Notice" }, c.noticeColour,
+                    autoNoticeIconColour(app.siansa.mix.Notice(app.siansa.mix.NoticeKind.CUSTOM, "", "", "", c.noticeIconKey)),
+                    "ownNoticeIconColour",
+                ) { change(c.copy(noticeColour = it)) }
             }
 
             EditorHeading("Shows")

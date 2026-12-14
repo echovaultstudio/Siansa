@@ -108,7 +108,7 @@ class SettingsLayoutTest {
         // Home: the top of Home, the notices, the rows and the menu's order.
         assertEquals(listOf("Top of Home", "Kinds of notice", "Your own notices", "Rows", "Home menu", "Related"), groups("SettingsPages.kt", "fun HomeSettingsScreen(", "fun NoticeKinds("))
         // Theme: light or dark, the colours with dynamic colours, the icons, the status bar and animated covers.
-        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Notices", "Screen", "Covers"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen", "Covers"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
         // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
         // all under Navigation since 6 Dec.
         assertEquals(listOf("Buttons", "Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))

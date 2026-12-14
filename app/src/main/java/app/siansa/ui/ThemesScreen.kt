@@ -196,9 +196,10 @@ fun ThemesScreen(nav: NavController) {
                 }
             }
 
-            // What the app says about itself, in four kinds with a colour each (issue #1731).
-            SettingsGroup("Notices") {
-                Hint("The colour of a notice's icon, or of the line that says it. Other words stay as they are.")
+            // What the app says about itself, in four kinds with a colour each (issue #1731). "Status colours", not
+            // "Notices": those are Home's chips, whose icons are coloured under Settings › Home (issue #1733).
+            SettingsGroup("Status colours", tag = "status-colours") {
+                Hint("For what Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too: Settings › Home.")
                 NoticeTone.entries.forEach { tone ->
                     NoticeColourRow(tone, choice.notices.of(tone)) { pick ->
                         AppLog.i("Themes", "Notice colour, ${tone.label}: ${pick.label}")

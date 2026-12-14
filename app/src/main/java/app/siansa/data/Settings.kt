@@ -379,6 +379,8 @@ data class AppSettings(
     val iconShade: String = "SOFT",
     /** The colour of each kind of notice, Tip, Done, Warning and Problem in that order (issue #1731); "": their own. */
     val noticeColours: String = "",
+    /** The colour picked for each kind of Home's notices' icon (issue #1733); a kind that isn't here is Auto. */
+    val noticeIconColours: app.siansa.mix.NoticeIconColours = app.siansa.mix.NoticeIconColours(),
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -755,6 +757,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         valueColour = prefs.getString("value_colour", null) ?: "FROST",
         iconShade = prefs.getString("icon_shade", null) ?: "SOFT",
         noticeColours = prefs.getString("notice_colours", null).orEmpty(),
+        noticeIconColours = app.siansa.mix.NoticeIconColours.parse(prefs.getString("notice_icon_colours", null)),
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -944,6 +947,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val notices = _state.value.notices.with(kind, mode)
         prefs.edit().putString("notices", notices.format()).apply()
         _state.value = _state.value.copy(notices = notices)
+    }
+
+    /** A kind of notice's icon in [colour], by the colour's name; "" is Auto. */
+    fun setNoticeIconColour(kind: app.siansa.mix.NoticeKind, colour: String) {
+        val colours = _state.value.noticeIconColours.with(kind, colour)
+        prefs.edit().putString("notice_icon_colours", colours.format()).apply()
+        _state.value = _state.value.copy(noticeIconColours = colours)
     }
 
     /** Now playing and the album, artist and playlist pages in the cover's colours (issues #970, #1028). */

@@ -80,7 +80,32 @@ data class NoticePrefs(val modes: Map<NoticeKind, NoticeMode> = emptyMap(), val 
 
 /** One chip. [key] names what it's about ("carry_on:book-12", "month:2026-10"), so the row can tell two apart. */
 /** [icon]: a notice of your own's icon, by its key ([NOTICE_ICONS]); the others' come from their [kind]. */
-data class Notice(val kind: NoticeKind, val key: String, val text: String, val route: String, val icon: String = "")
+/** [colour]: its icon's colour as it was picked ([NoticeIconColours]); "" is Auto, the colour that suits the icon. */
+data class Notice(val kind: NoticeKind, val key: String, val text: String, val route: String, val icon: String = "", val colour: String = "")
+
+/**
+ * The colour picked for each kind of notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the
+ * icons"), by the colour's name; a kind that isn't here is Auto. A notice of your own keeps its colour on its card.
+ */
+data class NoticeIconColours(val picked: Map<NoticeKind, String> = emptyMap()) {
+    fun of(kind: NoticeKind): String = picked[kind].orEmpty()
+
+    /** [kind]'s icon in [colour]; "" puts it back to Auto. */
+    fun with(kind: NoticeKind, colour: String): NoticeIconColours =
+        NoticeIconColours(if (colour.isBlank()) picked - kind else picked + (kind to colour.trim()))
+
+    /** "liked:PINK,update:QUIET", in the kinds' order. */
+    fun format(): String = NoticeKind.entries.mapNotNull { k -> picked[k]?.let { "${k.id}:$it" } }.joinToString(",")
+
+    companion object {
+        /** [saved] read back; an unknown kind or an empty colour is left out. Whether a colour's name is known is for the one that draws it. */
+        fun parse(saved: String?): NoticeIconColours = NoticeIconColours(saved.orEmpty().split(',').mapNotNull { part ->
+            val kind = NoticeKind.byId(part.substringBefore(':')) ?: return@mapNotNull null
+            val colour = part.substringAfter(':', "").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            kind to colour
+        }.toMap())
+    }
+}
 
 object Notices {
     /** At most this many chips. */
@@ -162,8 +187,8 @@ object Notices {
     fun liked(): Notice = Notice(NoticeKind.LIKED, "liked", "Liked songs", "liked")
 
     /** A notice of your own: how many its rules found and its name ("12 new releases"); none while it finds none. */
-    fun custom(id: String, name: String, found: Int, icon: String = "", showCount: Boolean = true): Notice? = if (found <= 0) null else
-        Notice(NoticeKind.CUSTOM, "custom:$id:$found", if (showCount) "$found ${name.trim()}" else name.trim().replaceFirstChar { it.uppercase() }, "pinned/$id", icon)
+    fun custom(id: String, name: String, found: Int, icon: String = "", showCount: Boolean = true, colour: String = ""): Notice? = if (found <= 0) null else
+        Notice(NoticeKind.CUSTOM, "custom:$id:$found", if (showCount) "$found ${name.trim()}" else name.trim().replaceFirstChar { it.uppercase() }, "pinned/$id", icon, colour)
 
     fun newArtists(count: Int, today: LocalDate): Notice? = if (count <= 0) null else
         Notice(NoticeKind.NEW_ARTISTS, "artists:$today", if (count == 1) "1 artist for you" else "$count artists for you", "discover")

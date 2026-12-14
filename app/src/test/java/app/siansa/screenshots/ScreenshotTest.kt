@@ -2098,6 +2098,22 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A colour for each notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the
+            // icons"): under two kinds of notice, one on Auto and one picked, the icon as it shows, what's picked and
+            // the twelve to pick from; then pills in the picked colours.
+            Scene("notice_icon_colours") {
+                val picked = app.siansa.mix.NoticeIconColours().with(app.siansa.mix.NoticeKind.NEW_ALBUMS, "TEAL")
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoticeKinds(
+                        app.siansa.mix.NoticePrefs(), picked, onColour = { _, _ -> },
+                    ) { _, _ -> }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        listOf(app.siansa.mix.Notices.liked().copy(colour = "PINK"), app.siansa.mix.Notices.liked().copy(colour = "ICON"), app.siansa.mix.Notices.liked()).forEach { n ->
+                            app.siansa.ui.NoticePillContent(app.siansa.ui.noticeIcon(n), "Liked", app.siansa.ui.noticeIconColour(n))
+                        }
+                    }
+                }
+            },
             // Notice colours (issue #1731): the four kinds under Settings › Theme, each with its icon and nine colours
             // to pick from, one of them changed; then a service's dot and lines in the Done, Warning and Problem colours.
             Scene("notice_colours") {

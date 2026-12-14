@@ -210,11 +210,16 @@ row, or set each kind to **Pinned**, **Automatic** or **Off**. Pinned kinds alwa
 pin them, and are never pushed out by other notices; the automatic ones fill the places left. The notices are
 always at the top of Home, so they're not in Arrange Home.
 
+**Each notice's icon colour**: under each kind in Settings › Home there's a row of colours for its icon. **Auto**
+(the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Warning colour, a
+newer Siansa the Tip colour, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
+colours. The colours themselves are the theme's (Settings › Theme), so a notice follows when you change them there.
+
 **Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
 songs or albums, then rules on their details to keep or leave out: a genre, an artist, an album, a record label, a
 release type, the year, the length, when it was added or last played, play and skip counts, favourites, compilations.
-Give it the words to show after the number ("new releases"), and an **Icon** for its pill (**Auto**: an album for
-albums, a note for songs). **Show the number** off shows only the words ("New releases"). It shows while its rules find any, and a tap opens what
+Give it the words to show after the number ("new releases"), an **Icon** for its pill (**Auto**: an album for
+albums, a note for songs) and an **Icon colour**, from the same colours as the other notices. **Show the number** off shows only the words ("New releases"). It shows while its rules find any, and a tap opens what
 it found. The switch beside each one turns it off without removing it.
 
 ## What's new after an update

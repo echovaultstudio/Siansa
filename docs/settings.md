@@ -133,7 +133,7 @@ top of Home.
 - **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (8 from the start; they're what you played last,
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
-  **Off**; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
+  **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
 - **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' colours and the
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
@@ -154,7 +154,7 @@ each with one plain choice:
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 | **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
 | **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
-| **Notices** | What Siansa says about itself: the icon of a notice on Home, a service's dot, a line that says something worked or went wrong | A colour for each of four kinds: **Tip** (blue to start), **Done** (green), **Warning** (orange) and **Problem** (red). Nine colours to pick from, **Quiet** among them for a grey. **Back to their own colours** undoes it. |
+| **Status colours** | What Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too (Settings › Home) | A colour for each of four kinds: **Tip** (blue to start), **Done** (green), **Warning** (orange) and **Problem** (red). Nine colours to pick from, **Quiet** among them for a grey. **Back to their own colours** undoes it. |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.
