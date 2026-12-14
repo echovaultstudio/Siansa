@@ -41,7 +41,8 @@ class SelectionColourTest {
             val accent = accentFor(selectionColourOf(choice, Color(0xFF1F6FD1), dark), page)
             val made = ocean.withAccent(accent)
             assertTrue("${choice.label}, dark $dark: on the page", contrastOf(made.primary, page) >= ACCENT_MIN_CONTRAST)
-            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= ACCENT_MIN_CONTRAST)
+            // Words on a button: 4.5 to 1 (Pink and Red had white at 3.6).
+            assertTrue("${choice.label}, dark $dark: its text", contrastOf(made.onPrimary, made.primary) >= 4.5f)
         }
     }
 

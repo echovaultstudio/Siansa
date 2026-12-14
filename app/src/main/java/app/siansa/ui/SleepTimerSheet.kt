@@ -165,6 +165,7 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
             if (custom) {
                 Column(Modifier.padding(horizontal = Space.Section)) {
                     Slider(
+                        colors = sliderColours(),
                         value = customMinutes,
                         onValueChange = { customMinutes = it },
                         valueRange = 5f..180f,

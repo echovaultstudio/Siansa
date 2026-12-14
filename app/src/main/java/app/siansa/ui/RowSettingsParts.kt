@@ -230,10 +230,7 @@ internal fun <T> StopSlider(
             steps = options.size - 2,
             // The part past the thumb is quiet, so where the thumb stands shows at a glance (the theme's own made the
             // whole track one colour).
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            colors = sliderColours(),
             modifier = Modifier.fillMaxWidth().testTag(sliderTag),
         )
         androidx.compose.ui.layout.Layout(

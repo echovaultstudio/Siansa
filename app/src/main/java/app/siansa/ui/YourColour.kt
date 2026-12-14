@@ -207,8 +207,8 @@ private fun ColourPreview(seed: Int, dark: Boolean, modifier: Modifier) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
                 Text("Midnight City", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1,
                     modifier = Modifier.weight(1f).padding(horizontal = Space.Tight))
-                Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = scheme.onPrimary)
+                Box(Modifier.size(26.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = OnAccent)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -237,6 +237,7 @@ private fun OpacitySlider(seed: Int, onChange: (Double) -> Unit, modifier: Modif
             Text(ThemeTones.opacityLabel(seed), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
+            colors = sliderColours(),
             value = ThemeTones.opacityOf(seed).toFloat(),
             onValueChange = { onChange(it.toDouble()) },
             valueRange = ThemeTones.MIN_OPACITY.toFloat()..1f,

@@ -268,9 +268,13 @@ internal fun readableOn(colour: Color, page: Color, min: Float = ACCENT_MIN_CONT
 /** The accent for this page: the picked one ([fill]), in a shade that can be seen on [page]. */
 internal fun accentFor(fill: Color, page: Color): Color = readableOn(fill, page)
 
-/** Text and icons on [selected]: near black on light colours, white on dark ones. */
-internal fun onSelectionColourOf(selected: Color): Color =
-    if (0.2126f * selected.red + 0.7152f * selected.green + 0.0722f * selected.blue > 0.5f) Color(0xFF1A1400) else Color.White
+/** Text and icons on [selected]: near black or white, whichever stands out more. */
+internal fun onSelectionColourOf(selected: Color): Color {
+    // Whichever reads better: Pink and Red got white at 3.6 to 1 where near black is 5 to 1, and buttons' words
+    // are on the accent now (#1727).
+    val ink = Color(0xFF1A1400)
+    return if (contrastOf(ink, selected) >= contrastOf(Color.White, selected)) ink else Color.White
+}
 
 /** [this] with selected items in [selected]: Material's chips, tab bar and segmented buttons use the secondary container. */
 private fun ColorScheme.withSelection(selected: Color): ColorScheme =
@@ -285,6 +289,20 @@ private fun ColorScheme.withSelection(selected: Color): ColorScheme =
  */
 internal fun ColorScheme.withAccent(accent: Color): ColorScheme =
     copy(primary = accent, onPrimary = onSelectionColourOf(accent))
+
+/**
+ * A slider whose way still to go is grey, so how far it's set reads at a glance: Material draws that part in the
+ * chosen items' fill, which is the accent too, and the whole track came out one colour (#1727).
+ */
+@Composable
+fun sliderColours(): androidx.compose.material3.SliderColors = androidx.compose.material3.SliderDefaults.colors(
+    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** The part of a progress bar not reached yet: grey, for the same reason as [sliderColours]. */
+val ProgressTrack: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
 /** The chosen theme; a fresh install's is Mono with the Amber accent (issue #728). */
 data class ThemeChoice(

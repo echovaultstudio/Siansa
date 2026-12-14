@@ -178,9 +178,9 @@ internal fun ProgressCard(p: SyncProgress) {
             if (p.running) {
                 val fraction = p.fraction
                 if (fraction != null) {
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), trackColor = ProgressTrack)
                 } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), trackColor = ProgressTrack)
                 }
             }
             if (p.phase == SyncPhase.DONE && p.merged > 0) {

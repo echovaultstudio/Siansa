@@ -403,7 +403,7 @@ fun SelectorEditor(nav: NavController, id: String) {
             )
             Hint("Comma separated. An AI answer containing one is thrown away.")
             Text("Mix length: ${length.roundToInt()} tracks", style = MaterialTheme.typography.bodyLarge)
-            Slider(value = length, onValueChange = { length = it }, valueRange = 15f..100f, steps = 16)
+            Slider(value = length, onValueChange = { length = it }, valueRange = 15f..100f, steps = 16, colors = sliderColours())
             OutlinedTextField(
                 repeatDays, { repeatDays = it.filter(Char::isDigit).take(2) },
                 label = { Text("Don't repeat songs played in the last … days") },
@@ -416,9 +416,9 @@ fun SelectorEditor(nav: NavController, id: String) {
                 if (leaveOut.roundToInt() == 0) "Leave out your most played songs: off" else "Leave out your ${leaveOut.roundToInt()} most played songs",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Slider(value = leaveOut, onValueChange = { leaveOut = it }, valueRange = 0f..80f, steps = 7)
+            Slider(value = leaveOut, onValueChange = { leaveOut = it }, valueRange = 0f..80f, steps = 7, colors = sliderColours())
             Text("Surprise: ${surprise.roundToInt()}% from outside your usual artists", style = MaterialTheme.typography.bodyLarge)
-            Slider(value = surprise, onValueChange = { surprise = it }, valueRange = 0f..60f, steps = 11)
+            Slider(value = surprise, onValueChange = { surprise = it }, valueRange = 0f..60f, steps = 11, colors = sliderColours())
             Hint("The surprise part blends the vibe's sound away from your most played songs, so each day brings artists you don't hear often.")
             SwitchRow("AI title and sound search", useAi) { useAi = it }
             SwitchRow("Enabled", enabled) { enabled = it }

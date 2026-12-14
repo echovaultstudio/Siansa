@@ -596,7 +596,7 @@ private fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVecto
 @Composable
 internal fun ProgressWithStop(progress: Float, onStop: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).testTag("downloadProgress"))
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).testTag("downloadProgress"), trackColor = ProgressTrack)
         StopAllButton(onStop)
     }
 }
@@ -699,6 +699,7 @@ internal fun CoversGroup() {
         LinearProgressIndicator(
             progress = { if (download.total > 0) download.done.toFloat() / download.total else 0f },
             modifier = Modifier.fillMaxWidth(),
+            trackColor = ProgressTrack,
         )
         ActionRow(
             "Downloading covers", "Stop", "coverDownloadStop",

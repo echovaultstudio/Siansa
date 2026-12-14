@@ -186,10 +186,7 @@ internal fun SliderRow(
             // A dot for each place only while they're few: more of them fill the bar.
             steps = if (places in 2..SLIDER_MOST_TICKS) places - 1 else 0,
             // What's left of the way is grey, so how far it's set reads at a glance (it was the accent's own tint).
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            colors = sliderColours(),
             modifier = Modifier.fillMaxWidth()
                 .tvSliderKeys(at, range.first.toFloat()..range.last.toFloat(), step.toFloat(), onStep = { at = snapped(it).toFloat() }, onDone = { onDone(snapped(at)) })
                 .testTag("${tag}Slider").semantics { stateDescription = label(snapped(at)) },
