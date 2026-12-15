@@ -173,7 +173,7 @@ fun NoticeKinds(
 
 /**
  * A kind of notice's icon colours, opened from the eyedropper beside "Icon colour" so the page shows one line per
- * notice instead of a row of thirteen circles. The same choices as [NoticeIconColourPicker], in the same order, but
+ * notice instead of a row of twelve circles. The same choices as [NoticeIconColourPicker], in the same order, but
  * wrapped in rows so each stays a full-size target inside the dialog. Picking one sets it and closes the dialog.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -208,12 +208,12 @@ internal fun NoticeIconColourDialog(name: String, picked: String, auto: androidx
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
 private val NOTICE_DIALOG_TAP = 48.dp
-private val NOTICE_DIALOG_SWATCH = 32.dp
+private val NOTICE_DIALOG_SWATCH = 24.dp  // as Settings › Theme's notice colours
 private val NOTICE_DIALOG_RING = 3.dp
 
 /**
