@@ -37,6 +37,16 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.Colorize
 
 /**
  * Settings › Home (the owner, 13 Nov; Notices and Cards, Style › Home and Style › Home Menu before): the top of
@@ -125,8 +135,8 @@ fun HomeSettingsScreen(nav: NavController) {
 
 /**
  * Each kind of notice with its mode (pinned, automatic, off), as Home page shows them, and with [onColour] the colour
- * of its icon under it (issue #1733): the icon as it shows now, the name of what's picked, and the colours to pick
- * from. Your own notices have theirs on their own page.
+ * of its icon under it (issue #1733): the icon as it shows now, the name of what's picked, and an eyedropper that
+ * opens the colours to pick from ([NoticeIconColourDialog]). Your own notices have theirs on their own page.
  */
 @Composable
 fun NoticeKinds(
@@ -143,14 +153,68 @@ fun NoticeKinds(
         if (onColour != null && kind != NoticeKind.CUSTOM) {
             val auto = autoNoticeIconColour(app.siansa.mix.Notice(kind, "", "", ""))
             val picked = colours.of(kind)
+            var picking by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Icon(noticeIcon(kind), null, tint = noticeIconColour(picked, auto))
-                Hint("Icon colour: ${noticeIconChoice(picked).label}")
+                Box(Modifier.weight(1f)) { Hint("Icon colour: ${noticeIconChoice(picked).label}") }
+                androidx.compose.material3.IconButton(onClick = { picking = true }, modifier = Modifier.testTag("noticeIconColourOpen-${kind.id}")) {
+                    androidx.compose.material3.Icon(Icons.Rounded.Colorize, "Change ${kind.label} icon colour")
+                }
             }
-            NoticeIconColourPicker(kind.label, picked, auto, "noticeIconColour-${kind.id}") { onColour(kind, it) }
+            if (picking) {
+                NoticeIconColourDialog(kind.label, picked, auto, "noticeIconColour-${kind.id}", onDismiss = { picking = false }) {
+                    onColour(kind, it)
+                    picking = false
+                }
+            }
         }
     }
 }
+
+/**
+ * A kind of notice's icon colours, opened from the eyedropper beside "Icon colour" so the page shows one line per
+ * notice instead of a row of thirteen circles. The same choices as [NoticeIconColourPicker], in the same order, but
+ * wrapped in rows so each stays a full-size target inside the dialog. Picking one sets it and closes the dialog.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun NoticeIconColourDialog(name: String, picked: String, auto: androidx.compose.ui.graphics.Color, tag: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val chosen = noticeIconChoice(picked)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("$name: icon colour") },
+        text = {
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().testTag(tag)) {
+                NOTICE_ICON_CHOICES.forEach { option ->
+                    val on = option.key == chosen.key
+                    val colour = noticeIconColour(option.key, auto)
+                    Box(
+                        Modifier.size(NOTICE_DIALOG_TAP)
+                            .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(option.key) }
+                            .semantics { contentDescription = "$name: ${option.label}" }
+                            .testTag("$tag-${option.key.ifEmpty { "AUTO" }}"),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier.size(NOTICE_DIALOG_SWATCH)
+                                .then(if (on) Modifier.border(NOTICE_DIALOG_RING, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                .clip(CircleShape)
+                                .background(colour),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            if (option.key.isEmpty()) Text("A", style = MaterialTheme.typography.labelSmall, color = onSelectionColourOf(colour))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+private val NOTICE_DIALOG_TAP = 48.dp
+private val NOTICE_DIALOG_SWATCH = 32.dp
+private val NOTICE_DIALOG_RING = 3.dp
 
 /**
  * Notices of your own (issue #1234; the owner, 17 Nov: "custom ones should have ability to filter any metadata in or

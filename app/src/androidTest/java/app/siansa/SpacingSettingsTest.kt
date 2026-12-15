@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -307,6 +308,31 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
         assertEven("Fifth under first", b[4].left - b[0].left, 0.dp, 1.dp)
         assertTrue("fifth on the next row", b[4].top > b[0].top)
+    }
+
+    /**
+     * Settings › Home › Kinds of notice: each notice's icon colour is one line with an eyedropper at its end, a full
+     * touch in size, and its colours open in a dialog, in even columns that wrap to a second row.
+     */
+    @Test fun noticeIconColoursOpenFromAnEyedropper() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()) {
+                    app.siansa.ui.NoticeKinds(app.siansa.mix.NoticePrefs(), onColour = { _, _ -> }) { _, _ -> }
+                }
+            }
+        }
+        compose.onAllNodesWithTag("noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}-AUTO").assertCountEquals(0)
+        val open = compose.onNodeWithTag("noticeIconColourOpen-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}")
+        val button = open.getBoundsInRoot()
+        assertTrue("The eyedropper is a full touch", button.right - button.left >= 48.dp - 1.dp && button.bottom - button.top >= 48.dp - 1.dp)
+        open.performClick()
+        val tag = "noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}"
+        val b = listOf("AUTO", "ACCENT", "ICON").map { compose.onNodeWithTag("$tag-$it").getBoundsInRoot() }
+        assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
+        assertTrue("A colour is a full touch", b[0].right - b[0].left >= 48.dp - 1.dp)
+        val last = compose.onNodeWithTag("$tag-${app.siansa.ui.NOTICE_ICON_CHOICES.last().key}").getBoundsInRoot()
+        assertTrue("The colours wrap to another row", last.top > b[0].top)
     }
 
     /** Style › Mini Player and Nav Bar (issue #372): the arrange rows sit evenly, one step apart. */

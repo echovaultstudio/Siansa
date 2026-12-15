@@ -217,7 +217,8 @@ row, or set each kind to **Pinned**, **Automatic** or **Off**. Pinned kinds alwa
 pin them, and are never pushed out by other notices; the automatic ones fill the places left. The notices are
 always at the top of Home, so they're not in Arrange Home.
 
-**Each notice's icon colour**: under each kind in Settings › Home there's a row of colours for its icon. **Auto**
+**Each notice's icon colour**: under each kind in Settings › Home, **Icon colour** shows its icon and what's picked;
+tap the eyedropper beside it to choose from its colours. **Auto**
 (the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Warning colour, a
 newer Siansa the Tip colour, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
 colours. The colours themselves are the theme's (Settings › Theme), so a notice follows when you change them there.
