@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.rounded.Close
 import app.siansa.data.HomeMenuItem
 import app.siansa.log.AppLog
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -117,15 +118,19 @@ internal fun glideEnd(moved: Boolean, row: Any?): GlideEnd = when {
 /** What the menu button's ring says about syncing: nothing (the source filter's ring, if any), spinning, or red. */
 enum class MenuSyncRing { NONE, SYNCING, FAILED }
 
-/**
- * The ring for a sync: spinning while anything syncs ([running]); red once the sync a double tap started ([watched])
- * has failed ([failed]), until the next sync; else none.
- */
-internal fun menuSyncRing(running: Boolean, watched: Boolean, failed: Boolean): MenuSyncRing = when {
+/** The ring for a sync: spinning while anything syncs ([running]); red after the double tap's run failed ([failed]). */
+internal fun menuSyncRing(running: Boolean, failed: Boolean): MenuSyncRing = when {
     running -> MenuSyncRing.SYNCING
-    watched && failed -> MenuSyncRing.FAILED
+    failed -> MenuSyncRing.FAILED
     else -> MenuSyncRing.NONE
 }
+
+/**
+ * Whether the run a double tap started failed, once it's over: the music's own sync ([musicFailed]), any of the
+ * users it synced ([guestErrors]) or the audiobooks ([bookError]).
+ */
+internal fun runFailed(musicFailed: Boolean, guestErrors: List<String?>, bookError: String?): Boolean =
+    musicFailed || guestErrors.any { it != null } || bookError != null
 
 /**
  * Whether a press at [downAt] is the second of a double tap: the one before was a plain tap ([lastTapUpAt], 0 when it
@@ -511,9 +516,9 @@ private const val MENU_PILL_CHOSEN_GROW = 1.08f
 class MenuSync(val ring: MenuSyncRing, val syncAll: () -> Unit)
 
 /**
- * [MenuSync] for Home's menu button: the ring follows every sync (the user in use, users shown with them, the
- * audiobooks), and turns red when the sync a double tap started failed. A double tap while something syncs does
- * nothing more than the ring already says.
+ * [MenuSync] for Home's menu button: the ring spins for every sync (the user in use, users shown with them, the
+ * audiobooks), and turns red only when the run a double tap started failed, watched from start to end. The next sync
+ * that starts takes the red away. A double tap while something syncs does nothing more than the ring already says.
  */
 @Composable
 fun rememberMenuSync(): MenuSync {
@@ -522,21 +527,41 @@ fun rememberMenuSync(): MenuSync {
     val progress by graph.sync.progress.collectAsStateWithLifecycle()
     val guestStates by graph.guests.state.collectAsStateWithLifecycle()
     val books by graph.books.sync.collectAsStateWithLifecycle()
-    var watched by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var failed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // The run a double tap started: what it synced, counted up for each one so each is watched by itself.
+    var run by remember { mutableStateOf<Pair<Int, SyncAllPlan>?>(null) }
     val running = progress.running || guestStates.values.any { it.running } || books.running
-    val ring = menuSyncRing(running, watched, progress.phase == app.siansa.data.SyncPhase.FAILED)
-    val latestRunning by rememberUpdatedState(running)
-    // Once a sync ends well the red is done with: a later one nobody double tapped for doesn't bring it back.
-    LaunchedEffect(running, progress.phase) {
-        if (!running && progress.phase != app.siansa.data.SyncPhase.FAILED) watched = false
+    LaunchedEffect(running) { if (running) failed = false }
+    LaunchedEffect(run) {
+        val (_, plan) = run ?: return@LaunchedEffect
+        // Straight from the sources, not from what was drawn, so a quick start and end aren't missed between frames.
+        val anyRunning = kotlinx.coroutines.flow.combine(graph.sync.progress, graph.guests.state, graph.books.sync) { p, g, b ->
+            p.running || g.values.any { it.running } || b.running
+        }
+        if (kotlinx.coroutines.withTimeoutOrNull(RUN_START_MS) { anyRunning.first { it } } == null) {
+            AppLog.w("Home", "Sync all from the menu button: nothing started within ${RUN_START_MS / 1000} s")
+            return@LaunchedEffect
+        }
+        anyRunning.first { !it }
+        val guestsNow = graph.guests.state.value
+        failed = runFailed(
+            musicFailed = plan.inUse && graph.sync.progress.value.phase == app.siansa.data.SyncPhase.FAILED,
+            guestErrors = plan.guests.map { guestsNow[it]?.error },
+            bookError = graph.books.sync.value.error.takeIf { plan.books },
+        )
+        AppLog.i("Home", "Sync all from the menu button: " + if (failed) "failed" else "done")
     }
-    return MenuSync(ring) {
+    val latestRunning by rememberUpdatedState(running)
+    return MenuSync(menuSyncRing(running, failed)) {
         if (latestRunning) {
             AppLog.i("Home", "Double tap on the menu button: a sync is already running")
             return@MenuSync
         }
+        failed = false
         val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
-        // Red follows the music's own sync: without it (the user's music hidden) there's nothing to turn red for.
-        watched = plan.inUse
+        if (plan.inUse || plan.guests.isNotEmpty() || plan.books) run = (run?.first ?: 0) + 1 to plan
     }
 }
+
+/** How long a double tap's run has to start before it isn't watched for its end. */
+private const val RUN_START_MS = 15_000L

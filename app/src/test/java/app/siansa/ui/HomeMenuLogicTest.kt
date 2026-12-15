@@ -107,13 +107,18 @@ class HomeMenuLogicTest {
         assertFalse(animationsOff(1f))
     }
 
-    @Test fun theRingSpinsWhileAnythingSyncsAndTurnsRedOnlyForTheSyncADoubleTapStarted() {
-        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, watched = false, failed = false))
-        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, watched = true, failed = true))  // a new sync: spins again
-        assertEquals(MenuSyncRing.FAILED, menuSyncRing(running = false, watched = true, failed = true))
-        // A sync nobody double tapped for failing (offline at start) leaves the button as it is.
-        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, watched = false, failed = true))
-        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, watched = true, failed = false))
+    @Test fun theRingSpinsWhileAnythingSyncsAndIsRedAfterAFailedRun() {
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = false))
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = true))  // a new sync: spins again
+        assertEquals(MenuSyncRing.FAILED, menuSyncRing(running = false, failed = true))
+        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, failed = false))
+    }
+
+    @Test fun aRunFailsWhenAnyPartOfItFailed() {
+        assertFalse(runFailed(musicFailed = false, guestErrors = listOf(null, null), bookError = null))
+        assertTrue(runFailed(musicFailed = true, guestErrors = emptyList(), bookError = null))
+        assertTrue(runFailed(musicFailed = false, guestErrors = listOf(null, "timeout"), bookError = null))  // a user shown with yours
+        assertTrue(runFailed(musicFailed = false, guestErrors = emptyList(), bookError = "401"))  // the audiobooks
     }
 
     @Test fun aSecondTapSoonAfterAPlainTapIsADoubleTap() {
