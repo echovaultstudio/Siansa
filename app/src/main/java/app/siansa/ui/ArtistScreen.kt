@@ -339,7 +339,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                                 PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
                             }
                         },
-                        // The artist's most played songs, then Playback › When the queue ends carries on (the owner, 15 Dec).
+                        // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
                         onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
                         onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
                         playing = playback.playing,

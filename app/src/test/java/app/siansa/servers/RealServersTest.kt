@@ -292,6 +292,16 @@ class RealServersTest(private val server: String) {
         assertEquals("$server: the song by its id", s.title, source().song(s.id).title)
     }
 
+    /** The artist page's radio (#1756): a song played on the server comes back among its artist's songs with a count. */
+    @Test fun anArtistsPlayedSongsCarryTheirCounts() = runBlocking {
+        val s = song("Landing")
+        source().scrobble(s.id, submission = true, timeMs = System.currentTimeMillis())
+        val artistId = s.artistId ?: source().artists().first { it.name == s.artist }.id
+        val plays = source().artistSongPlays(artistId)
+        val landing = plays.firstOrNull { it.song.title == "Landing" }
+        assertTrue("$server: Landing among ${s.artist}'s played songs ${plays.map { it.song.title to it.playCount }}", landing != null && landing.playCount >= 1)
+    }
+
     /** Star ratings (issue #1043): kept by Navidrome, read back with the song's details, and taken off with 0. */
     @Test fun starRatingsAreKeptWhereTheServerHasThem() = runBlocking {
         val source = source()

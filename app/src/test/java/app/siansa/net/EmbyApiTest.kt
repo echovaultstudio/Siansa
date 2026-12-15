@@ -329,6 +329,28 @@ class EmbyApiTest {
         assertEquals(2, lookups())
     }
 
+    /** The artist page's radio: the artist's played songs, the most played first, with Emby's counts and dates. */
+    @Test fun anArtistsPlayedSongsCarryTheirCounts() = runBlocking {
+        val played = """{"Id":"s2","Name":"Archangel","Type":"Audio","UserData":{"PlayCount":9,"LastPlayedDate":"2026-12-01T20:00:00.0000000Z"}}"""
+        val server = FakeEmby { 200 to """{"Items":[$played,$songJson]}""" }
+        val plays = EmbyApi(server.client, { settings }).artistSongPlays("ar1")
+        assertEquals(listOf("s2" to 9L, "s1" to 4L), plays.map { it.song.id to it.playCount })
+        assertEquals(java.time.Instant.parse("2026-12-01T20:00:00Z").toEpochMilli(), plays[0].playedAt)
+        val asked = server.seen.last()
+        assertEquals("/Users/u1/Items", asked.path)
+        assertEquals("Audio", asked.query["IncludeItemTypes"])
+        assertEquals("ar1", asked.query["ArtistIds"])
+        assertEquals("IsPlayed", asked.query["Filters"])
+        assertEquals("PlayCount", asked.query["SortBy"])
+        assertEquals("Descending", asked.query["SortOrder"])
+    }
+
+    @Test fun aSongMarkedPlayedWithoutACountCountsAsOnePlay() = runBlocking {
+        val marked = """{"Id":"s3","Name":"Landing","Type":"Audio","UserData":{"Played":true,"PlayCount":0}}"""
+        val server = FakeEmby { 200 to """{"Items":[$marked]}""" }
+        assertEquals(listOf(1L), EmbyApi(server.client, { settings }).artistSongPlays("ar1").map { it.playCount })
+    }
+
     @Test fun artistRadioIsTheArtistsInstantMix() = runBlocking {
         val server = FakeEmby { 200 to """{"Items":[]}""" }
         EmbyApi(server.client, { settings }).artistRadio("ar1", 20)
