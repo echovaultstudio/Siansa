@@ -2098,6 +2098,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // When the backup to Siansa Beats runs, and the box over a restore at two of its steps (issue #1744).
+            Scene("backup_plan_and_restore") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.BackupPlanRows(app.siansa.data.BackupPlan(app.siansa.data.BackupEvery.THREE_DAYS, app.siansa.data.BackupTime.EVENING, charging = true)) {}
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.PUTTING_BACK)
+                    }
+                    app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.DONE)
+                }
+            },
             // Backups on Siansa Beats (issue #1735): the ones it has, this phone's and another device's with a long name,
             // each with Restore.
             Scene("beats_backups") {

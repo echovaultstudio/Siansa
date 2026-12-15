@@ -43,6 +43,11 @@ class MainActivity : ComponentActivity() {
         graph.player.connect()
         // Setting up the TV app from its QR code (issues #860, #1710).
         PhonePairing.handle(this, graph, intent)
+        // Started again after a restore: say which backup came back, once.
+        if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored()?.let { at ->
+            val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at))
+            android.widget.Toast.makeText(this, "Backup from $day restored", android.widget.Toast.LENGTH_LONG).show()
+        }
         setContent {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
             val choice = themeChoiceOf(settings)

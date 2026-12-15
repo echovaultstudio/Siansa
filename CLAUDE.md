@@ -5,8 +5,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 ## Branches: `main` and `dev`
 
-- **Everything goes to `dev` first: features, bug fixes and security fixes** (the owner, 8 Dec 2026: "everything goes
-  to dev first so I can test it before making a main release"; before, fixes went straight to `main`). Branch from
+- **Everything goes to `dev` first: features, bug fixes and security fixes**, so the owner can test it before a main
+  release. Branch from
   `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`;
   skipped when a push changes only `tv/`) and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only
   files). See each one's `paths-ignore`. These are test
@@ -27,6 +27,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 ## Every change
 
+- **Never write the owner's words into either repository.** No quotes of what the owner said or asked, and no "the
+  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues,
+  pull requests or the running list. Say what the code does and why, in your own words; point to an issue number
+  when the reason needs a source. This holds for both repositories (this one and `echovaultstudio/siansa-beats`).
 - Build and test before opening a pull request: `gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
   Lint errors fail the build.
 - Add or update unit tests in `app/src/test/` for any logic you change.
@@ -46,7 +50,7 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 - Log what matters for tracing problems with `AppLog` (`i`, `w`, `e`; `d` for detail). Never log passwords,
   tokens or API keys (`AppLog.redact` removes them from addresses). Server addresses and IPs are logged: the log
   is a debugging tool. A request is one short line, and pictures are counted (`RequestTally`); every request is written
-  in full only with Full requests on (issue #180; the owner, 30 Nov).
+  in full only with Full requests on (issue #180).
 - UI text: short, plain English, no jargon. Follow the existing Siansa theme (`ui/Theme.kt`); test light and dark.
 - Spacing: every gap and padding is a step of the scale in `ui/Spacing.kt` (`Space.Tight` 4, `Small` 8,
   `Medium` 12, `Page` 16, `Section` 24, `Large` 32 dp), picked by what the space is for (see its comment).
@@ -79,8 +83,7 @@ implements them and opens a pull request. Labels show where each one is: `claude
   private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
   has the fix (`scripts/notify_fixed.py`, issue #433).
 - Describe before and after, and how it was tested.
-- **Read Gitar's review in full before merging, every time** (the owner, 8 Dec 2026: "make it mandatory… to fully
-  read these comments"). That is its comment on the pull request (it's updated as commits come) and every inline
+- **Read Gitar's review in full before merging, every time.** That is its comment on the pull request (it's updated as commits come) and every inline
   comment it leaves, each one opened, not only the headline. Its check turning green doesn't mean it approved: the
   comment says **Approved**, **Approved with suggestions** or **Changes requested**. Fix each finding on the branch,
   or answer it on the pull request saying why not. A pull request is ready to merge (by the owner, or by you where
@@ -89,7 +92,7 @@ implements them and opens a pull request. Labels show where each one is: `claude
   pull request.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
-  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on (the owner, 15 Nov 2026).
+  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
 - Don't merge: the owner reviews, and CI (`.github/workflows/ci.yml`) must pass. Pull requests run the build,
   Lint, unit tests and secret scan, and compile the emulator tests; emulator tests run after merging to main.
 
@@ -101,6 +104,6 @@ implements them and opens a pull request. Labels show where each one is: `claude
   owner's own runbooks are in the private `echovaultstudio/siansa-dev` repository, not here (#634, #636). The licences page stays here as
   `docs/licenses.html`; copy it to siansa-dev's `deploy/site/` when it changes.
 - Don't publish the app as a file on GitHub: a release of Siansa carries its notes only, never an APK or app bundle
-  (#584; the owner's decision, 2026-11-06). Siansa reaches users only through its F-Droid repo and Google Play. The
+  (#584). Siansa reaches users only through its F-Droid repo and Google Play. The
   APK and bundle stay workflow artifacts, for the F-Droid and Google Play steps.
 - Don't commit secrets: the repository is public. The signing key lives only in CI's secrets (`SIGNING_KEYSTORE_BASE64`); a local build is unsigned unless `SIANSA_KEYSTORE` points at a key of your own.
