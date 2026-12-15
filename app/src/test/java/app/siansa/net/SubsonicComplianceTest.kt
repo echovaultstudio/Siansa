@@ -255,6 +255,24 @@ class SubsonicComplianceTest {
         assertTrue(server.seen.any { it.endpoint == "getAlbumList2" && it.params.contains("type" to "recent") })
     }
 
+    /** Artist radio from their page: the songs of the artist's albums, with how often each was played. */
+    @Test fun artistSongPlaysReadEachOfTheirAlbums() = runBlocking {
+        val server = FakeServer {
+            when (it.endpoint) {
+                "getArtist" -> ok(""""artist":{"id":"ar1","name":"Sleep Token","album":[{"id":"al1","name":"Take Me Back to Eden"},{"id":"al2","name":"Even in Arcadia"}]}""")
+                "getAlbum" -> if (it.one("id") == "al1") {
+                    ok(""""album":{"id":"al1","name":"Take Me Back to Eden","song":[{"id":"s1","title":"Chokehold","playCount":7}]}""")
+                } else {
+                    ok(""""album":{"id":"al2","name":"Even in Arcadia","song":[{"id":"s2","title":"Emergence","playCount":12},{"id":"s3","title":"Caramel"}]}""")
+                }
+                else -> ok()
+            }
+        }
+        val plays = api(server).artistSongPlays("ar1").associate { it.song.id to it.playCount }
+        assertEquals(mapOf("s1" to 7L, "s2" to 12L, "s3" to 0L), plays)
+        assertEquals("ar1", server.seen.single { it.endpoint == "getArtist" }.one("id"))
+    }
+
     // ---- API keys (issue #493) ----
 
     private val withKey = settings.copy(navidromeUser = "", navidromePassword = "", navidromeApiKey = "k3y/+1")

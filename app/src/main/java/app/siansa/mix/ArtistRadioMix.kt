@@ -15,6 +15,31 @@ object ArtistRadioMix {
     /** At most this many songs of any one other artist. */
     const val PER_ARTIST = 3
 
+    /** How many songs the artist page's radio starts with: the artist's most played. */
+    const val MOST_PLAYED = 15
+
+    /**
+     * The radio from an artist's page: [count] of the artist's [own] songs, the most played first by [plays] (how often
+     * this user played each, from the server). Copies of one song (alike by [keyOf], in two libraries) add up. When
+     * fewer than [count] were ever played, the rest of their songs follow, shuffled. What plays after is up to
+     * Playback › When the queue ends.
+     */
+    fun mostPlayed(
+        own: List<Song>,
+        plays: List<SongPlays>,
+        count: Int = MOST_PLAYED,
+        random: kotlin.random.Random = kotlin.random.Random.Default,
+        keyOf: (Song) -> String = { it.id },
+    ): List<Song> {
+        val byKey = HashMap<String, Long>()
+        plays.distinctBy { it.song.id }.forEach { p -> keyOf(p.song).let { k -> byKey[k] = (byKey[k] ?: 0L) + p.playCount } }
+        fun countOf(s: Song): Long = byKey[keyOf(s)] ?: 0L
+        val songs = own.distinctBy { keyOf(it) }
+        val played = songs.filter { countOf(it) > 0 }.sortedByDescending { countOf(it) }
+        val rest = songs.filter { countOf(it) <= 0 }.shuffled(random)
+        return (played + rest).take(count)
+    }
+
     /** Which of [songs] AudioMuse picked: all but the artist's [own], marked in the queue as a radio's picks are. */
     fun picked(songs: List<Song>, own: List<Song>): Set<String> {
         val mine = own.mapTo(HashSet()) { it.id }

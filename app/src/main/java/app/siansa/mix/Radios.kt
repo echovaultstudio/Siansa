@@ -114,6 +114,24 @@ class Radios(private val graph: AppGraph) {
         }
     }
 
+    /**
+     * The radio from an artist's page: their [ArtistRadioMix.MOST_PLAYED] most played songs, the most played first,
+     * from this user's play counts on the server. Then Playback › When the queue ends decides what follows.
+     */
+    suspend fun artistMostPlayed(artist: Artist): List<Song> {
+        val own = graph.library.songsOf(artist)
+        if (own.isEmpty()) throw MixException("No songs of ${artist.name} on the phone")
+        // Offline, the server can't say: their songs at random, at once.
+        val plays = if (graph.connection.current.offline) emptyList() else runCatching { graph.source.artistSongPlays(artist.id) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "Play counts of ${artist.name} failed: ${it.message}; their songs at random") }
+            .getOrDefault(emptyList())
+        val key = { s: Song -> app.siansa.data.normalizeKey(s.title) + "|" + app.siansa.data.normalizeKey(s.album) }
+        val songs = ArtistRadioMix.mostPlayed(own, plays, keyOf = key)
+        val playedKeys = plays.filter { it.playCount > 0 }.mapTo(HashSet()) { key(it.song) }
+        AppLog.i("Radio", "Artist radio ${artist.name} from their page: ${songs.size} songs, ${songs.count { key(it) in playedKeys }} played before, most played first (counts for ${plays.size} songs from the server)")
+        return songs
+    }
+
     /** A few of the artist's own songs, from the phone, so the radio starts at once. */
     suspend fun artistStart(artist: Artist): List<Song> = graph.library.songsOf(artist).shuffled().take(6)
 
