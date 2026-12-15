@@ -1,5 +1,8 @@
-# Keep class and method names so stack traces in Siansa logs stay readable; code is still shrunk and optimised.
--dontobfuscate
+# Library code (Compose, Media3, Coil, OkHttp, ...) is renamed to short names, which Google Play's code
+# optimisation check asks for (issue #1750). Siansa's own classes and methods keep their names, so stack traces in
+# Siansa logs stay readable; their code is still shrunk and optimised. Library lines in a trace are turned back with
+# the release build's mapping.txt (kept with the build in CI, and inside the app bundle for Google Play).
+-keepnames class app.siansa.** { *; }
 -keepattributes SourceFile,LineNumberTable,*Annotation*,InnerClasses,Signature
 
 # Settings, mixes and songs are stored as JSON with kotlinx.serialization.
