@@ -106,4 +106,21 @@ class HomeMenuLogicTest {
         assertFalse(animationsOff(0.5f))
         assertFalse(animationsOff(1f))
     }
+
+    @Test fun theRingSpinsWhileAnythingSyncsAndTurnsRedOnlyForTheSyncADoubleTapStarted() {
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, watched = false, failed = false))
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, watched = true, failed = true))  // a new sync: spins again
+        assertEquals(MenuSyncRing.FAILED, menuSyncRing(running = false, watched = true, failed = true))
+        // A sync nobody double tapped for failing (offline at start) leaves the button as it is.
+        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, watched = false, failed = true))
+        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, watched = true, failed = false))
+    }
+
+    @Test fun aSecondTapSoonAfterAPlainTapIsADoubleTap() {
+        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_200, timeout = 300))
+        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_300, timeout = 300))
+        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_301, timeout = 300))  // too late: a tap of its own
+        assertFalse(isDoubleTap(lastTapUpAt = 0, downAt = 200, timeout = 300))  // the press before was a glide, or none
+        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 900, timeout = 300))  // a clock that went back
+    }
 }

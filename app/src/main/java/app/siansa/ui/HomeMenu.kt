@@ -64,6 +64,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.rounded.Close
 import app.siansa.data.HomeMenuItem
+import app.siansa.log.AppLog
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.material.icons.rounded.Casino
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.playback.Cast
@@ -102,6 +113,26 @@ internal fun glideEnd(moved: Boolean, row: Any?): GlideEnd = when {
     row != null -> GlideEnd.PICK
     else -> GlideEnd.CLOSE
 }
+
+/** What the menu button's ring says about syncing: nothing (the source filter's ring, if any), spinning, or red. */
+enum class MenuSyncRing { NONE, SYNCING, FAILED }
+
+/**
+ * The ring for a sync: spinning while anything syncs ([running]); red once the sync a double tap started ([watched])
+ * has failed ([failed]), until the next sync; else none.
+ */
+internal fun menuSyncRing(running: Boolean, watched: Boolean, failed: Boolean): MenuSyncRing = when {
+    running -> MenuSyncRing.SYNCING
+    watched && failed -> MenuSyncRing.FAILED
+    else -> MenuSyncRing.NONE
+}
+
+/**
+ * Whether a press at [downAt] is the second of a double tap: the one before was a plain tap ([lastTapUpAt], 0 when it
+ * wasn't) let go of at most [timeout] ms earlier.
+ */
+internal fun isDoubleTap(lastTapUpAt: Long, downAt: Long, timeout: Long): Boolean =
+    lastTapUpAt > 0 && downAt >= lastTapUpAt && downAt - lastTapUpAt <= timeout
 
 /** Play on…'s row: what it says, whether it's lit (something cast or connecting) and whether it offers Stop. */
 data class PlayOnLine(val title: String, val subtitle: String, val active: Boolean)
@@ -185,6 +216,8 @@ fun rememberHomeMenuInfo(): HomeMenuInfo {
  * in the accent colour. It has a thin ring in the accent colour while the source filter hides something, a small dot while
  * something is cast, and shows the dice tumbling while a roll finds a song. A tap opens the menu; a press slid down
  * glides through it ([HomeMenuState]). Once a press starts here, the slide belongs to the menu, so Home doesn't scroll.
+ * A double tap closes the menu the first tap opened and calls [onDoubleTap] (Sync all). While music syncs the ring
+ * spins ([sync]), and turns red when the sync a double tap started failed.
  */
 @Composable
 fun HomeMenuButton(
@@ -196,33 +229,60 @@ fun HomeMenuButton(
     size: Dp = MENU_CIRCLE,
     rolling: Boolean = false,
     rolls: Int = 0,
+    sync: MenuSyncRing = MenuSyncRing.NONE,
+    onDoubleTap: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val pick by rememberUpdatedState(onPick)
+    val doubleTap by rememberUpdatedState(onDoubleTap)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // When the last plain tap was let go of (0: the last press wasn't one), for a double tap. Not state: nothing draws it.
+    val lastTapUp = remember { longArrayOf(0L) }
     val description = when {
         rolling -> "Rolling the dice…"
         else -> "Home menu: roll the dice, play on a TV or speaker, sources, arrange Home" +
             (if (casting) ". Something is playing on a TV or speaker" else "") +
-            (if (filterActive) ". The source filter hides some music" else "")
+            (if (filterActive) ". The source filter hides some music" else "") +
+            when (sync) {
+                MenuSyncRing.SYNCING -> ". Syncing"
+                MenuSyncRing.FAILED -> ". The last sync failed"
+                MenuSyncRing.NONE -> ""
+            }
     }
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
             .background(if (state.open) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh)
-            // A ring, not a fill: the lines stay the accent colour and must show on it.
-            .then(if (filterActive) Modifier.border(1.5.dp, Accent, CircleShape) else Modifier)
+            // A ring, not a fill: the lines stay the accent colour and must show on it. A sync's ring takes its place.
+            .then(if (filterActive && sync == MenuSyncRing.NONE) Modifier.border(1.5.dp, Accent, CircleShape) else Modifier)
             .onGloballyPositioned { coords = it; state.anchor = it.boundsInRoot() }
             .semantics {
                 contentDescription = description
                 role = Role.Button
                 onClick { if (state.open) state.close() else state.show(glide = false); true }
+                // A double tap can't be found by ear: Sync all is offered as an action of the button instead.
+                doubleTap?.let { action -> customActions = listOf(CustomAccessibilityAction("Sync all") { action(); true }) }
             }
             .pointerInput(state) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
+                    val second = doubleTap
+                    if (second != null && isDoubleTap(lastTapUp[0], down.uptimeMillis, viewConfiguration.doubleTapTimeoutMillis)) {
+                        // The second tap: the menu the first one opened closes, and Sync all starts.
+                        lastTapUp[0] = 0L
+                        state.close()
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            change.consume()
+                            if (!change.pressed) break
+                        }
+                        second()
+                        return@awaitEachGesture
+                    }
+                    var upAt = 0L
                     // Open already (the cross): a tap closes it; a glide from the cross still picks a place.
                     val wasOpen = state.open
                     state.show(glide = true)
@@ -234,7 +294,10 @@ fun HomeMenuButton(
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             change.consume()
-                            if (!change.pressed) break
+                            if (!change.pressed) {
+                                upAt = change.uptimeMillis
+                                break
+                            }
                             val d = change.position - down.position
                             if (!moved && glideMoved(d.x, d.y, slop)) moved = true
                             if (!moved) continue
@@ -250,6 +313,7 @@ fun HomeMenuButton(
                         state.gliding = false
                         state.highlighted = null
                     }
+                    lastTapUp[0] = if (moved) 0L else upAt
                     when (glideEnd(moved, row)) {
                         GlideEnd.STAY_OPEN -> if (wasOpen && !moved) state.close()
                         GlideEnd.CLOSE -> state.close()
@@ -263,6 +327,7 @@ fun HomeMenuButton(
             .testTag("homeMenu"),
         contentAlignment = Alignment.Center,
     ) {
+        if (sync != MenuSyncRing.NONE) SyncRing(sync, Modifier.matchParentSize())
         if (rolling) RollingDie(rolls, true, Accent, Modifier.size(MENU_ICON))
         // Open, the lines become a cross: the same button closes the menu.
         else Icon(if (state.open) Icons.Rounded.Close else Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
@@ -279,6 +344,37 @@ fun HomeMenuButton(
         }
     }
 }
+
+/**
+ * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once a second while it
+ * runs (still, with the phone's animations off), or a whole ring in the problem colour once it failed.
+ */
+@Composable
+private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val still = remember { animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    // Read while drawing, so a turn redraws the ring and nothing else.
+    val turn = if (sync == MenuSyncRing.SYNCING && !still) {
+        rememberInfiniteTransition(label = "homeMenuSync")
+            .animateFloat(0f, 360f, infiniteRepeatable(tween(SYNC_TURN_MS, easing = LinearEasing)), label = "homeMenuSyncTurn")
+    } else null
+    val colour = if (sync == MenuSyncRing.FAILED) MaterialTheme.colorScheme.error else Accent
+    Canvas(modifier.testTag(if (sync == MenuSyncRing.FAILED) "homeMenuSyncFailed" else "homeMenuSyncing")) {
+        val width = SYNC_RING.toPx()
+        val inset = width / 2
+        val box = androidx.compose.ui.geometry.Size(size.width - width, size.height - width)
+        if (sync == MenuSyncRing.FAILED) {
+            drawArc(colour, 0f, 360f, false, Offset(inset, inset), box, style = Stroke(width))
+        } else {
+            drawArc(colour, (turn?.value ?: 0f) - 90f, SYNC_SWEEP, false, Offset(inset, inset), box, style = Stroke(width, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** How long the sync ring takes to turn once, how much of it shows, and how thick it is. */
+private const val SYNC_TURN_MS = 1000
+private const val SYNC_SWEEP = 270f
+private val SYNC_RING = 2.dp
 
 /**
  * How far open the menu is, 0 to 1 (a touch past 1 on the way, and back): one soft spring that the top row's every
@@ -409,3 +505,32 @@ private fun MenuPill(
 
 /** How much a pill grows under a gliding finger. */
 private const val MENU_PILL_CHOSEN_GROW = 1.08f
+
+/** The menu button's sync ring ([MenuSyncRing]) and what its double tap does ([syncAll]). */
+class MenuSync(val ring: MenuSyncRing, val syncAll: () -> Unit)
+
+/**
+ * [MenuSync] for Home's menu button: the ring follows every sync (the user in use, users shown with them, the
+ * audiobooks), and turns red when the sync a double tap started failed. A double tap while something syncs does
+ * nothing more than the ring already says.
+ */
+@Composable
+fun rememberMenuSync(): MenuSync {
+    val graph = LocalGraph.current
+    val context = LocalContext.current
+    val progress by graph.sync.progress.collectAsStateWithLifecycle()
+    val guestStates by graph.guests.state.collectAsStateWithLifecycle()
+    val books by graph.books.sync.collectAsStateWithLifecycle()
+    var watched by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val running = progress.running || guestStates.values.any { it.running } || books.running
+    val ring = menuSyncRing(running, watched, progress.phase == app.siansa.data.SyncPhase.FAILED)
+    val latestRunning by rememberUpdatedState(running)
+    return MenuSync(ring) {
+        if (latestRunning) {
+            AppLog.i("Home", "Double tap on the menu button: a sync is already running")
+            return@MenuSync
+        }
+        watched = true
+        graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
+    }
+}

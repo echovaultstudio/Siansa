@@ -150,6 +150,7 @@ fun HomeScreen(nav: NavController) {
     val menu = rememberHomeMenuState()
     val menuInfo = rememberHomeMenuInfo()
     val dice = rememberDice()
+    val menuSync = rememberMenuSync()
     var castOpen by remember { mutableStateOf(false) }
     fun pick(item: HomeMenuItem) {
         AppLog.d("Home", "Menu: ${item.id}")
@@ -471,6 +472,7 @@ fun HomeScreen(nav: NavController) {
                 HomeMenuButton(
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
                     rolling = dice.rolling, rolls = dice.rolls,
+                    sync = menuSync.ring, onDoubleTap = menuSync.syncAll,
                 )
             }
         }
