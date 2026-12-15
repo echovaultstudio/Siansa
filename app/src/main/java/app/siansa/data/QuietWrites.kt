@@ -13,8 +13,11 @@ import java.util.concurrent.Executors
 object QuietWrites {
     private val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "siansa-prefs").apply { isDaemon = true } }
 
-    /** Makes the changes in [edit] to [prefs] and saves them on Siansa's own thread. */
-    fun save(prefs: SharedPreferences, edit: SharedPreferences.Editor.() -> Unit) {
-        thread.execute { runCatching { prefs.edit().apply(edit).commit() } }
+    /** Makes the changes in [edit] to [prefs] and saves them on Siansa's own thread; [onFailed] runs if they weren't. */
+    fun save(prefs: SharedPreferences, onFailed: (() -> Unit)? = null, edit: SharedPreferences.Editor.() -> Unit) {
+        thread.execute {
+            val saved = runCatching { prefs.edit().apply(edit).commit() }.getOrDefault(false)
+            if (!saved) onFailed?.invoke()
+        }
     }
 }

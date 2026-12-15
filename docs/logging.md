@@ -92,4 +92,5 @@ audio thread included). When the queue is nearly full, DEBUG and TRACE entries a
 - `trace_id` is per song being played, not per request chain: work started elsewhere at the same time
   carries the same id.
 - Bluetooth and output-device changes are logged only as Android reports them to the player (headphones
-  disconnected, audio focus).
+  disconnected, audio focus). Play, pause and stop from another device or app (headphones, a car, the lock screen)
+  are logged with the app that sent them, and so is each media button press and each resume of the last queue.

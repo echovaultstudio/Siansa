@@ -517,6 +517,18 @@ among the formats it plays, and as MP3 320 when it doesn't. A device that lists 
 Vorbis in Ogg, and some (a JBL Bar 800) say they're playing an Opus song with no sound. If it doesn't start an Opus song after all, Siansa
 sends that song again as MP3 320, and that device gets MP3 until you restart the app.
 
+## Headphones, cars and the resume card
+
+Play and pause on headphones, a car or a watch work like the buttons in the app. Pressing play starts Siansa again
+even when Android has closed it in the background: it picks up the last song where you left it. Headphones that
+start the music by themselves when you put them back on do the same.
+
+Siansa also shows up in Android's own media card (in the quick settings) after the phone restarts, with the last
+song, so you can carry on from there.
+
+Repeat and shuffle are only changed in Siansa: a car or headset that tries to switch them is ignored, so repeat
+never turns itself on.
+
 ## Android Auto
 
 Siansa shows up in Android Auto as a music app. On the car's screen you can browse and play:
