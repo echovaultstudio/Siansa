@@ -453,6 +453,15 @@ class SpacingSettingsTest : SpacingCheck() {
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
     }
 
+    /** The box over a restore (issue #1744): its ring, words and dots are centred, a section's margin inside it. */
+    @Test fun restoringBoxIsCentred() {
+        compose.setContent { SiansaTheme { app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.OPENING) } }
+        val box = compose.onNodeWithTag("restoring").getBoundsInRoot()
+        val step = compose.onNodeWithTag("restoringStep").getBoundsInRoot()
+        assertEven("Words centred", step.left - box.left, box.right - step.right, 2.dp)
+        assertTrue("A section's margin", step.left - box.left >= Space.Section - 1.dp)
+    }
+
     /** Settings › Backup › Siansa Beats (issue #1735): each backup's Restore is one size, in line, the same gap apart. */
     @Test fun keptBackupRowsAreEven() {
         val kept = listOf("a" to "SM-S937B", "b" to "A phone with a very long name that someone gave it", "c" to "").map { (id, name) ->
