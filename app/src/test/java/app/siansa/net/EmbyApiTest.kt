@@ -345,6 +345,12 @@ class EmbyApiTest {
         assertEquals("Descending", asked.query["SortOrder"])
     }
 
+    @Test fun aSongMarkedPlayedWithoutACountCountsAsOnePlay() = runBlocking {
+        val marked = """{"Id":"s3","Name":"Landing","Type":"Audio","UserData":{"Played":true,"PlayCount":0}}"""
+        val server = FakeEmby { 200 to """{"Items":[$marked]}""" }
+        assertEquals(listOf(1L), EmbyApi(server.client, { settings }).artistSongPlays("ar1").map { it.playCount })
+    }
+
     @Test fun artistRadioIsTheArtistsInstantMix() = runBlocking {
         val server = FakeEmby { 200 to """{"Items":[]}""" }
         EmbyApi(server.client, { settings }).artistRadio("ar1", 20)
