@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Only Android itself (or Siansa) may press "play" on the media button receiver below, not other apps (issue
+         #1752). Named after each build, so Siansa and Siansa Dev install side by side. -->
+    <permission
+        android:name="${applicationId}.permission.MEDIA_BUTTON"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Finding DLNA TVs and speakers on the Wi-Fi (their answers arrive by multicast). -->
@@ -95,9 +101,12 @@
 
         <!-- "Play" from headphones, a car or Android's resume card starts the last queue again after Android closed
              Siansa (issue #1752); the queue comes from CarSessionCallback.onPlaybackResumption. -->
+        <!-- Exported, as Android sends it the press, but behind Siansa's own signature permission: Android's media
+             service sends it as the system, or through Siansa's own pending intent, and both pass; another app can't. -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="${applicationId}.permission.MEDIA_BUTTON">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
