@@ -107,11 +107,14 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
     // The user in use's own music hidden (issue #427): instant, their settings and history stay in use.
     val ownHidden by graph.library.ownHidden.collectAsStateWithLifecycle()
     val libraryStatus by graph.library.status.collectAsStateWithLifecycle()
-    // A sync started from this sheet shows its progress and result here, as one small line (#220, #693).
-    var watching by remember { mutableStateOf(false) }
+    // A sync shows its progress and result here, as one small line (#220, #693): one started from this sheet, and one
+    // already running when it opens or starting while it's open (a double tap on Home's menu button, issue #1746).
+    var watching by remember { mutableStateOf(progress.running) }
+    LaunchedEffect(progress.running) { if (progress.running) watching = true }
     // Audiobookshelf, listed with the music servers (issue #693).
     val bookSync by graph.books.sync.collectAsStateWithLifecycle()
-    var watchingBooks by remember { mutableStateOf(false) }
+    var watchingBooks by remember { mutableStateOf(bookSync.running) }
+    LaunchedEffect(bookSync.running) { if (bookSync.running) watchingBooks = true }
     val anySyncing = progress.running || guestStates.values.any { it.running } || bookSync.running
 
     fun syncAll() {

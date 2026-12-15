@@ -121,11 +121,4 @@ class HomeMenuLogicTest {
         assertTrue(runFailed(musicFailed = false, guestErrors = emptyList(), bookError = "401"))  // the audiobooks
     }
 
-    @Test fun aSecondTapSoonAfterAPlainTapIsADoubleTap() {
-        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_200, timeout = 300))
-        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_300, timeout = 300))
-        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_301, timeout = 300))  // too late: a tap of its own
-        assertFalse(isDoubleTap(lastTapUpAt = 0, downAt = 200, timeout = 300))  // the press before was a glide, or none
-        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 900, timeout = 300))  // a clock that went back
-    }
 }
