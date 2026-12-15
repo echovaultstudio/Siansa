@@ -229,6 +229,16 @@ jobs:
             notes/
           retention-days: 30
 
+      # R8 renames library code (issue #1750): each build's mapping.txt turns those names in a stack trace back with
+      # retrace. Google Play keeps its own copy from the bundle (App bundle explorer › Downloads).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mapping
+          path: |
+            app/build/outputs/mapping/release/mapping.txt
+            tv/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:

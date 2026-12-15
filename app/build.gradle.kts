@@ -55,7 +55,8 @@ android {
     buildTypes {
         release {
             // R8 removes unused code and optimises the rest (Compose runs much smoother this way);
-            // names are kept so stack traces in the logs stay readable.
+            // library code is renamed, Siansa's own names are kept so stack traces in the logs stay readable
+            // (proguard-rules.pro, issue #1750).
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
