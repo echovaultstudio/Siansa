@@ -603,7 +603,7 @@ internal fun syncAllPlan(inUseShown: Boolean, guests: Map<Int, Boolean?>, shown:
 /**
  * Sync all: the user in use's music in full (new music and changed tags), the users shown with it from the same
  * server, and the audiobooks, with the covers kept on the phone checked too. Sources' Sync all and a double tap on
- * Home's filter button both do this. [why] names what started it, in the log. The plan it followed.
+ * Home's menu button both do this. [why] names what started it, in the log. The plan it followed.
  */
 internal fun AppGraph.syncAllSources(users: List<UserEntry>, why: String): SyncAllPlan {
     val plan = syncAllPlan(

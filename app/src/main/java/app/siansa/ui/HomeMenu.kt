@@ -313,7 +313,8 @@ fun HomeMenuButton(
                         state.gliding = false
                         state.highlighted = null
                     }
-                    lastTapUp[0] = if (moved) 0L else upAt
+                    // Only a tap that opened the menu starts a double tap: one that closed it, then one that opens it again, is two taps.
+                    lastTapUp[0] = if (moved || wasOpen) 0L else upAt
                     when (glideEnd(moved, row)) {
                         GlideEnd.STAY_OPEN -> if (wasOpen && !moved) state.close()
                         GlideEnd.CLOSE -> state.close()
@@ -525,12 +526,17 @@ fun rememberMenuSync(): MenuSync {
     val running = progress.running || guestStates.values.any { it.running } || books.running
     val ring = menuSyncRing(running, watched, progress.phase == app.siansa.data.SyncPhase.FAILED)
     val latestRunning by rememberUpdatedState(running)
+    // Once a sync ends well the red is done with: a later one nobody double tapped for doesn't bring it back.
+    LaunchedEffect(running, progress.phase) {
+        if (!running && progress.phase != app.siansa.data.SyncPhase.FAILED) watched = false
+    }
     return MenuSync(ring) {
         if (latestRunning) {
             AppLog.i("Home", "Double tap on the menu button: a sync is already running")
             return@MenuSync
         }
-        watched = true
-        graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
+        val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
+        // Red follows the music's own sync: without it (the user's music hidden) there's nothing to turn red for.
+        watched = plan.inUse
     }
 }
