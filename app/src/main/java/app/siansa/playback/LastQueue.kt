@@ -58,8 +58,11 @@ class LastQueue(private val context: Context) {
         val file = Users.scoped("last_queue")
         val changed = written?.let { (f, songs) -> f != file || songs != queue.songs } ?: true
         val text = if (changed) AppJson.encodeToString(ListSerializer(Song.serializer()), queue.songs) else null
-        if (changed) written = file to queue.songs
-        QuietWrites.save(prefs()) {
+        val mine = file to queue.songs
+        if (changed) written = mine
+        // A failed write forgets what was written, so the next save writes the songs again and they never pair with
+        // another queue's place.
+        QuietWrites.save(prefs(), onFailed = { if (written === mine) written = null }) {
             if (text != null) putString(SONGS, text)
             putInt(INDEX, queue.index)
             putLong(POSITION, queue.positionMs)
