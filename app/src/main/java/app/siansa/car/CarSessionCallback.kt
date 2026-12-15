@@ -1,7 +1,9 @@
 package app.siansa.car
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -46,12 +48,43 @@ class CarSessionCallback(private val graph: AppGraph, private val tree: CarTree)
      */
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+        // Play, pause and stop from headphones, a car or the lock screen, so a report shows who asked (issue #1752).
+        OutsidePresses.describe(controller.packageName, BuildConfig.APPLICATION_ID, playerCommand, session.player.playWhenReady)
+            ?.let { AppLog.i("Player", it) }
         val mode = playerCommand == Player.COMMAND_SET_REPEAT_MODE || playerCommand == Player.COMMAND_SET_SHUFFLE_MODE
         if (mode && !QueueRules.takesModeChange(controller.packageName, BuildConfig.APPLICATION_ID)) {
             AppLog.i("Player", "${controller.packageName} asked to change ${if (playerCommand == Player.COMMAND_SET_REPEAT_MODE) "repeat" else "shuffle"}: not taken, that's set in Siansa only")
             return SessionError.ERROR_NOT_SUPPORTED
         }
         return SessionResult.RESULT_SUCCESS
+    }
+
+    /** A headset's or car's button press, as it arrives; Media3 then turns it into play, pause, next or previous. */
+    override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+        @Suppress("DEPRECATION")
+        val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+        if (key != null && key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+            OutsidePresses.keyName(key.keyCode)?.let { AppLog.i("Player", "Media button \"$it\" from ${controllerInfo.packageName}") }
+        }
+        return false
+    }
+
+    /**
+     * "Play" from headphones, a car or Android's resume card when Siansa has nothing queued, after Android closed it
+     * in the background (issue #1752): the last queue ([app.siansa.playback.LastQueue]) from where it was left.
+     * [isForPlayback] is false when Android only wants the card's song after the phone starts.
+     */
+    override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val saved = runCatching { graph.lastQueue.load() }.getOrNull()
+        if (saved == null) {
+            AppLog.i("Player", "${controller.packageName} asked to resume, but there's no saved queue")
+            return Futures.immediateFailedFuture(UnsupportedOperationException("No saved queue"))
+        }
+        AppLog.i("Player", "${controller.packageName} asked to resume${if (isForPlayback) "" else " (for Android's resume card)"}: " +
+            "song ${saved.index + 1} of ${saved.songs.size}, ${saved.positionMs / 1000}s in")
+        SongRegistry.register(saved.songs)
+        val items = saved.songs.map { it.toMediaItem(graph.source) }
+        return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(items, saved.index, saved.positionMs))
     }
 
     /** Every app that connects may press Siansa's own Like, Shuffle and Repeat ([CarButtons], issue #1042). */
@@ -86,7 +119,8 @@ class CarSessionCallback(private val graph: AppGraph, private val tree: CarTree)
     }
 
     override fun onGetLibraryRoot(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> {
-        // "Recent" roots are Android's own resume suggestions, which aren't offered.
+        // "Recent" roots are Android's own resume suggestions: Media3 answers the phone's own (its resume card, from
+        // onPlaybackResumption) before this; another app's ask isn't offered.
         if (params?.isRecent == true) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
         AppLog.i("Car", "${browser.packageName} opened the music to browse")
         return Futures.immediateFuture(LibraryResult.ofItem(tree.root(), params))

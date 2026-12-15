@@ -765,6 +765,8 @@ class AppGraph(val app: Application) {
     val songRadio = SongRadio(this)
     /** Today's mixes carry on where you left them (issue #269). */
     val mixResume = MixResume(this, app)
+    /** The last queue, for "play" from headphones or a car after Android closed Siansa (issue #1752). */
+    val lastQueue = app.siansa.playback.LastQueue(app)
     /** Your own cards on Made for you (issue #274). */
     val cards = MadeForYouCards(this, app)
     /** Custom cards pinned to Home (issue #622). */
