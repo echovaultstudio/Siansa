@@ -386,10 +386,12 @@ class SubsonicApi(
      * The songs of the albums played most recently, with Navidrome's play count and last-played date for each (On
      * repeat, issue #495). A few albums at a time, so a slow server isn't flooded.
      */
-    override suspend fun recentSongPlays(albumCount: Int): List<SongPlays> {
-        val recent = albums("recent", albumCount, 0)
+    override suspend fun recentSongPlays(albumCount: Int): List<SongPlays> = songPlaysOf(albums("recent", albumCount, 0))
+
+    /** The songs of [albums] with Navidrome's play count and last-played date for each, a few albums at a time. */
+    private suspend fun songPlaysOf(albums: List<Album>): List<SongPlays> {
         val out = ArrayList<SongPlays>()
-        for (chunk in recent.chunked(6)) {
+        for (chunk in albums.chunked(6)) {
             out += kotlinx.coroutines.coroutineScope {
                 chunk.map { album ->
                     async {
@@ -407,26 +409,9 @@ class SubsonicApi(
 
     /**
      * The songs of the artist's albums with Navidrome's play count for each (artist radio from their page): how often
-     * this user played it, 0 for never. A few albums at a time, so a slow server isn't flooded.
+     * this user played it, 0 for never.
      */
-    override suspend fun artistSongPlays(artistId: String): List<SongPlays> {
-        val albums = artist(artistId).albums
-        val out = ArrayList<SongPlays>()
-        for (chunk in albums.chunked(6)) {
-            out += kotlinx.coroutines.coroutineScope {
-                chunk.map { album ->
-                    async {
-                        runCatching {
-                            call("getAlbum", mapOf("id" to album.id)).obj("album")?.arr("song").orEmpty().map { o ->
-                                SongPlays(parseSong(o), o.long("playCount") ?: 0L, isoMillis(o.str("played")))
-                            }
-                        }.getOrDefault(emptyList())
-                    }
-                }.awaitAll().flatten()
-            }
-        }
-        return out.distinctBy { it.song.id }
-    }
+    override suspend fun artistSongPlays(artistId: String): List<SongPlays> = songPlaysOf(artist(artistId).albums)
 
     /**
      * Random songs with Navidrome's play count for each (for Roll the dice, issue #347): how often this user
