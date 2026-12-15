@@ -135,7 +135,7 @@ fun HomeSettingsScreen(nav: NavController) {
 
 /**
  * Each kind of notice with its mode (pinned, automatic, off), as Home page shows them, and with [onColour] the colour
- * of its icon under it (issue #1733): the icon as it shows now, the name of what's picked, and an eyedropper that
+ * of its icon under it (issues #1733, #1754): the icon as it shows now, the name of what's picked, and an eyedropper that
  * opens the colours to pick from ([NoticeIconColourDialog]). Your own notices have theirs on their own page.
  */
 @Composable
