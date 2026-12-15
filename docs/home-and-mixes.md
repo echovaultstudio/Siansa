@@ -471,7 +471,7 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   radio's do. That's Home's Artist radios.
 - **Radio on an artist's page** plays the 15 songs of theirs you've played most, the most played first, by your play
   counts on the music server. When you've played fewer than 15, the rest of their songs follow at random (all at
-  random when you're offline). After those, **Playback › When the queue ends** decides: **Steady** or **DJ** carry on
+  random when you're offline, or when the server takes more than a few seconds to say). After those, **Playback › When the queue ends** decides: **Steady** or **DJ** carry on
   with songs like the last one, **Off** stops.
 
 ## Your Library

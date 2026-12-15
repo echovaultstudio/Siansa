@@ -121,10 +121,10 @@ class Radios(private val graph: AppGraph) {
     suspend fun artistMostPlayed(artist: Artist): List<Song> {
         val own = graph.library.songsOf(artist)
         if (own.isEmpty()) throw MixException("No songs of ${artist.name} on the phone")
-        // Offline, the server can't say: their songs at random, at once.
-        val plays = if (graph.connection.current.offline) emptyList() else runCatching { graph.source.artistSongPlays(artist.id) }
-            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "Play counts of ${artist.name} failed: ${it.message}; their songs at random") }
-            .getOrDefault(emptyList())
+        val plays = ArtistRadioMix.playCounts(
+            offline = graph.connection.current.offline,
+            onMissing = { AppLog.w("Radio", "Play counts of ${artist.name}: $it; their songs at random") },
+        ) { graph.source.artistSongPlays(artist.id) }
         val key = { s: Song -> app.siansa.data.normalizeKey(s.title) + "|" + app.siansa.data.normalizeKey(s.album) }
         val songs = ArtistRadioMix.mostPlayed(own, plays, keyOf = key)
         val playedKeys = plays.filter { it.playCount > 0 }.mapTo(HashSet()) { key(it.song) }

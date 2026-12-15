@@ -19,6 +19,34 @@ object ArtistRadioMix {
     const val MOST_PLAYED = 15
 
     /**
+     * How long the artist page's radio waits for the server's play counts before it plays without them: on Navidrome
+     * they take a call per album, which a slow server or an artist with many albums can make long.
+     */
+    const val COUNTS_WAIT_MS = 4_000L
+
+    /**
+     * The play counts the artist page's radio orders by, from [fetch] (the server): none [offline] (without asking), none
+     * when it fails or takes longer than [waitMs], with [onMissing] told why. Then the radio plays the artist's songs at
+     * random rather than nothing, or nothing for a long while.
+     */
+    suspend fun playCounts(
+        offline: Boolean,
+        waitMs: Long = COUNTS_WAIT_MS,
+        onMissing: (String) -> Unit = {},
+        fetch: suspend () -> List<SongPlays>,
+    ): List<SongPlays> {
+        if (offline) return emptyList()
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull(waitMs) { fetch() } ?: emptyList<SongPlays>().also { onMissing("no answer in $waitMs ms") }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onMissing(e.message ?: e.javaClass.simpleName)
+            emptyList()
+        }
+    }
+
+    /**
      * The radio from an artist's page: [count] of the artist's [own] songs, the most played first by [plays] (how often
      * this user played each, from the server). Copies of one song (alike by [keyOf], in two libraries) add up. When
      * fewer than [count] were ever played, the rest of their songs follow, shuffled. What plays after is up to

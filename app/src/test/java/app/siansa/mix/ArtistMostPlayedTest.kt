@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 
 /** The radio from an artist's page: their most played songs, the most played first. */
 class ArtistMostPlayedTest {
@@ -43,5 +45,34 @@ class ArtistMostPlayedTest {
     @Test fun songsOfOtherArtistsOnTheirAlbumsArentAdded() {
         val songs = ArtistRadioMix.mostPlayed(own(2), plays("s1" to 1) + SongPlays(Song("g", "Guest"), 50, null))
         assertTrue(songs.none { it.id == "g" })
+    }
+
+    @Test fun offlineTheServerIsntAsked() = runBlocking {
+        var asked = false
+        val counts = ArtistRadioMix.playCounts(offline = true) { asked = true; plays("s1" to 3) }
+        assertTrue(counts.isEmpty())
+        assertTrue(!asked)
+    }
+
+    @Test fun theServersCountsAreUsedWhenTheyCome() = runBlocking {
+        val counts = ArtistRadioMix.playCounts(offline = false) { plays("s1" to 3) }
+        assertEquals(listOf("s1"), counts.map { it.song.id })
+    }
+
+    @Test fun whenTheCountsFailTheRadioStillHasItsSongs() = runBlocking {
+        val why = ArrayList<String>()
+        val counts = ArtistRadioMix.playCounts(offline = false, onMissing = { why += it }) { error("HTTP 500") }
+        assertTrue(counts.isEmpty())
+        assertEquals(listOf("HTTP 500"), why)
+        assertEquals(15, ArtistRadioMix.mostPlayed(own(20), counts).size)
+    }
+
+    @Test fun aSlowServerIsntWaitedForLong() = runBlocking {
+        val why = ArrayList<String>()
+        val started = System.currentTimeMillis()
+        val counts = ArtistRadioMix.playCounts(offline = false, waitMs = 50, onMissing = { why += it }) { delay(10_000); plays("s1" to 3) }
+        assertTrue(counts.isEmpty())
+        assertTrue("waited ${System.currentTimeMillis() - started} ms", System.currentTimeMillis() - started < 5_000)
+        assertEquals(1, why.size)
     }
 }

@@ -60,8 +60,8 @@ object SiansaIcons {
     }
 
     /**
-     * An artist on air, for the Radio button on an artist's page (the owner, 15 Dec): the artist's head and shoulders
-     * with radio waves on both sides, so it reads as this artist's radio and not as internet radio stations.
+     * An artist on air, for the Radio button on an artist's page (#1756): the artist's head and shoulders with radio
+     * waves on both sides, so it reads as this artist's radio and not as internet radio stations.
      */
     val ArtistRadio: ImageVector by lazy {
         ImageVector.Builder(name = "Siansa.ArtistRadio", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
