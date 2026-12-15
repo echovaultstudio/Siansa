@@ -725,30 +725,42 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
  * Adding this phone to Siansa Beats (issue #1701; the owner, 11 Dec: "let users add the phone the same way as tv but
  * just by clicking a button to open siansa beats"): Add shows the number Siansa Beats' page will show (issue #1703),
  * Open opens that page in the browser, Add this phone there gives the phone a key of its own, and the app picks it up
- * ([app.siansa.pairing.BeatsJoin]) and puts it in the box above. Needs the address saved, as the app asks the saved
- * Siansa Beats.
+ * ([app.siansa.pairing.BeatsJoin]) and puts it in the box above. Needs an address in the box, which Add keeps by itself
+ * (issue #1737): it used to wait for a Save.
  */
 @Composable
 private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit) {
     val saved by graph.settings.state.collectAsStateWithLifecycle()
     val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
-    val ready = saved.beatsUrl.isNotBlank() && runCatching { app.siansa.data.parseAddress(draft.beatsUrl).url }.getOrNull() == saved.beatsUrl
+    val address = beatsAddressToAdd(draft.beatsUrl)
     // The key that came, in the box too, once.
     LaunchedEffect(join) {
         if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
         app.siansa.pairing.BeatsJoin.takeKey()?.let { key -> if (draft.beatsKey != key) onChange(draft.copy(beatsKey = key)) }
     }
-    AddPhoneRow(ready, join) {
+    // The number shown is for the address kept when it was made: a box changed since makes a new one, so Open never
+    // takes the browser to another Siansa Beats' page.
+    val stale = address != null && address != saved.beatsUrl
+    AddPhoneRow(address != null, if (stale) app.siansa.pairing.BeatsJoin.State.Idle else join) {
         // First the number, on the phone (issue #1703); the browser on the next press.
-        if (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting) {
+        if (!stale && (join is app.siansa.pairing.BeatsJoin.State.Ready || join is app.siansa.pairing.BeatsJoin.State.Waiting)) {
             val page = app.siansa.pairing.BeatsJoin.open() ?: return@AddPhoneRow
             runCatching { links.openUri(page) }.onFailure { AppLog.w("Beats", "No browser to open Siansa Beats' page: ${it.message}") }
         } else {
+            // The address in the box is the one asked: kept now, so no Save is needed first.
+            if (address != null && address != saved.beatsUrl) {
+                graph.settings.setBeatsAddress(address)
+                AppLog.i("Beats", "Siansa Beats' address kept, to add this phone: $address")
+            }
             app.siansa.pairing.BeatsJoin.prepare(graph, android.os.Build.MODEL.orEmpty())
         }
     }
 }
+
+/** The address in Siansa Beats' box as it's kept ("192.168.1.10:8090" → "http://192.168.1.10:8090"); null when none can be. */
+internal fun beatsAddressToAdd(typed: String): String? =
+    runCatching { app.siansa.data.parseAddress(typed).url }.getOrNull()?.takeIf { it.isNotBlank() }
 
 /** The row itself: Add shows the number Siansa Beats will show, then Open opens its page ([onPress] either way). */
 @Composable
@@ -757,7 +769,7 @@ internal fun AddPhoneRow(ready: Boolean, join: app.siansa.pairing.BeatsJoin.Stat
     ActionRow(
         "Add this phone to Siansa Beats", if (opens) "Open" else "Add", "beatsAddPhone",
         hint = if (ready) "A key of its own for this phone, with none to type: Siansa Beats' page opens in your browser on your home network. Tap Add this phone there and come back."
-        else "Save Siansa Beats' address first, then the phone can be added from its page.",
+        else "Enter Siansa Beats' address above, then the phone can be added from its page.",
         enabled = ready,
         result = beatsJoinWords(join),
         kind = if (join is app.siansa.pairing.BeatsJoin.State.Ready) ActionKind.SAVES else ActionKind.PLAIN,

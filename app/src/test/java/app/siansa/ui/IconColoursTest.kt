@@ -55,6 +55,16 @@ class IconColoursTest {
         assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }
 
+    /** Issue #1737: Add is ready as soon as the box holds an address. */
+    @Test fun addingThePhoneNeedsOnlyAnAddressInTheBox() {
+        assertEquals("http://192.168.1.10:8090", beatsAddressToAdd("192.168.1.10:8090"))
+        assertEquals("http://192.168.1.10:8090", beatsAddressToAdd("  http://192.168.1.10:8090/ "))
+        assertEquals("https://beats.home", beatsAddressToAdd("https://beats.home"))
+        assertEquals(null, beatsAddressToAdd(""))
+        assertEquals(null, beatsAddressToAdd("   "))
+        assertEquals(null, beatsAddressToAdd("192.168.1.10:port"))
+    }
+
     @Test fun theFixedColoursCanBeSeenOnLightAndDarkPages() {
         for (page in listOf(Color(0xFF121212), Color.Black, Color(0xFFFCFCFC))) for (colour in listOf(FavouriteRed, Gold, Brand.Amber)) {
             assertTrue("$colour on $page", contrastOf(shadeOn(colour, page, ACCENT_MIN_CONTRAST), page) >= ACCENT_MIN_CONTRAST)
