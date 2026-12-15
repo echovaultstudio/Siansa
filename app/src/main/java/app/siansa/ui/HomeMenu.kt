@@ -528,18 +528,24 @@ fun rememberMenuSync(): MenuSync {
     val guestStates by graph.guests.state.collectAsStateWithLifecycle()
     val books by graph.books.sync.collectAsStateWithLifecycle()
     var failed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    // The run a double tap started: what it synced, counted up for each one so each is watched by itself.
-    var run by remember { mutableStateOf<Pair<Int, SyncAllPlan>?>(null) }
+    // The run a double tap started, kept through a turn of the screen: a number for each (0: none watched) and what it
+    // synced, so the watch picks up where it was.
+    var runId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var runMusic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var runGuests by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>>(ArrayList()) }
+    var runBooks by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val running = progress.running || guestStates.values.any { it.running } || books.running
     LaunchedEffect(running) { if (running) failed = false }
-    LaunchedEffect(run) {
-        val (_, plan) = run ?: return@LaunchedEffect
+    LaunchedEffect(runId) {
+        if (runId == 0) return@LaunchedEffect
+        val plan = SyncAllPlan(runMusic, runGuests, runBooks)
         // Straight from the sources, not from what was drawn, so a quick start and end aren't missed between frames.
         val anyRunning = kotlinx.coroutines.flow.combine(graph.sync.progress, graph.guests.state, graph.books.sync) { p, g, b ->
             p.running || g.values.any { it.running } || b.running
         }
         if (kotlinx.coroutines.withTimeoutOrNull(RUN_START_MS) { anyRunning.first { it } } == null) {
             AppLog.w("Home", "Sync all from the menu button: nothing started within ${RUN_START_MS / 1000} s")
+            runId = 0
             return@LaunchedEffect
         }
         anyRunning.first { !it }
@@ -550,6 +556,7 @@ fun rememberMenuSync(): MenuSync {
             bookError = graph.books.sync.value.error.takeIf { plan.books },
         )
         AppLog.i("Home", "Sync all from the menu button: " + if (failed) "failed" else "done")
+        runId = 0
     }
     val latestRunning by rememberUpdatedState(running)
     return MenuSync(menuSyncRing(running, failed)) {
@@ -559,9 +566,17 @@ fun rememberMenuSync(): MenuSync {
         }
         failed = false
         val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
-        if (plan.inUse || plan.guests.isNotEmpty() || plan.books) run = (run?.first ?: 0) + 1 to plan
+        if (plan.inUse || plan.guests.isNotEmpty() || plan.books) {
+            runMusic = plan.inUse
+            runGuests = ArrayList(plan.guests)
+            runBooks = plan.books
+            runId = (runId % RUN_IDS) + 1
+        }
     }
 }
 
 /** How long a double tap's run has to start before it isn't watched for its end. */
 private const val RUN_START_MS = 15_000L
+
+/** Run numbers go round at this, so one is always new to the watch and never 0. */
+private const val RUN_IDS = 1_000_000
