@@ -7,6 +7,7 @@ import app.siansa.data.QuietWrites
 import app.siansa.data.Song
 import app.siansa.data.Users
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 
 /** The queue as it was last played: its songs, the one playing, and how far into it (issue #1752). */
 @Serializable
@@ -39,18 +40,35 @@ internal fun savedQueueOf(songs: List<Song>, index: Int, positionMs: Long, max: 
 class LastQueue(private val context: Context) {
     private fun prefs() = context.getSharedPreferences(Users.scoped("last_queue"), Context.MODE_PRIVATE)
 
-    /** The queue last saved, or null. */
-    fun load(): SavedQueue? = prefs().getString(KEY, null)?.let { text ->
-        runCatching { AppJson.decodeFromString(SavedQueue.serializer(), text) }.getOrNull()
-    }?.takeIf { it.songs.isNotEmpty() && it.index in it.songs.indices }
+    /** The songs last written, so saving only where the music is (every few seconds while it plays) stays cheap. */
+    @Volatile private var written: Pair<String, List<Song>>? = null
 
-    /** Saves [queue] off the main thread. */
+    /** The queue last saved, or null. */
+    fun load(): SavedQueue? {
+        val prefs = prefs()
+        val songs = prefs.getString(SONGS, null)?.let { text ->
+            runCatching { AppJson.decodeFromString(ListSerializer(Song.serializer()), text) }.getOrNull()
+        } ?: return null
+        val queue = SavedQueue(songs, prefs.getInt(INDEX, -1), prefs.getLong(POSITION, 0))
+        return queue.takeIf { it.songs.isNotEmpty() && it.index in it.songs.indices }
+    }
+
+    /** Saves [queue] off the main thread; its songs only when they changed since the last save. */
     fun save(queue: SavedQueue) {
-        val text = AppJson.encodeToString(SavedQueue.serializer(), queue)
-        QuietWrites.save(prefs()) { putString(KEY, text) }
+        val file = Users.scoped("last_queue")
+        val changed = written?.let { (f, songs) -> f != file || songs != queue.songs } ?: true
+        val text = if (changed) AppJson.encodeToString(ListSerializer(Song.serializer()), queue.songs) else null
+        if (changed) written = file to queue.songs
+        QuietWrites.save(prefs()) {
+            if (text != null) putString(SONGS, text)
+            putInt(INDEX, queue.index)
+            putLong(POSITION, queue.positionMs)
+        }
     }
 
     private companion object {
-        const val KEY = "queue"
+        const val SONGS = "songs"
+        const val INDEX = "index"
+        const val POSITION = "position"
     }
 }
