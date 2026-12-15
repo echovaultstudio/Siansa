@@ -333,7 +333,7 @@ private fun ThemePreview(modifier: Modifier) {
                     modifier = Modifier.padding(horizontal = Space.Medium, vertical = Space.Small))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                PreviewTile("Liked songs", Modifier.weight(1f), Brush.linearGradient(BrandGradient), heart = true)
+                PreviewTile("Liked songs", Modifier.weight(1f), Brush.linearGradient(listOf(LikedGradient.first, LikedGradient.second)), heart = true)
                 PreviewTile("Today's mix", Modifier.weight(1f), Brush.linearGradient(listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary)))
             }
             Row(

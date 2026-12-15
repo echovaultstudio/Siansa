@@ -1148,7 +1148,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         title = "Liked songs",
         subtitle = "Playlist · ${me.ifBlank { "You" }}",
         route = "liked",
-        gradient = Color(0xFF4B2BD6) to Color(0xFF8FD3C8),
+        gradient = LikedGradient,
         heart = true,
         alwaysPinned = true,
         tags = setOf("By you"),

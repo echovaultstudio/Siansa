@@ -145,7 +145,7 @@ fun LikedScreen(nav: NavController) {
         is Load.Ok -> Load.Ok(sortSongs(l.value, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
         else -> l
     }
-    val heart = Color(0xFF4B2BD6) to Color(0xFF8FD3C8)
+    val heart = LikedGradient
     CollectionPage(
         nav = nav,
         title = "Liked songs",

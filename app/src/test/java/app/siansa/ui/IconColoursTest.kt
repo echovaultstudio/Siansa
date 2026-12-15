@@ -55,6 +55,17 @@ class IconColoursTest {
         assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }
 
+    /** Issue #1742: Liked songs' picture is red, and its white heart stands out on all of it. */
+    @Test fun likedSongsPictureIsRedWithAHeartThatStandsOut() {
+        for (c in listOf(LikedGradient.first, LikedGradient.second)) {
+            val hue = hslOf(c).first
+            assertTrue("hue $hue", hue < 20f || hue > 340f)
+        }
+        // The heart sits in the middle, where the two meet.
+        val middle = androidx.compose.ui.graphics.lerp(LikedGradient.first, LikedGradient.second, 0.5f)
+        assertTrue("heart on the middle", contrastOf(Color.White, middle) >= ACCENT_MIN_CONTRAST)
+    }
+
     /** Issue #1737: Add is ready as soon as the box holds an address. */
     @Test fun addingThePhoneNeedsOnlyAnAddressInTheBox() {
         assertEquals("http://192.168.1.10:8090", beatsAddressToAdd("192.168.1.10:8090"))

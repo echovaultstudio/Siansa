@@ -433,7 +433,7 @@ private fun OfflineRow(item: OfflineItem, detail: String, onClick: () -> Unit, t
         val shape = if (item.kind == OfflineKind.ARTIST) CircleShape else RoundedCornerShape(6.dp)
         if (item.kind == OfflineKind.LIKED) {
             Box(
-                Modifier.size(52.dp).clip(shape).background(Brush.linearGradient(listOf(Color(0xFF4B2BD6), Color(0xFF8FD3C8)))),
+                Modifier.size(52.dp).clip(shape).background(Brush.linearGradient(listOf(LikedGradient.first, LikedGradient.second))),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
         } else {
