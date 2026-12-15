@@ -49,6 +49,7 @@ class ActiveSource(
     override suspend fun randomSongs(size: Int, genre: String?, fromYear: Int?, toYear: Int?): List<Song> = pick().randomSongs(size, genre, fromYear, toYear)
     override suspend fun randomSongPlays(size: Int): List<Pair<Song, Long>> = pick().randomSongPlays(size)
     override suspend fun recentSongPlays(albumCount: Int): List<SongPlays> = pick().recentSongPlays(albumCount)
+    override suspend fun artistSongPlays(artistId: String): List<SongPlays> = of(artistId).artistSongPlays(artistId)
     override suspend fun search(query: String): SearchResults = pick().search(query)
     override suspend fun lyrics(song: Song): Lyrics? = of(song.id).lyrics(song)
     override suspend fun similarSongs(songId: String, count: Int): List<Song> = of(songId).similarSongs(songId, count)

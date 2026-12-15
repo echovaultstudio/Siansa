@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -340,11 +339,8 @@ fun ArtistScreen(nav: NavController, id: String) {
                                 PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
                             }
                         },
-                        onRadio = {
-                            launch.progressivePicks("${p.artist.name} radio", { graph.radios.artistStart(p.artist) }) {
-                                graph.radios.artistMore(p.artist, it)
-                            }
-                        },
+                        // The artist's most played songs, then Playback › When the queue ends carries on (the owner, 15 Dec).
+                        onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
                         onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
                         playing = playback.playing,
                         onPlay = if (playable.isNotEmpty()) ({ playback.press { graph.player.play(playable) } }) else null,
@@ -645,7 +641,7 @@ internal fun ArtistButtons(
         heart(Modifier.offset(x = -ICON_INSET))  // spacing: exact (the heart in line with the text above)
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
-            Icon(Icons.Rounded.Radio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
+            Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
         }
         if (onShuffle != null) {
             IconButton(onClick = onShuffle, modifier = Modifier.testTag("shuffleAll")) {

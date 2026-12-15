@@ -466,8 +466,12 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Artist radios** start with a few of the artist's songs. With AudioMuse-AI set up, the rest are songs that
   sound like the artist (AudioMuse blends a dozen of their songs), with one of their own every fourth song. Without
   it, they're your music server's similar songs (Navidrome's come from Last.fm or other agents it has); if the
-  server has none, the artist's own songs. The same from Home and from an artist's page. In the queue, the songs
-  AudioMuse-AI picked carry its mark, as a song radio's do.
+  server has none, the artist's own songs. In the queue, the songs AudioMuse-AI picked carry its mark, as a song
+  radio's do. That's Home's Artist radios.
+- **Radio on an artist's page** plays the 15 songs of theirs you've played most, the most played first, by your play
+  counts on the music server. When you've played fewer than 15, the rest of their songs follow at random (all at
+  random when you're offline). After those, **Playback › When the queue ends** decides: **Steady** or **DJ** carry on
+  with songs like the last one, **Off** stops.
 
 ## Your Library
 

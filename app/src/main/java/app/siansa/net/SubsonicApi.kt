@@ -406,6 +406,29 @@ class SubsonicApi(
     }
 
     /**
+     * The songs of the artist's albums with Navidrome's play count for each (artist radio from their page): how often
+     * this user played it, 0 for never. A few albums at a time, so a slow server isn't flooded.
+     */
+    override suspend fun artistSongPlays(artistId: String): List<SongPlays> {
+        val albums = artist(artistId).albums
+        val out = ArrayList<SongPlays>()
+        for (chunk in albums.chunked(6)) {
+            out += kotlinx.coroutines.coroutineScope {
+                chunk.map { album ->
+                    async {
+                        runCatching {
+                            call("getAlbum", mapOf("id" to album.id)).obj("album")?.arr("song").orEmpty().map { o ->
+                                SongPlays(parseSong(o), o.long("playCount") ?: 0L, isoMillis(o.str("played")))
+                            }
+                        }.getOrDefault(emptyList())
+                    }
+                }.awaitAll().flatten()
+            }
+        }
+        return out.distinctBy { it.song.id }
+    }
+
+    /**
      * Random songs with Navidrome's play count for each (for Roll the dice, issue #347): how often this user
      * played it, 0 for never.
      */

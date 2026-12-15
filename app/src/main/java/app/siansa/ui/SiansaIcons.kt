@@ -58,4 +58,43 @@ object SiansaIcons {
             }
         }.build()
     }
+
+    /**
+     * An artist on air, for the Radio button on an artist's page (the owner, 15 Dec): the artist's head and shoulders
+     * with radio waves on both sides, so it reads as this artist's radio and not as internet radio stations.
+     */
+    val ArtistRadio: ImageVector by lazy {
+        ImageVector.Builder(name = "Siansa.ArtistRadio", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+            val line = SolidColor(Color.Black)
+            fun stroked(block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
+                path(stroke = line, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round, pathBuilder = block)
+            // The head.
+            stroked {
+                moveTo(8.8f, 9f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 15.2f, 9f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 8.8f, 9f)
+                close()
+            }
+            // The shoulders.
+            stroked {
+                moveTo(6.8f, 20f)
+                curveToRelative(0f, -3.1f, 2.3f, -5.2f, 5.2f, -5.2f)
+                reflectiveCurveToRelative(5.2f, 2.1f, 5.2f, 5.2f)
+            }
+            // The near waves, one each side of the head.
+            stroked {
+                moveTo(6.2f, 4.6f)
+                arcToRelative(7.6f, 7.6f, 0f, false, false, 0f, 8.8f)
+                moveTo(17.8f, 4.6f)
+                arcToRelative(7.6f, 7.6f, 0f, false, true, 0f, 8.8f)
+            }
+            // The far waves.
+            stroked {
+                moveTo(3.3f, 2.6f)
+                arcToRelative(11f, 11f, 0f, false, false, 0f, 12.8f)
+                moveTo(20.7f, 2.6f)
+                arcToRelative(11f, 11f, 0f, false, true, 0f, 12.8f)
+            }
+        }.build()
+    }
 }
