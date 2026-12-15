@@ -77,9 +77,10 @@ fun generatedCoverColors(route: String): Pair<Color, Color>? {
 }
 
 /**
- * A genre's page (the owner, 10 Nov): every song of it on the phone (the ones Siansa Beats hears in it, or the songs' genre tags), to
- * look through. Play, Shuffle or a song start the genre's radio: [GenreRadio.PICKS] songs at random (the song first),
- * and more of the genre as the queue comes to its end; never the whole genre in the queue, as some have thousands.
+ * A genre's page: every song of it on the phone (the ones Siansa Beats hears in it, or the songs' genre tags), to look
+ * through. Its radio button starts the genre's radio: [GenreRadio.PICKS] songs at random, and more of the genre as the
+ * queue comes to its end. A song plays the list in the page's order from that song ([GenreRadio.IN_ORDER] at most, as
+ * some genres have thousands); then Playback › When the queue ends decides what follows.
  */
 @Composable
 fun GenreScreen(nav: NavController, name: String) {
@@ -165,8 +166,14 @@ private fun GenreScreenContent(nav: NavController, name: String) {
         },
         playAs = { first ->
             val all = list.orEmpty()
-            if (all.isNotEmpty()) {
-                graph.genreRadio.start(name, all, first)
+            if (all.isNotEmpty() && first != null) {
+                // A song: the page's list in order from it, not the radio.
+                val run = app.siansa.mix.GenreRadio.inOrderFrom(all, first)
+                graph.genreRadio.stop()
+                graph.player.play(run)
+                app.siansa.log.AppLog.i("Genre", "$name: ${run.size} songs in the page's order, from \"${first.title}\"")
+            } else if (all.isNotEmpty()) {
+                graph.genreRadio.start(name, all)
                 scope.launch { snack.showSnackbar("$name radio: ${minOf(all.size, app.siansa.mix.GenreRadio.PICKS)} songs, more as they play") }
             }
         },
