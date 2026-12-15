@@ -66,6 +66,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.MusicFolder
 import app.siansa.data.Users
+import app.siansa.data.UserEntry
+import app.siansa.AppGraph
 import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
 
@@ -113,24 +115,9 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
     val anySyncing = progress.running || guestStates.values.any { it.running } || bookSync.running
 
     fun syncAll() {
-        val plan = syncAllPlan(
-            inUseShown = !ownHidden,
-            guests = users.filter { it.id != Users.active }.associate { it.id to graph.guests.sameServerNow(it.id) },
-            shown = shown,
-            booksReady = settings.booksReady,
-        )
-        AppLog.i("Sources", "Sync all: ${plan.describe()}")
-        // The covers kept on the phone are checked too: missing ones fetched fresh, changed ones replaced.
-        graph.refreshCovers(afterSync = plan.inUse)
-        if (plan.inUse) {
-            watching = true
-            graph.sync.start(full = true)
-        }
-        plan.guests.forEach { graph.guests.sync(it, force = true) }
-        if (plan.books) {
-            watchingBooks = true
-            graph.scope.launch { graph.books.syncAll() }
-        }
+        val plan = graph.syncAllSources(users, "Sync all")
+        if (plan.inUse) watching = true
+        if (plan.books) watchingBooks = true
     }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -612,3 +599,24 @@ internal fun syncAllPlan(inUseShown: Boolean, guests: Map<Int, Boolean?>, shown:
         guests = guests.filter { (id, same) -> same == true && id in shown }.keys.sorted(),
         books = booksReady,
     )
+
+/**
+ * Sync all: the user in use's music in full (new music and changed tags), the users shown with it from the same
+ * server, and the audiobooks, with the covers kept on the phone checked too. Sources' Sync all and a double tap on
+ * Home's menu button both do this. [why] names what started it, in the log. The plan it followed.
+ */
+internal fun AppGraph.syncAllSources(users: List<UserEntry>, why: String): SyncAllPlan {
+    val plan = syncAllPlan(
+        inUseShown = !library.ownHidden.value,
+        guests = users.filter { it.id != Users.active }.associate { it.id to guests.sameServerNow(it.id) },
+        shown = guests.shown.value,
+        booksReady = settings.current.booksReady,
+    )
+    AppLog.i("Sources", "$why: ${plan.describe()}")
+    // The covers kept on the phone are checked too: missing ones fetched fresh, changed ones replaced.
+    refreshCovers(afterSync = plan.inUse)
+    if (plan.inUse) sync.start(full = true)
+    plan.guests.forEach { guests.sync(it, force = true) }
+    if (plan.books) scope.launch { books.syncAll() }
+    return plan
+}

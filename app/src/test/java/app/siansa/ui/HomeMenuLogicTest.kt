@@ -106,4 +106,26 @@ class HomeMenuLogicTest {
         assertFalse(animationsOff(0.5f))
         assertFalse(animationsOff(1f))
     }
+
+    @Test fun theRingSpinsWhileAnythingSyncsAndIsRedAfterAFailedRun() {
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = false))
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = true))  // a new sync: spins again
+        assertEquals(MenuSyncRing.FAILED, menuSyncRing(running = false, failed = true))
+        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, failed = false))
+    }
+
+    @Test fun aRunFailsWhenAnyPartOfItFailed() {
+        assertFalse(runFailed(musicFailed = false, guestErrors = listOf(null, null), bookError = null))
+        assertTrue(runFailed(musicFailed = true, guestErrors = emptyList(), bookError = null))
+        assertTrue(runFailed(musicFailed = false, guestErrors = listOf(null, "timeout"), bookError = null))  // a user shown with yours
+        assertTrue(runFailed(musicFailed = false, guestErrors = emptyList(), bookError = "401"))  // the audiobooks
+    }
+
+    @Test fun aSecondTapSoonAfterAPlainTapIsADoubleTap() {
+        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_200, timeout = 300))
+        assertTrue(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_300, timeout = 300))
+        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 1_301, timeout = 300))  // too late: a tap of its own
+        assertFalse(isDoubleTap(lastTapUpAt = 0, downAt = 200, timeout = 300))  // the press before was a glide, or none
+        assertFalse(isDoubleTap(lastTapUpAt = 1_000, downAt = 900, timeout = 300))  // a clock that went back
+    }
 }

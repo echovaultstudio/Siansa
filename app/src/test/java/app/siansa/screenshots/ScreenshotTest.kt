@@ -1361,6 +1361,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Home's menu button after a failed sync started by a double tap: a whole ring in the problem colour, in place
+            // of the source filter's ring. (The spinning ring while it syncs never settles, so it isn't drawn here.)
+            Scene("home_menu_sync_failed") {
+                app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                    app.siansa.ui.HomeMenuButton(
+                        app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = true, onPick = {},
+                        sync = app.siansa.ui.MenuSyncRing.FAILED,
+                    )
+                }
+            },
             // Home's menu (the owner, 12 Nov): the top row's chips give way to one pill of glass with the four places as
             // circles, Sources lit under the finger of a glide; and while casting with the source filter on, Play on…
             // and Sources ringed in the accent colour. Fully open, and half way with the chips still fading under it.
