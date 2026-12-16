@@ -13,7 +13,9 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   builds installed next to the real apps, for the owner to try before they reach everyone.
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
-- **A pull request against `main` only when the owner asks for one** for that change.
+- **A pull request against `main` only when the owner asks for one** for that change. The one standing exception is
+  the screens update, started by the owner from siansa-dev (`.github/workflows/screens-update.yml` there): its pull
+  request brings the README's pictures and `docs/` up to date on `main`, with no changelog note, so it makes no release.
 - **What a dev build's notes list** (Siansa Dev and Siansa TV Dev, `scripts/release_notes.py dev`): every change since
   the last release, from the notes in `changelog.d/` that `main` hasn't released, in the order they were added, oldest
   first, the ones added since the previous dev build marked New. A release takes its notes out of `changelog.d/` on

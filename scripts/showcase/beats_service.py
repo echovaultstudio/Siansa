@@ -72,7 +72,10 @@ def main(code, port, navidrome, data):
     os.makedirs(data, exist_ok=True)
     log.setup("info")
     app = App(Config({"NAVIDROME_URL": navidrome, "NAVIDROME_USER": os.environ.get("ND_USER", "admin"), "NAVIDROME_PASSWORD": os.environ.get("ND_PASSWORD", "admin"),
-                      "DATA_DIR": data, "PORT": str(port)}), tracker=Tracker(), hearer=Hearer())
+                      "DATA_DIR": data, "PORT": str(port),
+                      # Where it looks for its sound models: the website's Beats pictures (siansa-dev's beats-shots.py)
+                      # start it again with a folder of empty files named as them, so its page shows the seeded data.
+                      "MODELS_DIR": os.environ.get("MODELS_DIR", "/models")}), tracker=Tracker(), hearer=Hearer())
     app.worker.start()
     threading.Thread(target=lambda: make_server(app, host="0.0.0.0", port=port).serve_forever(), daemon=True).start()
 
