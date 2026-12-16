@@ -1,7 +1,7 @@
 name: Emulator tests
 
 # The emulator tests against a real Navidrome (app/src/androidTest), in one place for the two workflows that run them
-# (issue #713): ci.yml after merges to main, nightly and on demand, and ui-tests.yml on pull requests labelled "ui".
+# (issue #713): ci.yml after merges to main, nightly and on demand, and ui-tests.yml on pull requests that change the screens or are labelled "ui".
 on:
   workflow_call:
     inputs:
