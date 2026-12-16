@@ -2132,6 +2132,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     ) {}
                 }
             },
+            // Settings › Backup: a group's notes behind an "i" beside its title, and the note on battery saving with its
+            // link, in a group with a long title.
+            Scene("backup_group_info") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.SettingsGroup("Siansa Beats", tag = "beats-backup", info = app.siansa.ui.BEATS_BACKUP_INFO) {
+                        app.siansa.ui.BatteryNotice()
+                    }
+                    app.siansa.ui.SettingsGroup("A group with a very long title that runs on", info = app.siansa.ui.BACKUP_FILE_INFO) {
+                        app.siansa.ui.Hint("Its rows")
+                    }
+                }
+            },
             // A colour for each notice's icon (issue #1733): under each kind of notice, one on Auto and one picked, the
             // icon as it shows, what's picked and the eyedropper that opens the colours; then pills in the picked
             // colours.

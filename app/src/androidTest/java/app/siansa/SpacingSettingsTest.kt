@@ -510,6 +510,26 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("The page margin on its right", Space.Page, screen.right - buttons[0].right, 1.dp)
     }
 
+    /** Settings › Backup: a group's "i" sits level with its title, big enough to tap, and opens its notes. */
+    @Test fun groupInfoSitsByItsTitle() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Siansa Beats", tag = "beats-backup", info = app.siansa.ui.BEATS_BACKUP_INFO) {
+                        app.siansa.ui.BatteryNotice()
+                    }
+                }
+            }
+        }
+        val title = compose.onNodeWithTag("section-beats-backup-header", useUnmergedTree = true).getBoundsInRoot()
+        val info = compose.onNodeWithTag("section-beats-backup-info").getBoundsInRoot()
+        assertEven("The i level with the title", (title.top + title.bottom) / 2, (info.top + info.bottom) / 2, 2.dp)
+        assertTrue("The i big enough to tap", info.right - info.left >= 44.dp && info.bottom - info.top >= 44.dp)
+        assertTrue("The i right after the title", info.left >= title.right)
+        compose.onNodeWithTag("section-beats-backup-info").performClick()
+        compose.onNodeWithTag("section-beats-backup-info-text").assertExists()
+    }
+
     /** Settings › Connections (issue #665): folded cards are one height, evenly spaced, the page margin from the edges. */
     @Test fun connectionCardsAreEven() {
         compose.setContent {

@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
@@ -120,6 +121,8 @@ internal fun settingsTag(title: String): String = title.lowercase().replace(Rege
 internal fun SettingsGroup(
     title: String,
     tag: String = settingsTag(title),
+    // Notes about the group, behind an "i" beside its title, so the rows stay short.
+    info: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val asked = remember(tag) { SettingsFocus.take(tag) }
@@ -139,7 +142,15 @@ internal fun SettingsGroup(
         Modifier.fillMaxWidth().bringIntoViewRequester(bring).testTag("section-$tag"),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        HubGroupLabel(title, Modifier.padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+        if (info == null) {
+            HubGroupLabel(title, Modifier.padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // A long title wraps rather than pushing the "i" off the edge.
+                HubGroupLabel(title, Modifier.weight(1f, fill = false).padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+                InfoButton(title, info, "section-$tag-info")
+            }
+        }
         SettingsCard(
             tag = "section-$tag-body",
             modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), MaterialTheme.shapes.large) else Modifier,
@@ -442,6 +453,23 @@ internal fun PageLink(title: String, line: String?, tag: String, value: String? 
             if (leaves) Icons.AutoMirrored.Rounded.OpenInNew else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             if (leaves) "Opens in the browser" else null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** An "i" that shows [text], notes about [title], in a dialog. */
+@Composable
+internal fun InfoButton(title: String, text: String, tag: String) {
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.testTag(tag)) {
+        Icon(Icons.Outlined.Info, "About $title", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(beatsNamed(title)) },
+            text = { Text(text, modifier = Modifier.testTag("$tag-text")) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("OK") } },
         )
     }
 }
