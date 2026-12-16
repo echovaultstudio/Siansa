@@ -49,8 +49,8 @@ TV_WIDTH = 1280
 # Each in the grid is shown 240 px wide: 540 px stays sharp on high-density screens.
 SINGLE_WIDTH = 540
 HERO = ["listening", "home-floating", "now-playing"]  # left, middle (in front), right
-# The theme colours the showcase shows Home in (ShowcaseTest's themeColourNames, theme-NAME.jpg), each with its dot's
-# colour: Siansa's amber and the seed colours of ThemeColours in ui/Theme.kt.
+# The theme colours the showcase shows Home in (ShowcaseTest's themeColourNames, theme-NAME.jpg), in order, each with a
+# colour for its dot if it can't be read from the pictures: Siansa's amber and the seed colours of ui/Theme.kt.
 THEMES = [
     ("siansa", (255, 181, 71)),
     ("ocean", (31, 111, 209)),
@@ -146,6 +146,13 @@ def themes(shots, out):
     found = [(name, rgb) for name, rgb in THEMES if f"theme-{name}" in shots]
     if len(found) < 2:
         return False
+    # Each dot in the colour the app really shows: where the pictures differ most from one another is the accent
+    # (the Home tab, the play button), so its mean colour there. The seed colour stands in if that fails.
+    small = np.stack([np.asarray(shots[f"theme-{name}"].convert("RGB").resize((270, 600)), np.float32) for name, _ in found])
+    spread = small.std(axis=0).sum(axis=-1)
+    accent = spread >= np.percentile(spread, 99.5)
+    found = [(name, tuple(int(c) for c in small[i][accent].mean(axis=0)) if accent.any() else rgb)
+             for i, (name, rgb) in enumerate(found)]
     w, h = 1200, 860
     phones = [phone(shots[f"theme-{name}"], 360) for name, _ in found]
     pw, ph = phones[0].size
