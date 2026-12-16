@@ -13,11 +13,12 @@ pull requests never conflict with each other over the changelog or the version n
            Without notes, version.txt's version is used with its existing CHANGELOG.md section.
   apply    Used by the release job: applies the same update to a fresh checkout for the files listed
            in notes/fragments.txt and deletes them, ready to commit.
-  dev      Used by the Siansa Dev and Siansa TV Dev builds: prints their release notes' changelog. With
-           --since <commit> (the previous build), only the notes added after it, under "New in this build", and
-           one line saying how many earlier ones wait for the next release (the owner, 12 Nov: the whole list was
-           too much to read). Without it (a release's first build), every note waiting in changelog.d/ that main
-           hasn't released yet, newest first. Needs the history of both branches (fetch-depth: 0).
+  dev      Used by the Siansa Dev and Siansa TV Dev builds: prints their release notes' changelog. Every build
+           lists every change since the last release, the note of each change waiting in changelog.d/ that main
+           hasn't released, in the order they were added, oldest first, grouped by day. With --since <commit> (the
+           previous build), the notes added after it are marked "New". A release takes its notes out of
+           changelog.d/ on main, so the first build after a release starts again from it. Needs the history of
+           both branches (fetch-depth: 0).
 """
 import datetime
 import glob
@@ -197,46 +198,37 @@ def note_lines(path):
     return out
 
 
-def dev_notes(main="origin/main", since=None, released=None, most=60):
-    """The changelog of a dev build. With [since] (the build before it), only the notes added after that build, and
-    how many earlier ones wait for the next release. Without it, everything changelog.d/ holds that [main] hasn't
-    released, newest first, grouped by the day each note was added. [released] is main's last version, for the
-    headings."""
+def dev_notes(main="origin/main", since=None, released=None):
+    """The changelog of a dev build: every note changelog.d/ holds that [main] hasn't released, in the order they were
+    added (oldest first), grouped by the day each was added. With [since] (the build before it), the notes added after
+    that build are marked "New". [released] is main's last version, for the heading."""
     notes = []
     for path in fragments():
         if released_on(path, main):
             continue  # released on main already, and still here until main is merged into dev
         sha, when = added_by(path)
         new = since is not None and (sha is None or git("merge-base", "--is-ancestor", sha, since) is None)
-        notes.append((new, when, path))
-    notes.sort(key=lambda n: (not n[0], -n[1], n[2]))
-    after = f" since Siansa {released}" if released else ""
+        notes.append((when or float("inf"), path, new))
+    notes.sort(key=lambda n: (n[0], n[1]))
+    after = f" since Siansa {released}" if released else " since the last release"
     if not notes:
-        return f"## What's coming{after}\n\nNothing yet: this build is the same as the last release.\n"
-    fresh = [n for n in notes if n[0]]
+        return f"## Everything{after}\n\nNothing yet: this build is the same as the last release.\n"
+    fresh = sum(1 for n in notes if n[2])
+    count = f"{len(notes)} change{'s' if len(notes) != 1 else ''}"
+    summary = f"{count}, in the order they were added."
     if since is not None:
-        out = ["## New in this build", ""]
-        for _, _, path in fresh:
-            out += note_lines(path)
-        if not fresh:
-            out.append("Nothing new in the changelog since the last build.")
-        earlier = len(notes) - len(fresh)
-        if earlier:
-            out += ["", f"Also in this build, from earlier ones: {earlier} more change{'s' if earlier != 1 else ''}{after} "
-                        "([all of them](https://github.com/echovaultstudio/Siansa/tree/dev/changelog.d))."]
-        return "\n".join(out).strip() + "\n"
-    out = [f"## What's coming{after}", ""]
+        summary += f" {fresh} {'is' if fresh == 1 else 'are'} new in this build, marked New." if fresh else " Nothing new since the last build."
+    out = [f"## Everything{after}", "", summary]
     day = None
-    shown = [n for n in notes if not n[0]][: max(0, most - len(fresh))]
-    for _, when, path in shown:
-        on = datetime.datetime.fromtimestamp(when, datetime.timezone.utc).strftime("%-d %b %Y") if when else "Not yet committed"
+    for when, path, new in notes:
+        on = datetime.datetime.fromtimestamp(when, datetime.timezone.utc).strftime("%-d %b %Y") if when != float("inf") else "Not yet committed"
         if on != day:
-            out += ([""] if day else []) + [f"### {on}", ""]
+            out += ["", f"### {on}", ""]
             day = on
-        out += note_lines(path)
-    left = len(notes) - len(fresh) - len(shown)
-    if left > 0:
-        out += ["", f"…and {left} earlier notes, in changelog.d/ on dev."]
+        lines = note_lines(path)
+        if new:
+            lines = [("- New · " + line[2:]) if line.startswith("- ") else line for line in lines]
+        out += lines
     return "\n".join(out).strip() + "\n"
 
 
