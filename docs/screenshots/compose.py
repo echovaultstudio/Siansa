@@ -137,6 +137,24 @@ def hero(shots, out):
     final.save(os.path.join(out, "hero.png"), optimize=True)
 
 
+# How much the theme pictures must differ, summed over red, green and blue, for a place in them to count as the accent.
+# Pictures that hardly differ (a showcase run that didn't switch the theme) leave nothing above it.
+ACCENT_SPREAD = 8.0
+
+
+def dot_colours(small, seeds):
+    """Each theme dot's colour, as the app really shows it: where the pictures (a stack of them, one per theme) differ
+    most from one another is the accent (the Home tab, the play button), so each picture's mean colour there. Where
+    they don't differ enough to tell, each theme's seed colour from [seeds]."""
+    import numpy as np
+
+    spread = small.std(axis=0).sum(axis=-1)
+    accent = spread >= max(np.percentile(spread, 99.5), ACCENT_SPREAD)
+    if not accent.any():
+        return list(seeds)
+    return [tuple(int(c) for c in small[i][accent].mean(axis=0)) for i in range(len(seeds))]
+
+
 def themes(shots, out):
     """themes.webp, the README's picture at the top: Home in each theme colour (the showcase's theme-NAME.jpg), in a
     phone that fades from one to the next, and the colours as dots beside it with a
@@ -146,13 +164,8 @@ def themes(shots, out):
     found = [(name, rgb) for name, rgb in THEMES if f"theme-{name}" in shots]
     if len(found) < 2:
         return False
-    # Each dot in the colour the app really shows: where the pictures differ most from one another is the accent
-    # (the Home tab, the play button), so its mean colour there. The seed colour stands in if that fails.
     small = np.stack([np.asarray(shots[f"theme-{name}"].convert("RGB").resize((270, 600)), np.float32) for name, _ in found])
-    spread = small.std(axis=0).sum(axis=-1)
-    accent = spread >= np.percentile(spread, 99.5)
-    found = [(name, tuple(int(c) for c in small[i][accent].mean(axis=0)) if accent.any() else rgb)
-             for i, (name, rgb) in enumerate(found)]
+    found = [(name, rgb) for (name, _), rgb in zip(found, dot_colours(small, [rgb for _, rgb in found]))]
     w, h = 1200, 860
     phones = [phone(shots[f"theme-{name}"], 360) for name, _ in found]
     pw, ph = phones[0].size
