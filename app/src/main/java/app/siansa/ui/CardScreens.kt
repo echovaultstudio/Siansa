@@ -58,7 +58,6 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
-import androidx.compose.material3.Switch
 import app.siansa.mix.CardKind
 import app.siansa.mix.CardLook
 import app.siansa.mix.CardSource
@@ -154,7 +153,7 @@ fun CardsSettingsScreen(nav: NavController) {
                         Text(card.title, style = TextStyles.Body)
                         Hint("${lookLabel(card.look, card.contents)} · ${card.detail}")
                     }
-                    Switch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
+                    SiansaSwitch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = { nav.navigate("settings/cards/edit/${card.id}") }) { Icon(Icons.Rounded.Edit, "Change ${card.title}") }

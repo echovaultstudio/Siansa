@@ -71,6 +71,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   the pull request `record screenshots` (CI records the pictures on GitHub's runner and commits them; pictures made on
   another machine can differ by a pixel), then check the pictures in the comment it posts (each one that differs from main, before and after) in light and dark
   before asking for review. The owner approves them by merging.
+- Motion (`ui/Motion.kt`, docs/design-set.md › Motion): every toggle is `SiansaSwitch` (the knob stretches as it slides,
+  then lands round) and every pill selector glides, front edge first, then the back catches up (`PickBar`,
+  `MoodSegment`, or `rememberPillGlide` with `drawPill` for a new one). Never a Material `Switch` or segmented button:
+  `DesignSetPolicyTest` fails on them.
 - Navigate and change screen state only on the main thread.
 
 ## Automatic issues

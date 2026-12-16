@@ -30,7 +30,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -231,7 +230,7 @@ private fun MixLine(line: BeatsMixSettings.Line, d: BeatsMixSettings.Settings, o
         }
         if (line.on != null) {
             Spacer(Modifier.width(Space.Medium))
-            Switch(checked = d.value(line.on)?.on == true, onCheckedChange = onSwitch, modifier = Modifier.testTag("mixLineSwitch-${line.key}"))
+            SiansaSwitch(checked = d.value(line.on)?.on == true, onCheckedChange = onSwitch, modifier = Modifier.testTag("mixLineSwitch-${line.key}"))
         }
         Spacer(Modifier.width(Space.Small))
         if (opens) Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

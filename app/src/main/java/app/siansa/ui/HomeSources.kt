@@ -39,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -144,7 +143,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             status = "Everything that isn't on your phone is hidden. Handy on a flight.",
             icon = Icons.Rounded.DownloadForOffline,
             trailing = {
-                Switch(checked = settings.downloadedOnly, onCheckedChange = null, modifier = Modifier.testTag("downloadedOnly"))
+                SiansaSwitch(checked = settings.downloadedOnly, onCheckedChange = null, modifier = Modifier.testTag("downloadedOnly"))
             },
             modifier = Modifier.toggleable(settings.downloadedOnly, role = Role.Switch) { on ->
                 AppLog.i("Sources", "Only downloaded music: $on")
@@ -299,7 +298,7 @@ internal fun SourceCard(
             IconButton(onClick = onSync, enabled = shown && !syncing && canSync, modifier = Modifier.testTag("source-sync")) {
                 Icon(Icons.Rounded.Sync, if (syncing) "Syncing $name" else "Sync $name")
             }
-            if (icon == null) Switch(
+            if (icon == null) SiansaSwitch(
                 checked = shown,
                 onCheckedChange = { onToggle() },
                 enabled = canToggle,

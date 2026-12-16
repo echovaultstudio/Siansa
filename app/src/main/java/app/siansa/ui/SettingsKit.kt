@@ -263,17 +263,22 @@ internal fun <T> PickOne(
 @Composable
 internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellTag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
     val shape = MaterialTheme.shapes.medium
+    // The chosen pill glides to a new choice, front edge first (Motion.kt).
+    val glide = rememberPillGlide(choices.indexOf(value))
     Row(
         modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight)
+            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary, corner = Corner.Piece)
             .height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         choices.forEach { c ->
             val on = c == value
+            val words by androidx.compose.animation.animateColorAsState(
+                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pickWords",
+            )
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
                     .padding(horizontal = Space.Tight)
                     .testTag(cellTag(c)),
@@ -281,7 +286,7 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
             ) {
                 Text(
                     label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    color = words,
                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }

@@ -283,6 +283,8 @@ private fun Modifier.dashedOutline(color: Color, corner: Dp): Modifier = drawBeh
 @Composable
 internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifier: Modifier = Modifier, onChoose: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // The raised pill glides to a new choice, front edge first (Motion.kt).
+    val glide = rememberPillGlide(chosen)
     Row(
         modifier
             .fillMaxWidth()
@@ -291,7 +293,8 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
             .border(MOOD_EDGE, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
             // The tag is the whole pill, not what's inside its padding: the spacing tests measure to its edge.
             .testTag(tag)
-            .padding(Space.Tight),
+            .padding(Space.Tight)
+            .drawPill(glide, options.size, 0.dp, scheme.surfaceContainerHighest, edge = scheme.outlineVariant, edgeWidth = MOOD_EDGE),
     ) {
         options.forEachIndexed { i, option ->
             val on = i == chosen
@@ -300,7 +303,6 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
                     .weight(1f)
                     .height(MOOD_CHIP)
                     .clip(CircleShape)
-                    .then(if (on) Modifier.background(scheme.surfaceContainerHighest).border(MOOD_EDGE, scheme.outlineVariant, CircleShape) else Modifier)
                     .clickable { onChoose(i) }
                     .semantics { role = Role.Tab; selected = on }
                     .testTag("$tag-$i"),

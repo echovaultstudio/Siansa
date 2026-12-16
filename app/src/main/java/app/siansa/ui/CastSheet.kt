@@ -64,7 +64,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 
 /**
@@ -385,7 +384,7 @@ internal fun DlnaSettingsContent(device: DlnaDevice) {
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             Text("Send the original file", style = TextStyles.Body, modifier = Modifier.weight(1f))
-            Switch(checked = on, enabled = possible, onCheckedChange = { Dlna.setOriginal(device, it) })
+            SiansaSwitch(checked = on, enabled = possible, onCheckedChange = { Dlna.setOriginal(device, it) })
         }
         Text(
             if (possible) {

@@ -1,7 +1,7 @@
 # The design set
 
 How Siansa looks, written down once: the colours and what each one is for, the icons, the notices, the corners, the
-icon sizes, the text and the spacing. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
+icon sizes, the text, the spacing and how controls move. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
 they look like one product.
 
 In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and tests fail on anything outside them
@@ -99,6 +99,21 @@ Six steps, picked by what the space is for.
 | **Large** | 32 | Around empty states and loading, and big headers |
 
 The same gap above and below a row of chips, buttons or a badge.
+
+## Motion
+
+How the controls move. Every toggle and every pill selector moves the same way.
+
+| Control | How it moves |
+|---|---|
+| **Toggle** | The knob stretches as it slides across, longest halfway, then lands round. The track and knob take the accent's colours when on. |
+| **Pill glide** (a row of choices with the chosen one filled, such as Levelling's Off · Smart · Track · Album) | The chosen pill's front edge, on the side it's moving to, sets off first. The back edge catches up, so the pill stretches across and settles on its choice. |
+
+With Android's animations off (Settings › Accessibility › Remove animations), both jump straight to where they end.
+
+In the phone app these are `SiansaSwitch` and the pill selectors `PickBar` and `MoodSegment` (`ui/Motion.kt`). A new
+pill selector draws its chosen pill with `rememberPillGlide` and `drawPill`. `DesignSetPolicyTest` fails on a
+Material switch or segmented button, so a new one can't move differently by mistake.
 
 ## Exceptions
 
