@@ -87,9 +87,21 @@ class DesignSetPolicyTest {
             Icon(Icons.Rounded.Add, null, Modifier.size(72.dp)) // icon: exact
             private val MARK = 18.dp
             private val SIGN = IconSize.Big
+            Icon( // icon: exact
+                Icons.Rounded.Add, null, Modifier.size(20.dp),
+            )
+            IconButton( // icon: exact
+                onClick = {}, modifier = Modifier.size(36.dp),
+            ) {}
+            IconButton(
+                onClick = {}, modifier = Modifier.size(36.dp),
+            ) {}
+            Icon(
+                Icons.Rounded.Add, null, Modifier.size(20.dp),
+            )
         """.trimIndent()
         val found = DesignSetPolicy.icons(code).map { it.line }
-        assertTrue("found: $found", found == listOf(1, 3, 6, 9))
+        assertTrue("found: $found", found == listOf(1, 3, 6, 9, 18, 21))
     }
 
     @Test fun theCheckerFindsRawText() {

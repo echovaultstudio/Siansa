@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
  *
  * DesignSetPolicyTest (app/src/test/java/app/siansa/ui/) fails on any corner, icon size or text size outside these
  * lists. Drawing that must be exact rather than a corner, an icon or text (a speech-bubble shape, a glyph used as a
- * picture, a giant letter behind a card) can say `// shape: exact`, `// icon: exact` or `// text: exact` on its line,
- * or on the line where its call starts.
+ * picture, a giant letter behind a card) can say `// shape: exact`, `// icon: exact` or `// text: exact` on its line.
+ * A corner or icon call may also carry its mark on the line where the call starts.
  */
 
 /**
