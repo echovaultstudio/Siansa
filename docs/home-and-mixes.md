@@ -460,10 +460,10 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
   its Wikipedia article, linked under it. Under that, one line: how many songs it has on the left, and on the right
-  its heart beside its one button, the **radio** (round, in the genre's colour). The radio or a song there starts the genre's radio: 30 of its songs at random (the song you
-  tapped first), the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
-  something else or add your own songs after it. The whole genre never goes into the queue, as some have thousands
-  of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
+  its heart beside its one button, the **radio** (round, in the genre's colour). The radio starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
+  something else or add your own songs after it. A song there plays the list in the page's order from that song, up
+  to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
+  queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
 - **Artist radios** start with a few of the artist's songs. With AudioMuse-AI set up, the rest are songs that
   sound like the artist (AudioMuse blends a dozen of their songs), with one of their own every fourth song. Without
   it, they're your music server's similar songs (Navidrome's come from Last.fm or other agents it has); if the

@@ -149,8 +149,8 @@ fun CollectionPage(
     // What the pin in the title bar puts in Home's Shortcuts (the owner, 30 Nov): this page, or a mix by its kind
     // ([app.siansa.data.shortcutRoute]); "" for no pin.
     pinRoute: String? = null,
-    // A list too long to queue whole (a genre, issue: the owner, 10 Nov): Play, Shuffle and a song start this instead
-    // (a radio of some of the songs, the song tapped first), and there's no Add all to queue or DJ mix.
+    // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
+    // song (the genre page plays the list in order from it), and there's no Add all to queue or DJ mix.
     playAs: ((first: Song?) -> Unit)? = null,
     // With [playAs]: the colour of its one button, the radio (a genre's own colour).
     radioColour: Color? = null,

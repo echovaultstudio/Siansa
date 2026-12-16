@@ -108,6 +108,18 @@ class GenreRadio(private val graph: AppGraph) {
     companion object {
         /** Songs a genre radio queues at a time. */
         const val PICKS = 30
+        /**
+         * Songs a tap on one of a genre page's songs queues: that song and the ones after it, in the page's order. A genre
+         * can have thousands, so not all of them; Playback › When the queue ends carries on after.
+         */
+        const val IN_ORDER = 200
+
+        /** [first] and the songs after it in [songs] (a genre page's list), in that order, [count] at most. */
+        fun inOrderFrom(songs: List<Song>, first: Song, count: Int = IN_ORDER): List<Song> {
+            val at = songs.indexOfFirst { it.id == first.id }
+            if (at < 0) return listOf(first)
+            return songs.subList(at, minOf(songs.size, at + count))
+        }
         /** Songs left after the one playing when more are added. */
         const val WHEN_LEFT = 2
         /** The most songs of a genre read for its page and its radio: all of them, in any library there is. */
