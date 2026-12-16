@@ -23,8 +23,9 @@ class DesignSetPolicyTest {
         return files
     }
 
-    private fun check(what: String, help: String, find: (String) -> List<DesignSetPolicy.Violation>) {
-        val problems = sources().flatMap { f -> find(f.readText()).map { "${f.name}:${it.line}: ${it.text}" } }
+    private fun check(what: String, help: String, find: (String) -> List<DesignSetPolicy.Violation>, phoneOnly: Boolean = false) {
+        val files = sources().filter { !phoneOnly || it.path.replace('\\', '/').contains("app/siansa/ui") }
+        val problems = files.flatMap { f -> find(f.readText()).map { "${f.name}:${it.line}: ${it.text}" } }
         if (problems.isNotEmpty()) fail("$help ${problems.size} $what found:\n" + problems.joinToString("\n"))
     }
 
@@ -47,6 +48,27 @@ class DesignSetPolicyTest {
             "MaterialTheme.typography or a raw .sp size, or mark exact drawing with // text: exact.",
         DesignSetPolicy::text,
     )
+
+    /** Every toggle and pill selector moves the design set's way (Motion.kt): none drawn by Material on its own. */
+    @Test fun controlsMoveTheSetsWay() = check(
+        "controls",
+        "Use SiansaSwitch for a toggle, and PickBar or MoodSegment (or rememberPillGlide with drawPill) for a pill selector " +
+            "(ui/Motion.kt), so they move as the design set says (docs/design-set.md, Motion).",
+        DesignSetPolicy::controls,
+        phoneOnly = true,
+    )
+
+    @Test fun theCheckerFindsOtherControls() {
+        val code = """
+            SiansaSwitch(checked = on, onCheckedChange = null)
+            Switch(checked = on, onCheckedChange = null)
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = {})
+            SingleChoiceSegmentedButtonRow { }
+            SegmentedButton(selected = true, onClick = {}, shape = s) { }
+            // A Switch( in a comment is fine.
+        """.trimIndent()
+        assertTrue(DesignSetPolicy.controls(code).map { it.line } == listOf(2, 3, 4, 5))
+    }
 
     @Test fun theSetHasItsSizes() {
         assertTrue(Corner.Piece.value == 8f && Corner.Card.value == 16f && Corner.Sheet.value == 24f)
@@ -203,6 +225,16 @@ object DesignSetPolicy {
                 if (dp.findAll(size).any { it.groupValues[1].toDouble() < IconSize.TapArea.value }) found.add(at + sizeAt, call)
             }
         }
+        return found.result()
+    }
+
+    /** A Material switch or segmented button, which don't move the design set's way (Motion.kt). */
+    fun controls(source: String): List<Violation> {
+        val found = Found(source, "motion: exact")
+        Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\s*[({]""")
+            .findAll(source)
+            .filter { m -> !source.substring(source.lastIndexOf('\n', m.range.first) + 1, m.range.first).contains("//") }
+            .forEach { found.add(it.range.first) }
         return found.result()
     }
 

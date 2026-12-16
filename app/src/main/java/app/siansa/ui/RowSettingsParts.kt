@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -71,7 +70,7 @@ internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: Stri
             Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
+        SiansaSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
     }
 }
 

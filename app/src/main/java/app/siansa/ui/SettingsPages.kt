@@ -238,7 +238,7 @@ private fun YourOwnNotices(nav: NavController) {
                 androidx.compose.material3.IconButton(onClick = { scope.launch { graph.pinnedCards.remove(notice.id) } }) {
                     androidx.compose.material3.Icon(Icons.Rounded.Delete, "Remove ${notice.title}")
                 }
-                androidx.compose.material3.Switch(checked = notice.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(notice.id, on) } })
+                SiansaSwitch(checked = notice.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(notice.id, on) } })
             }
         }
         ActionRow("Add a notice", "Add", "addOwnNotice", hint = "Counts what matches your rules, like \"12 new releases\".") { nav.navigate("settings/cards/edit/notice") }

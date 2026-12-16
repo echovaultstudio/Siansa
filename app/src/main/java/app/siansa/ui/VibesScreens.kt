@@ -48,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -227,7 +226,7 @@ private fun SelectorCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = selector.enabled, onCheckedChange = onToggle)
+                SiansaSwitch(checked = selector.enabled, onCheckedChange = onToggle)
             }
             Spacer(Modifier.height(Space.Small))
             Text(
@@ -476,7 +475,7 @@ fun SwitchRow(label: String, checked: Boolean, tag: String? = null, onChange: (B
     ) {
         SettingName(label, Modifier.weight(1f))
         Spacer(Modifier.width(Space.Medium))
-        Switch(checked = checked, onCheckedChange = null)
+        SiansaSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -500,6 +499,6 @@ fun SwitchRow(label: String, hint: String, checked: Boolean, modifier: Modifier 
             Hint(hint)
         }
         Spacer(Modifier.width(Space.Medium))
-        Switch(checked = checked, onCheckedChange = null)
+        SiansaSwitch(checked = checked, onCheckedChange = null)
     }
 }

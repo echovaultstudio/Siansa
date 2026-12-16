@@ -21,8 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -197,11 +195,12 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.width(Space.Medium))
-                Switch(
+                SiansaSwitch(
                     checked = windDown,
                     onCheckedChange = { windDown = it; graph.sleepTimer.setWindDown(it) },
                     enabled = audioMuse,
-                    colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = OnAccent),
+                    checkedTrack = Accent,
+                    checkedKnob = OnAccent,
                 )
             }
         }

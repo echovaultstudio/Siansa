@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -189,7 +188,7 @@ internal fun TvSetupServerRow(
         icon = null,
         dimmed = !picked,
         modifier = Modifier.toggleable(picked, role = Role.Switch, onValueChange = onToggle).testTag("tvSetupServer"),
-        trailing = { Switch(checked = picked, onCheckedChange = null) },
+        trailing = { SiansaSwitch(checked = picked, onCheckedChange = null) },
         under = if (!picked || libraries.size < 2) null else {
             {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -209,7 +208,7 @@ internal fun TvSetupServiceRow(part: Pairing.Part, picked: Boolean, onToggle: (B
         icon = null,
         dimmed = !picked,
         modifier = Modifier.toggleable(picked, role = Role.Switch, onValueChange = onToggle).testTag("tvSetupService"),
-        trailing = { Switch(checked = picked, onCheckedChange = null) },
+        trailing = { SiansaSwitch(checked = picked, onCheckedChange = null) },
     )
 }
 
