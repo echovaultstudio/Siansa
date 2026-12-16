@@ -98,7 +98,7 @@ fun sheetDimAlpha(progress: Float): Float = SHEET_DIM * smoothStep(0f, 0.7f, pro
 const val SHEET_DIM = 0.6f
 
 /** The card's top corners while it's on its way. */
-val SHEET_CORNER = 28.dp
+val SHEET_CORNER = Corner.Sheet
 
 /** The sheet's top corners: square when it fills the screen, rounding (up to [maxPx]) as it leaves the top. */
 fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playerCardCornerPx((1f - progress) * heightPx, maxPx)

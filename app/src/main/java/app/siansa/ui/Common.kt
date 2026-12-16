@@ -237,7 +237,7 @@ fun ErrorText(message: String, modifier: Modifier = Modifier) {
     Text(
         message,
         color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium,
+        style = TextStyles.Detail,
         modifier = modifier.padding(Space.Page),
     )
 }
@@ -401,7 +401,7 @@ fun Cover(
     coverId: String?,
     size: Int?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(8.dp),
+    shape: Shape = RoundedCornerShape(Corner.Piece),
     // A colour filter over the cover; null draws it as it is.
     colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
 ) {
@@ -552,7 +552,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, top: Dp = LocalSec
     }
     Text(
         text,
-        style = MaterialTheme.typography.titleLarge,
+        style = TextStyles.Title,
         fontWeight = FontWeight.Bold,
         modifier = modifier.padding(start = Space.Page, end = Space.Page, top = top, bottom = Space.Medium).testTag("sectionTitle"),
     )
@@ -576,7 +576,7 @@ fun HiddenTitleGap() {
  */
 @Composable
 fun headingAir(): Dp {
-    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val style = TextStyles.Title.copy(fontWeight = FontWeight.Bold)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     return remember(style, density) {
@@ -719,12 +719,12 @@ fun SongRow(
                 if (nowPlaying && !showCover) {
                     // No cover on this page: the number's place holds the play/pause toggle instead (issue #345).
                     Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
-                        NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(14.dp), overCover = false)
+                        NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(Corner.Card), overCover = false)
                     }
                 } else {
                     Text(
                         leading,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(32.dp),
                     )
@@ -732,15 +732,15 @@ fun SongRow(
             }
             if (showCover) {
                 Box(Modifier.size(48.dp)) {
-                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
-                    if (nowPlaying) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(6.dp), overCover = true)
+                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
+                    if (nowPlaying) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), overCover = true)
                 }
                 Spacer(Modifier.width(Space.Medium))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     song.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                     color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -748,7 +748,7 @@ fun SongRow(
                 if (subtitle != null) {
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = if (subtitleAccent) Accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -759,7 +759,7 @@ fun SongRow(
                 Icon(
                     Icons.Rounded.AutoAwesome,
                     "Added automatically",
-                    Modifier.padding(start = Space.Small).size(16.dp).testTag("autoAdded"),
+                    Modifier.padding(start = Space.Small).size(IconSize.Small).testTag("autoAdded"),
                     tint = SparkleOrange,
                 )
             }
@@ -768,7 +768,7 @@ fun SongRow(
                 // A gap after a long title, and the same width for every length so they line up (issue #309).
                 Text(
                     formatDuration(song.durationSec.toLong()),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -878,7 +878,7 @@ internal fun RateDialog(song: Song, notify: (String) -> Unit, onDismiss: () -> U
         text = {
             Column(Modifier.fillMaxWidth().testTag("rateDialog"), horizontalAlignment = Alignment.CenterHorizontally) {
                 StarRow(stars, big = true, tag = "dialogStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)) { graph.ratings.rate(song.id, it, notify) }
-                Text(app.siansa.data.StarRatings.words(stars), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Space.Small))
+                Text(app.siansa.data.StarRatings.words(stars), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Space.Small))
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Done") } },
@@ -945,7 +945,7 @@ fun AlbumTile(
             coverArt,
             300,
             Modifier.fillMaxWidth().aspectRatio(1f).testTag("albumTileCover"),
-            if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(8.dp),
+            if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece),
             null,
         )
         Spacer(Modifier.height(Space.Small))
@@ -971,8 +971,8 @@ fun AlbumTile(
 /** How an [AlbumTile] sets its name and line: two lines each under a round photo, one each under a cover. */
 @Composable
 fun albumTileWords(round: Boolean): TileWordsLook = TileWordsLook(
-    MaterialTheme.typography.bodyMedium.copy(fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium), if (round) 2 else 1,
-    MaterialTheme.typography.bodySmall, if (round) 2 else 1,
+    TextStyles.Detail.copy(fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium), if (round) 2 else 1,
+    TextStyles.Small, if (round) 2 else 1,
 )
 
 /** Two colours picked from a name, so generated tiles keep the same look every day. */
@@ -1022,13 +1022,13 @@ fun GradientTile(
                     coverArt,
                     300,
                     Modifier.size(size * 0.45f).align(Alignment.BottomEnd).padding(Space.Small),
-                    RoundedCornerShape(6.dp),
+                    RoundedCornerShape(Corner.Piece),
                 )
             }
             // Whole words only (issue #697): "Melancholy" shrinks a little rather than breaking.
             WholeWordsText(
                 title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                style = TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold),
                 color = paint.text,
                 maxLines = 3,
                 modifier = Modifier.align(Alignment.TopStart).padding(Space.Medium).testTag("gradientTileTitle"),
@@ -1044,12 +1044,12 @@ fun GradientTile(
         // The same step under the tile whichever line comes first (issue #338: Made for you shows only the count).
         if (subtitle != null || caption != null) Spacer(Modifier.height(Space.Small))
         if (subtitle != null) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (caption != null) {
             Text(
                 caption,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1108,7 +1108,7 @@ fun QuickTile(
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(if (small) 20.dp else if (big) 32.dp else 26.dp))
+                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(if (small) IconSize.Normal else if (big) IconSize.Big else IconSize.Normal))
             }
         }
         Column(Modifier.padding(horizontal = if (small) Space.Small else Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -1117,7 +1117,7 @@ fun QuickTile(
                 // where it may be, and a name too long for two lines ends with "…".
                 Text(
                     title,
-                    style = (if (small) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall).copy(
+                    style = (if (small) TextStyles.Small.medium else TextStyles.Detail.medium).copy(
                         fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold,
                         hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
                         lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
@@ -1129,7 +1129,7 @@ fun QuickTile(
             } else {
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1137,7 +1137,7 @@ fun QuickTile(
                 )
             }
             if (big && !subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(subtitle, style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = paint?.faint ?: MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1161,7 +1161,7 @@ fun ShortcutChip(
     val chosen = shortcutColours(title, songIds)
     val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
     val square = chosen?.let { it.second to it.first } ?: colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = Corner.Round
     Row(
         modifier
             .height(QUICK_CHIP_HEIGHT)
@@ -1180,10 +1180,10 @@ fun ShortcutChip(
                     .background(Brush.linearGradient(listOf(square?.first ?: Color.Gray, square?.second ?: Color.DarkGray))),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(16.dp))
+                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(IconSize.Small))
             }
         }
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(title, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified)
     }
 }
@@ -1218,7 +1218,7 @@ fun <T> Shelf(
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = TextStyles.Title,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1424,9 +1424,9 @@ private fun SongSwipe(
                     if (fromStart) {
                         icon()
                         Spacer(Modifier.width(Space.Medium))
-                        Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = action.onColour)
+                        Text(action.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = action.onColour)
                     } else {
-                        Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = action.onColour)
+                        Text(action.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = action.onColour)
                         Spacer(Modifier.width(Space.Medium))
                         icon()
                     }
@@ -1499,11 +1499,11 @@ fun AiUnavailable(problem: String?, modifier: Modifier = Modifier, onDark: Boole
     val text = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface
     val subtle = if (onDark) Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().padding(vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.SentimentDissatisfied, null, tint = subtle, modifier = Modifier.size(28.dp))
+        Icon(Icons.Rounded.SentimentDissatisfied, null, tint = subtle, modifier = Modifier.size(IconSize.Big))
         Spacer(Modifier.width(Space.Medium))
         Column {
-            Text("AI backend is currently not available :(", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = text)
-            Text(problem, style = MaterialTheme.typography.bodySmall, color = subtle)
+            Text("AI backend is currently not available :(", style = TextStyles.Body, fontWeight = FontWeight.SemiBold, color = text)
+            Text(problem, style = TextStyles.Small, color = subtle)
         }
     }
 }
@@ -1540,17 +1540,17 @@ internal fun <T> SortPicker(label: String, options: List<Pair<T, String>>, selec
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Sort by") { open = true }.padding(Space.Small).testTag("sortPicker"),
+            Modifier.clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Sort by") { open = true }.padding(Space.Small).testTag("sortPicker"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.SwapVert, null, Modifier.size(20.dp).testTag("sortArrows"))
+            Icon(Icons.Rounded.SwapVert, null, Modifier.size(IconSize.Normal).testTag("sortArrows"))
             Spacer(Modifier.width(Space.Small))
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(
                 "Sort by",
-                style = MaterialTheme.typography.labelLarge,
+                style = TextStyles.Detail.medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
             )

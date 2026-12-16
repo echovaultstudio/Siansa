@@ -164,7 +164,7 @@ internal fun DjBar(
 @Composable
 internal fun GlidePill(open: Float, modifier: Modifier = Modifier, places: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val thickness = DJ_TRACK_LINE + (DJ_BAR_HEIGHT - DJ_TRACK_LINE) * open
-    val shape = RoundedCornerShape(thickness / 2)
+    val shape = Corner.Round
     Box(modifier.fillMaxWidth().height(DJ_BAR_HEIGHT), contentAlignment = Alignment.Center) {
         Box(
             Modifier
@@ -368,7 +368,7 @@ private val DJ_TRACK_LINE = 3.dp
 private val DJ_SPOT_CHOSEN = 36.dp
 private val DJ_SPOT_MIDDLE = 30.dp
 private val DJ_SPOT = 28.dp
-private val DJ_SPOT_ICON = 18.dp
+private val DJ_SPOT_ICON = IconSize.Small
 private val DJ_NOW_RING = 1.5.dp
 private val DJ_BAR_EDGE = 1.dp
 

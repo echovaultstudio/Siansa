@@ -177,10 +177,10 @@ fun RecordCrate(
                     .padding(horizontal = Space.Page),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(record.name, (if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontWeight = FontWeight.ExtraBold),
+                WholeWordsText(record.name, (if (compact) TextStyles.Heading else TextStyles.Title).copy(fontWeight = FontWeight.ExtraBold),
                     Modifier.testTag("crateName"), maxLines = 2)
                 if (record.caption.isNotBlank()) {
-                    Text(record.caption, style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(record.caption, style = if (compact) TextStyles.Small else TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("crateCaption"))
                 }
             }
@@ -233,9 +233,9 @@ private fun CrateStrip(records: List<CrateRecord>, namesOnCover: Boolean, modifi
                 Sleeve(record, namesOnCover, true, Modifier.size(CRATE_STRIP))
                 if (!namesOnCover) {
                     // Three lines on a narrow square, so a long name keeps its size before a word is cut.
-                    WholeWordsText(record.name, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 3)
+                    WholeWordsText(record.name, TextStyles.Detail.medium.copy(fontWeight = FontWeight.Bold), maxLines = 3)
                     if (record.caption.isNotBlank()) {
-                        Text(record.caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(record.caption, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -291,10 +291,10 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
                     .testTag("crateOnCover"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(record.name, (if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.ExtraBold, shadow = CRATE_SHADOW),
+                WholeWordsText(record.name, (if (compact) TextStyles.Detail.medium else TextStyles.Heading).copy(fontWeight = FontWeight.ExtraBold, shadow = CRATE_SHADOW),
                     color = Color.White, maxLines = if (compact) 3 else 2)
                 if (record.caption.isNotBlank()) {
-                    Text(record.caption, style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall).copy(shadow = CRATE_SHADOW), color = Color.White.copy(alpha = 0.82f),
+                    Text(record.caption, style = (if (compact) TextStyles.Small.medium else TextStyles.Small).copy(shadow = CRATE_SHADOW), color = Color.White.copy(alpha = 0.82f),
                         // One line on a small sleeve, so the name keeps its size above it.
                         maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
                 }

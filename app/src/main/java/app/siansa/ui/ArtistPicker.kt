@@ -69,11 +69,11 @@ fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> Lis
 
     if (choices.size > 1) {
         Dialog(onDismissRequest = { choices = emptyList() }) {
-            Surface(shape = RoundedCornerShape(20.dp), tonalElevation = 6.dp) {
+            Surface(shape = RoundedCornerShape(Corner.Card), tonalElevation = 6.dp) {
                 Column(Modifier.padding(vertical = Space.Page)) {
                     Text(
                         "Choose artist",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = TextStyles.Heading,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                     )
@@ -84,7 +84,7 @@ fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> Lis
                         ) {
                             ArtistCircle(artist, Modifier.size(48.dp))
                             Spacer(Modifier.width(Space.Medium))
-                            Text(artist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(artist.name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

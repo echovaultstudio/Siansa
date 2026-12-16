@@ -93,7 +93,7 @@ fun WhatsNewScreen(nav: NavController) {
                 list.isEmpty() -> item(key = "empty") {
                     Text(
                         "The list of changes isn't available in this version.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(Space.Page),
                     )
@@ -122,12 +122,12 @@ private fun VersionCard(version: String, onOpen: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "Siansa ${version.ifEmpty { "?" }}",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyles.Heading,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     "You're on this version. Tap to see every version's changes.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -147,24 +147,24 @@ private fun ChangelogItem(block: ChangelogBlock, current: String, onOpenVersion:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            Text(block.version, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(block.version, style = TextStyles.Title, fontWeight = FontWeight.Bold)
             if (block.version == current) {
                 Text(
                     "Installed",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = TextStyles.Small.medium,
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary, Corner.Round)
                         .padding(horizontal = Space.Small, vertical = Space.Tight),
                 )
             }
             if (block.date.isNotEmpty()) {
-                Text(block.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(block.date, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         is ChangelogBlock.Section -> Text(
             block.title,
-            style = MaterialTheme.typography.titleSmall,
+            style = TextStyles.Detail.medium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium, bottom = Space.Tight),
@@ -174,15 +174,15 @@ private fun ChangelogItem(block: ChangelogBlock, current: String, onOpenVersion:
         ) {
             Text(
                 if (block.level == 0) "•" else "◦",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(end = Space.Small),
             )
-            Text(styled(block.text), style = MaterialTheme.typography.bodyMedium)
+            Text(styled(block.text), style = TextStyles.Detail)
         }
         is ChangelogBlock.Paragraph -> Text(
             styled(block.text),
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Tight),
         )
     }

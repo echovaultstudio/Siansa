@@ -46,7 +46,7 @@ fun SimilarSongsScreen(nav: NavController, songId: String) {
         coverId = song?.cover,
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message ?: (seed as? Load.Err)?.message,
-        cover = { m -> BigCover(song?.cover, song?.albumId, m, RoundedCornerShape(6.dp)) },
+        cover = { m -> BigCover(song?.cover, song?.albumId, m, RoundedCornerShape(Corner.Piece)) },
         header = {
             CollectionByline(
                 null,
@@ -75,7 +75,7 @@ fun SimilarAlbumsScreen(nav: NavController, songId: String) {
                 if (found.isEmpty()) {
                     Text(
                         "No similar albums yet. They show once your library has been analysed; try again later.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(Space.Page),
                     )

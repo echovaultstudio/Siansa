@@ -235,7 +235,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                 .align(Alignment.Center)
                 .fillMaxHeight()
                 .width(2.dp)  // spacing: exact (hairline track)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f), RoundedCornerShape(50)),
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f), Corner.Round),
         )
         // The handle, at the part of the list on screen.
         Box(
@@ -247,7 +247,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                         p.place((constraints.maxWidth - p.width) / 2, y)
                     }
                 }
-                .clip(RoundedCornerShape(50))
+                .clip(Corner.Round)
                 .background(if (touching) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
                 .testTag("fastScrollThumb"),
         )
@@ -262,10 +262,10 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                             p.place(-(p.width + gapPx), (touchY - p.height / 2f).toInt().coerceIn(0, (height - p.height).coerceAtLeast(0)))
                         }
                     }
-                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50))
+                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50))  // shape: exact
                     .padding(horizontal = Space.Page, vertical = Space.Medium),
             ) {
-                Text(text, color = OnAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(text, color = OnAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)  // text: exact
             }
         }
     }

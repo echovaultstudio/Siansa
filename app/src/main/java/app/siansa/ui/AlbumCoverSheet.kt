@@ -43,8 +43,8 @@ internal fun AlbumCoverSheet(album: String, onClearImages: () -> Unit, onDismiss
 internal fun AlbumCoverChoices(album: String, onClearImages: () -> Unit) {
     Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small).testTag("albumCoverSheet")) {
         Column(Modifier.padding(horizontal = Space.Section)) {
-            Text(album, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Album cover", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(album, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Album cover", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(Space.Small))
         Row(
@@ -55,10 +55,10 @@ internal fun AlbumCoverChoices(album: String, onClearImages: () -> Unit) {
             Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(Space.Page))
             Column {
-                Text("Clear all images", style = MaterialTheme.typography.bodyLarge)
+                Text("Clear all images", style = TextStyles.Body)
                 Text(
                     "Gets this album's pictures again from the server: here, in Shortcuts, recent plays and the mini player.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

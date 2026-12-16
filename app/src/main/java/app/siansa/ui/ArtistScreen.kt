@@ -363,7 +363,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                 full {
                     Text(
                         "No releases of their own in your library. These are the songs they're on.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = Space.Page).testTag("artistNoReleases"),
                     )
@@ -495,7 +495,7 @@ fun AppearsOnScreen(nav: NavController, id: String) {
             if (albums.isEmpty()) {
                 Text(
                     "No albums by other artists yet.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -544,12 +544,12 @@ private fun SongRowPlaceholder() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(Space.Large))
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(shade))
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(Corner.Piece)).background(shade))
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(4.dp)).background(shade))
+            Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(Corner.Piece)).background(shade))
             Spacer(Modifier.height(Space.Small))
-            Box(Modifier.fillMaxWidth(0.4f).height(10.dp).clip(RoundedCornerShape(4.dp)).background(shade))
+            Box(Modifier.fillMaxWidth(0.4f).height(10.dp).clip(RoundedCornerShape(Corner.Piece)).background(shade))
         }
     }
 }
@@ -560,13 +560,13 @@ private fun Biography(text: String) {
     Column(Modifier.padding(horizontal = Space.Page).animateContentSize()) {
         Text(
             "About",
-            style = MaterialTheme.typography.titleLarge,
+            style = TextStyles.Title,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = Space.Section, bottom = Space.Medium),
         )
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             maxLines = if (expanded) Int.MAX_VALUE else 4,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable { expanded = !expanded },
@@ -614,7 +614,7 @@ private fun SimilarRow(similar: List<SimilarArtist>, nav: NavController) {
                     Cover(coverId, 150, Modifier.size(96.dp), CircleShape)
                 }
                 Spacer(Modifier.height(Space.Tight))
-                Text(artist.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.name, style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -645,7 +645,7 @@ internal fun ArtistButtons(
         }
         if (onShuffle != null) {
             IconButton(onClick = onShuffle, modifier = Modifier.testTag("shuffleAll")) {
-                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = plain, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = plain, modifier = Modifier.size(IconSize.Big))
             }
         }
         if (onPlay != null) {

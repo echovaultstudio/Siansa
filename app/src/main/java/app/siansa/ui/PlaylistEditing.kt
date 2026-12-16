@@ -205,15 +205,15 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
         text = {
             Column {
                 PickerRow(onClick = { naming = true }) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Add, null)
                     }
                     Spacer(Modifier.width(Space.Medium))
-                    Text("New playlist", style = MaterialTheme.typography.bodyLarge)
+                    Text("New playlist", style = TextStyles.Body)
                 }
                 LoadBox(playlists) { list ->
                     if (list.isEmpty()) {
-                        Text("You have no playlists of your own yet.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Space.Small))
+                        Text("You have no playlists of your own yet.", style = TextStyles.Detail, modifier = Modifier.padding(top = Space.Small))
                     } else {
                         LazyColumn(Modifier.height(320.dp)) {
                             items(list, key = { it.first.id }) { (playlist, takes) ->
@@ -223,7 +223,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
                                         if (times > 0) asking = playlist else addTo(playlist, songs)
                                     }
                                 }) {
-                                    Cover(playlist.coverArt, 150, Modifier.size(40.dp), RoundedCornerShape(4.dp))
+                                    Cover(playlist.coverArt, 150, Modifier.size(40.dp), RoundedCornerShape(Corner.Piece))
                                     Spacer(Modifier.width(Space.Medium))
                                     Column(Modifier.weight(1f)) {
                                         PlaylistNameWithBadge(playlist.name, times)
@@ -233,7 +233,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
                                                 LocalPlaylists.isLocal(playlist.id) -> "${playlist.songCount} songs · On this phone"
                                                 else -> "${playlist.songCount} songs"
                                             },
-                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
@@ -252,7 +252,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
 @Composable
 internal fun PlaylistNameWithBadge(name: String, times: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (times > 0) {
             Spacer(Modifier.width(Space.Small))
             AlreadyBadge(times)
@@ -275,14 +275,14 @@ private fun AlreadyBadge(times: Int) {
             .padding(horizontal = Space.Tight).testTag("alreadyIn").semantics { contentDescription = words },
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (times > 99) "99+" else "$times", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
+        Text(if (times > 99) "99+" else "$times", style = TextStyles.Small.medium, color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 private fun PickerRow(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, onClick = onClick)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f).padding(vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
@@ -389,15 +389,15 @@ private fun NameDialog(
 @Composable
 private fun WhereOption(label: String, detail: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f).padding(vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(Space.Small))
         Column {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = TextStyles.Body)
+            Text(detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -557,7 +557,7 @@ fun ImportPlaylistsDialog(onDone: (String?) -> Unit) {
         text = {
             LoadBox(removed) { list ->
                 if (list.isEmpty()) {
-                    Text("Every playlist on your server is already in Siansa. New ones show up by themselves.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Every playlist on your server is already in Siansa. New ones show up by themselves.", style = TextStyles.Detail)
                 } else {
                     LazyColumn(Modifier.height(320.dp)) {
                         items(list, key = { it.id }) { playlist ->
@@ -565,11 +565,11 @@ fun ImportPlaylistsDialog(onDone: (String?) -> Unit) {
                                 graph.playlists.restore(playlist.id)
                                 onDone("Imported ${playlist.name}")
                             }) {
-                                Cover(playlist.coverArt, 150, Modifier.size(40.dp), RoundedCornerShape(4.dp))
+                                Cover(playlist.coverArt, 150, Modifier.size(40.dp), RoundedCornerShape(Corner.Piece))
                                 Spacer(Modifier.width(Space.Medium))
                                 Column(Modifier.weight(1f)) {
-                                    Text(playlist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(playlistSubtitle(playlist, fallbackOwner = ServerWords.name(LocalGraph.current.settings.current.sourceKind)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(playlist.name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(playlistSubtitle(playlist, fallbackOwner = ServerWords.name(LocalGraph.current.settings.current.sourceKind)), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }

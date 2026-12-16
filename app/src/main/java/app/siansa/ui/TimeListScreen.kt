@@ -53,11 +53,11 @@ fun TimeListScreen(nav: NavController, kind: String) {
                 item {
                     PictureHeader(nav, pictures, timeListColours(kind).second) {
                         HeaderKicker("YOUR LISTENING")
-                        Text(list?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = MaterialTheme.typography.headlineMedium,
+                        Text(list?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = TextStyles.Headline,
                             fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         list?.let {
                             Text("${it.line} · ${songCount(it.songIds.size)}", Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
-                                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

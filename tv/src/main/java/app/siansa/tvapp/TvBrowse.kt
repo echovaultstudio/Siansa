@@ -78,6 +78,9 @@ import app.siansa.ui.openSongDetails
 import app.siansa.ui.openSongPath
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
+import app.siansa.ui.IconSize
 
 /** The Library's lists. */
 private enum class Shelf(val label: String) {
@@ -223,7 +226,7 @@ fun TvAlbum(id: String) {
         // Plain words, not pills (issue #996): the artists, then the genre and the label, each opening its page.
         values = {
             if (artists.isEmpty()) {
-                Text(album.artist, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                Text(album.artist, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = Space.Tight))
             } else {
                 artists.forEachIndexed { i, a ->
@@ -433,9 +436,9 @@ fun TvArtist(id: String) {
             ) {
                 Cover(picture, LARGE_COVER, Modifier.size(HEADER_COVER), CircleShape)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text(a.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+                    Text(a.name, style = TextStyles.Headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    albums?.let { Text(if (it.size == 1) "1 release" else "${it.size} releases", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    albums?.let { Text(if (it.size == 1) "1 release" else "${it.size} releases", style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     ButtonsInLine {
                         PlayButtons(play = { artistSongs(graph, a) }, note = null, shortcut = Shortcut("artist/$id", a.name, picture), focusFirst = true)
                         TvButton("Artist radio", Icons.Rounded.Radio, onClick = { play.artistRadio(a) })
@@ -510,17 +513,17 @@ private fun CollectionPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Always the still cover: the TV doesn't play animated covers (the owner, 14 Nov: they cost it too much).
-                Cover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Space.Medium))
+                Cover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+                    Text(title, style = TextStyles.Headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (values != null) {
                         // Each value has a little room for the remote's ring: moved left by it, the words start in line
                         // with the title.
                         FlowRow(Modifier.offset(x = -Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Tight)) { values() }  // spacing: exact
                     }
-                    Text(about, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    Text(about, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    note?.let { Text(it, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     ButtonsInLine {
                         PlayButtons(play = { songs }, note = null, shortcut = shortcut, focusFirst = true)
                         buttons?.invoke()
@@ -530,7 +533,7 @@ private fun CollectionPage(
         }
         if (songs.isEmpty()) {
             item("empty") {
-                Text("No songs here.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("No songs here.", style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = TV_EDGE))
             }
         }
@@ -554,7 +557,7 @@ private fun ButtonsInLine(content: @Composable () -> Unit) {
 /** Before an album's genre and its label. */
 @Composable
 private fun ValueSeparator() {
-    Text("·", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Tight))
+    Text("·", style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Tight))
 }
 
 /** The songs of a list, for a LazyColumn: OK plays from that song. */
@@ -612,16 +615,16 @@ fun TvSimilarSongs(id: String) {
         item("header") {
             Row(
                 Modifier.padding(start = TV_EDGE, end = TV_EDGE, bottom = Space.Page).fillMaxWidth()
-                    .background(tint, RoundedCornerShape(Space.Page)).padding(Space.Page).testTag("tvSimilarHeader"),
+                    .background(tint, RoundedCornerShape(Corner.Card)).padding(Space.Page).testTag("tvSimilarHeader"),
                 horizontalArrangement = Arrangement.spacedBy(Space.Page),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(song?.cover, null, Modifier.size(SEED_COVER), RoundedCornerShape(Space.Small))
+                Cover(song?.cover, null, Modifier.size(SEED_COVER), RoundedCornerShape(Corner.Piece))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                    Text(song?.let { "Like ${it.title}" } ?: "Similar songs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    Text(song?.let { "Like ${it.title}" } ?: "Similar songs", style = TextStyles.Title, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(song?.artist?.ifBlank { null }, songs?.let { "${it.size} songs" }).joinToString(" · "),
-                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (!songs.isNullOrEmpty()) PlayButtons(play = { songs }, note = null, focusFirst = true)
             }
@@ -639,7 +642,7 @@ private val SEED_COVER = 72.dp
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
+    Text(text, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(start = TV_EDGE, end = TV_EDGE, top = Space.Page, bottom = Space.Small))
 }
 
@@ -658,7 +661,7 @@ fun PlayButtons(play: suspend () -> List<Song>, note: String?, shortcut: Shortcu
     Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
         TvButton("Play", Icons.Rounded.PlayArrow, strong = true, onClick = { start(false) }, modifier = if (focusFirst) Modifier.initialFocus() else Modifier)
         TvButton("Shuffle", Icons.Rounded.Shuffle, onClick = { start(true) })
-        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (note != null) Text(note, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -668,7 +671,7 @@ fun SongRow(number: Int, song: Song, playing: Boolean, onClick: () -> Unit) {
     val likes by graph.favorites.changes.collectAsStateWithLifecycle()
     val liked = likes[song.id] ?: song.starred
     var actions by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Space.Small)
+    val shape = RoundedCornerShape(Corner.Piece)
     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
@@ -681,22 +684,22 @@ fun SongRow(number: Int, song: Song, playing: Boolean, onClick: () -> Unit) {
         ) {
             Text(
                 number.toString(),
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
                 color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(NUMBER_WIDTH),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Text(
                     song.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyles.Heading,
                     color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artist, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (liked) Icon(Icons.Rounded.Favorite, "Liked", tint = app.siansa.ui.HeartRed, modifier = Modifier.size(LIKED_ICON))
-            Text(minutes(song.durationSec * 1000L), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(minutes(song.durationSec * 1000L), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(
             Modifier.size(MORE_SIZE).tvFocus(CircleShape, onClick = { actions = true }),
@@ -757,7 +760,7 @@ private fun Loading() {
 @Composable
 fun EmptyNote(text: String) {
     Box(Modifier.fillMaxSize().padding(horizontal = TV_EDGE), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -770,7 +773,7 @@ fun minutes(ms: Long): String {
 private val HEADER_COVER = 180.dp
 private val NUMBER_WIDTH = 32.dp
 private val MORE_SIZE = 48.dp
-private val LIKED_ICON = 20.dp
+private val LIKED_ICON = IconSize.Normal
 private const val ROW_GROW = 1.02f
 private const val GENRES = 500
 private const val TOP_SONGS = 10

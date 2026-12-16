@@ -165,7 +165,7 @@ private val SAMPLE_COLOURS = Color(0xFFD6338A) to Color(0xFF4A1470)
  */
 @Composable
 fun CardLookSample(look: CardLook, modifier: Modifier = Modifier, big: Boolean = false, chosen: Boolean = false) {
-    val shape = RoundedCornerShape(if (big) 16.dp else 10.dp)
+    val shape = RoundedCornerShape(if (big) Corner.Card else Corner.Piece)
     CompositionLocalProvider(LocalCardLook provides look) {
         val paint = cardPaint(SAMPLE_COLOURS, null)
         Box(
@@ -177,15 +177,15 @@ fun CardLookSample(look: CardLook, modifier: Modifier = Modifier, big: Boolean =
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(if (big) 48.dp else 22.dp).clip(RoundedCornerShape(if (big) 8.dp else 4.dp))
+                    Modifier.size(if (big) 48.dp else 22.dp).clip(RoundedCornerShape(Corner.Piece))
                         .background(Brush.linearGradient(listOf(Color(0xFFE0B030), Color(0xFFC8322A)))),
                 )
                 Spacer(Modifier.width(if (big) Space.Medium else Space.Small))
                 Column(Modifier.weight(1f)) {
                     if (big) {
-                        Text("Today's mix", style = MaterialTheme.typography.labelSmall, color = paint.faint)
-                        Text("Sunlight on the windowsill", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = paint.text, maxLines = 1)
-                        Text("40 tracks", style = MaterialTheme.typography.bodySmall, color = paint.faint)
+                        Text("Today's mix", style = TextStyles.Small.medium, color = paint.faint)
+                        Text("Sunlight on the windowsill", style = TextStyles.Heading, fontWeight = FontWeight.ExtraBold, color = paint.text, maxLines = 1)
+                        Text("40 tracks", style = TextStyles.Small, color = paint.faint)
                     } else {
                         Line(paint.text, 0.8f, 6.dp)
                         Spacer(Modifier.height(Space.Tight))

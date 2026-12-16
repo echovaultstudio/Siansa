@@ -37,7 +37,7 @@ fun ListeningHeader(nav: NavController, title: String, subtitle: String, extra: 
         IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
         Text(
             title,
-            style = MaterialTheme.typography.displaySmall,
+            style = TextStyles.Display,
             fontWeight = FontWeight.Black,
             color = Color.White,
             modifier = Modifier.padding(horizontal = Space.Page),
@@ -45,7 +45,7 @@ fun ListeningHeader(nav: NavController, title: String, subtitle: String, extra: 
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyles.Heading,
                 color = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
             )

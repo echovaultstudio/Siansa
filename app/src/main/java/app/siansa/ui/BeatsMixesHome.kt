@@ -209,7 +209,7 @@ suspend fun forgottenArtists(mix: BeatsMixes.BeatsMix, songs: List<Song>, artist
 internal fun MixMosaicTile(given: CrateRecord) {
     val record = given.tapped(LocalTapPlays.current)
     Column(Modifier.width(tileWidth(LocalCrateSize.current)).combinedClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold, onClick = record.onOpen).padding(LocalTileInset.current).testTag("mixMosaicTile")) {
-        val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+        val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.Piece))
         val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
         val names = LocalCardNames.current
         CardPicture(record.covers, null, colors, record.name, square, own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },

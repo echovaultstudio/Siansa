@@ -164,13 +164,13 @@ internal fun BookPageHeader(
         val coverModifier = if (b.podcast) Modifier.size((width * 0.62f).dp)
         else Modifier.size(width = (width * 0.48f).dp, height = (width * 0.48f * BOOK_COVER_RATIO).dp)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Cover(b.cover, LARGE_COVER, coverModifier.shadow(18.dp, RoundedCornerShape(8.dp)).testTag("bookCover"), RoundedCornerShape(8.dp))
+            Cover(b.cover, LARGE_COVER, coverModifier.shadow(18.dp, RoundedCornerShape(Corner.Piece)).testTag("bookCover"), RoundedCornerShape(Corner.Piece))
         }
         Spacer(Modifier.height(Space.Page))
         Column(Modifier.fillMaxWidth().testTag("bookWords")) {
-            Text(b.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = titleModifier)
+            Text(b.title, style = TextStyles.Headline, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = titleModifier)
             b.subtitle?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(Space.Small))
             CollectionByline(b.author.takeIf { it.isNotBlank() }, null, null, details)
@@ -196,13 +196,13 @@ private fun BookAbout(text: String) {
     Column(Modifier.fillMaxWidth().clickable(enabled = longer || open) { open = !open }.testTag("bookAbout")) {
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (open) Int.MAX_VALUE else BOOK_ABOUT_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!open) longer = it.hasVisualOverflow },
         )
-        if (longer || open) Text(if (open) "Less" else "More", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Accent)
+        if (longer || open) Text(if (open) "Less" else "More", style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = Accent)
     }
 }
 
@@ -211,7 +211,7 @@ private fun BookAbout(text: String) {
 private fun BookPositionBar(p: BookPosition) {
     Column(Modifier.fillMaxWidth().testTag("bookPosition")) {
         p.episodeTitle?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(it, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(Space.Tight))
         }
         LinearProgressIndicator(
@@ -223,7 +223,7 @@ private fun BookPositionBar(p: BookPosition) {
             drawStopIndicator = {},
         )
         Spacer(Modifier.height(Space.Tight))
-        Text(if (p.finished) "Finished" else p.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (p.finished) "Finished" else p.line, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -252,7 +252,7 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
             .testTag("bookCard"),
     ) {
         Box(Modifier.align(Alignment.CenterStart).padding(Space.Page)) {
-            Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(8.dp))
+            Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(Corner.Piece))
             if (progress?.started == true && !progress.finished) {
                 // ▶ on the cover continues where you were (owner's decision on #521).
                 // ⏸ while this book plays: the button pauses it (#553).
@@ -266,15 +266,15 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
         }
         // The words start a page's gap after the cover, which sits a page's gap in: the cover's width plus both.
         Column(Modifier.align(Alignment.TopStart).padding(start = CARD_COVER_WIDTH + Space.Page + Space.Page, top = Space.Page, end = Space.Page)) {
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Accent, fontWeight = FontWeight.Bold)
-            WholeWordsText(book.title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = paint.text, maxLines = 2)
+            Text(label.uppercase(), style = TextStyles.Small.medium, color = Accent, fontWeight = FontWeight.Bold)
+            WholeWordsText(book.title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), color = paint.text, maxLines = 2)
             Text(
                 listOfNotNull(
                     book.author.takeIf { it.isNotBlank() },
                     book.narrator.takeIf { it.isNotBlank() }?.let { "read by $it" },
                     chapter?.let { "Chapter ${it.index + 1} of ${book.chapters.size}" },
                 ).joinToString("\n"),
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = paint.faint,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -282,7 +282,7 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
         }
         if (progress?.started == true && !progress.finished) {
             Column(Modifier.align(Alignment.BottomStart).padding(start = CARD_COVER_WIDTH + Space.Page + Space.Page, end = Space.Page, bottom = Space.Page)) {
-                Text("${bookLength(progress.leftSec)} left", style = MaterialTheme.typography.bodySmall, color = paint.faint)
+                Text("${bookLength(progress.leftSec)} left", style = TextStyles.Small, color = paint.faint)
                 Spacer(Modifier.height(Space.Tight))
                 LinearProgressIndicator(
                     progress = { progress.fraction.toFloat() },
@@ -382,9 +382,9 @@ fun BookScreen(nav: NavController, id: String) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
                         ) {
-                            Icon(Icons.Rounded.Bookmark, null, tint = Accent, modifier = Modifier.size(20.dp))
-                            Text(m.title.ifBlank { "Bookmark" }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(bookLength(m.timeSec), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Rounded.Bookmark, null, tint = Accent, modifier = Modifier.size(IconSize.Normal))
+                            Text(m.title.ifBlank { "Bookmark" }, style = TextStyles.Body, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(bookLength(m.timeSec), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -446,10 +446,10 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
                         color = Accent,
                         strokeWidth = 2.5.dp,
                     )
-                    Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(IconSize.Small))
                 }
-                b.id in downloads.done -> Icon(Icons.Rounded.DownloadForOffline, "On this phone", tint = DoneGreen, modifier = Modifier.size(28.dp))
-                else -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(28.dp))
+                b.id in downloads.done -> Icon(Icons.Rounded.DownloadForOffline, "On this phone", tint = DoneGreen, modifier = Modifier.size(IconSize.Big))
+                else -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(IconSize.Big))
             }
         }
         // Finished, or not: ✓ marks it finished, ✕ takes that back. On a podcast it's the episode you're on.
@@ -464,8 +464,8 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
                 },
                 modifier = Modifier.testTag("bookFinished"),
             ) {
-                if (isFinished) Icon(Icons.Rounded.Close, if (b.podcast) "Mark the episode not finished" else "Mark not finished", Modifier.size(28.dp))
-                else Icon(Icons.Rounded.Check, if (b.podcast) "Mark the episode finished" else "Mark finished", Modifier.size(28.dp))
+                if (isFinished) Icon(Icons.Rounded.Close, if (b.podcast) "Mark the episode not finished" else "Mark not finished", Modifier.size(IconSize.Big))
+                else Icon(Icons.Rounded.Check, if (b.podcast) "Mark the episode finished" else "Mark finished", Modifier.size(IconSize.Big))
             }
         }
         Spacer(Modifier.weight(1f))
@@ -494,10 +494,10 @@ private fun EpisodeRow(e: app.siansa.net.Episode, onPlay: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(e.title, style = TextStyles.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOf(episodeLine(e), formatDuration(e.durationSec.toLong())).filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -514,7 +514,7 @@ private fun EpisodeRow(e: app.siansa.net.Episode, onPlay: () -> Unit) {
         if (open && about != null) {
             Text(
                 about,
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, bottom = Space.Medium).testTag("episodeText-${e.id}"),
             )
@@ -545,9 +545,9 @@ private fun ChapterRow(c: Chapter, state: ChapterState, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        Text("${c.index + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
-        Text(c.title, style = MaterialTheme.typography.bodyLarge, color = color, fontWeight = if (state == ChapterState.NOW) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(formatDuration(c.durationSec.toLong()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${c.index + 1}", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
+        Text(c.title, style = TextStyles.Body, color = color, fontWeight = if (state == ChapterState.NOW) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(formatDuration(c.durationSec.toLong()), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

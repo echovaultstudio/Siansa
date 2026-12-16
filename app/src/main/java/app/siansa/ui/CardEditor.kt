@@ -211,7 +211,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                             selected = c.radio == r.route,
                             onClick = { change(c.copy(radio = r.route, radioTitle = r.title, title = c.title.ifBlank { r.title })) },
                             label = { Text(r.title) },
-                            leadingIcon = { Icon(Icons.Rounded.Radio, null, Modifier.size(18.dp)) },
+                            leadingIcon = { Icon(Icons.Rounded.Radio, null, Modifier.size(IconSize.Small)) },
                             modifier = Modifier.testTag("cardRadio"),
                         )
                     }
@@ -235,7 +235,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             } else {
                 EditorHeading("Rules")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text("Keep ${c.contents.label.lowercase()} that match", style = MaterialTheme.typography.bodyMedium)
+                    Text("Keep ${c.contents.label.lowercase()} that match", style = TextStyles.Detail)
                     FilterChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
                     FilterChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
                 }
@@ -301,7 +301,7 @@ internal fun NoticeIconPicker(chosen: String, onPick: (String) -> Unit) {
         FilterChip(selected = chosen.isBlank() || NoticeIcons.of(chosen) == null, onClick = { onPick("") }, label = { Text("Auto") },
             modifier = Modifier.testTag("noticeIcon-auto"))
         NoticeIcons.all.forEach { (key, icon, name) ->
-            FilterChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(20.dp)) },
+            FilterChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(IconSize.Normal)) },
                 modifier = Modifier.testTag("noticeIcon-$key"))
         }
     }
@@ -336,10 +336,10 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (CardRule) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp), modifier = modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(Corner.Card), modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = Space.Medium, end = Space.Tight, top = Space.Medium, bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rule.field.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("ruleName"))
+                Text(rule.field.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("ruleName"))
                 // The close button keeps its 48 dp to tap but takes only its icon's height in the line: the chips sit as
                 // far below the name as the value sits below them (issue #738).
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -417,7 +417,7 @@ private fun RuleFieldDialog(contents: CardContents, onDismiss: () -> Unit, onPic
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("ruleFields"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                 groups.filter { it.second.isNotEmpty() }.forEach { (heading, list) ->
-                    Text(heading, style = MaterialTheme.typography.labelLarge)
+                    Text(heading, style = TextStyles.Detail.medium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         list.forEach { field ->
                             FilterChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))

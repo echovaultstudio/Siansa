@@ -39,6 +39,9 @@ import app.siansa.ui.LocalNav
 import app.siansa.ui.LocalSnack
 import app.siansa.ui.Space
 import kotlinx.coroutines.launch
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
+import app.siansa.ui.medium
 
 /**
  * The book player on the TV (issue #895): an audiobook or a podcast episode, as the phone's book player plays it
@@ -84,19 +87,19 @@ fun TvBookPlayer() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(BOOK_COVER), contentAlignment = Alignment.Center) {
-                app.siansa.ui.Cover(book.cover, app.siansa.ui.LARGE_COVER, Modifier.size(BOOK_COVER), RoundedCornerShape(Space.Page))
+                app.siansa.ui.Cover(book.cover, app.siansa.ui.LARGE_COVER, Modifier.size(BOOK_COVER), RoundedCornerShape(Corner.Card))
                 if (!state.playing) {
-                    Box(Modifier.size(BOOK_COVER).background(Color.Black.copy(alpha = PAUSED_SHADE), RoundedCornerShape(Space.Page)))
+                    Box(Modifier.size(BOOK_COVER).background(Color.Black.copy(alpha = PAUSED_SHADE), RoundedCornerShape(Corner.Card)))
                     Icon(Icons.Rounded.Pause, "Paused", Modifier.size(PAUSE_SIGN).testTag("tvBookPaused"), tint = Color.White)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text(book.title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+                    Text(book.title, style = TextStyles.Display, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (book.author.isNotBlank()) Text(book.author, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (book.author.isNotBlank()) Text(book.author, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     state.chapter?.let { c ->
-                        Text(c.title.ifBlank { "Chapter ${c.index + 1}" }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(c.title.ifBlank { "Chapter ${c.index + 1}" }, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("tvBookChapter"))
                     }
                 }
@@ -110,15 +113,15 @@ fun TvBookPlayer() {
                         drawStopIndicator = {},
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(app.siansa.ui.formatDuration(at.toLong()), style = MaterialTheme.typography.titleMedium,
+                        Text(app.siansa.ui.formatDuration(at.toLong()), style = TextStyles.Heading,
                             color = if (windTo != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(app.siansa.ui.speedLabel(state.speed), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(app.siansa.ui.formatDuration(book.durationSec.toLong()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(app.siansa.ui.speedLabel(state.speed), style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(app.siansa.ui.formatDuration(book.durationSec.toLong()), style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Text(
                     bookGuide(settings.bookSkipBackSec, settings.bookSkipForwardSec),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = TextStyles.Detail.medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("tvBookGuide"),
                 )
@@ -151,7 +154,7 @@ internal fun bookWind(fromSec: Double, deltaMs: Long, durationSec: Int): Double 
 internal fun bookGuide(backSec: Int, forwardSec: Int): String = "OK  play / pause   ·   ◀  $backSec s back   ·   $forwardSec s forward  ▶   ·   ▼  more"
 
 private val BOOK_COVER = 320.dp
-private val PAUSE_SIGN = 72.dp
+private val PAUSE_SIGN = 72.dp  // icon: exact
 private val BAR_HEIGHT = 4.dp
 private const val BAR_TRACK_ALPHA = 0.25f
 private const val PAUSED_SHADE = 0.45f

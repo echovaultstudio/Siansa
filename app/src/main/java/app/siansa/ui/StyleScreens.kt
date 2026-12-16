@@ -415,7 +415,7 @@ internal fun HomeMenuItem.icon(): ImageVector = when (this) {
 private fun StyleHint(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodySmall,
+        style = TextStyles.Small,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Medium),
     )
@@ -501,12 +501,12 @@ internal fun <T> ArrangeList(
             }
             Surface(
                 color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(Corner.Card),
                 modifier = Modifier
                     .zIndex(if (lifted) 1f else 0f)
                     .graphicsLayer { translationY = if (lifted) offset else glide.value }
                     .padding(horizontal = edge, vertical = Space.Tight)
-                    .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(12.dp)) else Modifier)
+                    .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(Corner.Card)) else Modifier)
                     .fillMaxWidth()
                     .pointerInput(item) {
                         detectDragGesturesAfterLongPress(
@@ -522,7 +522,7 @@ internal fun <T> ArrangeList(
                     Icon(icon(item), null, tint = if (isShown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                     Text(
                         label(item),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = TextStyles.Body,
                         color = if (isShown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).padding(start = Space.Page).alpha(if (isShown) 1f else 0.6f),
                     )
@@ -551,7 +551,7 @@ internal fun <T> ArrangeList(
                                 )
                             }
                             .padding(Space.Page)
-                            .size(24.dp),
+                            .size(IconSize.Normal),
                     )
                 }
             }

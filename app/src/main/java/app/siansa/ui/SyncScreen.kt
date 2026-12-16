@@ -68,7 +68,7 @@ fun SyncScreen(nav: NavController) {
             Text(
                 "Siansa keeps a copy of your library on the phone, so browsing and search are instant and mixes build quickly. " +
                     "It checks for changes each time the app starts. Sync now fetches everything again, so new music and changed tags show.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
@@ -78,7 +78,7 @@ fun SyncScreen(nav: NavController) {
                     if (list.size <= 1) {
                         Text(
                             list.firstOrNull()?.let { "${it.name} (your only library)" } ?: "No libraries found",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = TextStyles.Detail,
                         )
                     } else {
                         val chosen = settings.syncFolders.ifEmpty { list.map { it.id }.toSet() }
@@ -101,7 +101,7 @@ fun SyncScreen(nav: NavController) {
                                         if (next.isNotEmpty()) chooseLibraries(graph, next)
                                     },
                                 )
-                                Text(folder.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(folder.name, style = TextStyles.Body)
                             }
                         }
                         Hint("Every library is kept on the phone, so switching one on or off is instant. An album in more than one library shows once for each, with the library's name.")
@@ -130,12 +130,12 @@ fun SyncScreen(nav: NavController) {
                 val n = NumberFormat.getIntegerInstance()
                 Text(
                     "${n.format(index.artists)} artists · ${n.format(index.albums)} albums · ${n.format(index.songs)} songs",
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                 )
                 Text(
                     "Last synced " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                         .format(Date(index.syncedAt)),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -145,7 +145,7 @@ fun SyncScreen(nav: NavController) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(text, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
 }
 
 /** The sync as it runs and how it ended: artists, albums and songs (also on Home → Source filter, issue #220). */
@@ -161,7 +161,7 @@ internal fun ProgressCard(p: SyncProgress) {
                     else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
                 Spacer(Modifier.width(Space.Medium))
-                Text(syncHeadline(p), style = MaterialTheme.typography.titleSmall)
+                Text(syncHeadline(p), style = TextStyles.Detail.medium)
             }
 
             StepRow(Icons.Rounded.Person, "Artists", n.format(p.artists), active = p.phase == SyncPhase.ARTISTS, done = p.phase.ordinal > SyncPhase.ARTISTS.ordinal)
@@ -185,7 +185,7 @@ internal fun ProgressCard(p: SyncProgress) {
             if (p.phase == SyncPhase.DONE && p.merged > 0) {
                 Text(
                     "${n.format(p.merged)} duplicate albums from different libraries were merged.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -221,10 +221,10 @@ private fun StepRow(icon: ImageVector, label: String, value: String, active: Boo
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = color, modifier = Modifier.size(IconSize.Normal))
         Spacer(Modifier.width(Space.Medium))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = color, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = color)
+        Text(label, style = TextStyles.Body, color = color, modifier = Modifier.weight(1f))
+        Text(value, style = TextStyles.Body, color = color)
     }
     Spacer(Modifier.height(0.dp))
 }

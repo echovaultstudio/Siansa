@@ -53,12 +53,12 @@ fun SongDetailsScreen(nav: NavController, songId: String) {
         LoadBox(page, Modifier.padding(padding)) { p ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars()) {
                 Row(Modifier.fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(p.song.cover, 300, Modifier.size(72.dp), RoundedCornerShape(8.dp))
+                    Cover(p.song.cover, 300, Modifier.size(72.dp), RoundedCornerShape(Corner.Piece))
                     Spacer(Modifier.width(Space.Page))
                     Column(Modifier.weight(1f)) {
                         Text(
                             p.song.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = TextStyles.Heading,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -66,7 +66,7 @@ fun SongDetailsScreen(nav: NavController, songId: String) {
                         artistAndAlbum(p.song)?.let {
                             Text(
                                 it,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = TextStyles.Detail,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -123,9 +123,9 @@ fun tagRows(t: SongTags): List<Pair<String, String>> {
 @Composable
 private fun DetailRow(label: String, value: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Accent)
+        Text(label, style = TextStyles.Detail.medium, color = Accent)
         SelectionContainer {
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(value, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

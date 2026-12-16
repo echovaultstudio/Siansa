@@ -194,8 +194,8 @@ fun SettingsSearchScreen(nav: NavController) {
                         }.padding(vertical = Space.Medium).testTag("find-result"),
                         verticalArrangement = Arrangement.spacedBy(Space.Tight),
                     ) {
-                        Text(entry.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(entry.page, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(entry.name, style = TextStyles.Body)
+                        Text(entry.page, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
                 }

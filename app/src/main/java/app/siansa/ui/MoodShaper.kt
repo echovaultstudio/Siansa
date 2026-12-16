@@ -171,7 +171,7 @@ internal fun MoodShaper(
             if (padNote != null) {
                 Text(
                     padNote,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = TextStyles.Small.medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("padNote"),
@@ -179,8 +179,8 @@ internal fun MoodShaper(
             }
         }
         Column(Modifier.testTag("moodWords")) {
-            Text(look.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.testTag("moodName"))
-            Text(look.about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(look.name, style = TextStyles.Title, fontWeight = FontWeight.Black, modifier = Modifier.testTag("moodName"))
+            Text(look.about, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         MoodLabel(if (traits) "Sounds, genres and moods" else "Sounds and genres")
         FlowRow(
@@ -201,7 +201,7 @@ internal fun MoodShaper(
 private fun MoodLabel(text: String) {
     Text(
         text.uppercase(Locale.ROOT),
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -234,10 +234,10 @@ private fun MoodChip(dial: SoundDial, look: MoodLook, onTap: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
-        Text(if (more) "+" else "−", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = if (more) look.ink else muted)
+        Text(if (more) "+" else "−", style = TextStyles.Detail.medium, fontWeight = FontWeight.Black, color = if (more) look.ink else muted)
         Text(
             name,
-            style = MaterialTheme.typography.labelLarge,
+            style = TextStyles.Detail.medium,
             fontWeight = if (more) FontWeight.Bold else FontWeight.Medium,
             color = if (more) look.ink else muted,
             textDecoration = if (more) null else TextDecoration.LineThrough,
@@ -262,8 +262,8 @@ private fun AddChip(text: String, onTap: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
-        Text("+", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
-        Text(text, style = MaterialTheme.typography.labelLarge, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("+", style = TextStyles.Detail.medium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+        Text(text, style = TextStyles.Detail.medium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -308,7 +308,7 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
             ) {
                 Text(
                     option,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = TextStyles.Detail.medium,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                     color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
                     maxLines = 1,
@@ -419,7 +419,7 @@ private fun MoodPad(
             drawCircle(Color.White.copy(alpha = 0.16f), MOOD_ORB_HALO.toPx(), at)
             drawCircle(Color.White, MOOD_ORB.toPx(), at)
         }
-        val label = MaterialTheme.typography.labelSmall
+        val label = TextStyles.Small.medium
         val ink = Color.White.copy(alpha = 0.6f)
         Text("More energy", style = label, color = ink, modifier = Modifier.align(Alignment.TopCenter).padding(top = Space.Small))
         Text("Calmer", style = label, color = ink, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.Small))
@@ -503,7 +503,7 @@ internal fun MoodPicker(
     val full = !FlowMood.hasRoom(tuning)
     Column(modifier.testTag("moodPicker"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Add to this mix", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text("Add to this mix", style = TextStyles.Title, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             TextButton(onClick = onDone, modifier = Modifier.testTag("moodPickerDone")) { Text("Done", fontWeight = FontWeight.Bold) }
         }
         // One short word each, so three fit at large text ("Voice & mood" was cut to "Voice & m…").
@@ -517,7 +517,7 @@ internal fun MoodPicker(
                 heard -> "Genres Siansa Beats hears in your music. The main ones first: search for the rest."
                 else -> "Genres from your songs' tags. The main ones first: search for the rest."
             },
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = scheme.onSurfaceVariant,
             modifier = Modifier.testTag("moodPickerFrom"),
         )
@@ -565,7 +565,7 @@ internal fun MoodPicker(
                             tab == 0 -> "Your sound search didn't give a list of sounds."
                             else -> "No genres yet."
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = Space.Page).testTag("moodPickerNone"),
                     )
@@ -579,7 +579,7 @@ internal fun MoodPicker(
 private fun PickerHeading(text: String) {
     Text(
         text.uppercase(Locale.ROOT),
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -606,13 +606,13 @@ private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean,
         ) {
             Text(
                 shown,
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
                 color = if (can) scheme.onSurface else scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (count != null) Text(String.format(Locale.getDefault(), "%,d", count), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (count != null) Text(String.format(Locale.getDefault(), "%,d", count), style = TextStyles.Small, color = scheme.onSurfaceVariant)
             Box(
                 Modifier
                     .size(MOOD_MARK)
@@ -623,7 +623,7 @@ private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean,
                 Icon(
                     if (picked) Icons.Rounded.Check else Icons.Rounded.Add,
                     null,
-                    Modifier.size(18.dp),
+                    Modifier.size(IconSize.Small),
                     tint = if (picked) look.ink else scheme.onSurface.copy(alpha = if (can) 1f else 0.35f),
                 )
             }
@@ -640,14 +640,14 @@ private val ARTISTS = listOf("Favourites", "A mix", "New to me")
 private val MOOD_DARK_INK = Color(0xFF1A1200)
 private val MOOD_PAD_GROUND = Color(0xFF0E0C14)
 private val MOOD_BOARD_HEIGHT = 204.dp
-private val MOOD_BOARD_CORNER = 28.dp
+private val MOOD_BOARD_CORNER = Corner.Sheet
 private const val PAD_INSET = 0.14f
 private const val PAD_SONGS_INSET = 0.08f
 private val MOOD_ORB = 27.dp
 private val MOOD_ORB_HALO = 37.dp
 private val MOOD_EDGE = 1.dp
 private val MOOD_CHIP = 40.dp
-private val MOOD_GENRE_CORNER = 12.dp
+private val MOOD_GENRE_CORNER = Corner.Card
 private val MOOD_ROW = 52.dp
 private val MOOD_MARK = 30.dp
 private val MOOD_MARK_EDGE = 1.5.dp

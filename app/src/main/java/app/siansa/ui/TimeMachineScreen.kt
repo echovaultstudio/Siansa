@@ -292,7 +292,7 @@ internal fun rememberLoadedPictures(wanted: List<String>, size: Int): List<Strin
 internal fun HeaderKicker(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.Bold,
         color = Accent,
         letterSpacing = 2.sp,
@@ -308,9 +308,9 @@ internal fun TimeMachineName() = HeaderKicker("TIME MACHINE", Modifier.testTag("
 @Composable
 internal fun TimeMachineWords(summary: String, mostPlayed: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("timeMachineWords"), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-        Text(summary, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(summary, style = TextStyles.Heading, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         // Always a line, also while it's empty, so the months don't jump when the name arrives.
-        Text(mostPlayed, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(mostPlayed, style = TextStyles.Detail, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -344,7 +344,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
         Box(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("year")) {
             Row(
                 Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(Corner.Card))
                     .clickable(onClickLabel = "Pick a year", role = Role.Button) { years = true }
                     .testTag("timeMachineTitle"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -352,14 +352,14 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
             ) {
                 Text(
                     timeMachineTitle(year, month),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = TextStyles.Display,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(28.dp))
+                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(IconSize.Big))
             }
             val all = remember(today) { timeMachineYears(today.year) }
             val rowPx = with(LocalDensity.current) { YEAR_ROW.roundToPx() }
@@ -374,7 +374,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
                 for (y in all) {
                     val chosen = y == year
                     DropdownMenuItem(
-                        text = { Text("$y", style = MaterialTheme.typography.titleMedium, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, color = if (chosen) Accent else Color.Unspecified) },
+                        text = { Text("$y", style = TextStyles.Heading, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, color = if (chosen) Accent else Color.Unspecified) },
                         trailingIcon = if (chosen) ({ Icon(Icons.Rounded.Check, null, tint = Accent) }) else null,
                         onClick = { years = false; if (!chosen) onYear(y) },
                         modifier = Modifier.height(YEAR_ROW).testTag("year-$y"),
@@ -427,14 +427,14 @@ internal fun TimeMachineSongs(tm: TimeMachine, showMissing: Boolean, onShowMissi
     val graph = LocalGraph.current
     if (tm.tracks.isEmpty()) {
         Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("Nothing was played in ${tm.label}.", style = MaterialTheme.typography.bodyLarge)
-            Text(tm.source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Nothing was played in ${tm.label}.", style = TextStyles.Body)
+            Text(tm.source, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
     if (tm.songs.isEmpty()) {
         Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("None of the songs you played in ${tm.label} are in your library.", style = MaterialTheme.typography.bodyLarge)
+            Text("None of the songs you played in ${tm.label} are in your library.", style = TextStyles.Body)
             MissingSwitch(tm.missing, showMissing, onShowMissing)
         }
         return
@@ -478,7 +478,7 @@ internal fun TimeMachineSongRows(tm: TimeMachine, showMissing: Boolean) {
     }
     Text(
         tm.source,
-        style = MaterialTheme.typography.bodySmall,
+        style = TextStyles.Small,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Medium),
     )
@@ -508,22 +508,22 @@ private fun MissingSongRow(track: RankedTrack, leading: String) {
     ) {
         Text(
             leading,
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(32.dp),
         )
         Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.size(48.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.MusicOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "${track.artist} · Not in your library",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
