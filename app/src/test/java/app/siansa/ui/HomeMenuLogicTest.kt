@@ -121,12 +121,11 @@ class HomeMenuLogicTest {
         assertTrue(runFailed(musicFailed = false, guestErrors = emptyList(), bookError = "401"))  // the audiobooks
     }
 
-    @Test fun aSecondTapCountsOnlySoonAfterATapOpenedTheMenu() {
-        // Issue #1746: the menu opens on the first tap; a second within the double-tap time is Sync all.
-        assertTrue(tapSecond(openedAt = 1_000, now = 1_150, timeout = 300))
-        assertTrue(tapSecond(openedAt = 1_000, now = 1_300, timeout = 300))
-        assertFalse("Too late: a tap on the cross", tapSecond(openedAt = 1_000, now = 1_301, timeout = 300))
-        assertFalse("Opened by a glide or not at all", tapSecond(openedAt = NO_TAP, now = 50, timeout = 300))
-        assertFalse("A time before the opening", tapSecond(openedAt = 1_000, now = 900, timeout = 300))
+    @Test fun aTapOpensASlideGlidesAndAHoldSyncs() {
+        // Issue #1746: Sync all is a hold, so the menu never opens for it.
+        assertEquals(PressDoes.OPEN, pressDoes(FirstPress.TAP))
+        assertEquals(PressDoes.GLIDE, pressDoes(FirstPress.SLID))
+        assertEquals(PressDoes.SYNC_ALL, pressDoes(null))
+        assertEquals(PressDoes.NOTHING, pressDoes(FirstPress.GONE))
     }
 }

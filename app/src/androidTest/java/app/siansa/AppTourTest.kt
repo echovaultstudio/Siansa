@@ -96,7 +96,7 @@ class AppTourTest {
                 tab("Home")
                 // Home's menu (issue #872), then its place in the top row (the owner, 12 Nov: icons, named for TalkBack).
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
-                // A tap opens the menu once no second tap follows (a double tap is Sync all, issue #1746): past that wait.
+                // The menu's panel takes a few frames to show after the tap, on the test's clock.
                 compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
                 idle(400)
                 compose.onNodeWithTag("homeMenu-sources").performClick()
@@ -123,7 +123,7 @@ class AppTourTest {
                 closeSheet()
                 idle(400)
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
-                // A tap opens the menu once no second tap follows (a double tap is Sync all, issue #1746): past that wait.
+                // The menu's panel takes a few frames to show after the tap, on the test's clock.
                 compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
                 idle(400)
                 compose.onNodeWithTag("homeMenu-arrange").performClick()
@@ -148,7 +148,7 @@ class AppTourTest {
                     shot("01c-home-two-users")
                     // Home's menu (issue #872), then its row.
                     compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
-                    // A tap opens the menu once no second tap follows (a double tap is Sync all, issue #1746): past that wait.
+                    // The menu's panel takes a few frames to show after the tap, on the test's clock.
                     compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
                     idle(400)
                     compose.onNodeWithTag("homeMenu-sources").performClick()
@@ -771,7 +771,6 @@ class AppTourTest {
 }
 
 /**
- * How far the test clock is moved after a tap on Home's menu button: with a double tap (Sync all, issue #1746) the
- * menu opens only once the double tap time passes, and that wait runs on the test's clock.
+ * How far the test clock is moved after a tap on Home's menu button, so its panel has shown (it takes a few frames).
  */
 internal const val HOME_MENU_TAP_WAIT = 500L

@@ -118,7 +118,7 @@ internal fun glideEnd(moved: Boolean, row: Any?): GlideEnd = when {
 /** What the menu button's ring says about syncing: nothing (the source filter's ring, if any), spinning, or red. */
 enum class MenuSyncRing { NONE, SYNCING, FAILED }
 
-/** The ring for a sync: spinning while anything syncs ([running]); red after the double tap's run failed ([failed]). */
+/** The ring for a sync: spinning while anything syncs ([running]); red after the hold's run failed ([failed]). */
 internal fun menuSyncRing(running: Boolean, failed: Boolean): MenuSyncRing = when {
     running -> MenuSyncRing.SYNCING
     failed -> MenuSyncRing.FAILED
@@ -126,21 +126,26 @@ internal fun menuSyncRing(running: Boolean, failed: Boolean): MenuSyncRing = whe
 }
 
 /**
- * Whether the run a double tap started failed, once it's over: the music's own sync ([musicFailed]), any of the
+ * Whether the run a hold started failed, once it's over: the music's own sync ([musicFailed]), any of the
  * users it synced ([guestErrors]) or the audiobooks ([bookError]).
  */
 internal fun runFailed(musicFailed: Boolean, guestErrors: List<String?>, bookError: String?): Boolean =
     musicFailed || guestErrors.any { it != null } || bookError != null
 
-/** No quick tap has opened the menu yet. */
-internal const val NO_TAP = -1L
-
-/** Whether a press at [now] is the second tap of a double tap whose first opened the menu at [openedAt]. */
-internal fun tapSecond(openedAt: Long, now: Long, timeout: Long): Boolean =
-    openedAt != NO_TAP && now >= openedAt && now - openedAt <= timeout
-
-/** How the first press of a possible double tap went: let go of (a tap), slid past the slop, or taken away. */
+/** How the first press went: let go of (a tap), slid past the slop, or taken away. Held still, it has no end yet. */
 internal enum class FirstPress { TAP, SLID, GONE }
+
+/** What a press on the menu button does when it can be held for Sync all. */
+internal enum class PressDoes { OPEN, GLIDE, SYNC_ALL, NOTHING }
+
+/** What a press does from how it went: a tap opens the menu, a slide glides through it, held still ([first] null:
+ *  still down at the long-press time) it's Sync all (issue #1746). */
+internal fun pressDoes(first: FirstPress?): PressDoes = when (first) {
+    FirstPress.TAP -> PressDoes.OPEN
+    FirstPress.SLID -> PressDoes.GLIDE
+    FirstPress.GONE -> PressDoes.NOTHING
+    null -> PressDoes.SYNC_ALL
+}
 
 /** Waits for the press [down] to be let go of or slide past [slop]; held still, it waits on (its caller times it out). */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.firstPress(
@@ -191,8 +196,6 @@ class HomeMenuState {
     /** The button's place in the root. */
     var anchor by mutableStateOf<Rect?>(null)
     internal val rows = mutableStateMapOf<HomeMenuItem, MenuBounds>()
-    /** When a quick tap last opened the menu (the press's time), so a second tap soon after is a double tap. */
-    internal var tappedOpenAt = NO_TAP
 
     fun show(glide: Boolean) {
         if (!open) rows.clear()  // open already: the places are where they are
@@ -202,7 +205,6 @@ class HomeMenuState {
     }
 
     fun close() {
-        tappedOpenAt = NO_TAP
         open = false
         gliding = false
         highlighted = null
@@ -240,9 +242,9 @@ fun rememberHomeMenuInfo(): HomeMenuInfo {
  * in the accent colour. It has a thin ring in the accent colour while the source filter hides something, a small dot while
  * something is cast, and shows the dice tumbling while a roll finds a song. A tap opens the menu; a press slid down
  * glides through it ([HomeMenuState]). Once a press starts here, the slide belongs to the menu, so Home doesn't scroll.
- * With [onDoubleTap] (Sync all), a quick tap opens the menu at once, and a second tap soon after closes it again and
- * syncs; a press held or slid opens it to glide as soon as that's clear. While music syncs the ring
- * spins ([sync]), and turns red when the sync a double tap started failed.
+ * With [onHold] (Sync all), a tap opens the menu at once, a press slid opens it to glide, and a press held still runs
+ * [onHold] without opening it. While music syncs the ring spins ([sync]), and turns red when the sync a hold started
+ * failed.
  */
 @Composable
 fun HomeMenuButton(
@@ -255,11 +257,11 @@ fun HomeMenuButton(
     rolling: Boolean = false,
     rolls: Int = 0,
     sync: MenuSyncRing = MenuSyncRing.NONE,
-    onDoubleTap: (() -> Unit)? = null,
+    onHold: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val pick by rememberUpdatedState(onPick)
-    val doubleTap by rememberUpdatedState(onDoubleTap)
+    val holdAction by rememberUpdatedState(onHold)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val description = when {
         rolling -> "Rolling the dice…"
@@ -284,8 +286,8 @@ fun HomeMenuButton(
                 contentDescription = description
                 role = Role.Button
                 onClick { if (state.open) state.close() else state.show(glide = false); true }
-                // A double tap can't be found by ear: Sync all is offered as an action of the button instead.
-                doubleTap?.let { action -> customActions = listOf(CustomAccessibilityAction("Sync all") { action(); true }) }
+                // Sync all is offered as an action of the button too, for TalkBack.
+                holdAction?.let { action -> customActions = listOf(CustomAccessibilityAction("Sync all") { action(); true }) }
             }
             .pointerInput(state) {
                 awaitEachGesture {
@@ -295,33 +297,28 @@ fun HomeMenuButton(
                     val wasOpen = state.open
                     val slop = viewConfiguration.touchSlop
                     var moved = false
-                    val second = doubleTap
-                    val timeout = viewConfiguration.doubleTapTimeoutMillis
-                    if (second != null && wasOpen && tapSecond(state.tappedOpenAt, down.uptimeMillis, timeout)) {
-                        // The second tap of a double tap: the first opened the menu at once, this one closes it and
-                        // starts Sync all (issue #1746). Waiting for it before opening made every tap slow.
-                        state.close()
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            change.consume()
-                            if (!change.pressed) break
+                    val hold = holdAction
+                    if (hold != null && !wasOpen) {
+                        // The menu opens on a tap or a slide, never on a hold: held still, it's Sync all (issue #1746).
+                        val first = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { firstPress(down, slop) }
+                        when (pressDoes(first)) {
+                            PressDoes.OPEN -> {
+                                state.show(glide = false)
+                                return@awaitEachGesture
+                            }
+                            PressDoes.NOTHING -> return@awaitEachGesture
+                            PressDoes.GLIDE -> moved = true
+                            PressDoes.SYNC_ALL -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                hold()
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    change.consume()
+                                    if (!change.pressed) break
+                                }
+                                return@awaitEachGesture
+                            }
                         }
-                        second()
-                        return@awaitEachGesture
-                    }
-                    if (second != null && !wasOpen) {
-                        // Held or slid, the menu opens to glide; let go quickly, it opens straight away, and a second
-                        // tap soon after is Sync all.
-                        val first = withTimeoutOrNull(timeout) { firstPress(down, slop) }
-                        if (first == FirstPress.TAP) {
-                            state.show(glide = false)
-                            // Timed from letting go, as Android times a double tap.
-                            state.tappedOpenAt = currentEvent.changes.firstOrNull()?.uptimeMillis ?: down.uptimeMillis
-                            return@awaitEachGesture
-                        }
-                        if (first == FirstPress.GONE) return@awaitEachGesture
-                        moved = first == FirstPress.SLID
                     }
                     state.show(glide = true)
                     var row: HomeMenuItem? = null
@@ -538,13 +535,13 @@ private fun MenuPill(
 /** How much a pill grows under a gliding finger. */
 private const val MENU_PILL_CHOSEN_GROW = 1.08f
 
-/** The menu button's sync ring ([MenuSyncRing]) and what its double tap does ([syncAll]). */
+/** The menu button's sync ring ([MenuSyncRing]) and what holding it does ([syncAll]). */
 class MenuSync(val ring: MenuSyncRing, val syncAll: () -> Unit)
 
 /**
  * [MenuSync] for Home's menu button: the ring spins for every sync (the user in use, users shown with them, the
- * audiobooks), and turns red only when the run a double tap started failed, watched from start to end. The next sync
- * that starts takes the red away. A double tap while something syncs does nothing more than the ring already says.
+ * audiobooks), and turns red only when the run a hold started failed, watched from start to end. The next sync
+ * that starts takes the red away. A hold while something syncs does nothing more than the ring already says.
  */
 @Composable
 fun rememberMenuSync(): MenuSync {
@@ -554,7 +551,7 @@ fun rememberMenuSync(): MenuSync {
     val guestStates by graph.guests.state.collectAsStateWithLifecycle()
     val books by graph.books.sync.collectAsStateWithLifecycle()
     var failed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    // The run a double tap started, kept through a turn of the screen: a number for each (0: none watched) and what it
+    // The run a hold started, kept through a turn of the screen: a number for each (0: none watched) and what it
     // synced, so the watch picks up where it was.
     var runId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     var runMusic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -587,11 +584,11 @@ fun rememberMenuSync(): MenuSync {
     val latestRunning by rememberUpdatedState(running)
     return MenuSync(menuSyncRing(running, failed)) {
         if (latestRunning) {
-            AppLog.i("Home", "Double tap on the menu button: a sync is already running")
+            AppLog.i("Home", "Hold on the menu button: a sync is already running")
             return@MenuSync
         }
         failed = false
-        val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (double tap on Home's menu button)")
+        val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (hold on Home's menu button)")
         if (plan.inUse || plan.guests.isNotEmpty() || plan.books) {
             runMusic = plan.inUse
             runGuests = ArrayList(plan.guests)
@@ -601,7 +598,7 @@ fun rememberMenuSync(): MenuSync {
     }
 }
 
-/** How long a double tap's run has to start before it isn't watched for its end. */
+/** How long a hold's run has to start before it isn't watched for its end. */
 private const val RUN_START_MS = 15_000L
 
 /** Run numbers go round at this, so one is always new to the watch and never 0. */

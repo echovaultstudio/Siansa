@@ -54,7 +54,7 @@ class HomeMenuTest {
     private val picked = mutableListOf<HomeMenuItem>()
     private lateinit var scroll: androidx.compose.foundation.ScrollState
 
-    private fun home(casting: Boolean = false, onDoubleTap: (() -> Unit)? = null) {
+    private fun home(casting: Boolean = false, onHold: (() -> Unit)? = null) {
         val graph = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val info = HomeMenuInfo(
             playOn = if (casting) PlayOnLine("Playing on SHIELD", "Chromecast", true) else PlayOnLine("Play on…", "TV or speaker", false),
@@ -84,7 +84,7 @@ class HomeMenuTest {
                                 listOf(app.siansa.mix.Notices.newAlbums(2, "a")!!), onOpen = {}, menuOpen = open,
                                 menuBar = { app.siansa.ui.HomeMenuBar(menu, info, HomeMenuItem.default, open = open, onPick = ::pick) },
                             ) {
-                                HomeMenuButton(menu, casting = casting, filterActive = false, onPick = ::pick, onDoubleTap = onDoubleTap)
+                                HomeMenuButton(menu, casting = casting, filterActive = false, onPick = ::pick, onHold = onHold)
                             }
                             Box(Modifier.fillMaxWidth().height(3000.dp))
                         }
@@ -140,32 +140,31 @@ class HomeMenuTest {
         assertEquals(0, scroll.value)
     }
 
-    @Test fun aDoubleTapSyncsAndLeavesTheMenuClosed() {
-        // Issue #1746: a double tap is Sync all; the first tap's menu closes again on the second.
+    @Test fun aHoldSyncsWithoutOpeningTheMenu() {
+        // Issue #1746: held still, the button is Sync all, and the menu never shows, not even for a moment.
         var synced = 0
-        home(onDoubleTap = { synced++ })
+        home(onHold = { synced++ })
         compose.mainClock.autoAdvance = false
         val button = compose.onNodeWithTag("homeMenu")
-        button.performTouchInput {
-            down(center)
-            up()
-            advanceEventTime(100)
-            down(center)
-            up()
+        button.performTouchInput { down(center) }
+        repeat(8) {
+            compose.mainClock.advanceTimeBy(100)
+            assertTrue("The menu stays closed while held", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
         }
-        compose.mainClock.advanceTimeBy(1_000)
+        button.performTouchInput { advanceEventTime(800); up() }
+        compose.mainClock.advanceTimeBy(500)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(1, synced)
         assertTrue("The menu is closed", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
     }
 
-    @Test fun withADoubleTapOneTapOpensTheMenuAtOnce() {
+    @Test fun withAHoldATapOpensTheMenuAtOnce() {
         var synced = 0
-        home(onDoubleTap = { synced++ })
+        home(onHold = { synced++ })
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("homeMenu").performTouchInput { down(center); up() }
-        // No wait for a second tap: open within a few frames, well before the double-tap time (300 ms) is over.
+        // No wait: open within a few frames.
         compose.mainClock.advanceTimeBy(150)
         compose.onNodeWithTag("homeMenuPanel").assertExists()
         compose.mainClock.autoAdvance = true
@@ -173,16 +172,25 @@ class HomeMenuTest {
         assertEquals(0, synced)
     }
 
-    @Test fun withADoubleTapALaterTapOnTheCrossClosesTheMenu() {
+    @Test fun withAHoldASlideStillGlidesOntoSources() {
         var synced = 0
-        home(onDoubleTap = { synced++ })
-        compose.onNodeWithTag("homeMenu").performClick()
+        home(onHold = { synced++ })
+        val button = compose.onNodeWithTag("homeMenu")
+        button.performTouchInput { down(center); moveBy(Offset(0f, 60f)) }
         compose.waitForIdle()
         compose.onNodeWithTag("homeMenuPanel").assertIsDisplayed()
-        android.os.SystemClock.sleep(600)
-        compose.onNodeWithTag("homeMenu").performClick()
+        val origin = button.getBoundsInRoot()
+        val row = compose.onNodeWithTag("homeMenu-sources").getBoundsInRoot()
+        val target = with(compose.density) {
+            Offset(((row.left + row.right) / 2 - origin.left).toPx(), ((row.top + row.bottom) / 2 - origin.top).toPx())
+        }
+        button.performTouchInput {
+            val from = currentPosition
+            repeat(12) { i -> moveTo(from + (target - from) * ((i + 1) / 12f)) }
+            up()
+        }
         compose.waitForIdle()
-        assertTrue("The menu is closed", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
+        assertEquals(listOf(HomeMenuItem.SOURCES), picked)
         assertEquals(0, synced)
     }
 

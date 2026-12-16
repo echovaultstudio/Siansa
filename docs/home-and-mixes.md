@@ -39,12 +39,12 @@ fills and grows a touch, with a light tick as you pass each) and let go. Letting
 a tap on the button (its lines become a cross while the menu is open) or anywhere on the page. The button's three lines
 are always in the accent colour; the button has a thin ring in the same colour while the source filter hides something.
 
-**Double tap the button to sync everything.** A single tap opens the menu straight away; the second tap of a
-double tap closes it again and starts the sync. It's the same as **Sync all** in Sources: your music in full (new music
+**Press and hold the button to sync everything.** The phone buzzes and the sync starts; the menu doesn't open. A tap
+still opens the menu, and sliding from the button still glides through it. It's the same as **Sync all** in Sources: your music in full (new music
 and changed tags), the users shown with it from the same server, and your audiobooks. While anything syncs, the
 button's ring spins in the accent colour, and it goes back to how it was when the sync is done. Open Sources while it
 runs to see its progress there. If a sync you started
-with a double tap fails, the ring turns red until the next sync. With TalkBack, it's the button's **Sync all** action.
+by holding the button fails, the ring turns red until the next sync. With TalkBack, it's the button's **Sync all** action.
 
 Their order is yours: **Settings › Home › Home menu**, hold a row and drag it.
 

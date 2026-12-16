@@ -1361,7 +1361,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Home's menu button after a failed sync started by a double tap: a whole ring in the problem colour, in place
+            // Home's menu button after a failed sync started by holding it: a whole ring in the problem colour, in place
             // of the source filter's ring. (The spinning ring while it syncs never settles, so it isn't drawn here.)
             Scene("home_menu_sync_failed") {
                 app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
