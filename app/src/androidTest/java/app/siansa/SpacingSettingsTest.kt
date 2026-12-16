@@ -324,8 +324,9 @@ class SpacingSettingsTest : SpacingCheck() {
         }
         compose.onAllNodesWithTag("noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}-AUTO").assertCountEquals(0)
         val open = compose.onNodeWithTag("noticeIconColourOpen-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}")
-        val button = open.getBoundsInRoot()
-        assertTrue("The eyedropper is a full touch", button.right - button.left >= 48.dp - 1.dp && button.bottom - button.top >= 48.dp - 1.dp)
+        // The touch area, not the drawn 40 dp button: Material puts the 48 dp touch round it.
+        val touch = with(compose.density) { open.fetchSemanticsNode().touchBoundsInRoot.let { androidx.compose.ui.geometry.Size(it.width.toDp().value, it.height.toDp().value) } }
+        assertTrue("The eyedropper is a full touch", touch.width >= 48f - 1f && touch.height >= 48f - 1f)
         open.performClick()
         val tag = "noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}"
         val b = listOf("AUTO", "ACCENT", "ICON").map { compose.onNodeWithTag("$tag-$it").getBoundsInRoot() }
@@ -524,7 +525,9 @@ class SpacingSettingsTest : SpacingCheck() {
         val title = compose.onNodeWithTag("section-beats-backup-header", useUnmergedTree = true).getBoundsInRoot()
         val info = compose.onNodeWithTag("section-beats-backup-info").getBoundsInRoot()
         assertEven("The i level with the title", (title.top + title.bottom) / 2, (info.top + info.bottom) / 2, 2.dp)
-        assertTrue("The i big enough to tap", info.right - info.left >= 44.dp && info.bottom - info.top >= 44.dp)
+        // The touch area, not the drawn 40 dp button: Material puts the 48 dp touch round it.
+        val touch = with(compose.density) { compose.onNodeWithTag("section-beats-backup-info").fetchSemanticsNode().touchBoundsInRoot.let { androidx.compose.ui.geometry.Size(it.width.toDp().value, it.height.toDp().value) } }
+        assertTrue("The i big enough to tap", touch.width >= 44f && touch.height >= 44f)
         assertTrue("The i right after the title", info.left >= title.right)
         compose.onNodeWithTag("section-beats-backup-info").performClick()
         compose.onNodeWithTag("section-beats-backup-info-text").assertExists()
