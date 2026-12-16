@@ -151,10 +151,10 @@ internal fun RadioModeChoices(djProblem: String? = null, djNote: String? = null,
             ) {
                 Icon(radioModeIcon(mode), null, tint = MaterialTheme.colorScheme.primary)
                 Column {
-                    Text(mode.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    if (why != null) Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeWhy"))
+                    Text(mode.label, style = TextStyles.Heading, fontWeight = FontWeight.Bold)
+                    if (why != null) Text(why, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeWhy"))
                     // It can be picked, and says what picking it does (Untouched playback is on).
-                    else if (mode == ContinuousMode.DJ && djNote != null) Text(djNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeNote"))
+                    else if (mode == ContinuousMode.DJ && djNote != null) Text(djNote, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeNote"))
                 }
             }
         }

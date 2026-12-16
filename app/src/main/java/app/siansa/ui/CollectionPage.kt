@@ -213,7 +213,7 @@ fun CollectionPage(
     val statusPx = WindowInsets.statusBars.getTop(density).toFloat()
     val barPx = with(density) { GlassBar.HEIGHT.toPx() }
     val measurer = rememberTextMeasurer()
-    val baseTitleStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold)
+    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold)
     val titleWidthPx = with(density) { (LocalConfiguration.current.screenWidthDp.dp - Space.Page * 2).toPx() }
     val titleStyle = remember(title, baseTitleStyle, titleWidthPx) { fitOneLine(measurer, title, baseTitleStyle, titleWidthPx) }
     var pageTop by remember { mutableFloatStateOf(0f) }
@@ -294,7 +294,7 @@ fun CollectionPage(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(coverSize).shadow(18.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))) {
+                        Box(Modifier.size(coverSize).shadow(18.dp, RoundedCornerShape(Corner.Piece)).clip(RoundedCornerShape(Corner.Piece))) {
                             cover(Modifier.size(coverSize))
                         }
                     }
@@ -447,16 +447,16 @@ private fun DiscHeading(label: String, cover: Color) {
         Modifier
             .fillMaxWidth()
             .padding(start = Space.Small, end = Space.Small, top = Space.Page, bottom = Space.Tight)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(Brush.horizontalGradient(0f to band.start, 0.6f to band.start.copy(alpha = 0.75f), 1f to band.start.copy(alpha = 0f)))
             .padding(horizontal = Space.Medium, vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Album, null, tint = band.text.copy(alpha = 0.85f), modifier = Modifier.size(20.dp))
+        Icon(Icons.Rounded.Album, null, tint = band.text.copy(alpha = 0.85f), modifier = Modifier.size(IconSize.Normal))
         Spacer(Modifier.width(Space.Medium))
         Text(
             label,
-            style = MaterialTheme.typography.titleSmall,
+            style = TextStyles.Detail.medium,
             fontWeight = FontWeight.Bold,
             color = band.text,
             maxLines = 2,
@@ -571,13 +571,13 @@ internal fun ActionButtons(
     val shuffleButton: @Composable () -> Unit = {
         IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.testTag("shuffleAll")) {
             // Plain, as Radio and Shuffle on an artist's page: only Play takes the page's colour (the owner, 10 Nov).
-            Icon(Icons.Rounded.Shuffle, "Shuffle", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.Shuffle, "Shuffle", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
         }
     }
     val similarButton: @Composable () -> Unit = {
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
         if (onSimilar != null) IconButton(onClick = onSimilar, modifier = Modifier.testTag("findSimilarAlbums")) {
-            Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+            Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
         }
     }
     if (albumBar) {
@@ -608,12 +608,12 @@ internal fun ActionButtons(
     }
     PlayButtonRow {
         if (queueAll) IconButton(onClick = onQueue, enabled = enabled, modifier = Modifier.alpha(dim).testTag("queueAll")) {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add all to queue", Modifier.size(28.dp))
+            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add all to queue", Modifier.size(IconSize.Big))
         }
         if (onSave != null) {
             // A filled circle, so it isn't taken for a song's "Add to playlist" (an outlined circle in now playing).
             IconButton(onClick = onSave, enabled = enabled, modifier = Modifier.testTag("saveAsPlaylist")) {
-                Icon(Icons.Rounded.AddCircle, "Save as playlist", Modifier.size(28.dp))
+                Icon(Icons.Rounded.AddCircle, "Save as playlist", Modifier.size(IconSize.Big))
             }
         }
         Box(Modifier.alpha(dim)) { download() }
@@ -678,7 +678,7 @@ fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
             .testTag("genreRadioButton"),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Radio, "Start the genre's radio", tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(Icons.Rounded.Radio, "Start the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
     }
 }
 
@@ -754,7 +754,7 @@ private fun BigPlayButtonDrawn(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             when { playing -> "Pause"; progress != null -> "Continue"; else -> "Play" },
             tint = OnAccent,
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(IconSize.Big),
         )
     }
     }
@@ -789,7 +789,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                     Cover(avatarCover, 80, Modifier.size(26.dp), CircleShape)
                     Spacer(Modifier.width(Space.Small))
                 }
-                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
             }
         }
         // [note] after the details in the accent: "Continue from 8" on an album you stopped part way (the owner, 7 Nov).
@@ -802,7 +802,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                     withStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(note) }
                 }
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("collectionDetails"),
         )
@@ -815,12 +815,12 @@ fun GeneratedCover(title: String, colors: Pair<Color, Color>, modifier: Modifier
     Box(
         modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(Brush.linearGradient(listOf(colors.first, colors.second))),
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = TextStyles.Headline,
             fontWeight = FontWeight.Black,
             color = Color.White,
             maxLines = 4,
@@ -865,7 +865,7 @@ internal val BIG_PLAY_SIZE = 56.dp
  * circle's own margin in its 24-unit drawing (2 units). The plus moves left by that, so its circle starts in line with
  * the text above.
  */
-internal val ICON_SIZE = 28.dp
+internal val ICON_SIZE = IconSize.Big
 internal val ICON_INSET = (48.dp - ICON_SIZE) / 2 + ICON_SIZE * 2 / 24
 private val BIG_PLAY_RING = 2.5.dp
 private val BIG_PLAY_RING_OUTSET = 1.5.dp

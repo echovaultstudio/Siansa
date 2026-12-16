@@ -98,7 +98,7 @@ internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Un
     Column(Modifier.animateContentSize()) {
         Text(
             summary,
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
@@ -108,14 +108,14 @@ internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Un
             if (cut || expanded) {
                 Text(
                     if (expanded) "Show less" else "Show more",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = TextStyles.Detail.medium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { expanded = !expanded }.testTag("genreAboutMore"),
                 )
             }
             Text(
                 "From $source",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = if (onSource != null) Modifier.clickable(onClick = onSource) else Modifier,
             )
@@ -307,7 +307,7 @@ fun MoodScreen(nav: NavController, text: String) {
         coverColour = colors.first,
         header = {
             if (r != null) {
-                Text(r.description, style = MaterialTheme.typography.bodyMedium)
+                Text(r.description, style = TextStyles.Detail)
                 Spacer(Modifier.height(Space.Small))
             }
             PicksRow("From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""), onNewPicks = { round++ })

@@ -54,7 +54,7 @@ fun CarouselPanel(nav: NavController) {
     LaunchedEffect(Unit) { graph.carousels.all() }
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("carouselPanel")) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("Home carousel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Home carousel", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
             Hint("3 or 4 mixes of your own for each part of the day, side by side on Home. Each sounds different and never shares songs with the others.")
             carousels.orEmpty().forEachIndexed { i, c ->
                 if (i > 0) HorizontalDivider()
@@ -63,7 +63,7 @@ fun CarouselPanel(nav: NavController) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(c.title + " · %02d:00–%02d:00".format(c.startHour, c.endHour), style = MaterialTheme.typography.bodyLarge)
+                        Text(c.title + " · %02d:00–%02d:00".format(c.startHour, c.endHour), style = TextStyles.Body)
                         // Which days (issue #512): "All week", "Weekdays", "Sat, Sun"…
                         Hint(if (c.days.isEmpty()) "All week" else daysLabel(c.days))
                         Hint(c.usable.joinToString(" · ") { it.name })
@@ -149,7 +149,7 @@ fun CarouselEditor(nav: NavController, id: String) {
         ) {
             OutlinedTextField(title, { title = it }, label = { Text("Name on Home") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             // Days (issue #512): all week, or only the days picked.
-            Text("Days", style = MaterialTheme.typography.bodyLarge)
+            Text("Days", style = TextStyles.Body)
             DayChips(days, onAllWeek = { days = emptySet() }) { day -> days = if (day in days) days - day else days + day }
             Hint(
                 if (normalDays(days).isEmpty()) "All week. Pick days to use this carousel only on them, e.g. a weekend morning."
@@ -172,7 +172,7 @@ fun CarouselEditor(nav: NavController, id: String) {
             Hint("Give each mix a name and say what it should sound like, e.g. \"upbeat energetic groove, punchy drums\". Make them different: the mixes never share songs. The fourth is optional.")
             repeat(Carousel.MAX) { i ->
                 HorizontalDivider()
-                Text("Mix ${i + 1}${if (i == Carousel.MAX - 1) " (optional)" else ""}", style = MaterialTheme.typography.titleSmall)
+                Text("Mix ${i + 1}${if (i == Carousel.MAX - 1) " (optional)" else ""}", style = TextStyles.Detail.medium)
                 OutlinedTextField(names[i], { names[i] = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(sounds[i], { sounds[i] = it }, label = { Text("What it sounds like") }, modifier = Modifier.fillMaxWidth())
             }

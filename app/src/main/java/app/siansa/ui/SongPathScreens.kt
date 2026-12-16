@@ -97,7 +97,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
             item {
                 Text(
                     "Pick a second song. Siansa builds a queue that moves smoothly from the sound of one to the other.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                 )
@@ -107,18 +107,18 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (toHere) "Ends with" else "Starts with",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = TextStyles.Detail.medium,
                             color = Accent,
                         )
                         val s = song.valueOrNull()
                         Row(Modifier.padding(top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                            Cover(s?.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
+                            Cover(s?.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                             Spacer(Modifier.width(Space.Medium))
                             Column {
-                                Text(s?.title ?: "…", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(s?.title ?: "…", style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     s?.artist.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = TextStyles.Small,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -165,7 +165,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                 item {
                     Text(
                         "No songs found",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(Space.Page),
                     )
@@ -176,13 +176,13 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                     Modifier.fillMaxWidth().clickable { go(other.id) }.padding(horizontal = Space.Page, vertical = Space.Small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Cover(other.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
+                    Cover(other.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                     Spacer(Modifier.width(Space.Medium))
                     Column(Modifier.weight(1f)) {
-                        Text(other.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(other.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             artistAndAlbum(other).orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = TextStyles.Small,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -265,7 +265,7 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
 internal fun PathMoodPicker(toHere: Boolean, onMood: (PathMood) -> Unit) {
     Text(
         if (toHere) "Or start from a mood" else "Or end on a mood",
-        style = MaterialTheme.typography.labelLarge,
+        style = TextStyles.Detail.medium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page).testTag("pathMoodLabel"),
     )

@@ -154,7 +154,7 @@ internal fun MixSettingsBody(
             SheetPart(part.title)
             if (part.about.isNotEmpty()) Hint(part.about)
             Spacer(Modifier.height(Space.Small))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Page)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Page)) {
                 part.lines.forEachIndexed { at, line ->
                     if (at > 0) SheetRule()
                     val under = d.under(line).filter { shown(it.name, d) }
@@ -218,16 +218,16 @@ private fun MixLine(line: BeatsMixSettings.Line, d: BeatsMixSettings.Settings, o
     ) {
         Column(Modifier.weight(1f).padding(vertical = Space.Small)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Text(line.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line.name, style = TextStyles.Body, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (line.on != null) {
                     val colour = if (tuned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Text(
-                        if (tuned) "TUNED" else "AUTO", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colour,
-                        modifier = Modifier.border(1.dp, colour.copy(alpha = if (tuned) 1f else 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = Space.Tight).testTag("mixLineTag-${line.key}"),
+                        if (tuned) "TUNED" else "AUTO", style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, color = colour,
+                        modifier = Modifier.border(1.dp, colour.copy(alpha = if (tuned) 1f else 0.5f), RoundedCornerShape(Corner.Piece)).padding(horizontal = Space.Tight).testTag("mixLineTag-${line.key}"),
                     )
                 }
             }
-            Text(d.note(line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(d.note(line), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (line.on != null) {
             Spacer(Modifier.width(Space.Medium))
@@ -259,8 +259,8 @@ private fun NumberRow(setting: BeatsMixSettings.Setting, value: Int, onPick: (In
     Column(Modifier.fillMaxWidth().testTag("mixSetting-${setting.name}")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(setting.label.replace(" … ", " ${moving.toInt()} ").replace("…", "${moving.toInt()}"),
-                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            if ("…" !in setting.label) Text("${moving.toInt()}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                style = TextStyles.Body, modifier = Modifier.weight(1f))
+            if ("…" !in setting.label) Text("${moving.toInt()}", style = TextStyles.Body, fontWeight = FontWeight.SemiBold)
         }
         val range = (setting.high - setting.low).coerceAtLeast(1)
         Slider(
@@ -285,7 +285,7 @@ private fun WordsRow(setting: BeatsMixSettings.Setting, words: List<String>, sug
         typed = ""
     }
     Column(Modifier.fillMaxWidth().testTag("mixSetting-${setting.name}"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text(setting.label, style = MaterialTheme.typography.bodyLarge)
+        Text(setting.label, style = TextStyles.Body)
         if (words.isEmpty()) Hint("None")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             words.forEach { w ->

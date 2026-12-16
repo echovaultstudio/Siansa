@@ -31,6 +31,7 @@ import app.siansa.mix.CardRow
 import app.siansa.mix.PinnedCard
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
+import app.siansa.ui.TextStyles
 
 /**
  * Arrange Home on the TV itself (issue #895): the order of Home's rows (your cards among them), which show, and each
@@ -53,16 +54,16 @@ fun TvArrangeHome() {
     ) {
         // The phone's Home page for the TV (issue #895): its Top of Home and Arrange Home. Its Home menu and Play on tap
         // are for a touch screen; making your own notices is on the phone.
-        Text(app.siansa.ui.SettingsTiles.HOME.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-        Text("Top of Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Small))
+        Text(app.siansa.ui.SettingsTiles.HOME.title, style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface)
+        Text("Top of Home", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Small))
         val notices = HomeSection.NOTICES !in settings.homeHidden
         // The remote starts at the top of the page, so everything on it is reached going down.
         TvSwitchRow("Notices", "What needs you and what's new, as pills next to Shuffle and Sync.", on = notices, modifier = Modifier.initialFocus(), onChange = { on ->
             graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
             AppLog.i("Tv", "Home: notices ${if (on) "shown" else "hidden"}")
         })
-        Text("Arrange Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
-        Text("OK on a row to move it, hide it or choose its look.", style = MaterialTheme.typography.bodyLarge,
+        Text("Arrange Home", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
+        Text("OK on a row to move it, hide it or choose its look.", style = TextStyles.Body,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.Small))
         tvRows(settings, cards).forEach { row ->
             val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
@@ -85,7 +86,7 @@ fun TvArrangeHome() {
         // Each kind of notice and how it shows, the phone's own choices, at the foot: its choices go along a line, and
         // above the rows the remote went down through them and never on to the rows.
         if (notices) {
-            Text("Kinds of notice (Top of Home)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
+            Text("Kinds of notice (Top of Home)", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
             app.siansa.ui.NoticeKinds(settings.notices) { kind, mode ->
                 AppLog.i("Tv", "Notices › ${kind.label}: ${mode.label}")
                 graph.settings.setNoticeMode(kind, mode)

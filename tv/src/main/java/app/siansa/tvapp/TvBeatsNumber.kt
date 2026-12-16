@@ -32,6 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.log.AppLog
 import app.siansa.ui.Space
 import kotlinx.coroutines.delay
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
 
 /** What the TV shows full screen while it's being added to Siansa Beats from the phone's setup. */
 data class TvBeatsNumberWords(val title: String, val number: String?, val line: String, val button: String)
@@ -86,21 +88,21 @@ fun TvBeatsNumber() {
     Dialog(onDismissRequest = hide, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.85f)).testTag("tvBeatsNumber"), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.widthIn(max = NUMBER_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Section)).padding(Space.Large),
+                Modifier.widthIn(max = NUMBER_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Corner.Sheet)).padding(Space.Large),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.Page),
             ) {
-                Text(words.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+                Text(words.title, style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
                 words.number?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 6.sp),
+                        style = TextStyles.Display.copy(fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = 6.sp),  // text: exact
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.testTag("tvBeatsNumberDigits"),
                     )
                 }
-                Text(words.line, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(words.line, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 TvButton(words.button, icon = null, onClick = hide, modifier = Modifier.focusRequester(button), strong = true)
             }
         }

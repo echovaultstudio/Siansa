@@ -118,7 +118,7 @@ fun ProblemReportScreen(nav: NavController) {
         ) {
             val state = sending
             if (state is Sending.Sent) {
-                Text("Thank you", style = MaterialTheme.typography.titleLarge)
+                Text("Thank you", style = TextStyles.Title)
                 Hint(
                     "Your report is in (id ${state.result.id}). " + reportFollowUp(state.result.issue),
                 )
@@ -177,7 +177,7 @@ internal fun ReportBody(
         Text(
             "Before you send: turn on debug logs, then make the problem happen a few times. The log goes with every " +
                 "report, so we can see exactly what went wrong.",
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.testTag("report-steps"),
         )
@@ -215,16 +215,16 @@ internal fun ReportBody(
         ) {
             Checkbox(checked = repeated, onCheckedChange = null, enabled = logging)
             Spacer(Modifier.width(Space.Small))
-            Text("I made the problem happen a few times with debug logs on", style = MaterialTheme.typography.bodyMedium)
+            Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail)
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onSend, enabled = ready && !busy, modifier = Modifier.focusRing().testTag("report-send")) { Text("Send report") }
             if (busy) {
                 Spacer(Modifier.width(Space.Medium))
                 CircularProgressIndicator(Modifier.size(Space.Section))
                 Spacer(Modifier.width(Space.Small))
-                Text("Sending…", style = MaterialTheme.typography.bodyMedium)
+                Text("Sending…", style = TextStyles.Detail)
             }
         }
     }

@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.siansa.data.HomeSection as Section
+import app.siansa.ui.TextStyles
 
 /** One thing in a row on Home or a grid in the Library: OK opens it, or plays it (a radio). */
 sealed interface TvItem {
@@ -606,7 +607,7 @@ fun TvHome() {
             item("sync") {
                 Text(
                     "Syncing your library: ${sync.albums} albums, ${sync.songs} songs so far.",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyles.Heading,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = TV_EDGE),
                 )
@@ -616,7 +617,7 @@ fun TvHome() {
             item("empty") {
                 Text(
                     "Nothing here yet. Your albums, mixes and radios show here once your library has synced.",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyles.Heading,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = TV_EDGE),
                 )
@@ -639,7 +640,7 @@ internal const val WIDE_SLOTS = 3
 fun TvItemRow(row: TvRow) {
     val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        if (row.titled) Text(row.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
+        if (row.titled) Text(row.title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
         androidx.compose.runtime.CompositionLocalProvider(
             // A cover grid of more columns than [CoverGridSize.NAMED_COLUMNS] has no room for names, as on the phone.
             LocalTileNames provides (look != app.siansa.data.HomeLook.COVER_GRID || row.coverGrid.named),

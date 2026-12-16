@@ -105,7 +105,7 @@ private fun DbSliderRow(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp))
+        Text(label, style = TextStyles.Detail, modifier = Modifier.width(56.dp))
         Slider(
             colors = sliderColours(),
             value = value,
@@ -117,7 +117,7 @@ private fun DbSliderRow(
         )
         Text(
             "%+.0f dB".format(value),
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             textAlign = TextAlign.End,
             modifier = Modifier.width(56.dp),
         )

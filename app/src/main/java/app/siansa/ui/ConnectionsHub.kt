@@ -300,7 +300,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 ) {
                     Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = Space.Page)) {
-                        Text("Add a music server", style = MaterialTheme.typography.bodyLarge)
+                        Text("Add a music server", style = TextStyles.Body)
                         Hint("Another login on a server, or another server, with its own library. Nothing is added until you save it, and the music keeps playing. To show several together, use the filter button on Home.")
                     }
                 }
@@ -338,7 +338,7 @@ internal fun aiLine(s: AppSettings): String = when {
 
 @Composable
 private fun SectionHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Medium).testTag("section-$text"))
+    Text(text, style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Medium).testTag("section-$text"))
 }
 
 /**
@@ -369,7 +369,7 @@ internal fun FoldCard(
         if (!jumped && top >= 0) { jumpTo.scrollTo(top); jumped = true }
     }
     val place = if (jumpTo != null && !jumped) Modifier.onGloballyPositioned { top = it.positionInParent().y.toInt() } else Modifier
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag(tag).then(place)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(Corner.Card), modifier = Modifier.fillMaxWidth().testTag(tag).then(place)) {
         Column {
             Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = if (expanded) "Fold" else "Open", onClick = onToggle)
@@ -379,8 +379,8 @@ internal fun FoldCard(
             ) {
                 Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f).padding(start = Space.Page)) {
-                    Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = TextStyles.Small, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Rounded.ExpandMore, if (expanded) "Fold $title" else "Open $title", Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -467,8 +467,8 @@ private fun ServerFields(
     ) {
         Icon(Icons.Rounded.Sync, null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f).padding(start = Space.Page)) {
-            Text("Library sync", style = MaterialTheme.typography.bodyLarge)
-            Text(syncSummary(progress, library), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Library sync", style = TextStyles.Body)
+            Text(syncSummary(progress, library), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -595,8 +595,8 @@ private fun AudiobookshelfFields(graph: AppGraph, draft: AppSettings, onChange: 
         ) {
             Icon(Icons.Rounded.Sync, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = Space.Page)) {
-                Text("Scan for new books", style = MaterialTheme.typography.bodyLarge)
-                Text(scan ?: "Asks Audiobookshelf to look for new and changed books (an admin login only).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Scan for new books", style = TextStyles.Body)
+                Text(scan ?: "Asks Audiobookshelf to look for new and changed books (an admin login only).", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

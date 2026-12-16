@@ -128,11 +128,11 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
         // On the TV the title row lands the remote and passes it to Sync all (the owner, 12 Nov).
         Row(Modifier.tvFocusGroup().padding(start = Space.Page, end = Space.Small).testTag("sourcesTitle"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Sources", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Whose music shows, everywhere in the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Sources", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+                Text("Whose music shows, everywhere in the app", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = ::syncAll, enabled = !anySyncing, modifier = Modifier.testTag("syncAll")) {
-                Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp))
+                Icon(Icons.Rounded.Sync, null, Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(Space.Tight))
                 Text(if (anySyncing) "Syncing…" else "Sync all")
             }
@@ -258,7 +258,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
         Text(
             if (users.size > 1) "Users on the same server can be shown together. Your history, playlists and settings stay with the user in use."
             else "Add another user in Settings › Your server to show their music here too.",
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Space.Medium, bottom = Space.Page, start = Space.Page, end = Space.Page),
         )
@@ -350,12 +350,12 @@ internal fun SourceRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface)
-                    else Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    else Text(name.take(1).uppercase(), style = TextStyles.Heading, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(Space.Medium))
                 Column(Modifier.weight(1f).alpha(if (dimmed) 0.6f else 1f)) {
-                    Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    Text(name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(status, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                 }
             }
             under?.let {
@@ -374,7 +374,7 @@ internal fun SourceRow(
 @Composable
 internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     // The listening pages' faint tile when it's on, only an edge when it's off (the owner, 12 Nov).
-    val shape = RoundedCornerShape(50)
+    val shape = Corner.Round
     Row(
         Modifier
             .clip(shape)
@@ -387,13 +387,13 @@ internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (on) {
-            Icon(Icons.Rounded.Check, null, Modifier.size(16.dp), tint = Accent)
+            Icon(Icons.Rounded.Check, null, Modifier.size(IconSize.Small), tint = Accent)
             Spacer(Modifier.width(Space.Tight))
         }
         // One line in its rounded box: a long library name ends in "…" rather than spilling out of it (issue #1710).
         Text(
             name,
-            style = MaterialTheme.typography.labelMedium,
+            style = TextStyles.Small.medium,
             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -405,7 +405,7 @@ internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: (
 internal fun PanelLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.Bold,
         letterSpacing = 2.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,22 +435,22 @@ internal fun SourceChips(onOpen: () -> Unit) {
                             Icon(
                                 if (label == DOWNLOADED_CHIP) Icons.Rounded.DownloadForOffline else Icons.Rounded.Group,
                                 null,
-                                Modifier.size(16.dp),
+                                Modifier.size(IconSize.Small),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                             Spacer(Modifier.width(Space.Small))
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                     }
                 }
             }
         }
         if (connection.offline && !settings.downloadedOnly && !shelf.isEmpty) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CloudOff, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(Space.Medium))
-                    Text("You're offline. Show only downloaded music?", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("You're offline. Show only downloaded music?", style = TextStyles.Detail, modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         AppLog.i("Sources", "Only downloaded music: on (offered while offline)")
                         graph.settings.setDownloadedOnly(true)
@@ -530,12 +530,12 @@ internal fun SyncStrip(text: String, running: Boolean, fraction: Float?, done: B
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (done) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).testTag("source-sync-done"))
+                Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small).testTag("source-sync-done"))
                 Spacer(Modifier.width(Space.Tight))
             }
             Text(
                 text,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

@@ -73,7 +73,7 @@ fun AlphabetBar(present: Set<Char>, current: Char?, onPick: (Char) -> Unit, modi
             Modifier
                 .fillMaxHeight()
                 .width(AlphabetBarWidth)
-                .clip(RoundedCornerShape(50))
+                .clip(Corner.Round)
                 .background(if (touching != null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
                 .onSizeChanged { height = it.height }
                 .pointerInput(Unit) {
@@ -97,7 +97,7 @@ fun AlphabetBar(present: Set<Char>, current: Char?, onPick: (Char) -> Unit, modi
             letters.forEach { l ->
                 Text(
                     l.toString(),
-                    fontSize = 11.sp,
+                    fontSize = 11.sp,  // text: exact
                     lineHeight = 12.sp,
                     fontWeight = if (l == lit) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = when {
@@ -119,13 +119,13 @@ fun AlphabetBar(present: Set<Char>, current: Char?, onPick: (Char) -> Unit, modi
                             p.place(-(bubblePx + gapPx), (touchY - bubblePx / 2f).toInt().coerceIn(0, (height - bubblePx).coerceAtLeast(0)))
                         }
                     }
-                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50)),
+                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50)),  // shape: exact
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     l.toString(),
                     color = OnAccent,
-                    fontSize = 30.sp,
+                    fontSize = 30.sp,  // text: exact
                     fontWeight = FontWeight.Bold,
                 )
             }

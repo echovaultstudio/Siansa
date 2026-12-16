@@ -125,7 +125,7 @@ fun CardsSettingsScreen(nav: NavController) {
                 if (i > 0) HorizontalDivider()
                 Row(Modifier.fillMaxWidth().testTag("card-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).clickable { renaming = card }) {
-                        Text(card.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(card.title, style = TextStyles.Body)
                         Hint("${card.kind.label} · ${card.detail}")
                     }
                     IconButton(onClick = { renaming = card }) { Icon(Icons.Rounded.Edit, "Rename ${card.title}") }
@@ -151,7 +151,7 @@ fun CardsSettingsScreen(nav: NavController) {
                 Row(Modifier.fillMaxWidth().testTag("pinned-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
                     Icon(lookIcon(card.look), null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = Space.Medium).clickable { nav.navigate("settings/cards/edit/${card.id}") }) {
-                        Text(card.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(card.title, style = TextStyles.Body)
                         Hint("${lookLabel(card.look, card.contents)} · ${card.detail}")
                     }
                     Switch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
@@ -227,7 +227,7 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                     Row(Modifier.fillMaxWidth().clickable { kind = k; problem = null }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = kind == k, onClick = { kind = k; problem = null })
                         Column {
-                            Text(k.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(k.label, style = TextStyles.Body)
                             Hint(k.hint)
                         }
                     }

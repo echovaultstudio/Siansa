@@ -199,7 +199,7 @@ fun BackupScreen(nav: NavController) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                     Text("${beatsBackupName(kept, backups.deviceId)}, ${beatsBackupLine(kept)}. Your current settings, vibes, mixes and history are replaced by the backup's, and its passwords and keys come back with it. Siansa then restarts.")
                     if (asks) SecretField("Backup password", restorePassword) { restorePassword = it }
-                    restoreError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    restoreError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Small) }
                 }
             },
             confirmButton = {
@@ -355,7 +355,7 @@ internal fun RestoringBox(step: RestoreStep) {
                     else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)
                 }
             }
-            Text(step.words, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("restoringStep"))
+            Text(step.words, style = TextStyles.Body, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.testTag("restoringStep"))
             // The steps as dots: done, now, still to come.
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 RestoreStep.entries.forEach { one ->
@@ -369,7 +369,7 @@ internal fun RestoringBox(step: RestoreStep) {
 }
 
 private val RESTORE_BOX_WIDTH = 260.dp
-private val RESTORE_MARK = 48.dp
+private val RESTORE_MARK = 48.dp  // icon: exact
 private val RESTORE_DOT = 8.dp
 
 /** When the backup to Siansa Beats runs: how often, around which time, only while charging. */

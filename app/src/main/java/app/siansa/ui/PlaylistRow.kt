@@ -36,14 +36,14 @@ fun PlaylistRow(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Mo
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(playlist.coverArt, 150, Modifier.size(56.dp), RoundedCornerShape(4.dp))
+        Cover(playlist.coverArt, 150, Modifier.size(56.dp), RoundedCornerShape(Corner.Piece))
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(playlist.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(playlist.name, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(Space.Tight))
             Text(
                 playlistSubtitle(playlist),
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

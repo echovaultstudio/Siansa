@@ -185,11 +185,11 @@ fun PlayerMenu(
         ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Small)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(4.dp))
+                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                     Spacer(Modifier.width(Space.Medium))
                     Column(Modifier.weight(1f)) {
-                        Text(song.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.artist, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 HorizontalDivider(Modifier.padding(top = Space.Medium, bottom = Space.Tight))
@@ -282,17 +282,17 @@ private fun MenuRow(icon: Painter, label: String, tint: Color? = null, enabled: 
             .padding(horizontal = Space.Page, vertical = Space.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = tint ?: color.copy(alpha = if (enabled) 0.85f else 0.45f), modifier = Modifier.size(24.dp))
+        Icon(icon, null, tint = tint ?: color.copy(alpha = if (enabled) 0.85f else 0.45f), modifier = Modifier.size(IconSize.Normal))
         Spacer(Modifier.width(Space.Page))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = tint ?: color, modifier = Modifier.weight(1f))
+        Text(label, style = TextStyles.Body, color = tint ?: color, modifier = Modifier.weight(1f))
         if (badge != null) {
             Text(
                 badge.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(Corner.Piece))
                     .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f))
                     .padding(horizontal = Space.Small, vertical = Space.Tight),
             )
@@ -310,9 +310,9 @@ internal fun RateRow(stars: Int, onRate: (Int) -> Unit) {
         Modifier.fillMaxWidth().testTag("rateRow").heightIn(min = MENU_ROW_HEIGHT).padding(horizontal = Space.Page, vertical = Space.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.StarBorder, null, tint = color.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
+        Icon(Icons.Rounded.StarBorder, null, tint = color.copy(alpha = 0.85f), modifier = Modifier.size(IconSize.Normal))
         Spacer(Modifier.width(Space.Page))
-        Text("Rate", style = MaterialTheme.typography.bodyLarge, color = color, modifier = Modifier.weight(1f))
+        Text("Rate", style = TextStyles.Body, color = color, modifier = Modifier.weight(1f))
         StarRow(stars, tag = "menuStars", dim = color.copy(alpha = 0.35f), onRate = onRate)
     }
 }
@@ -324,7 +324,7 @@ private fun MenuDivider() {
 
 // ---- Cards under the player ----
 
-private val CardShape = RoundedCornerShape(12.dp)
+private val CardShape = RoundedCornerShape(Corner.Card)
 
 /** The lyrics preview card under the player, in a colour from the cover; hidden when the song has no lyrics. */
 @Composable
@@ -346,7 +346,7 @@ fun LyricsPreviewCard(lyrics: Lyrics?, tint: Color, onOpen: () -> Unit) {
         lines.forEachIndexed { i, line ->
             Text(
                 line,
-                style = MaterialTheme.typography.titleLarge,
+                style = TextStyles.Title,
                 fontWeight = FontWeight.Bold,
                 color = Color.White.copy(alpha = if (i == lines.lastIndex) 0.4f else 0.95f),
                 maxLines = 2,
@@ -383,17 +383,17 @@ fun AboutArtistCard(song: Song, surface: Color, onOpenArtist: () -> Unit) {
         }
         Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Page)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(name, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(Space.Medium))
                 Pill("Open artist", filled = false, onClick = onOpenArtist)
             }
             artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.62f), modifier = Modifier.padding(top = Space.Tight))
+                Text(it, style = TextStyles.Small, color = Color.White.copy(alpha = 0.62f), modifier = Modifier.padding(top = Space.Tight))
             }
             info.valueOrNull()?.biography?.let { bio ->
                 Text(
                     bio,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = Color.White.copy(alpha = 0.62f),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -432,9 +432,9 @@ fun StarRow(stars: Int, modifier: Modifier = Modifier, big: Boolean = false, tag
 }
 
 /** A star and the room around it that takes the tap: small (under the title, in a menu) and big (About this song). */
-internal val STAR_SIZE = 20.dp
+internal val STAR_SIZE = IconSize.Normal
 internal val STAR_TOUCH = 32.dp
-internal val STAR_SIZE_BIG = 28.dp
+internal val STAR_SIZE_BIG = IconSize.Big
 internal val STAR_TOUCH_BIG = 40.dp
 
 /** Whether a song's stars show: ratings on, a server that keeps them, and a song of that server (not a station). */
@@ -472,8 +472,8 @@ fun AboutSongCard(song: Song, surface: Color, stars: Int? = null, playing: Playi
             Row(Modifier.fillMaxWidth().padding(bottom = Space.Medium)) {
                 row.forEach { (label, value) ->
                     Column(Modifier.weight(1f)) {
-                        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp)
-                        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text(label.uppercase(), style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp)
+                        Text(value, style = TextStyles.Body, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -513,17 +513,17 @@ internal fun StreamPath(file: Pair<String, String?>, playing: PlayingAs) {
 private fun StreamEnd(label: String, title: String, detail: String?, lit: Boolean, modifier: Modifier, more: String? = null) {
     // Both sides start at the top, so their labels and their first lines sit on one line each.
     Column(modifier, verticalArrangement = Arrangement.Top) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp, maxLines = 1)
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (lit) Accent else Color.Unspecified, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(label, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp, maxLines = 1)
+        Text(title, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = if (lit) Accent else Color.Unspecified, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail != null) Text(detail, style = TextStyles.Small, color = Color.White.copy(alpha = 0.72f), maxLines = 3, overflow = TextOverflow.Ellipsis)
         // What the phone does with it: untouched, unchanged, resampled, blended.
-        if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("streamSound"))
+        if (more != null) Text(more, style = TextStyles.Small, color = Color.White.copy(alpha = 0.72f), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("streamSound"))
     }
 }
 
-private val STREAM_ARROW = 18.dp
+private val STREAM_ARROW = IconSize.Small
 /** As the Flow pad's corners (MoodShaper's board). */
-internal val STREAM_CORNER = 28.dp
+internal val STREAM_CORNER = Corner.Sheet
 internal val STREAM_ARROW_FOR_TESTS get() = STREAM_ARROW
 
 /**
@@ -571,8 +571,8 @@ internal fun rememberPlayingAs(song: Song, state: app.siansa.playback.PlayerStat
 internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().testTag("aboutRating"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("YOUR RATING", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp, maxLines = 1)
-            Text(StarRatings.words(stars), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
+            Text("YOUR RATING", style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp, maxLines = 1)
+            Text(StarRatings.words(stars), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
         }
         StarRow(stars, big = true, tag = "aboutStars", onRate = onRate)
     }
@@ -585,15 +585,15 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
 
 @Composable
 private fun CardTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, modifier = modifier.padding(bottom = Space.Medium))
+    Text(text, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = Color.White, modifier = modifier.padding(bottom = Space.Medium))
 }
 
 @Composable
 private fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(Corner.Card)
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
+        style = TextStyles.Detail.medium,
         fontWeight = FontWeight.Bold,
         color = if (filled) Color(0xFF111111) else Color.White,
         modifier = Modifier
@@ -687,10 +687,10 @@ fun LyricsScreen(song: Song?, tint: Color, onClose: () -> Unit, menu: () -> Unit
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.Tight, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close lyrics", Modifier.size(32.dp)) }
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close lyrics", Modifier.size(IconSize.Big)) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(song?.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song?.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song?.title.orEmpty(), style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song?.artist.orEmpty(), style = TextStyles.Small, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = menu) { Icon(Icons.Rounded.MoreVert, "More") }
         }
@@ -716,7 +716,7 @@ fun LyricsScreen(song: Song?, tint: Color, onClose: () -> Unit, menu: () -> Unit
                 if (!loaded.synced) {
                     Text(
                         loaded.lines.joinToString("\n") { it.text },
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = TextStyles.Headline,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Space.Page),
                     )
@@ -734,7 +734,7 @@ fun LyricsScreen(song: Song?, tint: Color, onClose: () -> Unit, menu: () -> Unit
                         }
                         Text(
                             line.text.ifBlank { "♪" },
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = TextStyles.Headline,
                             fontWeight = FontWeight.ExtraBold,
                             color = when {
                                 index == current -> colors.current
@@ -776,7 +776,7 @@ fun LyricsButton(enabled: Boolean, open: Boolean = false, onClick: () -> Unit) {
             Icons.Rounded.FormatQuote,
             null,
             tint = Color.Black.copy(alpha = 0.75f),
-            modifier = Modifier.size(14.dp).offset(y = (-2).dp), // spacing: exact
+            modifier = Modifier.size(IconSize.Small).offset(y = (-2).dp), // spacing: exact
         )
     }
 }
@@ -841,7 +841,7 @@ private fun KaraokeLine(line: app.siansa.data.LyricLine, lineEndMs: Long?, color
     }
     val text = line.words.joinToString("") { it.text }
     var layout by remember(line) { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-    val style = MaterialTheme.typography.headlineSmall
+    val style = TextStyles.Headline
     Box(modifier) {
         Text(text, style = style, fontWeight = FontWeight.ExtraBold, color = colors.upcoming, onTextLayout = { layout = it })
         Text(

@@ -202,7 +202,7 @@ internal fun NoticeIconColourDialog(name: String, picked: String, auto: androidx
                                 .background(colour),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) {
-                            if (option.key.isEmpty()) Text("A", style = MaterialTheme.typography.labelSmall, color = onSelectionColourOf(colour))
+                            if (option.key.isEmpty()) Text("A", style = TextStyles.Small.medium, color = onSelectionColourOf(colour))
                         }
                     }
                 }

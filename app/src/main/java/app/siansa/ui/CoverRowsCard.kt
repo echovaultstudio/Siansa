@@ -201,7 +201,7 @@ internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // No arrow beside the title, as Home's other titles (issue #268); a tap still opens the card's page.
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
         val list = rememberLazyListState()
         // The column most in view: the last one can never be first on screen, as it can't scroll past its edge.
@@ -260,7 +260,7 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
         Box(
             Modifier
                 .size(COVER)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(Corner.Piece))
                 .clickable(onClickLabel = if (action.playing) "Pause ${row.title}" else "Play ${row.title}") {
                     AppLog.i("Cards", "${if (action.playing) "Pause" else "Play"} ${row.kind.name.lowercase()} from a cover row")
                     action.play()
@@ -268,13 +268,13 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
                 .testTag("coverRowCover"),
         ) {
             // No cover: the row's colours as a block (a radio, a genre), else the same grey square Cover draws.
-            val shape = if (row.round) CircleShape else RoundedCornerShape(8.dp)
+            val shape = if (row.round) CircleShape else RoundedCornerShape(Corner.Piece)
             if (row.cover != null) Cover(row.cover, 150, Modifier.fillMaxSize(), shape)
             else if (row.colors != null) Box(Modifier.fillMaxSize().clip(shape).background(Brush.linearGradient(listOf(Color(row.colors.first), Color(row.colors.second)))))
             else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
             if (action.playing) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Pause, null, tint = Accent, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.Pause, null, tint = Accent, modifier = Modifier.size(IconSize.Big))
                 }
             }
             row.progress?.let { p ->
@@ -286,12 +286,12 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = Space.Medium)) {
             Column(Modifier.align(Alignment.CenterStart).padding(end = Space.Tight)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (action.playing) Icon(Icons.Rounded.MusicNote, null, tint = Accent, modifier = Modifier.size(14.dp).padding(end = Space.Tight))
-                    Text(row.small, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (action.playing) Icon(Icons.Rounded.MusicNote, null, tint = Accent, modifier = Modifier.size(IconSize.Small).padding(end = Space.Tight))
+                    Text(row.small, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(row.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.title, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (row.meta.isNotBlank()) {
-                    Text(row.meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.meta, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (divider) HorizontalDivider(Modifier.align(Alignment.BottomStart).testTag("coverRowDivider"), color = MaterialTheme.colorScheme.outlineVariant)

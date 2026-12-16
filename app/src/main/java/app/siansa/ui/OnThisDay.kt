@@ -407,12 +407,12 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
         Box(Modifier.align(Alignment.BottomCenter).size(SPOT_WIDTH, SPOT_FADE)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(OnThisDay.withMood(OnThisDay.spotlightKicker(list, look.seen), moodName), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+            Text(OnThisDay.withMood(OnThisDay.spotlightKicker(list, look.seen), moodName), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                 color = if (new) MEMORY_ACCENT else Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("onThisDayKicker"))
-            Text(words.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
+            Text(words.title, style = TextStyles.Headline, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayTitle"))
-            Text(OnThisDay.spotlightLine(list), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 2,
+            Text(OnThisDay.spotlightLine(list), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.75f), maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
         }
     }
@@ -461,7 +461,7 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
         }
         // The date on a small chip: "27 NOV", "NOV 2025", "2025".
         Text(
-            list.tag.replace(' ', '\n'), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color.White,
+            list.tag.replace(' ', '\n'), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = Color.White,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(Space.Page).clip(RoundedCornerShape(MEMORY_COVER_CORNER))
                 .background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = Space.Small, vertical = Space.Tight),
@@ -470,11 +470,11 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             Column(Modifier.weight(1f)) {
-                Text(OnThisDay.withMood(words.kicker, moodName, moodFirst = true), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1,
+                Text(OnThisDay.withMood(words.kicker, moodName, moodFirst = true), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayKicker"))
-                Text(words.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1,
+                Text(words.title, style = TextStyles.Heading, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayTitle"))
-                Text(words.line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(words.line, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (look.playButton) RoundPlayButton(false, "Play ${words.title}", WIDE_PLAY, WIDE_PLAY_ICON, Modifier.testTag("onThisDayPlay"), onClick = onPlay)
         }
@@ -485,7 +485,7 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
 @Composable
 private fun NewTag(modifier: Modifier = Modifier) {
     Text(
-        "NEW", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = MEMORY_ON_ACCENT, letterSpacing = 1.sp,
+        "NEW", style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = MEMORY_ON_ACCENT, letterSpacing = 1.sp,
         modifier = modifier.clip(RoundedCornerShape(MEMORY_CORNER)).background(MEMORY_ACCENT)
             .padding(horizontal = Space.Small, vertical = Space.Tight).testTag("onThisDayNew"),
     )
@@ -520,11 +520,11 @@ private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Uni
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(MEMORY_WIDTH, MEMORY_FADE)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
         Column(Modifier.align(Alignment.BottomStart).padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            if (moodName != null) Text(moodName.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
+            if (moodName != null) Text(moodName.uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
                 color = Color.White.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.testTag("onThisDayKicker"))
-            Text(words.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
+            Text(words.title, style = TextStyles.Heading, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, lineHeight = 20.sp, modifier = Modifier.testTag("onThisDayTitle"))
-            Text(words.line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(words.line, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -599,7 +599,7 @@ private val SPOT_HEIGHT = 360.dp
 private val SPOT_CORNER = Corner.Card
 private val SPOT_FADE = 150.dp
 private val SPOT_EDGE = 3.dp
-private val SPOT_BACKDROP_SIZE = 190.sp
+private val SPOT_BACKDROP_SIZE = 190.sp  // text: exact
 private val WIDE_WIDTH = 300.dp
 private val WIDE_HEIGHT = 180.dp
 private val WIDE_CORNER = Corner.Card
