@@ -100,14 +100,23 @@ fun SiansaSwitch(
     val knob by animateColorAsState(if (checked) checkedKnob else scheme.outline, label = "knob")
     val edge by animateColorAsState(if (checked) checkedTrack else scheme.outline, label = "edge")
     val interaction = remember { MutableInteractionSource() }
+    // Tappable, it takes at least the 48 dp tap area around the track, as Material's switch does.
     val tap = if (onCheckedChange != null) {
         Modifier.minimumInteractiveComponentSize().toggleable(checked, interaction, null, enabled, Role.Switch, onCheckedChange)
     } else {
         Modifier
     }
+    androidx.compose.foundation.layout.Box(modifier.then(tap), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        SwitchTrack({ progress.value }, track, knob, edge, fade)
+    }
+}
+
+/** The switch's track and knob, [progress] (0 off, 1 on) of the way across, read as it's drawn. */
+@Composable
+private fun SwitchTrack(progress: () -> Float, track: Color, knob: Color, edge: Color, fade: Float) {
     // Its own size whatever the row gives it, as Material's switch: a squeezed row overlaps it rather than flattening it.
-    Canvas(modifier.then(tap).requiredSize(TRACK_WIDTH, TRACK_HEIGHT)) {
-        val p = progress.value
+    Canvas(Modifier.requiredSize(TRACK_WIDTH, TRACK_HEIGHT)) {
+        val p = progress()
         drawTrack(track.copy(alpha = track.alpha * fade), edge.copy(alpha = edge.alpha * fade))
         val round = KNOB_OFF.toPx() + (KNOB_ON.toPx() - KNOB_OFF.toPx()) * p.coerceIn(0f, 1f)
         val long = round + knobStretch(p, Motion.KnobStretch.toPx())

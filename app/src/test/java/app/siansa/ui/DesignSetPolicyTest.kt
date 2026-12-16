@@ -231,7 +231,7 @@ object DesignSetPolicy {
     /** A Material switch or segmented button, which don't move the design set's way (Motion.kt). */
     fun controls(source: String): List<Violation> {
         val found = Found(source, "motion: exact")
-        Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\(""")
+        Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\s*[({]""")
             .findAll(source)
             .filter { m -> !source.substring(source.lastIndexOf('\n', m.range.first) + 1, m.range.first).contains("//") }
             .forEach { found.add(it.range.first) }
