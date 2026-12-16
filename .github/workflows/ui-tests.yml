@@ -1,11 +1,13 @@
 name: UI tests
 
-# The emulator tests on a pull request labelled "ui" (issue #713), before it's merged: for changes to how pages look,
-# scroll or move (rearranging, the player, gestures). They run on GitHub's runner, never the home one (issue #535),
-# beside CI rather than after it, and again on each push while the label is on. Taking the label off stops them.
+# The emulator tests on a pull request before it's merged (issue #713). They run by themselves when it changes the
+# screens, their resources or the emulator tests (scripts/emulator_needed.py --ui), and on any pull request labelled
+# "ui": changes to how pages look, scroll or move (rearranging, the player, gestures). Without this, a change to a
+# page could reach dev with its emulator tests never run. They run on GitHub's runner, never the home one (issue
+# #535), beside CI rather than after it, and again on each push.
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
+    types: [opened, labeled, synchronize, reopened]
 
 permissions:
   contents: read
@@ -17,12 +19,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Does it change the screens
+    # Adding another label runs nothing.
+    if: github.event.action != 'labeled' || github.event.label.name == 'ui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ui: ${{ steps.diff.outputs.ui }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE...$HEAD" | python3 scripts/emulator_needed.py --ui; then
+            echo "ui=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   device-tests:
     name: Emulator tests
-    # A push or reopen with the label on, or the label just added (not another label).
+    needs: changes
+    # The screens changed, or the pull request is labelled "ui".
     if: >-
-      contains(github.event.pull_request.labels.*.name, 'ui') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ui')
+      needs.changes.outputs.ui == 'true' || contains(github.event.pull_request.labels.*.name, 'ui')
     uses: ./.github/workflows/device-tests.yml
     with:
       device: ciPhone

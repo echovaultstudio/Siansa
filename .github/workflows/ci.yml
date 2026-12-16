@@ -252,7 +252,7 @@ jobs:
   device-tests:
     name: Emulator tests
     needs: [checks, quick]
-    # Not on pull requests here (20 minutes each; a pull request labelled "ui" has them from ui-tests.yml); after merges
+    # Not on pull requests here (20 minutes each; a pull request that changes the screens or is labelled "ui" has them from ui-tests.yml); after merges
     # to main that change the app, every night, and on demand.
     if: >-
       always() && needs.checks.result == 'success' && github.event_name != 'pull_request' &&

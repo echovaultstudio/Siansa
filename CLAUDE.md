@@ -88,8 +88,13 @@ implements them and opens a pull request. Labels show where each one is: `claude
 ## Pull requests
 
 - One issue per pull request; reference it with `Fixes #N`.
-- Label a pull request `ui` when it changes how pages scroll, move or respond to touch (rearranging, the player,
-  gestures): the emulator tests then run on it before merging (`.github/workflows/ui-tests.yml`, issue #713).
+- **The emulator tests must run on every pull request that adds or changes anything the user sees or touches**: a
+  page's look, layout, spacing, icons, text, motion, scrolling, gestures or touch areas. Label it `ui` when you open
+  it, always, whatever the size of the change. `.github/workflows/ui-tests.yml` also runs them by itself when the
+  pull request changes the screens, their resources or the emulator tests (`scripts/emulator_needed.py --ui`), but
+  the label is still required: it covers a change elsewhere that shows on a page. Never merge (or call ready) a
+  pull request whose emulator tests were skipped or failed: fix the failures on the branch, or, when they were
+  already failing on `dev`, fix them in their own pull request first. A check that never ran is not a pass.
 - Reports from the app (Settings › Help › Report a problem) are issues in this repository, with the log kept in the
   private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
   has the fix (`scripts/notify_fixed.py`, issue #433).
@@ -105,7 +110,8 @@ implements them and opens a pull request. Labels show where each one is: `claude
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
   `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
 - Don't merge: the owner reviews, and CI (`.github/workflows/ci.yml`) must pass. Pull requests run the build,
-  Lint, unit tests and secret scan, and compile the emulator tests; emulator tests run after merging to main.
+  Lint, unit tests and secret scan, and compile the emulator tests; the emulator tests run on the pull request
+  itself for anything a user sees (above), and again after merging to main.
 
 ## Don'ts
 
