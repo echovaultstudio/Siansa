@@ -7,7 +7,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -105,7 +105,8 @@ fun SiansaSwitch(
     } else {
         Modifier
     }
-    Canvas(modifier.then(tap).size(TRACK_WIDTH, TRACK_HEIGHT)) {
+    // Its own size whatever the row gives it, as Material's switch: a squeezed row overlaps it rather than flattening it.
+    Canvas(modifier.then(tap).requiredSize(TRACK_WIDTH, TRACK_HEIGHT)) {
         val p = progress.value
         drawTrack(track.copy(alpha = track.alpha * fade), edge.copy(alpha = edge.alpha * fade))
         val round = KNOB_OFF.toPx() + (KNOB_ON.toPx() - KNOB_OFF.toPx()) * p.coerceIn(0f, 1f)
