@@ -23,7 +23,7 @@ class DesignSetPolicyTest {
         return files
     }
 
-    private fun check(what: String, help: String, phoneOnly: Boolean = false, find: (String) -> List<DesignSetPolicy.Violation>) {
+    private fun check(what: String, help: String, find: (String) -> List<DesignSetPolicy.Violation>, phoneOnly: Boolean = false) {
         val files = sources().filter { !phoneOnly || it.path.replace('\\', '/').contains("app/siansa/ui") }
         val problems = files.flatMap { f -> find(f.readText()).map { "${f.name}:${it.line}: ${it.text}" } }
         if (problems.isNotEmpty()) fail("$help ${problems.size} $what found:\n" + problems.joinToString("\n"))
@@ -54,8 +54,8 @@ class DesignSetPolicyTest {
         "controls",
         "Use SiansaSwitch for a toggle, and PickBar or MoodSegment (or rememberPillGlide with drawPill) for a pill selector " +
             "(ui/Motion.kt), so they move as the design set says (docs/design-set.md, Motion).",
+        DesignSetPolicy::controls,
         phoneOnly = true,
-        find = DesignSetPolicy::controls,
     )
 
     @Test fun theCheckerFindsOtherControls() {
