@@ -1,0 +1,107 @@
+# The design set
+
+How Siansa looks, written down once: the colours and what each one is for, the icons, the notices, the corners, the
+icon sizes, the text and the spacing. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
+they look like one product.
+
+In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and tests fail on anything outside them
+(`DesignSetPolicyTest`, `SpacingPolicyTest`). The colours live in `ui/Theme.kt`, `ui/IconColours.kt` and
+`ui/NoticeColours.kt`. Siansa Beats' pages use the same values in CSS (in pixels and rem, 1 rem = 16 px).
+
+## Colours: one job each
+
+| Colour | Its job | Where you set it |
+|---|---|---|
+| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Theme |
+| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Theme |
+| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Theme › Status colours |
+
+Siansa's own colours, used where nothing else is set: black and frost for the page, amber `#FFB547` for the accent.
+
+## Icons
+
+| Group | Colour |
+|---|---|
+| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Theme › Icon colour) |
+| Switched on: shuffle, repeat, the timer, pinned, casting, the current tab | Accent |
+| Hearts | Red, always. An empty heart takes the Icon colour. |
+| Stars | Gold `#FFC93C`. An empty star takes the Icon colour. |
+| Notices, sync failed, offline | The four notice colours |
+| Remove, delete | The Problem colour |
+| The downloaded mark | The Done colour (green) |
+| The AI sparkle | Siansa's orange (amber), whatever the accent |
+| On a filled button, a cover or a photo | Set by what's behind it (white on a cover, the button's own colour) |
+| Icons that take their colour from a cover | Stay as they are |
+
+Every colour is shaded where needed so it can be seen on the page behind it, in light and dark.
+
+## Notices
+
+| Kind | Icon colour (dark / light) | Used for |
+|---|---|---|
+| **Tip** | Blue `#6CB0FF` / `#1F63C4` | Something worth knowing, a hint |
+| **Done** | Green `#7FD1A0` / `#1E7A46` | Something finished or saved |
+| **Warning** | Orange `#FF9A5C` / `#B4500A` | Something to look at soon. Orange, not amber, so it isn't mistaken for the accent. |
+| **Problem** | Red `#FF7A70` / `#C4322B` | Something went wrong, or can't work |
+
+Each kind's colour can be changed under **Settings › Theme › Status colours**, and each of Home's notices can have
+its own icon colour under **Settings › Home › Kinds of notice**.
+
+## Corners
+
+Four corners. Pick by what the thing is, not by how it looks today.
+
+| Corner | Size | For |
+|---|---|---|
+| **Piece** | 8 dp / 8 px | A piece of a row or a small thing: a cover, a tile, a chip, a badge, a thumbnail, a small button |
+| **Card** | 16 dp / 16 px | Something that stands by itself: a card, a banner, a hero, a box of settings |
+| **Sheet** | 24 dp / 24 px | Something that comes up over the page: a sheet, a big panel, a pad |
+| **Round** | fully round (`50%` / `999px`) | Pills, the search bar, thin bars and progress lines, round buttons |
+
+## Icon sizes
+
+| Size | | For |
+|---|---|---|
+| **Small** | 16 dp / 16 px | An icon inside text, a chip, a pill or a badge |
+| **Normal** | 24 dp / 24 px | Every other icon: rows, top bars, buttons, menus |
+| **Big** | 32 dp / 32 px | The main buttons of a player, big round buttons |
+| **Tap area** | 48 dp / 48 px | The least a button with an icon may measure, so it's easy to hit |
+
+A big glyph that works as a picture (a heart filling a tile, the TV's pause sign) isn't an icon size and may be
+bigger.
+
+## Text
+
+Seven styles. Weight can change where the words need it (the words on buttons and chips are a little bolder);
+the size comes from the style.
+
+| Style | Size / line (sp, px) | Web | For |
+|---|---|---|---|
+| **Display** | 36 / 44 | 2.25 rem | The biggest words on a page: a hero's title, a big number |
+| **Headline** | 24 / 32 | 1.5 rem | A page's or a card's big title |
+| **Title** | 22 / 28 | 1.375 rem | A page title in the top bar, a sheet's or a dialog's title |
+| **Heading** | 16 / 24, medium | 1 rem, 500 | A section heading, a row's main line, a card's name |
+| **Body** | 16 / 24 | 1 rem | Normal reading text |
+| **Detail** | 14 / 20 | 0.875 rem | A row's second line, the words on buttons and chips, notes |
+| **Small** | 12 / 16 | 0.75 rem | The smallest words: a badge, a count, a hint under a field |
+
+## Spacing
+
+Six steps, picked by what the space is for.
+
+| Step | Size | For |
+|---|---|---|
+| **Tight** | 4 | A title and its subtitle, an icon and the text right against it |
+| **Small** | 8 | Between chips, pills and buttons in a row; inside small things |
+| **Medium** | 12 | Between cards and tiles; a cover and the text beside it; inside small cards |
+| **Page** | 16 | A page's left and right edges; inside cards and sheets; a heading to what it heads |
+| **Section** | 24 | Between the sections of a page |
+| **Large** | 32 | Around empty states and loading, and big headers |
+
+The same gap above and below a row of chips, buttons or a badge.
+
+## Exceptions
+
+Drawing that has to be exact rather than a corner, an icon or text (a speech-bubble shape, a thin line, a giant letter
+behind a card) is marked in the code with `// shape: exact`, `// icon: exact`, `// text: exact` or
+`// spacing: exact`, so it's clear it was meant.
