@@ -190,7 +190,7 @@ internal fun GlassTitleBar(
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = TextStyles.Heading,
             fontWeight = FontWeight.Black,
             color = Color.White,
             maxLines = 1,

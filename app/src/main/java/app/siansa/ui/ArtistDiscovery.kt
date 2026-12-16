@@ -294,7 +294,7 @@ fun DiscoverBody(nav: NavController) {
             }
             item {
                 TextButton(onClick = { nav.navigate("settings/discovery") }, modifier = Modifier.padding(horizontal = Space.Small, vertical = Space.Medium).testTag("discoverSettings")) {
-                    Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Tune, null, Modifier.size(IconSize.Small))
                     Spacer(Modifier.width(Space.Small))
                     Text("Discover settings")
                 }
@@ -330,7 +330,7 @@ private suspend fun facesOf(graph: app.siansa.AppGraph, names: List<String>): Ma
 /** A line said where a part has nothing to show. */
 @Composable
 private fun Quiet(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large))
+    Text(text, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large))
 }
 
 /** Discover's parts as chips in a row: the one in view filled. */
@@ -352,7 +352,7 @@ internal fun DiscoverTabs(tabs: List<Discover.Tab>, tab: Discover.Tab, onPick: (
                     .testTag("discoverTab-${t.name}"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(t.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (on) OnAccent else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(t.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, color = if (on) OnAccent else MaterialTheme.colorScheme.onSurface, maxLines = 1)
             }
         }
     }
@@ -408,8 +408,8 @@ internal fun PreviewPill(text: String, on: Boolean, wide: Boolean = false, onCli
         horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = colour, modifier = Modifier.size(if (wide) 18.dp else 24.dp))
-        if (wide) Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1)
+        Icon(if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = colour, modifier = Modifier.size(if (wide) IconSize.Small else IconSize.Normal))
+        if (wide) Text(text, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1)
     }
 }
 
@@ -429,7 +429,7 @@ private fun ReleasesPart(releases: List<NewRelease>, someOff: Boolean, previews:
         val filters = remember(releases) { DiscoverAlbums.filters(releases.map { it.kind }) }
         val shown = if (kind in filters) kind else DiscoverAlbums.Kind.ALL
         Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("New from artists you play, not in your library yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page))
+            Text("New from artists you play, not in your library yet.", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Page))
             if (filters.isNotEmpty()) KindChips(filters, shown) { kind = it }
             releases.filter { DiscoverAlbums.shows(shown, it.kind) }.forEach { r ->
                 AlbumRow(
@@ -499,7 +499,7 @@ internal fun KindChips(kinds: List<DiscoverAlbums.Kind>, kind: DiscoverAlbums.Ki
                     .testTag("discoverKind-${k.name}"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(k.label, style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(k.label, style = TextStyles.Detail.medium, color = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface, maxLines = 1)
             }
         }
     }
@@ -511,7 +511,7 @@ internal fun KindChips(kinds: List<DiscoverAlbums.Kind>, kind: DiscoverAlbums.Ki
 @Composable
 internal fun MissingAlbumsList(artist: String, missing: MissingAlbums, chips: (@Composable () -> Unit)? = null, row: @Composable (DeezerAlbum) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("$artist · ${Discover.haveText(missing.have, missing.total)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = Space.Page))
+        Text("$artist · ${Discover.haveText(missing.have, missing.total)}", style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = Space.Page))
         if (missing.total > 0) {
             Box(Modifier.padding(horizontal = Space.Page).fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).testTag("missingBar")) {
                 Box(Modifier.fillMaxWidth(missing.have.toFloat() / missing.total).height(6.dp).clip(CircleShape).background(Accent))
@@ -529,7 +529,7 @@ internal fun AlbumRow(cover: String?, title: String, line: String, onOpen: (() -
         Modifier
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Space.Medium))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .then(if (onOpen != null) Modifier.clickable(onClickLabel = "Open $title on Deezer", onClick = onOpen) else Modifier)
             .padding(Space.Medium)
@@ -537,10 +537,10 @@ internal fun AlbumRow(cover: String?, title: String, line: String, onOpen: (() -
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        AsyncImage(model = cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(Space.Small)).background(MaterialTheme.colorScheme.surfaceVariant))
+        AsyncImage(model = cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceVariant))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         preview?.invoke()
     }
@@ -575,7 +575,7 @@ internal fun DiscoverArtists(
             if (around.size > Discover.MAP_MOST) {
                 Text(
                     "${around.size - Discover.MAP_MOST} more in the list.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Space.Page),
                 )
@@ -583,7 +583,7 @@ internal fun DiscoverArtists(
         } else {
             Text(
                 listOfNotNull(focus.name, Discover.playsText(plays[focus.name] ?: focus.plays)).joinToString(" · "),
-                style = MaterialTheme.typography.titleSmall,
+                style = TextStyles.Detail.medium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = Space.Page),
             )
@@ -599,7 +599,7 @@ internal fun DiscoverArtists(
 private fun SmallCaps(text: String) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page),
@@ -610,14 +610,14 @@ private fun SmallCaps(text: String) {
 @Composable
 internal fun DiscoverNeedsBeats(onServices: () -> Unit) {
     Column(
-        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverNeedsBeats"),
+        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverNeedsBeats"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        Text("Discover needs Siansa Beats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Discover needs Siansa Beats", style = TextStyles.Title, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(
             "Siansa Beats finds music you don't have yet each night, from what you play, so your phone doesn't have to.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Button(onClick = onServices) { Text("Set up Siansa Beats") }
     }
@@ -627,12 +627,12 @@ internal fun DiscoverNeedsBeats(onServices: () -> Unit) {
 @Composable
 private fun DiscoverOff(onSettings: () -> Unit) {
     Column(
-        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverOff"),
+        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverOff"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        Text("Discover is off", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Turn on the parts you want.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text("Discover is off", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+        Text("Turn on the parts you want.", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = onSettings) { Text("Open settings") }
     }
 }
@@ -648,7 +648,7 @@ internal fun ServerChips(servers: List<Discover.Server>, onToggle: (Discover.Ser
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Servers", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Servers", style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         servers.forEach { server ->
             val colour = if (server.on) Accent else MaterialTheme.colorScheme.outline
             Row(
@@ -666,7 +666,7 @@ internal fun ServerChips(servers: List<Discover.Server>, onToggle: (Discover.Ser
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (server.on) colour else Color.Transparent).border(2.dp, colour, CircleShape))
                 Text(
                     server.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = TextStyles.Detail.medium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (server.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -686,14 +686,14 @@ private fun SeedRow(seeds: List<Discover.Seed>, focus: Discover.Seed, artists: M
         seeds.forEach { seed ->
             val on = seed.name == focus.name
             Column(
-                Modifier.width(76.dp).clip(RoundedCornerShape(Space.Medium)).toggleable(on, role = Role.Tab) { onPick(seed) }.padding(vertical = Space.Tight).testTag("discoverSeed"),
+                Modifier.width(76.dp).clip(RoundedCornerShape(Corner.Card)).toggleable(on, role = Role.Tab) { onPick(seed) }.padding(vertical = Space.Tight).testTag("discoverSeed"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
                 Face(seed.name, artists[seed.name], Modifier.size(56.dp).border(if (on) 3.dp else 1.dp, if (on) Accent else MaterialTheme.colorScheme.outlineVariant, CircleShape))
                 Text(
                     seed.name,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = TextStyles.Small.medium,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -712,7 +712,7 @@ private fun Face(name: String, artist: Artist?, modifier: Modifier) {
         ArtistCircle(artist, modifier.clip(CircleShape))
     } else {
         Box(modifier.clip(CircleShape).background(Brush.linearGradient(listOf(tileColors(name).first, tileColors(name).second))), contentAlignment = Alignment.Center) {
-            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(name.take(1).uppercase(), style = TextStyles.Title, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
 }
@@ -732,7 +732,7 @@ private const val NODE_SHARE = 0.28f
 private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<SuggestedArtist>, onOpen: (SuggestedArtist) -> Unit) {
     val line = MaterialTheme.colorScheme.secondary
     Column(
-        Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Space.Page)).background(MaterialTheme.colorScheme.surfaceContainer).padding(bottom = Space.Page).testTag("discoverMap"),
+        Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(bottom = Space.Page).testTag("discoverMap"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -758,7 +758,7 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
                     Modifier
                         .width(nodeW.dp)
                         .offset(x = (places[i].first * w - nodeW / 2).dp, y = (places[i].second * w - PHOTO_DP / 2).dp)
-                        .clip(RoundedCornerShape(Space.Medium))
+                        .clip(RoundedCornerShape(Corner.Card))
                         .clickable(onClickLabel = "About ${s.name}") { onOpen(s) }
                         .testTag("discoverNode"),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -773,11 +773,11 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
                     // On the card's own colour, so the line to the artist above the middle doesn't run through its name.
                     Text(
                         s.name,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = TextStyles.Small.medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.clip(RoundedCornerShape(Space.Tight)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Tight),
+                        modifier = Modifier.clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Tight),
                     )
                 }
             }
@@ -785,7 +785,7 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
         Spacer(Modifier.height(Space.Medium))
         Text(
             listOfNotNull(focus.name, Discover.playsText(focus.plays)).joinToString(" · "),
-            style = MaterialTheme.typography.titleSmall,
+            style = TextStyles.Detail.medium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = Space.Page),
@@ -793,7 +793,7 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
         Spacer(Modifier.height(Space.Tight))
         Text(
             "A thicker line is like more of the artists you play. Tap an artist.",
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = Space.Page),
@@ -809,7 +809,7 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, preview: 
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
             .heightIn(min = TAP)
-            .clip(RoundedCornerShape(Space.Medium))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
             .padding(Space.Medium)
@@ -824,11 +824,11 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, preview: 
             modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(artist.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist.name, style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             reasons.forEach { r ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Box(Modifier.size(5.dp).clip(CircleShape).background(Accent))
-                    Text(r, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(r, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

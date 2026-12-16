@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import app.siansa.ui.Cover
 import app.siansa.ui.SMALL_COVER
 import app.siansa.ui.Space
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
 
 /**
  * Focus on a TV (issue #860): what the remote is on grows a little and gets the accent's ring, so it can be seen from
@@ -99,7 +101,7 @@ fun TvTile(
         val art = Modifier.fillMaxWidth().aspectRatio(1f).tvFocus(shape, onClick)
         if (colors != null) {
             Box(art.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Medium), contentAlignment = Alignment.BottomStart) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(title, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Cover(coverId, SMALL_COVER, art, shape)
@@ -110,11 +112,11 @@ fun TvTile(
         val lines = LocalTileLines.current && !subtitle.isNullOrBlank()
         if (names || lines) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
-            if (names && colors == null) Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (names && colors == null) Text(title, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (lines && subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -137,8 +139,8 @@ private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick
         // A radio, a genre or a mix made for you: the whole card in its colours, its name on them.
         Box(card.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Page), contentAlignment = Alignment.BottomStart) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = TextStyles.Detail, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -146,8 +148,8 @@ private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick
     Row(card.background(MaterialTheme.colorScheme.surfaceVariant, shape), verticalAlignment = Alignment.CenterVertically) {
         Cover(coverId, SMALL_COVER, Modifier.fillMaxHeight().aspectRatio(1f), if (round) CircleShape else shape)
         Column(Modifier.weight(1f).padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -168,7 +170,7 @@ fun TvButton(
     iconTint: Color? = null,
     iconTurn: Float = 0f,
 ) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = Corner.Round
     val back = when {
         strong -> MaterialTheme.colorScheme.primary
         quiet -> Color.Transparent
@@ -183,14 +185,14 @@ fun TvButton(
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
         if (icon != null) Icon(icon, null, tint = iconTint ?: fore, modifier = Modifier.graphicsLayer { rotationZ = iconTurn })
-        Text(text, color = fore, style = MaterialTheme.typography.titleMedium)
+        Text(text, color = fore, style = TextStyles.Heading)
     }
 }
 
 /** A row of a list of settings: what it is, a line on what it does or is set to, and what OK does. */
 @Composable
 fun TvSettingRow(title: String, detail: String?, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, trailing: (@Composable () -> Unit)? = null) {
-    val shape = RoundedCornerShape(Space.Medium)
+    val shape = RoundedCornerShape(Corner.Card)
     Row(
         modifier.fillMaxWidth().tvFocus(shape, onClick, grow = ROW_GROW).background(MaterialTheme.colorScheme.surfaceVariant, shape)
             .padding(horizontal = Space.Section, vertical = Space.Page),
@@ -199,8 +201,8 @@ fun TvSettingRow(title: String, detail: String?, onClick: () -> Unit, modifier: 
     ) {
         if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface)
+            if (!detail.isNullOrBlank()) Text(detail, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trailing?.invoke()
     }
@@ -230,11 +232,11 @@ fun TvChoices(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             // Scrolls when the choices are more than a TV's height holds (a row's in Arrange Home: issue #895).
-            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Space.Page))
+            Modifier.widthIn(max = CHOICES_WIDTH).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Corner.Card))
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(Space.Section),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(bottom = Space.Small))
             choices.forEachIndexed { i, (label, action) ->
                 // Pills, as every button on the TV (the owner, 14 Nov), one under the other.
@@ -248,10 +250,10 @@ fun TvChoices(
 /** One choice of [TvChoices]: a pill as wide as the list, its words at the start. */
 @Composable
 private fun TvChoicePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = Corner.Round
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
+        style = TextStyles.Heading,
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -352,12 +354,12 @@ internal const val NUDGE = 0.08f
 fun TvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = false) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
+        style = TextStyles.Heading,
         fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal,
         color = if (strong) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = LINK_QUIET_ALPHA),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.tvFocus(RoundedCornerShape(Space.Small), onClick, grow = BUTTON_GROW).padding(horizontal = Space.Tight),
+        modifier = modifier.tvFocus(RoundedCornerShape(Corner.Piece), onClick, grow = BUTTON_GROW).padding(horizontal = Space.Tight),
     )
 }
 
@@ -372,7 +374,7 @@ fun TvPillBar(modifier: Modifier = Modifier, content: androidx.compose.foundatio
             contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
             horizontalArrangement = Arrangement.spacedBy(Space.Tight),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50)).tvRow(),
+            modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, Corner.Round).tvRow(),
             content = content,
         )
     }
@@ -435,7 +437,7 @@ private const val BUTTON_GROW = 1.04f
 private val FOCUS_RING = 3.dp
 /** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
-private val TILE_CORNER = 10.dp
+private val TILE_CORNER = Corner.Piece
 private const val WIDE_SUBTITLE_ALPHA = 0.85f
 /** Genres and labels on an album's page: quieter than the artist, still well above what accessibility asks. */
 private const val LINK_QUIET_ALPHA = 0.82f

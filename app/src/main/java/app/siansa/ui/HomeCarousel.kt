@@ -269,11 +269,11 @@ private fun CarouselCard(
             .testTag("carouselCard"),
     ) {
         if (coverArt != null) {
-            Cover(coverArt, 300, Modifier.size(96.dp).align(Alignment.TopEnd).padding(Space.Page), RoundedCornerShape(8.dp))
+            Cover(coverArt, 300, Modifier.size(96.dp).align(Alignment.TopEnd).padding(Space.Page), RoundedCornerShape(Corner.Piece))
         }
         Column(Modifier.align(Alignment.BottomStart).padding(Space.Page).fillMaxWidth(0.7f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            WholeWordsText(name, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            WholeWordsText(name, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+            Text(caption, style = TextStyles.Small, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.align(Alignment.BottomEnd).padding(Space.Page)) {
             when {

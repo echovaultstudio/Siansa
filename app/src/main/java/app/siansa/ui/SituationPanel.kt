@@ -68,15 +68,15 @@ fun SituationPanel() {
 
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("Use the moment", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Use the moment", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
             Text(
                 "Today's mixes can suit what's going on around you. Each is read once when a mix is made, never in " +
                     "between, so it costs next to no battery. The AI gets the weather and what you're doing, never where you are.",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SituationSwitches(options, ::change)
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            note?.let { Text(it, style = TextStyles.Small, color = MaterialTheme.colorScheme.error) }
         }
     }
 }

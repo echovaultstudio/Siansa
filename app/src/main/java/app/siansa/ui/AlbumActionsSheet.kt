@@ -87,13 +87,13 @@ internal fun AlbumActions(
 ) {
     Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small).testTag("albumActions")) {
         Row(Modifier.padding(horizontal = Space.Section), verticalAlignment = Alignment.CenterVertically) {
-            LocalCoverDraw.current(album.coverArt, 120, Modifier.size(48.dp), RoundedCornerShape(6.dp), null)
+            LocalCoverDraw.current(album.coverArt, 120, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), null)
             Spacer(Modifier.width(Space.Medium))
             Column(Modifier.weight(1f)) {
-                Text(album.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(album.name, style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(album.artist.ifBlank { null }, album.year?.toString(), songsLabel(songCount)).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -108,8 +108,8 @@ internal fun AlbumActions(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Your rating", style = MaterialTheme.typography.bodyLarge)
-                    Text("Tap a star; tap it again to clear", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Your rating", style = TextStyles.Body)
+                    Text("Tap a star; tap it again to clear", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 StarRow(stars, big = true, tag = "albumStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), onRate = onRate)
             }
@@ -158,8 +158,8 @@ private fun ActionLine(
         }
         Spacer(Modifier.width(Space.Page))
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = TextStyles.Body)
+            if (note != null) Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (more) Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

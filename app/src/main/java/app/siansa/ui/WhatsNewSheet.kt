@@ -170,21 +170,21 @@ fun WhatsNewAfterUpdate() {
 internal fun WhatsNewPanel(summary: UpdateSummary, onOpenAll: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().testTag("whatsNewPanel")) {
         Column(Modifier.padding(horizontal = Space.Page).testTag("whatsNewTitle")) {
-            Text("What's new", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Siansa ${summary.version}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("What's new", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+            Text("Siansa ${summary.version}", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(Space.Small))
         summary.lines.forEachIndexed { i, line ->
             // As a change on the What's new page: a dot in the accent colour, then the words.
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight).testTag("whatsNewLine-$i")) {
-                Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = Space.Small))
-                Text(line, style = MaterialTheme.typography.bodyMedium)
+                Text("•", style = TextStyles.Detail, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = Space.Small))
+                Text(line, style = TextStyles.Detail)
             }
         }
         if (summary.more > 0) {
             Text(
                 if (summary.more == 1) "And 1 more change" else "And ${summary.more} more changes",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Tight).testTag("whatsNewMore"),
             )

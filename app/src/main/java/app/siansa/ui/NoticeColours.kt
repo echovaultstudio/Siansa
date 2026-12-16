@@ -117,8 +117,8 @@ internal fun NoticeColourRow(tone: NoticeTone, chosen: NoticeColour, onPick: (No
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(tone.icon, null, tint = chosen.on(page))
             Column {
-                Text(tone.label, style = MaterialTheme.typography.bodyLarge)
-                Text(tone.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tone.label, style = TextStyles.Body)
+                Text(tone.hint, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -169,7 +169,7 @@ internal fun NoticeIconColourPicker(name: String, picked: String, auto: Color, t
                         .background(colour),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (option.key.isEmpty()) Text("A", style = MaterialTheme.typography.labelSmall, color = onSelectionColourOf(colour))
+                    if (option.key.isEmpty()) Text("A", style = TextStyles.Small.medium, color = onSelectionColourOf(colour))
                 }
             }
         }

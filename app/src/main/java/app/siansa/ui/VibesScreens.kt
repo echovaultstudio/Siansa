@@ -108,7 +108,7 @@ fun VibesScreen(nav: NavController) {
             item {
                 Text(
                     "Each vibe covers part of the day. When you open the app, the vibe for the current hour builds today's mix.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                 )
@@ -181,11 +181,11 @@ fun TodaysMixPanel() {
     }
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("todaysMix")) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
             Text(
                 "The mix at the top of Home, made by the vibe for the hour. Settings here apply to it whichever vibe makes it; " +
                     "\"Vibe's own\" keeps what that vibe says.",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SwitchRow("Auto update", daily.autoUpdate) { set(daily.copy(autoUpdate = it)) }
@@ -220,10 +220,10 @@ private fun SelectorCard(
         Column(Modifier.padding(Space.Page)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(selector.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(selector.name, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
                     Text(
                         selector.hoursLabel + if (selector.useAi) " · AI titles" else "",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -232,7 +232,7 @@ private fun SelectorCard(
             Spacer(Modifier.height(Space.Small))
             Text(
                 selector.guidance,
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -241,7 +241,7 @@ private fun SelectorCard(
                 if (making) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(IconSize.Small))
                 }
                 Spacer(Modifier.width(Space.Small))
                 Text("Make a mix now")
@@ -359,7 +359,7 @@ fun SelectorEditor(nav: NavController, id: String) {
         ) {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().keyboardOnTvFocus())
             // Days (issue #348): none picked means every day.
-            Text("Days", style = MaterialTheme.typography.bodyLarge)
+            Text("Days", style = TextStyles.Body)
             DayChips(days, onAllWeek = { days = emptySet() }) { day -> days = if (day in days) days - day else days + day }
             Hint(if (days.isEmpty()) "Every day. Pick days to make this vibe only for them, e.g. a Friday afternoon vibe." else "Only on " + daysLabel(days) + ".")
             SwitchRow("Any time of day", anyTime) { anyTime = it }
@@ -401,7 +401,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(),
             )
             Hint("Comma separated. An AI answer containing one is thrown away.")
-            Text("Mix length: ${length.roundToInt()} tracks", style = MaterialTheme.typography.bodyLarge)
+            Text("Mix length: ${length.roundToInt()} tracks", style = TextStyles.Body)
             Slider(value = length, onValueChange = { length = it }, valueRange = 15f..100f, steps = 16, colors = sliderColours())
             OutlinedTextField(
                 repeatDays, { repeatDays = it.filter(Char::isDigit).take(2) },
@@ -413,10 +413,10 @@ fun SelectorEditor(nav: NavController, id: String) {
             // Less of what you always hear (issue #236).
             Text(
                 if (leaveOut.roundToInt() == 0) "Leave out your most played songs: off" else "Leave out your ${leaveOut.roundToInt()} most played songs",
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
             )
             Slider(value = leaveOut, onValueChange = { leaveOut = it }, valueRange = 0f..80f, steps = 7, colors = sliderColours())
-            Text("Surprise: ${surprise.roundToInt()}% from outside your usual artists", style = MaterialTheme.typography.bodyLarge)
+            Text("Surprise: ${surprise.roundToInt()}% from outside your usual artists", style = TextStyles.Body)
             Slider(value = surprise, onValueChange = { surprise = it }, valueRange = 0f..60f, steps = 11, colors = sliderColours())
             Hint("The surprise part blends the vibe's sound away from your most played songs, so each day brings artists you don't hear often.")
             SwitchRow("AI title and sound search", useAi) { useAi = it }
@@ -458,7 +458,7 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
 
 @Composable
 fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

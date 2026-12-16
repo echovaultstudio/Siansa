@@ -315,7 +315,7 @@ private const val NAME_SEARCH_DELAY_MS = 350L
 internal const val SOUND_SEARCH_DELAY_MS = 900L
 
 /** The search box's corner (issue #373): fully round ends at its usual height. */
-private val SEARCH_CORNER = 28.dp
+private val SEARCH_CORNER = Corner.Sheet
 
 /**
  * The search box (issue #373): rounder, on a slightly lighter grey than the page. While Discover is on and nothing is
@@ -336,7 +336,7 @@ internal fun SearchBox(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
         // On Discover the pill takes the bar up to the magnifier and the word "Search", which stay to tap.
         val measurer = rememberTextMeasurer()
-        val style = LocalTextStyle.current.merge(MaterialTheme.typography.bodyLarge)
+        val style = LocalTextStyle.current.merge(TextStyles.Body)
         val word = with(LocalDensity.current) { measurer.measure(SEARCH_HINTS.last(), style, maxLines = 1).size.width.toDp() }
         val wide = (maxWidth - LEADING - word - Space.Section - Space.Small).coerceAtLeast(0.dp)
         OutlinedTextField(
@@ -431,8 +431,8 @@ internal fun BarPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
+        Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
     }
 }
 
@@ -489,7 +489,7 @@ private fun SearchResultsList(
                             Cover(artist.picture, 150, Modifier.size(80.dp), CircleShape)
                             Text(
                                 artist.name,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = TextStyles.Small,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -572,7 +572,7 @@ private fun MakeVibeRow(query: String, nav: NavController, onOpen: () -> Unit) {
         Spacer(Modifier.width(Space.Medium))
         Text(
             if (busy) "Making your vibe…" else "Make a vibe from “$query”",
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -596,14 +596,14 @@ private fun BrowseGrid(nav: NavController) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Radios", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
+            Text("Radios", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
         }
         items(moodRadios, key = { "mood-" + it.id }) { radio ->
             BrowseTile(radio.name, Color(radio.colors.first) to Color(radio.colors.second)) { nav.openMoodRadio(radio.id) }
         }
         if (genres.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Genres", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
+                Text("Genres", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
             }
             items(genres, key = { "genre-" + it.name }) { genre ->
                 BrowseTile(genre.name, genreColors(genre.name)) { nav.openGenreRadio(genre.name) }
@@ -636,12 +636,12 @@ private fun BrowseTile(
         modifier
             .fillMaxWidth()
             .height(96.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(Brush.linearGradient(listOf(colors.first, colors.second)))
             .clickable(onClick = onClick)
             .padding(Space.Medium),
     ) {
-        WholeWordsText(title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = textColor, maxLines = 2)
+        WholeWordsText(title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), color = textColor, maxLines = 2)
     }
 }
 
@@ -662,7 +662,7 @@ internal fun RecentSearchList(
     LazyColumn(Modifier.fillMaxSize().testTag("recentSearches"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text("Recent searches", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("recentTitle"))
+                Text("Recent searches", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("recentTitle"))
                 TextButton(onClick = onClear) { Text("Clear all") }
             }
         }
@@ -678,7 +678,7 @@ internal fun RecentSearchList(
                 Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     search.query,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(horizontal = Space.Page, vertical = RECENT_ROW_PAD),

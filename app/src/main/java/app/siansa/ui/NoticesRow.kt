@@ -227,8 +227,8 @@ internal fun NoticePillContent(icon: ImageVector, text: String, tint: Color = Ac
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = tint)
-        Text(text, style = MaterialTheme.typography.labelLarge, fontSize = PILL_FONT, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = tint)
+        Text(text, style = TextStyles.Detail.medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 

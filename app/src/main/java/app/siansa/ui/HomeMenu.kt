@@ -430,7 +430,7 @@ fun HomeMenuOverlay(state: HomeMenuState) {
 internal val MENU_CIRCLE = 36.dp
 
 /** The icon in the button. */
-private val MENU_ICON = 20.dp
+private val MENU_ICON = IconSize.Normal
 
 /**
  * The menu in the top row (the owner, 13 Nov: a pill each): the places in [order] as four pills of the notice chips'

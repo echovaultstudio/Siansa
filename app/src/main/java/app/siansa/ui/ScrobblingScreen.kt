@@ -245,7 +245,7 @@ fun ScrobblingScreen(nav: NavController) {
 private fun Status(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodySmall,
+        style = TextStyles.Small,
         color = if (text.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

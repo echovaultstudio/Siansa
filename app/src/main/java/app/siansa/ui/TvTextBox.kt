@@ -106,13 +106,13 @@ fun TvTextBox(
         val moved = way?.let { runCatching { focusManager.moveFocus(it) }.getOrDefault(false) }
         AppLog.d("TvTextBox", "\"$label\": typing stops" + when (moved) { null -> ""; true -> ", moved on"; false -> ", nothing that way" })
     }
-    val shape = RoundedCornerShape(Space.Small)
+    val shape = RoundedCornerShape(Corner.Piece)
     val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
     val hintColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
-    val textSize = MaterialTheme.typography.bodyLarge.fontSize.value
+    val textSize = TextStyles.Body.fontSize.value
     val lit = boxFocused || typing
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = TextStyles.Detail.medium, color = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         androidx.compose.foundation.layout.Box(
             Modifier
                 .fillMaxWidth()

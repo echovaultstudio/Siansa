@@ -153,8 +153,8 @@ fun LikedScreen(nav: NavController) {
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
-            Box(m.clip(RoundedCornerShape(6.dp)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))
+            Box(m.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))  // icon: exact
             }
         },
         header = {
@@ -252,10 +252,10 @@ fun PlaylistScreen(nav: NavController, id: String) {
         coverId = d?.playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(6.dp)) },
+        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(Corner.Piece)) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
@@ -290,10 +290,10 @@ fun SyncPrompt(nav: NavController) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        Text("Your library isn't on the phone yet", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text("Your library isn't on the phone yet", style = TextStyles.Heading, textAlign = TextAlign.Center)
         Text(
             "Sync it once to browse albums and artists. You choose which libraries on your server to include (Settings › Your server, under your server).",
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -396,7 +396,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(6.dp))
+            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(Corner.Piece))
         },
         header = {
             if (d != null) {
@@ -545,7 +545,7 @@ fun MixScreen(nav: NavController, id: String) {
         header = {
             if (m != null) {
                 if (m.description.isNotBlank()) {
-                    Text(m.description, style = MaterialTheme.typography.bodyMedium)
+                    Text(m.description, style = TextStyles.Detail)
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.
@@ -669,7 +669,7 @@ fun FavouriteArtistsScreen(nav: NavController) {
             if (list.isEmpty()) {
                 Text(
                     "No favourite artists yet. Tap the heart at the top of an artist's page to add them.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -707,7 +707,7 @@ fun FavouriteAlbumsScreen(nav: NavController) {
             if (list.isEmpty()) {
                 Text(
                     "No favourite albums yet. Tap the heart at the top of an album's page to add it.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -741,7 +741,7 @@ internal fun CheckingCog() {
     Box(Modifier.size(48.dp).testTag("checkingPlaylist"), contentAlignment = Alignment.Center) {
         Icon(
             Icons.Rounded.Settings, "Checking for changes",
-            Modifier.size(22.dp).graphicsLayer { rotationZ = angle },
+            Modifier.size(IconSize.Normal).graphicsLayer { rotationZ = angle },
             tint = LocalContentColor.current.copy(alpha = 0.8f),
         )
     }

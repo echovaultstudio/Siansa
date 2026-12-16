@@ -1,0 +1,189 @@
+package app.siansa.ui
+
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+
+/**
+ * The design set's sizes (issue #1726, step 4): corners come from [Corner], icon sizes from [IconSize] and text from
+ * [TextStyles] (all in `ui/DesignSet.kt`), on the phone and the TV alike, never raw numbers. A line marked
+ * `// shape: exact`, `// icon: exact` or `// text: exact` is drawing that must be exact (a speech-bubble shape, a big
+ * glyph used as a picture, a giant letter behind a card) and is let through.
+ */
+class DesignSetPolicyTest {
+    private fun sources(): List<File> {
+        val phone = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).firstOrNull { it.isDirectory }
+            ?: throw AssertionError("UI sources not found from ${File(".").absolutePath}")
+        val tv = listOf(File("../tv/src/main/java"), File("tv/src/main/java")).firstOrNull { it.isDirectory }
+        val files = (listOfNotNull(phone, tv)).flatMap { root -> root.walkTopDown().filter { it.extension == "kt" }.toList() }
+            .filter { it.name != "DesignSet.kt" && it.name != "Spacing.kt" }
+        assertTrue("found the UI files", files.size > 20)
+        assertTrue("found the TV's UI files", tv != null)
+        return files
+    }
+
+    private fun check(what: String, help: String, find: (String) -> List<DesignSetPolicy.Violation>) {
+        val problems = sources().flatMap { f -> find(f.readText()).map { "${f.name}:${it.line}: ${it.text}" } }
+        if (problems.isNotEmpty()) fail("$help ${problems.size} $what found:\n" + problems.joinToString("\n"))
+    }
+
+    @Test fun cornersComeFromTheSet() = check(
+        "corners",
+        "Use Corner.Piece/Card/Sheet or Corner.Round (ui/DesignSet.kt) for corners, or mark exact drawing with // shape: exact.",
+        DesignSetPolicy::corners,
+    )
+
+    @Test fun iconSizesComeFromTheSet() = check(
+        "icon sizes",
+        "Use IconSize.Small/Normal/Big (ui/DesignSet.kt) for icons and keep icon buttons at least IconSize.TapArea, " +
+            "or mark a glyph used as a picture with // icon: exact.",
+        DesignSetPolicy::icons,
+    )
+
+    @Test fun textComesFromTheSet() = check(
+        "text sizes",
+        "Use TextStyles.Display/Headline/Title/Heading/Body/Detail/Small (ui/DesignSet.kt) instead of " +
+            "MaterialTheme.typography or a raw .sp size, or mark exact drawing with // text: exact.",
+        DesignSetPolicy::text,
+    )
+
+    @Test fun theSetHasItsSizes() {
+        assertTrue(Corner.Piece.value == 8f && Corner.Card.value == 16f && Corner.Sheet.value == 24f)
+        assertTrue(IconSize.Small.value == 16f && IconSize.Normal.value == 24f && IconSize.Big.value == 32f && IconSize.TapArea.value == 48f)
+    }
+
+    @Test fun theCheckerFindsRawCorners() {
+        val code = """
+            RoundedCornerShape(12.dp)
+            RoundedCornerShape(Corner.Card)
+            RoundedCornerShape(50)
+            RoundedCornerShape(Space.Small)
+            RoundedCornerShape(topStart = Corner.Piece, bottomEnd = 0.dp)
+            private val BOX_CORNER = 10.dp
+            RoundedCornerShape(topStartPercent = 50, bottomEndPercent = 8) // shape: exact
+            RoundedCornerShape(topStart = if (row == 0) Corner.Piece else 0.dp)
+            private val BIG_CORNER = Corner.Sheet
+        """.trimIndent()
+        val found = DesignSetPolicy.corners(code).map { it.line }
+        assertTrue("found: $found", found == listOf(1, 3, 4, 6))
+    }
+
+    @Test fun theCheckerFindsRawIconSizes() {
+        val code = """
+            Icon(Icons.Rounded.Add, null, Modifier.size(20.dp))
+            Icon(Icons.Rounded.Add, null, Modifier.size(IconSize.Normal))
+            Icon(Icons.Rounded.Add, null, Modifier.size(if (big) 44.dp else IconSize.Normal))
+            Icon(Icons.Rounded.Add, null, Modifier.size(MARK))
+            Icon(Icons.Rounded.Add, null, Modifier.size(SIGN))
+            IconButton(onClick = {}, modifier = Modifier.size(36.dp)) {}
+            IconButton(onClick = {}, modifier = Modifier.size(56.dp)) {}
+            Icon(Icons.Rounded.Add, null, Modifier.size(72.dp)) // icon: exact
+            private val MARK = 18.dp
+            private val SIGN = IconSize.Big
+        """.trimIndent()
+        val found = DesignSetPolicy.icons(code).map { it.line }
+        assertTrue("found: $found", found == listOf(1, 3, 6, 9))
+    }
+
+    @Test fun theCheckerFindsRawText() {
+        val code = """
+            Text("a", style = MaterialTheme.typography.bodySmall)
+            Text("a", style = TextStyles.Small)
+            Text("a", fontSize = 11.sp)
+            Text("a", style = TextStyles.Body.copy(letterSpacing = 2.sp, lineHeight = 20.sp))
+            Text("a", fontSize = 30.sp) // text: exact
+            MaterialTheme(typography = MaterialTheme.typography) {}
+        """.trimIndent()
+        val found = DesignSetPolicy.text(code).map { it.line }
+        assertTrue("found: $found", found == listOf(1, 3))
+    }
+}
+
+/** Finds sizes outside the design set (see [DesignSetPolicyTest]). */
+object DesignSetPolicy {
+    data class Violation(val line: Int, val text: String)
+
+    private val dp = Regex("""(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)\.dp\b""")
+    private val sp = Regex("""(?<![A-Za-z0-9_.])\d+(?:\.\d+)?\.sp\b""")
+
+    /** Each call to [name] in [source]: where its arguments start, and the arguments. */
+    private fun calls(source: String, name: String): List<Pair<Int, String>> =
+        Regex("""(?<![A-Za-z0-9_.])$name\(""").findAll(source).map { m ->
+            val start = m.range.last + 1
+            start to source.substring(start, closing(source, start))
+        }.toList()
+
+    /** The calls to size( or requiredSize( in [args]: where each one's arguments start, and the arguments. */
+    private fun sizes(args: String): List<Pair<Int, String>> =
+        Regex("""(?<![A-Za-z0-9_])(size|requiredSize)\(""").findAll(args).map { m ->
+            val start = m.range.last + 1
+            start to args.substring(start, closing(args, start))
+        }.toList()
+
+    /** Where the bracket opened just before [start] closes (its own index, not past it). */
+    private fun closing(text: String, start: Int): Int {
+        var depth = 1
+        var i = start
+        while (i < text.length && depth > 0) {
+            when (text[i]) { '(' -> depth++; ')' -> depth-- }
+            i++
+        }
+        return (i - 1).coerceAtLeast(start)
+    }
+
+    private class Found(source: String, private val mark: String) {
+        val lines = source.lines()
+        private val starts = IntArray(lines.size).also { var at = 0; lines.forEachIndexed { i, l -> it[i] = at; at += l.length + 1 } }
+        val out = LinkedHashMap<Int, Violation>()
+        fun add(offset: Int) {
+            val line = starts.indexOfLast { it <= offset } + 1
+            val text = lines[line - 1]
+            if (mark !in text) out.putIfAbsent(line, Violation(line, text.trim()))
+        }
+        fun result() = out.values.sortedBy { it.line }
+    }
+
+    fun corners(source: String): List<Violation> {
+        val found = Found(source, "shape: exact")
+        for ((at, args) in calls(source, "RoundedCornerShape")) {
+            dp.findAll(args).filter { it.groupValues[1].toDouble() != 0.0 }.forEach { found.add(at + it.range.first) }
+            Regex("""Space\.|^\s*\d+\s*$|[pP]ercent\s*=\s*\d+""").findAll(args).forEach { found.add(at + it.range.first) }
+        }
+        Regex("""val\s+[A-Z_]*CORNER[A-Z_]*\s*(?::\s*Dp)?\s*=\s*([^\n]*)""").findAll(source).forEach { m ->
+            if (dp.findAll(m.groupValues[1]).any { it.groupValues[1].toDouble() != 0.0 }) found.add(m.range.first)
+        }
+        return found.result()
+    }
+
+    fun icons(source: String): List<Violation> {
+        val found = Found(source, "icon: exact")
+        for ((at, args) in calls(source, "Icon")) {
+            for ((sizeAt, size) in sizes(args)) {
+                if (dp.containsMatchIn(size)) found.add(at + sizeAt)
+                // A named size is checked where it's written.
+                Regex("""\b[A-Z][A-Z0-9_]+\b""").findAll(size).forEach { name ->
+                    val written = Regex("""val\s+${name.value}\b[^=\n]*=\s*([^\n]*)""").find(source)
+                    if (written != null && dp.containsMatchIn(written.groupValues[1])) found.add(written.range.first)
+                }
+            }
+        }
+        for ((at, args) in calls(source, "IconButton")) {
+            for ((sizeAt, size) in sizes(args)) {
+                if (dp.findAll(size).any { it.groupValues[1].toDouble() < IconSize.TapArea.value }) found.add(at + sizeAt)
+            }
+        }
+        return found.result()
+    }
+
+    fun text(source: String): List<Violation> {
+        val found = Found(source, "text: exact")
+        Regex("""\.typography\.[a-z]""").findAll(source).forEach { found.add(it.range.first) }
+        sp.findAll(source).forEach { m ->
+            // Letter spacing and line height aren't sizes.
+            val before = source.substring((m.range.first - 40).coerceAtLeast(0), m.range.first)
+            if (!Regex("""(letterSpacing|lineHeight)\s*=\s*[^,]*$""").containsMatchIn(before)) found.add(m.range.first)
+        }
+        return found.result()
+    }
+}

@@ -96,14 +96,14 @@ internal fun settingValueColor(surface: Color): Color = if (surface.luminance() 
 @Composable
 internal fun SettingName(text: String, modifier: Modifier = Modifier) {
     // Siansa Beats' S in amber, as in its logo, wherever a setting names it.
-    Text(beatsNamed(text), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
+    Text(beatsNamed(text), style = TextStyles.Body, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
 }
 
 /** What's set now. */
 @Composable
 internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines: Int = 2, align: TextAlign = TextAlign.End) {
     Text(
-        text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = settingValueColor(),
+        text, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = settingValueColor(),
         textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
     )
 }
@@ -280,7 +280,7 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label(c), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                     color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
@@ -330,7 +330,7 @@ private fun <T> PickFromList(
                                 Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
-                            Text(label(c), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                            Text(label(c), style = TextStyles.Body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -343,7 +343,7 @@ private val PICK_HEIGHT = 44.dp  // spacing: exact
 private val PICK_LIST_ROW = 52.dp  // spacing: exact
 private val PICK_BORDER = 1.dp  // spacing: exact
 private val PICK_RING = 20.dp  // spacing: exact
-private val PICK_ICON = 20.dp  // spacing: exact
+private val PICK_ICON = IconSize.Normal
 private val PICK_VALUE_MOST = 160.dp  // spacing: exact
 
 /**
@@ -407,7 +407,7 @@ internal fun ActionRow(
             SettingName(name)
             if (hint != null) Hint(hint)
             if (result != null) Text(
-                result, style = MaterialTheme.typography.bodySmall,
+                result, style = TextStyles.Small,
                 color = if (result.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("$tag-result"),
             )

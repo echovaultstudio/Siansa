@@ -76,17 +76,17 @@ private fun ServerKindRow(kind: SourceKind, picked: Boolean, onPick: () -> Unit)
     Surface(
         selected = picked,
         onClick = onPick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Corner.Card),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(if (picked) 2.dp else 1.dp, if (picked) colour else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().focusRing().testTag("serverKind-${kind.name}"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                Text(kind.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colour)
-                Text(kind.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour)
+                Text(kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (picked) Icon(Icons.Rounded.CheckCircle, "Picked", Modifier.padding(start = Space.Medium).size(24.dp), tint = colour)
+            if (picked) Icon(Icons.Rounded.CheckCircle, "Picked", Modifier.padding(start = Space.Medium).size(IconSize.Normal), tint = colour)
         }
     }
 }

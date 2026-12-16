@@ -637,7 +637,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             .padding(vertical = Space.Medium),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.5f)))
+                        Box(Modifier.size(width = 40.dp, height = 4.dp).clip(Corner.Round).background(Color.White.copy(alpha = 0.5f)))
                     }
                     QueueView(state, ::djBar)
                 }
@@ -676,8 +676,8 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                     translationX = offset.value
                     alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f
                 }
-                .shadow(24.dp, RoundedCornerShape(10.dp))
-                .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment(RoundedCornerShape(10.dp))) else Modifier)
+                .shadow(24.dp, RoundedCornerShape(Corner.Piece))
+                .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment(RoundedCornerShape(Corner.Piece))) else Modifier)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
@@ -697,8 +697,8 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                     }
                 }
                 .clickable(enabled = song?.albumId != null, onClick = onTap)
-        BigCover(song?.cover, song?.albumId, coverModifier, RoundedCornerShape(10.dp))
-        SlideCoverLabel(slideLabel, Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)))
+        BigCover(song?.cover, song?.albumId, coverModifier, RoundedCornerShape(Corner.Piece))
+        SlideCoverLabel(slideLabel, Modifier.fillMaxSize().clip(RoundedCornerShape(Corner.Piece)))
     }
 }
 
@@ -746,13 +746,13 @@ internal fun PlayerTop(
 private fun TopRow(song: Song?, label: String, mix: String?, onClose: () -> Unit, onAlbum: () -> Unit, onMenu: () -> Unit, onSleep: () -> Unit) {
     val timerRunning = LocalGraph.current.sleepTimer.state.collectAsStateWithLifecycle().value != null
     Row(Modifier.fillMaxWidth().testTag("playerTopRow"), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close", Modifier.size(32.dp)) }
+        IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close", Modifier.size(IconSize.Big)) }
         if (timerRunning) Spacer(Modifier.size(48.dp))  // spacing: exact (the width of the button it balances)
         Column(Modifier.weight(1f).clickable(enabled = mix != null || song?.albumId != null, onClick = onAlbum), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.testTag("playingFrom"))
+            Text(label, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.testTag("playingFrom"))
             Text(
                 mix ?: song?.album.orEmpty(),
-                style = MaterialTheme.typography.labelLarge,
+                style = TextStyles.Detail.medium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -792,14 +792,14 @@ private fun TitleAndHeart(song: Song?, liked: Boolean, onArtist: () -> Unit, onH
         Column(Modifier.weight(1f)) {
             Text(
                 song?.title ?: "Nothing playing",
-                style = MaterialTheme.typography.headlineSmall,
+                style = TextStyles.Headline,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier.basicMarquee(),
             )
             Text(
                 song?.artist.orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
                 color = Color.White.copy(alpha = 0.75f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -813,7 +813,7 @@ private fun TitleAndHeart(song: Song?, liked: Boolean, onArtist: () -> Unit, onH
                 if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 if (liked) "Remove from liked songs" else "Like",
                 tint = if (liked) HeartRed else Color.White,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(IconSize.Big),
             )
         }
     }
@@ -882,8 +882,8 @@ private fun SeekBar(state: PlayerState, modifier: Modifier = Modifier, onTrackWi
             contentAlignment = Alignment.CenterStart,
         ) {
             val width = maxWidth
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f)))
-            Box(Modifier.width(width * fraction).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Accent))
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(Corner.Round).background(Color.White.copy(alpha = 0.22f)))
+            Box(Modifier.width(width * fraction).height(3.dp).clip(Corner.Round).background(Accent))
             Box(
                 Modifier
                     .offset(x = (width * fraction - thumb / 2).coerceIn(0.dp, width - thumb))
@@ -895,13 +895,13 @@ private fun SeekBar(state: PlayerState, modifier: Modifier = Modifier, onTrackWi
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 formatDuration(((fraction * duration) / 1000).toLong()),
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.weight(1f),
             )
             Text(
                 "-" + formatDuration(((duration - fraction * duration) / 1000).toLong()),
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
@@ -954,7 +954,7 @@ internal fun Controls(
             AppLog.i("Player", "Repeat: " + repeatLabel(nextRepeat(state.repeatMode)).lowercase())
         } }
         IconButton(onClick = { graph.player.previous() }, modifier = Modifier.size(56.dp).alpha(alphaOf(SlideWay.LEFT))) {
-            Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(40.dp))
+            Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(IconSize.Big))
         }
         // Tap to play or pause; press and hold to stop and clear the queue; slide for a mix (issue #919). A radio
         // station or podcast has nothing to mix from.
@@ -998,7 +998,7 @@ internal fun Controls(
             },
         )
         IconButton(onClick = { graph.player.next() }, modifier = Modifier.size(56.dp).alpha(alphaOf(SlideWay.RIGHT))) {
-            Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(40.dp))
+            Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(IconSize.Big))
         }
         var picking by remember { mutableStateOf(false) }
         // A Flow mix is saved whole, under its own name (the owner, 15 Nov); any other music adds the song.
@@ -1083,11 +1083,11 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
             Column(Modifier.weight(1f).padding(vertical = Space.Page)) {
                 Text(
                     "Up next · ${state.queue.size - state.index - 1} of ${state.queue.size}",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = TextStyles.Detail.medium,
                     fontWeight = FontWeight.Bold,
                 )
                 if (flowMix != null) {
-                    Text("From ${flowMix.name}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("queueFrom"))
+                    Text("From ${flowMix.name}", style = TextStyles.Small, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("queueFrom"))
                 }
             }
             // The whole queue as a playlist (beta #19); a filled circle, unlike a song's "Add to playlist".
@@ -1196,10 +1196,10 @@ internal fun MixShapePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Shape your mix", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Shape your mix", style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
                 Text(
                     mixShapeSummary(places, shape, level),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = Color.White.copy(alpha = 0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1216,12 +1216,12 @@ internal fun MixShapePanel(
                     starting = places.starting, open = 1f, onTap = onPlace)
                 Text(
                     (now ?: places.spots.singleOrNull() ?: DjBarSpot.MIX).hint(places.starting),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = Color.White.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = Space.Small).testTag("mixShapeHint"),
                 )
                 if (level != null) {
-                    Text("Surprises", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f),
+                    Text("Surprises", style = TextStyles.Detail.medium, color = Color.White.copy(alpha = 0.8f),
                         modifier = Modifier.padding(top = Space.Page, bottom = Space.Small).testTag("mixSurpriseLabel"))
                     GlidePill(1f, Modifier.testTag("mixSurprise")) {
                         SurpriseLevel.entries.forEach { l ->
@@ -1229,7 +1229,7 @@ internal fun MixShapePanel(
                                 onTap = { if (l != level) onSurprise(l) }, modifier = Modifier.weight(1f))
                         }
                     }
-                    Text("${level.label}: ${level.hint}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f),
+                    Text("${level.label}: ${level.hint}", style = TextStyles.Small, color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = Space.Small).testTag("mixSurpriseHint"))
                 }
             }

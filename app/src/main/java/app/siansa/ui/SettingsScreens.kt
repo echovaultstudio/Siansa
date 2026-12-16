@@ -147,7 +147,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
                 Text(
                     if (fromPicker) "Enter your server's address and login. Test checks them before you save."
                     else "Welcome! Connect your server to get started. ${smartExtrasName(BEATS_OFFERED)} and an AI service can be added now or later.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                 )
                 // A user being added: a way back to the users already set up.
                 val context = LocalContext.current
@@ -269,7 +269,7 @@ internal fun TestRow(result: String?, onTest: () -> Unit) {
             Text(
                 result,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = if (result.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

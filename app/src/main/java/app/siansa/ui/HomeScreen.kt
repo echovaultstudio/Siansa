@@ -886,15 +886,15 @@ private fun HeroMix(
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (mix.aiNamed) {
-                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(14.dp), tint = white)
+                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(IconSize.Small), tint = white)
                             Spacer(Modifier.width(Space.Tight))
                         }
-                        Text("Today's mix", style = MaterialTheme.typography.labelLarge, color = paint.faint)
+                        Text("Today's mix", style = TextStyles.Detail.medium, color = paint.faint)
                     }
-                    WholeWordsText(mix.title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
+                    WholeWordsText(mix.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
                     Text(
                         if (resume != null) "${mix.songs.size} tracks · Play carries on from ${resume.title}" else "${mix.songs.size} tracks",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = paint.faint,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -903,7 +903,7 @@ private fun HeroMix(
             }
             if (mix.description.isNotBlank()) {
                 Spacer(Modifier.height(Space.Medium))
-                Text(mix.description, style = MaterialTheme.typography.bodyMedium, color = white)
+                Text(mix.description, style = TextStyles.Detail, color = white)
             }
             Spacer(Modifier.height(Space.Medium))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -931,8 +931,8 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
+                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(Space.Page))
             FilledTonalButton(onClick = onMake) { Text("Make it") }
@@ -946,7 +946,7 @@ private fun BuildingCard() {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))
-            Text("Picking today's mix…", style = MaterialTheme.typography.bodyLarge)
+            Text("Picking today's mix…", style = TextStyles.Body)
         }
     }
 }
@@ -966,7 +966,7 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
         return
     }
     val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(8.dp), 600, names = false, style = shown.style,
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style,
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
 }
 
@@ -1013,10 +1013,10 @@ fun CoverMosaic(covers: List<String?>, modifier: Modifier = Modifier) {
             Row(Modifier.weight(1f)) {
                 for (col in 0 until 2) {
                     val shape = RoundedCornerShape(
-                        topStart = if (row == 0 && col == 0) 8.dp else 0.dp,
-                        topEnd = if (row == 0 && col == 1) 8.dp else 0.dp,
-                        bottomStart = if (row == 1 && col == 0) 8.dp else 0.dp,
-                        bottomEnd = if (row == 1 && col == 1) 8.dp else 0.dp,
+                        topStart = if (row == 0 && col == 0) Corner.Piece else 0.dp,
+                        topEnd = if (row == 0 && col == 1) Corner.Piece else 0.dp,
+                        bottomStart = if (row == 1 && col == 0) Corner.Piece else 0.dp,
+                        bottomEnd = if (row == 1 && col == 1) Corner.Piece else 0.dp,
                     )
                     Cover(covers[row * 2 + col], 150, Modifier.weight(1f).fillMaxSize(), shape)
                 }

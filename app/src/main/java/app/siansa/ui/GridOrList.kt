@@ -94,7 +94,7 @@ fun GridListToggle(grid: Boolean, onToggle: () -> Unit, modifier: Modifier = Mod
 fun GridListHeader(title: String?, grid: Boolean, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         } else {
             Spacer(Modifier.weight(1f))
         }
@@ -119,7 +119,7 @@ fun MediaRow(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Small).testTag("mediaRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
+        val shape = if (round) CircleShape else RoundedCornerShape(Corner.Piece)
         if (coverArt != null || colors == null) {
             Cover(coverArt, 150, Modifier.size(56.dp), shape)
         } else {
@@ -127,10 +127,10 @@ fun MediaRow(
         }
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(Space.Tight))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

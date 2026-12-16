@@ -53,6 +53,8 @@ import app.siansa.ui.LocalSnack
 import app.siansa.ui.Space
 import app.siansa.ui.siansaRoutes
 import kotlinx.coroutines.flow.MutableStateFlow
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
 
 /** The TV app's own pages (issue #860), by route. Album, artist, playlist and mix use the phone's routes, so a phone page
  * that opens one (a mix from Auto Generated Mixes, an album from a radio) opens the TV's. */
@@ -275,17 +277,17 @@ private fun TopBar(current: String, playing: Boolean, onTab: (String) -> Unit, o
                 withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("S") }
                 append("iansa")
             },
-            style = MaterialTheme.typography.headlineSmall,
+            style = TextStyles.Headline,
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(end = Space.Section),
         )
         for ((tab, label) in TABS) {
             val selected = tab == current
-            val shape = RoundedCornerShape(percent = 50)
+            val shape = Corner.Round
             Text(
                 label,
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyles.Heading,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 modifier = Modifier
@@ -298,14 +300,14 @@ private fun TopBar(current: String, playing: Boolean, onTab: (String) -> Unit, o
             Box(Modifier.weight(1f))
             Row(
                 Modifier
-                    .tvFocus(RoundedCornerShape(percent = 50), onClick = onNowPlaying)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(percent = 50))
+                    .tvFocus(Corner.Round, onClick = onNowPlaying)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, Corner.Round)
                     .padding(horizontal = Space.Page, vertical = Space.Small),
                 horizontalArrangement = Arrangement.spacedBy(Space.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NowPlayingWave(moving, MaterialTheme.colorScheme.primary)
-                Text("Now playing", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("Now playing", style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

@@ -101,8 +101,8 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
         enabled = songs.isNotEmpty() || chosen,
     ) {
         when {
-            !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(28.dp))
-            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.size(28.dp))
+            !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(IconSize.Big))
+            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.size(IconSize.Big))
             else -> Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { if (songIds.isEmpty()) 0f else songIds.count { it in ids.done }.toFloat() / songIds.size },
@@ -110,7 +110,7 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
                     color = Accent,
                     strokeWidth = 2.5.dp,
                 )
-                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(IconSize.Small))
             }
         }
     }
@@ -123,7 +123,7 @@ fun DownloadedMark(songId: String) {
     val graph = LocalGraph.current
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     if (songId in ids.done) {
-        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.padding(end = Space.Tight).size(16.dp))
+        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.padding(end = Space.Tight).size(IconSize.Small))
     }
 }
 
@@ -195,7 +195,7 @@ fun DownloadsScreen(nav: NavController) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "",
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = TextStyles.Body,
                             modifier = Modifier.weight(1f),
                         )
                         if (progress.running) {
@@ -210,7 +210,7 @@ fun DownloadsScreen(nav: NavController) {
                         ProgressWithStop(if (progress.total > 0) progress.bytes.toFloat() / progress.total else 0f) { stopAll = true }
                         Text(
                             "Downloading${song?.let { " ${it.title}" } ?: ""} · ${list.waiting.size} to go",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = TextStyles.Detail,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -218,7 +218,7 @@ fun DownloadsScreen(nav: NavController) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "${list.waiting.size} songs to go" + (progress.note?.let { " · $it" } ?: ""),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = TextStyles.Detail,
                                 modifier = Modifier.weight(1f),
                             )
                             StopAllButton { stopAll = true }
@@ -228,7 +228,7 @@ fun DownloadsScreen(nav: NavController) {
                         FilledTonalButton(onClick = { nav.navigate("downloads/add") }) { Text("Add music") }
                         if (list.done.isNotEmpty()) {
                             OutlinedButton(onClick = { graph.player.play(list.done.map { it.song }, shuffle = true) }) {
-                                Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Shuffle, null, Modifier.size(IconSize.Small))
                                 Spacer(Modifier.width(Space.Small))
                                 Text("Shuffle all")
                             }
@@ -243,15 +243,15 @@ fun DownloadsScreen(nav: NavController) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            Modifier.size(52.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.LibraryMusic, null, tint = Accent) }
                         Spacer(Modifier.width(Space.Medium))
                         Column(Modifier.weight(1f)) {
-                            Text("Downloaded songs", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text("Downloaded songs", style = TextStyles.Body, fontWeight = FontWeight.Medium)
                             Text(
                                 "Every song on the phone · remove several at once",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = TextStyles.Small,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -262,7 +262,7 @@ fun DownloadsScreen(nav: NavController) {
                 item {
                     Text(
                         "Nothing downloaded yet. Tap Add music, or the download button on an album or playlist.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(Space.Page),
                     )
@@ -408,7 +408,7 @@ fun DownloadPickerScreen(nav: NavController) {
                     if (o.value.isEmpty()) item {
                         Text(
                             "Nothing here yet. Sync your library first (Settings › Your server, under your server).",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = TextStyles.Detail,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(Space.Page),
                         )
@@ -430,20 +430,20 @@ private fun OfflineRow(item: OfflineItem, detail: String, onClick: () -> Unit, t
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val shape = if (item.kind == OfflineKind.ARTIST) CircleShape else RoundedCornerShape(6.dp)
+        val shape = if (item.kind == OfflineKind.ARTIST) CircleShape else RoundedCornerShape(Corner.Piece)
         if (item.kind == OfflineKind.LIKED) {
             Box(
                 Modifier.size(52.dp).clip(shape).background(Brush.linearGradient(listOf(LikedGradient.first, LikedGradient.second))),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            ) { Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(IconSize.Normal)) }
         } else {
             Cover(item.cover, 150, Modifier.size(52.dp), shape)
         }
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.name, style = TextStyles.Body, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail.isNotBlank()) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         trailing()
@@ -502,7 +502,7 @@ fun DownloadedSongsScreen(nav: NavController) {
             Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text(
                     "${list.done.size} songs · ${formatSize(list.done.sumOf { it.bytes })}",
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                 )
                 OutlinedTextField(
                     value = query,
@@ -526,7 +526,7 @@ fun DownloadedSongsScreen(nav: NavController) {
             if (list.done.isEmpty()) {
                 Text(
                     "No songs on the phone yet.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -539,13 +539,13 @@ fun DownloadedSongsScreen(nav: NavController) {
                         Modifier.fillMaxWidth().clickable(onClick = toggle).padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(d.song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
+                        Cover(d.song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                         Spacer(Modifier.width(Space.Medium))
                         Column(Modifier.weight(1f)) {
-                            Text(d.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(d.song.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 listOf(d.song.artist, formatSize(d.bytes), downloadQualityLabel(d.kbps)).filter { it.isNotBlank() }.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = TextStyles.Small,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -579,15 +579,15 @@ fun DownloadedSongsScreen(nav: NavController) {
 private fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
             .padding(horizontal = Space.Medium, vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = Accent)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = Accent)
         Spacer(Modifier.width(Space.Small))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -39,7 +39,7 @@ fun AlbumFootSection(foot: AlbumFoot, nav: NavController) {
     ) {
         Text(
             listOfNotNull(foot.version, foot.length).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("albumLength"),
         )
@@ -60,7 +60,7 @@ fun AlbumFootSection(foot: AlbumFoot, nav: NavController) {
 private fun TagGroup(heading: String, tags: List<String>, testTag: String, onOpen: (String) -> Unit) {
     if (tags.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small), modifier = Modifier.testTag(testTag)) {
-        Text(heading, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(heading, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             tags.forEach { tag -> LibraryPill(tag, active = false, outlined = true) { onOpen(tag) } }
         }
@@ -87,7 +87,7 @@ fun AlbumsWithTagScreen(nav: NavController, tagRoute: String?, value: String) {
             if (list.isEmpty()) {
                 Text(
                     albumTagEmptyText(tag, graph.library.isSynced),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page).testTag("albumTagEmpty"),
                 )

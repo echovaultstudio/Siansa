@@ -95,7 +95,7 @@ private fun FingerprintPage(nav: NavController) {
                     HeaderKicker("YOUR LISTENING")
                     Text(
                         "Sonic fingerprint",
-                        style = MaterialTheme.typography.displaySmall,
+                        style = TextStyles.Display,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
                         maxLines = 1,
@@ -104,7 +104,7 @@ private fun FingerprintPage(nav: NavController) {
                     )
                     Text(
                         "What the music you play most sounds like. Made once a day.",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = TextStyles.Heading,
                         color = Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
                     )
@@ -131,7 +131,7 @@ private fun FingerprintPage(nav: NavController) {
                     is Load.Loading -> Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Color.White)
                     }
-                    is Load.Err -> Text(load.message, style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.padding(Space.Page))
+                    is Load.Err -> Text(load.message, style = TextStyles.Detail, color = Color.White, modifier = Modifier.padding(Space.Page))
                     is Load.Ok -> Column(Modifier.padding(horizontal = Space.Page).padding(top = Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                         FingerprintStats(load.value)
                         FingerprintBody(load.value)
@@ -154,15 +154,15 @@ internal fun FingerprintStats(p: FingerprintProfile) {
     val tiles = fingerprintStats(p)
     if (tiles.isEmpty()) return
     // The listening pages' one faint tile, as the time machine's numbers.
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Corner.Card)
     // The same height side by side, whatever their words (issue #325).
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         tiles.forEach { (value, label) ->
             Column(
                 Modifier.weight(1f).fillMaxHeight().testTag("fingerprint-stat").listeningTile(shape).padding(Space.Medium),
             ) {
-                FitText(value, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = Color.White))
-                Text(label, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                FitText(value, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold, color = Color.White))
+                Text(label, style = TextStyles.Small, color = Color.White.copy(alpha = 0.8f))
             }
         }
     }
@@ -198,15 +198,15 @@ private fun FingerprintBody(p: FingerprintProfile) {
                 p.genres.forEach { genre ->
                     Text(
                         genre,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = TextStyles.Detail.medium,
                         color = Color.White,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f))
+                        modifier = Modifier.clip(Corner.Round).background(Color.White.copy(alpha = 0.18f))
                             .padding(horizontal = Space.Medium, vertical = Space.Tight),
                     )
                 }
             }
         }
-        fingerprintFacts(p)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f)) }
+        fingerprintFacts(p)?.let { Text(it, style = TextStyles.Detail, color = Color.White.copy(alpha = 0.9f)) }
     }
 }
 
@@ -214,11 +214,11 @@ private fun FingerprintBody(p: FingerprintProfile) {
 @Composable
 private fun MoodBar(mood: String, value: Double) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(mood.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.width(88.dp))
-        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.18f))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(value.toFloat().coerceIn(0f, 1f)).clip(RoundedCornerShape(4.dp)).background(Accent))
+        Text(mood.replaceFirstChar { it.uppercase() }, style = TextStyles.Small, color = Color.White, modifier = Modifier.width(88.dp))
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color.White.copy(alpha = 0.18f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(value.toFloat().coerceIn(0f, 1f)).clip(RoundedCornerShape(Corner.Piece)).background(Accent))
         }
-        Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.width(44.dp).padding(start = Space.Small))
+        Text("${(value * 100).toInt()}%", style = TextStyles.Small, color = Color.White, modifier = Modifier.width(44.dp).padding(start = Space.Small))
     }
 }
 
