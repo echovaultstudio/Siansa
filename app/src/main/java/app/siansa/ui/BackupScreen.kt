@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import app.siansa.data.BackupException
 import app.siansa.data.Backups
@@ -75,8 +76,10 @@ fun BackupScreen(nav: NavController) {
     var restoreKept by remember { mutableStateOf<app.siansa.net.BeatsApi.KeptBackup?>(null) }
     var restorePassword by remember { mutableStateOf("") }
     var restoreError by remember { mutableStateOf<String?>(null) }
-    // Battery optimisation on for Siansa (Android's default): read again when the page opens.
-    val batteryLimited = remember { batteryOptimised(context) }
+    // Battery optimisation on for Siansa (Android's default): read again each time the page is back on screen, so the
+    // note goes once it's turned off in Android's settings.
+    val shown by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val batteryLimited = remember(shown.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { batteryOptimised(context) }
     androidx.compose.runtime.LaunchedEffect(settings.beatsUrl, settings.beatsKey, listener, refresh) {
         onBeats = beatsBackups(graph.beats, settings.beatsUrl, listener)
     }
