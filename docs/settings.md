@@ -239,6 +239,8 @@ in your library now (the same switch is on the Time Machine page).
 A backup holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
 tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts).
 
+Each group's notes are behind the **i** beside its title.
+
 **Siansa Beats** (it needs Siansa Beats 0.102 or newer, set up under Settings › Services): set a **backup
 password** and turn it on, and Siansa sends a backup to Siansa Beats, which keeps the last 7 of this phone. Choose
 **How often** (every day, every 3 days or every week), **Around** which time (night, from about 3:00; morning, 8:00;
@@ -248,7 +250,8 @@ with your backup password before it leaves, so Siansa Beats can't read it. The b
 below, yours from this phone and from other devices; **Restore** brings one back, on this phone or another, and
 Siansa restarts. On a phone that knows the backup password that's a tap and a confirm; otherwise you're asked for
 it. While a restore works, a box says where it is (fetching, opening, putting back), then that it's done; Siansa
-starts again and says which backup came back. Keep the password somewhere safe: **a forgotten backup password can't be reset**, and its backups can't be
+starts again and says which backup came back. While Android's battery optimisation is on for Siansa, a note says backups may not run on time and links to
+[dontkillmyapp.com](https://dontkillmyapp.com/), which shows how to let Siansa run on each make of phone. Keep the password somewhere safe: **a forgotten backup password can't be reset**, and its backups can't be
 opened. To change it, turn the backup off and on again with a new one (older backups keep the old password). A
 restore never changes this phone's own link to Siansa Beats: on a new phone, connect Siansa Beats first (that is how
 it reaches the backups), and everything else comes back with the restore.

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import app.siansa.data.BackupException
 import app.siansa.data.Backups
@@ -75,6 +76,10 @@ fun BackupScreen(nav: NavController) {
     var restoreKept by remember { mutableStateOf<app.siansa.net.BeatsApi.KeptBackup?>(null) }
     var restorePassword by remember { mutableStateOf("") }
     var restoreError by remember { mutableStateOf<String?>(null) }
+    // Battery optimisation on for Siansa (Android's default): read again each time the page is back on screen, so the
+    // note goes once it's turned off in Android's settings.
+    val shown by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val batteryLimited = remember(shown.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { batteryOptimised(context) }
     androidx.compose.runtime.LaunchedEffect(settings.beatsUrl, settings.beatsKey, listener, refresh) {
         onBeats = beatsBackups(graph.beats, settings.beatsUrl, listener)
     }
@@ -100,8 +105,7 @@ fun BackupScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Backup file") {
-                Hint("A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never in a file: enter them again under Settings › Your server and Settings › Services after restoring.")
+            SettingsGroup("Backup file", tag = "backup-file", info = BACKUP_FILE_INFO) {
                 ActionRow("Save a backup", "Save", "backupSave", hint = "To a file you choose", kind = ActionKind.SAVES, enabled = !busy) { saver.launch("siansa-backup-${stamp()}.json") }
                 ActionRow("Restore a backup", "Restore", "backupRestore", hint = "Replaces what's on this phone, then Siansa restarts", enabled = !busy) {
                     opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
@@ -109,7 +113,7 @@ fun BackupScreen(nav: NavController) {
             }
 
             // On Siansa Beats (issue #1735): locked with a backup password, with the passwords and keys in it.
-            SettingsGroup("Siansa Beats", tag = "beats-backup") {
+            SettingsGroup("Siansa Beats", tag = "beats-backup", info = BEATS_BACKUP_INFO) {
                 when (val state = onBeats) {
                     BeatsBackups.Asking -> Hint("Asking Siansa Beats…")
                     BeatsBackups.NotSetUp -> Hint("Siansa Beats can keep your backups, with your passwords and keys in them. Set it up under Settings › Services first.")
@@ -120,10 +124,8 @@ fun BackupScreen(nav: NavController) {
                     }
                     is BeatsBackups.Ready -> {
                         val on = remember(refresh) { backups.beatsOn }
-                        Hint(
-                            "Siansa sends a backup to Siansa Beats as often as you choose, and it keeps the last 7 of this phone. Unlike a backup file, it holds your " +
-                                "passwords, tokens and API keys too. It's locked on this phone with your backup password before it leaves, so Siansa Beats can't read it.",
-                        )
+                        // Android's battery saving can stop a backup in the night: a small note while it's on for Siansa.
+                        if (on && batteryLimited) BatteryNotice()
                         // When it runs (issue #1744): how often, around which time, only while charging. Set before or after it's on.
                         var plan by remember(refresh) { mutableStateOf(backups.plan) }
                         fun change(next: app.siansa.data.BackupPlan) {
@@ -165,10 +167,7 @@ fun BackupScreen(nav: NavController) {
                                     snack.showSnackbar(if (sent) "Backup sent to Siansa Beats" else "Couldn't send the backup to Siansa Beats")
                                 }
                             }
-                            ActionRow(
-                                "Stop backing up to Siansa Beats", "Turn off", "beatsBackupOff", kind = ActionKind.REMOVES, enabled = !busy,
-                                hint = "The backups it has stay there; remove them on Siansa Beats' page. Turn it on again to set a new password.",
-                            ) {
+                            ActionRow("Stop backing up to Siansa Beats", "Turn off", "beatsBackupOff", kind = ActionKind.REMOVES, enabled = !busy) {
                                 backups.setBeats(null)
                                 refresh++
                             }
@@ -278,6 +277,30 @@ fun BackupScreen(nav: NavController) {
             },
             dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** The Backup file group's notes, behind its "i". */
+internal const val BACKUP_FILE_INFO =
+    "A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never in a file: " +
+        "enter them again under Settings › Your server and Settings › Services after restoring."
+
+/** The Siansa Beats group's notes, behind its "i". */
+internal const val BEATS_BACKUP_INFO =
+    "Siansa sends a backup to Siansa Beats as often as you choose, and it keeps the last 7 of this phone. Unlike a backup file, it holds your " +
+        "passwords, tokens and API keys too. It's locked on this phone with your backup password before it leaves, so Siansa Beats can't read it.\n\n" +
+        "Turning it off leaves the backups it has on Siansa Beats; remove them on Siansa Beats' page. Turn it on again to set a new password."
+
+/** Whether Android's battery optimisation is on for Siansa, which can hold back a backup set for the night. */
+internal fun batteryOptimised(context: Context): Boolean =
+    context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
+
+/** A small note with a link: how to keep the phone's battery saving from stopping backups. */
+@Composable
+internal fun BatteryNotice() {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    PageLink("Backups may not run on time", "Battery saving can stop them. How to let Siansa run", "beatsBackupBattery", leaves = true) {
+        runCatching { uri.openUri(AboutLinks.DONT_KILL) }.onFailure { AppLog.w("Backup", "Couldn't open dontkillmyapp.com: ${it.message}") }
     }
 }
 
