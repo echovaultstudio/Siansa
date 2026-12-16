@@ -1,0 +1,351 @@
+app: 12-16 10:51:33.016  2460  2494 I Siansa/Library: Showing every library
+Showcase: sync DONE
+Showcase: 144 songs
+Showcase: 8550 plays over four years, 2950 this year
+Showcase: Discover for you: app.siansa.mix.MixException: Not enough listening history yet. Play some more and try again later.
+Showcase: Smooth run: app.siansa.mix.MixException: Smooth run needs Siansa Beats (or the Siansa plugin) for the songs' keys and tempos
+Showcase: gestures: on
+app: 12-16 10:51:40.016  2460  2489 I Siansa/Books: Book shelves: 3 from 1 libraries, 8 items
+app: 12-16 10:51:40.271  2460  2489 I Siansa/Books: Podcast shelves: 1 from 1 libraries, 3 items
+Showcase: shot home 1080x2400, 323 KB
+Showcase: shot home-more 1080x2400, 281 KB
+Showcase: shot home-more-2 1080x2400, 337 KB
+Showcase: OK home
+Showcase: shot theme-siansa 1080x2400, 308 KB
+Showcase: shot theme-ocean 1080x2400, 307 KB
+Showcase: shot theme-forest 1080x2400, 308 KB
+Showcase: shot theme-rose 1080x2400, 307 KB
+Showcase: shot theme-sunset 1080x2400, 308 KB
+Showcase: OK theme colours
+Showcase: shot arrange 1080x2400, 183 KB
+Showcase: OK arrange
+app: 12-16 10:52:36.028  2460  2489 I Siansa/Books: All books: 4
+app: 12-16 10:52:36.062  2460  2489 I Siansa/Books: All podcasts: 3
+app: 12-16 10:52:36.159  2460  2498 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:52:36.352  2460  2582 I Siansa/Books: All books: 4
+app: 12-16 10:52:36.360  2460  2582 I Siansa/Books: All podcasts: 3
+app: 12-16 10:52:36.398  2460  2512 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:52:36.678  2460  2460 I Siansa/Books: All books: 4
+app: 12-16 10:52:36.712  2460  2495 I Siansa/Books: All podcasts: 3
+app: 12-16 10:52:36.958  2460  2497 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:52:38.282  2460  2585 I Siansa/Books: All books: 4
+app: 12-16 10:52:38.322  2460  2582 I Siansa/Books: All podcasts: 3
+app: 12-16 10:52:38.421  2460  2582 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:52:38.860  2460  2585 I Siansa/Library: Songs: 144
+Showcase: shot album 1080x2400, 421 KB
+Showcase: OK album
+Showcase: shot now-playing 1080x2400, 429 KB
+Showcase: shot anim-player-00-1400 540x1200, 75 KB
+Showcase: shot anim-player-01-70 540x1200, 77 KB
+Showcase: shot anim-player-02-70 540x1200, 81 KB
+Showcase: shot anim-player-03-70 540x1200, 86 KB
+Showcase: shot anim-player-04-70 540x1200, 91 KB
+Showcase: shot anim-player-05-70 540x1200, 91 KB
+Showcase: shot anim-player-06-70 540x1200, 88 KB
+Showcase: shot anim-player-07-70 540x1200, 77 KB
+Showcase: shot anim-player-08-70 540x1200, 71 KB
+Showcase: shot anim-player-09-70 540x1200, 71 KB
+Showcase: shot anim-player-10-70 540x1200, 71 KB
+Showcase: shot anim-player-11-70 540x1200, 71 KB
+Showcase: shot anim-player-12-70 540x1200, 71 KB
+Showcase: shot anim-player-13-2200 540x1200, 71 KB
+Showcase: shot anim-player-14-60 540x1200, 71 KB
+Showcase: shot anim-player-15-60 540x1200, 80 KB
+Showcase: shot anim-player-16-60 540x1200, 89 KB
+Showcase: shot anim-player-17-60 540x1200, 90 KB
+Showcase: shot anim-player-18-60 540x1200, 88 KB
+Showcase: shot anim-player-19-60 540x1200, 85 KB
+Showcase: shot anim-player-20-60 540x1200, 77 KB
+Showcase: shot anim-player-21-60 540x1200, 75 KB
+Showcase: shot anim-player-22-320 540x1200, 67 KB
+Showcase: shot anim-player-23-320 540x1200, 67 KB
+Showcase: shot anim-player-24-320 540x1200, 67 KB
+Showcase: shot anim-player-25-320 540x1200, 67 KB
+Showcase: shot anim-player-26-320 540x1200, 67 KB
+Showcase: shot anim-player-27-320 540x1200, 67 KB
+Showcase: shot anim-player-28-320 540x1200, 67 KB
+Showcase: shot anim-player-29-320 540x1200, 67 KB
+Showcase: shot anim-player-30-320 540x1200, 67 KB
+Showcase: shot anim-player-31-320 540x1200, 67 KB
+Showcase: shot anim-player-32-320 540x1200, 67 KB
+Showcase: shot anim-player-33-320 540x1200, 67 KB
+Showcase: shot anim-player-34-320 540x1200, 66 KB
+Showcase: shot anim-player-35-320 540x1200, 66 KB
+Showcase: shot anim-player-36-320 540x1200, 66 KB
+Showcase: shot anim-player-37-320 540x1200, 66 KB
+Showcase: shot anim-player-38-320 540x1200, 66 KB
+Showcase: shot anim-player-39-320 540x1200, 66 KB
+Showcase: shot anim-player-40-1800 540x1200, 66 KB
+Showcase: shot lyrics 1080x2400, 220 KB
+app: 12-16 10:53:28.738  2460  2495 I Siansa/Books: All books: 4
+app: 12-16 10:53:28.742  2460  2495 I Siansa/Books: All podcasts: 3
+app: 12-16 10:53:28.756  2460  2489 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:53:28.981  2460  2460 I Siansa/Books: All books: 4
+app: 12-16 10:53:29.013  2460  2460 I Siansa/Books: All podcasts: 3
+Showcase: OK now playing
+Showcase: shot anim-slides-00-1400 540x1200, 76 KB
+Showcase: shot anim-slides-01-60 540x1200, 76 KB
+Showcase: shot anim-slides-02-60 540x1200, 76 KB
+Showcase: shot anim-slides-03-60 540x1200, 46 KB
+Showcase: shot anim-slides-04-60 540x1200, 46 KB
+Showcase: shot anim-slides-05-60 540x1200, 54 KB
+Showcase: shot anim-slides-06-60 540x1200, 54 KB
+Showcase: shot anim-slides-07-60 540x1200, 54 KB
+Showcase: shot anim-slides-08-60 540x1200, 54 KB
+Showcase: shot anim-slides-09-60 540x1200, 55 KB
+Showcase: shot anim-slides-10-1800 540x1200, 55 KB
+Showcase: shot slide-dj 1080x2400, 192 KB
+Showcase: shot anim-slides-11-50 540x1200, 55 KB
+Showcase: shot anim-slides-12-50 540x1200, 52 KB
+Showcase: shot anim-slides-13-50 540x1200, 52 KB
+Showcase: shot anim-slides-14-50 540x1200, 52 KB
+Showcase: shot anim-slides-15-50 540x1200, 47 KB
+Showcase: shot anim-slides-16-50 540x1200, 46 KB
+Showcase: shot anim-slides-17-1500 540x1200, 46 KB
+Showcase: shot slide-right 1080x2400, 165 KB
+Showcase: shot anim-slides-18-50 540x1200, 47 KB
+Showcase: shot anim-slides-19-50 540x1200, 47 KB
+Showcase: shot anim-slides-20-50 540x1200, 48 KB
+Showcase: shot anim-slides-21-50 540x1200, 48 KB
+Showcase: shot anim-slides-22-50 540x1200, 47 KB
+Showcase: shot anim-slides-23-50 540x1200, 48 KB
+Showcase: shot anim-slides-24-50 540x1200, 48 KB
+Showcase: shot anim-slides-25-50 540x1200, 46 KB
+Showcase: shot anim-slides-26-50 540x1200, 46 KB
+Showcase: shot anim-slides-27-50 540x1200, 46 KB
+Showcase: shot anim-slides-28-1500 540x1200, 46 KB
+Showcase: shot anim-slides-29-50 540x1200, 46 KB
+Showcase: shot anim-slides-30-50 540x1200, 46 KB
+Showcase: shot anim-slides-31-50 540x1200, 54 KB
+Showcase: shot anim-slides-32-50 540x1200, 54 KB
+Showcase: shot anim-slides-33-50 540x1200, 54 KB
+Showcase: shot anim-slides-34-50 540x1200, 55 KB
+Showcase: shot anim-slides-35-900 540x1200, 55 KB
+Showcase: shot anim-slides-36-160 540x1200, 77 KB
+Showcase: shot anim-slides-37-160 540x1200, 77 KB
+Showcase: shot anim-slides-38-160 540x1200, 77 KB
+Showcase: shot anim-slides-39-160 540x1200, 77 KB
+Showcase: shot anim-slides-40-160 540x1200, 77 KB
+Showcase: shot anim-slides-41-160 540x1200, 77 KB
+Showcase: shot anim-slides-42-160 540x1200, 77 KB
+Showcase: shot anim-slides-43-160 540x1200, 77 KB
+Showcase: shot anim-slides-44-160 540x1200, 77 KB
+Showcase: shot anim-slides-45-160 540x1200, 77 KB
+Showcase: shot anim-slides-46-160 540x1200, 77 KB
+Showcase: shot anim-slides-47-160 540x1200, 77 KB
+Showcase: shot anim-slides-48-160 540x1200, 77 KB
+Showcase: shot anim-slides-49-160 540x1200, 77 KB
+Showcase: shot anim-slides-50-160 540x1200, 77 KB
+Showcase: shot anim-slides-51-160 540x1200, 77 KB
+Showcase: shot anim-slides-52-2200 540x1200, 77 KB
+Showcase: shot dj-mix 1080x2400, 436 KB
+Showcase: shot anim-djbar-00-900 540x1200, 77 KB
+Showcase: shot anim-djbar-01-60 540x1200, 77 KB
+Showcase: shot anim-djbar-02-60 540x1200, 77 KB
+Showcase: shot anim-djbar-03-60 540x1200, 48 KB
+Showcase: shot anim-djbar-04-60 540x1200, 50 KB
+Showcase: shot anim-djbar-05-60 540x1200, 54 KB
+Showcase: shot anim-djbar-06-60 540x1200, 53 KB
+Showcase: shot anim-djbar-07-60 540x1200, 53 KB
+Showcase: shot anim-djbar-08-60 540x1200, 53 KB
+Showcase: shot anim-djbar-09-60 540x1200, 53 KB
+Showcase: shot anim-djbar-10-1800 540x1200, 53 KB
+Showcase: shot dj-bar 1080x2400, 190 KB
+Showcase: shot anim-djbar-11-60 540x1200, 53 KB
+Showcase: shot anim-djbar-12-60 540x1200, 53 KB
+Showcase: shot anim-djbar-13-60 540x1200, 56 KB
+Showcase: shot anim-djbar-14-60 540x1200, 56 KB
+Showcase: shot anim-djbar-15-60 540x1200, 56 KB
+Showcase: shot anim-djbar-16-60 540x1200, 56 KB
+Showcase: shot anim-djbar-17-60 540x1200, 54 KB
+Showcase: shot anim-djbar-18-60 540x1200, 54 KB
+Showcase: shot anim-djbar-19-1300 540x1200, 54 KB
+Showcase: shot dj-bar-left 1080x2400, 194 KB
+Showcase: shot anim-djbar-20-60 540x1200, 54 KB
+Showcase: shot anim-djbar-21-60 540x1200, 56 KB
+Showcase: shot anim-djbar-22-60 540x1200, 56 KB
+Showcase: shot anim-djbar-23-60 540x1200, 56 KB
+Showcase: shot anim-djbar-24-60 540x1200, 56 KB
+Showcase: shot anim-djbar-25-60 540x1200, 53 KB
+Showcase: shot anim-djbar-26-60 540x1200, 53 KB
+Showcase: shot anim-djbar-27-60 540x1200, 53 KB
+Showcase: shot anim-djbar-28-60 540x1200, 53 KB
+Showcase: shot anim-djbar-29-60 540x1200, 53 KB
+Showcase: shot anim-djbar-30-60 540x1200, 54 KB
+Showcase: shot anim-djbar-31-60 540x1200, 55 KB
+Showcase: shot anim-djbar-32-60 540x1200, 55 KB
+Showcase: shot anim-djbar-33-60 540x1200, 54 KB
+Showcase: shot anim-djbar-34-60 540x1200, 55 KB
+Showcase: shot anim-djbar-35-60 540x1200, 55 KB
+Showcase: shot anim-djbar-36-1300 540x1200, 55 KB
+Showcase: shot dj-bar-right 1080x2400, 194 KB
+Showcase: shot anim-djbar-37-1800 540x1200, 77 KB
+Showcase: shot dj-bar-chosen 1080x2400, 436 KB
+Showcase: OK slides
+app: 12-16 10:54:23.776  2460  2581 I Siansa/Books: All books: 4
+app: 12-16 10:54:23.800  2460  2581 I Siansa/Books: All podcasts: 3
+app: 12-16 10:54:23.893  2460  2497 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:54:24.255  2460  2581 I Siansa/Books: All books: 4
+app: 12-16 10:54:24.281  2460  2495 I Siansa/Books: All podcasts: 3
+app: 12-16 10:54:24.448  2460  2495 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:54:25.853  2460  2495 I Siansa/Library: Songs: 144
+Showcase: shot anim-album-dj-00-1400 540x1200, 71 KB
+Showcase: shot anim-album-dj-01-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-02-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-03-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-04-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-05-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-06-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-07-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-08-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-09-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-10-60 540x1200, 71 KB
+Showcase: shot anim-album-dj-11-1800 540x1200, 71 KB
+Showcase: shot album-dj-slide 1080x2400, 421 KB
+Showcase: shot anim-album-dj-12-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-13-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-14-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-15-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-16-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-17-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-18-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-19-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-20-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-21-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-22-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-23-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-24-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-25-160 540x1200, 71 KB
+Showcase: shot anim-album-dj-26-2400 540x1200, 71 KB
+Showcase: shot album-dj-mix 1080x2400, 421 KB
+app: 12-16 10:54:48.356  2460  2495 I Siansa/Books: All books: 4
+app: 12-16 10:54:48.360  2460  2495 I Siansa/Books: All podcasts: 3
+app: 12-16 10:54:48.372  2460  2495 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:54:48.939  2460  2507 I Siansa/Books: All books: 4
+app: 12-16 10:54:48.943  2460  2507 I Siansa/Books: All podcasts: 3
+app: 12-16 10:54:48.953  2460  2507 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: OK album dj mix
+Showcase: shot search 1080x2400, 206 KB
+Showcase: OK search
+Showcase: shot flow 1080x2400, 256 KB
+Showcase: OK flow
+app: 12-16 10:55:00.248  2460  2605 W Siansa/Engine: The output ran dry 1× (1 since it opened)
+Showcase: shot flow-shape 1080x2400, 250 KB
+Showcase: shot flow-live 1080x2400, 280 KB
+Showcase: shot vibe 1080x2400, 353 KB
+Showcase: OK vibe
+app: 12-16 10:55:14.414  2460  2489 I Siansa/Books: All books: 4
+app: 12-16 10:55:14.429  2460  2489 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:14.465  2460  2489 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:55:15.173  2460  2507 I Siansa/Books: All books: 4
+app: 12-16 10:55:15.182  2460  2507 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:15.213  2460  2507 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: shot listening 1080x2400, 226 KB
+Showcase: Top songs from 2509 to 240 px of 2400 (0 swipes)
+Showcase: shot listening-more 1080x2400, 270 KB
+Showcase: Your listening clock from 2768 to 240 px of 2400 (0 swipes)
+Showcase: shot listening-clock 1080x2400, 268 KB
+app: 12-16 10:55:29.044  2460  2507 I Siansa/Books: All books: 4
+app: 12-16 10:55:29.049  2460  2507 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:29.059  2460  2507 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: OK your listening
+app: 12-16 10:55:29.626  2460  2489 I Siansa/Books: All books: 4
+app: 12-16 10:55:29.632  2460  2489 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:29.689  2460  2498 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: shot timemachine-2023 1080x2400, 217 KB
+Showcase: shot timemachine-2024 1080x2400, 219 KB
+Showcase: shot timemachine-2025 1080x2400, 215 KB
+Showcase: shot timemachine-2026 1080x2400, 223 KB
+app: 12-16 10:55:54.865  2460  2528 I Siansa/Books: All books: 4
+app: 12-16 10:55:54.869  2460  2528 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:54.882  2460  2528 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: OK time machine
+app: 12-16 10:55:55.266  2460  2460 I Siansa/Books: All books: 4
+app: 12-16 10:55:55.299  2460  2460 I Siansa/Books: All podcasts: 3
+app: 12-16 10:55:55.327  2460  2460 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: shot smart-search 1080x2400, 190 KB
+Showcase: OK smart search
+app: 12-16 10:56:03.934  2460  2496 I Siansa/Books: All books: 4
+app: 12-16 10:56:03.953  2460  2528 I Siansa/Books: All podcasts: 3
+app: 12-16 10:56:04.092  2460  2489 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:56:04.373  2460  2528 I Siansa/Books: All books: 4
+app: 12-16 10:56:04.385  2460  2528 I Siansa/Books: All podcasts: 3
+app: 12-16 10:56:04.411  2460  2512 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: shot library 1080x2400, 206 KB
+app: 12-16 10:56:08.428  2460  2528 I Siansa/Library: Songs: 144
+Showcase: shot library-grid 1080x2400, 390 KB
+Showcase: OK library
+Showcase: shot services 1080x2400, 220 KB
+Showcase: OK services
+Showcase: shot settings 1080x2400, 183 KB
+Showcase: OK settings
+Showcase: shot navigation 1080x2400, 169 KB
+Showcase: OK navigation
+Showcase: shot anim-navbar-00-2000 540x1200, 93 KB
+Showcase: shot home-floating 1080x2400, 318 KB
+Showcase: shot anim-navbar-01-2000 540x1200, 96 KB
+app: 12-16 10:56:34.106  2460  2528 I Siansa/Books: Book shelves: 3 from 1 libraries, 8 items
+Showcase: shot anim-navbar-02-60 540x1200, 97 KB
+Showcase: shot anim-navbar-03-60 540x1200, 100 KB
+Showcase: shot anim-navbar-04-60 540x1200, 105 KB
+Showcase: shot anim-navbar-05-60 540x1200, 102 KB
+app: 12-16 10:56:35.996  2460  2528 I Siansa/Books: Podcast shelves: 1 from 1 libraries, 3 items
+Showcase: shot anim-navbar-06-60 540x1200, 102 KB
+Showcase: shot anim-navbar-07-60 540x1200, 100 KB
+Showcase: shot anim-navbar-08-60 540x1200, 100 KB
+Showcase: shot anim-navbar-09-60 540x1200, 96 KB
+Showcase: shot anim-navbar-10-60 540x1200, 98 KB
+Showcase: shot anim-navbar-11-60 540x1200, 98 KB
+Showcase: shot anim-navbar-12-1600 540x1200, 98 KB
+Showcase: shot home-floating-scrolled 1080x2400, 338 KB
+Showcase: shot anim-navbar-13-60 540x1200, 98 KB
+Showcase: shot anim-navbar-14-60 540x1200, 101 KB
+Showcase: shot anim-navbar-15-60 540x1200, 105 KB
+Showcase: shot anim-navbar-16-60 540x1200, 105 KB
+Showcase: shot anim-navbar-17-60 540x1200, 108 KB
+Showcase: shot anim-navbar-18-60 540x1200, 102 KB
+Showcase: shot anim-navbar-19-60 540x1200, 103 KB
+Showcase: shot anim-navbar-20-60 540x1200, 100 KB
+Showcase: shot anim-navbar-21-60 540x1200, 97 KB
+Showcase: shot anim-navbar-22-60 540x1200, 96 KB
+Showcase: shot anim-navbar-23-1400 540x1200, 96 KB
+Showcase: shot navigation-floating 1080x2400, 230 KB
+app: 12-16 10:56:55.444  2460  2581 I Siansa/Books: All books: 4
+app: 12-16 10:56:55.454  2460  2581 I Siansa/Books: All podcasts: 3
+app: 12-16 10:56:55.505  2460  2581 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:56:56.125  2460  2507 I Siansa/Books: All books: 4
+app: 12-16 10:56:56.158  2460  2507 I Siansa/Books: All podcasts: 3
+app: 12-16 10:56:56.214  2460  2507 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:56:57.564  2460  2507 I Siansa/Library: Songs: 144
+Showcase: shot library-floating 1080x2400, 407 KB
+Showcase: shot search-floating 1080x2400, 216 KB
+Showcase: OK floating bar
+Showcase: shot theme 1080x2400, 229 KB
+Showcase: OK theme
+Showcase: Discover made up: 12 artists, 6 new releases, 4 artists' missing albums
+Showcase: shot discover 1080x2400, 236 KB
+Showcase: shot discover-more 1080x2400, 195 KB
+Showcase: shot discover-releases 1080x2400, 243 KB
+Showcase: shot discover-missing 1080x2400, 220 KB
+Showcase: Discover's tabs: [discoverTabs, discoverTab-ARTISTS, discoverTab-RELEASES, discoverTab-MISSING]
+Showcase: OK discover
+Showcase: shot tv-setup 1080x2400, 248 KB
+Showcase: OK tv setup
+app: 12-16 10:57:47.732  2460  2531 I Siansa/Books: All books: 4
+app: 12-16 10:57:47.837  2460  2531 I Siansa/Books: All podcasts: 3
+app: 12-16 10:57:47.890  2460  2531 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:57:48.017  2460  2585 I Siansa/Books: All books: 4
+app: 12-16 10:57:48.057  2460  2585 I Siansa/Books: All podcasts: 3
+app: 12-16 10:57:48.100  2460  2585 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: shot book 1080x2400, 499 KB
+app: 12-16 10:57:55.700  2460  2460 I Siansa/Books: Continue "The Lighthouse at Merrow Point" from its page
+Showcase: shot book-player 1080x2400, 364 KB
+app: 12-16 10:58:07.752  2460  2585 I Siansa/Books: All books: 4
+app: 12-16 10:58:07.755  2460  2585 I Siansa/Books: All podcasts: 3
+app: 12-16 10:58:07.767  2460  2585 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+app: 12-16 10:58:08.307  2460  2489 I Siansa/Books: All books: 4
+app: 12-16 10:58:08.312  2460  2489 I Siansa/Books: All podcasts: 3
+app: 12-16 10:58:08.327  2460  2489 I Siansa/Library: Mixes: 5 listed, Siansa Beats' 4 and today's mix
+Showcase: OK books
+Showcase: shot podcast 1080x2400, 364 KB
+Showcase: OK podcasts
