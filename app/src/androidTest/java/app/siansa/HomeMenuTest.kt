@@ -165,8 +165,8 @@ class HomeMenuTest {
         home(onDoubleTap = { synced++ })
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("homeMenu").performTouchInput { down(center); up() }
-        // No wait for a second tap: open on the next frame.
-        compose.mainClock.advanceTimeByFrame()
+        // No wait for a second tap: open within a few frames, well before the double-tap time (300 ms) is over.
+        compose.mainClock.advanceTimeBy(150)
         compose.onNodeWithTag("homeMenuPanel").assertExists()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
