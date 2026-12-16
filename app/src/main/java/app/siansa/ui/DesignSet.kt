@@ -10,13 +10,12 @@ import androidx.compose.ui.unit.dp
 
 /*
  * The design set's sizes (issue #1726, step 4): corners, icon sizes and text styles, each a short fixed list so every
- * page and the TV look like one app. Spacing has its own scale in Spacing.kt. The whole set is written up in
- * docs/design-set.md.
+ * page and the TV look like one app. Spacing has its own scale in Spacing.kt.
  *
- * Each list has a test that fails on anything outside it: CornerPolicyTest, IconSizePolicyTest and TextStylePolicyTest
- * (app/src/test/java/app/siansa/ui/DesignSetPolicyTest.kt). Drawing that must be exact rather than a corner, an icon or
- * text (a thin line, a ring, a giant letter behind a card) can say `// shape: exact`, `// icon: exact` or
- * `// text: exact` on its line.
+ * DesignSetPolicyTest (app/src/test/java/app/siansa/ui/) fails on any corner, icon size or text size outside these
+ * lists. Drawing that must be exact rather than a corner, an icon or text (a speech-bubble shape, a glyph used as a
+ * picture, a giant letter behind a card) can say `// shape: exact`, `// icon: exact` or `// text: exact` on its line,
+ * or on the line where its call starts.
  */
 
 /**
