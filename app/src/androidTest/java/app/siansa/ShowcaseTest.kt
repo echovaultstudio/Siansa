@@ -84,6 +84,9 @@ class ShowcaseTest {
     private val app get() = instrumentation.targetContext.applicationContext as SiansaApp
     private val graph get() = app.graph
     private val problems = ArrayList<String>()
+
+    /** The theme colours Home is shown in, in order (ThemeColours' names): the picture that fades through them. */
+    private val themeColourNames = listOf("SIANSA", "OCEAN", "FOREST", "ROSE", "SUNSET")
     private lateinit var scenario: ActivityScenario<MainActivity>
 
     @Before
@@ -159,6 +162,23 @@ class ShowcaseTest {
                 shot("home-more-2")
                 compose.onRoot().performTouchInput { repeat(3) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.85f) } }
                 idle(800)
+            }
+            // The theme colours: Home in each of them (theme-NAME.jpg), for the README's and website's picture that
+            // fades from one to the next. Back to Siansa's own after, for the pictures that follow.
+            step("theme colours") {
+                tab("Home")
+                waitText("Today's mix", 30_000)
+                idle(1500)
+                try {
+                    for (colours in themeColourNames) {
+                        instrumentation.runOnMainSync { graph.settings.setTheme(colours = colours) }
+                        idle(2500)
+                        shot("theme-${colours.lowercase()}")
+                    }
+                } finally {
+                    instrumentation.runOnMainSync { graph.settings.setTheme(colours = "SIANSA") }
+                    idle(1500)
+                }
             }
             step("arrange") {
                 tab("Home")
