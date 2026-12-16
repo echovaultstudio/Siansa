@@ -132,6 +132,13 @@ internal fun menuSyncRing(running: Boolean, failed: Boolean): MenuSyncRing = whe
 internal fun runFailed(musicFailed: Boolean, guestErrors: List<String?>, bookError: String?): Boolean =
     musicFailed || guestErrors.any { it != null } || bookError != null
 
+/** No quick tap has opened the menu yet. */
+internal const val NO_TAP = -1L
+
+/** Whether a press at [now] is the second tap of a double tap whose first opened the menu at [openedAt]. */
+internal fun tapSecond(openedAt: Long, now: Long, timeout: Long): Boolean =
+    openedAt != NO_TAP && now >= openedAt && now - openedAt <= timeout
+
 /** How the first press of a possible double tap went: let go of (a tap), slid past the slop, or taken away. */
 internal enum class FirstPress { TAP, SLID, GONE }
 
@@ -184,6 +191,8 @@ class HomeMenuState {
     /** The button's place in the root. */
     var anchor by mutableStateOf<Rect?>(null)
     internal val rows = mutableStateMapOf<HomeMenuItem, MenuBounds>()
+    /** When a quick tap last opened the menu (the press's time), so a second tap soon after is a double tap. */
+    internal var tappedOpenAt = NO_TAP
 
     fun show(glide: Boolean) {
         if (!open) rows.clear()  // open already: the places are where they are
@@ -193,6 +202,7 @@ class HomeMenuState {
     }
 
     fun close() {
+        tappedOpenAt = NO_TAP
         open = false
         gliding = false
         highlighted = null
@@ -230,8 +240,8 @@ fun rememberHomeMenuInfo(): HomeMenuInfo {
  * in the accent colour. It has a thin ring in the accent colour while the source filter hides something, a small dot while
  * something is cast, and shows the dice tumbling while a roll finds a song. A tap opens the menu; a press slid down
  * glides through it ([HomeMenuState]). Once a press starts here, the slide belongs to the menu, so Home doesn't scroll.
- * With [onDoubleTap] (Sync all), a quick tap opens the menu only once no second tap follows, so a double tap never
- * opens it; a press held or slid opens it to glide as soon as that's clear. While music syncs the ring
+ * With [onDoubleTap] (Sync all), a quick tap opens the menu at once, and a second tap soon after closes it again and
+ * syncs; a press held or slid opens it to glide as soon as that's clear. While music syncs the ring
  * spins ([sync]), and turns red when the sync a double tap started failed.
  */
 @Composable
@@ -286,25 +296,28 @@ fun HomeMenuButton(
                     val slop = viewConfiguration.touchSlop
                     var moved = false
                     val second = doubleTap
+                    val timeout = viewConfiguration.doubleTapTimeoutMillis
+                    if (second != null && wasOpen && tapSecond(state.tappedOpenAt, down.uptimeMillis, timeout)) {
+                        // The second tap of a double tap: the first opened the menu at once, this one closes it and
+                        // starts Sync all (issue #1746). Waiting for it before opening made every tap slow.
+                        state.close()
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            change.consume()
+                            if (!change.pressed) break
+                        }
+                        second()
+                        return@awaitEachGesture
+                    }
                     if (second != null && !wasOpen) {
-                        // With a double tap, the menu waits to see what this press is: held or slid, it opens to glide;
-                        // let go quickly, it opens only if no second tap follows (that one is Sync all, issue #1746).
-                        val timeout = viewConfiguration.doubleTapTimeoutMillis
+                        // Held or slid, the menu opens to glide; let go quickly, it opens straight away, and a second
+                        // tap soon after is Sync all.
                         val first = withTimeoutOrNull(timeout) { firstPress(down, slop) }
                         if (first == FirstPress.TAP) {
-                            val again = withTimeoutOrNull(timeout) { awaitFirstDown(requireUnconsumed = false) }
-                            if (again == null) {
-                                state.show(glide = false)
-                                return@awaitEachGesture
-                            }
-                            again.consume()
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == again.id } ?: break
-                                change.consume()
-                                if (!change.pressed) break
-                            }
-                            second()
+                            state.show(glide = false)
+                            // Timed from letting go, as Android times a double tap.
+                            state.tappedOpenAt = currentEvent.changes.firstOrNull()?.uptimeMillis ?: down.uptimeMillis
                             return@awaitEachGesture
                         }
                         if (first == FirstPress.GONE) return@awaitEachGesture

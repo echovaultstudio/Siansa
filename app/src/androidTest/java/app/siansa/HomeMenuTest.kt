@@ -140,8 +140,8 @@ class HomeMenuTest {
         assertEquals(0, scroll.value)
     }
 
-    @Test fun aDoubleTapSyncsWithoutOpeningTheMenu() {
-        // Issue #1746: the first tap of a double tap mustn't open the menu, only the second's Sync all happens.
+    @Test fun aDoubleTapSyncsAndLeavesTheMenuClosed() {
+        // Issue #1746: a double tap is Sync all; the first tap's menu closes again on the second.
         var synced = 0
         home(onDoubleTap = { synced++ })
         compose.mainClock.autoAdvance = false
@@ -157,18 +157,32 @@ class HomeMenuTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(1, synced)
-        assertTrue("The menu stayed closed", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
+        assertTrue("The menu is closed", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
     }
 
-    @Test fun withADoubleTapOneTapStillOpensTheMenu() {
+    @Test fun withADoubleTapOneTapOpensTheMenuAtOnce() {
+        var synced = 0
+        home(onDoubleTap = { synced++ })
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("homeMenu").performTouchInput { down(center); up() }
+        // No wait for a second tap: open within a few frames, well before the double-tap time (300 ms) is over.
+        compose.mainClock.advanceTimeBy(150)
+        compose.onNodeWithTag("homeMenuPanel").assertExists()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(0, synced)
+    }
+
+    @Test fun withADoubleTapALaterTapOnTheCrossClosesTheMenu() {
         var synced = 0
         home(onDoubleTap = { synced++ })
         compose.onNodeWithTag("homeMenu").performClick()
-        // It waits for a second tap first: past that, it's open.
-        compose.mainClock.advanceTimeBy(1_000)
-        android.os.SystemClock.sleep(600)
         compose.waitForIdle()
         compose.onNodeWithTag("homeMenuPanel").assertIsDisplayed()
+        android.os.SystemClock.sleep(600)
+        compose.onNodeWithTag("homeMenu").performClick()
+        compose.waitForIdle()
+        assertTrue("The menu is closed", compose.onAllNodesWithTagCount("homeMenuPanel") == 0)
         assertEquals(0, synced)
     }
 
