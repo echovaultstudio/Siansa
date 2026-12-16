@@ -105,7 +105,7 @@ fun BackupScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Backup file", info = BACKUP_FILE_INFO) {
+            SettingsGroup("Backup file", tag = "backup-file", info = BACKUP_FILE_INFO) {
                 ActionRow("Save a backup", "Save", "backupSave", hint = "To a file you choose", kind = ActionKind.SAVES, enabled = !busy) { saver.launch("siansa-backup-${stamp()}.json") }
                 ActionRow("Restore a backup", "Restore", "backupRestore", hint = "Replaces what's on this phone, then Siansa restarts", enabled = !busy) {
                     opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
