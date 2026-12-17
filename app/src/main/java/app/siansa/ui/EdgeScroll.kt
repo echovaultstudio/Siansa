@@ -1,0 +1,351 @@
+package app.siansa.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/*
+ * The scroll bar of every page's list of music (issue #1780, following #1775): the same on every page.
+ *
+ * - It moves through the list by distance, not by item, so a list that is one long section scrolls smoothly from top
+ *   to bottom (an item it hasn't measured yet counts as the average of those it has).
+ * - A drag that starts within [EDGE_ZONE] of the page's right edge, anywhere from the top of the page (the cover, the
+ *   title) to the bottom, and goes up or down is the scroll bar: the list follows the finger, the whole height of the
+ *   page for the whole list. A tap there still reaches what's under it (a ⋮), and a drag sideways is left alone.
+ * - While you drag, the rows' ⋮ fade away ([LocalEdgeScroll]) and the bar shows; it also shows while the list is
+ *   flicked, and fades out a moment after both stop ([WhileScrolling]). The bubble by your finger shows only on a list
+ *   sorted by name or date ([labelAt] null otherwise).
+ */
+
+/** How far in from the right edge a drag becomes the scroll bar: about a thumb, covering the rows' ⋮. */
+internal val EDGE_ZONE = 48.dp
+
+/** What the scroll bar knows of a list or grid: where it is and how to move it. */
+internal interface ScrollGeometry {
+    val scrollable: ScrollableState
+    val count: Int
+    val first: Int
+    val firstOffset: Int
+    val viewport: Int
+    /** The items on screen, each with the height it takes (a grid's row shared by its items). */
+    fun visible(): List<Pair<Int, Int>>
+    suspend fun scrollTo(index: Int, offset: Int)
+}
+
+private class ListGeometry(val state: LazyListState) : ScrollGeometry {
+    override val scrollable: ScrollableState get() = state
+    override val count get() = state.layoutInfo.totalItemsCount
+    override val first get() = state.firstVisibleItemIndex
+    override val firstOffset get() = state.firstVisibleItemScrollOffset
+    override val viewport get() = state.layoutInfo.viewportSize.height
+    override fun visible() = state.layoutInfo.visibleItemsInfo.map { it.index to it.size }
+    override suspend fun scrollTo(index: Int, offset: Int) = state.scrollToItem(index, offset)
+}
+
+private class GridGeometry(val state: LazyGridState) : ScrollGeometry {
+    override val scrollable: ScrollableState get() = state
+    override val count get() = state.layoutInfo.totalItemsCount
+    override val first get() = state.firstVisibleItemIndex
+    override val firstOffset get() = state.firstVisibleItemScrollOffset
+    override val viewport get() = state.layoutInfo.viewportSize.height
+    override fun visible(): List<Pair<Int, Int>> {
+        val items = state.layoutInfo.visibleItemsInfo
+        val perRow = items.groupingBy { it.row }.eachCount()
+        return items.map { it.index to it.size.height / (perRow[it.row] ?: 1).coerceAtLeast(1) }
+    }
+    override suspend fun scrollTo(index: Int, offset: Int) = state.scrollToItem(index, offset)
+}
+
+/**
+ * Where a list is and where to take it, by distance: [seen] holds the height of each item measured so far; an item not
+ * seen yet counts as their average.
+ */
+internal object ScrollEstimate {
+    private fun average(seen: Map<Int, Int>): Float = if (seen.isEmpty()) 1f else seen.values.average().toFloat().coerceAtLeast(1f)
+
+    private fun heightOf(i: Int, seen: Map<Int, Int>, average: Float): Float = seen[i]?.toFloat() ?: average
+
+    /** How tall the whole list is, as far as it's known. */
+    fun total(count: Int, seen: Map<Int, Int>): Float {
+        val average = average(seen)
+        var sum = 0f
+        for (i in 0 until count) sum += heightOf(i, seen, average)
+        return sum
+    }
+
+    /** How far down the list is, from 0 at the top to 1 at the end. */
+    fun fraction(count: Int, seen: Map<Int, Int>, first: Int, firstOffset: Int, viewport: Int): Float {
+        val average = average(seen)
+        var above = 0f
+        for (i in 0 until first.coerceAtMost(count)) above += heightOf(i, seen, average)
+        val room = total(count, seen) - viewport
+        return if (room <= 0f) 0f else ((above + firstOffset) / room).coerceIn(0f, 1f)
+    }
+
+    /** The item and the distance into it that put the list [fraction] of the way down. */
+    fun target(count: Int, seen: Map<Int, Int>, viewport: Int, fraction: Float): Pair<Int, Int> {
+        if (count <= 0) return 0 to 0
+        val average = average(seen)
+        val goal = fraction.coerceIn(0f, 1f) * (total(count, seen) - viewport).coerceAtLeast(0f)
+        var at = 0f
+        for (i in 0 until count) {
+            val h = heightOf(i, seen, average)
+            if (at + h > goal || i == count - 1) return i to (goal - at).coerceAtLeast(0f).roundToInt()
+            at += h
+        }
+        return count - 1 to 0
+    }
+}
+
+/** A page's list as the scroll bar sees it, and whether it's being dragged by the edge now. */
+@Stable
+class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
+    /** While a finger drags the list by the edge: the rows' ⋮ fade away and the bar shows. */
+    var scrubbing by mutableStateOf(false)
+        internal set
+
+    /** How tall the bar's track is, for turning a finger's travel into the list's. */
+    internal var trackHeight by mutableIntStateOf(0)
+
+    private val seen = HashMap<Int, Int>()
+
+    private fun measure() {
+        for ((i, h) in geometry.visible()) if (h > 0) seen[i] = h
+    }
+
+    /** How far down the list is now (0 to 1). */
+    fun fraction(): Float {
+        measure()
+        return ScrollEstimate.fraction(geometry.count, seen, geometry.first, geometry.firstOffset, geometry.viewport)
+    }
+
+    internal suspend fun scrollToFraction(f: Float) {
+        measure()
+        val (index, offset) = ScrollEstimate.target(geometry.count, seen, geometry.viewport, f)
+        geometry.scrollTo(index, offset)
+    }
+}
+
+/** The page's edge scroll, for its rows: a ⋮ fades away while it's dragged. Null outside such a page. */
+val LocalEdgeScroll = staticCompositionLocalOf<EdgeScroll?> { null }
+
+/** Whether a gesture that has moved [dx], [dy] from where it started is the scroll bar's: up or down past [slop]. */
+internal fun edgeDragStarts(dx: Float, dy: Float, slop: Float): Boolean = abs(dy) > slop && abs(dy) > abs(dx)
+
+/** Where the list goes for a finger [moved] down the page since the drag began at [from]. */
+internal fun edgeDragFraction(from: Float, moved: Float, track: Int): Float =
+    if (track <= 0) from else (from + moved / track).coerceIn(0f, 1f)
+
+/**
+ * The page's drags at its right edge, seen before the rows (the initial pass): one going up or down becomes the scroll
+ * bar, and is kept from the list and the rows; a tap or a sideways drag goes on to them as usual.
+ */
+private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics: HapticFeedback): Modifier = pointerInput(edge) {
+    val zone = EDGE_ZONE.toPx()
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (down.position.x < size.width - zone || !scrollsAtAll(edge.geometry.scrollable.canScrollBackward, edge.geometry.scrollable.canScrollForward)) {
+            return@awaitEachGesture
+        }
+        var from = 0f
+        try {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    if (edge.scrubbing) change.consume()
+                    break
+                }
+                val dx = change.position.x - down.position.x
+                val dy = change.position.y - down.position.y
+                if (!edge.scrubbing) {
+                    if (edgeDragStarts(dx, dy, slop)) {
+                        from = edge.fraction()
+                        edge.scrubbing = true
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    } else if (abs(dx) > slop) {
+                        break
+                    } else {
+                        continue
+                    }
+                }
+                change.consume()
+                val f = edgeDragFraction(from, dy, edge.trackHeight.takeIf { it > 0 } ?: size.height)
+                scope.launch { edge.scrollToFraction(f) }
+            }
+        } finally {
+            edge.scrubbing = false
+        }
+    }
+}
+
+/** A page with a list of music, its scroll bar on the right ([EdgeScroll]). [top] as for the bar: null under a see-through top bar. */
+@Composable
+fun ListScrollBox(
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+    top: Dp? = null,
+    labelAt: (Int) -> String? = { null },
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val edge = remember(state) { EdgeScroll(ListGeometry(state)) }
+    EdgeScrollBox(edge, modifier, top, labelAt, content)
+}
+
+/** [ListScrollBox] for a grid. */
+@Composable
+fun GridScrollBox(
+    state: LazyGridState,
+    modifier: Modifier = Modifier,
+    top: Dp? = null,
+    labelAt: (Int) -> String? = { null },
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val edge = remember(state) { EdgeScroll(GridGeometry(state)) }
+    EdgeScrollBox(edge, modifier, top, labelAt, content)
+}
+
+@Composable
+private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, content: @Composable BoxScope.() -> Unit) {
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    CompositionLocalProvider(LocalEdgeScroll provides edge) {
+        Box(modifier.edgeScroll(edge, scope, haptics)) {
+            content()
+            ScrollRail(edge, top, labelAt)
+        }
+    }
+}
+
+/** The room a page's see-through top bar takes under the status bar, which the bar stays below. */
+private val GLASS_BAR_ROOM = 56.dp  // spacing: exact (the top bar's height)
+
+/** The bar itself: a faint track and the thumb where the list is, shown while the list moves or is dragged. */
+@Composable
+private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> String?) {
+    val scrolls by remember(edge) { derivedStateOf { scrollsAtAll(edge.geometry.scrollable.canScrollBackward, edge.geometry.scrollable.canScrollForward) } }
+    if (!scrolls) return
+    WhileScrolling(
+        scrolling = edge.geometry.scrollable.isScrollInProgress || edge.scrubbing,
+        modifier = Modifier.align(Alignment.TopEnd)
+            .then(if (top == null) Modifier.statusBarsPadding().padding(top = GLASS_BAR_ROOM) else Modifier.padding(top = top))
+            .padding(bottom = bottomBarPadding(Space.Small)),
+    ) { _ ->
+        val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
+        val bubble = if (edge.scrubbing) labelAt(edge.geometry.first) else null
+        Rail(fraction, held = edge.scrubbing, bubble = bubble, onHeight = { edge.trackHeight = it })
+    }
+}
+
+/**
+ * The track, the thumb at [fraction] (the accent while [held]) and, when given, the [bubble] level with it. Also drawn
+ * by [FastScrollBar] (Your Library, Home's shelves), with its own touches on [modifier].
+ */
+@Composable
+internal fun Rail(
+    fraction: Float,
+    held: Boolean,
+    bubble: String?,
+    modifier: Modifier = Modifier,
+    name: String = "Scroll bar",
+    tag: String = "scrollHandle",
+    thumbTag: String = "scrollThumb",
+    onHeight: (Int) -> Unit = {},
+) {
+    var height by remember { mutableIntStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val thumbPx = with(density) { THUMB_LENGTH.roundToPx() }
+    val gapPx = with(density) { Space.Small.roundToPx() }
+    Box(
+        modifier
+            .fillMaxHeight()
+            .width(AlphabetBarWidth)
+            .onSizeChanged { height = it.height; onHeight(it.height) }
+            .semantics { contentDescription = name }
+            .testTag(tag),
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxHeight()
+                .width(2.dp)  // spacing: exact (hairline track)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f), Corner.Round),
+        )
+        val thumbY = (fraction * (height - thumbPx)).roundToInt().coerceAtLeast(0)
+        Box(
+            Modifier
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(Constraints.fixed(with(density) { THUMB_THICKNESS.roundToPx() }, thumbPx))
+                    layout(constraints.maxWidth, constraints.maxHeight) { p.place((constraints.maxWidth - p.width) / 2, thumbY) }
+                }
+                .clip(Corner.Round)
+                .background(if (held) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                .testTag(thumbTag),
+        )
+        bubble?.let { text ->
+            // A bubble pointing at the bar, level with the thumb, placed outside the bar without taking room.
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .layout { measurable, _ ->
+                        val p = measurable.measure(Constraints())
+                        layout(0, 0) {
+                            p.place(-(p.width + gapPx), (thumbY + thumbPx / 2 - p.height / 2).coerceIn(0, (height - p.height).coerceAtLeast(0)))
+                        }
+                    }
+                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50))  // shape: exact
+                    .padding(horizontal = Space.Page, vertical = Space.Medium),
+            ) {
+                Text(text, color = OnAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)  // text: exact
+            }
+        }
+    }
+}
+
+private val THUMB_LENGTH = 44.dp
+private val THUMB_THICKNESS = 6.dp

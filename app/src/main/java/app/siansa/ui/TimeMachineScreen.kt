@@ -170,7 +170,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         ?: "How you listened, any month or year."
     val mostPlayed = shown?.topArtists?.firstOrNull()?.let { "Most played: ${it.name}" }.orEmpty()
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
@@ -198,8 +198,6 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
                 }
             }
         }
-        // The quick-scroll handle while the list scrolls (issue #1775).
-        ListScrollHandle(timeMachineState)
     }
     result.valueOrNull()?.let { tm ->
         if (creating) CreateMemory(tm, nav) { creating = false }

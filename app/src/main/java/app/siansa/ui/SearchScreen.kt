@@ -469,7 +469,7 @@ private fun SearchResultsList(
         || !books.isNullOrEmpty()
     val bySound = !soundSongs.isNullOrEmpty()
     val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
-    Box(Modifier.fillMaxSize()) {
+    ListScrollBox(resultsState, Modifier.fillMaxSize(), top = 0.dp) {
         LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
             if (results != null && !byName && !bySound && !soundBusy) {
@@ -550,8 +550,6 @@ private fun SearchResultsList(
             }
             item { Spacer(Modifier.size(Space.Small)) }
         }
-        // The quick-scroll handle while the list scrolls (issue #1775).
-        ListScrollHandle(resultsState, top = 0.dp)
     }
 }
 

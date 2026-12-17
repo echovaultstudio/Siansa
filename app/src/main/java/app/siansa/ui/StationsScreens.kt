@@ -363,7 +363,7 @@ fun PodcastScreen(nav: NavController, id: String) {
             return@Screen
         }
         val podcastState = androidx.compose.foundation.lazy.rememberLazyListState()
-        Box(Modifier.fillMaxSize()) {
+        ListScrollBox(podcastState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(state = podcastState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
                 if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
@@ -378,8 +378,6 @@ fun PodcastScreen(nav: NavController, id: String) {
                     }
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            ListScrollHandle(podcastState, top = padding.calculateTopPadding())
         }
     }
 }

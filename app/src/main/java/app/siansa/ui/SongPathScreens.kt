@@ -95,7 +95,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
 
     Screen("Song path", nav) { padding ->
         val songPathState = androidx.compose.foundation.lazy.rememberLazyListState()
-        Box(Modifier.fillMaxSize()) {
+        ListScrollBox(songPathState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(state = songPathState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 item {
                     Text(
@@ -194,8 +194,6 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                     }
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            ListScrollHandle(songPathState, top = padding.calculateTopPadding())
         }
     }
 }

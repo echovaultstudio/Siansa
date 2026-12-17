@@ -203,7 +203,7 @@ fun DscvrScreen(nav: NavController) {
         }
     }
 
-    Box(Modifier.fillMaxSize().testTag("flowPage")) {
+    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
         MoodGlow(look)
         val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
@@ -274,8 +274,6 @@ fun DscvrScreen(nav: NavController) {
                 }
             }
         }
-        // The quick-scroll handle while the list scrolls (issue #1775).
-        ListScrollHandle(flowState)
     }
 }
 

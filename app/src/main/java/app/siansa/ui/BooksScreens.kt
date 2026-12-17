@@ -341,7 +341,7 @@ fun BookScreen(nav: NavController, id: String) {
             val current = position?.currentSec ?: 0.0
             val chapterNow = if (b.podcast) null else b.chapterAt(current)
             val finished = !b.podcast && progress?.finished == true
-            Box(Modifier.fillMaxSize()) {
+            ListScrollBox(listState, Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
@@ -404,8 +404,6 @@ fun BookScreen(nav: NavController, id: String) {
                         }
                     }
                 }
-                // The quick-scroll handle while the list scrolls (issue #1775).
-                ListScrollHandle(listState)
             }
         }
         // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.

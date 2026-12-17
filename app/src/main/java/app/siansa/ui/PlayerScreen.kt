@@ -1127,7 +1127,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
             )
         }
         Spacer(Modifier.height(Space.Tight))
-        Box(Modifier.fillMaxSize()) {
+        ListScrollBox(listState, Modifier.fillMaxSize(), top = 0.dp) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { index, song ->
                     // The song playing now: the playing bars over its cover, which pause and play (#345), and its title in
@@ -1160,8 +1160,6 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
                     }
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            ListScrollHandle(listState, top = 0.dp)
         }
     }
 }
