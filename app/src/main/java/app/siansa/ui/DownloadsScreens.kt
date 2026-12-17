@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -124,24 +123,6 @@ fun DownloadedMark(songId: String) {
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     if (songId in ids.done) {
         Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.padding(end = Space.Tight).size(IconSize.Small))
-    }
-}
-
-/** "Download" in a song's menu, or "Remove download" when the song itself was chosen. */
-@Composable
-fun SongDownloadMenuItem(song: Song, close: () -> Unit) {
-    val graph = LocalGraph.current
-    val ids by graph.downloads.ids.collectAsStateWithLifecycle()
-    val item = remember(song.id) { song.offlineItem() }
-    when {
-        item.key in ids.items -> DropdownMenuItem(text = { Text("Remove download") }, onClick = {
-            close()
-            graph.downloads.drop(item.key)
-        })
-        song.id !in ids.done && song.id !in ids.waiting -> DropdownMenuItem(text = { Text("Download") }, onClick = {
-            close()
-            graph.downloads.choose(item, listOf(song))
-        })
     }
 }
 

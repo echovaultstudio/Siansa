@@ -132,9 +132,12 @@ internal fun AlbumActions(
 
 private fun songsLabel(n: Int) = if (n == 1) "1 song" else "$n songs"
 
-/** One line of the sheet: an icon (or a download's progress), what it does, and what it means. */
+/**
+ * One line of an album's or a song's card: an icon (or a download's progress), what it does, and what it means.
+ * [tint] colours the icon (a liked song's red heart); [accent] is the accent's colour.
+ */
 @Composable
-private fun ActionLine(
+internal fun ActionLine(
     icon: ImageVector?,
     text: String,
     note: String? = null,
@@ -142,6 +145,21 @@ private fun ActionLine(
     more: Boolean = false,
     accent: Boolean = false,
     progress: Float? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    onClick: () -> Unit,
+) = ActionLineOf(icon?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(it) }, text, note, tag, more, accent, progress, tint, onClick)
+
+/** [ActionLine] with a drawn icon ([icon], such as Similar albums' own). */
+@Composable
+internal fun ActionLineOf(
+    icon: androidx.compose.ui.graphics.painter.Painter?,
+    text: String,
+    note: String? = null,
+    tag: String,
+    more: Boolean = false,
+    accent: Boolean = false,
+    progress: Float? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -153,7 +171,7 @@ private fun ActionLine(
             if (progress != null) {
                 CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(22.dp), color = Accent, strokeWidth = 2.5.dp)
             } else if (icon != null) {
-                Icon(icon, contentDescription = null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurface)
+                Icon(icon, contentDescription = null, tint = tint ?: if (accent) Accent else MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.width(Space.Page))

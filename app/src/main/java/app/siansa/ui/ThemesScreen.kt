@@ -192,6 +192,18 @@ fun ThemesScreen(nav: NavController) {
                 }
             }
 
+            // How pages of songs (albums, playlists, genres, mixes) list them: everything, or only the names (issue #1771).
+            if (!app.siansa.BuildConfig.TV_APP) SettingsGroup("Song lists", tag = "song-lists") {
+                PickOne(
+                    "Songs on a page", settings.cleanSongLists, listOf(false, true), "songListStyle", { if (it) "Clean" else "Full" },
+                    hint = if (settings.cleanSongLists) "Albums, playlists, genres and mixes show only each song's name and ⋮. Hold a song for its options." else "Albums, playlists, genres and mixes show each song's number, length and ⋮. Hold a song for its options too.",
+                    optionTag = { if (it) "clean" else "full" },
+                ) {
+                    AppLog.i("Themes", "Song lists: ${if (it) "clean" else "full"}")
+                    graph.settings.setCleanSongLists(it)
+                }
+            }
+
             // What the app says about itself, in four kinds with a colour each (issue #1731). "Status colours", not
             // "Notices": those are Home's chips, whose icons are coloured under Settings › Home (issue #1733).
             SettingsGroup("Status colours", tag = "status-colours") {

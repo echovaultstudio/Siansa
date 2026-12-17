@@ -110,6 +110,7 @@ import androidx.compose.ui.graphics.lerp
 import app.siansa.ui.nowPlayingCardColor
 import app.siansa.ui.pageBottomColor
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.material.icons.rounded.Delete
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -975,6 +976,39 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }) {
                         app.siansa.ui.AlbumActions(album, 24, stars = 4, download = app.siansa.ui.AlbumDownload(true, 9, 24),
                             onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {})
+                    }
+                }
+            },
+            // A song's card (issue #1771), from its ⋮ or by holding it: the same design as the album's ⊕ card, with a queue's own
+            // lines after the download, and a long name.
+            Scene("song_card") {
+                Column {
+                    val song = app.siansa.data.Song("s1", "Harbour Lights (Extended Night Mix, Remastered Unbelievably Long)", artist = "Glass Harbour", album = "Low Tide", albumId = "al1", artistId = "ar1", durationSec = 218)
+                    val none: () -> Unit = {}
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
+                        androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF1E5C8A)))
+                    }) {
+                        app.siansa.ui.SongCard(
+                            song, stars = 4, liked = true, download = app.siansa.ui.SongDownload.NONE, artists = 1,
+                            actions = app.siansa.ui.SongCardActions(
+                                rate = {}, playNext = none, queue = none, like = none, playlist = none, mix = none, path = none,
+                                similar = none, similarAlbums = none, download = none, album = none, artist = none, details = none,
+                            ),
+                            close = none,
+                        ) { close ->
+                            app.siansa.ui.SongCardLine(Icons.Rounded.Delete, "Remove from queue", "queueRemove", close) {}
+                        }
+                    }
+                }
+            },
+            // Settings › Theme › Song lists (issue #1771): Full or Clean.
+            Scene("song_lists_setting") {
+                Column(Modifier.padding(Space.Page)) {
+                    SettingsGroup("Song lists") {
+                        app.siansa.ui.PickOne(
+                            "Songs on a page", true, listOf(false, true), "songListStyle", { if (it) "Clean" else "Full" },
+                            hint = "Albums, playlists, genres and mixes show only each song's name and ⋮. Hold a song for its options.",
+                        ) {}
                     }
                 }
             },

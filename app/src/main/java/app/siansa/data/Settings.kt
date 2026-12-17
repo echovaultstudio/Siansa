@@ -212,6 +212,11 @@ data class AppSettings(
     val imageCacheMb: Int = 500,
     val animatedCovers: Boolean = animatedCoversByDefault(app.siansa.BuildConfig.TV_APP),
     /**
+     * Songs on a page of them, such as an album, a playlist, a genre or a mix (Settings › Theme › Song lists): Full shows each song's number,
+     * length and ⋮; Clean only its name and ⋮, with the playing bars beside the song playing now.
+     */
+    val cleanSongLists: Boolean = false,
+    /**
      * The cover's colours, everywhere (one switch in Style, the owner's 10 Nov): now playing's seek bar, Play and device
      * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
      */
@@ -656,6 +661,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
         // Off from the start on the TV app (issue #945): an animation costs a TV more than it gives.
         animatedCovers = prefs.getBoolean("animated_covers", animatedCoversByDefault(app.siansa.BuildConfig.TV_APP)),
+        cleanSongLists = prefs.getBoolean("clean_song_lists", false),
         // Once two switches, now playing's and the pages': on if either was.
         dynamicColours = prefs.getBoolean(
             "dynamic_colours",
@@ -983,6 +989,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val off = if (on) _state.value.servicesOff - service.id else _state.value.servicesOff + service.id
         prefs.edit().putString("services_off", off.sorted().joinToString(",")).apply()
         _state.value = _state.value.copy(servicesOff = off)
+    }
+
+    fun setCleanSongLists(on: Boolean) {
+        prefs.edit().putBoolean("clean_song_lists", on).apply()
+        _state.value = _state.value.copy(cleanSongLists = on)
     }
 
     fun setAnimatedCovers(on: Boolean) {

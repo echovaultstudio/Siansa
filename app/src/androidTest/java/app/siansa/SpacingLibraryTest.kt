@@ -48,6 +48,8 @@ import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import org.junit.runner.RunWith
 
 /** Even spacing, measured on a real screen: Your Library, artist, album, playlist and book pages, album grids, song rows and Downloads. Shared setup in [SpacingCheck]. */
@@ -320,6 +322,35 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Lengths line up", with(compose.density) { lengths[0].right.toDp() }, with(compose.density) { lengths[1].right.toDp() }, 1.dp)
         val title = compose.onNodeWithText(long.title, substring = true, useUnmergedTree = true).getBoundsInRoot()
         assertTrue("A gap after the title: ${title.right} vs ${lengths[0].left}", title.right <= with(compose.density) { lengths[0].left.toDp() } - Space.Small + 1.dp)
+    }
+
+    /**
+     * A song's card (issue #1771): holding the row opens it, and so does its ⋮; in a Clean list the row has no length but
+     * keeps its ⋮.
+     */
+    @Test fun holdingASongOrItsDotsOpensItsCard() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val song = app.siansa.data.Song("1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false, showLength = false) } }
+            }
+        }
+        assertEquals("Clean: no length", 0, compose.onAllNodesWithTag("songLength", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("songCard").assertExists()
+        compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitForIdle()
+        assertEquals("Closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("songMore").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("songCard").assertExists()
     }
 
     /** Album tiles (issue #338): the artist sits straight under the album name, a step under the cover. */
