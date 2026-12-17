@@ -606,12 +606,36 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         compose.onNodeWithTag("edgePage").performTouchInput {
             down(Offset(width - 10f, 20f))
-            // Past the bottom of the page: the whole height is the whole list, so this reaches its end.
-            repeat(40) { i -> moveTo(Offset(width - 10f, 20f + height * 1.1f * (i + 1) / 40f)) }
+            // To the bottom of the page: the end of the list (issue #1782).
+            repeat(40) { i -> moveTo(Offset(width - 10f, 20f + (height - 24f) * (i + 1) / 40f)) }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("scrollHandle").assertExists()
         compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
+    }
+
+    /**
+     * Issue #1782: a drag by the edge that starts halfway down the page, with the list already partway in, still reaches
+     * the end of the list by the bottom of the page.
+     */
+    @Test fun aDragStartedHalfwayDownStillReachesTheEnd() {
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, height / 2f))
+            repeat(30) { i -> moveTo(Offset(width - 10f, height / 2f + (height / 2f - 4f) * (i + 1) / 30f)) }
+            up()
+        }
         compose.waitForIdle()
         assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
     }
