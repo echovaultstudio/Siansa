@@ -166,7 +166,7 @@ fun DownloadsScreen(nav: NavController) {
 
     Screen(title = "Downloads", nav = nav) { padding ->
         val downloadsState = androidx.compose.foundation.lazy.rememberLazyListState()
-        Box(Modifier.fillMaxSize()) {
+        ListScrollBox(downloadsState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = downloadsState,
                 modifier = Modifier.fillMaxSize(),
@@ -286,8 +286,6 @@ fun DownloadsScreen(nav: NavController) {
                     }
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            ListScrollHandle(downloadsState, top = padding.calculateTopPadding())
         }
     }
     removing?.let { item -> RemoveDialog(item.name, onDismiss = { removing = null }) { graph.downloads.drop(item.key) } }
@@ -341,7 +339,7 @@ fun DownloadPickerScreen(nav: NavController) {
 
     Screen(title = "Add music", nav = nav) { padding ->
         val addMusicState = androidx.compose.foundation.lazy.rememberLazyListState()
-        Box(Modifier.fillMaxSize()) {
+        ListScrollBox(addMusicState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = addMusicState,
                 modifier = Modifier.fillMaxSize(),
@@ -411,8 +409,6 @@ fun DownloadPickerScreen(nav: NavController) {
                     }
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            ListScrollHandle(addMusicState, top = padding.calculateTopPadding())
         }
     }
 }

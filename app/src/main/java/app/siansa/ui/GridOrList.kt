@@ -17,12 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -162,7 +158,8 @@ fun AlbumsGridOrList(
             else -> null
         }
     }
-    Box(modifier) {
+    // The scroll bar as on every page (issue #1780), a letter in its bubble when the albums run A to Z.
+    GridScrollBox(state, modifier, top = 0.dp, labelAt = { i -> letterBy?.getOrNull(i - 1)?.let { AlphabetIndex.letterOf(it).toString() } }) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns = gridCells(grid),
             state = state,
@@ -179,7 +176,6 @@ fun AlbumsGridOrList(
                 else MediaRow(a.name, subtitle(a), a.coverArt, onClick = { onOpen(a) })
             }
         }
-        if (fast || scrollsAtAll(state.canScrollBackward, state.canScrollForward)) GridFastScroll(state, albums.size) { i -> FastScroll.nameLabel(i, albums.size, letterBy) }
     }
 }
 
@@ -200,7 +196,7 @@ fun ArtistsGridOrList(
     val fast = showFastScroll(artists.size)
     val letterBy = remember(artists) { artists.map { it.name }.takeIf { FastScroll.inLetterOrder(it) } }
     fun line(a: app.siansa.data.Artist) = if (a.albumCount > 0) "${a.albumCount} ${if (a.albumCount == 1) "album" else "albums"}" else "Artist"
-    Box(modifier) {
+    GridScrollBox(state, modifier, top = 0.dp, labelAt = { i -> letterBy?.getOrNull(i - 1)?.let { AlphabetIndex.letterOf(it).toString() } }) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns = gridCells(grid),
             state = state,
@@ -218,27 +214,7 @@ fun ArtistsGridOrList(
                 else MediaRow(a.name, line(a), cover, onClick = { onOpen(a) }, round = true)
             }
         }
-        if (fast || scrollsAtAll(state.canScrollBackward, state.canScrollForward)) GridFastScroll(state, artists.size) { i -> FastScroll.nameLabel(i, artists.size, letterBy) }
     }
 }
 
-/**
- * The quick-scroll handle over the right edge of a grid or list page whose first row is its header (beta testers
- * #24), whenever it scrolls (issue #1775). A long grid (30 or more) leaves [AlphabetBarWidth] free on the right for it,
- * so its tiles aren't under it; a shorter one that still scrolls has it float over its edge.
- */
-@Composable
-fun BoxScope.GridFastScroll(state: LazyGridState, count: Int, labelAt: (Int) -> String?) {
-    val scope = rememberCoroutineScope()
-    val positions = remember(count) { FastScroll.positions(count, headers = 1) }
-    ListFastScroll(
-        count = count,
-        positions = positions,
-        firstVisible = { state.firstVisibleItemIndex },
-        visible = { state.layoutInfo.visibleItemsInfo.size },
-        scrollTo = { i -> scope.launch { state.scrollToItem(i) } },
-        labelAt = labelAt,
-        modifier = Modifier.align(Alignment.TopEnd).padding(bottom = bottomBarPadding(Space.Small)),
-    )
-}
 

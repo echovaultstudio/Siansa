@@ -229,11 +229,7 @@ fun CollectionPage(
     val surface = MaterialTheme.colorScheme.surface
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
-    // Long lists get a handle on the right to move through them quickly (beta testers #24). It floats over the rows'
-    // right edge while the list scrolls, so every list's ⋮ sits in the same place, long or short, and works.
-    val fast by remember(songs) { derivedStateOf { songs != null && scrollsAtAll(listState.canScrollBackward, listState.canScrollForward) } }
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
-    val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     // Dynamic colours: the cover's colour for Play only (BigPlayButton reads it). A page without a picture (a radio, a
     // mix, a card) takes its own cover's colour, so every Play button follows the switch (the owner, 10 Nov).
@@ -257,7 +253,13 @@ fun CollectionPage(
         notePlayed()
     }
     CompositionLocalProvider(LocalPlayColours provides playColours) {
-    Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
+    // The page's scroll bar (issue #1780): by the edge anywhere, smooth from top to bottom; a sorted list's letter or
+    // month in the bubble, nothing for the page's own order.
+    ListScrollBox(
+        listState,
+        Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y },
+        labelAt = { i -> songs?.let { list -> FastScroll.itemAt(positions, i).let { k -> list.getOrNull(k)?.let { song -> scrollLabel?.invoke(k, song) } } } },
+    ) {
         if (showCovers && songs != null) {
             val covers = remember(songs) { songs.map { it.cover } }
             PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
@@ -373,24 +375,6 @@ fun CollectionPage(
 
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
-        if (fast && songs != null) {
-            // Only while the list moves (issue #1773): hidden, it takes no touches, so the rows' ⋮ under it work.
-            WhileScrolling(
-                scrolling = pastHeader && listState.isScrollInProgress,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 56.dp, bottom = bottomBarPadding(Space.Small)),  // spacing: exact (below the top bar)
-            ) { onTouching ->
-                ListFastScroll(
-                    count = songs.size,
-                    positions = positions,
-                    firstVisible = { listState.firstVisibleItemIndex },
-                    visible = { listState.layoutInfo.visibleItemsInfo.size },
-                    scrollTo = { i -> scope.launch { listState.scrollToItem(i) } },
-                    labelAt = { i -> songs.getOrNull(i)?.let { song -> scrollLabel?.invoke(i, song) } ?: FastScroll.positionLabel(i, songs.size) },
-                    onTouching = onTouching,
-                )
-            }
-        }
-
         // No Play and no heart up here (the owner, 15 Nov): only what a page gives it (a playlist's menu).
         GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
             // The pin: this page in Home's Shortcuts (the owner, 30 Nov), then what the page gives the bar.

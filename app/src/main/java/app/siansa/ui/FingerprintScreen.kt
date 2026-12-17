@@ -88,8 +88,8 @@ private fun FingerprintPage(nav: NavController) {
     val pictures = rememberLoadedPictures(covers, HEADER_SMALL_PICTURE)
     val tint = rememberHeaderTint(pictures.firstOrNull(), "fingerprint-tint")
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val fingerprintState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val fingerprintState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ListScrollBox(fingerprintState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(state = fingerprintState, modifier = Modifier.fillMaxSize().testTag("fingerprint"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, pictures, tint) {
@@ -146,8 +146,6 @@ private fun FingerprintPage(nav: NavController) {
                 }
             }
         }
-        // The quick-scroll handle while the list scrolls (issue #1775).
-        ListScrollHandle(fingerprintState)
     }
 }
 

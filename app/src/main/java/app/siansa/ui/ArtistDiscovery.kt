@@ -238,8 +238,8 @@ fun DiscoverBody(nav: NavController) {
     val previews = settings.discoverPreviews
     // A preview stops when the page is left.
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val discoverState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val discoverState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ListScrollBox(discoverState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(state = discoverState, modifier = Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
@@ -301,8 +301,6 @@ fun DiscoverBody(nav: NavController) {
                 }
             }
         }
-        // The quick-scroll handle while the list scrolls (issue #1775).
-        ListScrollHandle(discoverState)
     }
     open?.let { artist ->
         SuggestedArtistDialog(

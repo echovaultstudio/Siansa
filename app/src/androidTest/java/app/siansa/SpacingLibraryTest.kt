@@ -48,6 +48,8 @@ import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import org.junit.runner.RunWith
@@ -295,9 +297,10 @@ class SpacingLibraryTest : SpacingCheck() {
                 SiansaTheme { app.siansa.ui.AlbumsGridOrList(albums, page = "spacing-test-long", onOpen = {}) }
             }
         }
-        val bar = compose.onNodeWithTag("fastScroll").getBoundsInRoot()
+        // The scroll bar shows only while the grid moves (issue #1780); its room on the right is there all the time.
+        val page = compose.onRoot().getBoundsInRoot()
         val titles = (1..3).map { compose.onNodeWithText("Album $it").getBoundsInRoot() }
-        assertTrue("The third column ends before the handle: ${titles[2].right} vs ${bar.left}", titles[2].right <= bar.left + 1.dp)
+        assertTrue("The third column ends before the bar's room: ${titles[2].right} vs ${page.right}", titles[2].right <= page.right - app.siansa.ui.AlphabetBarWidth + 1.dp)
         assertEven("Even columns", titles[1].left - titles[0].left, titles[2].left - titles[1].left, 1.dp)
     }
 
@@ -584,6 +587,33 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Gap between albums", dp(covers[1].left - covers[0].right), Space.Medium, 1.dp)
         assertEven("Gap between genres", dp(tiles[1].left - tiles[0].right), Space.Medium, 1.dp)
         assertEven("Title to the row, albums and genres alike", dp(covers[0].top) - albumBox.top, dp(tiles[0].top) - genreBox.top, 1.dp)
+    }
+
+    /**
+     * The scroll bar by the edge (issue #1780): a drag down the right edge of a page, even starting on a row's ⋮, takes
+     * the list from its top to its end and shows the bar while it moves.
+     */
+    @Test fun draggingTheRightEdgeScrollsTheWholeList() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, 20f))
+            // Past the bottom of the page: the whole height is the whole list, so this reaches its end.
+            repeat(40) { i -> moveTo(Offset(width - 10f, 20f + height * 1.1f * (i + 1) / 40f)) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("scrollHandle").assertExists()
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
     }
 
     /** Your Library (issue #374): the quick-scroll handle is centred in its bar and reaches both ends. */

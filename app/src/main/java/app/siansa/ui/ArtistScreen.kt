@@ -317,7 +317,7 @@ fun ArtistScreen(nav: NavController, id: String) {
         var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
-        Box(Modifier.fillMaxSize()) {
+        GridScrollBox(gridState, Modifier.fillMaxSize()) {
             LazyVerticalGrid(
                 state = gridState,
                 // Three across, or one release per row in the list (issue #289).
@@ -459,8 +459,6 @@ fun ArtistScreen(nav: NavController, id: String) {
                     Spacer(Modifier.fillMaxWidth().height(with(density) { footerPx.toDp() }).testTag("artistPageEnd"))
                 }
             }
-            // The quick-scroll handle while the list scrolls (issue #1775).
-            GridScrollHandle(gridState)
         }
     }
 }

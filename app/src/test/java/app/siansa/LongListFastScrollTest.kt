@@ -87,9 +87,9 @@ class LongListFastScrollTest {
         for (page in pages) {
             // Its code without comments, so a call left in a comment doesn't count.
             val code = java.io.File(ui, page).readLines().map { it.substringBefore("//") }.filterNot { it.trimStart().startsWith("*") }.joinToString("\n")
-            assertTrue("$page has no quick-scroll handle", Regex("""\b(List|Grid)ScrollHandle\(\w+""").containsMatchIn(code))
+            assertTrue("$page has no scroll bar", Regex("""\b(List|Grid)ScrollBox\(\w+""").containsMatchIn(code))
         }
-        assertTrue("Album, playlist and genre pages", java.io.File(ui, "CollectionPage.kt").readText().contains("ListFastScroll("))
+        assertTrue("Album, playlist and genre pages", java.io.File(ui, "CollectionPage.kt").readText().contains("ListScrollBox("))
     }
 
     @Test fun theHandleShowsOnlyWhileTheListMoves() {
