@@ -9,7 +9,7 @@ import java.io.File
 /** The playing bars that mark the song playing now in a list ([PlayingBars]). */
 class PlayingBarsTest {
     @Test fun fourBarsAndThreeGapsFillASquare() {
-        assertEquals(BARS_SIZE.value, 4 * BAR_WIDTH.value + 3 * BAR_GAP.value, 0.01f)
+        assertEquals(BARS_SIZE.value, 4 * BAR_WIDTH.value + 3 * BAR_APART.value, 0.01f)
     }
 
     @Test fun aPausedBarIsARoundDot() {
