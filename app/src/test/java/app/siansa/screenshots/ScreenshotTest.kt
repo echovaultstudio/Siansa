@@ -1385,7 +1385,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The song playing in a list: the playing bars in place of its number, standing still as with animations off
-            // (playing, then paused as dots), and white over a dimmed cover; no band behind the row.
+            // (playing, then paused as dots), and over a dimmed cover, all in the accent; no band behind the row.
             Scene("playing_bars") {
                 val accent = MaterialTheme.colorScheme.primary
                 @Composable
@@ -1414,16 +1414,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Line({
                         number("2")
                         Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF6A3FB5))) {
-                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                                app.siansa.ui.PlayingBars(true, Color.White, moving = false)
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = app.siansa.ui.COVER_DIM)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, app.siansa.ui.barsOnCover(app.siansa.ui.Selected), moving = false)
                             }
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
                     }, "A number and a cover", on = true)
                     Line({
                         Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF1E5C8A))) {
-                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                                app.siansa.ui.PlayingBars(true, Color.White, moving = false)
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = app.siansa.ui.COVER_DIM)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, app.siansa.ui.barsOnCover(app.siansa.ui.Selected), moving = false)
                             }
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))

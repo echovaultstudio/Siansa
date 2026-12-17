@@ -811,6 +811,15 @@ fun SongRow(
     }
 }
 
+/** How much a cover is dimmed under the playing bars, so they read on it. */
+internal const val COVER_DIM = 0.6f
+
+/** The lightest a cover can be once dimmed ([COVER_DIM] over white), which the bars must stand out on. */
+internal val DIMMED_COVER_LIGHTEST = Color(0xFF666666)
+
+/** The playing bars' colour over a cover: [accent] in a shade with at least 3:1 on any dimmed cover (WCAG 1.4.11). */
+internal fun barsOnCover(accent: Color): Color = shadeOn(accent, DIMMED_COVER_LIGHTEST, 3f)
+
 /** Where a song row puts the playing bars: in place of its number, over its cover, or nowhere. */
 internal enum class BarsSpot { NUMBER, COVER, NONE }
 
@@ -830,8 +839,8 @@ internal fun playPauseLabel(isPlaying: Boolean): String = if (isPlaying) "Pause"
 
 /**
  * The play/pause toggle on the song playing now in a list (issue #345), drawn as the playing bars ([PlayingBars]):
- * moving while it plays, dots while it's paused; a tap pauses or plays on. Over a cover it dims the cover and the
- * bars are white, so they read on any artwork; in place of a track number they're in the theme's colour.
+ * moving while it plays, dots while it's paused; a tap pauses or plays on. They're in the theme's colour; over a
+ * cover it dims the cover under them, so they read on any artwork.
  */
 @Composable
 private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolean) {
@@ -841,7 +850,7 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     Box(
         modifier
             .clip(shape)
-            .background(if (overCover) Color.Black.copy(alpha = 0.45f) else Color.Transparent)
+            .background(if (overCover) Color.Black.copy(alpha = COVER_DIM) else Color.Transparent)
             .clickable(onClickLabel = playPauseLabel(playing)) {
                 AppLog.d("Ui", "Now playing row: ${if (playing) "pause" else "play"}")
                 graph.player.togglePlay()
@@ -852,7 +861,9 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     ) {
         PlayingBars(
             playing,
-            colour = if (overCover) Color.White else MaterialTheme.colorScheme.primary,
+            // The theme's accent everywhere. Over a cover: the accent as picked (light theme's deeper shade would sink
+            // into dark artwork), lightened where needed to stand out on the dimmed cover, whatever its picture.
+            colour = if (overCover) barsOnCover(Selected) else MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }
