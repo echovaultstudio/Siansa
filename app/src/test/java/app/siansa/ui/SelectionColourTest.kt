@@ -132,4 +132,27 @@ class SelectionColourTest {
         assertEquals(SelectionColour.PINK, SelectionColour.parse("PINK"))
         assertEquals("Match theme", SelectionColour.THEME.label)
     }
+
+    /**
+     * Issue #1796: the colour picker's own buttons take the accent the picked colour will give, as it changes: with
+     * Match theme a new colour is a new accent; with an accent of its own, the accent stays.
+     */
+    @Test fun thePickersButtonsTakeThePickedColoursAccent() {
+        val darkPage = Color(0xFF1E1E1E)
+        val pink = 0xFFEB3E86.toInt()
+        val teal = 0xFF0E9AA7.toInt()
+        val pinkAccent = pickedAccent(SelectionColour.THEME, pink, darkPage, dark = true)
+        val tealAccent = pickedAccent(SelectionColour.THEME, teal, darkPage, dark = true)
+        assertNotEquals("A new colour, a new accent", pinkAccent, tealAccent)
+        val (pinkHue) = hslOf(pinkAccent)
+        assertTrue("Pink stays pink: $pinkHue", pinkHue in 300f..360f)
+        assertTrue("It can be read on the page", contrastOf(pinkAccent, darkPage) >= 3f)
+        assertEquals(
+            "An accent of its own stays as the colour changes",
+            pickedAccent(SelectionColour.BLUE, pink, darkPage, dark = true),
+            pickedAccent(SelectionColour.BLUE, teal, darkPage, dark = true),
+        )
+        val lightPage = Color(0xFFFAFAFA)
+        assertTrue("And on a light page", contrastOf(pickedAccent(SelectionColour.THEME, pink, lightPage, dark = false), lightPage) >= 3f)
+    }
 }

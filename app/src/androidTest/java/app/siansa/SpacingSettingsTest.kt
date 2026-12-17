@@ -15,6 +15,9 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -76,6 +79,32 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
+    /**
+     * "Your colour" (issue #1796): with the accent matching the theme, Use this colour is in the colour being picked,
+     * and turns to a new one as soon as it's tapped.
+     */
+    @Test fun thePickersButtonTakesThePickedColour() {
+        compose.setContent {
+            SiansaTheme(app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, selection = app.siansa.ui.SelectionColour.THEME)) {
+                androidx.compose.material3.Surface {
+                    app.siansa.ui.YourColourPicker(0xFF0E9AA7.toInt(), onCancel = {}, onUse = {}, modifier = Modifier.padding(Space.Page))
+                }
+            }
+        }
+        fun buttonColour(): Int {
+            val image = compose.onNodeWithTag("useColour").captureToImage().asAndroidBitmap()
+            // A point on the button's fill, clear of its words: a little in from its left end.
+            return image.getPixel(image.width / 12, image.height / 2)
+        }
+        fun hue(argb: Int): Float = FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) }[0]
+        val teal = buttonColour()
+        assertTrue("Teal to start: ${hue(teal)}", hue(teal) in 150f..210f)
+        compose.onNodeWithContentDescription("#D81B60").performClick()
+        compose.waitForIdle()
+        val pink = buttonColour()
+        assertTrue("Pink once pink is picked: ${hue(pink)}", hue(pink) >= 300f || hue(pink) <= 15f)
+    }
+
     @Test fun equaliserPresetChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
