@@ -1001,17 +1001,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Settings › Theme › Song lists (issue #1771): Full or Clean.
-            Scene("song_lists_setting") {
-                Column(Modifier.padding(Space.Page)) {
-                    SettingsGroup("Song lists") {
-                        app.siansa.ui.PickOne(
-                            "Songs on a page", true, listOf(false, true), "songListStyle", { if (it) "Clean" else "Full" },
-                            hint = "Albums, playlists, genres and mixes show only each song's name and ⋮. Hold a song for its options.",
-                        ) {}
-                    }
-                }
-            },
             Scene("album_cover_sheet") {
                 app.siansa.ui.AlbumCoverChoices("Grand Theft Auto VI: The Album (Original Soundtrack, Deluxe Edition)") {}
             },
@@ -1421,6 +1410,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Line({ number("2") }, "Saltwater Letters", on = false)
                     Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) } }, "Harbour Lights, Extended Night Mix Unbelievably Long", on = true)
                     Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(false, accent, moving = false) } }, "Harbour Lights (paused)", on = true)
+                    // A rank and a cover (Your listening's top songs): the bars take the number's place.
+                    Line({
+                        Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) }
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF6A3FB5)))
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
+                    }, "A number and a cover", on = true)
                     Line({
                         Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF1E5C8A))) {
                             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {

@@ -173,9 +173,6 @@ each with one plain choice:
   it needs to be to stand out from what's behind it, in the light theme too.
 - **Status bar** (the clock and battery): **See-through** (the app shows behind it), **Black**, or **Hidden** for
   full screen. When it's hidden, swipe down from the top of the screen to see it for a moment; on phones with a camera hole at the top, pages stay just below it.
-- **Song lists**: how a page of songs (an album, a playlist, a genre or a mix) lists them. **Full** (to start with)
-  shows each song's number, its length and **⋮**; **Clean** shows only each song's name and **⋮**, with the moving
-  bars beside the song playing. Either way, hold a song for its options.
 - **Animated covers**: when an album folder has an animated cover (cover.gif or cover.webp), it moves on the album
   page and in now playing. Lists and the Library show its first frame, read from the start of the file, so a big
   animation is only downloaded where it plays.

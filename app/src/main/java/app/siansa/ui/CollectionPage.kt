@@ -232,19 +232,17 @@ fun CollectionPage(
     val surface = MaterialTheme.colorScheme.surface
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
-    // Long lists get a handle on the right to move through them quickly (beta testers #24); the songs make
-    // room for it.
+    // Long lists get a handle on the right to move through them quickly (beta testers #24). It floats over the rows'
+    // right edge, so every list's ⋮ sits in the same place, long or short.
     val fast = songs != null && showFastScroll(songs.size)
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
     val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val rowEnd = if (fast) AlphabetBarWidth else 0.dp
 
     // Dynamic colours: the cover's colour for Play only (BigPlayButton reads it). A page without a picture (a radio, a
     // mix, a card) takes its own cover's colour, so every Play button follows the switch (the owner, 10 Nov).
     val backdrop = pageBackdrop(surface, color)
     val fromCover = rememberPageColours(coverId, backdrop, where = "Page \"$title\"", tint = color)
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
-    val clean = pageSettings.cleanSongLists
     val dynamicOn = pageSettings.dynamicColours
     val ownColours = remember(coverId, coverColour, color, backdrop, dynamicOn) {
         if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
@@ -341,7 +339,7 @@ fun CollectionPage(
                     val playing = playingIndex(songs, player.current)
                     songs.forEachIndexed { index, song ->
                         discs[index]?.let { header ->
-                            item(key = "disc-$index-${header.disc}", contentType = "disc") { Box(Modifier.padding(end = rowEnd)) { DiscHeading(header.label, color) } }
+                            item(key = "disc-$index-${header.disc}", contentType = "disc") { DiscHeading(header.label, color) }
                         }
                         item(key = "$index-${song.id}", contentType = "song") {
                             val now = index == playing
@@ -350,27 +348,19 @@ fun CollectionPage(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(end = rowEnd)
                                     .then(if (last != null) Modifier.lastPlayedLine(Accent) else Modifier)
                                     .testTag(if (now) "collectionNowPlaying" else if (last != null) "collectionLastPlayed" else "collectionRow"),
                             ) {
                                 SongRow(
                                     song = song,
                                     onClick = { if (playAs != null) playAs(song) else graph.player.play(songs, index); notePlayed() },
-                                    // Clean (Settings › Theme › Song lists, issue #1771): no numbers or lengths; the song playing
-                                    // keeps a place at the left for its bars when there are no covers.
-                                    leading = when {
-                                        !clean -> if (numbered) song.track?.toString() ?: "${index + 1}" else null
-                                        now && !showCovers -> ""
-                                        else -> null
-                                    },
+                                    leading = if (numbered) song.track?.toString() ?: "${index + 1}" else null,
                                     highlighted = now,
                                     showCover = showCovers,
                                     subtitle = subtitle,
                                     nowPlaying = now,
                                     extraMenu = { close -> songMenu?.invoke(index, song, close) },
                                     subtitleAccent = last != null,
-                                    showLength = !clean,
                                 )
                             }
                         }
