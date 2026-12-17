@@ -244,6 +244,7 @@ fun CollectionPage(
     val backdrop = pageBackdrop(surface, color)
     val fromCover = rememberPageColours(coverId, backdrop, where = "Page \"$title\"", tint = color)
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
+    val clean = pageSettings.cleanSongLists
     val dynamicOn = pageSettings.dynamicColours
     val ownColours = remember(coverId, coverColour, color, backdrop, dynamicOn) {
         if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
@@ -356,13 +357,20 @@ fun CollectionPage(
                                 SongRow(
                                     song = song,
                                     onClick = { if (playAs != null) playAs(song) else graph.player.play(songs, index); notePlayed() },
-                                    leading = if (numbered) song.track?.toString() ?: "${index + 1}" else null,
+                                    // Clean (Settings › Theme › Song lists, issue #1771): no numbers or lengths; the song playing
+                                    // keeps a place at the left for its bars when there are no covers.
+                                    leading = when {
+                                        !clean -> if (numbered) song.track?.toString() ?: "${index + 1}" else null
+                                        now && !showCovers -> ""
+                                        else -> null
+                                    },
                                     highlighted = now,
                                     showCover = showCovers,
                                     subtitle = subtitle,
                                     nowPlaying = now,
                                     extraMenu = { close -> songMenu?.invoke(index, song, close) },
                                     subtitleAccent = last != null,
+                                    showLength = !clean,
                                 )
                             }
                         }

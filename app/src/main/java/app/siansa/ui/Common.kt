@@ -695,15 +695,14 @@ fun SongRow(
     autoAdded: Boolean = false,
     // The subtitle in the accent colour, for a note about the song rather than its artist (issue #367).
     subtitleAccent: Boolean = false,
+    // The song's length at the right; Clean song lists leave it out (issue #1771).
+    showLength: Boolean = true,
 ) {
     val graph = LocalGraph.current
-    val nav = LocalNav.current
-    val sheet = LocalPlayerSheet.current
-    val openArtist = rememberArtistOpener(beforeOpen = { sheet.close() })
     val launch = rememberPlayLauncher()
+    // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
-    var rate by remember { mutableStateOf(false) }
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val unavailable = connection.offline && !graph.downloads.isDownloaded(song.id)
@@ -713,7 +712,8 @@ fun SongRow(
                 .fillMaxWidth()
                 .then(rowBackground)
                 .alpha(if (unavailable) 0.38f else 1f)
-                .clickable(onClick = onClick)
+                // Held, the song's card opens, the same as its ⋮ (issue #1771); a buzz says so.
+                .combinedClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { menu = true })
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -766,7 +766,7 @@ fun SongRow(
                 )
             }
             DownloadedMark(song.id)
-            if (song.durationSec > 0) {
+            if (showLength && song.durationSec > 0) {
                 // A gap after a long title, and the same width for every length so they line up (issue #309).
                 Text(
                     formatDuration(song.durationSec.toLong()),
@@ -777,79 +777,7 @@ fun SongRow(
                     modifier = Modifier.padding(start = Space.Small).widthIn(min = DURATION_WIDTH).testTag("songLength"),
                 )
             }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Play next") }, onClick = {
-                        menu = false
-                        graph.player.playNext(song)
-                    })
-                    DropdownMenuItem(text = { Text("Add to queue") }, onClick = {
-                        menu = false
-                        graph.player.addToQueue(song)
-                    })
-                    val liked = graph.favorites.isLiked(song)
-                    DropdownMenuItem(text = { Text(if (liked) "Remove from liked songs" else "Add to liked songs") }, onClick = {
-                        menu = false
-                        graph.favorites.toggle(song)
-                    })
-                    DropdownMenuItem(text = { Text("Add to playlist") }, onClick = {
-                        menu = false
-                        pickPlaylist = true
-                    })
-                    // Star ratings (issue #1043): when they're on, on a server that keeps them.
-                    if (ratingShown(graph.settings.current.stars.on, graph.ratings.kept, song.id)) {
-                        DropdownMenuItem(text = { Text("Rate…") }, onClick = {
-                            menu = false
-                            rate = true
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Start a mix") }, onClick = {
-                        menu = false
-                        if (graph.connection.current.offline) launch.notify("You're offline: a mix needs the server")
-                        else RadioChooser.ask(song)
-                    })
-                    if (graph.settings.current.soundReady) {
-                        DropdownMenuItem(text = { Text("Song path…") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.openSongPath(song.id)
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Similar songs") }, onClick = {
-                        menu = false
-                        sheet.close()
-                        nav.openSimilarSongs(song.id)
-                    })
-                    if (graph.settings.current.soundReady && song.albumId != null) {
-                        DropdownMenuItem(text = { Text("Similar albums") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.openSimilarAlbums(song.id)
-                        })
-                    }
-                    song.albumId?.let { albumId ->
-                        DropdownMenuItem(text = { Text("Go to album") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.navigate("album/$albumId")
-                        })
-                    }
-                    if (song.artistId != null || song.artists.isNotEmpty()) {
-                        DropdownMenuItem(text = { Text("Go to artist") }, onClick = {
-                            menu = false
-                            openArtist(song)
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Show details") }, onClick = {
-                        menu = false
-                        sheet.close()
-                        nav.openSongDetails(song.id)
-                    })
-                    SongDownloadMenuItem(song) { menu = false }
-                    extraMenu { menu = false }
-                }
-            }
+            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("songMore")) { Icon(Icons.Rounded.MoreVert, "More") }
         }
     }
     if (swipeToRemove != null || swipeToPlayNext != null) {
@@ -863,28 +791,15 @@ fun SongRow(
             message?.let { launch.notify(it) }
         }
     }
-    if (rate) RateDialog(song, notify = { launch.notify(it) }) { rate = false }
-}
-
-/** "Rate…" from a song's menu in a list (issue #1043): the song's name and its five stars. */
-@Composable
-internal fun RateDialog(song: Song, notify: (String) -> Unit, onDismiss: () -> Unit) {
-    val graph = LocalGraph.current
-    val rated by graph.ratings.stars.collectAsStateWithLifecycle()
-    val stars = rated[song.id] ?: 0
-    // The server's own rating, in case it was changed elsewhere.
-    LaunchedEffect(song.id) { graph.ratings.refresh(song.id) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(Modifier.fillMaxWidth().testTag("rateDialog"), horizontalAlignment = Alignment.CenterHorizontally) {
-                StarRow(stars, big = true, tag = "dialogStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)) { graph.ratings.rate(song.id, it, notify) }
-                Text(app.siansa.data.StarRatings.words(stars), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Space.Small))
-            }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Done") } },
-    )
+    if (menu) {
+        SongCardSheet(
+            song,
+            onDismiss = { menu = false },
+            onPlaylist = { pickPlaylist = true },
+            notify = { launch.notify(it) },
+            extra = extraMenu,
+        )
+    }
 }
 
 /** What the play/pause toggle on the song playing now says to a screen reader: what a tap will do (issue #345). */

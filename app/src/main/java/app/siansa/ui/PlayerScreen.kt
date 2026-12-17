@@ -88,6 +88,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -103,7 +106,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -1145,21 +1147,12 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
                         nowPlaying = playing,
                         autoAdded = index in state.auto,
                         extraMenu = { close ->
-                            DropdownMenuItem(text = { Text("Remove from queue") }, onClick = {
-                                close()
-                                graph.player.removeFromQueue(index)
-                            })
+                            SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from queue", "queueRemove", close) { graph.player.removeFromQueue(index) }
                             if (index != state.index && index != state.index + 1) {
-                                DropdownMenuItem(text = { Text("Play next") }, onClick = {
-                                    close()
-                                    graph.player.moveToPlayNext(index)
-                                })
+                                SongCardLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", "queuePlayNext", close) { graph.player.moveToPlayNext(index) }
                             }
                             if (index > 0) {
-                                DropdownMenuItem(text = { Text("Remove songs up to here") }, onClick = {
-                                    close()
-                                    graph.player.removeQueueUpTo(index)
-                                })
+                                SongCardLine(Icons.Rounded.DeleteSweep, "Remove songs up to here", "queueRemoveUpTo", close) { graph.player.removeQueueUpTo(index) }
                             }
                         },
                     )

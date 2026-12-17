@@ -52,12 +52,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
@@ -228,8 +228,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
-        DropdownMenuItem(text = { Text("Remove from this playlist") }, onClick = {
-            close()
+        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
             // Positions are only right for the playlist as Navidrome has it now, not while it loads again.
             val playlist = detail.valueOrNull()?.playlist
             if (playlist == null || removing) launcher.notify("One moment, the playlist is still loading")
@@ -242,7 +241,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
                     removing = false
                 }
             }
-        })
+        }
     }
     CollectionPage(
         nav = nav,
