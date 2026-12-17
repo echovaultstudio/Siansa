@@ -1127,9 +1127,10 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
         Spacer(Modifier.height(Space.Tight))
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                // The song playing now stands out with a band behind it (#212); its cover pauses and plays (#345).
+                // The song playing now: the playing bars over its cover, which pause and play (#345), and its title in
+                // the accent; no band behind it, as on album pages.
                 val playing = index == state.index
-                Box(Modifier.fillMaxWidth().background(if (playing) Color.White.copy(alpha = NOW_PLAYING_TINT) else Color.Transparent).testTag(if (playing) "queueNowPlaying" else "queueRow")) {
+                Box(Modifier.fillMaxWidth().testTag(if (playing) "queueNowPlaying" else "queueRow")) {
                     SongRow(
                         song = song,
                         onClick = { graph.player.skipTo(index) },
@@ -1308,9 +1309,6 @@ object LyricsShortcut {
     val pending = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun open() { pending.value = true }
 }
-
-/** How strongly the song playing now is marked in the queue (#212). */
-private const val NOW_PLAYING_TINT = 0.14f
 
 /**
  * How the DJ mix bar opens and closes (issue #1035): a quick spring with a touch of give, fluid but snappy; below

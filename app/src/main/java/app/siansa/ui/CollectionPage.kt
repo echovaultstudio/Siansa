@@ -349,7 +349,6 @@ fun CollectionPage(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .background(if (now) Selected.copy(alpha = NOW_PLAYING_BAND) else Color.Transparent)
                                     .padding(end = rowEnd)
                                     .then(if (last != null) Modifier.lastPlayedLine(Accent) else Modifier)
                                     .testTag(if (now) "collectionNowPlaying" else if (last != null) "collectionLastPlayed" else "collectionRow"),
@@ -759,9 +758,6 @@ private fun BigPlayButtonDrawn(
     }
     }
 }
-
-/** How strongly the song playing now is marked in a song list: the queue's band, in the theme's colour. */
-private const val NOW_PLAYING_BAND = 0.18f
 
 /**
  * Which of [songs] is playing now, or null. By id, or else the same title, album and disc and track: an album

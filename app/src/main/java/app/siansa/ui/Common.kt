@@ -2,6 +2,8 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.LaunchedEffect
@@ -36,8 +38,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -889,9 +889,9 @@ internal fun RateDialog(song: Song, notify: (String) -> Unit, onDismiss: () -> U
 internal fun playPauseLabel(isPlaying: Boolean): String = if (isPlaying) "Pause" else "Play"
 
 /**
- * The play/pause toggle on the song playing now in a list (issue #345): pause while it plays, play while it's
- * paused. Over a cover it dims the cover so the symbol reads on any artwork; in place of a track number it's
- * the plain symbol in the theme's colour.
+ * The play/pause toggle on the song playing now in a list (issue #345), drawn as the playing bars ([PlayingBars]):
+ * moving while it plays, dots while it's paused; a tap pauses or plays on. Over a cover it dims the cover and the
+ * bars are white, so they read on any artwork; in place of a track number they're in the theme's colour.
  */
 @Composable
 private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolean) {
@@ -907,12 +907,13 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
                 graph.player.togglePlay()
             }
             .testTag("nowPlayingToggle"),
-        contentAlignment = Alignment.Center,
+        // Over a cover the bars sit in its middle; in place of a number they start where the number did.
+        contentAlignment = if (overCover) Alignment.Center else Alignment.CenterStart,
     ) {
-        Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            playPauseLabel(playing),
-            tint = if (overCover) Color.White else MaterialTheme.colorScheme.primary,
+        PlayingBars(
+            playing,
+            colour = if (overCover) Color.White else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }
 }
