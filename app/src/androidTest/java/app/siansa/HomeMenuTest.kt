@@ -185,7 +185,7 @@ class HomeMenuTest {
             Offset(((row.left + row.right) / 2 - origin.left).toPx(), ((row.top + row.bottom) / 2 - origin.top).toPx())
         }
         button.performTouchInput {
-            val from = currentPosition
+            val from = center + Offset(0f, 60f)  // where the first slide left the finger
             repeat(12) { i -> moveTo(from + (target - from) * ((i + 1) / 12f)) }
             up()
         }
