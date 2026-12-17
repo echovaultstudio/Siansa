@@ -32,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.navigation.compose.composable
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -373,8 +374,8 @@ class SpacingLibraryTest : SpacingCheck() {
             ) {
                 SiansaTheme {
                     androidx.navigation.compose.NavHost(nav, startDestination = "list") {
-                        androidx.navigation.compose.composable("list") { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
-                        androidx.navigation.compose.composable("artist/{id}") { entry ->
+                        composable("list") { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+                        composable("artist/{id}") { entry ->
                             Text("Artist ${entry.arguments?.getString("id")}", Modifier.testTag("artistPage"))
                         }
                     }
