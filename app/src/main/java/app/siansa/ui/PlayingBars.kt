@@ -64,8 +64,9 @@ private val Settle = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.Stif
  */
 @Composable
 internal fun PlayingBars(playing: Boolean, colour: Color, modifier: Modifier = Modifier, moving: Boolean = motionOn()) {
-    // Where each bar was last drawn, so pausing settles from there instead of jumping.
-    val last = remember { BARS_STILL.copyOf() }
+    // Where each bar was last drawn, so pausing settles from there instead of jumping. It starts as the bars are now, so
+    // paused bars that come into view are dots straight away.
+    val last = remember { FloatArray(4) { i -> if (playing) BARS_STILL[i] else barDot() } }
     val settle = remember { List(4) { i -> Animatable(if (playing) BARS_STILL[i] else barDot()) } }
     LaunchedEffect(playing, moving) {
         settle.forEachIndexed { i, bar ->
