@@ -181,6 +181,9 @@ internal fun edgeDragStarts(dx: Float, dy: Float, slop: Float): Boolean = abs(dy
  */
 internal const val EDGE_REACH = 0.9f
 
+/** The least room a drag gets on either side, as a part of the page's height. */
+internal const val EDGE_LEAST_ROOM = 0.1f
+
 /**
  * Where the list goes (0 top, 1 end) when the finger, which went down at [start] on a page [height] tall while the
  * list was at [from], is now at [now]. The room on each side of the start is scaled to what's left of the list that
@@ -190,11 +193,14 @@ internal const val EDGE_REACH = 0.9f
 internal fun edgeDragFraction(from: Float, start: Float, now: Float, height: Float): Float {
     if (height <= 0f) return from
     val moved = now - start
+    // Never less room than a tenth of the page, so a drag starting right at the top or bottom edge still follows the
+    // finger instead of leaping to that end.
+    val least = height * EDGE_LEAST_ROOM
     val f = if (moved >= 0f) {
-        val room = ((height - start) * EDGE_REACH).coerceAtLeast(1f)
+        val room = ((height - start) * EDGE_REACH).coerceAtLeast(least)
         from + (1f - from) * (moved / room)
     } else {
-        val room = (start * EDGE_REACH).coerceAtLeast(1f)
+        val room = (start * EDGE_REACH).coerceAtLeast(least)
         from - from * (-moved / room)
     }
     return f.coerceIn(0f, 1f)
@@ -213,6 +219,8 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
             return@awaitEachGesture
         }
         var from = 0f
+        // Where the finger was when the drag became the scroll bar: the room on each side is measured from there.
+        var start = down.position.y
         try {
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
@@ -225,6 +233,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
                 if (!edge.scrubbing) {
                     if (edgeDragStarts(dx, dy, slop)) {
                         from = edge.fraction()
+                        start = change.position.y
                         edge.scrubbing = true
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     } else if (abs(dx) > slop) {
@@ -234,7 +243,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
                     }
                 }
                 change.consume()
-                val f = edgeDragFraction(from, start = down.position.y, now = change.position.y, height = size.height.toFloat())
+                val f = edgeDragFraction(from, start = start, now = change.position.y, height = size.height.toFloat())
                 scope.launch { edge.scrollToFraction(f) }
             }
         } finally {

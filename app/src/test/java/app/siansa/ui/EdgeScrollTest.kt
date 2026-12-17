@@ -52,6 +52,11 @@ class EdgeScrollTest {
         // Halfway through the room below is halfway to the end; no jump where the finger went down.
         assertEquals(0.5f, edgeDragFraction(from = 0f, start = 100f, now = 100f + 450f * EDGE_REACH, height = 1000f), 0.001f)
         assertEquals(0.4f, edgeDragFraction(from = 0.4f, start = 300f, now = 300f, height = 1000f), 0f)
+        // Started at the very bottom: a small move follows the finger instead of leaping to the end.
+        val small = edgeDragFraction(from = 0.2f, start = 995f, now = 1005f, height = 1000f)
+        assertTrue("Near where it was: $small", small > 0.2f && small < 0.3f)
+        val up = edgeDragFraction(from = 0.8f, start = 5f, now = -5f, height = 1000f)
+        assertTrue("At the very top too: $up", up < 0.8f && up > 0.7f)
         // Never past either end, and nothing on a page with no height.
         assertEquals(1f, edgeDragFraction(from = 0.5f, start = 500f, now = 1500f, height = 1000f), 0f)
         assertEquals(0f, edgeDragFraction(from = 0.5f, start = 500f, now = -300f, height = 1000f), 0f)
