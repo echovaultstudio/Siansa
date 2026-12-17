@@ -110,7 +110,8 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
     val accent = remember(seed, choice.selection, page, dark) { pickedAccent(choice.selection, seed, page, dark) }
     val onAccent = remember(accent) { onSelectionColourOf(accent) }
     WithAccent(accent, onAccent) {
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = onAccent)) {
+        // The selected colour too (the slider's marks on its filled part), as the app sets it from the same colour.
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = onAccent, secondaryContainer = accent, onSecondaryContainer = onAccent)) {
             PickerParts(seed, hex, onHex = { hex = it }, onSeed = { seed = it }, pick = ::pick, onCancel, onUse, modifier)
         }
     }
