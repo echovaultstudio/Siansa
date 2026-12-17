@@ -827,8 +827,8 @@ internal fun playPauseLabel(isPlaying: Boolean): String = if (isPlaying) "Pause"
 
 /**
  * The play/pause toggle on the song playing now in a list (issue #345), drawn as the playing bars ([PlayingBars]):
- * moving while it plays, dots while it's paused; a tap pauses or plays on. Over a cover it dims the cover and the
- * bars are white, so they read on any artwork; in place of a track number they're in the theme's colour.
+ * moving while it plays, dots while it's paused; a tap pauses or plays on. They're in the theme's colour; over a
+ * cover it dims the cover under them, so they read on any artwork.
  */
 @Composable
 private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolean) {
@@ -849,7 +849,8 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     ) {
         PlayingBars(
             playing,
-            colour = if (overCover) Color.White else MaterialTheme.colorScheme.primary,
+            // The theme's colour everywhere, over a cover too (it's dimmed under them, so they read on any artwork).
+            colour = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }
