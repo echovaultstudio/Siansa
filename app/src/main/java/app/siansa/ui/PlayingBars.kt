@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 /** How tall the bars are, and how wide each one and the gap between: 4 bars and 3 gaps fill a square. */
 internal val BARS_SIZE = 18.dp
 internal val BAR_WIDTH = 3.dp
-internal val BAR_GAP = 2.dp
+internal val BAR_GAP = 2.dp  // spacing: exact (the drawing of the bars, not a gap on the page)
 
 /** Each bar's pace, a full rise in this many milliseconds, so the four never move together. */
 internal val BAR_MS = intArrayOf(620, 480, 710, 550)
