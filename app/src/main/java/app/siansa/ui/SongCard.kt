@@ -33,6 +33,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -187,6 +188,9 @@ internal fun SongCardSheet(
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     val item = remember(song.id) { song.offlineItem() }
     val download = songDownload(item.key in ids.items, song.id in ids.done, song.id in ids.waiting)
+    // The server's own rating when the card opens, in case it was changed elsewhere; only where ratings are shown.
+    val rated = ratingShown(settings.stars.on, graph.ratings.kept, song.id)
+    LaunchedEffect(song.id, rated) { if (rated) graph.ratings.refresh(song.id) }
     // Close the card, then do it.
     val closeThen: (() -> Unit) -> () -> Unit = { act -> { onDismiss(); act() } }
     // Close the card and now playing, then open a page.
@@ -218,7 +222,7 @@ internal fun SongCardSheet(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             SongCard(
                 song,
-                stars = if (ratingShown(settings.stars.on, graph.ratings.kept, song.id)) stars[song.id] ?: 0 else null,
+                stars = if (rated) stars[song.id] ?: 0 else null,
                 liked = graph.favorites.isLiked(song),
                 download = download,
                 artists = song.artists.size,
