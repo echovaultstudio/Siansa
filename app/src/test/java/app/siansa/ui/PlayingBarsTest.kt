@@ -57,4 +57,15 @@ class PlayingBarsTest {
             assertFalse("$name paints a band behind the song playing now:\n$row", row.contains(".background("))
         }
     }
+
+    @Test fun overACoverTheBarsStandOutOnAnyArtwork() {
+        // The accents in Settings › Theme, Siansa's amber in light mode's deeper shade too: at least 3:1 on the lightest
+        // a dimmed cover gets (white under the dim) and on the darkest (black).
+        val accents = listOf(0xFFFFB547, 0xFFB86A00, 0xFF9C7CFF, 0xFF4F8EF7, 0xFF2BB5A8, 0xFF4CAF6A, 0xFFE5508F, 0xFFE5534B, 0xFF777777)
+        for (hex in accents) {
+            val bars = barsOnCover(androidx.compose.ui.graphics.Color(hex))
+            assertTrue("${hex.toString(16)} on a light cover: ${contrastOf(bars, DIMMED_COVER_LIGHTEST)}", contrastOf(bars, DIMMED_COVER_LIGHTEST) >= 3f)
+            assertTrue("${hex.toString(16)} on a dark cover", contrastOf(bars, androidx.compose.ui.graphics.Color.Black) >= 3f)
+        }
+    }
 }

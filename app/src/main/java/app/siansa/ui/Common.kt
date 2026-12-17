@@ -808,6 +808,15 @@ fun SongRow(
     }
 }
 
+/** How much a cover is dimmed under the playing bars, so they read on it. */
+internal const val COVER_DIM = 0.6f
+
+/** The lightest a cover can be once dimmed ([COVER_DIM] over white), which the bars must stand out on. */
+internal val DIMMED_COVER_LIGHTEST = Color(0xFF666666)
+
+/** The playing bars' colour over a cover: [accent] in a shade with at least 3:1 on any dimmed cover (WCAG 1.4.11). */
+internal fun barsOnCover(accent: Color): Color = shadeOn(accent, DIMMED_COVER_LIGHTEST, 3f)
+
 /** Where a song row puts the playing bars: in place of its number, over its cover, or nowhere. */
 internal enum class BarsSpot { NUMBER, COVER, NONE }
 
@@ -838,7 +847,7 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     Box(
         modifier
             .clip(shape)
-            .background(if (overCover) Color.Black.copy(alpha = 0.45f) else Color.Transparent)
+            .background(if (overCover) Color.Black.copy(alpha = COVER_DIM) else Color.Transparent)
             .clickable(onClickLabel = playPauseLabel(playing)) {
                 AppLog.d("Ui", "Now playing row: ${if (playing) "pause" else "play"}")
                 graph.player.togglePlay()
@@ -849,8 +858,9 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     ) {
         PlayingBars(
             playing,
-            // The theme's colour everywhere, over a cover too (it's dimmed under them, so they read on any artwork).
-            colour = MaterialTheme.colorScheme.primary,
+            // The theme's accent everywhere. Over a cover: the accent as picked (light theme's deeper shade would sink
+            // into dark artwork), lightened where needed to stand out on the dimmed cover, whatever its picture.
+            colour = if (overCover) barsOnCover(Selected) else MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }
