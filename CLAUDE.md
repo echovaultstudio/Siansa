@@ -88,6 +88,12 @@ implements them and opens a pull request. Labels show where each one is: `claude
 ## Pull requests
 
 - One issue per pull request; reference it with `Fixes #N`.
+- **Changes to recent work go where that work is.** While its pull request is open, push the change to it (a new
+  commit on its branch): don't open a second one. A merged pull request can't be reopened, so a change to work merged
+  recently goes in one follow-up pull request: its title ends "(follow-up to #N)", its description starts with
+  "Follow-up to #N" and names the original issue, and it holds only the change, so Sonar and Gitar review just that,
+  and both are read and dealt with as above.
+  Everything that comes up for the same work at once goes in that one follow-up, not one per point.
 - **The emulator tests must run on every pull request that adds or changes anything the user sees or touches**: a
   page's look, layout, spacing, icons, text, motion, scrolling, gestures or touch areas. Label it `ui` when you open
   it, always, whatever the size of the change. `.github/workflows/ui-tests.yml` also runs them by itself when the
@@ -106,6 +112,14 @@ implements them and opens a pull request. Labels show where each one is: `claude
   this file lets you) only when its comment on the latest commit says **Approved**, or every finding is fixed or
   answered, those under **Approved with suggestions** included. A finding in code already merged gets fixed in a new
   pull request.
+- **Sonar's quality gate must pass too, every time.** SonarCloud checks each pull request ("SonarCloud Code Analysis"):
+  read its result on the latest commit before merging (or calling a pull request ready), and fix what fails it on the
+  branch (duplication, coverage of new code, bugs, code smells, security hotspots), the same as a Gitar finding. A
+  failed or missing quality gate blocks the merge; when a finding is wrong, say why on the pull request.
+- **Say on the pull request what you did about each finding, where it can be seen.** Replies under an inline comment
+  fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
+  each Gitar and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
+  that comment, or add another, after the next round.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
   `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
