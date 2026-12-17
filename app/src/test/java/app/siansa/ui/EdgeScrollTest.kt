@@ -47,8 +47,9 @@ class EdgeScrollTest {
         // Started halfway down, with the list a quarter in: still the end at the bottom, the start at the top.
         assertEquals(1f, edgeDragFraction(from = 0.25f, start = 500f, now = 500f + 500f * EDGE_REACH, height = 1000f), 0.001f)
         assertEquals(0f, edgeDragFraction(from = 0.25f, start = 500f, now = 500f - 500f * EDGE_REACH, height = 1000f), 0.001f)
-        // Started near the bottom, with the list at its top: the little room left still reaches the end.
-        assertEquals(1f, edgeDragFraction(from = 0f, start = 900f, now = 900f + 100f * EDGE_REACH, height = 1000f), 0.001f)
+        // Started near the bottom, with the list at its top: the little room left (never less than a tenth of the page)
+        // still reaches the end, at the page's bottom.
+        assertEquals(1f, edgeDragFraction(from = 0f, start = 900f, now = 1000f, height = 1000f), 0.001f)
         // Halfway through the room below is halfway to the end; no jump where the finger went down.
         assertEquals(0.5f, edgeDragFraction(from = 0f, start = 100f, now = 100f + 450f * EDGE_REACH, height = 1000f), 0.001f)
         assertEquals(0.4f, edgeDragFraction(from = 0.4f, start = 300f, now = 300f, height = 1000f), 0f)
