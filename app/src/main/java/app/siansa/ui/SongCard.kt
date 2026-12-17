@@ -220,7 +220,7 @@ internal fun SongCardSheet(
             }
         },
         album = song.albumId?.let { albumId -> go { nav.navigate("album/$albumId") } },
-        artist = if (song.artistId != null || song.artists.isNotEmpty()) { openArtist(song) } else null,
+        artist = if (song.artistId != null || song.artists.isNotEmpty()) ({ openArtist(song) }) else null,
         details = go { nav.openSongDetails(song.id) },
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
