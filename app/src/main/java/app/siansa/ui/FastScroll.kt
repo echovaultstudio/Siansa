@@ -194,19 +194,15 @@ fun androidx.compose.foundation.layout.BoxScope.ListScrollHandle(
     state: androidx.compose.foundation.lazy.LazyListState,
     top: androidx.compose.ui.unit.Dp? = null,
     labelAt: (Int) -> String? = { null },
-) {
-    val scrolls by remember(state) { derivedStateOf { scrollsAtAll(state.canScrollBackward, state.canScrollForward) } }
-    if (!scrolls) return
-    val count by remember(state) { derivedStateOf { state.layoutInfo.totalItemsCount } }
-    ScrollHandleOf(
-        count,
-        firstVisible = { state.firstVisibleItemIndex },
-        visible = { state.layoutInfo.visibleItemsInfo.size },
-        scrollTo = { i -> state.scrollToItem(i) },
-        top = top,
-        labelAt = labelAt,
-    )
-}
+) = ScrollHandleOf(
+    state,
+    count = { state.layoutInfo.totalItemsCount },
+    firstVisible = { state.firstVisibleItemIndex },
+    visible = { state.layoutInfo.visibleItemsInfo.size },
+    scrollTo = { i -> state.scrollToItem(i) },
+    top = top,
+    labelAt = labelAt,
+)
 
 /** [ListScrollHandle] for a grid. */
 @Composable
@@ -214,25 +210,37 @@ fun androidx.compose.foundation.layout.BoxScope.GridScrollHandle(
     state: androidx.compose.foundation.lazy.grid.LazyGridState,
     top: androidx.compose.ui.unit.Dp? = null,
     labelAt: (Int) -> String? = { null },
-) {
-    val scrolls by remember(state) { derivedStateOf { scrollsAtAll(state.canScrollBackward, state.canScrollForward) } }
-    if (!scrolls) return
-    val count by remember(state) { derivedStateOf { state.layoutInfo.totalItemsCount } }
-    ScrollHandleOf(
-        count,
-        firstVisible = { state.firstVisibleItemIndex },
-        visible = { state.layoutInfo.visibleItemsInfo.size },
-        scrollTo = { i -> state.scrollToItem(i) },
-        top = top,
-        labelAt = labelAt,
-    )
-}
+) = ScrollHandleOf(
+    state,
+    count = { state.layoutInfo.totalItemsCount },
+    firstVisible = { state.firstVisibleItemIndex },
+    visible = { state.layoutInfo.visibleItemsInfo.size },
+    scrollTo = { i -> state.scrollToItem(i) },
+    top = top,
+    labelAt = labelAt,
+)
 
 /** The room a page's see-through top bar takes under the status bar, which the handle stays below. */
 private val GLASS_BAR_ROOM = 56.dp  // spacing: exact (the top bar's height)
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleOf(
+    scrollable: androidx.compose.foundation.gestures.ScrollableState,
+    count: () -> Int,
+    firstVisible: () -> Int,
+    visible: () -> Int,
+    scrollTo: suspend (Int) -> Unit,
+    top: androidx.compose.ui.unit.Dp?,
+    labelAt: (Int) -> String?,
+) {
+    val scrolls by remember(scrollable) { derivedStateOf { scrollsAtAll(scrollable.canScrollBackward, scrollable.canScrollForward) } }
+    if (!scrolls) return
+    val items by remember(scrollable) { derivedStateOf(count) }
+    ScrollHandleBar(items, firstVisible, visible, scrollTo, top, labelAt)
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleBar(
     count: Int,
     firstVisible: () -> Int,
     visible: () -> Int,
