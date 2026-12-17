@@ -367,9 +367,13 @@ class SpacingLibraryTest : SpacingCheck() {
         )
         compose.setContent {
             val nav = androidx.navigation.compose.rememberNavController()
+            // Now playing's sheet as the app has it: its motion in the screen's own scope (with a frame clock).
+            val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
+            val sheet = androidx.compose.runtime.remember { app.siansa.ui.PlayerSheet(sheetScope) }
             androidx.compose.runtime.CompositionLocalProvider(
                 app.siansa.ui.LocalGraph provides graph,
                 app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalPlayerSheet provides sheet,
                 app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
             ) {
                 SiansaTheme {
