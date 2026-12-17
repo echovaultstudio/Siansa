@@ -5,6 +5,8 @@ import app.siansa.data.Song
 import app.siansa.data.SongDates
 import app.siansa.ui.AlphabetIndex
 import app.siansa.ui.FastScroll
+import app.siansa.ui.HANDLE_LINGER_MS
+import app.siansa.ui.handleWanted
 import app.siansa.ui.scrollsAtAll
 import app.siansa.ui.showFastScroll
 import org.junit.Assert.assertArrayEquals
@@ -83,9 +85,18 @@ class LongListFastScrollTest {
             "DscvrScreen.kt", "ArtistDiscovery.kt", "SongPathScreens.kt",
         )
         for (page in pages) {
-            val code = java.io.File(ui, page).readText()
-            assertTrue("$page has no quick-scroll handle", code.contains("ListScrollHandle(") || code.contains("GridScrollHandle("))
+            // Its code without comments, so a call left in a comment doesn't count.
+            val code = java.io.File(ui, page).readLines().map { it.substringBefore("//") }.filterNot { it.trimStart().startsWith("*") }.joinToString("\n")
+            assertTrue("$page has no quick-scroll handle", Regex("""\b(List|Grid)ScrollHandle\(\w+""").containsMatchIn(code))
         }
         assertTrue("Album, playlist and genre pages", java.io.File(ui, "CollectionPage.kt").readText().contains("ListFastScroll("))
+    }
+
+    @Test fun theHandleShowsOnlyWhileTheListMoves() {
+        // Issue #1773: hidden, it takes no touches, so a row's ⋮ under it works.
+        assertTrue(handleWanted(scrolling = true, touching = false))
+        assertTrue("Held, it stays while the list stands still", handleWanted(scrolling = false, touching = true))
+        assertFalse(handleWanted(scrolling = false, touching = false))
+        assertTrue("It lingers a moment, long enough to grab", HANDLE_LINGER_MS in 800L..2000L)
     }
 }

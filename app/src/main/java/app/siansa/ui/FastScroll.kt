@@ -152,6 +152,7 @@ fun ListFastScroll(
     scrollTo: (Int) -> Unit,
     labelAt: (Int) -> String?,
     modifier: Modifier = Modifier,
+    onTouching: (Boolean) -> Unit = {},
 ) {
     val first by rememberUpdatedState(firstVisible)
     val shown by rememberUpdatedState(visible)
@@ -171,7 +172,38 @@ fun ListFastScroll(
             }
         },
         modifier = modifier,
+        onTouching = onTouching,
     )
+}
+
+/** How long the handle stays after the list stops and it's let go, before it fades out (issue #1773). */
+internal const val HANDLE_LINGER_MS = 1200L
+
+/** Whether a floating handle is wanted now: while the list moves or a finger is on it; it lingers after (issue #1773). */
+internal fun handleWanted(scrolling: Boolean, touching: Boolean): Boolean = scrolling || touching
+
+/**
+ * A floating handle that shows only while the list scrolls (issue #1773): it fades in when the list moves, stays while
+ * a finger is on it, and fades out [HANDLE_LINGER_MS] after both stop. Hidden, it takes no touches, so the ⋮ and the
+ * right edge of the rows under it work as usual. [content] tells it when a finger is on it.
+ */
+@Composable
+internal fun WhileScrolling(scrolling: Boolean, modifier: Modifier = Modifier, content: @Composable (onTouching: (Boolean) -> Unit) -> Unit) {
+    var touching by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(scrolling, touching) {
+        if (handleWanted(scrolling, touching)) shown = true
+        else {
+            kotlinx.coroutines.delay(HANDLE_LINGER_MS)
+            shown = false
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = shown,
+        enter = androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = modifier,
+    ) { content { touching = it } }
 }
 
 /** Whether a list of [count] gets the quick-scroll handle. */
@@ -185,7 +217,7 @@ fun scrollsAtAll(canScrollBackward: Boolean, canScrollForward: Boolean): Boolean
 
 /**
  * The quick-scroll handle for a page's list of music (songs, albums, artists, books, stations; issue #1775), floating
- * over the list's right edge while the list scrolls at all. [top] is the room above it (null: under a see-through top
+ * over the list's right edge, shown while the list moves (lists that scroll at all). [top] is the room above it (null: under a see-through top
  * bar over the status bar, as on album pages); [labelAt] says
  * where you are by list position, "12 of 840" when it gives nothing.
  */
@@ -236,17 +268,24 @@ private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleOf(
     val scrolls by remember(scrollable) { derivedStateOf { scrollsAtAll(scrollable.canScrollBackward, scrollable.canScrollForward) } }
     if (!scrolls) return
     val items by remember(scrollable) { derivedStateOf(count) }
-    ScrollHandleBar(items, firstVisible, visible, scrollTo, top, labelAt)
+    // Under the page's top bar ([top] null: the see-through bar over the status bar), above the bottom bar; only while
+    // the list moves (issue #1773), so the rows' ⋮ under it work.
+    WhileScrolling(
+        scrolling = scrollable.isScrollInProgress,
+        modifier = Modifier.align(Alignment.TopEnd)
+            .then(if (top == null) Modifier.statusBarsPadding().padding(top = GLASS_BAR_ROOM) else Modifier.padding(top = top))
+            .padding(bottom = bottomBarPadding(Space.Small)).testTag("scrollHandle"),
+    ) { onTouching -> ScrollHandleBar(items, firstVisible, visible, scrollTo, labelAt, onTouching) }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleBar(
+private fun ScrollHandleBar(
     count: Int,
     firstVisible: () -> Int,
     visible: () -> Int,
     scrollTo: suspend (Int) -> Unit,
-    top: androidx.compose.ui.unit.Dp?,
     labelAt: (Int) -> String?,
+    onTouching: (Boolean) -> Unit,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Every item is one list position here: headings and all.
@@ -258,10 +297,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleBar(
         visible = visible,
         scrollTo = { i -> scope.launch { scrollTo(i) } },
         labelAt = { i -> labelAt(i) ?: FastScroll.positionLabel(i, count) },
-        // Under the page's top bar ([top] null: the see-through bar over the status bar), above the bottom bar.
-        modifier = Modifier.align(Alignment.TopEnd)
-            .then(if (top == null) Modifier.statusBarsPadding().padding(top = GLASS_BAR_ROOM) else Modifier.padding(top = top))
-            .padding(bottom = bottomBarPadding(Space.Small)).testTag("scrollHandle"),
+        onTouching = onTouching,
     )
 }
 
@@ -271,9 +307,16 @@ private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleBar(
  * count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
  */
 @Composable
-fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun FastScrollBar(
+    fraction: Float,
+    labelAt: (Float) -> String?,
+    onScroll: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onTouching: (Boolean) -> Unit = {},
+) {
     val haptics = LocalHapticFeedback.current
     val scroll by rememberUpdatedState(onScroll)
+    val touched by rememberUpdatedState(onTouching)
     val label by rememberUpdatedState(labelAt)
     var touchY by remember { mutableFloatStateOf(-1f) }
     var shown by remember { mutableStateOf<String?>(null) }
@@ -306,6 +349,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
+                    touched(true)
                     touch(down.position.y)
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -315,6 +359,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                     }
                     touchY = -1f
                     shown = null
+                    touched(false)
                 }
             },
     ) {
