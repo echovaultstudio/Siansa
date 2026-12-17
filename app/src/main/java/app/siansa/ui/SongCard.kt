@@ -182,7 +182,12 @@ internal fun SongCardSheet(
     val graph = LocalGraph.current
     val nav = LocalNav.current
     val player = LocalPlayerSheet.current
-    val openArtist = rememberArtistOpener(beforeOpen = { player.close() })
+    // The card stays open while the artist is looked up, and closes as the artist opens: closed first, it would take
+    // the lookup with it (issue #1786).
+    val openArtist = rememberArtistOpener(
+        beforeOpen = { onDismiss(); player.close() },
+        onNone = { onDismiss(); notify("Couldn't find this song's artist") },
+    )
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val stars by graph.ratings.stars.collectAsStateWithLifecycle()
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
@@ -215,7 +220,7 @@ internal fun SongCardSheet(
             }
         },
         album = song.albumId?.let { albumId -> go { nav.navigate("album/$albumId") } },
-        artist = if (song.artistId != null || song.artists.isNotEmpty()) closeThen { openArtist(song) } else null,
+        artist = if (song.artistId != null || song.artists.isNotEmpty()) { openArtist(song) } else null,
         details = go { nav.openSongDetails(song.id) },
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {

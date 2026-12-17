@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -352,6 +353,40 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.onNodeWithTag("songMore").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()
+    }
+
+    /**
+     * Go to artist in a song's card (issue #1786) opens the artist's page: the card closing must not cancel the lookup.
+     */
+    @Test fun goToArtistInASongsCardOpensTheArtist() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val song = app.siansa.data.Song(
+            "1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218,
+            artists = listOf(app.siansa.data.ArtistRef("artist-1", "Glass Harbour")),
+        )
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme {
+                    androidx.navigation.compose.NavHost(nav, startDestination = "list") {
+                        androidx.navigation.compose.composable("list") { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+                        androidx.navigation.compose.composable("artist/{id}") { entry ->
+                            Text("Artist ${entry.arguments?.getString("id")}", Modifier.testTag("artistPage"))
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("songMore").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("songArtist", useUnmergedTree = true).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("artistPage").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Artist artist-1").assertExists()
+        assertEquals("The card closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
     }
 
     /** Album tiles (issue #338): the artist sits straight under the album name, a step under the cover. */
