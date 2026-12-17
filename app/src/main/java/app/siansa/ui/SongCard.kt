@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.Song
+import app.siansa.data.cover
+import app.siansa.net.soundReady
 import app.siansa.log.AppLog
 import app.siansa.offline.offlineItem
 
