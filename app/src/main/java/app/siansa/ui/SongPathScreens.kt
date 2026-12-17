@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,103 +94,108 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
     }
 
     Screen("Song path", nav) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
-            item {
-                Text(
-                    "Pick a second song. Siansa builds a queue that moves smoothly from the sound of one to the other.",
-                    style = TextStyles.Detail,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
-                )
-            }
-            item {
-                Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            if (toHere) "Ends with" else "Starts with",
-                            style = TextStyles.Detail.medium,
-                            color = Accent,
-                        )
-                        val s = song.valueOrNull()
-                        Row(Modifier.padding(top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                            Cover(s?.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
-                            Spacer(Modifier.width(Space.Medium))
-                            Column {
-                                Text(s?.title ?: "…", style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    s?.artist.orEmpty(),
-                                    style = TextStyles.Small,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = { toHere = !toHere }) {
-                        Icon(Icons.Rounded.SwapVert, if (toHere) "Start with this song instead" else "End with this song instead")
-                    }
-                }
-            }
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium),
-                    horizontalArrangement = Arrangement.spacedBy(Space.Small),
-                ) {
-                    songPathLengths.forEach { n ->
-                        FilterChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
-                    }
-                }
-            }
-            // A path can end (or start) on a mood (issue #208).
-            if (audioMuse) {
-                item {
-                    PathMoodPicker(toHere) { mood -> go(MOOD_END + mood.id) }
-                }
-            }
-            item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(if (toHere) "Song to start from" else "Song to end with") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page).keyboardOnTvFocus(),
-                )
-                Spacer(Modifier.height(Space.Small))
-            }
-            val found = results.valueOrNull().orEmpty()
-            if (results is Load.Err) item { ErrorText((results as Load.Err).message) }
-            if (query.trim().length >= 2 && results is Load.Ok && found.isEmpty()) {
+        val songPathState = androidx.compose.foundation.lazy.rememberLazyListState()
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(state = songPathState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 item {
                     Text(
-                        "No songs found",
+                        "Pick a second song. Siansa builds a queue that moves smoothly from the sound of one to the other.",
                         style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(Space.Page),
+                        modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                     )
                 }
-            }
-            items(found, key = { it.id }) { other ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { go(other.id) }.padding(horizontal = Space.Page, vertical = Space.Small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Cover(other.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
-                    Spacer(Modifier.width(Space.Medium))
-                    Column(Modifier.weight(1f)) {
-                        Text(other.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (toHere) "Ends with" else "Starts with",
+                                style = TextStyles.Detail.medium,
+                                color = Accent,
+                            )
+                            val s = song.valueOrNull()
+                            Row(Modifier.padding(top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
+                                Cover(s?.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
+                                Spacer(Modifier.width(Space.Medium))
+                                Column {
+                                    Text(s?.title ?: "…", style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        s?.artist.orEmpty(),
+                                        style = TextStyles.Small,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(onClick = { toHere = !toHere }) {
+                            Icon(Icons.Rounded.SwapVert, if (toHere) "Start with this song instead" else "End with this song instead")
+                        }
+                    }
+                }
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium),
+                        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+                    ) {
+                        songPathLengths.forEach { n ->
+                            FilterChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
+                        }
+                    }
+                }
+                // A path can end (or start) on a mood (issue #208).
+                if (audioMuse) {
+                    item {
+                        PathMoodPicker(toHere) { mood -> go(MOOD_END + mood.id) }
+                    }
+                }
+                item {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(if (toHere) "Song to start from" else "Song to end with") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page).keyboardOnTvFocus(),
+                    )
+                    Spacer(Modifier.height(Space.Small))
+                }
+                val found = results.valueOrNull().orEmpty()
+                if (results is Load.Err) item { ErrorText((results as Load.Err).message) }
+                if (query.trim().length >= 2 && results is Load.Ok && found.isEmpty()) {
+                    item {
                         Text(
-                            artistAndAlbum(other).orEmpty(),
-                            style = TextStyles.Small,
+                            "No songs found",
+                            style = TextStyles.Detail,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(Space.Page),
                         )
                     }
                 }
+                items(found, key = { it.id }) { other ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { go(other.id) }.padding(horizontal = Space.Page, vertical = Space.Small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Cover(other.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
+                        Spacer(Modifier.width(Space.Medium))
+                        Column(Modifier.weight(1f)) {
+                            Text(other.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                artistAndAlbum(other).orEmpty(),
+                                style = TextStyles.Small,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
+            // The quick-scroll handle while the list scrolls (issue #1775).
+            ListScrollHandle(songPathState, top = padding.calculateTopPadding())
         }
     }
 }

@@ -468,85 +468,90 @@ private fun SearchResultsList(
     val byName = results != null && (results.artists.isNotEmpty() || results.albums.isNotEmpty() || results.songs.isNotEmpty())
         || !books.isNullOrEmpty()
     val bySound = !soundSongs.isNullOrEmpty()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
-        if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
-        if (results != null && !byName && !bySound && !soundBusy) {
-            item(key = "nothing") {
-                Text("Nothing found", modifier = Modifier.padding(Space.Page), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+            if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
+            if (results != null && !byName && !bySound && !soundBusy) {
+                item(key = "nothing") {
+                    Text("Nothing found", modifier = Modifier.padding(Space.Page), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        // A few of each kind (beta #21); the section's title opens every match on a page of its own.
-        fun more(kind: SearchMore) { onOpen(); nav.navigate(searchMoreRoute(kind, query.trim())) }
-        if (results != null && results.artists.isNotEmpty()) {
-            item { SearchSectionTitle("Artists") { more(SearchMore.ARTISTS) } }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium)) {
-                    items(results.artists.take(SEARCH_PREVIEW), key = { it.id }) { artist ->
-                        Column(
-                            Modifier.width(96.dp).clickable { onOpen(); nav.navigate("artist/${artist.id}") }.padding(Space.Tight),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Cover(artist.picture, 150, Modifier.size(80.dp), CircleShape)
-                            Text(
-                                artist.name,
-                                style = TextStyles.Small,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            // A few of each kind (beta #21); the section's title opens every match on a page of its own.
+            fun more(kind: SearchMore) { onOpen(); nav.navigate(searchMoreRoute(kind, query.trim())) }
+            if (results != null && results.artists.isNotEmpty()) {
+                item { SearchSectionTitle("Artists") { more(SearchMore.ARTISTS) } }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium)) {
+                        items(results.artists.take(SEARCH_PREVIEW), key = { it.id }) { artist ->
+                            Column(
+                                Modifier.width(96.dp).clickable { onOpen(); nav.navigate("artist/${artist.id}") }.padding(Space.Tight),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Cover(artist.picture, 150, Modifier.size(80.dp), CircleShape)
+                                Text(
+                                    artist.name,
+                                    style = TextStyles.Small,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        if (results != null && results.albums.isNotEmpty()) {
-            item { SearchSectionTitle("Albums") { more(SearchMore.ALBUMS) } }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
-                    items(results.albums.take(SEARCH_PREVIEW), key = { it.id }) { album ->
-                        Box(Modifier.width(150.dp)) {
-                            AlbumTile(album.name, album.artist, album.coverArt, onClick = { onOpen(); nav.navigate("album/${album.id}") })
+            if (results != null && results.albums.isNotEmpty()) {
+                item { SearchSectionTitle("Albums") { more(SearchMore.ALBUMS) } }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
+                        items(results.albums.take(SEARCH_PREVIEW), key = { it.id }) { album ->
+                            Box(Modifier.width(150.dp)) {
+                                AlbumTile(album.name, album.artist, album.coverArt, onClick = { onOpen(); nav.navigate("album/${album.id}") })
+                            }
                         }
                     }
                 }
             }
-        }
-        if (results != null && results.songs.isNotEmpty()) {
-            item { SearchSectionTitle("Songs") { more(SearchMore.SONGS) } }
-            itemsIndexed(results.songs.take(SEARCH_PREVIEW), key = { i, s -> "name-$i-${s.id}" }) { index, song ->
-                SongRow(song = song, onClick = { onOpen(); graph.player.play(results.songs, index) })
+            if (results != null && results.songs.isNotEmpty()) {
+                item { SearchSectionTitle("Songs") { more(SearchMore.SONGS) } }
+                itemsIndexed(results.songs.take(SEARCH_PREVIEW), key = { i, s -> "name-$i-${s.id}" }) { index, song ->
+                    SongRow(song = song, onClick = { onOpen(); graph.player.play(results.songs, index) })
+                }
             }
-        }
-        // Books and podcasts from Audiobookshelf, a row each, like albums (issue #531); a tile opens the book's page.
-        for ((podcast, title) in listOf(false to "Books", true to "Podcasts")) {
-            val hits = books.orEmpty().filter { it.podcast == podcast }
-            if (hits.isEmpty()) continue
-            item(key = "$title-title") { SectionTitle(title) }
-            item(key = "$title-row") {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
-                    items(hits.take(SEARCH_PREVIEW), key = { it.id }) { book ->
-                        Box(Modifier.width(150.dp).testTag("searchBook-${book.id}")) {
-                            AlbumTile(book.title, book.authors.joinToString(), book.cover, onClick = { onOpen(); nav.navigate("book/${book.id}") })
+            // Books and podcasts from Audiobookshelf, a row each, like albums (issue #531); a tile opens the book's page.
+            for ((podcast, title) in listOf(false to "Books", true to "Podcasts")) {
+                val hits = books.orEmpty().filter { it.podcast == podcast }
+                if (hits.isEmpty()) continue
+                item(key = "$title-title") { SectionTitle(title) }
+                item(key = "$title-row") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
+                        items(hits.take(SEARCH_PREVIEW), key = { it.id }) { book ->
+                            Box(Modifier.width(150.dp).testTag("searchBook-${book.id}")) {
+                                AlbumTile(book.title, book.authors.joinToString(), book.cover, onClick = { onOpen(); nav.navigate("book/${book.id}") })
+                            }
                         }
                     }
                 }
             }
-        }
-        if (canSound && (bySound || soundBusy)) {
-            item(key = "sound-title") { SearchSectionTitle("Sounds like “$query”") { more(SearchMore.SOUND) } }
-            if (soundBusy && soundSongs == null) {
-                item(key = "sound-busy") {
-                    Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (canSound && (bySound || soundBusy)) {
+                item(key = "sound-title") { SearchSectionTitle("Sounds like “$query”") { more(SearchMore.SOUND) } }
+                if (soundBusy && soundSongs == null) {
+                    item(key = "sound-busy") {
+                        Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                }
+                val songs = soundSongs.orEmpty()
+                // Play and Shuffle are on the page the title opens, at the top (they sat halfway down here, beta #21).
+                if (songs.isNotEmpty()) {
+                    itemsIndexed(songs.take(SEARCH_PREVIEW), key = { i, s -> "sound-$i-${s.id}" }) { index, song ->
+                        SongRow(song = song, onClick = { onOpen(); graph.player.play(songs, index) })
+                    }
                 }
             }
-            val songs = soundSongs.orEmpty()
-            // Play and Shuffle are on the page the title opens, at the top (they sat halfway down here, beta #21).
-            if (songs.isNotEmpty()) {
-                itemsIndexed(songs.take(SEARCH_PREVIEW), key = { i, s -> "sound-$i-${s.id}" }) { index, song ->
-                    SongRow(song = song, onClick = { onOpen(); graph.player.play(songs, index) })
-                }
-            }
+            item { Spacer(Modifier.size(Space.Small)) }
         }
-        item { Spacer(Modifier.size(Space.Small)) }
+        // The quick-scroll handle while the list scrolls (issue #1775).
+        ListScrollHandle(resultsState, top = 0.dp)
     }
 }
 

@@ -234,7 +234,7 @@ fun CollectionPage(
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
     // Long lists get a handle on the right to move through them quickly (beta testers #24). It floats over the rows'
     // right edge, so every list's ⋮ sits in the same place, long or short.
-    val fast = songs != null && showFastScroll(songs.size)
+    val fast by remember(songs) { derivedStateOf { songs != null && scrollsAtAll(listState.canScrollBackward, listState.canScrollForward) } }
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
     val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 

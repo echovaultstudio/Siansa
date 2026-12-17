@@ -518,7 +518,8 @@ Beside the ⊕ is the heart, for your favourite albums; on the right, similar al
 
 ## Long lists
 
-Liked songs, playlists, albums, favourite albums and artists, and the full lists behind Home's shelves have a
-handle on the right, like Your Library. Drag it to move through the whole list at once; a label next to your
+Every list of music that's longer than the screen has a handle on the right, like Your Library: albums, playlists,
+Liked songs, genres and mixes, an artist's page, search results, the queue, Downloads, Your listening and Time
+Machine, Discover and Flow, Song path, and books, podcasts and stations. It floats over the list's right edge. Drag it to move through the whole list at once; a label next to your
 finger says where you are: a letter when the list is A to Z, a month when it's by date added or last played, or
 the place in the list.

@@ -317,146 +317,150 @@ fun ArtistScreen(nav: NavController, id: String) {
         var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
-        LazyVerticalGrid(
-            state = gridState,
-            // Three across, or one release per row in the list (issue #289).
-            columns = GridCells.Fixed(gridColumns()),
-            contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
-            modifier = Modifier.fillMaxSize().then(cardModifier),
-        ) {
-            full { HeroSpacer(HERO) }
-            full {
-                // Straight under the picture (the owner, 14 Nov), the release types close below.
-                Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
-                    // The owner's layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
-                    // album's similar albums, shuffle and Play.
-                    val playback = rememberListPlayback(playable)
-                    ArtistButtons(
-                        // The pin beside the heart (the owner, 30 Nov): the artist in Home's Shortcuts.
-                        heart = { m ->
-                            Row(m, verticalAlignment = Alignment.CenterVertically) {
-                                FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
-                                PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
-                            }
-                        },
-                        // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
-                        onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
-                        onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
-                        playing = playback.playing,
-                        onPlay = if (playable.isNotEmpty()) ({ playback.press { graph.player.play(playable) } }) else null,
-                        playColours = playColours,
-                        below = Space.Tight,
-                    )
-                }
-            }
-
-            if (types.isNotEmpty()) {
-                // Hidden behind the pinned copy under the title bar once scrolled that far.
-                item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                    ReleaseTypeTabs(types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), moreInset = ARTIST_MORE_INSET) { choose(it) }
-                }
-            }
-
-            // No releases of their own (the owner, 14 Nov): the songs they're on, in place of Popular.
-            val theirs = if (p.albums.isEmpty()) playable else emptyList()
-            if (theirs.isNotEmpty()) {
+        Box(Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                state = gridState,
+                // Three across, or one release per row in the list (issue #289).
+                columns = GridCells.Fixed(gridColumns()),
+                contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
+                modifier = Modifier.fillMaxSize().then(cardModifier),
+            ) {
+                full { HeroSpacer(HERO) }
                 full {
-                    Text(
-                        "No releases of their own in your library. These are the songs they're on.",
-                        style = TextStyles.Detail,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Space.Page).testTag("artistNoReleases"),
-                    )
-                }
-                full { SectionTitle("Their songs") }
-                itemsIndexed(theirs.take(THEIR_SONGS), key = { i, s -> "theirs-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
-                    SongRow(song = song, onClick = { graph.player.play(theirs, index) })
-                }
-            }
-
-            // Popular songs, on All only: a release type shows just its releases.
-            val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
-            if (everything && top == null && theirs.isEmpty()) {
-                // Keeps the section's place while the first answer comes in, so the page doesn't jump.
-                full { SectionTitle("Popular") }
-                items(TOP_ROWS_SHORT, key = { "top-wait-$it" }, span = { GridItemSpan(maxLineSpan) }) { SongRowPlaceholder() }
-            } else if (topSongs.isNotEmpty()) {
-                full { SectionTitle("Popular") }
-                // Three, and "Show more" for up to six (issue #328).
-                itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
-                    // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
-                    Box(Modifier.animateItem(placementSpec = null)) {
-                        SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
+                    // Straight under the picture (the owner, 14 Nov), the release types close below.
+                    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
+                        // The owner's layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
+                        // album's similar albums, shuffle and Play.
+                        val playback = rememberListPlayback(playable)
+                        ArtistButtons(
+                            // The pin beside the heart (the owner, 30 Nov): the artist in Home's Shortcuts.
+                            heart = { m ->
+                                Row(m, verticalAlignment = Alignment.CenterVertically) {
+                                    FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
+                                    PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
+                                }
+                            },
+                            // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
+                            onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
+                            onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
+                            playing = playback.playing,
+                            onPlay = if (playable.isNotEmpty()) ({ playback.press { graph.player.play(playable) } }) else null,
+                            playColours = playColours,
+                            below = Space.Tight,
+                        )
                     }
                 }
-                if (topSongs.size > TOP_ROWS_SHORT) {
+
+                if (types.isNotEmpty()) {
+                    // Hidden behind the pinned copy under the title bar once scrolled that far.
+                    item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                        ReleaseTypeTabs(types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), moreInset = ARTIST_MORE_INSET) { choose(it) }
+                    }
+                }
+
+                // No releases of their own (the owner, 14 Nov): the songs they're on, in place of Popular.
+                val theirs = if (p.albums.isEmpty()) playable else emptyList()
+                if (theirs.isNotEmpty()) {
                     full {
-                        TextButton(
-                            onClick = { topExpanded = !topExpanded },
-                            modifier = Modifier.padding(start = Space.Small).testTag("topSongsMore"),
-                        ) { Text(if (topExpanded) "Show less" else "Show more") }
-                    }
-                }
-            }
-
-            // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes…
-            shownGroups.forEachIndexed { i, (category, albums) ->
-                full {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        SectionTitle(
-                            if (albums.size == 1) category.single else category.plural,
-                            Modifier.weight(1f),
-                            top = if (i == 0 && !everything) TABS_GAP else SECTION_GAP,
+                        Text(
+                            "No releases of their own in your library. These are the songs they're on.",
+                            style = TextStyles.Detail,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Space.Page).testTag("artistNoReleases"),
                         )
-                        // The grid / list switch beside the first heading (issue #289).
-                        if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                    }
+                    full { SectionTitle("Their songs") }
+                    itemsIndexed(theirs.take(THEIR_SONGS), key = { i, s -> "theirs-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
+                        SongRow(song = song, onClick = { graph.player.play(theirs, index) })
                     }
                 }
-                releaseItems(albums, releasesGrid) { album ->
-                    if (releasesGrid) {
-                        AlbumTile(
-                            name = album.name,
-                            subtitle = albumLine(album),
-                            coverArt = album.coverArt,
-                            onClick = { nav.navigate("album/${album.id}") },
-                            modifier = Modifier.padding(horizontal = Space.Tight),
-                        )
-                    } else {
-                        MediaRow(album.name, albumLine(album), album.coverArt, onClick = { nav.navigate("album/${album.id}") })
-                    }
-                }
-            }
 
-            // Albums by others they're credited on: a row here, all of them on their own page.
-            val appearsOn = others.valueOrNull().orEmpty().takeIf { everything }.orEmpty()
-            if (appearsOn.isNotEmpty()) {
-                full { AppearsOnTitle { nav.navigate("artist/${p.artist.id}/appears-on") } }
-                full {
-                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                        items(appearsOn.take(APPEARS_ON_ROW), key = { "appears-${it.id}" }) { album ->
-                            AlbumTile(
-                                name = album.name,
-                                subtitle = album.artist,
-                                coverArt = album.coverArt,
-                                onClick = { nav.navigate("album/${album.id}") },
-                                modifier = Modifier.width(150.dp),
-                            )
+                // Popular songs, on All only: a release type shows just its releases.
+                val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
+                if (everything && top == null && theirs.isEmpty()) {
+                    // Keeps the section's place while the first answer comes in, so the page doesn't jump.
+                    full { SectionTitle("Popular") }
+                    items(TOP_ROWS_SHORT, key = { "top-wait-$it" }, span = { GridItemSpan(maxLineSpan) }) { SongRowPlaceholder() }
+                } else if (topSongs.isNotEmpty()) {
+                    full { SectionTitle("Popular") }
+                    // Three, and "Show more" for up to six (issue #328).
+                    itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
+                        // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
+                        Box(Modifier.animateItem(placementSpec = null)) {
+                            SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
+                        }
+                    }
+                    if (topSongs.size > TOP_ROWS_SHORT) {
+                        full {
+                            TextButton(
+                                onClick = { topExpanded = !topExpanded },
+                                modifier = Modifier.padding(start = Space.Small).testTag("topSongsMore"),
+                            ) { Text(if (topExpanded) "Show less" else "Show more") }
                         }
                     }
                 }
-            }
 
-            if (everything) artistInfo?.biography?.let { bio -> full { Biography(bio) } }
+                // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes…
+                shownGroups.forEachIndexed { i, (category, albums) ->
+                    full {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            SectionTitle(
+                                if (albums.size == 1) category.single else category.plural,
+                                Modifier.weight(1f),
+                                top = if (i == 0 && !everything) TABS_GAP else SECTION_GAP,
+                            )
+                            // The grid / list switch beside the first heading (issue #289).
+                            if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                        }
+                    }
+                    releaseItems(albums, releasesGrid) { album ->
+                        if (releasesGrid) {
+                            AlbumTile(
+                                name = album.name,
+                                subtitle = albumLine(album),
+                                coverArt = album.coverArt,
+                                onClick = { nav.navigate("album/${album.id}") },
+                                modifier = Modifier.padding(horizontal = Space.Tight),
+                            )
+                        } else {
+                            MediaRow(album.name, albumLine(album), album.coverArt, onClick = { nav.navigate("album/${album.id}") })
+                        }
+                    }
+                }
 
-            val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
-            if (similar.isNotEmpty()) {
-                full { SectionTitle("Fans also like") }
-                full { SimilarRow(similar, nav) }
+                // Albums by others they're credited on: a row here, all of them on their own page.
+                val appearsOn = others.valueOrNull().orEmpty().takeIf { everything }.orEmpty()
+                if (appearsOn.isNotEmpty()) {
+                    full { AppearsOnTitle { nav.navigate("artist/${p.artist.id}/appears-on") } }
+                    full {
+                        LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                            items(appearsOn.take(APPEARS_ON_ROW), key = { "appears-${it.id}" }) { album ->
+                                AlbumTile(
+                                    name = album.name,
+                                    subtitle = album.artist,
+                                    coverArt = album.coverArt,
+                                    onClick = { nav.navigate("album/${album.id}") },
+                                    modifier = Modifier.width(150.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (everything) artistInfo?.biography?.let { bio -> full { Biography(bio) } }
+
+                val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
+                if (similar.isNotEmpty()) {
+                    full { SectionTitle("Fans also like") }
+                    full { SimilarRow(similar, nav) }
+                }
+                // The room that lets the tabs reach the title bar (footerPx).
+                item(key = FOOTER_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                    Spacer(Modifier.fillMaxWidth().height(with(density) { footerPx.toDp() }).testTag("artistPageEnd"))
+                }
             }
-            // The room that lets the tabs reach the title bar (footerPx).
-            item(key = FOOTER_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                Spacer(Modifier.fillMaxWidth().height(with(density) { footerPx.toDp() }).testTag("artistPageEnd"))
-            }
+            // The quick-scroll handle while the list scrolls (issue #1775).
+            GridScrollHandle(gridState)
         }
     }
 }

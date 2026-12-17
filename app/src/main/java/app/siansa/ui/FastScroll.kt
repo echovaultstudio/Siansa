@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Where the quick-scroll handle goes, for long lists that aren't sorted by name (issue #374). Lists sorted
@@ -139,7 +141,7 @@ object FastScroll {
 /**
  * The quick-scroll handle for any long list or grid (beta testers #24), with a label for where you are.
  * [count] items sit at the list positions [positions]; [firstVisible], [visible] and [scrollTo] work in list
- * positions, [labelAt] by item. Lists shorter than [AlphabetIndex.MIN_ITEMS] don't need it: callers check [showFastScroll].
+ * positions, [labelAt] by item. A page's music list uses [ListScrollHandle] or [GridScrollHandle], shown while it scrolls.
  */
 @Composable
 fun ListFastScroll(
@@ -174,6 +176,86 @@ fun ListFastScroll(
 
 /** Whether a list of [count] gets the quick-scroll handle. */
 fun showFastScroll(count: Int): Boolean = count >= AlphabetIndex.MIN_ITEMS
+
+/**
+ * Whether a list gets the handle (issue #1775): whenever it's longer than the screen, so it can scroll one way or the
+ * other.
+ */
+fun scrollsAtAll(canScrollBackward: Boolean, canScrollForward: Boolean): Boolean = canScrollBackward || canScrollForward
+
+/**
+ * The quick-scroll handle for a page's list of music (songs, albums, artists, books, stations; issue #1775), floating
+ * over the list's right edge while the list scrolls at all. [top] is the room above it (null: under a see-through top
+ * bar over the status bar, as on album pages); [labelAt] says
+ * where you are by list position, "12 of 840" when it gives nothing.
+ */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.ListScrollHandle(
+    state: androidx.compose.foundation.lazy.LazyListState,
+    top: androidx.compose.ui.unit.Dp? = null,
+    labelAt: (Int) -> String? = { null },
+) {
+    val scrolls by remember(state) { derivedStateOf { scrollsAtAll(state.canScrollBackward, state.canScrollForward) } }
+    if (!scrolls) return
+    val count by remember(state) { derivedStateOf { state.layoutInfo.totalItemsCount } }
+    ScrollHandleOf(
+        count,
+        firstVisible = { state.firstVisibleItemIndex },
+        visible = { state.layoutInfo.visibleItemsInfo.size },
+        scrollTo = { i -> state.scrollToItem(i) },
+        top = top,
+        labelAt = labelAt,
+    )
+}
+
+/** [ListScrollHandle] for a grid. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.GridScrollHandle(
+    state: androidx.compose.foundation.lazy.grid.LazyGridState,
+    top: androidx.compose.ui.unit.Dp? = null,
+    labelAt: (Int) -> String? = { null },
+) {
+    val scrolls by remember(state) { derivedStateOf { scrollsAtAll(state.canScrollBackward, state.canScrollForward) } }
+    if (!scrolls) return
+    val count by remember(state) { derivedStateOf { state.layoutInfo.totalItemsCount } }
+    ScrollHandleOf(
+        count,
+        firstVisible = { state.firstVisibleItemIndex },
+        visible = { state.layoutInfo.visibleItemsInfo.size },
+        scrollTo = { i -> state.scrollToItem(i) },
+        top = top,
+        labelAt = labelAt,
+    )
+}
+
+/** The room a page's see-through top bar takes under the status bar, which the handle stays below. */
+private val GLASS_BAR_ROOM = 56.dp  // spacing: exact (the top bar's height)
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.ScrollHandleOf(
+    count: Int,
+    firstVisible: () -> Int,
+    visible: () -> Int,
+    scrollTo: suspend (Int) -> Unit,
+    top: androidx.compose.ui.unit.Dp?,
+    labelAt: (Int) -> String?,
+) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Every item is one list position here: headings and all.
+    val positions = remember(count) { IntArray(count) { it } }
+    ListFastScroll(
+        count = count,
+        positions = positions,
+        firstVisible = firstVisible,
+        visible = visible,
+        scrollTo = { i -> scope.launch { scrollTo(i) } },
+        labelAt = { i -> labelAt(i) ?: FastScroll.positionLabel(i, count) },
+        // Under the page's top bar ([top] null: the see-through bar over the status bar), above the bottom bar.
+        modifier = Modifier.align(Alignment.TopEnd)
+            .then(if (top == null) Modifier.statusBarsPadding().padding(top = GLASS_BAR_ROOM) else Modifier.padding(top = top))
+            .padding(bottom = bottomBarPadding(Space.Small)).testTag("scrollHandle"),
+    )
+}
 
 /**
  * A handle on the right of a long list: drag it, or touch anywhere along the bar, to move through the

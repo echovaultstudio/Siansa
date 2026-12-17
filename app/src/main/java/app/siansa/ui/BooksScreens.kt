@@ -341,67 +341,71 @@ fun BookScreen(nav: NavController, id: String) {
             val current = position?.currentSec ?: 0.0
             val chapterNow = if (b.podcast) null else b.chapterAt(current)
             val finished = !b.podcast && progress?.finished == true
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
-                contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
-            ) {
-                item {
-                    BookPageHeader(
-                        b, color, surface, bookDetails(b, episodeList.size.takeIf { b.podcast && it > 0 }, finished), position,
-                        titleModifier = Modifier
-                            .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
-                            .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
-                    ) {
-                        // Dynamic colours: Play in the cover's colour, as an album's (the owner, 10 Nov: books and podcasts too).
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            LocalPlayColours provides rememberPageColours(b.cover, pageBackdrop(surface, color), where = "Book page", tint = color),
-                        ) { BookActions(b, progress, position) }
+            Box(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+                    contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
+                ) {
+                    item {
+                        BookPageHeader(
+                            b, color, surface, bookDetails(b, episodeList.size.takeIf { b.podcast && it > 0 }, finished), position,
+                            titleModifier = Modifier
+                                .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
+                                .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
+                        ) {
+                            // Dynamic colours: Play in the cover's colour, as an album's (the owner, 10 Nov: books and podcasts too).
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalPlayColours provides rememberPageColours(b.cover, pageBackdrop(surface, color), where = "Book page", tint = color),
+                            ) { BookActions(b, progress, position) }
+                        }
                     }
-                }
-                if (b.podcast) {
-                    // A podcast's episodes, newest first (issue #521); tap one to play it.
-                    val list = episodes.valueOrNull().orEmpty()
-                    if (list.isNotEmpty()) {
-                        item { SectionTitle("${list.size} episodes") }
-                        items(list.size, key = { "ep-${list[it].id}" }) { i ->
-                            EpisodeRow(list[i]) {
-                                graph.bookPlayer.playEpisode(b, list[i])
-                                AppLog.i("Books", "Play episode \"${list[i].title}\" of \"${b.title}\"")
+                    if (b.podcast) {
+                        // A podcast's episodes, newest first (issue #521); tap one to play it.
+                        val list = episodes.valueOrNull().orEmpty()
+                        if (list.isNotEmpty()) {
+                            item { SectionTitle("${list.size} episodes") }
+                            items(list.size, key = { "ep-${list[it].id}" }) { i ->
+                                EpisodeRow(list[i]) {
+                                    graph.bookPlayer.playEpisode(b, list[i])
+                                    AppLog.i("Books", "Play episode \"${list[i].title}\" of \"${b.title}\"")
+                                }
+                            }
+                        }
+                    }
+                    val marks = bookmarks.valueOrNull().orEmpty()
+                    if (marks.isNotEmpty()) {
+                        item { SectionTitle("Bookmarks") }
+                        items(marks.size, key = { "bm-${marks[it].timeSec}" }) { i ->
+                            val m = marks[i]
+                            Row(
+                                Modifier.fillMaxWidth().clickable { graph.bookPlayer.play(b, m.timeSec) }.padding(horizontal = Space.Page, vertical = Space.Small).testTag("bookmark-$i"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+                            ) {
+                                Icon(Icons.Rounded.Bookmark, null, tint = Accent, modifier = Modifier.size(IconSize.Normal))
+                                Text(m.title.ifBlank { "Bookmark" }, style = TextStyles.Body, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(bookLength(m.timeSec), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    if (b.chapters.isNotEmpty()) {
+                        item { SectionTitle("${b.chapters.size} chapters") }
+                        items(b.chapters.size, key = { "ch-$it" }) { i ->
+                            val c = b.chapters[i]
+                            ChapterRow(c, state = when {
+                                chapterNow != null && c.index == chapterNow.index -> ChapterState.NOW
+                                c.endSec <= current -> ChapterState.HEARD
+                                else -> ChapterState.AHEAD
+                            }) {
+                                graph.bookPlayer.play(b, c.startSec)
+                                AppLog.i("Books", "Play \"${b.title}\" from chapter ${c.index + 1}")
                             }
                         }
                     }
                 }
-                val marks = bookmarks.valueOrNull().orEmpty()
-                if (marks.isNotEmpty()) {
-                    item { SectionTitle("Bookmarks") }
-                    items(marks.size, key = { "bm-${marks[it].timeSec}" }) { i ->
-                        val m = marks[i]
-                        Row(
-                            Modifier.fillMaxWidth().clickable { graph.bookPlayer.play(b, m.timeSec) }.padding(horizontal = Space.Page, vertical = Space.Small).testTag("bookmark-$i"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-                        ) {
-                            Icon(Icons.Rounded.Bookmark, null, tint = Accent, modifier = Modifier.size(IconSize.Normal))
-                            Text(m.title.ifBlank { "Bookmark" }, style = TextStyles.Body, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(bookLength(m.timeSec), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                if (b.chapters.isNotEmpty()) {
-                    item { SectionTitle("${b.chapters.size} chapters") }
-                    items(b.chapters.size, key = { "ch-$it" }) { i ->
-                        val c = b.chapters[i]
-                        ChapterRow(c, state = when {
-                            chapterNow != null && c.index == chapterNow.index -> ChapterState.NOW
-                            c.endSec <= current -> ChapterState.HEARD
-                            else -> ChapterState.AHEAD
-                        }) {
-                            graph.bookPlayer.play(b, c.startSec)
-                            AppLog.i("Books", "Play \"${b.title}\" from chapter ${c.index + 1}")
-                        }
-                    }
-                }
+                // The quick-scroll handle while the list scrolls (issue #1775).
+                ListScrollHandle(listState)
             }
         }
         // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.
