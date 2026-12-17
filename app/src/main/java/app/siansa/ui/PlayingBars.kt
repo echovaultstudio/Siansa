@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 /** How tall the bars are, and how wide each one and the gap between: 4 bars and 3 gaps fill a square. */
 internal val BARS_SIZE = 18.dp
 internal val BAR_WIDTH = 3.dp
-internal val BAR_GAP = 2.dp  // spacing: exact (the drawing of the bars, not a gap on the page)
+internal val BAR_APART = 2.dp
 
 /** Each bar's pace, a full rise in this many milliseconds, so the four never move together. */
 internal val BAR_MS = intArrayOf(620, 480, 710, 550)
@@ -102,7 +102,7 @@ internal fun PlayingBars(playing: Boolean, colour: Color, modifier: Modifier = M
     } else null
     Canvas(modifier.size(BARS_SIZE).testTag(if (playing) "playingBars" else "playingBarsPaused")) {
         val w = BAR_WIDTH.toPx()
-        val gap = BAR_GAP.toPx()
+        val gap = BAR_APART.toPx()
         val total = 4 * w + 3 * gap
         val left = (size.width - total) / 2f
         for (i in 0 until 4) {
