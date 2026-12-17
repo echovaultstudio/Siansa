@@ -150,6 +150,7 @@ fun ListFastScroll(
     scrollTo: (Int) -> Unit,
     labelAt: (Int) -> String?,
     modifier: Modifier = Modifier,
+    onTouching: (Boolean) -> Unit = {},
 ) {
     val first by rememberUpdatedState(firstVisible)
     val shown by rememberUpdatedState(visible)
@@ -169,7 +170,38 @@ fun ListFastScroll(
             }
         },
         modifier = modifier,
+        onTouching = onTouching,
     )
+}
+
+/** How long the handle stays after the list stops and it's let go, before it fades out (issue #1773). */
+internal const val HANDLE_LINGER_MS = 1200L
+
+/** Whether a floating handle is wanted now: while the list moves or a finger is on it; it lingers after (issue #1773). */
+internal fun handleWanted(scrolling: Boolean, touching: Boolean): Boolean = scrolling || touching
+
+/**
+ * A floating handle that shows only while the list scrolls (issue #1773): it fades in when the list moves, stays while
+ * a finger is on it, and fades out [HANDLE_LINGER_MS] after both stop. Hidden, it takes no touches, so the ⋮ and the
+ * right edge of the rows under it work as usual. [content] tells it when a finger is on it.
+ */
+@Composable
+internal fun WhileScrolling(scrolling: Boolean, modifier: Modifier = Modifier, content: @Composable (onTouching: (Boolean) -> Unit) -> Unit) {
+    var touching by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(scrolling, touching) {
+        if (handleWanted(scrolling, touching)) shown = true
+        else {
+            kotlinx.coroutines.delay(HANDLE_LINGER_MS)
+            shown = false
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = shown,
+        enter = androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = modifier,
+    ) { content { touching = it } }
 }
 
 /** Whether a list of [count] gets the quick-scroll handle. */
@@ -181,9 +213,16 @@ fun showFastScroll(count: Int): Boolean = count >= AlphabetIndex.MIN_ITEMS
  * count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
  */
 @Composable
-fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun FastScrollBar(
+    fraction: Float,
+    labelAt: (Float) -> String?,
+    onScroll: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onTouching: (Boolean) -> Unit = {},
+) {
     val haptics = LocalHapticFeedback.current
     val scroll by rememberUpdatedState(onScroll)
+    val touched by rememberUpdatedState(onTouching)
     val label by rememberUpdatedState(labelAt)
     var touchY by remember { mutableFloatStateOf(-1f) }
     var shown by remember { mutableStateOf<String?>(null) }
@@ -216,6 +255,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
+                    touched(true)
                     touch(down.position.y)
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -225,6 +265,7 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
                     }
                     touchY = -1f
                     shown = null
+                    touched(false)
                 }
             },
     ) {

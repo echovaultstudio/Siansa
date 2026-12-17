@@ -688,18 +688,23 @@ fun SongRow(
     swipeRowColour: Color = MaterialTheme.colorScheme.surface,
     // Extra items at the end of the ⋮ menu (such as removing it from a playlist); call close() when picked.
     extraMenu: @Composable (close: () -> Unit) -> Unit = {},
-    // The song playing now (queue, album and playlist pages): its cover, or its number when covers are
-    // hidden, shows play or pause, and a tap on it pauses or plays on (issue #345).
-    nowPlaying: Boolean = false,
+    // The song playing now: the playing bars sit over its cover, or take its number's place when there's no cover, and
+    // a tap on them pauses or plays on (issue #345). Null (most lists): it's this song if the player's song is this
+    // one; a list that can hold a song twice (an album, the queue) says which row it is.
+    nowPlaying: Boolean? = null,
     // Added by keep playing or a song radio rather than chosen: a small mark beside it (issue #337).
     autoAdded: Boolean = false,
     // The subtitle in the accent colour, for a note about the song rather than its artist (issue #367).
     subtitleAccent: Boolean = false,
-    // The song's length at the right; Clean song lists leave it out (issue #1771).
-    showLength: Boolean = true,
 ) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
+    // Read through derivedStateOf, so a row redraws only when it becomes (or stops being) the song playing.
+    val player = graph.player.state.collectAsStateWithLifecycle()
+    val isPlayerSong by remember(song.id) { androidx.compose.runtime.derivedStateOf { player.value.current?.id == song.id } }
+    @Suppress("NAME_SHADOWING")
+    val nowPlaying = nowPlaying ?: isPlayerSong
+    val lit = highlighted || nowPlaying
     // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
@@ -717,9 +722,10 @@ fun SongRow(
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val bars = barsSpot(nowPlaying, hasNumber = leading != null, showCover = showCover)
             if (leading != null) {
-                if (nowPlaying && !showCover) {
-                    // No cover on this page: the number's place holds the play/pause toggle instead (issue #345).
+                if (bars == BarsSpot.NUMBER) {
+                    // The number's place holds the playing bars, a play/pause toggle (issue #345).
                     Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
                         NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(Corner.Card), overCover = false)
                     }
@@ -735,7 +741,7 @@ fun SongRow(
             if (showCover) {
                 Box(Modifier.size(48.dp)) {
                     Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
-                    if (nowPlaying) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), overCover = true)
+                    if (bars == BarsSpot.COVER) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), overCover = true)
                 }
                 Spacer(Modifier.width(Space.Medium))
             }
@@ -743,7 +749,7 @@ fun SongRow(
                 Text(
                     song.title,
                     style = TextStyles.Body,
-                    color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    color = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -766,7 +772,7 @@ fun SongRow(
                 )
             }
             DownloadedMark(song.id)
-            if (showLength && song.durationSec > 0) {
+            if (song.durationSec > 0) {
                 // A gap after a long title, and the same width for every length so they line up (issue #309).
                 Text(
                     formatDuration(song.durationSec.toLong()),
@@ -800,6 +806,20 @@ fun SongRow(
             extra = extraMenu,
         )
     }
+}
+
+/** Where a song row puts the playing bars: in place of its number, over its cover, or nowhere. */
+internal enum class BarsSpot { NUMBER, COVER, NONE }
+
+/**
+ * Where the playing bars go on the song playing now ([playing]): over its cover whenever the row shows one (its number,
+ * if any, stays), else in its number's place (an album without covers); a row with neither has none.
+ */
+internal fun barsSpot(playing: Boolean, hasNumber: Boolean, showCover: Boolean): BarsSpot = when {
+    !playing -> BarsSpot.NONE
+    showCover -> BarsSpot.COVER
+    hasNumber -> BarsSpot.NUMBER
+    else -> BarsSpot.NONE
 }
 
 /** What the play/pause toggle on the song playing now says to a screen reader: what a tap will do (issue #345). */

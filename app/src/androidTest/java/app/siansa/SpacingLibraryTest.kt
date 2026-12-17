@@ -325,8 +325,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A song's card (issue #1771): holding the row opens it, and so does its ⋮; in a Clean list the row has no length but
-     * keeps its ⋮.
+     * A song's card (issue #1771): holding the row opens it, and so does its ⋮.
      */
     @Test fun holdingASongOrItsDotsOpensItsCard() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
@@ -337,10 +336,9 @@ class SpacingLibraryTest : SpacingCheck() {
                 app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
                 app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
             ) {
-                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false, showLength = false) } }
+                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
             }
         }
-        assertEquals("Clean: no length", 0, compose.onAllNodesWithTag("songLength", useUnmergedTree = true).fetchSemanticsNodes().size)
         compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()

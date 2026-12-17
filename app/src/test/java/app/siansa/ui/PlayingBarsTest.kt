@@ -36,6 +36,16 @@ class PlayingBarsTest {
         assertEquals("Not all the same", 4, BARS_STILL.toSet().size)
     }
 
+    @Test fun theBarsGoOverTheCoverElseInTheNumbersPlace() {
+        // A cover in the row: always over it, a rank beside it stays (Your listening's top songs).
+        assertEquals(BarsSpot.COVER, barsSpot(playing = true, hasNumber = true, showCover = true))
+        assertEquals(BarsSpot.COVER, barsSpot(playing = true, hasNumber = false, showCover = true))
+        // No cover (an album): in the number's place.
+        assertEquals(BarsSpot.NUMBER, barsSpot(playing = true, hasNumber = true, showCover = false))
+        assertEquals(BarsSpot.NONE, barsSpot(playing = true, hasNumber = false, showCover = false))
+        assertEquals(BarsSpot.NONE, barsSpot(playing = false, hasNumber = true, showCover = true))
+    }
+
     @Test fun noBandBehindTheSongPlayingNow() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
         // The row of the song playing now, from the start of its Box to its tag: nothing painted behind it.
