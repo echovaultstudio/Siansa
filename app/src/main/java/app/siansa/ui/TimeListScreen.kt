@@ -48,8 +48,8 @@ fun TimeListScreen(nav: NavController, kind: String) {
         }
         var creating by rememberSaveable { mutableStateOf(false) }
         val pictures = rememberLoadedPictures(list?.covers.orEmpty().take(4), HEADER_SMALL_PICTURE)
+        val timeListState = androidx.compose.foundation.lazy.rememberLazyListState()
         ListScrollBox(timeListState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            val timeListState = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyColumn(state = timeListState, modifier = Modifier.fillMaxSize().testTag("timeList"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
                 item {
                     PictureHeader(nav, pictures, timeListColours(kind).second) {

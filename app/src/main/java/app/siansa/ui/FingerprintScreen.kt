@@ -88,8 +88,8 @@ private fun FingerprintPage(nav: NavController) {
     val pictures = rememberLoadedPictures(covers, HEADER_SMALL_PICTURE)
     val tint = rememberHeaderTint(pictures.firstOrNull(), "fingerprint-tint")
 
+    val fingerprintState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(fingerprintState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val fingerprintState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(state = fingerprintState, modifier = Modifier.fillMaxSize().testTag("fingerprint"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, pictures, tint) {

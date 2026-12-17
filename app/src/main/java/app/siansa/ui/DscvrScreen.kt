@@ -203,9 +203,9 @@ fun DscvrScreen(nav: NavController) {
         }
     }
 
+    val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
         MoodGlow(look)
-        val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
             state = flowState,
             modifier = Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),

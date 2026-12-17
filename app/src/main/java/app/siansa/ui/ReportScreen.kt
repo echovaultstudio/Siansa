@@ -89,8 +89,8 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     val picture = rememberHeaderPicture(r?.topArtists?.firstOrNull()?.artist?.picture, report is Load.Loading)
     val tint = rememberHeaderTint(picture, "report-tint")
 
+    val reportState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(reportState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val reportState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(state = reportState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, listOfNotNull(picture), tint) {

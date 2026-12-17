@@ -170,8 +170,8 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         ?: "How you listened, any month or year."
     val mostPlayed = shown?.topArtists?.firstOrNull()?.let { "Most played: ${it.name}" }.orEmpty()
 
+    val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, listOfNotNull(picture), tint) {
