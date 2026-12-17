@@ -820,6 +820,12 @@ internal val DIMMED_COVER_LIGHTEST = Color(0xFF666666)
 /** The playing bars' colour over a cover: [accent] in a shade with at least 3:1 on any dimmed cover (WCAG 1.4.11). */
 internal fun barsOnCover(accent: Color): Color = shadeOn(accent, DIMMED_COVER_LIGHTEST, 3f)
 
+/**
+ * The playing bars' colour: the title's ([accent], the page's primary: the theme's accent, or now playing's in the
+ * queue), over a cover in a shade that stands out on it ([barsOnCover]).
+ */
+internal fun barsColour(overCover: Boolean, accent: Color): Color = if (overCover) barsOnCover(accent) else accent
+
 /** Where a song row puts the playing bars: in place of its number, over its cover, or nowhere. */
 internal enum class BarsSpot { NUMBER, COVER, NONE }
 
@@ -861,9 +867,9 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     ) {
         PlayingBars(
             playing,
-            // The theme's accent everywhere. Over a cover: the accent as picked (light theme's deeper shade would sink
-            // into dark artwork), lightened where needed to stand out on the dimmed cover, whatever its picture.
-            colour = if (overCover) barsOnCover(Selected) else MaterialTheme.colorScheme.primary,
+            // The title's colour (the page's accent: the theme's, or now playing's in the queue), everywhere. Over a
+            // cover it's lightened where needed to stand out on the dimmed cover, whatever its picture.
+            colour = barsColour(overCover, MaterialTheme.colorScheme.primary),
             modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }

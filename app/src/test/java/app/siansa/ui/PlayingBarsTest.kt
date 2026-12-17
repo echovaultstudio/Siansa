@@ -68,4 +68,17 @@ class PlayingBarsTest {
             assertTrue("${hex.toString(16)} on a dark cover", contrastOf(bars, androidx.compose.ui.graphics.Color.Black) >= 3f)
         }
     }
+
+    @Test fun theBarsTakeTheTitlesColour() {
+        // The queue in now playing sets only its accent: the bars come from it, as the title does, never from a colour
+        // the page doesn't set (they were grey there).
+        val amber = androidx.compose.ui.graphics.Color(0xFFFFB547)
+        assertEquals(amber, barsColour(overCover = false, amber))
+        assertEquals("Amber already stands out on a dimmed cover", amber, barsColour(overCover = true, amber))
+        val deep = androidx.compose.ui.graphics.Color(0xFFB86A00)
+        val onCover = barsColour(overCover = true, deep)
+        assertTrue("Lightened over a cover", contrastOf(onCover, DIMMED_COVER_LIGHTEST) >= 3f)
+        val (h1, _, _) = hslOf(onCover); val (h0, _, _) = hslOf(deep)
+        assertEquals("Still the same hue", h0, h1, 2f)
+    }
 }
