@@ -171,7 +171,8 @@ internal fun ActionLineOf(
             if (progress != null) {
                 CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(22.dp), color = Accent, strokeWidth = 2.5.dp)
             } else if (icon != null) {
-                Icon(icon, contentDescription = null, tint = tint ?: if (accent) Accent else MaterialTheme.colorScheme.onSurface)
+                // The icon's size set here: a drawn icon (Similar albums') has no size of its own.
+                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = tint ?: if (accent) Accent else MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.width(Space.Page))
