@@ -7,6 +7,7 @@ import app.siansa.ui.AlphabetIndex
 import app.siansa.ui.FastScroll
 import app.siansa.ui.HANDLE_LINGER_MS
 import app.siansa.ui.handleWanted
+import app.siansa.ui.scrollsAtAll
 import app.siansa.ui.showFastScroll
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -66,6 +67,29 @@ class LongListFastScrollTest {
         assertFalse(FastScroll.inLetterOrder(listOf("Abba", "Air", "Beck")))
         assertEquals("C", FastScroll.nameLabel(2, 4, listOf("A", "B", "Coldplay", "D")))
         assertEquals("3 of 40", FastScroll.nameLabel(2, 40, null))
+    }
+
+    @Test fun aListThatScrollsAtAllGetsTheHandle() {
+        // Issue #1775: whenever the list is longer than the screen, not only from a number of items.
+        assertTrue(scrollsAtAll(canScrollBackward = false, canScrollForward = true))
+        assertTrue(scrollsAtAll(canScrollBackward = true, canScrollForward = false))
+        assertFalse("A list that fits on the screen has none", scrollsAtAll(canScrollBackward = false, canScrollForward = false))
+    }
+
+    @Test fun everyPageOfMusicHasTheHandle() {
+        // Issue #1775: each page whose list is music (songs, albums, artists, books, stations) puts the handle on it.
+        val ui = listOf(java.io.File("src/main/java/app/siansa/ui"), java.io.File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
+        val pages = listOf(
+            "ArtistScreen.kt", "SearchScreen.kt", "PlayerScreen.kt", "DownloadsScreens.kt", "ReportScreen.kt",
+            "TimeMachineScreen.kt", "TimeListScreen.kt", "StationsScreens.kt", "BooksScreens.kt", "FingerprintScreen.kt",
+            "DscvrScreen.kt", "ArtistDiscovery.kt", "SongPathScreens.kt",
+        )
+        for (page in pages) {
+            // Its code without comments, so a call left in a comment doesn't count.
+            val code = java.io.File(ui, page).readLines().map { it.substringBefore("//") }.filterNot { it.trimStart().startsWith("*") }.joinToString("\n")
+            assertTrue("$page has no quick-scroll handle", Regex("""\b(List|Grid)ScrollHandle\(\w+""").containsMatchIn(code))
+        }
+        assertTrue("Album, playlist and genre pages", java.io.File(ui, "CollectionPage.kt").readText().contains("ListFastScroll("))
     }
 
     @Test fun theHandleShowsOnlyWhileTheListMoves() {

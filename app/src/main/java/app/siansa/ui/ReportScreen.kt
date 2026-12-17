@@ -90,7 +90,8 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     val tint = rememberHeaderTint(picture, "report-tint")
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+        val reportState = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(state = reportState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, listOfNotNull(picture), tint) {
                     ReportTitle(r?.title ?: "Your listening", r?.subtitle.orEmpty()) {
@@ -110,6 +111,8 @@ private fun ReportPage(nav: NavController, rangeId: String) {
                 LoadBox(shownReport) { r -> Column(Modifier.padding(top = Space.Medium).alpha(bodyAlpha)) { ReportBody(r, nav) } }
             }
         }
+        // The quick-scroll handle while the list scrolls (issue #1775).
+        ListScrollHandle(reportState)
     }
 }
 

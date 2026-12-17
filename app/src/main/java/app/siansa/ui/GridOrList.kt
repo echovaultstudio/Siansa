@@ -179,7 +179,7 @@ fun AlbumsGridOrList(
                 else MediaRow(a.name, subtitle(a), a.coverArt, onClick = { onOpen(a) })
             }
         }
-        if (fast) GridFastScroll(state, albums.size) { i -> FastScroll.nameLabel(i, albums.size, letterBy) }
+        if (fast || scrollsAtAll(state.canScrollBackward, state.canScrollForward)) GridFastScroll(state, albums.size) { i -> FastScroll.nameLabel(i, albums.size, letterBy) }
     }
 }
 
@@ -218,13 +218,14 @@ fun ArtistsGridOrList(
                 else MediaRow(a.name, line(a), cover, onClick = { onOpen(a) }, round = true)
             }
         }
-        if (fast) GridFastScroll(state, artists.size) { i -> FastScroll.nameLabel(i, artists.size, letterBy) }
+        if (fast || scrollsAtAll(state.canScrollBackward, state.canScrollForward)) GridFastScroll(state, artists.size) { i -> FastScroll.nameLabel(i, artists.size, letterBy) }
     }
 }
 
 /**
  * The quick-scroll handle over the right edge of a grid or list page whose first row is its header (beta testers
- * #24). The grid leaves [AlphabetBarWidth] free on the right for it.
+ * #24), whenever it scrolls (issue #1775). A long grid (30 or more) leaves [AlphabetBarWidth] free on the right for it,
+ * so its tiles aren't under it; a shorter one that still scrolls has it float over its edge.
  */
 @Composable
 fun BoxScope.GridFastScroll(state: LazyGridState, count: Int, labelAt: (Int) -> String?) {

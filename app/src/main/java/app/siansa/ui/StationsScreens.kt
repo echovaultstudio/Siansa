@@ -362,19 +362,24 @@ fun PodcastScreen(nav: NavController, id: String) {
             }
             return@Screen
         }
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
-            item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
-            if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
-            items(feed.episodes, key = { it.id }) { ep ->
-                EpisodeRow(
-                    ep.title,
-                    episodeLine(ep.publishedAt, ep.durationSec),
-                    playing = playing.current?.id == OutsideMedia.EPISODE + ep.url,
-                ) {
-                    AppLog.i("Stations", "Playing an episode of \"${feed.title}\"")
-                    graph.player.play(listOf(OutsideMedia.episodeSong(feed, ep)))
+        val podcastState = androidx.compose.foundation.lazy.rememberLazyListState()
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(state = podcastState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+                item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
+                if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
+                items(feed.episodes, key = { it.id }) { ep ->
+                    EpisodeRow(
+                        ep.title,
+                        episodeLine(ep.publishedAt, ep.durationSec),
+                        playing = playing.current?.id == OutsideMedia.EPISODE + ep.url,
+                    ) {
+                        AppLog.i("Stations", "Playing an episode of \"${feed.title}\"")
+                        graph.player.play(listOf(OutsideMedia.episodeSong(feed, ep)))
+                    }
                 }
             }
+            // The quick-scroll handle while the list scrolls (issue #1775).
+            ListScrollHandle(podcastState, top = padding.calculateTopPadding())
         }
     }
 }

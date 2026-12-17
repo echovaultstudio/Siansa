@@ -1127,37 +1127,41 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
             )
         }
         Spacer(Modifier.height(Space.Tight))
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { index, song ->
-                // The song playing now: the playing bars over its cover, which pause and play (#345), and its title in
-                // the accent; no band behind it, as on album pages.
-                val playing = index == state.index
-                Box(Modifier.fillMaxWidth().testTag(if (playing) "queueNowPlaying" else "queueRow")) {
-                    SongRow(
-                        song = song,
-                        onClick = { graph.player.skipTo(index) },
-                        highlighted = playing,
-                        swipeToQueue = false,
-                        // Right to left, the way a song is swiped into the queue: a red strip takes it out; left to
-                        // right: an amber one moves it to play next, unless it's playing or next already (issue #915).
-                        swipeToRemove = { graph.player.removeFromQueue(index) },
-                        swipeToPlayNext = if (index == state.index || index == state.index + 1) null else ({ graph.player.moveToPlayNext(index) }),
-                        swipeRowColour = QUEUE_ROW,
-                        subtitle = artistAndAlbum(song),
-                        nowPlaying = playing,
-                        autoAdded = index in state.auto,
-                        extraMenu = { close ->
-                            SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from queue", "queueRemove", close) { graph.player.removeFromQueue(index) }
-                            if (index != state.index && index != state.index + 1) {
-                                SongCardLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", "queuePlayNext", close) { graph.player.moveToPlayNext(index) }
-                            }
-                            if (index > 0) {
-                                SongCardLine(Icons.Rounded.DeleteSweep, "Remove songs up to here", "queueRemoveUpTo", close) { graph.player.removeQueueUpTo(index) }
-                            }
-                        },
-                    )
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { index, song ->
+                    // The song playing now: the playing bars over its cover, which pause and play (#345), and its title in
+                    // the accent; no band behind it, as on album pages.
+                    val playing = index == state.index
+                    Box(Modifier.fillMaxWidth().testTag(if (playing) "queueNowPlaying" else "queueRow")) {
+                        SongRow(
+                            song = song,
+                            onClick = { graph.player.skipTo(index) },
+                            highlighted = playing,
+                            swipeToQueue = false,
+                            // Right to left, the way a song is swiped into the queue: a red strip takes it out; left to
+                            // right: an amber one moves it to play next, unless it's playing or next already (issue #915).
+                            swipeToRemove = { graph.player.removeFromQueue(index) },
+                            swipeToPlayNext = if (index == state.index || index == state.index + 1) null else ({ graph.player.moveToPlayNext(index) }),
+                            swipeRowColour = QUEUE_ROW,
+                            subtitle = artistAndAlbum(song),
+                            nowPlaying = playing,
+                            autoAdded = index in state.auto,
+                            extraMenu = { close ->
+                                SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from queue", "queueRemove", close) { graph.player.removeFromQueue(index) }
+                                if (index != state.index && index != state.index + 1) {
+                                    SongCardLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", "queuePlayNext", close) { graph.player.moveToPlayNext(index) }
+                                }
+                                if (index > 0) {
+                                    SongCardLine(Icons.Rounded.DeleteSweep, "Remove songs up to here", "queueRemoveUpTo", close) { graph.player.removeQueueUpTo(index) }
+                                }
+                            },
+                        )
+                    }
                 }
             }
+            // The quick-scroll handle while the list scrolls (issue #1775).
+            ListScrollHandle(listState, top = 0.dp)
         }
     }
 }
