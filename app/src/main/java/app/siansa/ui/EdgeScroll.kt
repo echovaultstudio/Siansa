@@ -61,7 +61,13 @@ import kotlin.math.roundToInt
  * - While you drag, the rows' ⋮ fade away ([LocalEdgeScroll]) and the bar shows; it also shows while the list is
  *   flicked, and fades out a moment after both stop ([WhileScrolling]). The bubble by your finger shows only on a list
  *   sorted by name or date ([labelAt] null otherwise).
+ * - On a page with a header above its songs (the cover, the title, Play), the bar stays hidden while any of the header
+ *   is on screen, so it never sits over Play; it shows once the songs scroll by ([railShown], issue #1790). The drag
+ *   by the edge works there all the same.
  */
+
+/** Whether the bar may show, with [first] the first item on screen and the first [headerItems] items the page's header. */
+internal fun railShown(first: Int, headerItems: Int): Boolean = first >= headerItems
 
 /** How far in from the right edge a drag becomes the scroll bar: about a thumb, covering the rows' ⋮. */
 internal val EDGE_ZONE = 48.dp
@@ -255,10 +261,11 @@ fun ListScrollBox(
     modifier: Modifier = Modifier,
     top: Dp? = null,
     labelAt: (Int) -> String? = { null },
+    headerItems: Int = 0,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val edge = remember(state) { EdgeScroll(ListGeometry(state)) }
-    EdgeScrollBox(edge, modifier, top, labelAt, content)
+    EdgeScrollBox(edge, modifier, top, labelAt, headerItems, content)
 }
 
 /** [ListScrollBox] for a grid. */
@@ -268,20 +275,21 @@ fun GridScrollBox(
     modifier: Modifier = Modifier,
     top: Dp? = null,
     labelAt: (Int) -> String? = { null },
+    headerItems: Int = 0,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val edge = remember(state) { EdgeScroll(GridGeometry(state)) }
-    EdgeScrollBox(edge, modifier, top, labelAt, content)
+    EdgeScrollBox(edge, modifier, top, labelAt, headerItems, content)
 }
 
 @Composable
-private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, content: @Composable BoxScope.() -> Unit) {
+private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, headerItems: Int, content: @Composable BoxScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalEdgeScroll provides edge) {
         Box(modifier.edgeScroll(edge, scope, haptics)) {
             content()
-            ScrollRail(edge, top, labelAt)
+            ScrollRail(edge, top, labelAt, headerItems)
         }
     }
 }
@@ -291,11 +299,14 @@ private val GLASS_BAR_ROOM = 56.dp  // spacing: exact (the top bar's height)
 
 /** The bar itself: a faint track and the thumb where the list is, shown while the list moves or is dragged. */
 @Composable
-private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> String?) {
+private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> String?, headerItems: Int) {
     val scrolls by remember(edge) { derivedStateOf { scrollsAtAll(edge.geometry.scrollable.canScrollBackward, edge.geometry.scrollable.canScrollForward) } }
     if (!scrolls) return
+    val pastHeader by remember(edge, headerItems) { derivedStateOf { railShown(edge.geometry.first, headerItems) } }
     WhileScrolling(
         scrolling = edge.geometry.scrollable.isScrollInProgress || edge.scrubbing,
+        // Out of sight at once while the header is on screen, not after the usual pause (issue #1790).
+        allowed = pastHeader,
         modifier = Modifier.align(Alignment.TopEnd)
             .then(if (top == null) Modifier.statusBarsPadding().padding(top = GLASS_BAR_ROOM) else Modifier.padding(top = top))
             .padding(bottom = bottomBarPadding(Space.Small)),

@@ -524,4 +524,5 @@ Time Machine, Discover and Flow, Song path, and books, podcasts and stations. It
 put your finger near the right edge anywhere on the page (on a cover, a title or a song's ⋮ too) and drag up or down:
 the list follows smoothly, and wherever you start, the bottom of the screen is the end of the list and the top is its
 start. The ⋮ fade away while you drag. A tap there still opens the ⋮. On a list sorted by name or date, a bubble by your finger says
-the letter or month.
+the letter or month. On an album, a playlist or an artist's page, the bar stays hidden while the cover and
+the Play button are on screen, and shows once you're among the songs; dragging by the edge works from the top as well.
