@@ -630,6 +630,41 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
+     * Issue #1790: on a page with a header (the cover, Play), the bar doesn't show while the header is on screen, the
+     * drag by the edge still scrolls from there, and the bar shows once the songs scroll by.
+     */
+    @Test fun theBarStaysOffTheHeader() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp, headerItems = 1) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        item { androidx.compose.material3.Text("Header", Modifier.height(300.dp)) }
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        // A little way into the header: it's still on screen, so no bar.
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width / 2f, height / 2f)); moveBy(Offset(0f, -100f)); moveBy(Offset(0f, -10f))
+        }
+        compose.waitForIdle()
+        assertEquals("Header on screen: ${state.firstVisibleItemIndex}", 0, state.firstVisibleItemIndex)
+        assertEquals("No bar over the header", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        // A drag by the edge from the header still scrolls the list; past the header the bar shows.
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, 20f))
+            repeat(20) { i -> moveTo(Offset(width - 10f, 20f + (height / 2f) * (i + 1) / 20f)) }
+        }
+        compose.waitForIdle()
+        assertTrue("Scrolled past the header: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 1)
+        compose.onNodeWithTag("scrollHandle").assertExists()
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+    }
+
+    /**
      * The scroll bar by the edge (issue #1780): a drag down the right edge of a page, even starting on a row's ⋮, takes
      * the list from its top to its end and shows the bar while it moves.
      */

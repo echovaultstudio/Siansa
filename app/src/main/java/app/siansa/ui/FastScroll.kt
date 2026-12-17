@@ -124,10 +124,16 @@ internal fun handleWanted(scrolling: Boolean, touching: Boolean): Boolean = scro
 /**
  * A floating handle that shows only while the list scrolls (issue #1773): it fades in when the list moves, stays while
  * a finger is on it, and fades out [HANDLE_LINGER_MS] after both stop. Hidden, it takes no touches, so the ⋮ and the
- * right edge of the rows under it work as usual. [content] tells it when a finger is on it.
+ * right edge of the rows under it work as usual. [content] tells it when a finger is on it. With [allowed] false it
+ * fades out at once and stays hidden (a page's header on screen, issue #1790).
  */
 @Composable
-internal fun WhileScrolling(scrolling: Boolean, modifier: Modifier = Modifier, content: @Composable (onTouching: (Boolean) -> Unit) -> Unit) {
+internal fun WhileScrolling(
+    scrolling: Boolean,
+    modifier: Modifier = Modifier,
+    allowed: Boolean = true,
+    content: @Composable (onTouching: (Boolean) -> Unit) -> Unit,
+) {
     var touching by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(scrolling, touching) {
@@ -138,7 +144,7 @@ internal fun WhileScrolling(scrolling: Boolean, modifier: Modifier = Modifier, c
         }
     }
     androidx.compose.animation.AnimatedVisibility(
-        visible = shown,
+        visible = shown && allowed,
         enter = androidx.compose.animation.fadeIn(),
         exit = androidx.compose.animation.fadeOut(),
         modifier = modifier,

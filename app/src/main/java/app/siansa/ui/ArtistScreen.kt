@@ -317,7 +317,8 @@ fun ArtistScreen(nav: NavController, id: String) {
         var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
-        GridScrollBox(gridState, Modifier.fillMaxSize()) {
+        // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).
+        GridScrollBox(gridState, Modifier.fillMaxSize(), headerItems = 2) {
             LazyVerticalGrid(
                 state = gridState,
                 // Three across, or one release per row in the list (issue #289).

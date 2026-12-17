@@ -63,4 +63,13 @@ class EdgeScrollTest {
         assertEquals(0f, edgeDragFraction(from = 0.5f, start = 500f, now = -300f, height = 1000f), 0f)
         assertEquals(0.3f, edgeDragFraction(from = 0.3f, start = 10f, now = 400f, height = 0f), 0f)
     }
+
+    /** Issue #1790: no bar while any of a page's header (cover, title, Play) is on screen; with no header, always. */
+    @Test fun theBarShowsOnlyOnceTheHeaderHasScrolledAway() {
+        assertTrue(railShown(first = 0, headerItems = 0))
+        assertFalse("The header on screen", railShown(first = 0, headerItems = 1))
+        assertTrue("The first song at the top", railShown(first = 1, headerItems = 1))
+        assertFalse("The artist's buttons still on screen", railShown(first = 1, headerItems = 2))
+        assertTrue(railShown(first = 2, headerItems = 2))
+    }
 }

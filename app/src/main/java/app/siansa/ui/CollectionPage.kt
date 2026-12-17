@@ -259,6 +259,8 @@ fun CollectionPage(
         listState,
         Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y },
         labelAt = { i -> songs?.let { list -> FastScroll.itemAt(positions, i).let { k -> list.getOrNull(k)?.let { song -> scrollLabel?.invoke(k, song) } } } },
+        // The cover, title and Play: no bar over them (issue #1790).
+        headerItems = 1,
     ) {
         if (showCovers && songs != null) {
             val covers = remember(songs) { songs.map { it.cover } }
