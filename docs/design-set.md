@@ -108,7 +108,7 @@ How the controls move. Every toggle and every pill selector moves the same way.
 |---|---|
 | **Toggle** | The knob stretches as it slides across, longest halfway, then lands round. The track and knob take the accent's colours when on. |
 | **Pill glide** (a row of choices with the chosen one filled, such as Levelling's Off · Smart · Track · Album) | The chosen pill's front edge, on the side it's moving to, sets off first. The back edge catches up, so the pill stretches across and settles on its choice. |
-| **Playing bars** (the song playing in a list) | Four rounded bars grow up and down from the middle, each at its own pace, in place of the song's number or over its cover. Paused, they spring down into four dots. |
+| **Playing bars** (the song playing in a list) | Four rounded bars grow up and down from the middle, each at its own pace, over the song's cover, or in place of its number where the list has no covers. Paused, they spring down into four dots. |
 
 With Android's animations off (Settings › Accessibility › Remove animations), the toggle and the pill jump straight to
 where they end, and the playing bars stand still at four heights.

@@ -688,7 +688,7 @@ fun SongRow(
     swipeRowColour: Color = MaterialTheme.colorScheme.surface,
     // Extra items at the end of the ⋮ menu (such as removing it from a playlist); call close() when picked.
     extraMenu: @Composable (close: () -> Unit) -> Unit = {},
-    // The song playing now: the playing bars take its number's place, or sit over its cover when it has no number, and
+    // The song playing now: the playing bars sit over its cover, or take its number's place when there's no cover, and
     // a tap on them pauses or plays on (issue #345). Null (most lists): it's this song if the player's song is this
     // one; a list that can hold a song twice (an album, the queue) says which row it is.
     nowPlaying: Boolean? = null,
@@ -812,13 +812,13 @@ fun SongRow(
 internal enum class BarsSpot { NUMBER, COVER, NONE }
 
 /**
- * Where the playing bars go on the song playing now ([playing]): its number's place when it has one (a rank, a track
- * number), else over its cover; a row with neither has none.
+ * Where the playing bars go on the song playing now ([playing]): over its cover whenever the row shows one (its number,
+ * if any, stays), else in its number's place (an album without covers); a row with neither has none.
  */
 internal fun barsSpot(playing: Boolean, hasNumber: Boolean, showCover: Boolean): BarsSpot = when {
     !playing -> BarsSpot.NONE
-    hasNumber -> BarsSpot.NUMBER
     showCover -> BarsSpot.COVER
+    hasNumber -> BarsSpot.NUMBER
     else -> BarsSpot.NONE
 }
 
