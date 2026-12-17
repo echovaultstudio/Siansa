@@ -56,7 +56,8 @@ import kotlin.math.roundToInt
  *   to bottom (an item it hasn't measured yet counts as the average of those it has).
  * - A drag that starts within [EDGE_ZONE] of the page's right edge, anywhere from the top of the page (the cover, the
  *   title) to the bottom, and goes up or down is the scroll bar: the list follows the finger, the whole height of the
- *   page for the whole list. A tap there still reaches what's under it (a ⋮), and a drag sideways is left alone.
+ *   page for the whole list, scaled so the page's bottom is the list's end and its top the start wherever the drag
+ *   starts (issue #1782). A tap there still reaches what's under it (a ⋮), and a drag sideways is left alone.
  * - While you drag, the rows' ⋮ fade away ([LocalEdgeScroll]) and the bar shows; it also shows while the list is
  *   flicked, and fades out a moment after both stop ([WhileScrolling]). The bubble by your finger shows only on a list
  *   sorted by name or date ([labelAt] null otherwise).
@@ -149,9 +150,6 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
     var scrubbing by mutableStateOf(false)
         internal set
 
-    /** How tall the bar's track is, for turning a finger's travel into the list's. */
-    internal var trackHeight by mutableIntStateOf(0)
-
     private val seen = HashMap<Int, Int>()
 
     private fun measure() {
@@ -177,9 +175,30 @@ val LocalEdgeScroll = staticCompositionLocalOf<EdgeScroll?> { null }
 /** Whether a gesture that has moved [dx], [dy] from where it started is the scroll bar's: up or down past [slop]. */
 internal fun edgeDragStarts(dx: Float, dy: Float, slop: Float): Boolean = abs(dy) > slop && abs(dy) > abs(dx)
 
-/** Where the list goes for a finger [moved] down the page since the drag began at [from]. */
-internal fun edgeDragFraction(from: Float, moved: Float, track: Int): Float =
-    if (track <= 0) from else (from + moved / track).coerceIn(0f, 1f)
+/**
+ * How much of the room on its side the finger needs to cover to reach that end of the list: a little short of the
+ * page's edge, so the end is reached without going over the bottom bar.
+ */
+internal const val EDGE_REACH = 0.9f
+
+/**
+ * Where the list goes (0 top, 1 end) when the finger, which went down at [start] on a page [height] tall while the
+ * list was at [from], is now at [now]. The room on each side of the start is scaled to what's left of the list that
+ * way (issue #1782): from wherever the drag starts, the bottom of the page is the end of the list and the top is its
+ * start, and the list doesn't jump when the finger goes down.
+ */
+internal fun edgeDragFraction(from: Float, start: Float, now: Float, height: Float): Float {
+    if (height <= 0f) return from
+    val moved = now - start
+    val f = if (moved >= 0f) {
+        val room = ((height - start) * EDGE_REACH).coerceAtLeast(1f)
+        from + (1f - from) * (moved / room)
+    } else {
+        val room = (start * EDGE_REACH).coerceAtLeast(1f)
+        from - from * (-moved / room)
+    }
+    return f.coerceIn(0f, 1f)
+}
 
 /**
  * The page's drags at its right edge, seen before the rows (the initial pass): one going up or down becomes the scroll
@@ -215,7 +234,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
                     }
                 }
                 change.consume()
-                val f = edgeDragFraction(from, dy, edge.trackHeight.takeIf { it > 0 } ?: size.height)
+                val f = edgeDragFraction(from, start = down.position.y, now = change.position.y, height = size.height.toFloat())
                 scope.launch { edge.scrollToFraction(f) }
             }
         } finally {
@@ -278,7 +297,7 @@ private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> St
     ) { _ ->
         val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
         val bubble = if (edge.scrubbing) labelAt(edge.geometry.first) else null
-        Rail(fraction, held = edge.scrubbing, bubble = bubble, onHeight = { edge.trackHeight = it })
+        Rail(fraction, held = edge.scrubbing, bubble = bubble)
     }
 }
 

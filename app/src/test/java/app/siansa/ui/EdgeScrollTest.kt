@@ -39,10 +39,22 @@ class EdgeScrollTest {
         assertFalse("Sideways (adding a song to the queue) goes to the row", edgeDragStarts(dx = 40f, dy = 20f, slop = 8f))
     }
 
-    @Test fun theListFollowsTheFingerOverTheWholeTrack() {
-        assertEquals(0.5f, edgeDragFraction(from = 0.25f, moved = 250f, track = 1000), 0.001f)
-        assertEquals("Not past the end", 1f, edgeDragFraction(from = 0.9f, moved = 500f, track = 1000), 0f)
-        assertEquals("Not past the top", 0f, edgeDragFraction(from = 0.1f, moved = -500f, track = 1000), 0f)
-        assertEquals(0.3f, edgeDragFraction(from = 0.3f, moved = 50f, track = 0), 0f)
+    @Test fun theEndOfThePageIsTheEndOfTheListWhereverTheDragStarts() {
+        // Issue #1782: a 1000 px page; the end is reached a little short of the page's bottom (EDGE_REACH).
+        val end = 1000f * EDGE_REACH
+        // Started at the top of the page, with the list at its top: the bottom of the page is the end of the list.
+        assertEquals(1f, edgeDragFraction(from = 0f, start = 0f, now = end, height = 1000f), 0.001f)
+        // Started halfway down, with the list a quarter in: still the end at the bottom, the start at the top.
+        assertEquals(1f, edgeDragFraction(from = 0.25f, start = 500f, now = 500f + 500f * EDGE_REACH, height = 1000f), 0.001f)
+        assertEquals(0f, edgeDragFraction(from = 0.25f, start = 500f, now = 500f - 500f * EDGE_REACH, height = 1000f), 0.001f)
+        // Started near the bottom, with the list at its top: the little room left still reaches the end.
+        assertEquals(1f, edgeDragFraction(from = 0f, start = 900f, now = 900f + 100f * EDGE_REACH, height = 1000f), 0.001f)
+        // Halfway through the room below is halfway to the end; no jump where the finger went down.
+        assertEquals(0.5f, edgeDragFraction(from = 0f, start = 100f, now = 100f + 450f * EDGE_REACH, height = 1000f), 0.001f)
+        assertEquals(0.4f, edgeDragFraction(from = 0.4f, start = 300f, now = 300f, height = 1000f), 0f)
+        // Never past either end, and nothing on a page with no height.
+        assertEquals(1f, edgeDragFraction(from = 0.5f, start = 500f, now = 1500f, height = 1000f), 0f)
+        assertEquals(0f, edgeDragFraction(from = 0.5f, start = 500f, now = -300f, height = 1000f), 0f)
+        assertEquals(0.3f, edgeDragFraction(from = 0.3f, start = 10f, now = 400f, height = 0f), 0f)
     }
 }
