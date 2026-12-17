@@ -141,7 +141,8 @@ fun HomeScreen(nav: NavController) {
     // rows yet, so the place Home kept, a row's number, was another row's when it came back.
     val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
     val timeCardShown = HomeSection.entries.any { it.usesTimeCard && it !in homeHidden }
-    LaunchedEffect(timeCardShown) {
+    // Again when the music shown changes in Sources (issue #1788): the card keeps whose music it was made with.
+    LaunchedEffect(timeCardShown, ownHidden, shownUsers) {
         if (timeCardShown) withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } }
     }
     // The Home settings panel, open on Sources (true) or Arrange (false); null while closed.
