@@ -116,6 +116,10 @@ implements them and opens a pull request. Labels show where each one is: `claude
   read its result on the latest commit before merging (or calling a pull request ready), and fix what fails it on the
   branch (duplication, coverage of new code, bugs, code smells, security hotspots), the same as a Gitar finding. A
   failed or missing quality gate blocks the merge; when a finding is wrong, say why on the pull request.
+- **Say on the pull request what you did about each finding, where it can be seen.** Replies under an inline comment
+  fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
+  each Gitar and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
+  that comment, or add another, after the next round.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
   `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
