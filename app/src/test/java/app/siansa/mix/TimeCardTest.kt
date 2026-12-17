@@ -128,6 +128,19 @@ class TimeCardTest {
         assertTrue(timeCardStale(made, today, now = 999_999))
     }
 
+    /**
+     * Issue #1788: your history (the time machine, reports, the card) is matched and looked up among the songs it's
+     * matched against ([app.siansa.data.LibraryRepository.listeningSongs]), never the shown songs alone, which leave
+     * your own out while they're hidden.
+     */
+    @Test fun yourHistoryIsLookedUpAmongYourOwnSongs() {
+        val file = listOf(java.io.File("src/main/java/app/siansa/mix/Insights.kt"), java.io.File("app/src/main/java/app/siansa/mix/Insights.kt")).first { it.isFile }
+        val code = file.readText()
+        assertFalse("A history lookup among the shown songs alone", Regex("""graph\.library\.songs\(""").containsMatchIn(code))
+        assertFalse("A history index of the shown songs alone", code.contains("graph.library.songTitles()"))
+        assertTrue(code.contains("graph.library.listeningTitles()"))
+    }
+
     /** Issue #1788: a card made while other music was shown (your own hidden in Sources) is made again once it changes. */
     @Test fun itIsMadeAgainWhenTheMusicShownChanges() {
         val own = cardShown(ownHidden = false, users = emptySet())

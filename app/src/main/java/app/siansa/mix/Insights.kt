@@ -378,7 +378,7 @@ class Insights(private val graph: AppGraph) {
         title: String, subtitle: String, plays: List<PlayEvent>, before: List<PlayEvent>,
         genresUp: List<String>, genresDown: List<String>,
     ): ListeningReport {
-        val songs = graph.library.songs(plays.map { it.id }.distinct()).associateBy { it.id }
+        val songs = graph.library.listeningSongs(plays.map { it.id }.distinct()).associateBy { it.id }
         val artists = plays.groupBy { normalizeKey(it.artist) }
             .map { (_, list) -> Played(list.first().artist, null, list.size.toLong()) }.sortedByDescending { it.count }
         val prevArtists = before.groupBy { normalizeKey(it.artist) }
