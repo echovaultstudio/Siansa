@@ -345,7 +345,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()
         compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
-        androidx.test.espresso.Espresso.pressBack()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
         assertEquals("Closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
         compose.onNodeWithTag("songMore").performClick()
