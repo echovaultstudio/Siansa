@@ -184,7 +184,7 @@ class ShowcaseTest {
                 tab("Home")
                 // Home's menu (issue #872), then its row.
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
-                // A tap opens the menu once no second tap follows (a double tap is Sync all, issue #1746): past that wait.
+                // The menu's panel takes a few frames to show after the tap, on the test's clock.
                 compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
                 idle(400)
                 compose.onNodeWithTag("homeMenu-arrange").performClick()

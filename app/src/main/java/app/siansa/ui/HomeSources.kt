@@ -107,7 +107,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
     val ownHidden by graph.library.ownHidden.collectAsStateWithLifecycle()
     val libraryStatus by graph.library.status.collectAsStateWithLifecycle()
     // A sync shows its progress and result here, as one small line (#220, #693): one started from this sheet, and one
-    // already running when it opens or starting while it's open (a double tap on Home's menu button, issue #1746).
+    // already running when it opens or starting while it's open (a hold on Home's menu button, issue #1746).
     var watching by remember { mutableStateOf(progress.running) }
     LaunchedEffect(progress.running) { if (progress.running) watching = true }
     // Audiobookshelf, listed with the music servers (issue #693).
@@ -604,7 +604,7 @@ internal fun syncAllPlan(inUseShown: Boolean, guests: Map<Int, Boolean?>, shown:
 
 /**
  * Sync all: the user in use's music in full (new music and changed tags), the users shown with it from the same
- * server, and the audiobooks, with the covers kept on the phone checked too. Sources' Sync all and a double tap on
+ * server, and the audiobooks, with the covers kept on the phone checked too. Sources' Sync all and a hold on
  * Home's menu button both do this. [why] names what started it, in the log. The plan it followed.
  */
 internal fun AppGraph.syncAllSources(users: List<UserEntry>, why: String): SyncAllPlan {

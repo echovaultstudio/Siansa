@@ -472,7 +472,7 @@ fun HomeScreen(nav: NavController) {
                 HomeMenuButton(
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
                     rolling = dice.rolling, rolls = dice.rolls,
-                    sync = menuSync.ring, onDoubleTap = menuSync.syncAll,
+                    sync = menuSync.ring, onHold = menuSync.syncAll,
                 )
             }
         }
