@@ -1,6 +1,8 @@
 package app.siansa.ui
 
 import app.siansa.net.soundReady
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -708,6 +710,7 @@ fun SongRow(
     // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val unavailable = connection.offline && !graph.downloads.isDownloaded(song.id)
@@ -717,8 +720,8 @@ fun SongRow(
                 .fillMaxWidth()
                 .then(rowBackground)
                 .alpha(if (unavailable) 0.38f else 1f)
-                // Held, the song's card opens, the same as its ⋮ (issue #1771); a buzz says so.
-                .combinedClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { menu = true })
+                // Held, a buzz, then the song's card, the same as its ⋮ (issues #1771, #1794).
+                .combinedClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
