@@ -88,6 +88,11 @@ implements them and opens a pull request. Labels show where each one is: `claude
 ## Pull requests
 
 - One issue per pull request; reference it with `Fixes #N`.
+- **Changes to recent work go where that work is.** While its pull request is open, push the change to it (a new
+  commit on its branch): don't open a second one. A merged pull request can't be reopened, so a change to work merged
+  recently goes in one follow-up pull request: its title ends "(follow-up to #N)", its description starts with
+  "Follow-up to #N" and names the original issue, and it holds only the change, so Sonar and Gitar review just that.
+  Everything that comes up for the same work at once goes in that one follow-up, not one per point.
 - **The emulator tests must run on every pull request that adds or changes anything the user sees or touches**: a
   page's look, layout, spacing, icons, text, motion, scrolling, gestures or touch areas. Label it `ui` when you open
   it, always, whatever the size of the change. `.github/workflows/ui-tests.yml` also runs them by itself when the
