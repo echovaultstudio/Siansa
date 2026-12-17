@@ -34,4 +34,19 @@ class SongCardTest {
         assertTrue("Held, a song row opens the card", row.contains("onLongClick = { menu = true }"))
         assertTrue("The card opens for the row", row.contains("SongCardSheet("))
     }
+
+    /**
+     * Go to artist (issue #1786): the artist is looked up in the card's own scope, so the card closes only once it's
+     * found (the opener's beforeOpen), never before the lookup, which would cancel it and open nothing.
+     */
+    @Test fun goToArtistClosesTheCardOnlyOnceTheArtistIsFound() {
+        val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
+        val code = File(ui, "SongCard.kt").readText()
+        val sheet = code.substring(code.indexOf("internal fun SongCardSheet("))
+        val artistLine = sheet.lines().first { it.trim().startsWith("artist =") }
+        assertFalse("The card isn't closed before the artist is looked up: $artistLine", artistLine.contains("closeThen") || artistLine.contains("go {"))
+        val opener = sheet.substring(sheet.indexOf("rememberArtistOpener("), sheet.indexOf("val settings"))
+        assertTrue("The card closes as the artist opens", opener.contains("beforeOpen = { onDismiss()"))
+        assertTrue("With no artist found, the card closes and says so", opener.contains("onNone = { onDismiss()"))
+    }
 }
