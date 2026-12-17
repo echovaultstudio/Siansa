@@ -37,4 +37,28 @@ class OwnMusicHiddenTest {
             db.close()
         }
     }
+
+    private fun song(id: String, album: String) = app.siansa.data.db.SongEntity(
+        id = id, title = "Song $id", artist = "a", artistId = null, album = album, albumId = album, coverArt = null,
+        durationSec = 1, track = null, disc = null, year = null, genre = null, trackGain = null, albumGain = null,
+        trackPeak = null, albumPeak = null, starred = false, searchKey = id,
+    )
+
+    /** Issue #1788: your history is matched against your own songs, also while they're hidden, and never another user's. */
+    @Test fun yourOwnSongsAreFoundWhileHidden() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
+        try {
+            val dao = db.dao()
+            dao.putAlbums(listOf(album("own1"), album("theirs")))
+            dao.putSongs(listOf(song("s-own", "own1"), song("s-theirs", "theirs")))
+            dao.putSources(listOf(SourceEntity("theirs", 1), SourceEntity("s-theirs", 1)))
+            dao.hideOwnAlbums()
+            assertEquals("Hidden, your song isn't shown", listOf("s-theirs"), dao.songTitles().map { it.id })
+            assertEquals(listOf("s-own"), dao.ownSongTitles().map { it.id })
+            assertEquals(listOf("s-own"), dao.ownSongs(listOf("s-own", "s-theirs")).map { it.id })
+        } finally {
+            db.close()
+        }
+    }
 }

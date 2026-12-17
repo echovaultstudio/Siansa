@@ -178,6 +178,8 @@ data class TimeCard(
     val from: String = "",
     /** When it was made (epoch ms): made again after [CARD_FRESH_MS], so today's plays are counted. */
     val madeAt: Long = 0,
+    /** Whose music was shown when it was made ([cardShown]): made again when that changes (issue #1788). */
+    val shown: String = "",
 ) {
     fun range(range: ListenRange): RangeData? = ranges.firstOrNull { it.range == range.id }
 
@@ -195,6 +197,13 @@ data class TimeCard(
  */
 const val TIME_CARD_MAKE = 5
 
+/**
+ * Whose music is shown, as the card keeps it: the user in use's own (or hidden) and the other users shown with it
+ * (issue #1788: a card made while your own music was hidden stayed empty after it was shown again).
+ */
+fun cardShown(ownHidden: Boolean, users: Set<Int>): String =
+    (if (ownHidden) "own hidden" else "own") + users.sorted().joinToString("") { " +$it" }
+
 /** What's in the card's file: nothing until it was first made. */
 @Serializable
 data class TimeCardKept(val card: TimeCard? = null)
@@ -202,11 +211,12 @@ data class TimeCardKept(val card: TimeCard? = null)
 /**
  * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on),
  * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
- * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again).
+ * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again), or while other
+ * music was shown than [shown] ([cardShown], issue #1788).
  */
-fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null, now: Long? = null): Boolean =
+fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null, now: Long? = null, shown: String? = null): Boolean =
     card?.day != today.toString() || card.make != TIME_CARD_MAKE || (from != null && card.from != from) ||
-        (now != null && now - card.madeAt !in 0 until CARD_FRESH_MS)
+        (shown != null && card.shown != shown) || (now != null && now - card.madeAt !in 0 until CARD_FRESH_MS)
 
 /**
  * How long Your listening's card counts as up to date. It was made once a day, so what was played since didn't show
