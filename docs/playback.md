@@ -371,6 +371,10 @@ changes, and when you press **Repeat** or **Add to playlist** in now playing (if
 phone's settings). With no song after this one, a swipe left springs back and the song plays on; with none before
 it, a swipe right starts it again.
 
+The song playing in a list (an album, a playlist, a genre or the queue) has moving bars in place of its number, or
+over its cover, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
+on. With Android's animations off they stand still.
+
 Pull up from now playing, or tap the queue button, for the queue. Tapping a song in an album, a playlist or any list
 plays the whole list from that song: the songs before it are queued above it, in order, so **Shuffle** in now playing
 shuffles the whole album or playlist. Shuffle reorders the queue itself: the song playing stays first and plays on, the

@@ -1361,6 +1361,42 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The song playing in a list: the playing bars in place of its number, standing still as with animations off
+            // (playing, then paused as dots), and white over a dimmed cover; no band behind the row.
+            Scene("playing_bars") {
+                val accent = MaterialTheme.colorScheme.primary
+                @Composable
+                fun Line(leading: @Composable () -> Unit, title: String, on: Boolean) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small, bottom = Space.Small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        leading()
+                        Text(
+                            title, Modifier.weight(1f), style = app.siansa.ui.TextStyles.Body,
+                            color = if (on) accent else MaterialTheme.colorScheme.onSurface, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text("3:38", Modifier.padding(start = Space.Small), style = app.siansa.ui.TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val number: @Composable (String) -> Unit = { n ->
+                    Text(n, Modifier.width(32.dp), style = app.siansa.ui.TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column {
+                    Line({ number("2") }, "Saltwater Letters", on = false)
+                    Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) } }, "Harbour Lights, Extended Night Mix Unbelievably Long", on = true)
+                    Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(false, accent, moving = false) } }, "Harbour Lights (paused)", on = true)
+                    Line({
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF1E5C8A))) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, Color.White, moving = false)
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
+                    }, "Over its cover", on = true)
+                }
+            },
             // Home's menu button after a failed sync started by holding it: a whole ring in the problem colour, in place
             // of the source filter's ring. (The spinning ring while it syncs never settles, so it isn't drawn here.)
             Scene("home_menu_sync_failed") {
