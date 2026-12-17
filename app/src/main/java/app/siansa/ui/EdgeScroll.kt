@@ -181,9 +181,6 @@ internal fun edgeDragStarts(dx: Float, dy: Float, slop: Float): Boolean = abs(dy
  */
 internal const val EDGE_REACH = 0.9f
 
-/** The least room a drag gets on either side, as a part of the page's height. */
-internal const val EDGE_LEAST_ROOM = 0.1f
-
 /**
  * Where the list goes (0 top, 1 end) when the finger, which went down at [start] on a page [height] tall while the
  * list was at [from], is now at [now]. The room on each side of the start is scaled to what's left of the list that
@@ -193,14 +190,13 @@ internal const val EDGE_LEAST_ROOM = 0.1f
 internal fun edgeDragFraction(from: Float, start: Float, now: Float, height: Float): Float {
     if (height <= 0f) return from
     val moved = now - start
-    // Never less room than a tenth of the page, so a drag starting right at the top or bottom edge still follows the
-    // finger instead of leaping to that end.
-    val least = height * EDGE_LEAST_ROOM
+    // [start] is where the drag became the scroll bar, so the list starts from where it was however close to an edge,
+    // and that end is still reached by that edge: the less room, the faster the list moves.
     val f = if (moved >= 0f) {
-        val room = ((height - start) * EDGE_REACH).coerceAtLeast(least)
+        val room = ((height - start) * EDGE_REACH).coerceAtLeast(1f)
         from + (1f - from) * (moved / room)
     } else {
-        val room = (start * EDGE_REACH).coerceAtLeast(least)
+        val room = (start * EDGE_REACH).coerceAtLeast(1f)
         from - from * (-moved / room)
     }
     return f.coerceIn(0f, 1f)
