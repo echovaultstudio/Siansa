@@ -371,8 +371,8 @@ changes, and when you press **Repeat** or **Add to playlist** in now playing (if
 phone's settings). With no song after this one, a swipe left springs back and the song plays on; with none before
 it, a swipe right starts it again.
 
-The song playing in any list (an album, a playlist, a genre, Your listening, the queue) has moving bars in place of
-its number, or over its cover when it has no number, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
+The song playing in any list (an album, a playlist, a genre, Your listening, the queue) has moving bars over its
+cover, or in place of its number when the list has no covers, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
 on. With Android's animations off they stand still.
 
 Hold a song in any list, or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,

@@ -1410,10 +1410,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Line({ number("2") }, "Saltwater Letters", on = false)
                     Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) } }, "Harbour Lights, Extended Night Mix Unbelievably Long", on = true)
                     Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(false, accent, moving = false) } }, "Harbour Lights (paused)", on = true)
-                    // A rank and a cover (Your listening's top songs): the bars take the number's place.
+                    // A rank and a cover (Your listening's top songs): the rank stays, the bars go over the cover.
                     Line({
-                        Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) }
-                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF6A3FB5)))
+                        number("2")
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF6A3FB5))) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, Color.White, moving = false)
+                            }
+                        }
                         androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
                     }, "A number and a cover", on = true)
                     Line({

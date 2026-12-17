@@ -36,12 +36,12 @@ class PlayingBarsTest {
         assertEquals("Not all the same", 4, BARS_STILL.toSet().size)
     }
 
-    @Test fun theBarsTakeTheNumbersPlaceElseTheCovers() {
-        // A rank or track number, with or without a cover (Your listening's top songs): the bars replace the number.
-        assertEquals(BarsSpot.NUMBER, barsSpot(playing = true, hasNumber = true, showCover = true))
-        assertEquals(BarsSpot.NUMBER, barsSpot(playing = true, hasNumber = true, showCover = false))
-        // No number (a playlist, the queue): over the cover.
+    @Test fun theBarsGoOverTheCoverElseInTheNumbersPlace() {
+        // A cover in the row: always over it, a rank beside it stays (Your listening's top songs).
+        assertEquals(BarsSpot.COVER, barsSpot(playing = true, hasNumber = true, showCover = true))
         assertEquals(BarsSpot.COVER, barsSpot(playing = true, hasNumber = false, showCover = true))
+        // No cover (an album): in the number's place.
+        assertEquals(BarsSpot.NUMBER, barsSpot(playing = true, hasNumber = true, showCover = false))
         assertEquals(BarsSpot.NONE, barsSpot(playing = true, hasNumber = false, showCover = false))
         assertEquals(BarsSpot.NONE, barsSpot(playing = false, hasNumber = true, showCover = true))
     }
