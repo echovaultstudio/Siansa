@@ -5,6 +5,8 @@ import app.siansa.data.Song
 import app.siansa.data.SongDates
 import app.siansa.ui.AlphabetIndex
 import app.siansa.ui.FastScroll
+import app.siansa.ui.HANDLE_LINGER_MS
+import app.siansa.ui.handleWanted
 import app.siansa.ui.showFastScroll
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -64,5 +66,13 @@ class LongListFastScrollTest {
         assertFalse(FastScroll.inLetterOrder(listOf("Abba", "Air", "Beck")))
         assertEquals("C", FastScroll.nameLabel(2, 4, listOf("A", "B", "Coldplay", "D")))
         assertEquals("3 of 40", FastScroll.nameLabel(2, 40, null))
+    }
+
+    @Test fun theHandleShowsOnlyWhileTheListMoves() {
+        // Issue #1773: hidden, it takes no touches, so a row's ⋮ under it works.
+        assertTrue(handleWanted(scrolling = true, touching = false))
+        assertTrue("Held, it stays while the list stands still", handleWanted(scrolling = false, touching = true))
+        assertFalse(handleWanted(scrolling = false, touching = false))
+        assertTrue("It lingers a moment, long enough to grab", HANDLE_LINGER_MS in 800L..2000L)
     }
 }
