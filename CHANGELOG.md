@@ -3,6 +3,67 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 1.11.0 — 2026-12-18
+
+### Fixed
+- **The accent colour is now used everywhere something is on or tapped.** The search bar's line, text boxes, switches, sliders, tick boxes, loading rings and text buttons took the theme's colour instead of your accent, so a page could show two "on" colours. On the phone and the TV they all follow the accent from Settings › Theme now; the theme only tints pages and boxes.
+- **Sliders and progress bars show how far they are.** The part still to go is grey, on every page.
+- **Words on a Pink or Red accent are easier to read.** They are near black now instead of white.
+- **The accent is easier to read on light pages.** Headings and buttons in the accent are a deeper shade there.
+- **A backup file no longer carries Audiobookshelf's sealed token and password.** They couldn't be read on another phone; a restore now leaves the ones on the phone as they are, like every other password.
+- **Adding the phone to Siansa Beats needs no Save first.** Once its address is in the box, Add can be tapped right away: it keeps the address itself.
+- **Google Play flagged the app's code as poorly optimised.** The app's code is now packed the way Google Play asks,
+  so Siansa keeps its place there.
+- Go to artist in a song's card opens the artist again. Before, it only closed the card.
+- Your listening no longer goes empty after you hide your own music in Home's Sources. It still counts your own plays, and it updates as soon as you change whose music is shown.
+
+### Added
+- **An Icon colour, under Settings › Theme › Icons.** Plain icons (search, back, the three dots) are one colour everywhere: soft grey to start, or the text's colour, or your accent.
+- **Notice colours, under Settings › Theme › Notices.** What Siansa says about itself comes in four kinds, and you choose the colour of each: Tip (blue), Done (green), Warning (orange) and Problem (red). They colour a notice's icon on Home, a service's dot and the lines that say something worked or went wrong, on the phone and the TV.
+- **A colour for each notice's icon.** Under each kind of notice in Settings › Home there's a row of colours: Auto (a heart red, a star gold, the rest your accent), your accent, the Icon colour, or one of nine. A notice of your own has the same row beside its icon. The phone and the TV show the same.
+- **Back up to Siansa Beats, with your passwords and keys.** Under Settings › Backup, set a backup password and turn it on: once a day Siansa sends a backup to Siansa Beats (0.102 or newer), which keeps the last 7 of this phone. It's locked on the phone with your backup password, so it can hold your server passwords, tokens and API keys too, and Siansa Beats can't read it. Restore brings one back on this phone or another: a tap and a confirm where the phone knows the password. A forgotten backup password can't be reset.
+- **Choose when the backup to Siansa Beats runs.** Under Settings › Backup › Siansa Beats: every day, every 3 days or every week, around night, morning, afternoon or evening, and **Only while charging**. Offline, it waits for a network instead of failing.
+- **A restore shows that it's working.** A box says where it is, then that it's done, before Siansa starts again; once it's back, Siansa says which backup was restored.
+- **Press and hold Home's menu button to sync everything.** It does the same as Sync all in Sources, without opening the menu; a tap still opens it straight away. While music syncs, the button's ring spins, and Sources shows the sync's progress when you open it. If a sync you started this way fails, the ring turns red until the next one.
+- **Play on headphones or in the car starts Siansa again.** Even when Android has closed Siansa in the background,
+  pressing play (or putting headphones back on, if they start music by themselves) carries on with the last song
+  where you left it. Siansa also shows up in Android's resume card after the phone restarts.
+
+### Changed
+- **Radio on an artist's page plays their most played songs.** It starts with the 15 songs of theirs you've played
+  most, the most played first (when fewer were played, the rest of their songs follow at random; offline, or when the
+  server is slow to answer, their songs at random). After those,
+  Playback › When the queue ends decides what comes next: Steady or DJ carry on, Off stops. Artist radios on Home
+  are as before.
+- **A new Radio icon on an artist's page.** The artist with radio waves either side, in place of the boxed radio, so
+  it reads as their radio.
+- **A tidier Backup page.** The notes under Backup file and Siansa Beats are behind an **i** beside each title.
+  While Android's battery saving is on for Siansa, a small note says backups may not run on time and links to
+  dontkillmyapp.com, which shows how to let Siansa run on your phone.
+- **A song on a genre's page plays the list in order.** Tapping a song plays the page's songs in their order from
+  that one (up to 200), then Playback › When the queue ends carries on. Before, it started the genre's radio at random.
+  The radio button still starts the radio.
+- **Corners, icons and text now match on every page.** Corners come in four sizes, icons in three and text in seven
+  styles, on the phone and the TV, so pages no longer look slightly different from one another.
+- **Hearts are red, stars are gold.** A liked song's heart is red in now playing, the mini player, the menu, Home's notices and on the TV, as it was on album and artist pages. A rating's stars are gold.
+- **The downloaded mark is green, and the AI sparkle is Siansa's orange,** whatever your accent.
+- **Home's notices have fitting icon colours:** Liked songs' heart red, a star gold, "Library sync failed" orange. On the TV a notice of your own shows the icon you chose.
+- **"A newer Siansa is out" on Home has a blue icon,** the Tip colour, instead of the accent.
+- **Settings › Theme › Notices is now "Status colours".** It sets the four colours Siansa uses for a tip, something done, a warning and a problem; Home's notices are coloured under Settings › Home.
+- **Liked songs' picture is red.** A deep red to coral gradient behind its white heart, on its page, in Your Library, on Home and in Downloads.
+- **The automatic backup to a folder is gone.** Backups to Siansa Beats take its place; Save a backup and Restore a backup to a file stay. The backups already in the folder stay there.
+- **Play and pause from headphones and cars are in the log**, with what sent them, so a report shows what happened.
+- **Settings › Home is easier to read.** Each kind of notice now has one Icon colour line with an eyedropper; tap it to choose the colour, instead of a row of twelve circles under every notice.
+- **A song's options open in a card.** Hold a song in any list, or tap its ⋮: a card comes up from the bottom, like an album's ⊕, with your rating right in it and one line for each thing to do.
+- **One scroll bar on every list of music.** Any list of songs, albums, artists, books or stations that's longer than the screen has it: an artist's page, search results, the queue, Downloads, Your listening, Time Machine, Discover, Song path, podcasts and more. Drag up or down near the right edge, anywhere on the page, even on a cover or a song's ⋮: the list follows smoothly, and wherever you start, the bottom of the screen is the end of the list and the top its start. The ⋮ fade away while you drag. It shows only while you drag by the edge.
+- On albums, playlists and artist pages, the scroll bar no longer shows over the cover and Play button. It appears once you're among the songs, and dragging by the right edge still works from the top.
+- **Holding a song gives a short buzz** before its card opens, in every list and in Home's cards.
+- **Picking Your colour shows it on the picker's buttons.** Use this colour, Cancel, the colour code box and the opacity slider change to the colour as you pick it, as the app will have it.
+- **The song playing in a list has moving bars.** In every list of songs (albums, playlists, genres, Your listening, Time Machine, search and the queue), the song playing now shows bars that rise and fall over its cover, or in place of its number where the list has no covers, in your accent like its title, in the queue too, and over a cover (lightened there if needed so it stands out on the dimmed picture). Paused, they settle into dots; a tap still pauses and plays. The coloured band behind the row is gone.
+- **Toggles and choice bars move.** A toggle's knob stretches as it slides across, then lands round. In a row of
+  choices, such as Levelling's Off, Smart, Track and Album, the chosen pill glides to the new choice, front edge
+  first, with the back catching up. With Android's animations off, both just jump.
+
 ## 1.10.0 — 2026-12-12
 
 ### Fixed
