@@ -393,6 +393,21 @@ jobs:
           printf '%s\n' "$FDROID_SSH_KEY" > ~/.ssh/fdroid && chmod 600 ~/.ssh/fdroid
           printf '%s\n' "$FDROID_KNOWN_HOSTS" > ~/.ssh/known_hosts
           v="${{ steps.version.outputs.version }}"
+          # The version's What's new first, for the phone and the TV build (each by its version code), so their
+          # APKs' index has it: the same text as Google Play's (scripts/fdroid_notes.py, issue #1811). A repo whose
+          # siansa-publish predates notes turns them away: a warning, and the APKs go up all the same.
+          python3 scripts/fdroid_notes.py "$v" > fdroid-notes.txt || : > fdroid-notes.txt
+          AAPT2=$(ls "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          if [ -s fdroid-notes.txt ] && [ -n "$AAPT2" ]; then
+            for apk in "siansa-$v.apk" "siansa-tv-$v.apk"; do
+              [ -f "$apk" ] || continue
+              code=$("$AAPT2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1) || code=""
+              [ -n "$code" ] || continue
+              ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" "notes app.siansa $code" < fdroid-notes.txt \
+                && echo "::notice::F-Droid repo: What's new for $apk ($code)" \
+                || echo "::warning::F-Droid repo: What's new for $apk not taken (is siansa-publish up to date on the server?)"
+            done
+          fi
           ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" < "siansa-$v.apk"
           echo "::notice::F-Droid repo: Siansa $v"
           if [ -f "siansa-tv-$v.apk" ]; then

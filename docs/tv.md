@@ -16,7 +16,8 @@ your phone: install it on the TV, and both keep their own settings, library and 
 The TV app is the same Siansa as on your phone, in the same places: your TV gets the TV app, your phone the phone app.
 
 - **F-Droid:** install an F-Droid app on the TV (F-Droid itself, or one made for TVs), add Siansa's repository
-  `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app.
+  `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app, whose
+  versions end in **-tv** (such as 1.11.0-tv).
 - **Google Play:** while Siansa is a closed test on Google Play, [join the test](https://siansa.app/#join) with
   your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
   on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the test).
