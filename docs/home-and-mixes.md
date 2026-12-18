@@ -39,6 +39,13 @@ fills and grows a touch, with a light tick as you pass each) and let go. Letting
 a tap on the button (its lines become a cross while the menu is open) or anywhere on the page. The button's three lines
 are always in the accent colour; the button has a thin ring in the same colour while the source filter hides something.
 
+**Press and hold the button to sync everything.** The phone buzzes and the sync starts; the menu doesn't open. A tap
+still opens the menu, and sliding from the button still glides through it. It's the same as **Sync all** in Sources: your music in full (new music
+and changed tags), the users shown with it from the same server, and your audiobooks. While anything syncs, the
+button's ring spins in the accent colour, and it goes back to how it was when the sync is done. Open Sources while it
+runs to see its progress there. If a sync you started
+by holding the button fails, the ring turns red until the next sync. With TalkBack, it's the button's **Sync all** action.
+
 Their order is yours: **Settings › Home › Home menu**, hold a row and drag it.
 
 ## Arrange Home
@@ -210,11 +217,17 @@ row, or set each kind to **Pinned**, **Automatic** or **Off**. Pinned kinds alwa
 pin them, and are never pushed out by other notices; the automatic ones fill the places left. The notices are
 always at the top of Home, so they're not in Arrange Home.
 
+**Each notice's icon colour**: under each kind in Settings › Home, **Icon colour** shows its icon and what's picked;
+tap the eyedropper beside it to choose from its colours. **Auto**
+(the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Warning colour, a
+newer Siansa the Tip colour, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
+colours. The colours themselves are the theme's (Settings › Theme), so a notice follows when you change them there.
+
 **Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
 songs or albums, then rules on their details to keep or leave out: a genre, an artist, an album, a record label, a
 release type, the year, the length, when it was added or last played, play and skip counts, favourites, compilations.
-Give it the words to show after the number ("new releases"), and an **Icon** for its pill (**Auto**: an album for
-albums, a note for songs). **Show the number** off shows only the words ("New releases"). It shows while its rules find any, and a tap opens what
+Give it the words to show after the number ("new releases"), an **Icon** for its pill (**Auto**: an album for
+albums, a note for songs) and an **Icon colour**, from the same colours as the other notices. **Show the number** off shows only the words ("New releases"). It shows while its rules find any, and a tap opens what
 it found. The switch beside each one turns it off without removing it.
 
 ## What's new after an update
@@ -447,15 +460,19 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
   its Wikipedia article, linked under it. Under that, one line: how many songs it has on the left, and on the right
-  its heart beside its one button, the **radio** (round, in the genre's colour). The radio or a song there starts the genre's radio: 30 of its songs at random (the song you
-  tapped first), the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
-  something else or add your own songs after it. The whole genre never goes into the queue, as some have thousands
-  of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
+  its heart beside its one button, the **radio** (round, in the genre's colour). The radio starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
+  something else or add your own songs after it. A song there plays the list in the page's order from that song, up
+  to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
+  queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
 - **Artist radios** start with a few of the artist's songs. With AudioMuse-AI set up, the rest are songs that
   sound like the artist (AudioMuse blends a dozen of their songs), with one of their own every fourth song. Without
   it, they're your music server's similar songs (Navidrome's come from Last.fm or other agents it has); if the
-  server has none, the artist's own songs. The same from Home and from an artist's page. In the queue, the songs
-  AudioMuse-AI picked carry its mark, as a song radio's do.
+  server has none, the artist's own songs. In the queue, the songs AudioMuse-AI picked carry its mark, as a song
+  radio's do. That's Home's Artist radios.
+- **Radio on an artist's page** plays the 15 songs of theirs you've played most, the most played first, by your play
+  counts on the music server. When you've played fewer than 15, the rest of their songs follow at random (all at
+  random when you're offline, or when the server takes more than a few seconds to say). After those, **Playback › When the queue ends** decides: **Steady** or **DJ** carry on
+  with songs like the last one, **Off** stops.
 
 ## Your Library
 
@@ -501,7 +518,11 @@ Beside the ⊕ is the heart, for your favourite albums; on the right, similar al
 
 ## Long lists
 
-Liked songs, playlists, albums, favourite albums and artists, and the full lists behind Home's shelves have a
-handle on the right, like Your Library. Drag it to move through the whole list at once; a label next to your
-finger says where you are: a letter when the list is A to Z, a month when it's by date added or last played, or
-the place in the list.
+Every list of music that's longer than the screen has a scroll bar on the right, the same on every page: albums,
+playlists, Liked songs, genres and mixes, an artist's page, search results, the queue, Downloads, Your listening and
+Time Machine, Discover and Flow, Song path, and books, podcasts and stations. It shows only while you drag by the edge, not when you swipe through the list. To use it,
+put your finger near the right edge anywhere on the page (on a cover, a title or a song's ⋮ too) and drag up or down:
+the list follows smoothly, and wherever you start, the bottom of the screen is the end of the list and the top is its
+start. The ⋮ fade away while you drag. A tap there still opens the ⋮. On a list sorted by name or date, a bubble by your finger says
+the letter or month. On an album, a playlist or an artist's page, the bar stays hidden while the cover and
+the Play button are on screen, and shows once you're among the songs; dragging by the edge works from the top as well.

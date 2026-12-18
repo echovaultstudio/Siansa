@@ -207,4 +207,38 @@ class BeatsApiTest {
         assertFalse(BeatsApi.atLeast("?", "0.43.0"))
         assertEquals(listOf("a", "b", "c"), songIdsInBody("""{"ids":["a","b"],"track_id":"c","limit":5}"""))
     }
+
+    /**
+     * Issue #1788: your history is under your own server in Siansa Beats. With your own music hidden and one user shown,
+     * a request with no songs goes to that user's server, but the history is asked as yours ([BeatsApi.getAs]).
+     */
+    @Test fun yourHistoryIsAskedOnYourOwnServerWhoeverIsShown() {
+        app.siansa.servers.EveryServer.all.forEach { server ->
+            val seen = mutableListOf<String>()
+            val kind = BeatsApi.kindName(server.kind)
+            val url = server.settings.navidromeUrl
+            val caps = """{"service":"siansa-beats","version":"0.53.0","api":1,"music_server":{"kind":"$kind","set_up":true,"id":"main"},
+                "servers":[{"id":"main","kind":"$kind","name":"Main","url":"$url","user":"max","default":true,"songs":9},
+                           {"id":"kids","kind":"$kind","name":"Kids","url":"$url","user":"kids","default":false,"songs":3}],
+                "features":{}}"""
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                val u = chain.request().url
+                seen += u.encodedPath + (u.encodedQuery?.let { "?$it" } ?: "")
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("x")
+                    .body((if (u.encodedPath.endsWith("/capabilities")) caps else "{}").toResponseBody("application/json".toMediaType())).build()
+            }).build()
+            val max = server.settings.copy(beatsUrl = "http://beats:8090")
+            val kids = server.settings.copy(navidromeUser = "kids")
+            // Your own music hidden, Kids shown: a question with no songs is Kids'.
+            val api = BeatsApi(http, whoseSongs = { kids }) { max }
+            runBlocking { api.get("/api/v1/genres") }
+            assertEquals("$server: a question with no songs", "/api/v1/genres?server=kids", seen.last())
+            val history = BeatsHistory({ path -> api.getAs(max, path) }, { max })
+            runBlocking { runCatching { history.top("songs", 1, 2, 5) } }
+            assertEquals("$server: your history", "/api/v1/listens/top?user=max&kind=songs&from=1&to=2&limit=5&server=main", seen.last())
+        }
+        // The app asks its history this way.
+        val graph = listOf(java.io.File("src/main/java/app/siansa/AppGraph.kt"), java.io.File("app/src/main/java/app/siansa/AppGraph.kt")).first { it.isFile }.readText()
+        assertTrue(graph.contains("BeatsHistory({ path -> beats.getAs(settings.current, path) }"))
+    }
 }

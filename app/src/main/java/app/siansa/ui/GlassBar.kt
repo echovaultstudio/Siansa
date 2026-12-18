@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -191,7 +190,7 @@ internal fun GlassTitleBar(
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = TextStyles.Heading,
             fontWeight = FontWeight.Black,
             color = Color.White,
             maxLines = 1,

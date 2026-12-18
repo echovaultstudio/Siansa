@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +109,7 @@ internal fun FloatingTabs(
                 if (labels) {
                     WholeWordsText(
                         tab.label,
-                        MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold),
+                        TextStyles.Small.medium.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold),  // text: exact
                         color = tint,
                         maxLines = 1,
                     )
@@ -144,7 +143,7 @@ internal fun MiniUpNext(
     ) {
         Text(
             if (next.isEmpty()) "Nothing after this song" else "Up next",
-            style = MaterialTheme.typography.titleSmall,
+            style = TextStyles.Detail.medium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
         )
@@ -161,8 +160,8 @@ internal fun MiniUpNext(
                 cover(song, Modifier.size(UP_NEXT_COVER))
                 Spacer(Modifier.width(Space.Medium))
                 Column(Modifier.weight(1f)) {
-                    Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(song.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, style = TextStyles.Small, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -241,7 +240,7 @@ internal const val GLASS_CLEAREST = 0.35f
 internal val GLASS_BLUR = 36.dp
 
 /** The corners of the floating bar, its tabs' pills and the mini player above it: fully round. */
-internal val FloatingShape = RoundedCornerShape(percent = 50)
+internal val FloatingShape = Corner.Round
 
 internal val FLOATING_BAR_HEIGHT = 64.dp
 private val FLOATING_ITEM_HEIGHT = 56.dp
@@ -257,7 +256,7 @@ private val UP_NEXT_ROW = 56.dp
 private val UP_NEXT_COVER = 40.dp
 
 /** The mini player's cover corners. */
-internal val MINI_COVER_CORNER = 6.dp
+internal val MINI_COVER_CORNER = Corner.Piece
 
 /**
  * The frosted glass's light: a sheen from the top down and a bright rim, lit from above, over a bar or mini player

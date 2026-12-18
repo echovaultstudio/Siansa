@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -71,7 +70,7 @@ object SettingsIndex {
         SettingEntry("Fades", "Playback", "settings/sound", "fades", "fade in fade out play pause skip seek milliseconds smooth"),
         SettingEntry("Book skips", "Playback", "settings/sound", "book-skips", "back forward seconds book player"),
         SettingEntry("Shortcuts", "Home", "settings/home", "top-of-home", "played last quick"),
-        SettingEntry("Notices", "Home", "settings/home", "notice-kinds", "chips pinned automatic new music carry on downloads"),
+        SettingEntry("Notices", "Home", "settings/home", "notice-kinds", "chips pinned automatic new music carry on downloads icon colour heart"),
         SettingEntry("Your own notices", "Home", "settings/home", "your-own-notices", "custom notice add a notice rules filter new releases"),
         SettingEntry("Home menu", "Home", "settings/home", "home-menu", "order roll the dice play on sources arrange"),
         SettingEntry("Play on tap", "Home", "settings/home", "rows", "cards tap hold open play"),
@@ -90,6 +89,8 @@ object SettingsIndex {
         SettingEntry("Light or dark", "Theme", "settings/themes", "light-or-dark",  "auto theme mode night"),
         SettingEntry("Boxes", "Theme", "settings/themes", "boxes", "cards panels colour brightness outline border stand out pure black invisible"),
         SettingEntry("Text strength", "Theme", "settings/themes", "text", "soft normal strong contrast what's set now values frost"),
+        SettingEntry("Icon colour", "Theme", "settings/themes", "icons", "icons grey soft as text accent hearts stars"),
+        SettingEntry("Status colours", "Theme", "settings/themes", "status-colours", "tip done warning problem error red green blue orange notices"),
         SettingEntry("Pure black", "Theme", "settings/themes", "background",  "battery OLED amoled dark"),
         SettingEntry("Colour scheme", "Theme", "settings/themes", "colours",  "colours accent your colour wallpaper pages and cards"),
         SettingEntry("Dynamic colours", "Theme", "settings/themes", "accent", "cover colour play button seek bar hearts"),
@@ -110,7 +111,7 @@ object SettingsIndex {
         SettingEntry("ListenBrainz / Koito listens", "Scrobbling", "settings/scrobbling", "listenbrainz", "token"),
         SettingEntry("Time Machine", "Scrobbling", "settings/scrobbling", "time-machine", "songs not in your library history"),
         SettingEntry("Save backup", "Backup", "settings/backup", "backup-file",  "restore export import file"),
-        SettingEntry("Automatic backup", "Backup", "settings/backup", "automatic-backup",  "daily folder keep 7"),
+        SettingEntry("Back up to Siansa Beats", "Backup", "settings/backup", "beats-backup", "backup password restore passwords keys another phone new phone automatic daily weekly schedule charging"),
         SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
         SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
         SettingEntry("Report a problem", "Help", "settings/help", "report",  "bug issue log"),
@@ -193,8 +194,8 @@ fun SettingsSearchScreen(nav: NavController) {
                         }.padding(vertical = Space.Medium).testTag("find-result"),
                         verticalArrangement = Arrangement.spacedBy(Space.Tight),
                     ) {
-                        Text(entry.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(entry.page, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(entry.name, style = TextStyles.Body)
+                        Text(entry.page, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
                 }

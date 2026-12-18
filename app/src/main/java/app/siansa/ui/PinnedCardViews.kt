@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,7 +81,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
             SectionTitle(card.title)
             Text(
                 load.message,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Page).testTag("pinnedProblem"),
             )
@@ -92,7 +91,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
             SectionTitle(card.title)
             Text(
                 if (card.contents.fromBooks) "Nothing here yet." else "No songs match yet. Change the card in Settings › Home › Cards.",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Page).testTag("pinnedProblem"),
             )
@@ -154,13 +153,13 @@ internal fun PinnedBanner(
             val covers = app.siansa.data.albumCovers(songs, 3)
             Box(Modifier.align(Alignment.TopEnd).padding(Space.Medium)) {
                 covers.forEachIndexed { i, c ->
-                    Cover(c, 300, Modifier.offset(x = (-(covers.size - 1 - i) * 36).dp, y = (i * 8).dp).size(80.dp), RoundedCornerShape(8.dp))  // spacing: exact (the fan)
+                    Cover(c, 300, Modifier.offset(x = (-(covers.size - 1 - i) * 36).dp, y = (i * 8).dp).size(80.dp), RoundedCornerShape(Corner.Piece))  // spacing: exact (the fan)
                 }
             }
             Column(Modifier.padding(Space.Page).fillMaxWidth(0.55f)) {
-                WholeWordsText(card.title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+                WholeWordsText(card.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
                 Spacer(Modifier.height(Space.Tight))
-                Text(listOfNotNull(countText(card, songs), card.detail).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(countText(card, songs), card.detail).joinToString(" · "), style = TextStyles.Small, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.Page))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(onClick = { playback.press { play(songs, 0, false) } }, modifier = Modifier.testTag("pinnedPlay")) {
@@ -198,8 +197,8 @@ internal fun PinnedPlayButton(
     ) {
         PlayBadge(colors, playing = playback.playing, title = card.title, onPlay = { playback.press { play(songs, 0, true) } }, tag = "pinnedButtonPlay")
         Column(Modifier.weight(1f).padding(horizontal = Space.Medium)) {
-            Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(pinnedButtonCaption(playback.playing, countText(card, songs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(card.title, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pinnedButtonCaption(playback.playing, countText(card, songs)), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -228,7 +227,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
         Screen(title = title, nav = nav) { padding ->
             LoadBox(content, Modifier.padding(top = padding.calculateTopPadding())) { found ->
                 if (found == null || found.isEmpty) {
-                    Text("Nothing here yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text("Nothing here yet.", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(Space.Page).testTag("pinnedProblem"))
                 } else {
                     CoverRowsPage(nav, c, found, Modifier.fillMaxSize())
@@ -245,7 +244,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
             LoadBox(content, Modifier.padding(top = padding.calculateTopPadding())) { found ->
                 val albums = found?.albums.orEmpty()
                 if (albums.isEmpty()) {
-                    Text("No albums match yet. Change the card in Settings › Home › Cards.", style = MaterialTheme.typography.bodyMedium,
+                    Text("No albums match yet. Change the card in Settings › Home › Cards.", style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Space.Page).testTag("pinnedProblem"))
                 } else {
                     AlbumsGridOrList(albums, page = "pinned-albums", onOpen = { nav.navigate("album/${it.id}") }, modifier = Modifier.fillMaxSize(),

@@ -40,6 +40,8 @@ import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
 
 /**
  * Siansa Beats on this TV (issue #1695; the owner, 11 Dec: "ideally users dont need to set it up though because its
@@ -67,7 +69,7 @@ fun TvBeatsPair() {
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-            Text("Siansa Beats on this TV", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("Siansa Beats on this TV", style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface)
             // Being added from the phone's setup (issue #1710): the phone opened Siansa Beats' page for it.
             TvPhoneSetup.beats.collectAsStateWithLifecycle().value?.let { fromPhone ->
                 Note(tvBeatsFromPhoneLine(fromPhone))
@@ -75,7 +77,7 @@ fun TvBeatsPair() {
             when {
                 !settings.beatsSetUp || changing -> BeatsAddress(settings.beatsUrl, onSaved = { changing = false; added = null; round++ })
                 added != null -> {
-                    Text("Added as $added. This TV now has a key of its own for Siansa Beats.", style = MaterialTheme.typography.titleMedium,
+                    Text("Added as $added. This TV now has a key of its own for Siansa Beats.", style = TextStyles.Heading,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("tvBeatsAdded"))
                     TvButton("Add it again", Icons.Rounded.Refresh, onClick = { added = null; round++ })
                 }
@@ -95,7 +97,7 @@ fun TvBeatsPair() {
             }
             // What Siansa Beats does here, a switch each (the owner: "via toggles on tv").
             if (settings.beatsSetUp) {
-                Text("What Siansa Beats does on this TV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
+                Text("What Siansa Beats does on this TV", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = Space.Small))
                 for (use in app.siansa.ui.beatsSwitchesOnTv(graph, settings)) {
                     TvSwitchRow(use.label, use.line, on = use.on, onChange = use.set,
@@ -139,15 +141,15 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Page)) {
         Box(
-            Modifier.size(BEATS_QR_SIZE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Space.Page)).padding(Space.Section),
+            Modifier.size(BEATS_QR_SIZE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Corner.Card)).padding(Space.Section),
             contentAlignment = Alignment.Center,
         ) {
             QrCode(url, Modifier.fillMaxSize().testTag("tvBeatsQr"))
         }
         // The same six digits as Siansa Beats' page: a request changed on the way wouldn't match.
-        Text("Siansa Beats shows $check", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+        Text("Siansa Beats shows $check", style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("tvBeatsCheck"))
-        problem?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.width(BEATS_QR_SIZE)) }
+        problem?.let { Text(it, style = TextStyles.Body, color = MaterialTheme.colorScheme.error, modifier = Modifier.width(BEATS_QR_SIZE)) }
     }
 }
 
@@ -165,7 +167,7 @@ private fun BeatsAddress(now: String, onSaved: () -> Unit) {
         else "Siansa Beats' address on your home network. A new address needs this TV added again with the code.",
     )
     TvTextBox(address, { address = it }, "Siansa Beats' address", Modifier.width(ADDRESS_WIDTH), placeholder = "192.168.1.10:8090", kind = TvTextKind.ADDRESS)
-    problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium) }
+    problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Heading) }
     TvButton("Next", Icons.Rounded.CheckCircle, strong = true, onClick = {
         if (address.isBlank()) { problem = "Type Siansa Beats' address."; return@TvButton }
         problem = runCatching { graph.settings.save(graph.settings.current.copy(beatsUrl = address.trim())) }
@@ -176,10 +178,10 @@ private fun BeatsAddress(now: String, onSaved: () -> Unit) {
 @Composable
 private fun PairStep(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(PAIR_DOT).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(percent = 50)), contentAlignment = Alignment.Center) {
-            Text(n.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium)
+        Box(Modifier.size(PAIR_DOT).background(MaterialTheme.colorScheme.primary, Corner.Round), contentAlignment = Alignment.Center) {
+            Text(n.toString(), color = MaterialTheme.colorScheme.onPrimary, style = TextStyles.Heading)
         }
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
+        Text(text, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
     }
 }
 

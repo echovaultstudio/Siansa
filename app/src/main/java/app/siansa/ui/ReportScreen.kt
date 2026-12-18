@@ -36,7 +36,6 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -90,8 +89,9 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     val picture = rememberHeaderPicture(r?.topArtists?.firstOrNull()?.artist?.picture, report is Load.Loading)
     val tint = rememberHeaderTint(picture, "report-tint")
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+    val reportState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ListScrollBox(reportState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyColumn(state = reportState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, listOfNotNull(picture), tint) {
                     ReportTitle(r?.title ?: "Your listening", r?.subtitle.orEmpty()) {
@@ -123,9 +123,9 @@ internal fun ReportTitle(title: String, subtitle: String, ranges: @Composable Ro
     Column(Modifier.fillMaxWidth().testTag("reportHeader"), verticalArrangement = Arrangement.spacedBy(TIME_MACHINE_GAP)) {
         HeaderKicker("YOUR LISTENING", Modifier.testTag("reportName"))
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("reportTitle"), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Display, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Always a line, also while it's empty, so the chips don't jump when the report arrives.
-            Text(subtitle, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = TextStyles.Heading, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.Page).testTag("ranges"),
@@ -150,7 +150,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
         }
         Text(
             "Nothing played in this period.",
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Large),
         )
         return
@@ -173,9 +173,9 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
             ArtistPhoto(top, 104)
             Spacer(Modifier.width(Space.Page))
             Column {
-                Text("#1", style = MaterialTheme.typography.titleMedium, color = Accent, fontWeight = FontWeight.Bold)
-                Text(top.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${n.format(top.plays)} plays", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("#1", style = TextStyles.Heading, color = Accent, fontWeight = FontWeight.Bold)
+                Text(top.name, style = TextStyles.Headline, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${n.format(top.plays)} plays", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         r.topArtists.drop(1).take(4).forEachIndexed { i, a ->
@@ -186,12 +186,12 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                     .padding(horizontal = Space.Page, vertical = Space.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${i + 2}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+                Text("${i + 2}", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
                 ArtistPhoto(a, 44)
                 Spacer(Modifier.width(Space.Medium))
                 Column(Modifier.weight(1f)) {
-                    Text(a.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Box(Modifier.padding(top = Space.Tight).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.1f))) {
+                    Text(a.name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.padding(top = Space.Tight).fillMaxWidth().height(4.dp).clip(Corner.Round).background(Color.White.copy(alpha = 0.1f))) {
                         Box(
                             Modifier
                                 .fillMaxWidth((a.plays.toFloat() / top.plays.coerceAtLeast(1)).coerceIn(0.05f, 1f))
@@ -201,7 +201,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                     }
                 }
                 Spacer(Modifier.width(Space.Medium))
-                Text(n.format(a.plays), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(n.format(a.plays), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -230,12 +230,12 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                 SongRow(song = song, onClick = { graph.player.play(r.topTracks.mapNotNull { it.song }, r.topTracks.take(i).count { it.song != null }) }, leading = "${i + 1}")
             } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
+                    Text("${i + 1}", style = TextStyles.Heading, modifier = Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(t.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(t.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(t.artist, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    Text("${t.plays}×", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${t.plays}×", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -273,7 +273,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                     ) {
                         ArtistPhoto(a, 80)
                         Spacer(Modifier.height(Space.Tight))
-                        Text(a.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(a.name, style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -290,7 +290,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
 
     Text(
         r.source,
-        style = MaterialTheme.typography.bodySmall,
+        style = TextStyles.Small,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Section),
     )
@@ -322,10 +322,10 @@ internal fun StatTiles(r: ListeningReport) {
  */
 @Composable
 internal fun StatTile(value: String, label: String, extra: String?, modifier: Modifier, number: Color = Color.White) {
-    Column(modifier.listeningTile(RoundedCornerShape(16.dp)).padding(Space.Page).testTag("statTile")) {
-        Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = number, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(extra.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.listeningTile(RoundedCornerShape(Corner.Card)).padding(Space.Page).testTag("statTile")) {
+        Text(value, style = TextStyles.Headline, fontWeight = FontWeight.Black, color = number, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = TextStyles.Detail, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(extra.orEmpty(), style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -339,7 +339,7 @@ private fun ArtistPhoto(a: RankedArtist, sizeDp: Int) {
             Modifier.size(sizeDp.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tileColors(a.name).first, tileColors(a.name).second))),
             contentAlignment = Alignment.Center,
         ) {
-            Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(a.name.take(1).uppercase(), style = TextStyles.Title, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
 }
@@ -359,7 +359,7 @@ private fun ListeningClock(byHour: IntArray, peak: Int?, bars: Color) {
     if (peak != null && persona != null) {
         Text(
             "$persona · most plays around %02d:00".format(peak),
-            style = MaterialTheme.typography.titleMedium,
+            style = TextStyles.Heading,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = Space.Page),
         )
@@ -382,7 +382,7 @@ private fun ListeningClock(byHour: IntArray, peak: Int?, bars: Color) {
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
         listOf("00", "06", "12", "18", "23").forEachIndexed { i, label ->
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (i < 4) Spacer(Modifier.weight(1f))
         }
     }
@@ -391,9 +391,9 @@ private fun ListeningClock(byHour: IntArray, peak: Int?, bars: Color) {
 @Composable
 private fun Label(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, tint: Color) {
     Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(IconSize.Small))
         Spacer(Modifier.width(Space.Small))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = tint)
+        Text(text, style = TextStyles.Detail.medium, color = tint)
     }
 }
 
@@ -408,8 +408,8 @@ private fun Chips(items: List<String>, background: Color) {
         items.forEach { text ->
             Text(
                 text,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(background).padding(horizontal = Space.Medium, vertical = Space.Small),
+                style = TextStyles.Detail.medium,
+                modifier = Modifier.clip(RoundedCornerShape(Corner.Card)).background(background).padding(horizontal = Space.Medium, vertical = Space.Small),
             )
         }
     }

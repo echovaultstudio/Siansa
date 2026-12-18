@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -84,6 +83,17 @@ fun YourColourSheet(start: Int, onDismiss: () -> Unit, onUse: (Int) -> Unit) {
     }
 }
 
+/**
+ * The accent the app will have with [seed] as "Your colour" ([selection] being the accent picked under Theme), on
+ * [page]: the same the previews show. The picker's own buttons, code box and slider take it as the colour changes, so
+ * it can be seen on the page before it's used (issue #1796).
+ */
+internal fun pickedAccent(selection: SelectionColour, seed: Int, page: Color, dark: Boolean): Color {
+    val grey = ThemeTones.isGrey(seed)
+    val themeColour = ThemeTones.scheme(seed, dark, mono = grey, ink = grey).toScheme(dark).primary
+    return previewAccent(selection, themeColour, page, dark)
+}
+
 /** The picker itself (also used on its own by the spacing test). */
 @Composable
 internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -94,13 +104,37 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
         seed = ThemeTones.withOpacity(c, ThemeTones.opacityOf(seed))
         hex = ThemeTones.toHex(c)
     }
+    val choice = LocalChoice.current
+    val page = MaterialTheme.colorScheme.surface
+    val dark = isDark(choice)
+    val accent = remember(seed, choice.selection, page, dark) { pickedAccent(choice.selection, seed, page, dark) }
+    val onAccent = remember(accent) { onSelectionColourOf(accent) }
+    WithAccent(accent, onAccent) {
+        // The selected colour too (the slider's marks on its filled part), as the app sets it from the same colour.
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = onAccent, secondaryContainer = accent, onSecondaryContainer = onAccent)) {
+            PickerParts(seed, hex, onHex = { hex = it }, onSeed = { seed = it }, pick = ::pick, onCancel, onUse, modifier)
+        }
+    }
+}
 
+/** The picker's parts, in the colour being picked ([YourColourPicker]). */
+@Composable
+private fun PickerParts(
+    seed: Int,
+    hex: String,
+    onHex: (String) -> Unit,
+    onSeed: (Int) -> Unit,
+    pick: (Int) -> Unit,
+    onCancel: () -> Unit,
+    onUse: (Int) -> Unit,
+    modifier: Modifier,
+) {
     Column(modifier.testTag("picker"), verticalArrangement = Arrangement.spacedBy(PICKER_GAP)) {
         Column {
-            Text("Your colour", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Your colour", style = TextStyles.Title, fontWeight = FontWeight.Bold)
             Text(
                 "Pick one colour. Siansa makes the rest of the theme from it, in light and dark.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Space.Tight),
             )
@@ -128,18 +162,18 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
         OutlinedTextField(
             value = hex,
             onValueChange = { text ->
-                hex = text.take(7)
-                ThemeTones.parseHex(text)?.let { seed = ThemeTones.withOpacity(it, ThemeTones.opacityOf(seed)) }
+                onHex(text.take(7))
+                ThemeTones.parseHex(text)?.let { onSeed(ThemeTones.withOpacity(it, ThemeTones.opacityOf(seed))) }
             },
             singleLine = true,
             isError = ThemeTones.parseHex(hex) == null,
             label = { Text("Colour code") },
-            leadingIcon = { Box(Modifier.size(20.dp).clip(RoundedCornerShape(4.dp)).background(Color(seed))) },
+            leadingIcon = { Box(Modifier.size(20.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color(seed))) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth().testTag("hex"),
         )
 
-        OpacitySlider(seed, onChange = { seed = ThemeTones.withOpacity(seed, it) }, Modifier.testTag("opacity"))
+        OpacitySlider(seed, onChange = { onSeed(ThemeTones.withOpacity(seed, it)) }, Modifier.testTag("opacity"))
 
         Row(Modifier.fillMaxWidth().testTag("previews"), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             ColourPreview(seed, dark = false, Modifier.weight(1f))
@@ -152,6 +186,7 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
             Button(
                 onClick = { onUse(seed) },
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
+                modifier = Modifier.testTag("useColour"),
             ) { Text("Use this colour") }
         }
     }
@@ -192,30 +227,33 @@ private fun HueSlider(hue: Double, onHue: (Double) -> Unit, modifier: Modifier =
 @Composable
 private fun ColourPreview(seed: Int, dark: Boolean, modifier: Modifier) {
     val scheme = themeScheme(ThemeColours.YOURS, dark, seed = seed)
+    // The play button as the app would draw it with this colour: the accent that's picked, or this colour itself with
+    // "Match theme", in the shade for this preview's page (not the page behind it; Gitar's review of #1728).
+    val accent = previewAccent(LocalChoice.current.selection, scheme.primary, scheme.surface, dark)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(Corner.Card),
         color = scheme.surface,
-        modifier = modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp)),
+        modifier = modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(Corner.Card)),
     ) {
         // A miniature of the app, so the small steps: with the full-size ones its song name didn't fit.
         Column(Modifier.padding(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text(if (dark) "Dark" else "Light", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Text(if (dark) "Dark" else "Light", style = TextStyles.Small.medium, color = scheme.onSurfaceVariant)
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHighest).padding(Space.Tight),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).background(scheme.surfaceContainerHighest).padding(Space.Tight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(28.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
-                Text("Midnight City", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface, maxLines = 1,
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
+                Text("Midnight City", style = TextStyles.Small.medium, color = scheme.onSurface, maxLines = 1,
                     modifier = Modifier.weight(1f).padding(horizontal = Space.Tight))
-                Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(16.dp), tint = scheme.onPrimary)
+                Box(Modifier.size(26.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(IconSize.Small), tint = onSelectionColourOf(accent))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 listOf("Chill", "Focus").forEach {
                     Text(
                         it,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = TextStyles.Small.medium,
                         color = scheme.onSecondaryContainer,
                         modifier = Modifier.clip(CircleShape).background(scheme.secondaryContainer).padding(horizontal = Space.Medium, vertical = Space.Tight),
                     )
@@ -233,10 +271,11 @@ private fun ColourPreview(seed: Int, dark: Boolean, modifier: Modifier) {
 private fun OpacitySlider(seed: Int, onChange: (Double) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Opacity", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(ThemeTones.opacityLabel(seed), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Opacity", style = TextStyles.Detail.medium, modifier = Modifier.weight(1f))
+            Text(ThemeTones.opacityLabel(seed), style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
+            colors = sliderColours(),
             value = ThemeTones.opacityOf(seed).toFloat(),
             onValueChange = { onChange(it.toDouble()) },
             valueRange = ThemeTones.MIN_OPACITY.toFloat()..1f,
@@ -246,7 +285,7 @@ private fun OpacitySlider(seed: Int, onChange: (Double) -> Unit, modifier: Modif
         )
         Text(
             "How strongly your colour shows. Lower is softer, closer to grey.",
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

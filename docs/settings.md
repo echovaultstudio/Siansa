@@ -133,7 +133,7 @@ top of Home.
 - **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (8 from the start; they're what you played last,
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
-  **Off**; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
+  **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
 - **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' colours and the
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
@@ -148,11 +148,13 @@ each with one plain choice:
 
 | Part | Where you see it | What you choose |
 |---|---|---|
-| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text. |
+| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text. |
 | **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens). |
 | **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright** (20 % at first). On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 | **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
+| **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
+| **Status colours** | What Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too (Settings › Home) | A colour for each of four kinds: **Tip** (blue to start), **Done** (green), **Warning** (orange) and **Problem** (red). Nine colours to pick from, **Quiet** among them for a grey. **Back to their own colours** undoes it. |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.
@@ -236,7 +238,23 @@ in your library now (the same switch is on the Time Machine page).
 
 A backup holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
 tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts).
-**Automatic backup** saves one a day to a folder you choose and keeps the last 7.
+
+Each group's notes are behind the **i** beside its title.
+
+**Siansa Beats** (it needs Siansa Beats 0.102 or newer, set up under Settings › Services): set a **backup
+password** and turn it on, and Siansa sends a backup to Siansa Beats, which keeps the last 7 of this phone. Choose
+**How often** (every day, every 3 days or every week), **Around** which time (night, from about 3:00; morning, 8:00;
+afternoon, 14:00; evening, 20:00: Android picks the moment after it, once the phone is on a network) and **Only while
+charging**. Unlike a backup file, this one **holds your passwords, tokens and API keys too**: it is locked on the phone
+with your backup password before it leaves, so Siansa Beats can't read it. The backups Siansa Beats has are listed
+below, yours from this phone and from other devices; **Restore** brings one back, on this phone or another, and
+Siansa restarts. On a phone that knows the backup password that's a tap and a confirm; otherwise you're asked for
+it. While a restore works, a box says where it is (fetching, opening, putting back), then that it's done; Siansa
+starts again and says which backup came back. While Android's battery optimisation is on for Siansa, a note says backups may not run on time and links to
+[dontkillmyapp.com](https://dontkillmyapp.com/), which shows how to let Siansa run on each make of phone. Keep the password somewhere safe: **a forgotten backup password can't be reset**, and its backups can't be
+opened. To change it, turn the backup off and on again with a new one (older backups keep the old password). A
+restore never changes this phone's own link to Siansa Beats: on a new phone, connect Siansa Beats first (that is how
+it reaches the backups), and everything else comes back with the restore.
 
 ## Help
 

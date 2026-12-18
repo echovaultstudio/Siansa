@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import app.siansa.net.beatsPlansReady
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -19,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -168,7 +166,7 @@ internal fun okGreen(background: Color): Color =
 /** A dot: green when a check passed, red when it failed, grey while unchecked or off. */
 @Composable
 internal fun ServiceDot(ok: Boolean?, modifier: Modifier = Modifier) {
-    val colour = when (ok) { true -> okGreen(MaterialTheme.colorScheme.background); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }
+    val colour = when (ok) { true -> noticeColour(NoticeTone.DONE); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }
     Box(modifier.size(8.dp).background(colour, CircleShape))  // spacing: exact
 }
 
@@ -216,13 +214,13 @@ fun ServicesScreen(nav: NavController) {
                         Box(Modifier.width(Space.Section), contentAlignment = Alignment.Center) {
                             Text(
                                 when (line.mark) { "ok" -> "✓"; "bad" -> "✕"; "warn" -> "!"; "dash" -> "–"; else -> "○" },
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = TextStyles.Detail,
                                 fontWeight = FontWeight.Bold,
-                                color = when (line.mark) { "ok" -> okGreen(MaterialTheme.colorScheme.background); "bad" -> MaterialTheme.colorScheme.error; "warn" -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurfaceVariant },
+                                color = when (line.mark) { "ok" -> noticeColour(NoticeTone.DONE); "bad" -> MaterialTheme.colorScheme.error; "warn" -> noticeColour(NoticeTone.WARNING); else -> MaterialTheme.colorScheme.onSurfaceVariant },
                             )
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(line.words, style = MaterialTheme.typography.bodyMedium)
+                            Text(line.words, style = TextStyles.Detail)
                             if (line.turnOff != null) {
                                 TextButton(onClick = {
                                     AppLog.i("Settings", "Services: ${line.turnOff.label} switched off from For the best Siansa")
@@ -247,7 +245,7 @@ private fun ServiceRow(s: AppSettings, service: Service, check: ServiceCheck?, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(beatsNamed(service.label), style = MaterialTheme.typography.bodyLarge)
+            Text(beatsNamed(service.label), style = TextStyles.Body)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(if (!on || !setUp) null else check?.ok)
                 Text(
@@ -257,7 +255,7 @@ private fun ServiceRow(s: AppSettings, service: Service, check: ServiceCheck?, o
                         check == null -> "Checking…"
                         else -> check.words
                     } + if (service == Service.LASTFM || service == Service.LISTENBRAINZ) " · set on Listening" else "",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = if (on && setUp && check?.ok == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("serviceStatus-${service.id}"),
@@ -288,7 +286,7 @@ internal fun servicesListed(s: AppSettings, tv: Boolean = app.siansa.BuildConfig
 internal fun HubGroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         beatsNamed(text.uppercase()),
-        style = MaterialTheme.typography.labelLarge,
+        style = TextStyles.Detail.medium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier,

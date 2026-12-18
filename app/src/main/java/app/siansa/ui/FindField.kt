@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,21 +45,21 @@ internal fun FindField(text: String, hint: String, tag: String, modifier: Modifi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        Icon(Icons.Rounded.Search, null, Modifier.size(IconSize.Normal), tint = scheme.onSurfaceVariant)
         Box(Modifier.weight(1f)) {
-            if (text.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (text.isEmpty()) Text(hint, style = TextStyles.Body, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(
                 value = text,
                 onValueChange = { onText(it.take(FIND_MOST)) },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                textStyle = TextStyles.Body.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.onSurface),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().testTag(tag),
             )
         }
         Box(Modifier.size(40.dp).clip(CircleShape).then(if (text.isEmpty()) Modifier else Modifier.clickable(onClickLabel = "Clear") { onText("") }), contentAlignment = Alignment.Center) {
-            if (text.isNotEmpty()) Icon(Icons.Rounded.Close, "Clear", Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+            if (text.isNotEmpty()) Icon(Icons.Rounded.Close, "Clear", Modifier.size(IconSize.Normal), tint = scheme.onSurfaceVariant)
         }
     }
 }

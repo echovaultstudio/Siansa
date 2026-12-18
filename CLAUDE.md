@@ -5,15 +5,22 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 ## Branches: `main` and `dev`
 
-- **Everything goes to `dev` first: features, bug fixes and security fixes** (the owner, 8 Dec 2026: "everything goes
-  to dev first so I can test it before making a main release"; before, fixes went straight to `main`). Branch from
+- **Everything goes to `dev` first: features, bug fixes and security fixes**, so the owner can test it before a main
+  release. Branch from
   `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`;
   skipped when a push changes only `tv/`) and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only
   files). See each one's `paths-ignore`. These are test
   builds installed next to the real apps, for the owner to try before they reach everyone.
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
-- **A pull request against `main` only when the owner asks for one** for that change.
+- **A pull request against `main` only when the owner asks for one** for that change. The one standing exception is
+  the screens update, started by the owner from siansa-dev (`.github/workflows/screens-update.yml` there): its pull
+  request brings the README's pictures and `docs/` up to date on `main`, with no changelog note, so it makes no release.
+- **What a dev build's notes list** (Siansa Dev and Siansa TV Dev, `scripts/release_notes.py dev`): every change since
+  the last release, from the notes in `changelog.d/` that `main` hasn't released, in the order they were added, oldest
+  first, the ones added since the previous dev build marked New. A release takes its notes out of `changelog.d/` on
+  `main`, so the first dev build after it lists only what came since. Keep it so: a change to these notes keeps this
+  rule and its tests (`scripts/test_release_notes.py`).
 - When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
   merges. That merge is the release: every note in `changelog.d/` goes into it.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
@@ -27,6 +34,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 
 ## Every change
 
+- **Never write the owner's words into either repository.** No quotes of what the owner said or asked, and no "the
+  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues,
+  pull requests or the running list. Say what the code does and why, in your own words; point to an issue number
+  when the reason needs a source. This holds for both repositories (this one and `echovaultstudio/siansa-beats`).
 - Build and test before opening a pull request: `gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
   Lint errors fail the build.
 - Add or update unit tests in `app/src/test/` for any logic you change.
@@ -46,7 +57,7 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 - Log what matters for tracing problems with `AppLog` (`i`, `w`, `e`; `d` for detail). Never log passwords,
   tokens or API keys (`AppLog.redact` removes them from addresses). Server addresses and IPs are logged: the log
   is a debugging tool. A request is one short line, and pictures are counted (`RequestTally`); every request is written
-  in full only with Full requests on (issue #180; the owner, 30 Nov).
+  in full only with Full requests on (issue #180).
 - UI text: short, plain English, no jargon. Follow the existing Siansa theme (`ui/Theme.kt`); test light and dark.
 - Spacing: every gap and padding is a step of the scale in `ui/Spacing.kt` (`Space.Tight` 4, `Small` 8,
   `Medium` 12, `Page` 16, `Section` 24, `Large` 32 dp), picked by what the space is for (see its comment).
@@ -62,6 +73,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   the pull request `record screenshots` (CI records the pictures on GitHub's runner and commits them; pictures made on
   another machine can differ by a pixel), then check the pictures in the comment it posts (each one that differs from main, before and after) in light and dark
   before asking for review. The owner approves them by merging.
+- Motion (`ui/Motion.kt`, docs/design-set.md › Motion): every toggle is `SiansaSwitch` (the knob stretches as it slides,
+  then lands round) and every pill selector glides, front edge first, then the back catches up (`PickBar`,
+  `MoodSegment`, or `rememberPillGlide` with `drawPill` for a new one). Never a Material `Switch` or segmented button:
+  `DesignSetPolicyTest` fails on them.
 - Navigate and change screen state only on the main thread.
 
 ## Automatic issues
@@ -73,25 +88,44 @@ implements them and opens a pull request. Labels show where each one is: `claude
 ## Pull requests
 
 - One issue per pull request; reference it with `Fixes #N`.
-- Label a pull request `ui` when it changes how pages scroll, move or respond to touch (rearranging, the player,
-  gestures): the emulator tests then run on it before merging (`.github/workflows/ui-tests.yml`, issue #713).
+- **Changes to recent work go where that work is.** While its pull request is open, push the change to it (a new
+  commit on its branch): don't open a second one. A merged pull request can't be reopened, so a change to work merged
+  recently goes in one follow-up pull request: its title ends "(follow-up to #N)", its description starts with
+  "Follow-up to #N" and names the original issue, and it holds only the change, so Sonar and Gitar review just that,
+  and both are read and dealt with as above.
+  Everything that comes up for the same work at once goes in that one follow-up, not one per point.
+- **The emulator tests must run on every pull request that adds or changes anything the user sees or touches**: a
+  page's look, layout, spacing, icons, text, motion, scrolling, gestures or touch areas. Label it `ui` when you open
+  it, always, whatever the size of the change. `.github/workflows/ui-tests.yml` also runs them by itself when the
+  pull request changes the screens, their resources or the emulator tests (`scripts/emulator_needed.py --ui`), but
+  the label is still required: it covers a change elsewhere that shows on a page. Never merge (or call ready) a
+  pull request whose emulator tests were skipped or failed: fix the failures on the branch, or, when they were
+  already failing on `dev`, fix them in their own pull request first. A check that never ran is not a pass.
 - Reports from the app (Settings › Help › Report a problem) are issues in this repository, with the log kept in the
   private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
   has the fix (`scripts/notify_fixed.py`, issue #433).
 - Describe before and after, and how it was tested.
-- **Read Gitar's review in full before merging, every time** (the owner, 8 Dec 2026: "make it mandatory… to fully
-  read these comments"). That is its comment on the pull request (it's updated as commits come) and every inline
+- **Read Gitar's review in full before merging, every time.** That is its comment on the pull request (it's updated as commits come) and every inline
   comment it leaves, each one opened, not only the headline. Its check turning green doesn't mean it approved: the
   comment says **Approved**, **Approved with suggestions** or **Changes requested**. Fix each finding on the branch,
   or answer it on the pull request saying why not. A pull request is ready to merge (by the owner, or by you where
   this file lets you) only when its comment on the latest commit says **Approved**, or every finding is fixed or
   answered, those under **Approved with suggestions** included. A finding in code already merged gets fixed in a new
   pull request.
+- **Sonar's quality gate must pass too, every time.** SonarCloud checks each pull request ("SonarCloud Code Analysis"):
+  read its result on the latest commit before merging (or calling a pull request ready), and fix what fails it on the
+  branch (duplication, coverage of new code, bugs, code smells, security hotspots), the same as a Gitar finding. A
+  failed or missing quality gate blocks the merge; when a finding is wrong, say why on the pull request.
+- **Say on the pull request what you did about each finding, where it can be seen.** Replies under an inline comment
+  fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
+  each Gitar and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
+  that comment, or add another, after the next round.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
-  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on (the owner, 15 Nov 2026).
+  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
 - Don't merge: the owner reviews, and CI (`.github/workflows/ci.yml`) must pass. Pull requests run the build,
-  Lint, unit tests and secret scan, and compile the emulator tests; emulator tests run after merging to main.
+  Lint, unit tests and secret scan, and compile the emulator tests; the emulator tests run on the pull request
+  itself for anything a user sees (above), and again after merging to main.
 
 ## Don'ts
 
@@ -101,6 +135,6 @@ implements them and opens a pull request. Labels show where each one is: `claude
   owner's own runbooks are in the private `echovaultstudio/siansa-dev` repository, not here (#634, #636). The licences page stays here as
   `docs/licenses.html`; copy it to siansa-dev's `deploy/site/` when it changes.
 - Don't publish the app as a file on GitHub: a release of Siansa carries its notes only, never an APK or app bundle
-  (#584; the owner's decision, 2026-11-06). Siansa reaches users only through its F-Droid repo and Google Play. The
+  (#584). Siansa reaches users only through its F-Droid repo and Google Play. The
   APK and bundle stay workflow artifacts, for the F-Droid and Google Play steps.
 - Don't commit secrets: the repository is public. The signing key lives only in CI's secrets (`SIGNING_KEYSTORE_BASE64`); a local build is unsigned unless `SIANSA_KEYSTORE` points at a key of your own.

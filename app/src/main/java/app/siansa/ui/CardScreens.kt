@@ -26,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,7 +58,6 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
-import androidx.compose.material3.Switch
 import app.siansa.mix.CardKind
 import app.siansa.mix.CardLook
 import app.siansa.mix.CardSource
@@ -126,7 +124,7 @@ fun CardsSettingsScreen(nav: NavController) {
                 if (i > 0) HorizontalDivider()
                 Row(Modifier.fillMaxWidth().testTag("card-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).clickable { renaming = card }) {
-                        Text(card.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(card.title, style = TextStyles.Body)
                         Hint("${card.kind.label} · ${card.detail}")
                     }
                     IconButton(onClick = { renaming = card }) { Icon(Icons.Rounded.Edit, "Rename ${card.title}") }
@@ -152,10 +150,10 @@ fun CardsSettingsScreen(nav: NavController) {
                 Row(Modifier.fillMaxWidth().testTag("pinned-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
                     Icon(lookIcon(card.look), null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = Space.Medium).clickable { nav.navigate("settings/cards/edit/${card.id}") }) {
-                        Text(card.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(card.title, style = TextStyles.Body)
                         Hint("${lookLabel(card.look, card.contents)} · ${card.detail}")
                     }
-                    Switch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
+                    SiansaSwitch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = { nav.navigate("settings/cards/edit/${card.id}") }) { Icon(Icons.Rounded.Edit, "Change ${card.title}") }
@@ -228,7 +226,7 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                     Row(Modifier.fillMaxWidth().clickable { kind = k; problem = null }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = kind == k, onClick = { kind = k; problem = null })
                         Column {
-                            Text(k.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(k.label, style = TextStyles.Body)
                             Hint(k.hint)
                         }
                     }

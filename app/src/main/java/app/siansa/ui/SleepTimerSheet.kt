@@ -18,12 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -106,10 +103,10 @@ fun SleepTimerButton(onClick: () -> Unit) {
                 Icons.Rounded.Bedtime,
                 null,
                 tint = if (active != null || windingAlone) Accent else Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(if (left != null) 18.dp else 22.dp),
+                modifier = Modifier.size(if (left != null) IconSize.Small else IconSize.Normal),
             )
             if (left != null) {
-                Text(sleepTimeShort(left), style = MaterialTheme.typography.labelSmall, color = Accent, maxLines = 1)
+                Text(sleepTimeShort(left), style = TextStyles.Small.medium, color = Accent, maxLines = 1)
             }
         }
     }
@@ -141,11 +138,11 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
         Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small)) {
             Row(Modifier.fillMaxWidth().padding(start = Space.Section, end = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Sleep timer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Sleep timer", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                     Text(
                         timer?.let { timerStatus(it, now) }
                             ?: if (windingAlone) windDownAloneStatus(graph.settings.current.windDownSongs) else "Music fades out when the time is up",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = if (timer != null || windingAlone) Accent else SheetSubtle,
                     )
                 }
@@ -165,13 +162,14 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
             if (custom) {
                 Column(Modifier.padding(horizontal = Space.Section)) {
                     Slider(
+                        colors = sliderColours(),
                         value = customMinutes,
                         onValueChange = { customMinutes = it },
                         valueRange = 5f..180f,
                         steps = 34,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(sleepTimeLabel(customMinutes.roundToInt() * 60_000L), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(sleepTimeLabel(customMinutes.roundToInt() * 60_000L), style = TextStyles.Body, modifier = Modifier.weight(1f))
                         Button(
                             onClick = { start(customMinutes.roundToInt()) },
                             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
@@ -189,19 +187,20 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Wind down", style = MaterialTheme.typography.bodyLarge, color = if (audioMuse) SheetText else SheetSubtle)
+                    Text("Wind down", style = TextStyles.Body, color = if (audioMuse) SheetText else SheetSubtle)
                     Text(
                         if (audioMuse) "From this song toward calmer, quieter ones. Without a time, the music stops after them" else "Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = SheetSubtle,
                     )
                 }
                 Spacer(Modifier.width(Space.Medium))
-                Switch(
+                SiansaSwitch(
                     checked = windDown,
                     onCheckedChange = { windDown = it; graph.sleepTimer.setWindDown(it) },
                     enabled = audioMuse,
-                    colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = OnAccent),
+                    checkedTrack = Accent,
+                    checkedKnob = OnAccent,
                 )
             }
         }
@@ -212,7 +211,7 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
 private fun SheetRow(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Text(
         label,
-        style = MaterialTheme.typography.bodyLarge,
+        style = TextStyles.Body,
         color = if (enabled) SheetText else SheetSubtle.copy(alpha = 0.6f),
         modifier = Modifier
             .fillMaxWidth()

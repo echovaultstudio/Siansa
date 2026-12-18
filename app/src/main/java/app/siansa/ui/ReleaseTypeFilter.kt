@@ -16,7 +16,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -174,8 +173,7 @@ private fun TypePill(text: String, active: Boolean, modifier: Modifier, onClick:
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
-            fontSize = PILL_FONT,
+            style = TextStyles.Detail.medium,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
@@ -185,7 +183,7 @@ private fun TypePill(text: String, active: Boolean, modifier: Modifier, onClick:
 
 /** The › that scrolls the pills on, and its arrow. */
 internal val MORE_BUTTON = 32.dp
-private val MORE_ICON = 20.dp
+private val MORE_ICON = IconSize.Normal
 
 /** How far the pills blend out before the ›'s own space. */
 private val MORE_BLEND = 64.dp

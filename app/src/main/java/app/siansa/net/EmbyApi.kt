@@ -364,10 +364,23 @@ class EmbyApi(
         items(
             "IncludeItemTypes" to "Audio", "SortBy" to "DatePlayed", "SortOrder" to "Descending", "Filters" to "IsPlayed",
             "Limit" to albumCount * 10,
-        ).map { o ->
-            val data = o.obj("UserData")
-            SongPlays(parseSong(o), data?.long("PlayCount") ?: 0L, isoMillis(data?.str("LastPlayedDate")))
-        }
+        ).map(::songPlays)
+
+    /**
+     * The artist's songs this user played, the most played first, with Emby's play count (artist radio from their
+     * page). A song marked played without a counted play (Emby keeps a PlayCount of 0 then) counts as one play.
+     */
+    override suspend fun artistSongPlays(artistId: String): List<SongPlays> =
+        items(
+            "IncludeItemTypes" to "Audio", "ArtistIds" to artistId, "Filters" to "IsPlayed", "SortBy" to "PlayCount",
+            "SortOrder" to "Descending", "Limit" to 200,
+        ).map(::songPlays).map { if (it.playCount < 1) it.copy(playCount = 1) else it }
+
+    /** A song with Emby's play count and last-played date for this user. */
+    private fun songPlays(o: JsonObject): SongPlays {
+        val data = o.obj("UserData")
+        return SongPlays(parseSong(o), data?.long("PlayCount") ?: 0L, isoMillis(data?.str("LastPlayedDate")))
+    }
 
     override suspend fun randomSongPlays(size: Int): List<Pair<Song, Long>> =
         items("IncludeItemTypes" to "Audio", "SortBy" to "Random", "Limit" to size)

@@ -43,6 +43,8 @@ import app.siansa.ui.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
 
 /**
  * Signing in on the TV (issue #860): a QR code the phone's Siansa reads to send the server and login, so nothing has to
@@ -57,8 +59,8 @@ fun TvSignIn() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-            Text("Welcome to Siansa", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            signInProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium) }
+            Text("Welcome to Siansa", style = TextStyles.Display, fontWeight = FontWeight.Bold)
+            signInProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Heading) }
             if (!typing) {
                 Step(1, "Scan the code with your phone's camera.")
                 Step(2, "Tap \"Open in Siansa\", pick your servers, libraries and services, then \"Set up TV\".")
@@ -82,12 +84,12 @@ fun TvSignIn() {
 private fun Step(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(STEP_DOT).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(percent = 50)),
+            Modifier.size(STEP_DOT).background(MaterialTheme.colorScheme.primary, Corner.Round),
             contentAlignment = Alignment.Center,
         ) {
-            Text(n.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(n.toString(), color = MaterialTheme.colorScheme.onPrimary, style = TextStyles.Heading, fontWeight = FontWeight.Bold)
         }
-        Text(text, style = MaterialTheme.typography.titleLarge)
+        Text(text, style = TextStyles.Title)
     }
 }
 
@@ -125,7 +127,7 @@ private fun PairingCode() {
     DisposableEffect(server) { onDispose { server.close() } }
 
     Box(
-        Modifier.size(QR_SIZE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Space.Page)).padding(Space.Section),
+        Modifier.size(QR_SIZE).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Corner.Card)).padding(Space.Section),
         contentAlignment = Alignment.Center,
     ) {
         val shown = url
@@ -133,7 +135,7 @@ private fun PairingCode() {
             shown != null -> QrCode(shown, Modifier.fillMaxSize())
             failed -> Text(
                 "This TV isn't on a home network the phone can reach. Type it in instead.",
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyles.Heading,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> Unit

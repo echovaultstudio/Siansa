@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -202,7 +203,7 @@ internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // No arrow beside the title, as Home's other titles (issue #268); a tap still opens the card's page.
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
         val list = rememberLazyListState()
         // The column most in view: the last one can never be first on screen, as it can't scroll past its edge.
@@ -249,19 +250,21 @@ internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     var menu by remember { mutableStateOf(false) }
+    // Held, a buzz, then the card (issue #1794), as in every list of songs.
+    val haptics = LocalHapticFeedback.current
     val row = action.row
     Row(
         Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { menu = true }, onClick = action.open)
+            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = action.open)
             .testTag("coverRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
                 .size(COVER)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(Corner.Piece))
                 .clickable(onClickLabel = if (action.playing) "Pause ${row.title}" else "Play ${row.title}") {
                     AppLog.i("Cards", "${if (action.playing) "Pause" else "Play"} ${row.kind.name.lowercase()} from a cover row")
                     action.play()
@@ -269,13 +272,13 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
                 .testTag("coverRowCover"),
         ) {
             // No cover: the row's colours as a block (a radio, a genre), else the same grey square Cover draws.
-            val shape = if (row.round) CircleShape else RoundedCornerShape(8.dp)
+            val shape = if (row.round) CircleShape else RoundedCornerShape(Corner.Piece)
             if (row.cover != null) Cover(row.cover, 150, Modifier.fillMaxSize(), shape)
             else if (row.colors != null) Box(Modifier.fillMaxSize().clip(shape).background(Brush.linearGradient(listOf(Color(row.colors.first), Color(row.colors.second)))))
             else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
             if (action.playing) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Pause, null, tint = Accent, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.Pause, null, tint = Accent, modifier = Modifier.size(IconSize.Big))
                 }
             }
             row.progress?.let { p ->
@@ -287,12 +290,12 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = Space.Medium)) {
             Column(Modifier.align(Alignment.CenterStart).padding(end = Space.Tight)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (action.playing) Icon(Icons.Rounded.MusicNote, null, tint = Accent, modifier = Modifier.size(14.dp).padding(end = Space.Tight))
-                    Text(row.small, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (action.playing) Icon(Icons.Rounded.MusicNote, null, tint = Accent, modifier = Modifier.size(IconSize.Small).padding(end = Space.Tight))
+                    Text(row.small, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(row.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.title, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (row.meta.isNotBlank()) {
-                    Text(row.meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.meta, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (divider) HorizontalDivider(Modifier.align(Alignment.BottomStart).testTag("coverRowDivider"), color = MaterialTheme.colorScheme.outlineVariant)

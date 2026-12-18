@@ -141,6 +141,22 @@ class LibraryRepository(context: Context) {
     /** Every song's id, title and artist, for matching many songs from other services at once. */
     suspend fun songTitles(): List<SongTitleRow> = withContext(Dispatchers.IO) { dao.songTitles() }
 
+    /**
+     * The songs your listening history is matched against: the songs shown, or while the music of the user in use is
+     * hidden ([ownHidden]), that user's own songs, since the history is theirs (issue #1788: hidden, none of the plays
+     * matched and Your listening was empty).
+     */
+    suspend fun listeningTitles(): List<SongTitleRow> =
+        withContext(Dispatchers.IO) { if (_ownHidden.value) dao.ownSongTitles() else dao.songTitles() }
+
+    /** Songs by id for your listening history, in the order asked for, from the songs [listeningTitles] has. */
+    suspend fun listeningSongs(ids: List<String>): List<Song> {
+        if (!_ownHidden.value) return songs(ids)
+        if (ids.isEmpty()) return emptyList()
+        val found = withContext(Dispatchers.IO) { ids.distinct().chunked(CHUNK).flatMap { dao.ownSongs(it) } }.associateBy { it.id }
+        return ids.mapNotNull { found[it]?.toSong() }
+    }
+
     /** Every song in the libraries you sync, only downloaded ones while that's on (Your Library's Songs, issue #497). */
     suspend fun allSongs(): List<Song> {
         val all = withContext(Dispatchers.IO) { dao.allSongs().map { it.toSong() } }

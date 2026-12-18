@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -88,13 +87,13 @@ internal fun AlbumActions(
 ) {
     Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small).testTag("albumActions")) {
         Row(Modifier.padding(horizontal = Space.Section), verticalAlignment = Alignment.CenterVertically) {
-            LocalCoverDraw.current(album.coverArt, 120, Modifier.size(48.dp), RoundedCornerShape(6.dp), null)
+            LocalCoverDraw.current(album.coverArt, 120, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), null)
             Spacer(Modifier.width(Space.Medium))
             Column(Modifier.weight(1f)) {
-                Text(album.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(album.name, style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(album.artist.ifBlank { null }, album.year?.toString(), songsLabel(songCount)).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -109,8 +108,8 @@ internal fun AlbumActions(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Your rating", style = MaterialTheme.typography.bodyLarge)
-                    Text("Tap a star; tap it again to clear", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Your rating", style = TextStyles.Body)
+                    Text("Tap a star; tap it again to clear", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 StarRow(stars, big = true, tag = "albumStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), onRate = onRate)
             }
@@ -133,9 +132,12 @@ internal fun AlbumActions(
 
 private fun songsLabel(n: Int) = if (n == 1) "1 song" else "$n songs"
 
-/** One line of the sheet: an icon (or a download's progress), what it does, and what it means. */
+/**
+ * One line of an album's or a song's card: an icon (or a download's progress), what it does, and what it means.
+ * [tint] colours the icon (a liked song's red heart); [accent] is the accent's colour.
+ */
 @Composable
-private fun ActionLine(
+internal fun ActionLine(
     icon: ImageVector?,
     text: String,
     note: String? = null,
@@ -143,6 +145,21 @@ private fun ActionLine(
     more: Boolean = false,
     accent: Boolean = false,
     progress: Float? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    onClick: () -> Unit,
+) = ActionLineOf(icon?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(it) }, text, note, tag, more, accent, progress, tint, onClick)
+
+/** [ActionLine] with a drawn icon ([icon], such as Similar albums' own). */
+@Composable
+internal fun ActionLineOf(
+    icon: androidx.compose.ui.graphics.painter.Painter?,
+    text: String,
+    note: String? = null,
+    tag: String,
+    more: Boolean = false,
+    accent: Boolean = false,
+    progress: Float? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -154,13 +171,14 @@ private fun ActionLine(
             if (progress != null) {
                 CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(22.dp), color = Accent, strokeWidth = 2.5.dp)
             } else if (icon != null) {
-                Icon(icon, contentDescription = null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurface)
+                // The icon's size set here: a drawn icon (Similar albums') has no size of its own.
+                Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.Normal), tint = tint ?: if (accent) Accent else MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.width(Space.Page))
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = TextStyles.Body)
+            if (note != null) Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (more) Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
@@ -37,7 +38,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -96,14 +96,14 @@ internal fun settingValueColor(surface: Color): Color = if (surface.luminance() 
 @Composable
 internal fun SettingName(text: String, modifier: Modifier = Modifier) {
     // Siansa Beats' S in amber, as in its logo, wherever a setting names it.
-    Text(beatsNamed(text), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
+    Text(beatsNamed(text), style = TextStyles.Body, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, modifier = modifier)
 }
 
 /** What's set now. */
 @Composable
 internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines: Int = 2, align: TextAlign = TextAlign.End) {
     Text(
-        text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = settingValueColor(),
+        text, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = settingValueColor(),
         textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
     )
 }
@@ -121,6 +121,8 @@ internal fun settingsTag(title: String): String = title.lowercase().replace(Rege
 internal fun SettingsGroup(
     title: String,
     tag: String = settingsTag(title),
+    // Notes about the group, behind an "i" beside its title, so the rows stay short.
+    info: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val asked = remember(tag) { SettingsFocus.take(tag) }
@@ -140,7 +142,15 @@ internal fun SettingsGroup(
         Modifier.fillMaxWidth().bringIntoViewRequester(bring).testTag("section-$tag"),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        HubGroupLabel(title, Modifier.padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+        if (info == null) {
+            HubGroupLabel(title, Modifier.padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // A long title wraps rather than pushing the "i" off the edge.
+                HubGroupLabel(title, Modifier.weight(1f, fill = false).padding(horizontal = Space.Tight).testTag("section-$tag-header"))
+                InfoButton(title, info, "section-$tag-info")
+            }
+        }
         SettingsCard(
             tag = "section-$tag-body",
             modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), MaterialTheme.shapes.large) else Modifier,
@@ -186,10 +196,7 @@ internal fun SliderRow(
             // A dot for each place only while they're few: more of them fill the bar.
             steps = if (places in 2..SLIDER_MOST_TICKS) places - 1 else 0,
             // What's left of the way is grey, so how far it's set reads at a glance (it was the accent's own tint).
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            colors = sliderColours(),
             modifier = Modifier.fillMaxWidth()
                 .tvSliderKeys(at, range.first.toFloat()..range.last.toFloat(), step.toFloat(), onStep = { at = snapped(it).toFloat() }, onDone = { onDone(snapped(at)) })
                 .testTag("${tag}Slider").semantics { stateDescription = label(snapped(at)) },
@@ -256,25 +263,30 @@ internal fun <T> PickOne(
 @Composable
 internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellTag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
     val shape = MaterialTheme.shapes.medium
+    // The chosen pill glides to a new choice, front edge first (Motion.kt).
+    val glide = rememberPillGlide(choices.indexOf(value))
     Row(
         modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight)
+            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary, corner = Corner.Piece)
             .height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         choices.forEach { c ->
             val on = c == value
+            val words by androidx.compose.animation.animateColorAsState(
+                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pickWords",
+            )
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
                     .padding(horizontal = Space.Tight)
                     .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label(c), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    color = words,
                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -323,7 +335,7 @@ private fun <T> PickFromList(
                                 Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
-                            Text(label(c), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                            Text(label(c), style = TextStyles.Body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -336,7 +348,7 @@ private val PICK_HEIGHT = 44.dp  // spacing: exact
 private val PICK_LIST_ROW = 52.dp  // spacing: exact
 private val PICK_BORDER = 1.dp  // spacing: exact
 private val PICK_RING = 20.dp  // spacing: exact
-private val PICK_ICON = 20.dp  // spacing: exact
+private val PICK_ICON = IconSize.Normal
 private val PICK_VALUE_MOST = 160.dp  // spacing: exact
 
 /**
@@ -400,7 +412,7 @@ internal fun ActionRow(
             SettingName(name)
             if (hint != null) Hint(hint)
             if (result != null) Text(
-                result, style = MaterialTheme.typography.bodySmall,
+                result, style = TextStyles.Small,
                 color = if (result.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("$tag-result"),
             )
@@ -446,6 +458,23 @@ internal fun PageLink(title: String, line: String?, tag: String, value: String? 
             if (leaves) Icons.AutoMirrored.Rounded.OpenInNew else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             if (leaves) "Opens in the browser" else null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** An "i" that shows [text], notes about [title], in a dialog. */
+@Composable
+internal fun InfoButton(title: String, text: String, tag: String) {
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.testTag(tag)) {
+        Icon(Icons.Outlined.Info, "About $title", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(beatsNamed(title)) },
+            text = { Text(text, modifier = Modifier.testTag("$tag-text")) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("OK") } },
         )
     }
 }

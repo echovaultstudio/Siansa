@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,8 @@ internal object AboutLinks {
     /** The docs on mixing: crossfades, smart crossfade and beat-matched blends (issue #916). */
     const val MIXING = "https://github.com/echovaultstudio/Siansa/blob/main/docs/playback.md#crossfade"
     const val PRIVACY = "https://siansa.app/privacy"
+    /** How to keep each phone maker's battery saving from stopping an app's work, such as a backup at night. */
+    const val DONT_KILL = "https://dontkillmyapp.com/"
 
     /** The links in the order About shows them: what it's called, what it says under it, where it goes. */
     val all = listOf(

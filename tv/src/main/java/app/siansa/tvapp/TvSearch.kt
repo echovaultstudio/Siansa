@@ -38,6 +38,7 @@ import app.siansa.data.SearchResults
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
 import kotlinx.coroutines.delay
+import app.siansa.ui.TextStyles
 
 /**
  * Search the library (issue #860): typed with the TV's on-screen keyboard, or spoken through its microphone button,
@@ -122,7 +123,7 @@ fun TvSearch(fromSystem: String?, onDone: () -> Unit) {
                 if (found.songs.isNotEmpty()) item("songs") {
                     val songs = found.songs.take(RESULTS)
                     Column(Modifier.padding(horizontal = TV_EDGE), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                        Text("Songs", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Page))
+                        Text("Songs", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Page))
                         songs.forEachIndexed { i, song ->
                             SongRow(i + 1, song, playing = player.current?.id == song.id) { graph.player.play(songs, startIndex = i) }
                         }
@@ -149,7 +150,7 @@ private fun SearchBrowse(recent: List<app.siansa.data.RecentSearch>, radios: Boo
     ) {
         if (recent.isNotEmpty()) item("recent") {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                Text("Recent searches", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
+                Text("Recent searches", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
                 TvPillBar(Modifier.testTag("tvRecentSearches")) {
                     items(recent.size) { i ->
                         val r = recent[i]
@@ -162,7 +163,7 @@ private fun SearchBrowse(recent: List<app.siansa.data.RecentSearch>, radios: Boo
         }
         if (radios) item("radios") { TvItemRow(TvRow("Radios", moodRadios.map { TvItem.OfMood(it) })) }
         if (genres.isNotEmpty()) item("genres") { TvItemRow(TvRow("Genres", genres.map { TvItem.OfGenre(it) })) }
-        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { Text("Type or say what you're looking for.", style = MaterialTheme.typography.titleMedium,
+        if (recent.isEmpty() && !radios && genres.isEmpty()) item("hint") { Text("Type or say what you're looking for.", style = TextStyles.Heading,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = TV_EDGE)) }
     }
 }

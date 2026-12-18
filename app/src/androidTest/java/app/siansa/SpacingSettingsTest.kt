@@ -15,12 +15,16 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -72,6 +76,32 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("$what: the name starts with the row", name.left, row.left, 1.dp)
         assertEven("$what: the slider is centred under them", bar.left - row.left, row.right - bar.right, 1.dp)
         assertTrue("$what: the value is above the slider", value.bottom <= (bar.top + bar.bottom) / 2)
+    }
+
+    /**
+     * "Your colour" (issue #1796): with the accent matching the theme, Use this colour is in the colour being picked,
+     * and turns to a new one as soon as it's tapped.
+     */
+    @Test fun thePickersButtonTakesThePickedColour() {
+        compose.setContent {
+            SiansaTheme(app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, selection = app.siansa.ui.SelectionColour.THEME)) {
+                androidx.compose.material3.Surface {
+                    app.siansa.ui.YourColourPicker(0xFF0E9AA7.toInt(), onCancel = {}, onUse = {}, modifier = Modifier.padding(Space.Page))
+                }
+            }
+        }
+        fun buttonColour(): Int {
+            val image = compose.onNodeWithTag("useColour").captureToImage().asAndroidBitmap()
+            // A point on the button's fill, clear of its words: a little in from its left end.
+            return image.getPixel(image.width / 12, image.height / 2)
+        }
+        fun hue(argb: Int): Float = FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) }[0]
+        val teal = buttonColour()
+        assertTrue("Teal to start: ${hue(teal)}", hue(teal) in 150f..210f)
+        compose.onNodeWithContentDescription("#D81B60").performClick()
+        compose.waitForIdle()
+        val pink = buttonColour()
+        assertTrue("Pink once pink is picked: ${hue(pink)}", hue(pink) >= 300f || hue(pink) <= 15f)
     }
 
     /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
@@ -309,6 +339,32 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("fifth on the next row", b[4].top > b[0].top)
     }
 
+    /**
+     * Settings › Home › Kinds of notice: each notice's icon colour is one line with an eyedropper at its end, a full
+     * touch in size, and its colours open in a dialog, in even columns that wrap to a second row.
+     */
+    @Test fun noticeIconColoursOpenFromAnEyedropper() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()) {
+                    app.siansa.ui.NoticeKinds(app.siansa.mix.NoticePrefs(), onColour = { _, _ -> }) { _, _ -> }
+                }
+            }
+        }
+        compose.onAllNodesWithTag("noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}-AUTO").assertCountEquals(0)
+        val open = compose.onNodeWithTag("noticeIconColourOpen-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}")
+        // The touch area, not the drawn 40 dp button: Material puts the 48 dp touch round it.
+        val touch = with(compose.density) { open.fetchSemanticsNode().touchBoundsInRoot.let { androidx.compose.ui.geometry.Size(it.width.toDp().value, it.height.toDp().value) } }
+        assertTrue("The eyedropper is a full touch", touch.width >= 48f - 1f && touch.height >= 48f - 1f)
+        open.performClick()
+        val tag = "noticeIconColour-${app.siansa.mix.NoticeKind.NEW_ALBUMS.id}"
+        val b = listOf("AUTO", "ACCENT", "ICON").map { compose.onNodeWithTag("$tag-$it").getBoundsInRoot() }
+        assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
+        assertTrue("A colour is a full touch", b[0].right - b[0].left >= 48.dp - 1.dp)
+        val last = compose.onNodeWithTag("$tag-${app.siansa.ui.NOTICE_ICON_CHOICES.last().key}").getBoundsInRoot()
+        assertTrue("The colours wrap to another row", last.top > b[0].top)
+    }
+
     /** Style › Mini Player and Nav Bar (issue #372): the arrange rows sit evenly, one step apart. */
     @Test fun styleArrangeRowsAreEven() {
         compose.setContent {
@@ -451,6 +507,59 @@ class SpacingSettingsTest : SpacingCheck() {
         rows.forEach { assertEven("Source rows", rows[0].bottom - rows[0].top, it.bottom - it.top, 1.dp) }
         val gaps = rows.zipWithNext { a, b -> b.top - a.bottom }
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
+    }
+
+    /** The box over a restore (issue #1744): its ring, words and dots are centred, a section's margin inside it. */
+    @Test fun restoringBoxIsCentred() {
+        compose.setContent { SiansaTheme { app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.OPENING) } }
+        val box = compose.onNodeWithTag("restoring").getBoundsInRoot()
+        val step = compose.onNodeWithTag("restoringStep").getBoundsInRoot()
+        assertEven("Words centred", step.left - box.left, box.right - step.right, 2.dp)
+        assertTrue("A section's margin", step.left - box.left >= Space.Section - 1.dp)
+    }
+
+    /** Settings › Backup › Siansa Beats (issue #1735): each backup's Restore is one size, in line, the same gap apart. */
+    @Test fun keptBackupRowsAreEven() {
+        val kept = listOf("a" to "SM-S937B", "b" to "A phone with a very long name that someone gave it", "c" to "").map { (id, name) ->
+            app.siansa.net.BeatsApi.KeptBackup(id, "phone-$id", "phone", name, "1.11.0", 1_797_270_000, 1_258_291)
+        }
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.KeptBackupRows(kept, thisDevice = "phone-a", enabled = true) {}
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val buttons = kept.map { compose.onNodeWithTag("beatsRestore-${it.id}").getBoundsInRoot() }
+        buttons.forEach {
+            assertEven("Restore's width", buttons[0].right - buttons[0].left, it.right - it.left, 1.dp)
+            assertEven("Restore's height", buttons[0].bottom - buttons[0].top, it.bottom - it.top, 1.dp)
+            assertEven("Restore's right edge", screen.right - buttons[0].right, screen.right - it.right, 1.dp)
+        }
+        assertEven("The page margin on its right", Space.Page, screen.right - buttons[0].right, 1.dp)
+    }
+
+    /** Settings › Backup: a group's "i" sits level with its title, big enough to tap, and opens its notes. */
+    @Test fun groupInfoSitsByItsTitle() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Siansa Beats", tag = "beats-backup", info = app.siansa.ui.BEATS_BACKUP_INFO) {
+                        app.siansa.ui.BatteryNotice()
+                    }
+                }
+            }
+        }
+        val title = compose.onNodeWithTag("section-beats-backup-header", useUnmergedTree = true).getBoundsInRoot()
+        val info = compose.onNodeWithTag("section-beats-backup-info").getBoundsInRoot()
+        assertEven("The i level with the title", (title.top + title.bottom) / 2, (info.top + info.bottom) / 2, 2.dp)
+        // The touch area, not the drawn 40 dp button: Material puts the 48 dp touch round it.
+        val touch = with(compose.density) { compose.onNodeWithTag("section-beats-backup-info").fetchSemanticsNode().touchBoundsInRoot.let { androidx.compose.ui.geometry.Size(it.width.toDp().value, it.height.toDp().value) } }
+        assertTrue("The i big enough to tap", touch.width >= 44f && touch.height >= 44f)
+        assertTrue("The i right after the title", info.left >= title.right)
+        compose.onNodeWithTag("section-beats-backup-info").performClick()
+        compose.onNodeWithTag("section-beats-backup-info-text").assertExists()
     }
 
     /** Settings › Connections (issue #665): folded cards are one height, evenly spaced, the page margin from the edges. */

@@ -1,7 +1,13 @@
 package app.siansa.ui
 
 import app.siansa.net.soundReady
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +42,9 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -238,7 +241,7 @@ fun ErrorText(message: String, modifier: Modifier = Modifier) {
     Text(
         message,
         color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium,
+        style = TextStyles.Detail,
         modifier = modifier.padding(Space.Page),
     )
 }
@@ -402,7 +405,7 @@ fun Cover(
     coverId: String?,
     size: Int?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(8.dp),
+    shape: Shape = RoundedCornerShape(Corner.Piece),
     // A colour filter over the cover; null draws it as it is.
     colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
 ) {
@@ -553,7 +556,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, top: Dp = LocalSec
     }
     Text(
         text,
-        style = MaterialTheme.typography.titleLarge,
+        style = TextStyles.Title,
         fontWeight = FontWeight.Bold,
         modifier = modifier.padding(start = Space.Page, end = Space.Page, top = top, bottom = Space.Medium).testTag("sectionTitle"),
     )
@@ -577,7 +580,7 @@ fun HiddenTitleGap() {
  */
 @Composable
 fun headingAir(): Dp {
-    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val style = TextStyles.Title.copy(fontWeight = FontWeight.Bold)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     return remember(style, density) {
@@ -687,22 +690,27 @@ fun SongRow(
     swipeRowColour: Color = MaterialTheme.colorScheme.surface,
     // Extra items at the end of the ⋮ menu (such as removing it from a playlist); call close() when picked.
     extraMenu: @Composable (close: () -> Unit) -> Unit = {},
-    // The song playing now (queue, album and playlist pages): its cover, or its number when covers are
-    // hidden, shows play or pause, and a tap on it pauses or plays on (issue #345).
-    nowPlaying: Boolean = false,
+    // The song playing now: the playing bars sit over its cover, or take its number's place when there's no cover, and
+    // a tap on them pauses or plays on (issue #345). Null (most lists): it's this song if the player's song is this
+    // one; a list that can hold a song twice (an album, the queue) says which row it is.
+    nowPlaying: Boolean? = null,
     // Added by keep playing or a song radio rather than chosen: a small mark beside it (issue #337).
     autoAdded: Boolean = false,
     // The subtitle in the accent colour, for a note about the song rather than its artist (issue #367).
     subtitleAccent: Boolean = false,
 ) {
     val graph = LocalGraph.current
-    val nav = LocalNav.current
-    val sheet = LocalPlayerSheet.current
-    val openArtist = rememberArtistOpener(beforeOpen = { sheet.close() })
     val launch = rememberPlayLauncher()
+    // Read through derivedStateOf, so a row redraws only when it becomes (or stops being) the song playing.
+    val player = graph.player.state.collectAsStateWithLifecycle()
+    val isPlayerSong by remember(song.id) { androidx.compose.runtime.derivedStateOf { player.value.current?.id == song.id } }
+    @Suppress("NAME_SHADOWING")
+    val nowPlaying = nowPlaying ?: isPlayerSong
+    val lit = highlighted || nowPlaying
+    // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
-    var rate by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val unavailable = connection.offline && !graph.downloads.isDownloaded(song.id)
@@ -712,20 +720,22 @@ fun SongRow(
                 .fillMaxWidth()
                 .then(rowBackground)
                 .alpha(if (unavailable) 0.38f else 1f)
-                .clickable(onClick = onClick)
+                // Held, a buzz, then the song's card, the same as its ⋮ (issues #1771, #1794).
+                .combinedClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val bars = barsSpot(nowPlaying, hasNumber = leading != null, showCover = showCover)
             if (leading != null) {
-                if (nowPlaying && !showCover) {
-                    // No cover on this page: the number's place holds the play/pause toggle instead (issue #345).
+                if (bars == BarsSpot.NUMBER) {
+                    // The number's place holds the playing bars, a play/pause toggle (issue #345).
                     Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
-                        NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(14.dp), overCover = false)
+                        NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(Corner.Card), overCover = false)
                     }
                 } else {
                     Text(
                         leading,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(32.dp),
                     )
@@ -733,23 +743,23 @@ fun SongRow(
             }
             if (showCover) {
                 Box(Modifier.size(48.dp)) {
-                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
-                    if (nowPlaying) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(6.dp), overCover = true)
+                    Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
+                    if (bars == BarsSpot.COVER) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), overCover = true)
                 }
                 Spacer(Modifier.width(Space.Medium))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     song.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    style = TextStyles.Body,
+                    color = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = if (subtitleAccent) Accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -760,8 +770,8 @@ fun SongRow(
                 Icon(
                     Icons.Rounded.AutoAwesome,
                     "Added automatically",
-                    Modifier.padding(start = Space.Small).size(16.dp).testTag("autoAdded"),
-                    tint = MaterialTheme.colorScheme.primary,
+                    Modifier.padding(start = Space.Small).size(IconSize.Small).testTag("autoAdded"),
+                    tint = SparkleOrange,
                 )
             }
             DownloadedMark(song.id)
@@ -769,86 +779,17 @@ fun SongRow(
                 // A gap after a long title, and the same width for every length so they line up (issue #309).
                 Text(
                     formatDuration(song.durationSec.toLong()),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     modifier = Modifier.padding(start = Space.Small).widthIn(min = DURATION_WIDTH).testTag("songLength"),
                 )
             }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Play next") }, onClick = {
-                        menu = false
-                        graph.player.playNext(song)
-                    })
-                    DropdownMenuItem(text = { Text("Add to queue") }, onClick = {
-                        menu = false
-                        graph.player.addToQueue(song)
-                    })
-                    val liked = graph.favorites.isLiked(song)
-                    DropdownMenuItem(text = { Text(if (liked) "Remove from liked songs" else "Add to liked songs") }, onClick = {
-                        menu = false
-                        graph.favorites.toggle(song)
-                    })
-                    DropdownMenuItem(text = { Text("Add to playlist") }, onClick = {
-                        menu = false
-                        pickPlaylist = true
-                    })
-                    // Star ratings (issue #1043): when they're on, on a server that keeps them.
-                    if (ratingShown(graph.settings.current.stars.on, graph.ratings.kept, song.id)) {
-                        DropdownMenuItem(text = { Text("Rate…") }, onClick = {
-                            menu = false
-                            rate = true
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Start a mix") }, onClick = {
-                        menu = false
-                        if (graph.connection.current.offline) launch.notify("You're offline: a mix needs the server")
-                        else RadioChooser.ask(song)
-                    })
-                    if (graph.settings.current.soundReady) {
-                        DropdownMenuItem(text = { Text("Song path…") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.openSongPath(song.id)
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Similar songs") }, onClick = {
-                        menu = false
-                        sheet.close()
-                        nav.openSimilarSongs(song.id)
-                    })
-                    if (graph.settings.current.soundReady && song.albumId != null) {
-                        DropdownMenuItem(text = { Text("Similar albums") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.openSimilarAlbums(song.id)
-                        })
-                    }
-                    song.albumId?.let { albumId ->
-                        DropdownMenuItem(text = { Text("Go to album") }, onClick = {
-                            menu = false
-                            sheet.close()
-                            nav.navigate("album/$albumId")
-                        })
-                    }
-                    if (song.artistId != null || song.artists.isNotEmpty()) {
-                        DropdownMenuItem(text = { Text("Go to artist") }, onClick = {
-                            menu = false
-                            openArtist(song)
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Show details") }, onClick = {
-                        menu = false
-                        sheet.close()
-                        nav.openSongDetails(song.id)
-                    })
-                    SongDownloadMenuItem(song) { menu = false }
-                    extraMenu { menu = false }
-                }
-            }
+            // While the page's list is dragged by its edge, the ⋮ fades away for the scroll bar (issue #1780).
+            val scrubbing = LocalEdgeScroll.current?.scrubbing == true
+            val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, label = "songMoreFade")
+            IconButton(onClick = { menu = true }, modifier = Modifier.alpha(dots).testTag("songMore")) { Icon(Icons.Rounded.MoreVert, "More") }
         }
     }
     if (swipeToRemove != null || swipeToPlayNext != null) {
@@ -862,37 +803,53 @@ fun SongRow(
             message?.let { launch.notify(it) }
         }
     }
-    if (rate) RateDialog(song, notify = { launch.notify(it) }) { rate = false }
+    if (menu) {
+        SongCardSheet(
+            song,
+            onDismiss = { menu = false },
+            onPlaylist = { pickPlaylist = true },
+            notify = { launch.notify(it) },
+            extra = extraMenu,
+        )
+    }
 }
 
-/** "Rate…" from a song's menu in a list (issue #1043): the song's name and its five stars. */
-@Composable
-internal fun RateDialog(song: Song, notify: (String) -> Unit, onDismiss: () -> Unit) {
-    val graph = LocalGraph.current
-    val rated by graph.ratings.stars.collectAsStateWithLifecycle()
-    val stars = rated[song.id] ?: 0
-    // The server's own rating, in case it was changed elsewhere.
-    LaunchedEffect(song.id) { graph.ratings.refresh(song.id) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(Modifier.fillMaxWidth().testTag("rateDialog"), horizontalAlignment = Alignment.CenterHorizontally) {
-                StarRow(stars, big = true, tag = "dialogStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)) { graph.ratings.rate(song.id, it, notify) }
-                Text(app.siansa.data.StarRatings.words(stars), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Space.Small))
-            }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Done") } },
-    )
+/** How much a cover is dimmed under the playing bars, so they read on it. */
+internal const val COVER_DIM = 0.6f
+
+/** The lightest a cover can be once dimmed ([COVER_DIM] over white), which the bars must stand out on. */
+internal val DIMMED_COVER_LIGHTEST = Color(0xFF666666)
+
+/** The playing bars' colour over a cover: [accent] in a shade with at least 3:1 on any dimmed cover (WCAG 1.4.11). */
+internal fun barsOnCover(accent: Color): Color = shadeOn(accent, DIMMED_COVER_LIGHTEST, 3f)
+
+/**
+ * The playing bars' colour: the title's ([accent], the page's primary: the theme's accent, or now playing's in the
+ * queue), over a cover in a shade that stands out on it ([barsOnCover]).
+ */
+internal fun barsColour(overCover: Boolean, accent: Color): Color = if (overCover) barsOnCover(accent) else accent
+
+/** Where a song row puts the playing bars: in place of its number, over its cover, or nowhere. */
+internal enum class BarsSpot { NUMBER, COVER, NONE }
+
+/**
+ * Where the playing bars go on the song playing now ([playing]): over its cover whenever the row shows one (its number,
+ * if any, stays), else in its number's place (an album without covers); a row with neither has none.
+ */
+internal fun barsSpot(playing: Boolean, hasNumber: Boolean, showCover: Boolean): BarsSpot = when {
+    !playing -> BarsSpot.NONE
+    showCover -> BarsSpot.COVER
+    hasNumber -> BarsSpot.NUMBER
+    else -> BarsSpot.NONE
 }
 
 /** What the play/pause toggle on the song playing now says to a screen reader: what a tap will do (issue #345). */
 internal fun playPauseLabel(isPlaying: Boolean): String = if (isPlaying) "Pause" else "Play"
 
 /**
- * The play/pause toggle on the song playing now in a list (issue #345): pause while it plays, play while it's
- * paused. Over a cover it dims the cover so the symbol reads on any artwork; in place of a track number it's
- * the plain symbol in the theme's colour.
+ * The play/pause toggle on the song playing now in a list (issue #345), drawn as the playing bars ([PlayingBars]):
+ * moving while it plays, dots while it's paused; a tap pauses or plays on. They're in the theme's colour; over a
+ * cover it dims the cover under them, so they read on any artwork.
  */
 @Composable
 private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolean) {
@@ -902,18 +859,21 @@ private fun NowPlayingToggle(modifier: Modifier, shape: Shape, overCover: Boolea
     Box(
         modifier
             .clip(shape)
-            .background(if (overCover) Color.Black.copy(alpha = 0.45f) else Color.Transparent)
+            .background(if (overCover) Color.Black.copy(alpha = COVER_DIM) else Color.Transparent)
             .clickable(onClickLabel = playPauseLabel(playing)) {
                 AppLog.d("Ui", "Now playing row: ${if (playing) "pause" else "play"}")
                 graph.player.togglePlay()
             }
             .testTag("nowPlayingToggle"),
-        contentAlignment = Alignment.Center,
+        // Over a cover the bars sit in its middle; in place of a number they start where the number did.
+        contentAlignment = if (overCover) Alignment.Center else Alignment.CenterStart,
     ) {
-        Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            playPauseLabel(playing),
-            tint = if (overCover) Color.White else MaterialTheme.colorScheme.primary,
+        PlayingBars(
+            playing,
+            // The title's colour (the page's accent: the theme's, or now playing's in the queue), everywhere. Over a
+            // cover it's lightened where needed to stand out on the dimmed cover, whatever its picture.
+            colour = barsColour(overCover, MaterialTheme.colorScheme.primary),
+            modifier = Modifier.semantics { contentDescription = playPauseLabel(playing) },
         )
     }
 }
@@ -946,7 +906,7 @@ fun AlbumTile(
             coverArt,
             300,
             Modifier.fillMaxWidth().aspectRatio(1f).testTag("albumTileCover"),
-            if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(8.dp),
+            if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece),
             null,
         )
         Spacer(Modifier.height(Space.Small))
@@ -972,8 +932,8 @@ fun AlbumTile(
 /** How an [AlbumTile] sets its name and line: two lines each under a round photo, one each under a cover. */
 @Composable
 fun albumTileWords(round: Boolean): TileWordsLook = TileWordsLook(
-    MaterialTheme.typography.bodyMedium.copy(fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium), if (round) 2 else 1,
-    MaterialTheme.typography.bodySmall, if (round) 2 else 1,
+    TextStyles.Detail.copy(fontWeight = if (round) FontWeight.SemiBold else FontWeight.Medium), if (round) 2 else 1,
+    TextStyles.Small, if (round) 2 else 1,
 )
 
 /** Two colours picked from a name, so generated tiles keep the same look every day. */
@@ -1023,13 +983,13 @@ fun GradientTile(
                     coverArt,
                     300,
                     Modifier.size(size * 0.45f).align(Alignment.BottomEnd).padding(Space.Small),
-                    RoundedCornerShape(6.dp),
+                    RoundedCornerShape(Corner.Piece),
                 )
             }
             // Whole words only (issue #697): "Melancholy" shrinks a little rather than breaking.
             WholeWordsText(
                 title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                style = TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold),
                 color = paint.text,
                 maxLines = 3,
                 modifier = Modifier.align(Alignment.TopStart).padding(Space.Medium).testTag("gradientTileTitle"),
@@ -1045,12 +1005,12 @@ fun GradientTile(
         // The same step under the tile whichever line comes first (issue #338: Made for you shows only the count).
         if (subtitle != null || caption != null) Spacer(Modifier.height(Space.Small))
         if (subtitle != null) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (caption != null) {
             Text(
                 caption,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1109,7 +1069,7 @@ fun QuickTile(
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(if (small) 20.dp else if (big) 32.dp else 26.dp))
+                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(if (small) IconSize.Normal else if (big) IconSize.Big else IconSize.Normal))
             }
         }
         Column(Modifier.padding(horizontal = if (small) Space.Small else Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -1118,7 +1078,7 @@ fun QuickTile(
                 // where it may be, and a name too long for two lines ends with "…".
                 Text(
                     title,
-                    style = (if (small) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall).copy(
+                    style = (if (small) TextStyles.Small.medium else TextStyles.Detail.medium).copy(
                         fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold,
                         hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
                         lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
@@ -1130,7 +1090,7 @@ fun QuickTile(
             } else {
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1138,7 +1098,7 @@ fun QuickTile(
                 )
             }
             if (big && !subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(subtitle, style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = paint?.faint ?: MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1162,7 +1122,7 @@ fun ShortcutChip(
     val chosen = shortcutColours(title, songIds)
     val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
     val square = chosen?.let { it.second to it.first } ?: colors
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = Corner.Round
     Row(
         modifier
             .height(QUICK_CHIP_HEIGHT)
@@ -1181,10 +1141,10 @@ fun ShortcutChip(
                     .background(Brush.linearGradient(listOf(square?.first ?: Color.Gray, square?.second ?: Color.DarkGray))),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(16.dp))
+                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(IconSize.Small))
             }
         }
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(title, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified)
     }
 }
@@ -1219,7 +1179,7 @@ fun <T> Shelf(
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = TextStyles.Title,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1425,9 +1385,9 @@ private fun SongSwipe(
                     if (fromStart) {
                         icon()
                         Spacer(Modifier.width(Space.Medium))
-                        Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = action.onColour)
+                        Text(action.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = action.onColour)
                     } else {
-                        Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = action.onColour)
+                        Text(action.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = action.onColour)
                         Spacer(Modifier.width(Space.Medium))
                         icon()
                     }
@@ -1500,11 +1460,11 @@ fun AiUnavailable(problem: String?, modifier: Modifier = Modifier, onDark: Boole
     val text = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface
     val subtle = if (onDark) Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().padding(vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.SentimentDissatisfied, null, tint = subtle, modifier = Modifier.size(28.dp))
+        Icon(Icons.Rounded.SentimentDissatisfied, null, tint = subtle, modifier = Modifier.size(IconSize.Big))
         Spacer(Modifier.width(Space.Medium))
         Column {
-            Text("AI backend is currently not available :(", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = text)
-            Text(problem, style = MaterialTheme.typography.bodySmall, color = subtle)
+            Text("AI backend is currently not available :(", style = TextStyles.Body, fontWeight = FontWeight.SemiBold, color = text)
+            Text(problem, style = TextStyles.Small, color = subtle)
         }
     }
 }
@@ -1541,17 +1501,17 @@ internal fun <T> SortPicker(label: String, options: List<Pair<T, String>>, selec
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Sort by") { open = true }.padding(Space.Small).testTag("sortPicker"),
+            Modifier.clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Sort by") { open = true }.padding(Space.Small).testTag("sortPicker"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.SwapVert, null, Modifier.size(20.dp).testTag("sortArrows"))
+            Icon(Icons.Rounded.SwapVert, null, Modifier.size(IconSize.Normal).testTag("sortArrows"))
             Spacer(Modifier.width(Space.Small))
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(
                 "Sort by",
-                style = MaterialTheme.typography.labelLarge,
+                style = TextStyles.Detail.medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
             )

@@ -106,4 +106,26 @@ class HomeMenuLogicTest {
         assertFalse(animationsOff(0.5f))
         assertFalse(animationsOff(1f))
     }
+
+    @Test fun theRingSpinsWhileAnythingSyncsAndIsRedAfterAFailedRun() {
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = false))
+        assertEquals(MenuSyncRing.SYNCING, menuSyncRing(running = true, failed = true))  // a new sync: spins again
+        assertEquals(MenuSyncRing.FAILED, menuSyncRing(running = false, failed = true))
+        assertEquals(MenuSyncRing.NONE, menuSyncRing(running = false, failed = false))
+    }
+
+    @Test fun aRunFailsWhenAnyPartOfItFailed() {
+        assertFalse(runFailed(musicFailed = false, guestErrors = listOf(null, null), bookError = null))
+        assertTrue(runFailed(musicFailed = true, guestErrors = emptyList(), bookError = null))
+        assertTrue(runFailed(musicFailed = false, guestErrors = listOf(null, "timeout"), bookError = null))  // a user shown with yours
+        assertTrue(runFailed(musicFailed = false, guestErrors = emptyList(), bookError = "401"))  // the audiobooks
+    }
+
+    @Test fun aTapOpensASlideGlidesAndAHoldSyncs() {
+        // Issue #1746: Sync all is a hold, so the menu never opens for it.
+        assertEquals(PressDoes.OPEN, pressDoes(FirstPress.TAP))
+        assertEquals(PressDoes.GLIDE, pressDoes(FirstPress.SLID))
+        assertEquals(PressDoes.SYNC_ALL, pressDoes(null))
+        assertEquals(PressDoes.NOTHING, pressDoes(FirstPress.GONE))
+    }
 }

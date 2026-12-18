@@ -71,6 +71,9 @@ class TvShowcaseTest {
     fun showcase() {
         val server = args.getString("navidromeUrl") ?: "http://10.0.2.2:4533"
         val services = args.getString("servicesUrl") ?: "http://10.0.2.2:8000"
+        // Siansa Beats (the real service, with stand-ins for its models): the TV's mixes are its mixes only (1.10).
+        val beats = args.getString("beatsUrl") ?: "http://10.0.2.2:8090"
+        val books = args.getString("booksUrl") ?: "http://10.0.2.2:13378"
         // Starting something to play stays on the page, so each page is taken with the song in the top bar.
         TvPrefs.setOpensPlayer(instrumentation.targetContext, false)
 
@@ -86,7 +89,8 @@ class TvShowcaseTest {
             graph.settings.save(
                 graph.settings.current.copy(
                     navidromeUrl = server, navidromeUser = "admin", navidromePassword = "admin",
-                    audioMuseUrl = services,
+                    audioMuseUrl = services, beatsUrl = beats,
+                    audiobookshelfUrl = books, audiobookshelfUser = "admin", audiobookshelfPassword = "admin",
                     aiProvider = AiProvider.OTHER, aiAddress = "$services/v1", aiModel = "showcase", aiKey = "",
                 ),
             )
@@ -123,7 +127,11 @@ class TvShowcaseTest {
             runCatching { play(20_000) }.onFailure { println("Showcase: playing: $it") }
 
             step("home") {
-                waitText("Today's mix", 90_000)
+                // Siansa Beats' mixes, or at least the library's own rows when it has none yet.
+                runCatching { waitText("For now", 120_000) }.onFailure {
+                    println("Showcase: no For now row on the TV's Home; on screen: ${onScreenTexts().take(500)}")
+                    waitText("Recently added", 30_000)
+                }
                 // The library syncs again as the app opens: its line on Home goes when it's done.
                 runCatching { compose.waitUntil(120_000) { compose.onAllNodes(hasText("Syncing your library", substring = true)).fetchSemanticsNodes().isEmpty() } }
                 idle(5000)
@@ -161,6 +169,15 @@ class TvShowcaseTest {
                 idle(3000)
                 shot("tv-library")
             }
+            step("playlists") {
+                click("Library")
+                waitText("Playlists")
+                click("Playlists")
+                waitText("Deep Focus")
+                idle(3000)
+                shot("tv-playlists")
+                click("Albums")
+            }
             step("search") {
                 click("Search")
                 idle(1500)
@@ -176,6 +193,24 @@ class TvShowcaseTest {
                 click("Settings")
                 idle(2500)
                 shot("tv-settings")
+            }
+            step("arrange home") {
+                click("Settings")
+                // Settings' row is called Home, as the top bar's tab is: found by its line.
+                click("Notices at the top, and the order, look, title and lines of Home's rows")
+                waitText("Arrange Home")
+                idle(3000)
+                shot("tv-arrange")
+                key(KeyEvent.KEYCODE_BACK)
+                idle(800)
+            }
+            step("sources") {
+                click("Settings")
+                click("Sources")
+                idle(3000)
+                shot("tv-sources")
+                key(KeyEvent.KEYCODE_BACK)
+                idle(800)
             }
             step("now playing") {
                 if (graph.player.state.value.current?.title != "Harbour Lights") play(20_000)
@@ -236,6 +271,7 @@ class TvShowcaseTest {
             val at = e.stackTrace.firstOrNull { it.className.startsWith("app.siansa") }?.let { " at ${it.fileName}:${it.lineNumber}" }.orEmpty()
             println("Showcase: FAILED tv $name: ${e.message?.lineSequence()?.firstOrNull()}$at")
             runCatching { shot("FAIL-tv-" + name.replace(' ', '-')) }
+            println("Showcase: on the TV after $name: " + runCatching { onScreenTexts().take(500) }.getOrDefault("?"))
         }
     }
 
@@ -285,6 +321,9 @@ class TvShowcaseTest {
         }
         click(choice)
     }
+
+    private fun onScreenTexts(): String = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text))
+        .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.joinToString(" | ") { it.text }
 
     private fun waitTag(tag: String, timeoutMs: Long = 20_000) =
         compose.waitUntil(timeoutMs) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

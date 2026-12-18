@@ -52,15 +52,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
@@ -146,7 +145,7 @@ fun LikedScreen(nav: NavController) {
         is Load.Ok -> Load.Ok(sortSongs(l.value, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
         else -> l
     }
-    val heart = Color(0xFF4B2BD6) to Color(0xFF8FD3C8)
+    val heart = LikedGradient
     CollectionPage(
         nav = nav,
         title = "Liked songs",
@@ -154,8 +153,8 @@ fun LikedScreen(nav: NavController) {
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
-            Box(m.clip(RoundedCornerShape(6.dp)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))
+            Box(m.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))  // icon: exact
             }
         },
         header = {
@@ -229,8 +228,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
-        DropdownMenuItem(text = { Text("Remove from this playlist") }, onClick = {
-            close()
+        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
             // Positions are only right for the playlist as Navidrome has it now, not while it loads again.
             val playlist = detail.valueOrNull()?.playlist
             if (playlist == null || removing) launcher.notify("One moment, the playlist is still loading")
@@ -243,7 +241,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
                     removing = false
                 }
             }
-        })
+        }
     }
     CollectionPage(
         nav = nav,
@@ -253,10 +251,10 @@ fun PlaylistScreen(nav: NavController, id: String) {
         coverId = d?.playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(6.dp)) },
+        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(Corner.Piece)) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
@@ -291,10 +289,10 @@ fun SyncPrompt(nav: NavController) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
-        Text("Your library isn't on the phone yet", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text("Your library isn't on the phone yet", style = TextStyles.Heading, textAlign = TextAlign.Center)
         Text(
             "Sync it once to browse albums and artists. You choose which libraries on your server to include (Settings › Your server, under your server).",
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -397,7 +395,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(6.dp))
+            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(Corner.Piece))
         },
         header = {
             if (d != null) {
@@ -546,7 +544,7 @@ fun MixScreen(nav: NavController, id: String) {
         header = {
             if (m != null) {
                 if (m.description.isNotBlank()) {
-                    Text(m.description, style = MaterialTheme.typography.bodyMedium)
+                    Text(m.description, style = TextStyles.Detail)
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.
@@ -608,7 +606,7 @@ internal fun FavouriteAlbumButton(album: Album, tag: String = "favouriteAlbum", 
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite albums" else "Add to favourite albums",
-            tint = if (on) Accent else offTint,
+            tint = if (on) HeartRed else offTint,
             modifier = Modifier.size(ICON_SIZE),
         )
     }
@@ -646,7 +644,7 @@ internal fun FavouriteHeart(
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite artists" else "Add to favourite artists",
-            tint = if (on) FavouriteRed else offTint,
+            tint = if (on) HeartRed else offTint,
             modifier = Modifier.size(iconSize),
         )
     }
@@ -670,7 +668,7 @@ fun FavouriteArtistsScreen(nav: NavController) {
             if (list.isEmpty()) {
                 Text(
                     "No favourite artists yet. Tap the heart at the top of an artist's page to add them.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -708,7 +706,7 @@ fun FavouriteAlbumsScreen(nav: NavController) {
             if (list.isEmpty()) {
                 Text(
                     "No favourite albums yet. Tap the heart at the top of an album's page to add it.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -742,7 +740,7 @@ internal fun CheckingCog() {
     Box(Modifier.size(48.dp).testTag("checkingPlaylist"), contentAlignment = Alignment.Center) {
         Icon(
             Icons.Rounded.Settings, "Checking for changes",
-            Modifier.size(22.dp).graphicsLayer { rotationZ = angle },
+            Modifier.size(IconSize.Normal).graphicsLayer { rotationZ = angle },
             tint = LocalContentColor.current.copy(alpha = 0.8f),
         )
     }

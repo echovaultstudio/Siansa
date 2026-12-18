@@ -375,6 +375,12 @@ data class AppSettings(
     val boxOutline: Boolean = false,
     val textStrength: String = "NORMAL",
     val valueColour: String = "FROST",
+    /** The colour of normal icons (issue #1729): "SOFT" (the hints' grey), "TEXT" or "ACCENT". */
+    val iconShade: String = "SOFT",
+    /** The colour of each kind of notice, Tip, Done, Warning and Problem in that order (issue #1731); "": their own. */
+    val noticeColours: String = "",
+    /** The colour picked for each kind of Home's notices' icon (issue #1733); a kind that isn't here is Auto. */
+    val noticeIconColours: app.siansa.mix.NoticeIconColours = app.siansa.mix.NoticeIconColours(),
     /** Where song loudness and fade shapes come from (issue #60): ReplayGain tags, or the Siansa plugin. */
     val loudnessSource: LoudnessSource = LoudnessSource.TAGS,
     /** The loudness, in LUFS, that measured levelling brings songs towards. */
@@ -749,6 +755,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         boxOutline = prefs.getBoolean("box_outline", false),
         textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
         valueColour = prefs.getString("value_colour", null) ?: "FROST",
+        iconShade = prefs.getString("icon_shade", null) ?: "SOFT",
+        noticeColours = prefs.getString("notice_colours", null).orEmpty(),
+        noticeIconColours = app.siansa.mix.NoticeIconColours.parse(prefs.getString("notice_icon_colours", null)),
         loudnessSource = LoudnessSource.parse(prefs.getString("loudness_source", null)),
         loudnessTarget = prefs.getInt("loudness_target", AppSettings.DEFAULT_LOUDNESS_TARGET),
         crossfade = CrossfadeMode.parse(prefs.getString("crossfade", null)),
@@ -940,10 +949,26 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(notices = notices)
     }
 
+    /** A kind of notice's icon in [colour], by the colour's name; "" is Auto. */
+    fun setNoticeIconColour(kind: app.siansa.mix.NoticeKind, colour: String) {
+        val colours = _state.value.noticeIconColours.with(kind, colour)
+        prefs.edit().putString("notice_icon_colours", colours.format()).apply()
+        _state.value = _state.value.copy(noticeIconColours = colours)
+    }
+
     /** Now playing and the album, artist and playlist pages in the cover's colours (issues #970, #1028). */
     fun setDynamicColours(on: Boolean) {
         prefs.edit().putBoolean("dynamic_colours", on).apply()
         _state.value = _state.value.copy(dynamicColours = on)
+    }
+
+    /**
+     * Siansa Beats' address alone, kept now (issue #1737): adding the phone asks the Siansa Beats that's kept, and a
+     * fresh install's Add waited for a Save. The key and the rest of the services stay as they are.
+     */
+    fun setBeatsAddress(url: String) {
+        shared.edit().putString("beats_url", url).apply()
+        _state.value = _state.value.copy(beatsUrl = url)
     }
 
     /** Switches one thing the app asks Siansa Beats for ([BeatsUse]) on or off. */
@@ -1295,15 +1320,22 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
     /** The theme's other parts; each one left out stays as it is. */
-    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null) {
+    fun setThemeParts(boxColour: String? = null, boxLight: Int? = null, boxOutline: Boolean? = null, textStrength: String? = null, valueColour: String? = null, iconShade: String? = null) {
         val now = _state.value
         val next = now.copy(
             boxColour = boxColour ?: now.boxColour, boxLight = (boxLight ?: now.boxLight).coerceIn(BOX_LIGHT), boxOutline = boxOutline ?: now.boxOutline,
             textStrength = textStrength ?: now.textStrength, valueColour = valueColour ?: now.valueColour,
+            iconShade = iconShade ?: now.iconShade,
         )
         prefs.edit().putString("box_colour", next.boxColour).putInt("box_light", next.boxLight).putBoolean("box_outline", next.boxOutline)
-            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).apply()
+            .putString("text_strength", next.textStrength).putString("value_colour", next.valueColour).putString("icon_shade", next.iconShade).apply()
         _state.value = next
+    }
+
+    /** The four notice colours, as [app.siansa.ui.NoticeColours] writes them. */
+    fun setNoticeColours(saved: String) {
+        prefs.edit().putString("notice_colours", saved).apply()
+        _state.value = _state.value.copy(noticeColours = saved)
     }
 
     fun setSelectionColour(name: String) {

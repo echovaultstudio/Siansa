@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -204,16 +203,18 @@ fun DscvrScreen(nav: NavController) {
         }
     }
 
-    Box(Modifier.fillMaxSize().testTag("flowPage")) {
+    val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
         MoodGlow(look)
         LazyColumn(
-            Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),
+            state = flowState,
+            modifier = Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),
             contentPadding = PaddingValues(top = Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "top") {
                 Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Flow", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
                         if (aiProblem == null) {
                             TextButton(onClick = { flow.reset() }, enabled = !tuning.isNeutral || text.isNotEmpty(), modifier = Modifier.testTag("flowReset")) {
                                 Text("Reset")
@@ -224,7 +225,7 @@ fun DscvrScreen(nav: NavController) {
                     if (mix != null) {
                         Text(
                             flowLiveLine(mix.name, steering),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = TextStyles.Small,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -316,16 +317,16 @@ private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Icon(DscvrStars, null, tint = look.colour, modifier = Modifier.size(20.dp))
+        Icon(DscvrStars, null, tint = look.colour, modifier = Modifier.size(IconSize.Normal))
         Box(Modifier.weight(1f)) {
             if (text.isEmpty()) {
-                Text("Or say it: rainy Sunday, need to focus…", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Or say it: rainy Sunday, need to focus…", style = TextStyles.Body, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             BasicTextField(
                 value = text,
                 onValueChange = { onText(it.take(200)) },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                textStyle = TextStyles.Body.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.onSurface),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (!busy) onGo() }),
@@ -342,7 +343,7 @@ private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy
             contentAlignment = Alignment.Center,
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = look.ink, strokeWidth = 2.dp) // spacing: exact
-            else Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Play this vibe", tint = look.ink, modifier = Modifier.size(20.dp))
+            else Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Play this vibe", tint = look.ink, modifier = Modifier.size(IconSize.Normal))
         }
     }
 }
@@ -359,13 +360,13 @@ private fun VibeRow(vibe: SavedVibe, onOpen: () -> Unit, onPin: () -> Unit, onRe
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GeneratedCover(vibe.shownTitle, colors, Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
+        GeneratedCover(vibe.shownTitle, colors, Modifier.size(48.dp).clip(RoundedCornerShape(Corner.Piece)))
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(vibe.shownTitle, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(vibe.shownTitle, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(vibe.text.takeIf { it.isNotEmpty() }?.let { "“$it”" }, "${vibe.songs.size} songs").joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -492,7 +493,7 @@ fun VibeScreen(nav: NavController, id: String) {
         },
         header = {
             if (vibe != null) {
-                Text(vibe.description, style = MaterialTheme.typography.bodyMedium)
+                Text(vibe.description, style = TextStyles.Detail)
                 Spacer(Modifier.height(Space.Small))
                 CollectionByline(
                     null, null, null,
@@ -538,7 +539,7 @@ fun VibeScreen(nav: NavController, id: String) {
                     Box(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(bottom = Space.Small)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Shape your sound", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text("Shape your sound", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 TextButton(
                                     enabled = !shown.isNeutral,
                                     onClick = { shown.cleared().let { tuning = it; retune(it) } },
@@ -558,7 +559,7 @@ fun VibeScreen(nav: NavController, id: String) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(Modifier.size(16.dp), color = Accent, strokeWidth = 2.dp) // spacing: exact
                                     Spacer(Modifier.width(Space.Small))
-                                    Text("Recalculating…", style = MaterialTheme.typography.bodySmall)
+                                    Text("Recalculating…", style = TextStyles.Small)
                                 }
                             }
                         }

@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -257,7 +256,7 @@ private const val FEATURED_AROUND = 5
 /** A square of a featured cover grid: its picture, its name (and on the featured one its line) over a soft fade. */
 @Composable
 private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(Corner.Piece)
     Box(
         modifier
             .aspectRatio(1f)
@@ -277,11 +276,11 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                     .padding(start = Space.Small, end = Space.Small, top = if (featured) Space.Large else Space.Section, bottom = Space.Small),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(item.title, (if (featured) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
+                WholeWordsText(item.title, (if (featured) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White, maxLines = if (featured) 2 else 3)
                 val line = item.subtitle.ifBlank { item.meta }
                 if (featured && line.isNotBlank()) {
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -328,16 +327,16 @@ fun HomeHero(
             .testTag("homeHero"),
     ) {
         Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section, bottom = Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-            Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            Text(title.uppercase(), style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
                 fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
                 // Its name stands beside it, so it's never on the picture as well (issue #1353: a mix not made yet, or
                 // an Aura, said "Wake up" twice).
-                CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HERO_COVER), RoundedCornerShape(8.dp), 600, names = false, songIds = item.songIds, artists = item.artists, round = item.round, own = item.own)
+                CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HERO_COVER), RoundedCornerShape(Corner.Piece), 600, names = false, songIds = item.songIds, artists = item.artists, round = item.round, own = item.own)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                    WholeWordsText(item.title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
+                    WholeWordsText(item.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
                     val line = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
-                    if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
@@ -372,14 +371,14 @@ private fun HeroCards(cards: List<HomeItem>) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 for (card in cards) {
                     Column(
-                        Modifier.width(side).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open ${card.title}", onClick = card.open)
+                        Modifier.width(side).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${card.title}", onClick = card.open)
                             .semantics(mergeDescendants = true) {}.testTag("homeHeroCard"),
                     ) {
-                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side), RoundedCornerShape(8.dp), 300, own = card.own,
+                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side), RoundedCornerShape(Corner.Piece), 300, own = card.own,
                             names = true, line = "", songIds = card.songIds, artists = card.artists, round = card.round)
                         if (card.subtitle.isNotBlank()) {
                             Spacer(Modifier.height(Space.Small))
-                            Text(card.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(card.subtitle, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -428,7 +427,7 @@ private val HERO_BUTTON = 48.dp
 
 @Composable
 private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
-    val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(8.dp)
+    val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
     Column(
         modifier
             .combinedClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
@@ -444,7 +443,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
                 names = when (LocalCardNames.current) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = item.subtitle)
         }
         if (named) {
-            Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(item.title, style = TextStyles.Detail, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = if (item.round) androidx.compose.ui.text.style.TextAlign.Center else null,
                 modifier = Modifier.fillMaxWidth().padding(top = Space.Tight))
         }
@@ -558,7 +557,7 @@ internal fun TileNames(title: String, line: String, showTitle: Boolean = true) {
 /** How [TileNames] sets a tile's name and line: two lines each. */
 @Composable
 internal fun tileNamesWords(): TileWordsLook = TileWordsLook(
-    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), 2, MaterialTheme.typography.bodySmall, 2)
+    TextStyles.Detail.copy(fontWeight = FontWeight.Medium), 2, TextStyles.Small, 2)
 
 /**
  * A row of [HomeItemTile]s, each [tile] wide, as tall as its tallest tile from the start: the words under every
@@ -582,7 +581,7 @@ private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp
 /** The covers of the first items, or a colour block for an item without one. */
 @Composable
 private fun ItemArt(item: HomeItem, modifier: Modifier) {
-    val shape = if (item.round) CircleShape else RoundedCornerShape(8.dp)
+    val shape = if (item.round) CircleShape else RoundedCornerShape(Corner.Piece)
     if (!item.round) CardPicture(item.mosaic, item.coverArt, item.colors, item.title, modifier, shape, songIds = item.songIds, artists = item.artists, own = item.own)
     else if (item.coverArt != null) Cover(item.coverArt, 300, modifier, shape)
     else Box(modifier.clip(shape).background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
@@ -608,9 +607,9 @@ private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: (
                 }
             }
             Column(Modifier.padding(Space.Page).fillMaxWidth(0.55f)) {
-                WholeWordsText(title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+                WholeWordsText(title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
                 Spacer(Modifier.height(Space.Tight))
-                Text(items.take(3).joinToString(" · ") { it.title }, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(items.take(3).joinToString(" · ") { it.title }, style = TextStyles.Small, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.Page))
                 FilledTonalButton(onClick = { if (play != null) playback.press(play) else open() }, modifier = Modifier.testTag("homeLookBannerButton")) {
                     Icon(if (play == null) Icons.Rounded.ChevronRight else if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
@@ -632,7 +631,7 @@ private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // No arrow beside the title, as Home's other titles (issue #268; the owner, 30 Nov: only the List had one).
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
         items.take(LIST).forEach { item -> HomeListRow(item) }
     }
@@ -649,9 +648,9 @@ internal fun HomeListRow(item: HomeItem) {
         ItemArt(item, Modifier.size(48.dp))
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (item.subtitle.isNotBlank()) {
-                Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.subtitle, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -709,8 +708,8 @@ private fun HomeButton(id: String, title: String, items: List<HomeItem>, open: (
     ) {
         PlayBadge(colors, playing = playback.playing, title = title, onPlay = play?.let { p -> { playback.press(p) } }, tag = "homeLookButtonPlay")
         Column(Modifier.weight(1f).padding(horizontal = Space.Medium)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(homeButtonCaption(play != null, playback.playing, items.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(homeButtonCaption(play != null, playback.playing, items.size), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -739,7 +738,7 @@ internal fun PlayBadge(colors: Pair<Color, Color>, playing: Boolean, title: Stri
                 playing -> "Pause $title"
                 else -> "Play $title"
             },
-            tint = Color.White, modifier = Modifier.size(32.dp),
+            tint = Color.White, modifier = Modifier.size(IconSize.Big),
         )
     }
 }

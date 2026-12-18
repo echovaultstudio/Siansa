@@ -103,6 +103,12 @@ interface MusicSource {
      */
     suspend fun recentSongPlays(albumCount: Int): List<SongPlays> = emptyList()
 
+    /**
+     * The artist's songs, each with how often this user played it (artist radio from their page): the songs of the
+     * artist's albums. Empty when the server can't say.
+     */
+    suspend fun artistSongPlays(artistId: String): List<SongPlays> = emptyList()
+
     /** Random songs with how often each was played, for the dice (issue #347). */
     suspend fun randomSongPlays(size: Int): List<Pair<Song, Long>>
     suspend fun search(query: String): SearchResults

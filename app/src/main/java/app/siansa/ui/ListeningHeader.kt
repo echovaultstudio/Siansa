@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,7 +37,7 @@ fun ListeningHeader(nav: NavController, title: String, subtitle: String, extra: 
         IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
         Text(
             title,
-            style = MaterialTheme.typography.displaySmall,
+            style = TextStyles.Display,
             fontWeight = FontWeight.Black,
             color = Color.White,
             modifier = Modifier.padding(horizontal = Space.Page),
@@ -46,7 +45,7 @@ fun ListeningHeader(nav: NavController, title: String, subtitle: String, extra: 
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyles.Heading,
                 color = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
             )

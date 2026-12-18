@@ -84,7 +84,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
@@ -142,7 +141,7 @@ internal fun BottomTabs(shown: List<NavTab>, current: String, onTab: (NavTab) ->
                 icon = { Icon(tab.icon(), null) },
                 // One line that gets a little smaller instead of cutting a word: "Your Library" stays whole with a
                 // larger font (issue #720).
-                label = { WholeWordsText(tab.label, LocalTextStyle.current.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp), maxLines = 1) },
+                label = { WholeWordsText(tab.label, LocalTextStyle.current.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp), maxLines = 1) },  // text: exact
             )
         }
     }
@@ -682,10 +681,10 @@ internal fun MiniSong(
                     }
                     .testTag("miniWords"),
             ) {
-                Text(title, style = if (slim) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = if (slim) TextStyles.Detail else TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     artist,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = Color.White.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -739,7 +738,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
                 Icon(
                     if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     if (liked) "Remove from liked songs" else "Like",
-                    tint = if (liked) Accent else LocalContentColor.current,
+                    tint = if (liked) HeartRed else iconColour(),
                 )
             }
         }
@@ -751,7 +750,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
 private fun MiniProgress(durationMs: Long, edge: Dp = Space.Small) {
     val position by rememberPosition()
     val fraction = if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color.White.copy(alpha = 0.2f))) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(2.dp).clip(Corner.Round).background(Color.White.copy(alpha = 0.2f))) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Color.White))
     }
 }
@@ -806,7 +805,7 @@ internal val MINI_COVER = 44.dp
 internal val MINI_BUTTON = 48.dp
 
 /** The classic mini player's corners. */
-private val MINI_CARD_CORNER = 10.dp
+private val MINI_CARD_CORNER = Corner.Piece
 
 /** How long the floating bar takes to fold or unfold. */
 private const val FOLD_MS = 220

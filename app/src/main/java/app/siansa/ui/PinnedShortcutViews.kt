@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -112,7 +111,7 @@ internal fun LatestMixScreen(nav: NavController, selector: String) {
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(Space.Page), contentAlignment = Alignment.Center) {
         if (missing) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Text("This mix isn't made yet", style = MaterialTheme.typography.titleMedium)
+                Text("This mix isn't made yet", style = TextStyles.Heading)
                 TextButton(onClick = { nav.popBackStack() }) { Text("Back") }
             }
         }
@@ -131,12 +130,12 @@ internal fun PinnedShortcutList(
         if (pinned.isEmpty()) {
             Text(
                 "Open an album, playlist, mix or artist and tap the pin at the top to add it here.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         pinned.forEachIndexed { i, p ->
             Row(Modifier.fillMaxWidth().testTag("pinnedShortcut"), verticalAlignment = Alignment.CenterVertically) {
-                Text(p.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(p.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 IconButton(onClick = { onMove(p.route, -1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, "Move ${p.title} up") }
                 IconButton(onClick = { onMove(p.route, 1) }, enabled = i < pinned.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, "Move ${p.title} down") }
                 IconButton(onClick = { onUnpin(p.route) }, modifier = Modifier.testTag("unpinShortcut")) { Icon(Icons.Rounded.Close, "Remove ${p.title}") }

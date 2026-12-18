@@ -48,16 +48,17 @@ fun TimeListScreen(nav: NavController, kind: String) {
         }
         var creating by rememberSaveable { mutableStateOf(false) }
         val pictures = rememberLoadedPictures(list?.covers.orEmpty().take(4), HEADER_SMALL_PICTURE)
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            LazyColumn(Modifier.fillMaxSize().testTag("timeList"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+        val timeListState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ListScrollBox(timeListState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            LazyColumn(state = timeListState, modifier = Modifier.fillMaxSize().testTag("timeList"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
                 item {
                     PictureHeader(nav, pictures, timeListColours(kind).second) {
                         HeaderKicker("YOUR LISTENING")
-                        Text(list?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = MaterialTheme.typography.headlineMedium,
+                        Text(list?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = TextStyles.Headline,
                             fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         list?.let {
                             Text("${it.line} · ${songCount(it.songIds.size)}", Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
-                                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

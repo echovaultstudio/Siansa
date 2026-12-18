@@ -33,6 +33,8 @@ the hood, and what to do when something goes wrong.
 - [API](api.md): what Siansa asks of your servers, and the Siansa plugin's own API.
 - [Privacy, logs and reporting problems](privacy-and-logs.md)
 - [Troubleshooting](troubleshooting.md): common problems and what to check.
+- [The design set](design-set.md): the colours, icons, corners, text and spacing that the app, the TV app and Siansa
+  Beats share.
 
 ## Keeping these pages up to date
 

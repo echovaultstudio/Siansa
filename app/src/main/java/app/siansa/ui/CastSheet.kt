@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +64,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 
 /**
@@ -145,15 +143,15 @@ fun CastDeviceButton(tint: Color, modifier: Modifier = Modifier) {
     }
     Row(
         modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(Corner.Card))
             .clickable(onClickLabel = "Choose where to play") { open = true }
             .padding(Space.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, if (label == null) "Play on a TV or speaker" else null, tint = color, modifier = Modifier.size(22.dp))
+        Icon(icon, if (label == null) "Play on a TV or speaker" else null, tint = color, modifier = Modifier.size(IconSize.Normal))
         if (label != null) {
             Spacer(Modifier.width(Space.Small))
-            FittedText(label, MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color, Modifier.testTag("castDeviceName"))
+            FittedText(label, TextStyles.Detail.medium.copy(fontWeight = FontWeight.SemiBold), color, Modifier.testTag("castDeviceName"))
         }
     }
     if (open) CastSheet(onDismiss = { open = false })
@@ -241,8 +239,8 @@ internal fun CastSheet(onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Page)) {
             // The title and one line under it, as the Sources sheet (the owner, 12 Nov).
             Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Small)) {
-                Text("Play on", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Where the music comes out", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Play on", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+                Text("Where the music comes out", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val onPhone = status.device == null && !status.connecting && dlna == null
             TargetRow(Icons.Rounded.PhoneAndroid, "This phone", null, selected = onPhone) {
@@ -285,12 +283,12 @@ internal fun CastSheet(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Section, vertical = Space.Page), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(Space.Page))
-                    Text("Looking for TVs and speakers…", style = MaterialTheme.typography.bodyMedium)
+                    Text("Looking for TVs and speakers…", style = TextStyles.Detail)
                 }
             }
             Text(
                 "TVs and speakers show up when they're on the same Wi-Fi as this phone: Chromecast and Google TV, and DLNA ones (most smart TVs, Sonos, AV receivers). They play straight from your server. Tap the cog beside one for its settings.",
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Section, vertical = Space.Medium),
             )
@@ -316,7 +314,7 @@ private fun ChromecastSettings(name: String, onDismiss: () -> Unit) {
 internal fun ChromecastSettingsContent() {
     val quality by CastSettings.quality.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("Sound quality", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text("Sound quality", style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold)
         CastQuality.entries.forEach { option ->
             SettingChoice(
                 label = option.label,
@@ -331,7 +329,7 @@ internal fun ChromecastSettingsContent() {
         }
         Text(
             "For every Chromecast. Applies to music you start playing after this.",
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -341,17 +339,17 @@ internal fun ChromecastSettingsContent() {
 @Composable
 private fun SettingChoice(label: String, detail: String, selected: Boolean, tag: String, onPick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Space.Small))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece))
             .clickable(onClick = onPick).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
         RadioButton(selected = selected, onClick = onPick)
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = TextStyles.Body)
             Text(
                 detail,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -385,8 +383,8 @@ internal fun DlnaSettingsContent(device: DlnaDevice) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
-            Text("Send the original file", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = on, enabled = possible, onCheckedChange = { Dlna.setOriginal(device, it) })
+            Text("Send the original file", style = TextStyles.Body, modifier = Modifier.weight(1f))
+            SiansaSwitch(checked = on, enabled = possible, onCheckedChange = { Dlna.setOriginal(device, it) })
         }
         Text(
             if (possible) {
@@ -395,11 +393,11 @@ internal fun DlnaSettingsContent(device: DlnaDevice) {
             } else {
                 "It didn't say it plays anything but MP3, so it gets MP3 320."
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (names.isNotEmpty()) {
-            Text("It plays: ${names.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("It plays: ${names.joinToString(", ")}", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -420,13 +418,13 @@ internal fun TargetRow(icon: ImageVector, name: String, detail: String?, selecte
         Column(Modifier.weight(1f)) {
             Text(
                 name,
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             detail?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (selected) Icon(Icons.Rounded.Check, null, tint = Accent, modifier = Modifier.padding(end = Space.Small))

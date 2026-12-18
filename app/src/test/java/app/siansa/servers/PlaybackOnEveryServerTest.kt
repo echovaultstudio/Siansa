@@ -3,10 +3,12 @@ package app.siansa.servers
 import app.siansa.playback.songCacheKey
 import app.siansa.playback.songCacheKeysToDrop
 import app.siansa.playback.streamSongId
+import app.siansa.net.SourceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -35,6 +37,20 @@ class PlaybackOnEveryServerTest {
         EveryServer.all.forEach { server ->
             val key = songCacheKey(server.source().streamUrl(server.songId))
             assertEquals(server.name, emptyList<String>(), songCacheKeysToDrop(listOf(key), setOf(server.songId)))
+        }
+    }
+
+    @Test fun staticEmbyStreamsKeepTheOriginalCacheKeyWithConversionParameters() {
+        EveryServer.all.filter { it.kind != SourceKind.OPENSUBSONIC }.forEach { server ->
+            val original = server.source().streamUrl(server.songId)
+            val staticWithConversionParameters = original.replace(
+                "Static=true",
+                "Static=TRUE&AudioCodec=opus&AudioBitRate=192000",
+            )
+            assertTrue(server.name, staticWithConversionParameters.contains("Static=TRUE"))
+            assertTrue(server.name, staticWithConversionParameters.contains("AudioCodec=opus"))
+            assertEquals(server.name, "song:${server.songId}:raw:", songCacheKey(staticWithConversionParameters))
+            assertEquals(server.name, songCacheKey(original), songCacheKey(staticWithConversionParameters))
         }
     }
 

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -153,7 +152,7 @@ fun HeroPage(
         }
         content(pageModifier)
 
-        val bigStyle = MaterialTheme.typography.displaySmall.copy(
+        val bigStyle = TextStyles.Display.copy(
             fontWeight = FontWeight.Black,
             // Reads on any photo, and on the page as the photo fades.
             shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 14f),
@@ -194,7 +193,7 @@ fun HeroPage(
                 Spacer(Modifier.height(Space.Tight))
                 Text(
                     about,
-                    style = MaterialTheme.typography.bodyMedium.copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 8f)),
+                    style = TextStyles.Detail.copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 8f)),
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -3,6 +3,9 @@
 package app.siansa.screenshots
 
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -107,6 +110,7 @@ import androidx.compose.ui.graphics.lerp
 import app.siansa.ui.nowPlayingCardColor
 import app.siansa.ui.pageBottomColor
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.material.icons.rounded.Delete
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -975,6 +979,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A song's card (issue #1771), from its ⋮ or by holding it: the same design as the album's ⊕ card, with a queue's own
+            // lines after the download, and a long name.
+            Scene("song_card") {
+                Column {
+                    val song = app.siansa.data.Song("s1", "Harbour Lights (Extended Night Mix, Remastered Unbelievably Long)", artist = "Glass Harbour", album = "Low Tide", albumId = "al1", artistId = "ar1", durationSec = 218)
+                    val none: () -> Unit = {}
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
+                        androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF1E5C8A)))
+                    }) {
+                        app.siansa.ui.SongCard(
+                            song, stars = 4, liked = true, download = app.siansa.ui.SongDownload.NONE, artists = 1,
+                            actions = app.siansa.ui.SongCardActions(
+                                rate = {}, playNext = none, queue = none, like = none, playlist = none, mix = none, path = none,
+                                similar = none, similarAlbums = none, download = none, album = none, artist = none, details = none,
+                            ),
+                            close = none,
+                        ) { close ->
+                            app.siansa.ui.SongCardLine(Icons.Rounded.Delete, "Remove from queue", "queueRemove", close) {}
+                        }
+                    }
+                }
+            },
             Scene("album_cover_sheet") {
                 app.siansa.ui.AlbumCoverChoices("Grand Theft Auto VI: The Album (Original Soundtrack, Deluxe Edition)") {}
             },
@@ -1356,6 +1382,88 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
                         app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = true, onPick = {})
                     }
+                }
+            },
+            // The song playing in a list: the playing bars in place of its number, standing still as with animations off
+            // (playing, then paused as dots), and over a dimmed cover, all in the accent; no band behind the row.
+            // The queue in now playing (its own colours): the bars over a song's cover are the accent, like its title,
+            // not a grey from a colour now playing doesn't set.
+            Scene("playing_bars_queue") {
+                OnPlayer {
+                    val accent = MaterialTheme.colorScheme.primary
+                    Row(Modifier.fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF7A3B1E))) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = app.siansa.ui.COVER_DIM)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, app.siansa.ui.barsColour(overCover = true, accent), moving = false)
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
+                        Text("Nurture", Modifier.weight(1f), style = app.siansa.ui.TextStyles.Body, color = accent)
+                    }
+                }
+            },
+            // "Your colour" (issue #1796): with the accent matching the theme, the picker's buttons, code box and
+            // slider are in the colour being picked, the pink here, not the theme's own.
+            Scene("your_colour_picker") {
+                val choice = app.siansa.ui.LocalChoice.current
+                SiansaTheme(choice.copy(selection = app.siansa.ui.SelectionColour.THEME)) {
+                    androidx.compose.material3.Surface {
+                        app.siansa.ui.YourColourPicker(0xFFEB3E86.toInt(), onCancel = {}, onUse = {}, modifier = Modifier.padding(Space.Page))
+                    }
+                }
+            },
+            Scene("playing_bars") {
+                val accent = MaterialTheme.colorScheme.primary
+                @Composable
+                fun Line(leading: @Composable () -> Unit, title: String, on: Boolean) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small, bottom = Space.Small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        leading()
+                        Text(
+                            title, Modifier.weight(1f), style = app.siansa.ui.TextStyles.Body,
+                            color = if (on) accent else MaterialTheme.colorScheme.onSurface, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text("3:38", Modifier.padding(start = Space.Small), style = app.siansa.ui.TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val number: @Composable (String) -> Unit = { n ->
+                    Text(n, Modifier.width(32.dp), style = app.siansa.ui.TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column {
+                    Line({ number("2") }, "Saltwater Letters", on = false)
+                    Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(true, accent, moving = false) } }, "Harbour Lights, Extended Night Mix Unbelievably Long", on = true)
+                    Line({ Box(Modifier.width(32.dp)) { app.siansa.ui.PlayingBars(false, accent, moving = false) } }, "Harbour Lights (paused)", on = true)
+                    // A rank and a cover (Your listening's top songs): the rank stays, the bars go over the cover.
+                    Line({
+                        number("2")
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF6A3FB5))) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = app.siansa.ui.COVER_DIM)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, app.siansa.ui.barsOnCover(accent), moving = false)
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
+                    }, "A number and a cover", on = true)
+                    Line({
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(app.siansa.ui.Corner.Piece)).background(Color(0xFF1E5C8A))) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = app.siansa.ui.COVER_DIM)), contentAlignment = Alignment.Center) {
+                                app.siansa.ui.PlayingBars(true, app.siansa.ui.barsOnCover(accent), moving = false)
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Medium))
+                    }, "Over its cover", on = true)
+                }
+            },
+            // Home's menu button after a failed sync started by holding it: a whole ring in the problem colour, in place
+            // of the source filter's ring. (The spinning ring while it syncs never settles, so it isn't drawn here.)
+            Scene("home_menu_sync_failed") {
+                app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                    app.siansa.ui.HomeMenuButton(
+                        app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = true, onPick = {},
+                        sync = app.siansa.ui.MenuSyncRing.FAILED,
+                    )
                 }
             },
             // Home's menu (the owner, 12 Nov): the top row's chips give way to one pill of glass with the four places as
@@ -2092,6 +2200,101 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         app.siansa.ui.NoticePillContent(app.siansa.ui.NoticeIcons.of("fire")!!, "103 Test")
                         app.siansa.ui.NoticePillContent(app.siansa.ui.NoticeIcons.of("album")!!, "12 new releases")
+                    }
+                }
+            },
+            // When the backup to Siansa Beats runs, and the box over a restore at two of its steps (issue #1744).
+            Scene("backup_plan_and_restore") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.BackupPlanRows(app.siansa.data.BackupPlan(app.siansa.data.BackupEvery.THREE_DAYS, app.siansa.data.BackupTime.EVENING, charging = true)) {}
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.PUTTING_BACK)
+                    }
+                    app.siansa.ui.RestoringBox(app.siansa.ui.RestoreStep.DONE)
+                }
+            },
+            // Backups on Siansa Beats (issue #1735): the ones it has, this phone's and another device's with a long name,
+            // each with Restore.
+            Scene("beats_backups") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.KeptBackupRows(
+                        listOf(
+                            app.siansa.net.BeatsApi.KeptBackup("1797270000-aaaaaaaa", "phone-1", "phone", "SM-S937B", "1.11.0", 1_797_270_000, 1_258_291),
+                            app.siansa.net.BeatsApi.KeptBackup("1797180000-bbbbbbbb", "phone-2", "phone", "A phone with a very long name that someone gave it", "1.10.0", 1_797_180_000, 412_000),
+                            app.siansa.net.BeatsApi.KeptBackup("1797090000-cccccccc", "tv-1", "tv", "", "1.10.0", 1_797_090_000, 90_000),
+                        ),
+                        thisDevice = "phone-1", enabled = true,
+                    ) {}
+                }
+            },
+            // Settings › Backup: a group's notes behind an "i" beside its title, and the note on battery saving with its
+            // link, in a group with a long title.
+            Scene("backup_group_info") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.SettingsGroup("Siansa Beats", tag = "beats-backup", info = app.siansa.ui.BEATS_BACKUP_INFO) {
+                        app.siansa.ui.BatteryNotice()
+                    }
+                    app.siansa.ui.SettingsGroup("A group with a very long title that runs on", info = app.siansa.ui.BACKUP_FILE_INFO) {
+                        app.siansa.ui.Hint("Its rows")
+                    }
+                }
+            },
+            // A colour for each notice's icon (issue #1733): under each kind of notice, one on Auto and one picked, the
+            // icon as it shows, what's picked and the eyedropper that opens the colours; then pills in the picked
+            // colours.
+            Scene("notice_icon_colours") {
+                val picked = app.siansa.mix.NoticeIconColours().with(app.siansa.mix.NoticeKind.NEW_ALBUMS, "TEAL")
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoticeKinds(
+                        app.siansa.mix.NoticePrefs(), picked, onColour = { _, _ -> },
+                    ) { _, _ -> }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        listOf(app.siansa.mix.Notices.liked().copy(colour = "PINK"), app.siansa.mix.Notices.liked().copy(colour = "ICON"), app.siansa.mix.Notices.liked()).forEach { n ->
+                            app.siansa.ui.NoticePillContent(app.siansa.ui.noticeIcon(n), "Liked", app.siansa.ui.noticeIconColour(n))
+                        }
+                    }
+                }
+            },
+            // The eyedropper's colours for one kind of notice: Auto ("A"), the accent, the Icon colour and the palette's
+            // nine, wrapped in rows of full-size targets, Teal picked.
+            Scene("notice_icon_colour_dialog") {
+                app.siansa.ui.NoticeIconColourDialog(
+                    "New in your library", "TEAL", app.siansa.ui.Accent, "noticeIconColour-dialog", onDismiss = {},
+                ) {}
+            },
+            // Notice colours (issue #1731): the four kinds under Settings › Theme, each with its icon and nine colours
+            // to pick from, one of them changed; then a service's dot and lines in the Done, Warning and Problem colours.
+            Scene("notice_colours") {
+                val set = app.siansa.ui.NoticeColours(tip = app.siansa.ui.NoticeColour.VIOLET)
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoticeTone.entries.forEach { tone -> app.siansa.ui.NoticeColourRow(tone, set.of(tone)) {} }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.NoticeTone.entries.forEach { tone ->
+                            Text(tone.label, color = app.siansa.ui.noticeColour(tone), style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text("Wrong password", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            },
+            // Icon colours (issue #1729; the owner, 14 Dec 2026: "the heart symbol on notices is not red"): a notice's
+            // heart red, star gold, what needs you orange and the rest the accent; then a plain icon in the Icon
+            // colour beside a heart, a star, the downloaded mark and the AI sparkle.
+            Scene("icon_colours") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    listOf(
+                        app.siansa.mix.Notices.liked(),
+                        app.siansa.mix.Notice(app.siansa.mix.NoticeKind.CUSTOM, "custom:a", "5 stars this week", "pinned/a", "star"),
+                        app.siansa.mix.Notices.needsYou(),
+                        app.siansa.mix.Notice(app.siansa.mix.NoticeKind.CUSTOM, "custom:b", "12 new releases", "pinned/b", "album"),
+                    ).forEach { notice ->
+                        app.siansa.ui.NoticePillContent(app.siansa.ui.noticeIcon(notice), notice.text, app.siansa.ui.noticeIconColour(notice))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        app.siansa.ui.Icon(Icons.Rounded.Search, null)
+                        app.siansa.ui.Icon(Icons.Rounded.Favorite, null, tint = app.siansa.ui.HeartRed)
+                        app.siansa.ui.Icon(Icons.Rounded.Star, null, tint = app.siansa.ui.StarGold)
+                        app.siansa.ui.Icon(Icons.Rounded.DownloadForOffline, null, tint = app.siansa.ui.DoneGreen)
+                        app.siansa.ui.Icon(Icons.Rounded.AutoAwesome, null, tint = app.siansa.ui.SparkleOrange)
                     }
                 }
             },

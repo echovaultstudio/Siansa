@@ -371,6 +371,15 @@ changes, and when you press **Repeat** or **Add to playlist** in now playing (if
 phone's settings). With no song after this one, a swipe left springs back and the song plays on; with none before
 it, a swipe right starts it again.
 
+The song playing in any list (an album, a playlist, a genre, Your listening, the queue) has moving bars over its
+cover, or in place of its number when the list has no covers, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
+on. With Android's animations off they stand still.
+
+Hold a song in any list (the phone buzzes), or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
+**Add to playlist**, **Start a mix**, **Song path** and **Similar songs** and **Similar albums** (with Siansa Beats),
+its download, and the way to its album, artist and details. It looks like an album's **⊕** card. The queue and your
+playlists add their own lines to it, such as **Remove from queue**.
+
 Pull up from now playing, or tap the queue button, for the queue. Tapping a song in an album, a playlist or any list
 plays the whole list from that song: the songs before it are queued above it, in order, so **Shuffle** in now playing
 shuffles the whole album or playlist. Shuffle reorders the queue itself: the song playing stays first and plays on, the
@@ -378,7 +387,7 @@ rest of the list follows in a random order, and the queue and Up next show that 
 list back in its order. Songs that Keep playing adds come after all of the list, shuffled or not. Tap a
 song in the queue to jump to it. Swipe a song to the
 left to take it out of the queue, behind a red strip whose bin gives a little shake; swipe it to the right to play it
-next, straight after the song playing, behind an amber strip. Each gives a buzz. Its ⋮ menu has **Remove from queue**
+next, straight after the song playing, behind an amber strip. Each gives a buzz. Its card (hold it, or tap ⋮) has **Remove from queue**
 and **Play next** too, and **Remove songs up to here**,
 which clears every song before that one so it comes next (if one of them was playing, that song starts). **Save
 queue as playlist** (the filled circle) keeps the whole queue.
@@ -415,7 +424,7 @@ Player › About this song**.
 
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
 tap the rating again to take it off. The stars show in **About this song**, in the lower part of now playing, and
-under the title as well if you switch that on. A song's **⋮** menu has **Rate** too, in now playing and in every list.
+under the title as well if you switch that on. A song's card (hold it, or tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
 Albums can be rated as well, from the **⊕** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 
 Ratings are kept on your server with `setRating`, so other apps see them, and Siansa shows what the server has (a copy
@@ -516,6 +525,18 @@ plays MP3. It applies from the next song.
 among the formats it plays, and as MP3 320 when it doesn't. A device that lists only Ogg gets MP3: many play only
 Vorbis in Ogg, and some (a JBL Bar 800) say they're playing an Opus song with no sound. If it doesn't start an Opus song after all, Siansa
 sends that song again as MP3 320, and that device gets MP3 until you restart the app.
+
+## Headphones, cars and the resume card
+
+Play and pause on headphones, a car or a watch work like the buttons in the app. Pressing play starts Siansa again
+even when Android has closed it in the background: it picks up the last song where you left it. Headphones that
+start the music by themselves when you put them back on do the same.
+
+Siansa also shows up in Android's own media card (in the quick settings) after the phone restarts, with the last
+song, so you can carry on from there.
+
+Repeat and shuffle are only changed in Siansa: a car or headset that tries to switch them is ignored, so repeat
+never turns itself on.
 
 ## Android Auto
 

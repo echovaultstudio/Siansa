@@ -67,6 +67,7 @@ import app.siansa.mix.TimeCards
 import app.siansa.mix.MadeForYouCards
 import app.siansa.mix.MixGenerator
 import app.siansa.mix.MixResume
+import app.siansa.playback.LastQueue
 import app.siansa.mix.PinnedCards
 import app.siansa.mix.PlayCountLog
 import app.siansa.mix.Radios
@@ -519,7 +520,9 @@ class AppGraph(val app: Application) {
 
     val historyApi = HistoryApi(http)
     /** The listening history kept by Siansa Beats, read back for the Time machine, the reports, Rediscover and taste. */
-    val beatsHistory = BeatsHistory({ path -> beats.get(path) }, { settings.current })
+    // Your history is under your own server in Siansa Beats, whoever's music is shown (issue #1788: with your own
+    // music hidden it was asked on the shown user's).
+    val beatsHistory = BeatsHistory({ path -> beats.getAs(settings.current, path) }, { settings.current })
     /** Home's mixes made by Siansa Beats from your listening (0.53), when they're switched on under its card. */
     // The last mixes kept on the phone, so Home shows them at once after a restart (the owner, 17 Nov).
     private val beatsMixesFile get() = java.io.File(app.filesDir, Users.scoped("beats_mixes.json"))
@@ -765,6 +768,8 @@ class AppGraph(val app: Application) {
     val songRadio = SongRadio(this)
     /** Today's mixes carry on where you left them (issue #269). */
     val mixResume = MixResume(this, app)
+    /** The last queue, for "play" from headphones or a car after Android closed Siansa (issue #1752). */
+    val lastQueue = LastQueue(app)
     /** Your own cards on Made for you (issue #274). */
     val cards = MadeForYouCards(this, app)
     /** Custom cards pinned to Home (issue #622). */

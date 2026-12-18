@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -126,7 +125,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
             .testTag("listeningCard"),
     ) {
         Text("YOUR LISTENING", Modifier.padding(horizontal = Space.Page),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
             fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = Space.Page, end = Space.Page, top = Space.Medium).testTag("listeningTabs"),
@@ -139,7 +138,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
                         .semantics { selected = chosen }.testTag("listeningTab-${page.name}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(page.label, Modifier.padding(vertical = Space.Small), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                    Text(page.label, Modifier.padding(vertical = Space.Small), style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold,
                         color = if (chosen) LISTEN_ACCENT else Color.White.copy(alpha = 0.6f), maxLines = 1)
                     Box(Modifier.width(LISTEN_MARK).height(2.dp).background(if (chosen) LISTEN_ACCENT else Color.Transparent))
                 }
@@ -184,12 +183,12 @@ private fun RangeLine(range: ListenRange, actions: ListeningActions, more: (() -
     Row(Modifier.fillMaxWidth().padding(bottom = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
         Box {
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))
+                Modifier.clip(Corner.Round).background(Color.White.copy(alpha = 0.10f))
                     .clickable(role = Role.DropdownList, onClickLabel = "Choose the time") { open = true }
                     .padding(start = Space.Medium, end = Space.Tight, top = Space.Tight, bottom = Space.Tight).testTag("listeningRange"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(range.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
+                Text(range.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
                 Icon(Icons.Rounded.ArrowDropDown, null, tint = LISTEN_ACCENT)
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
@@ -204,15 +203,15 @@ private fun RangeLine(range: ListenRange, actions: ListeningActions, more: (() -
             }
         }
         Box(Modifier.weight(1f))
-        if (more != null) Text("See all", Modifier.clip(RoundedCornerShape(50)).clickable(onClick = more).padding(horizontal = Space.Small, vertical = Space.Tight).testTag("listeningMore"),
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
+        if (more != null) Text("See all", Modifier.clip(Corner.Round).clickable(onClick = more).padding(horizontal = Space.Small, vertical = Space.Tight).testTag("listeningMore"),
+            style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
     }
 }
 
 /** What a page says when its time has nothing. */
 @Composable
 private fun Nothing(what: String, range: ListenRange) {
-    Text("No $what ${range.said}.", Modifier.padding(vertical = Space.Section), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.6f))
+    Text("No $what ${range.said}.", Modifier.padding(vertical = Space.Section), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.6f))
 }
 
 @Composable
@@ -237,17 +236,17 @@ private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: Listenin
     }
     val first = songs.firstOrNull()
     val most = (first?.let { plays[it.id] } ?: list.plays.firstOrNull() ?: 1).coerceAtLeast(1)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open your top songs") { actions.openList(list.kind) },
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open your top songs") { actions.openList(list.kind) },
         horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
         Box {
-            draw(first?.coverArt ?: list.covers.firstOrNull(), 300, Modifier.size(LISTEN_COVER), RoundedCornerShape(8.dp), null)
-            Text("#1", Modifier.padding(Space.Small).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Space.Small, vertical = Space.Tight),
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = LISTEN_ACCENT)
+            draw(first?.coverArt ?: list.covers.firstOrNull(), 300, Modifier.size(LISTEN_COVER), RoundedCornerShape(Corner.Piece), null)
+            Text("#1", Modifier.padding(Space.Small).clip(Corner.Round).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = Space.Small, vertical = Space.Tight),
+                style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = LISTEN_ACCENT)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            WholeWordsText(first?.title.orEmpty(), MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
-            Text(first?.artist.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(playCount(most), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
+            WholeWordsText(first?.title.orEmpty(), TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+            Text(first?.artist.orEmpty(), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(playCount(most), style = TextStyles.Small, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
         }
     }
     Row(Modifier.padding(top = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
@@ -257,7 +256,7 @@ private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: Listenin
         }
         androidx.compose.material3.OutlinedIconButton(onClick = { play(true) }, modifier = Modifier.size(LISTEN_BUTTON).testTag("listeningShuffle"),
             border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = Color.White) }
-        Text("Your ${list.songIds.size} most played", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("Your ${list.songIds.size} most played", style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     val next = songs.drop(1).take(LISTEN_SONGS)
     if (next.isEmpty()) return
@@ -265,19 +264,19 @@ private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: Listenin
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         next.forEachIndexed { i, song ->
             val n = plays[song.id] ?: 0
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Play ${song.title}") { actions.play(songs, i + 1, false) }.testTag("listeningSong"),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Play ${song.title}") { actions.play(songs, i + 1, false) }.testTag("listeningSong"),
                 horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 2}", Modifier.width(LISTEN_RANK), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
-                draw(song.coverArt, 150, Modifier.size(LISTEN_SMALL_COVER), RoundedCornerShape(4.dp), null)
+                Text("${i + 2}", Modifier.width(LISTEN_RANK), style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
+                draw(song.coverArt, 150, Modifier.size(LISTEN_SMALL_COVER), RoundedCornerShape(Corner.Piece), null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        Text(song.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("$n", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+                        Text(song.title, Modifier.weight(1f), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("$n", style = TextStyles.Small, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                        Text(song.artist, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Box(Modifier.weight(1f).height(LISTEN_SONG_BAR).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))) {
-                            Box(Modifier.fillMaxWidth(shareBar(n, most)).height(LISTEN_SONG_BAR).clip(RoundedCornerShape(50)).background(LISTEN_ACCENT.copy(alpha = 0.85f)))
+                        Text(song.artist, Modifier.weight(1f), style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Box(Modifier.weight(1f).height(LISTEN_SONG_BAR).clip(Corner.Round).background(Color.White.copy(alpha = 0.10f))) {
+                            Box(Modifier.fillMaxWidth(shareBar(n, most)).height(LISTEN_SONG_BAR).clip(Corner.Round).background(LISTEN_ACCENT.copy(alpha = 0.85f)))
                         }
                     }
                 }
@@ -293,25 +292,25 @@ private fun ArtistsPage(range: ListenRange, artists: List<CardArtist>, actions: 
     val first = artists.firstOrNull() ?: return Nothing("artists played", range)
     val draw = LocalCoverDraw.current
     fun picture(a: CardArtist) = Artist(a.id ?: a.name, a.name, coverArt = a.coverArt, imageUrl = a.imageUrl).picture
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = first.id != null, onClickLabel = "Open ${first.name}") { first.id?.let(actions.openArtist) }.testTag("listeningArtist"),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = first.id != null, onClickLabel = "Open ${first.name}") { first.id?.let(actions.openArtist) }.testTag("listeningArtist"),
         horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
         draw(picture(first), 300, Modifier.size(LISTEN_TOP_ARTIST).border(3.dp, LISTEN_ACCENT, CircleShape).padding(Space.Tight), CircleShape, null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text("#1 ARTIST", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = LISTEN_ACCENT, maxLines = 1)
-            WholeWordsText(first.name, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
-            Text(playCount(first.plays), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+            Text("#1 ARTIST", style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = LISTEN_ACCENT, maxLines = 1)
+            WholeWordsText(first.name, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+            Text(playCount(first.plays), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
         }
     }
     if (artists.size < 2) return
     Rule()
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         artists.drop(1).forEachIndexed { i, a ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = a.id != null, onClickLabel = "Open ${a.name}") { a.id?.let(actions.openArtist) }.testTag("listeningArtist"),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = a.id != null, onClickLabel = "Open ${a.name}") { a.id?.let(actions.openArtist) }.testTag("listeningArtist"),
                 horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 2}", Modifier.width(LISTEN_RANK), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
+                Text("${i + 2}", Modifier.width(LISTEN_RANK), style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
                 draw(picture(a), 150, Modifier.size(LISTEN_SMALL_COVER), CircleShape, null)
-                Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(playCount(a.plays), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+                Text(a.name, Modifier.weight(1f), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(playCount(a.plays), style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
             }
         }
     }
@@ -338,15 +337,15 @@ private fun GenresPage(range: ListenRange, genres: List<CardGenre>, actions: Lis
             }
             // The most played genre's share alone, in that genre's colour: a second line under it ran over the ring at
             // large text.
-            Text("${first.share}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = LISTEN_BARS.first(), maxLines = 1)
+            Text("${first.share}%", style = TextStyles.Heading, fontWeight = FontWeight.ExtraBold, color = LISTEN_BARS.first(), maxLines = 1)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
             genres.forEachIndexed { i, g ->
                 Row(Modifier.testTag("listeningGenre"), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(LISTEN_DOT).clip(CircleShape).background(LISTEN_BARS[i % LISTEN_BARS.size]))
                     // Two lines for a long name ("Progressive metal" was cut short beside the ring).
-                    Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${g.share} %", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+                    Text(g.name, Modifier.weight(1f), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${g.share} %", style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
                 }
             }
         }
@@ -356,20 +355,20 @@ private fun GenresPage(range: ListenRange, genres: List<CardGenre>, actions: Lis
 /** The look back lists side by side: its date on a square in its own colour, its name and how many songs. A tap opens it. */
 @Composable
 private fun BackPage(lists: List<TimeCardList>, actions: ListeningActions) {
-    Text("From your Time Machine", Modifier.padding(top = Space.Tight, bottom = Space.Page), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+    Text("From your Time Machine", Modifier.padding(top = Space.Tight, bottom = Space.Page), style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         lists.forEach { list ->
             val colours = timeListColours(list.kind)
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(listOf(colours.first, colours.second))),
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(colours.first, colours.second))),
                     contentAlignment = Alignment.Center) {
                     // "NOV 2025" over two lines, so it fits a small square at large text too.
-                    Text(list.tag.replace(' ', '\n'), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, maxLines = 2)
+                    Text(list.tag.replace(' ', '\n'), style = TextStyles.Detail.medium, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, maxLines = 2)
                 }
                 // Up to three lines, so "This time last year" is whole at large text too.
-                WholeWordsText(list.title, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), Modifier.padding(top = Space.Tight), color = Color.White, maxLines = 3)
-                Text(songCount(list.songIds.size), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                WholeWordsText(list.title, TextStyles.Small.copy(fontWeight = FontWeight.SemiBold), Modifier.padding(top = Space.Tight), color = Color.White, maxLines = 3)
+                Text(songCount(list.songIds.size), style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
             }
         }
     }

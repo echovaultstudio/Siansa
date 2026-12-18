@@ -31,6 +31,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.navigation.compose.composable
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +50,10 @@ import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import org.junit.runner.RunWith
 
 /** Even spacing, measured on a real screen: Your Library, artist, album, playlist and book pages, album grids, song rows and Downloads. Shared setup in [SpacingCheck]. */
@@ -148,9 +154,9 @@ class SpacingLibraryTest : SpacingCheck() {
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
         val shuffle = compose.onNodeWithTag("shuffleAll", useUnmergedTree = true).getBoundsInRoot()
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        // The plus's circle (28 dp, centred on the button, with 2 of its drawing's 24 units round it) starts where the text
-        // above starts. From the button's middle: its bounds are the 40 dp button, not the 48 dp touch area.
-        assertEven("The plus in line with the details", (plus.left + plus.right) / 2 - 14.dp + 28.dp * 2 / 24, details.left, 1.dp)
+        // The plus's circle (ICON_SIZE, centred on the button, with 2 of its drawing's 24 units round it) starts where the
+        // text above starts. From the button's middle: its bounds are the 40 dp button, not the 48 dp touch area.
+        assertEven("The plus in line with the details", (plus.left + plus.right) / 2 - app.siansa.ui.ICON_SIZE / 2 + app.siansa.ui.ICON_SIZE * 2 / 24, details.left, 1.dp)
         val line = (play.top + play.bottom) / 2
         listOf(plus, similar, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
         // The album's heart beside Download (the owner, 14 Nov): as far from it as Download is from the plus.
@@ -293,9 +299,10 @@ class SpacingLibraryTest : SpacingCheck() {
                 SiansaTheme { app.siansa.ui.AlbumsGridOrList(albums, page = "spacing-test-long", onOpen = {}) }
             }
         }
-        val bar = compose.onNodeWithTag("fastScroll").getBoundsInRoot()
+        // The scroll bar shows only while the grid moves (issue #1780); its room on the right is there all the time.
+        val page = compose.onRoot().getBoundsInRoot()
         val titles = (1..3).map { compose.onNodeWithText("Album $it").getBoundsInRoot() }
-        assertTrue("The third column ends before the handle: ${titles[2].right} vs ${bar.left}", titles[2].right <= bar.left + 1.dp)
+        assertTrue("The third column ends before the bar's room: ${titles[2].right} vs ${page.right}", titles[2].right <= page.right - app.siansa.ui.AlphabetBarWidth + 1.dp)
         assertEven("Even columns", titles[1].left - titles[0].left, titles[2].left - titles[1].left, 1.dp)
     }
 
@@ -320,6 +327,79 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Lengths line up", with(compose.density) { lengths[0].right.toDp() }, with(compose.density) { lengths[1].right.toDp() }, 1.dp)
         val title = compose.onNodeWithText(long.title, substring = true, useUnmergedTree = true).getBoundsInRoot()
         assertTrue("A gap after the title: ${title.right} vs ${lengths[0].left}", title.right <= with(compose.density) { lengths[0].left.toDp() } - Space.Small + 1.dp)
+    }
+
+    /**
+     * A song's card (issue #1771): holding the row opens it, with a buzz first (issue #1794), and so does its ⋮.
+     */
+    @Test fun holdingASongOrItsDotsOpensItsCard() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val song = app.siansa.data.Song("1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218)
+        val buzzes = mutableListOf<androidx.compose.ui.hapticfeedback.HapticFeedbackType>()
+        val haptics = object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) { buzzes += hapticFeedbackType }
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+            }
+        }
+        compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertTrue("A buzz on the hold: $buzzes", androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress in buzzes)
+        val afterHold = buzzes.size
+        compose.onNodeWithTag("songCard").assertExists()
+        compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
+        assertEquals("Closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("songMore").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("songCard").assertExists()
+        assertEquals("No buzz on a tap of the ⋮", afterHold, buzzes.size)
+    }
+
+    /**
+     * Go to artist in a song's card (issue #1786) opens the artist's page: the card closing must not cancel the lookup.
+     */
+    @Test fun goToArtistInASongsCardOpensTheArtist() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val song = app.siansa.data.Song(
+            "1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218,
+            artists = listOf(app.siansa.data.ArtistRef("artist-1", "Glass Harbour")),
+        )
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            // Now playing's sheet as the app has it: its motion in the screen's own scope (with a frame clock).
+            val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
+            val sheet = androidx.compose.runtime.remember { app.siansa.ui.PlayerSheet(sheetScope) }
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalPlayerSheet provides sheet,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme {
+                    androidx.navigation.compose.NavHost(nav, startDestination = "list") {
+                        composable("list") { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+                        composable("artist/{id}") { entry ->
+                            Text("Artist ${entry.arguments?.getString("id")}", Modifier.testTag("artistPage"))
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("songMore").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("songArtist", useUnmergedTree = true).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("artistPage").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Artist artist-1").assertExists()
+        assertEquals("The card closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
     }
 
     /** Album tiles (issue #338): the artist sits straight under the album name, a step under the cover. */
@@ -359,9 +439,9 @@ class SpacingLibraryTest : SpacingCheck() {
         val radio = compose.onNodeWithTag("artistRadio").getBoundsInRoot()
         val shuffle = compose.onNodeWithTag("shuffleAll").getBoundsInRoot()
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        // The heart's drawing (28 dp, centred on the 40 dp button, with 2 of its 24 units round it) starts where the
+        // The heart's drawing (ICON_SIZE, centred on the 40 dp button, with 2 of its 24 units round it) starts where the
         // text above starts.
-        assertEven("The heart in line with the details", (heart.left + heart.right) / 2 - 14.dp + 28.dp * 2 / 24, details.left, 1.dp)
+        assertEven("The heart in line with the details", (heart.left + heart.right) / 2 - app.siansa.ui.ICON_SIZE / 2 + app.siansa.ui.ICON_SIZE * 2 / 24, details.left, 1.dp)
         val line = (play.top + play.bottom) / 2
         listOf(heart, radio, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
         assertTrue("Radio, shuffle, then Play, left to right", radio.right <= shuffle.left + 0.5.dp && shuffle.right <= play.left + 0.5.dp)
@@ -555,6 +635,116 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Gap between albums", dp(covers[1].left - covers[0].right), Space.Medium, 1.dp)
         assertEven("Gap between genres", dp(tiles[1].left - tiles[0].right), Space.Medium, 1.dp)
         assertEven("Title to the row, albums and genres alike", dp(covers[0].top) - albumBox.top, dp(tiles[0].top) - genreBox.top, 1.dp)
+    }
+
+    /**
+     * Issue #1790: on a page with a header (the cover, Play), the bar doesn't show while the header is on screen, the
+     * drag by the edge still scrolls from there, and the bar shows once the songs scroll by.
+     */
+    @Test fun theBarStaysOffTheHeader() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp, headerItems = 1) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        item { androidx.compose.material3.Text("Header", Modifier.height(300.dp)) }
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        // A little way into the header: it's still on screen, so no bar.
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width / 2f, height / 2f)); moveBy(Offset(0f, -100f)); moveBy(Offset(0f, -10f))
+        }
+        compose.waitForIdle()
+        assertEquals("Header on screen: ${state.firstVisibleItemIndex}", 0, state.firstVisibleItemIndex)
+        assertEquals("No bar over the header", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        // A drag by the edge from the header still scrolls the list; past the header the bar shows.
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, 20f))
+            repeat(20) { i -> moveTo(Offset(width - 10f, 20f + (height / 2f) * (i + 1) / 20f)) }
+        }
+        compose.waitForIdle()
+        assertTrue("Scrolled past the header: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 1)
+        compose.onNodeWithTag("scrollHandle").assertExists()
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+    }
+
+    /**
+     * The scroll bar by the edge (issue #1780): a drag down the right edge of a page, even starting on a row's ⋮, takes
+     * the list from its top to its end and shows the bar while the finger drags.
+     */
+    @Test fun draggingTheRightEdgeScrollsTheWholeList() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, 20f))
+            // To the bottom of the page: the end of the list (issue #1782).
+            repeat(40) { i -> moveTo(Offset(width - 10f, 20f + (height - 24f) * (i + 1) / 40f)) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("scrollHandle").assertExists()
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
+    }
+
+    /** Issue #1798: an ordinary swipe through the list shows no bar; only a drag by the edge does. */
+    @Test fun anOrdinarySwipeShowsNoBar() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width / 2f, height - 40f))
+            repeat(10) { i -> moveTo(Offset(width / 2f, height - 40f - 40f * (i + 1))) }
+        }
+        compose.waitForIdle()
+        assertTrue("The list moved: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 1)
+        assertEquals("No bar for a swipe", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals("Nor after it", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
+    }
+
+    /**
+     * Issue #1782: a drag by the edge that starts halfway down the page, with the list already partway in, still reaches
+     * the end of the list by the bottom of the page.
+     */
+    @Test fun aDragStartedHalfwayDownStillReachesTheEnd() {
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, height / 2f))
+            repeat(30) { i -> moveTo(Offset(width - 10f, height / 2f + (height / 2f - 4f) * (i + 1) / 30f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
     }
 
     /** Your Library (issue #374): the quick-scroll handle is centred in its bar and reaches both ends. */

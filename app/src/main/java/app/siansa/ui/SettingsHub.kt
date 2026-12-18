@@ -65,7 +65,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -162,7 +161,7 @@ private fun SearchBox(nav: NavController) {
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Find a setting", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Find a setting", style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -202,22 +201,22 @@ internal fun YouCard(
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
-                Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                Text(name.take(1).uppercase(), style = TextStyles.Title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     // The kind of server in its own colour, as in Your server (the owner, 11 Dec).
-                    Text(youCardTitle(name, s.sourceKind, serverColour(s.sourceKind)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(youCardTitle(name, s.sourceKind, serverColour(s.sourceKind)), style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     ServiceDot(if (s.navidromeReady) server?.ok else null)
                 }
                 Text(
                     listOfNotNull(library?.let { "${"%,d".format(it.songs)} songs" }, syncSummary(progress, library).replaceFirstChar { it.lowercase() })
                         .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (others.isNotEmpty()) Text(
                     "${others.size} more ${if (others.size == 1) "login" else "logins"}: " + others.joinToString { it.serverName?.takeIf { n -> n.isNotBlank() } ?: it.label },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -235,7 +234,7 @@ internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onS
             TextButton(onClick = onOpen, contentPadding = PaddingValues(horizontal = Space.Small), modifier = Modifier.height(Space.Section).testTag("hubManage")) { Text("All services") }
         }
         if (on.isEmpty()) {
-            Text("No service is on. Siansa works from your music server alone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No service is on. Siansa works from your music server alone.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             // The rows a small step apart, like the page tiles below (the card's own gap is a step bigger).
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -254,10 +253,10 @@ private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifi
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.height(64.dp).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
         // The name on its own line, so "Audiobookshelf" fits; the dot beside the words it stands for, as on the Services page.
         Column(Modifier.fillMaxSize().padding(horizontal = Space.Medium), verticalArrangement = Arrangement.Center) {
-            Text(beatsNamed(service.short), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(beatsNamed(service.short), style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ServiceDot(check?.ok)
-                Text(check?.words ?: "Checking…", style = MaterialTheme.typography.labelSmall, color = if (check?.ok == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(check?.words ?: "Checking…", style = TextStyles.Small.medium, color = if (check?.ok == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -309,7 +308,7 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)
-                            Text(tile.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(tile.title, style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -393,7 +392,7 @@ internal fun HubRow(icon: ImageVector, title: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Space.Page))
+        Text(title, style = TextStyles.Body, modifier = Modifier.weight(1f).padding(start = Space.Page))
     }
 }
 
@@ -820,7 +819,7 @@ fun LogsScreen(nav: NavController) {
                             label = { Text("Problems ($errors errors, $warnings warnings)") },
                         )
                     }
-                    Text("Newest first · ${formatBytes(AppLog.sizeBytes())}", style = MaterialTheme.typography.labelMedium)
+                    Text("Newest first · ${formatBytes(AppLog.sizeBytes())}", style = TextStyles.Small.medium)
                 }
             }
             val list = lines.orEmpty()
@@ -831,8 +830,7 @@ fun LogsScreen(nav: NavController) {
                 Text(
                     line,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    style = TextStyles.Small,
                     color = when {
                         " E/" in line -> MaterialTheme.colorScheme.error
                         " W/" in line -> MaterialTheme.colorScheme.tertiary

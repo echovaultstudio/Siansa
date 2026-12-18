@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -78,9 +77,10 @@ fun generatedCoverColors(route: String): Pair<Color, Color>? {
 }
 
 /**
- * A genre's page (the owner, 10 Nov): every song of it on the phone (the ones Siansa Beats hears in it, or the songs' genre tags), to
- * look through. Play, Shuffle or a song start the genre's radio: [GenreRadio.PICKS] songs at random (the song first),
- * and more of the genre as the queue comes to its end; never the whole genre in the queue, as some have thousands.
+ * A genre's page: every song of it on the phone (the ones Siansa Beats hears in it, or the songs' genre tags), to look
+ * through. Its radio button starts the genre's radio: [GenreRadio.PICKS] songs at random, and more of the genre as the
+ * queue comes to its end. A song plays the list in the page's order from that song ([GenreRadio.IN_ORDER] at most, as
+ * some genres have thousands); then Playback › When the queue ends decides what follows.
  */
 @Composable
 fun GenreScreen(nav: NavController, name: String) {
@@ -98,7 +98,7 @@ internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Un
     Column(Modifier.animateContentSize()) {
         Text(
             summary,
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
@@ -108,14 +108,14 @@ internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Un
             if (cut || expanded) {
                 Text(
                     if (expanded) "Show less" else "Show more",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = TextStyles.Detail.medium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { expanded = !expanded }.testTag("genreAboutMore"),
                 )
             }
             Text(
                 "From $source",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = if (onSource != null) Modifier.clickable(onClick = onSource) else Modifier,
             )
@@ -166,8 +166,14 @@ private fun GenreScreenContent(nav: NavController, name: String) {
         },
         playAs = { first ->
             val all = list.orEmpty()
-            if (all.isNotEmpty()) {
-                graph.genreRadio.start(name, all, first)
+            if (all.isNotEmpty() && first != null) {
+                // A song: the page's list in order from it, not the radio.
+                val run = app.siansa.mix.GenreRadio.inOrderFrom(all, first)
+                graph.genreRadio.stop()
+                graph.player.play(run)
+                app.siansa.log.AppLog.i("Genre", "$name: ${run.size} songs in the page's order, from \"${first.title}\"")
+            } else if (all.isNotEmpty()) {
+                graph.genreRadio.start(name, all)
                 scope.launch { snack.showSnackbar("$name radio: ${minOf(all.size, app.siansa.mix.GenreRadio.PICKS)} songs, more as they play") }
             }
         },
@@ -301,7 +307,7 @@ fun MoodScreen(nav: NavController, text: String) {
         coverColour = colors.first,
         header = {
             if (r != null) {
-                Text(r.description, style = MaterialTheme.typography.bodyMedium)
+                Text(r.description, style = TextStyles.Detail)
                 Spacer(Modifier.height(Space.Small))
             }
             PicksRow("From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""), onNewPicks = { round++ })
@@ -335,7 +341,7 @@ internal fun RadioHeart(nav: NavController, title: String, colors: Pair<Color, C
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             if (on) "Remove from favourite radios" else "Add to favourite radios",
-            tint = if (on) FavouriteRed else MaterialTheme.colorScheme.onSurface,
+            tint = if (on) HeartRed else iconColour(),
         )
     }
 }

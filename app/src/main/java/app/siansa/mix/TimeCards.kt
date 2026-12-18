@@ -41,12 +41,15 @@ class TimeCards(private val graph: AppGraph) {
         val kept = file.read().card
         val s = graph.settings.current
         val from = cardHistory(graph.beatsHistory.on, s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl))
+        val shown = cardShown(graph.library.ownHidden.value, graph.guests.shown.value)
         val now = System.currentTimeMillis()
-        if (!force && !timeCardStale(kept, today, from, now)) return@withLock kept
-        // A new history isn't a try that failed: it's made again now, not after the wait.
+        if (!force && !timeCardStale(kept, today, from, now, shown)) return@withLock kept
+        // A new history, or other music shown, isn't a try that failed: it's made again now, not after the wait.
         val newHistory = kept != null && kept.day == today.toString() && kept.from != from
-        if (!force && !newHistory && now - triedAt < RETRY_MS) return@withLock kept
+        val newShown = kept != null && kept.day == today.toString() && kept.shown != shown
+        if (!force && !newHistory && !newShown && now - triedAt < RETRY_MS) return@withLock kept
         if (newHistory) AppLog.i("TimeCard", "Made again: its history is now ${from} (was ${kept?.from?.ifEmpty { "unknown" }})")
+        if (newShown) AppLog.i("TimeCard", "Made again: the music shown is now $shown (was ${kept?.shown?.ifEmpty { "unknown" }})")
         if (!graph.settings.current.navidromeReady) return@withLock kept
         triedAt = now
         val made = buildListeningCard(
@@ -75,7 +78,7 @@ class TimeCards(private val graph: AppGraph) {
             AppLog.w("TimeCard", "Not made for $today: the history couldn't be reached; ${if (kept == null) "no card yet" else "keeping the one from ${kept.day}"}")
             return@withLock kept
         }
-        file.update { TimeCardKept(made.copy(from = from, madeAt = now)) }
+        file.update { TimeCardKept(made.copy(from = from, madeAt = now, shown = shown)) }
         AppLog.i("TimeCard", "Made for $today in ${System.currentTimeMillis() - now}ms: " +
             made.lists.joinToString { "${it.title} (${it.songIds.size})" }.ifEmpty { "no look back has enough plays" } + " · " +
             made.ranges.joinToString { "${it.range}: ${it.songs?.songIds?.size ?: 0} songs, ${it.artists.size} artists, ${it.genres.size} genres" })

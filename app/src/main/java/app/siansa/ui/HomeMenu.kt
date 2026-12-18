@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Reorder
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +64,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.rounded.Close
 import app.siansa.data.HomeMenuItem
+import app.siansa.log.AppLog
+import kotlinx.coroutines.flow.first
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.material.icons.rounded.Casino
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.playback.Cast
@@ -102,6 +113,51 @@ internal fun glideEnd(moved: Boolean, row: Any?): GlideEnd = when {
     !moved -> GlideEnd.STAY_OPEN
     row != null -> GlideEnd.PICK
     else -> GlideEnd.CLOSE
+}
+
+/** What the menu button's ring says about syncing: nothing (the source filter's ring, if any), spinning, or red. */
+enum class MenuSyncRing { NONE, SYNCING, FAILED }
+
+/** The ring for a sync: spinning while anything syncs ([running]); red after the hold's run failed ([failed]). */
+internal fun menuSyncRing(running: Boolean, failed: Boolean): MenuSyncRing = when {
+    running -> MenuSyncRing.SYNCING
+    failed -> MenuSyncRing.FAILED
+    else -> MenuSyncRing.NONE
+}
+
+/**
+ * Whether the run a hold started failed, once it's over: the music's own sync ([musicFailed]), any of the
+ * users it synced ([guestErrors]) or the audiobooks ([bookError]).
+ */
+internal fun runFailed(musicFailed: Boolean, guestErrors: List<String?>, bookError: String?): Boolean =
+    musicFailed || guestErrors.any { it != null } || bookError != null
+
+/** How the first press went: let go of (a tap), slid past the slop, or taken away. Held still, it has no end yet. */
+internal enum class FirstPress { TAP, SLID, GONE }
+
+/** What a press on the menu button does when it can be held for Sync all. */
+internal enum class PressDoes { OPEN, GLIDE, SYNC_ALL, NOTHING }
+
+/** What a press does from how it went: a tap opens the menu, a slide glides through it, held still ([first] null:
+ *  still down at the long-press time) it's Sync all (issue #1746). */
+internal fun pressDoes(first: FirstPress?): PressDoes = when (first) {
+    FirstPress.TAP -> PressDoes.OPEN
+    FirstPress.SLID -> PressDoes.GLIDE
+    FirstPress.GONE -> PressDoes.NOTHING
+    null -> PressDoes.SYNC_ALL
+}
+
+/** Waits for the press [down] to be let go of or slide past [slop]; held still, it waits on (its caller times it out). */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.firstPress(
+    down: androidx.compose.ui.input.pointer.PointerInputChange, slop: Float,
+): FirstPress {
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return FirstPress.GONE
+        change.consume()
+        if (!change.pressed) return FirstPress.TAP
+        val d = change.position - down.position
+        if (glideMoved(d.x, d.y, slop)) return FirstPress.SLID
+    }
 }
 
 /** Play on…'s row: what it says, whether it's lit (something cast or connecting) and whether it offers Stop. */
@@ -186,6 +242,9 @@ fun rememberHomeMenuInfo(): HomeMenuInfo {
  * in the accent colour. It has a thin ring in the accent colour while the source filter hides something, a small dot while
  * something is cast, and shows the dice tumbling while a roll finds a song. A tap opens the menu; a press slid down
  * glides through it ([HomeMenuState]). Once a press starts here, the slide belongs to the menu, so Home doesn't scroll.
+ * With [onHold] (Sync all), a tap opens the menu at once, a press slid opens it to glide, and a press held still runs
+ * [onHold] without opening it. While music syncs the ring spins ([sync]), and turns red when the sync a hold started
+ * failed.
  */
 @Composable
 fun HomeMenuButton(
@@ -197,28 +256,38 @@ fun HomeMenuButton(
     size: Dp = MENU_CIRCLE,
     rolling: Boolean = false,
     rolls: Int = 0,
+    sync: MenuSyncRing = MenuSyncRing.NONE,
+    onHold: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val pick by rememberUpdatedState(onPick)
+    val holdAction by rememberUpdatedState(onHold)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val description = when {
         rolling -> "Rolling the dice…"
         else -> "Home menu: roll the dice, play on a TV or speaker, sources, arrange Home" +
             (if (casting) ". Something is playing on a TV or speaker" else "") +
-            (if (filterActive) ". The source filter hides some music" else "")
+            (if (filterActive) ". The source filter hides some music" else "") +
+            when (sync) {
+                MenuSyncRing.SYNCING -> ". Syncing"
+                MenuSyncRing.FAILED -> ". The last sync failed"
+                MenuSyncRing.NONE -> ""
+            }
     }
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
             .background(if (state.open) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh)
-            // A ring, not a fill: the lines stay the accent colour and must show on it.
-            .then(if (filterActive) Modifier.border(1.5.dp, Accent, CircleShape) else Modifier)
+            // A ring, not a fill: the lines stay the accent colour and must show on it. A sync's ring takes its place.
+            .then(if (filterActive && sync == MenuSyncRing.NONE) Modifier.border(1.5.dp, Accent, CircleShape) else Modifier)
             .onGloballyPositioned { coords = it; state.anchor = it.boundsInRoot() }
             .semantics {
                 contentDescription = description
                 role = Role.Button
                 onClick { if (state.open) state.close() else state.show(glide = false); true }
+                // Sync all is offered as an action of the button too, for TalkBack.
+                holdAction?.let { action -> customActions = listOf(CustomAccessibilityAction("Sync all") { action(); true }) }
             }
             .pointerInput(state) {
                 awaitEachGesture {
@@ -226,9 +295,32 @@ fun HomeMenuButton(
                     down.consume()
                     // Open already (the cross): a tap closes it; a glide from the cross still picks a place.
                     val wasOpen = state.open
-                    state.show(glide = true)
                     val slop = viewConfiguration.touchSlop
                     var moved = false
+                    val hold = holdAction
+                    if (hold != null && !wasOpen) {
+                        // The menu opens on a tap or a slide, never on a hold: held still, it's Sync all (issue #1746).
+                        val first = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { firstPress(down, slop) }
+                        when (pressDoes(first)) {
+                            PressDoes.OPEN -> {
+                                state.show(glide = false)
+                                return@awaitEachGesture
+                            }
+                            PressDoes.NOTHING -> return@awaitEachGesture
+                            PressDoes.GLIDE -> moved = true
+                            PressDoes.SYNC_ALL -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                hold()
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    change.consume()
+                                    if (!change.pressed) break
+                                }
+                                return@awaitEachGesture
+                            }
+                        }
+                    }
+                    state.show(glide = true)
                     var row: HomeMenuItem? = null
                     try {
                         while (true) {
@@ -264,6 +356,7 @@ fun HomeMenuButton(
             .testTag("homeMenu"),
         contentAlignment = Alignment.Center,
     ) {
+        if (sync != MenuSyncRing.NONE) SyncRing(sync, Modifier.matchParentSize())
         if (rolling) RollingDie(rolls, true, Accent, Modifier.size(MENU_ICON))
         // Open, the lines become a cross: the same button closes the menu.
         else Icon(if (state.open) Icons.Rounded.Close else Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
@@ -280,6 +373,37 @@ fun HomeMenuButton(
         }
     }
 }
+
+/**
+ * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once a second while it
+ * runs (still, with the phone's animations off), or a whole ring in the problem colour once it failed.
+ */
+@Composable
+private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val still = remember { animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    // Read while drawing, so a turn redraws the ring and nothing else.
+    val turn = if (sync == MenuSyncRing.SYNCING && !still) {
+        rememberInfiniteTransition(label = "homeMenuSync")
+            .animateFloat(0f, 360f, infiniteRepeatable(tween(SYNC_TURN_MS, easing = LinearEasing)), label = "homeMenuSyncTurn")
+    } else null
+    val colour = if (sync == MenuSyncRing.FAILED) MaterialTheme.colorScheme.error else Accent
+    Canvas(modifier.testTag(if (sync == MenuSyncRing.FAILED) "homeMenuSyncFailed" else "homeMenuSyncing")) {
+        val width = SYNC_RING.toPx()
+        val inset = width / 2
+        val box = androidx.compose.ui.geometry.Size(size.width - width, size.height - width)
+        if (sync == MenuSyncRing.FAILED) {
+            drawArc(colour, 0f, 360f, false, Offset(inset, inset), box, style = Stroke(width))
+        } else {
+            drawArc(colour, (turn?.value ?: 0f) - 90f, SYNC_SWEEP, false, Offset(inset, inset), box, style = Stroke(width, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** How long the sync ring takes to turn once, how much of it shows, and how thick it is. */
+private const val SYNC_TURN_MS = 1000
+private const val SYNC_SWEEP = 270f
+private val SYNC_RING = 2.dp
 
 /**
  * How far open the menu is, 0 to 1 (a touch past 1 on the way, and back): one soft spring that the top row's every
@@ -316,7 +440,7 @@ fun HomeMenuOverlay(state: HomeMenuState) {
 internal val MENU_CIRCLE = 36.dp
 
 /** The icon in the button. */
-private val MENU_ICON = 20.dp
+private val MENU_ICON = IconSize.Normal
 
 /**
  * The menu in the top row (the owner, 13 Nov: a pill each): the places in [order] as four pills of the notice chips'
@@ -410,3 +534,72 @@ private fun MenuPill(
 
 /** How much a pill grows under a gliding finger. */
 private const val MENU_PILL_CHOSEN_GROW = 1.08f
+
+/** The menu button's sync ring ([MenuSyncRing]) and what holding it does ([syncAll]). */
+class MenuSync(val ring: MenuSyncRing, val syncAll: () -> Unit)
+
+/**
+ * [MenuSync] for Home's menu button: the ring spins for every sync (the user in use, users shown with them, the
+ * audiobooks), and turns red only when the run a hold started failed, watched from start to end. The next sync
+ * that starts takes the red away. A hold while something syncs does nothing more than the ring already says.
+ */
+@Composable
+fun rememberMenuSync(): MenuSync {
+    val graph = LocalGraph.current
+    val context = LocalContext.current
+    val progress by graph.sync.progress.collectAsStateWithLifecycle()
+    val guestStates by graph.guests.state.collectAsStateWithLifecycle()
+    val books by graph.books.sync.collectAsStateWithLifecycle()
+    var failed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // The run a hold started, kept through a turn of the screen: a number for each (0: none watched) and what it
+    // synced, so the watch picks up where it was.
+    var runId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var runMusic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var runGuests by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>>(ArrayList()) }
+    var runBooks by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val running = progress.running || guestStates.values.any { it.running } || books.running
+    LaunchedEffect(running) { if (running) failed = false }
+    LaunchedEffect(runId) {
+        if (runId == 0) return@LaunchedEffect
+        val plan = SyncAllPlan(runMusic, runGuests, runBooks)
+        // Straight from the sources, not from what was drawn, so a quick start and end aren't missed between frames.
+        val anyRunning = kotlinx.coroutines.flow.combine(graph.sync.progress, graph.guests.state, graph.books.sync) { p, g, b ->
+            p.running || g.values.any { it.running } || b.running
+        }
+        if (kotlinx.coroutines.withTimeoutOrNull(RUN_START_MS) { anyRunning.first { it } } == null) {
+            AppLog.w("Home", "Sync all from the menu button: nothing started within ${RUN_START_MS / 1000} s")
+            runId = 0
+            return@LaunchedEffect
+        }
+        anyRunning.first { !it }
+        val guestsNow = graph.guests.state.value
+        failed = runFailed(
+            musicFailed = plan.inUse && graph.sync.progress.value.phase == app.siansa.data.SyncPhase.FAILED,
+            guestErrors = plan.guests.map { guestsNow[it]?.error },
+            bookError = graph.books.sync.value.error.takeIf { plan.books },
+        )
+        AppLog.i("Home", "Sync all from the menu button: " + if (failed) "failed" else "done")
+        runId = 0
+    }
+    val latestRunning by rememberUpdatedState(running)
+    return MenuSync(menuSyncRing(running, failed)) {
+        if (latestRunning) {
+            AppLog.i("Home", "Hold on the menu button: a sync is already running")
+            return@MenuSync
+        }
+        failed = false
+        val plan = graph.syncAllSources(app.siansa.data.Users.all(context), "Sync all (hold on Home's menu button)")
+        if (plan.inUse || plan.guests.isNotEmpty() || plan.books) {
+            runMusic = plan.inUse
+            runGuests = ArrayList(plan.guests)
+            runBooks = plan.books
+            runId = (runId % RUN_IDS) + 1
+        }
+    }
+}
+
+/** How long a hold's run has to start before it isn't watched for its end. */
+private const val RUN_START_MS = 15_000L
+
+/** Run numbers go round at this, so one is always new to the watch and never 0. */
+private const val RUN_IDS = 1_000_000

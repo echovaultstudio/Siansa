@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -52,7 +51,7 @@ fun SourcePickerScreen(nav: NavController) {
         ) {
             Text(
                 "Welcome to Siansa! Pick where your music lives. You can add smart extras on the next step.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = TextStyles.Detail,
                 modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
             )
             SourceKind.entries.forEach { kind ->
@@ -87,10 +86,10 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
             Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-            Text(kind.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colour ?: androidx.compose.ui.graphics.Color.Unspecified)
+            Text(kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour ?: androidx.compose.ui.graphics.Color.Unspecified)
             // Two lines for every source, so the rows are one height whether the text wraps or not.
             Text(
-                kind.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
@@ -125,19 +124,19 @@ fun SmartExtrasScreen(nav: NavController, sourceName: String) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                    Modifier.size(44.dp).clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Text(
                     smartExtrasName(BEATS_OFFERED),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyles.Heading,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = Space.Medium),
                 )
             }
-            Text(smartExtrasWords(BEATS_OFFERED, kind), style = MaterialTheme.typography.bodyMedium)
+            Text(smartExtrasWords(BEATS_OFFERED, kind), style = TextStyles.Detail)
             Button(
                 onClick = { AppLog.i("Setup", "Smart extras: yes"); nav.navigate(connectionsRoute(kind, extras = true)) },
                 modifier = Modifier.focusRing().fillMaxWidth().testTag("extrasYes"),

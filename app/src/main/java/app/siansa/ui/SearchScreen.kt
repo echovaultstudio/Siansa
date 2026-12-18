@@ -76,7 +76,6 @@ import app.siansa.data.bestFirst
 import app.siansa.data.RecentSearch
 import app.siansa.data.picture
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -316,7 +315,7 @@ private const val NAME_SEARCH_DELAY_MS = 350L
 internal const val SOUND_SEARCH_DELAY_MS = 900L
 
 /** The search box's corner (issue #373): fully round ends at its usual height. */
-private val SEARCH_CORNER = 28.dp
+private val SEARCH_CORNER = Corner.Sheet
 
 /**
  * The search box (issue #373): rounder, on a slightly lighter grey than the page. While Discover is on and nothing is
@@ -337,7 +336,7 @@ internal fun SearchBox(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.Page)) {
         // On Discover the pill takes the bar up to the magnifier and the word "Search", which stay to tap.
         val measurer = rememberTextMeasurer()
-        val style = LocalTextStyle.current.merge(MaterialTheme.typography.bodyLarge)
+        val style = LocalTextStyle.current.merge(TextStyles.Body)
         val word = with(LocalDensity.current) { measurer.measure(SEARCH_HINTS.last(), style, maxLines = 1).size.width.toDp() }
         val wide = (maxWidth - LEADING - word - Space.Section - Space.Small).coerceAtLeast(0.dp)
         OutlinedTextField(
@@ -363,7 +362,7 @@ internal fun SearchBox(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedBorderColor = Color.Transparent,
-                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                focusedBorderColor = Accent,  // the accent, whole: it was the theme's colour at 60 % (#1727)
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearchKey() }),
@@ -432,8 +431,8 @@ internal fun BarPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = lerp(accent, MaterialTheme.colorScheme.onPrimary, turned))
+        Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
     }
 }
 
@@ -469,85 +468,88 @@ private fun SearchResultsList(
     val byName = results != null && (results.artists.isNotEmpty() || results.albums.isNotEmpty() || results.songs.isNotEmpty())
         || !books.isNullOrEmpty()
     val bySound = !soundSongs.isNullOrEmpty()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
-        if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
-        if (results != null && !byName && !bySound && !soundBusy) {
-            item(key = "nothing") {
-                Text("Nothing found", modifier = Modifier.padding(Space.Page), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ListScrollBox(resultsState, Modifier.fillMaxSize(), top = 0.dp) {
+        LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+            if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
+            if (results != null && !byName && !bySound && !soundBusy) {
+                item(key = "nothing") {
+                    Text("Nothing found", modifier = Modifier.padding(Space.Page), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        // A few of each kind (beta #21); the section's title opens every match on a page of its own.
-        fun more(kind: SearchMore) { onOpen(); nav.navigate(searchMoreRoute(kind, query.trim())) }
-        if (results != null && results.artists.isNotEmpty()) {
-            item { SearchSectionTitle("Artists") { more(SearchMore.ARTISTS) } }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium)) {
-                    items(results.artists.take(SEARCH_PREVIEW), key = { it.id }) { artist ->
-                        Column(
-                            Modifier.width(96.dp).clickable { onOpen(); nav.navigate("artist/${artist.id}") }.padding(Space.Tight),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Cover(artist.picture, 150, Modifier.size(80.dp), CircleShape)
-                            Text(
-                                artist.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            // A few of each kind (beta #21); the section's title opens every match on a page of its own.
+            fun more(kind: SearchMore) { onOpen(); nav.navigate(searchMoreRoute(kind, query.trim())) }
+            if (results != null && results.artists.isNotEmpty()) {
+                item { SearchSectionTitle("Artists") { more(SearchMore.ARTISTS) } }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Medium)) {
+                        items(results.artists.take(SEARCH_PREVIEW), key = { it.id }) { artist ->
+                            Column(
+                                Modifier.width(96.dp).clickable { onOpen(); nav.navigate("artist/${artist.id}") }.padding(Space.Tight),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Cover(artist.picture, 150, Modifier.size(80.dp), CircleShape)
+                                Text(
+                                    artist.name,
+                                    style = TextStyles.Small,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        if (results != null && results.albums.isNotEmpty()) {
-            item { SearchSectionTitle("Albums") { more(SearchMore.ALBUMS) } }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
-                    items(results.albums.take(SEARCH_PREVIEW), key = { it.id }) { album ->
-                        Box(Modifier.width(150.dp)) {
-                            AlbumTile(album.name, album.artist, album.coverArt, onClick = { onOpen(); nav.navigate("album/${album.id}") })
+            if (results != null && results.albums.isNotEmpty()) {
+                item { SearchSectionTitle("Albums") { more(SearchMore.ALBUMS) } }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
+                        items(results.albums.take(SEARCH_PREVIEW), key = { it.id }) { album ->
+                            Box(Modifier.width(150.dp)) {
+                                AlbumTile(album.name, album.artist, album.coverArt, onClick = { onOpen(); nav.navigate("album/${album.id}") })
+                            }
                         }
                     }
                 }
             }
-        }
-        if (results != null && results.songs.isNotEmpty()) {
-            item { SearchSectionTitle("Songs") { more(SearchMore.SONGS) } }
-            itemsIndexed(results.songs.take(SEARCH_PREVIEW), key = { i, s -> "name-$i-${s.id}" }) { index, song ->
-                SongRow(song = song, onClick = { onOpen(); graph.player.play(results.songs, index) })
+            if (results != null && results.songs.isNotEmpty()) {
+                item { SearchSectionTitle("Songs") { more(SearchMore.SONGS) } }
+                itemsIndexed(results.songs.take(SEARCH_PREVIEW), key = { i, s -> "name-$i-${s.id}" }) { index, song ->
+                    SongRow(song = song, onClick = { onOpen(); graph.player.play(results.songs, index) })
+                }
             }
-        }
-        // Books and podcasts from Audiobookshelf, a row each, like albums (issue #531); a tile opens the book's page.
-        for ((podcast, title) in listOf(false to "Books", true to "Podcasts")) {
-            val hits = books.orEmpty().filter { it.podcast == podcast }
-            if (hits.isEmpty()) continue
-            item(key = "$title-title") { SectionTitle(title) }
-            item(key = "$title-row") {
-                LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
-                    items(hits.take(SEARCH_PREVIEW), key = { it.id }) { book ->
-                        Box(Modifier.width(150.dp).testTag("searchBook-${book.id}")) {
-                            AlbumTile(book.title, book.authors.joinToString(), book.cover, onClick = { onOpen(); nav.navigate("book/${book.id}") })
+            // Books and podcasts from Audiobookshelf, a row each, like albums (issue #531); a tile opens the book's page.
+            for ((podcast, title) in listOf(false to "Books", true to "Podcasts")) {
+                val hits = books.orEmpty().filter { it.podcast == podcast }
+                if (hits.isEmpty()) continue
+                item(key = "$title-title") { SectionTitle(title) }
+                item(key = "$title-row") {
+                    LazyRow(contentPadding = PaddingValues(horizontal = Space.Small)) {
+                        items(hits.take(SEARCH_PREVIEW), key = { it.id }) { book ->
+                            Box(Modifier.width(150.dp).testTag("searchBook-${book.id}")) {
+                                AlbumTile(book.title, book.authors.joinToString(), book.cover, onClick = { onOpen(); nav.navigate("book/${book.id}") })
+                            }
                         }
                     }
                 }
             }
-        }
-        if (canSound && (bySound || soundBusy)) {
-            item(key = "sound-title") { SearchSectionTitle("Sounds like “$query”") { more(SearchMore.SOUND) } }
-            if (soundBusy && soundSongs == null) {
-                item(key = "sound-busy") {
-                    Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (canSound && (bySound || soundBusy)) {
+                item(key = "sound-title") { SearchSectionTitle("Sounds like “$query”") { more(SearchMore.SOUND) } }
+                if (soundBusy && soundSongs == null) {
+                    item(key = "sound-busy") {
+                        Box(Modifier.fillMaxWidth().padding(Space.Page), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    }
+                }
+                val songs = soundSongs.orEmpty()
+                // Play and Shuffle are on the page the title opens, at the top (they sat halfway down here, beta #21).
+                if (songs.isNotEmpty()) {
+                    itemsIndexed(songs.take(SEARCH_PREVIEW), key = { i, s -> "sound-$i-${s.id}" }) { index, song ->
+                        SongRow(song = song, onClick = { onOpen(); graph.player.play(songs, index) })
+                    }
                 }
             }
-            val songs = soundSongs.orEmpty()
-            // Play and Shuffle are on the page the title opens, at the top (they sat halfway down here, beta #21).
-            if (songs.isNotEmpty()) {
-                itemsIndexed(songs.take(SEARCH_PREVIEW), key = { i, s -> "sound-$i-${s.id}" }) { index, song ->
-                    SongRow(song = song, onClick = { onOpen(); graph.player.play(songs, index) })
-                }
-            }
+            item { Spacer(Modifier.size(Space.Small)) }
         }
-        item { Spacer(Modifier.size(Space.Small)) }
     }
 }
 
@@ -569,11 +571,11 @@ private fun MakeVibeRow(query: String, nav: NavController, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) // spacing: exact
-        else Icon(DscvrStars, null, tint = MaterialTheme.colorScheme.primary)
+        else Icon(DscvrStars, null, tint = SparkleOrange)
         Spacer(Modifier.width(Space.Medium))
         Text(
             if (busy) "Making your vibe…" else "Make a vibe from “$query”",
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -597,14 +599,14 @@ private fun BrowseGrid(nav: NavController) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Radios", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
+            Text("Radios", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
         }
         items(moodRadios, key = { "mood-" + it.id }) { radio ->
             BrowseTile(radio.name, Color(radio.colors.first) to Color(radio.colors.second)) { nav.openMoodRadio(radio.id) }
         }
         if (genres.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Genres", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
+                Text("Genres", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
             }
             items(genres, key = { "genre-" + it.name }) { genre ->
                 BrowseTile(genre.name, genreColors(genre.name)) { nav.openGenreRadio(genre.name) }
@@ -637,12 +639,12 @@ private fun BrowseTile(
         modifier
             .fillMaxWidth()
             .height(96.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(Brush.linearGradient(listOf(colors.first, colors.second)))
             .clickable(onClick = onClick)
             .padding(Space.Medium),
     ) {
-        WholeWordsText(title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = textColor, maxLines = 2)
+        WholeWordsText(title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), color = textColor, maxLines = 2)
     }
 }
 
@@ -663,7 +665,7 @@ internal fun RecentSearchList(
     LazyColumn(Modifier.fillMaxSize().testTag("recentSearches"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text("Recent searches", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("recentTitle"))
+                Text("Recent searches", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("recentTitle"))
                 TextButton(onClick = onClear) { Text("Clear all") }
             }
         }
@@ -679,7 +681,7 @@ internal fun RecentSearchList(
                 Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     search.query,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(horizontal = Space.Page, vertical = RECENT_ROW_PAD),

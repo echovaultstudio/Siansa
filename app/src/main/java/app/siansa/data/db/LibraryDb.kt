@@ -142,6 +142,13 @@ interface LibraryDao {
     @Query("SELECT id, title, artist FROM songs WHERE 1 = 1" + VISIBLE_SONG)
     suspend fun songTitles(): List<SongTitleRow>
 
+    /** The user in use's own songs (not another user's), shown or not: what their history is matched against (issue #1788). */
+    @Query("SELECT id, title, artist FROM songs WHERE id NOT IN (SELECT id FROM sources)")
+    suspend fun ownSongTitles(): List<SongTitleRow>
+
+    @Query("SELECT * FROM songs WHERE id IN (:ids) AND id NOT IN (SELECT id FROM sources)")
+    suspend fun ownSongs(ids: List<String>): List<SongEntity>
+
     /** Every song, for Your Library's Songs (issue #497). */
     @Query("SELECT * FROM songs WHERE 1 = 1" + VISIBLE_SONG)
     suspend fun allSongs(): List<SongEntity>

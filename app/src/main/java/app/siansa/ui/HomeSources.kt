@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -40,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,6 +65,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.MusicFolder
 import app.siansa.data.Users
+import app.siansa.data.UserEntry
+import app.siansa.AppGraph
 import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
 
@@ -106,32 +106,20 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
     // The user in use's own music hidden (issue #427): instant, their settings and history stay in use.
     val ownHidden by graph.library.ownHidden.collectAsStateWithLifecycle()
     val libraryStatus by graph.library.status.collectAsStateWithLifecycle()
-    // A sync started from this sheet shows its progress and result here, as one small line (#220, #693).
-    var watching by remember { mutableStateOf(false) }
+    // A sync shows its progress and result here, as one small line (#220, #693): one started from this sheet, and one
+    // already running when it opens or starting while it's open (a hold on Home's menu button, issue #1746).
+    var watching by remember { mutableStateOf(progress.running) }
+    LaunchedEffect(progress.running) { if (progress.running) watching = true }
     // Audiobookshelf, listed with the music servers (issue #693).
     val bookSync by graph.books.sync.collectAsStateWithLifecycle()
-    var watchingBooks by remember { mutableStateOf(false) }
+    var watchingBooks by remember { mutableStateOf(bookSync.running) }
+    LaunchedEffect(bookSync.running) { if (bookSync.running) watchingBooks = true }
     val anySyncing = progress.running || guestStates.values.any { it.running } || bookSync.running
 
     fun syncAll() {
-        val plan = syncAllPlan(
-            inUseShown = !ownHidden,
-            guests = users.filter { it.id != Users.active }.associate { it.id to graph.guests.sameServerNow(it.id) },
-            shown = shown,
-            booksReady = settings.booksReady,
-        )
-        AppLog.i("Sources", "Sync all: ${plan.describe()}")
-        // The covers kept on the phone are checked too: missing ones fetched fresh, changed ones replaced.
-        graph.refreshCovers(afterSync = plan.inUse)
-        if (plan.inUse) {
-            watching = true
-            graph.sync.start(full = true)
-        }
-        plan.guests.forEach { graph.guests.sync(it, force = true) }
-        if (plan.books) {
-            watchingBooks = true
-            graph.scope.launch { graph.books.syncAll() }
-        }
+        val plan = graph.syncAllSources(users, "Sync all")
+        if (plan.inUse) watching = true
+        if (plan.books) watchingBooks = true
     }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -139,11 +127,11 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
         // On the TV the title row lands the remote and passes it to Sync all (the owner, 12 Nov).
         Row(Modifier.tvFocusGroup().padding(start = Space.Page, end = Space.Small).testTag("sourcesTitle"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Sources", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Whose music shows, everywhere in the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Sources", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+                Text("Whose music shows, everywhere in the app", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = ::syncAll, enabled = !anySyncing, modifier = Modifier.testTag("syncAll")) {
-                Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp))
+                Icon(Icons.Rounded.Sync, null, Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(Space.Tight))
                 Text(if (anySyncing) "Syncing…" else "Sync all")
             }
@@ -155,7 +143,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             status = "Everything that isn't on your phone is hidden. Handy on a flight.",
             icon = Icons.Rounded.DownloadForOffline,
             trailing = {
-                Switch(checked = settings.downloadedOnly, onCheckedChange = null, modifier = Modifier.testTag("downloadedOnly"))
+                SiansaSwitch(checked = settings.downloadedOnly, onCheckedChange = null, modifier = Modifier.testTag("downloadedOnly"))
             },
             modifier = Modifier.toggleable(settings.downloadedOnly, role = Role.Switch) { on ->
                 AppLog.i("Sources", "Only downloaded music: $on")
@@ -269,7 +257,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
         Text(
             if (users.size > 1) "Users on the same server can be shown together. Your history, playlists and settings stay with the user in use."
             else "Add another user in Settings › Your server to show their music here too.",
-            style = MaterialTheme.typography.bodySmall,
+            style = TextStyles.Small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Space.Medium, bottom = Space.Page, start = Space.Page, end = Space.Page),
         )
@@ -310,7 +298,7 @@ internal fun SourceCard(
             IconButton(onClick = onSync, enabled = shown && !syncing && canSync, modifier = Modifier.testTag("source-sync")) {
                 Icon(Icons.Rounded.Sync, if (syncing) "Syncing $name" else "Sync $name")
             }
-            if (icon == null) Switch(
+            if (icon == null) SiansaSwitch(
                 checked = shown,
                 onCheckedChange = { onToggle() },
                 enabled = canToggle,
@@ -361,12 +349,12 @@ internal fun SourceRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface)
-                    else Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    else Text(name.take(1).uppercase(), style = TextStyles.Heading, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(Space.Medium))
                 Column(Modifier.weight(1f).alpha(if (dimmed) 0.6f else 1f)) {
-                    Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    Text(name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(status, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                 }
             }
             under?.let {
@@ -385,7 +373,7 @@ internal fun SourceRow(
 @Composable
 internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     // The listening pages' faint tile when it's on, only an edge when it's off (the owner, 12 Nov).
-    val shape = RoundedCornerShape(50)
+    val shape = Corner.Round
     Row(
         Modifier
             .clip(shape)
@@ -398,13 +386,13 @@ internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (on) {
-            Icon(Icons.Rounded.Check, null, Modifier.size(16.dp), tint = Accent)
+            Icon(Icons.Rounded.Check, null, Modifier.size(IconSize.Small), tint = Accent)
             Spacer(Modifier.width(Space.Tight))
         }
         // One line in its rounded box: a long library name ends in "…" rather than spilling out of it (issue #1710).
         Text(
             name,
-            style = MaterialTheme.typography.labelMedium,
+            style = TextStyles.Small.medium,
             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -416,7 +404,7 @@ internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: (
 internal fun PanelLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
+        style = TextStyles.Small.medium,
         fontWeight = FontWeight.Bold,
         letterSpacing = 2.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -446,22 +434,22 @@ internal fun SourceChips(onOpen: () -> Unit) {
                             Icon(
                                 if (label == DOWNLOADED_CHIP) Icons.Rounded.DownloadForOffline else Icons.Rounded.Group,
                                 null,
-                                Modifier.size(16.dp),
+                                Modifier.size(IconSize.Small),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                             Spacer(Modifier.width(Space.Small))
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                     }
                 }
             }
         }
         if (connection.offline && !settings.downloadedOnly && !shelf.isEmpty) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CloudOff, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(Space.Medium))
-                    Text("You're offline. Show only downloaded music?", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("You're offline. Show only downloaded music?", style = TextStyles.Detail, modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         AppLog.i("Sources", "Only downloaded music: on (offered while offline)")
                         graph.settings.setDownloadedOnly(true)
@@ -541,12 +529,12 @@ internal fun SyncStrip(text: String, running: Boolean, fraction: Float?, done: B
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (done) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).testTag("source-sync-done"))
+                Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small).testTag("source-sync-done"))
                 Spacer(Modifier.width(Space.Tight))
             }
             Text(
                 text,
-                style = MaterialTheme.typography.bodySmall,
+                style = TextStyles.Small,
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -613,3 +601,24 @@ internal fun syncAllPlan(inUseShown: Boolean, guests: Map<Int, Boolean?>, shown:
         guests = guests.filter { (id, same) -> same == true && id in shown }.keys.sorted(),
         books = booksReady,
     )
+
+/**
+ * Sync all: the user in use's music in full (new music and changed tags), the users shown with it from the same
+ * server, and the audiobooks, with the covers kept on the phone checked too. Sources' Sync all and a hold on
+ * Home's menu button both do this. [why] names what started it, in the log. The plan it followed.
+ */
+internal fun AppGraph.syncAllSources(users: List<UserEntry>, why: String): SyncAllPlan {
+    val plan = syncAllPlan(
+        inUseShown = !library.ownHidden.value,
+        guests = users.filter { it.id != Users.active }.associate { it.id to guests.sameServerNow(it.id) },
+        shown = guests.shown.value,
+        booksReady = settings.current.booksReady,
+    )
+    AppLog.i("Sources", "$why: ${plan.describe()}")
+    // The covers kept on the phone are checked too: missing ones fetched fresh, changed ones replaced.
+    refreshCovers(afterSync = plan.inUse)
+    if (plan.inUse) sync.start(full = true)
+    plan.guests.forEach { guests.sync(it, force = true) }
+    if (plan.books) scope.launch { books.syncAll() }
+    return plan
+}

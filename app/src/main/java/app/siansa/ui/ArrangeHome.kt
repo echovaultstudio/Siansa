@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +57,6 @@ import androidx.compose.runtime.Composable
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.AppSettings
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -501,10 +499,10 @@ fun ArrangeHomeSheet(
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     // As a page, its title is the page's (the owner, 17 Nov: Arrange Home has its own page in Home page).
-                    if (!asPage) Text("Arrange Home", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (!asPage) Text("Arrange Home", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                     Text(
                         "What's on Home, in what order, and how its cards look.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -541,7 +539,7 @@ fun ArrangeHomeSheet(
                 CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
                 Text(
                     "Every card on Home, not the shortcuts. A card can have its own under its cog.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
                 )
             }
@@ -566,7 +564,7 @@ fun ArrangeHomeSheet(
                     // Plain rows (the owner, 12 Nov): only the one being held is a lifted card.
                     Surface(
                         color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(Corner.Card),
                         modifier = Modifier
                             .then(
                                 if (lifted) Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null)
@@ -574,7 +572,7 @@ fun ArrangeHomeSheet(
                             )
                             .zIndex(if (lifted) 1f else 0f)
                             .graphicsLayer { translationY = if (lifted) offset else 0f }
-                            .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(12.dp)) else Modifier)
+                            .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(Corner.Card)) else Modifier)
                             .fillMaxWidth()
                             .pointerInput(row) {
                                 detectDragGesturesAfterLongPress(
@@ -602,13 +600,13 @@ fun ArrangeHomeSheet(
                                         )
                                     }
                                     .padding(horizontal = Space.Small, vertical = Space.Page)
-                                    .size(24.dp),
+                                    .size(IconSize.Normal),
                             )
                             // Hidden rows stay in the list, dimmed, so they keep their place and can come back.
                             Column(Modifier.weight(1f).padding(start = Space.Tight, top = Space.Small, bottom = Space.Small).alpha(if (isHidden) 0.6f else 1f)) {
                                 Text(
                                     label,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = TextStyles.Body,
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // Rows Siansa Beats fills carry a small tag (the owner, 26 Nov), and Today's mix, empty then, says so.
@@ -653,7 +651,7 @@ fun ArrangeHomeSheet(
             // One grouped list (the owner, 13 Nov): the rows on a raised surface, a hairline between them.
             LazyColumn(
                 state = list, userScrollEnabled = dragging == null,
-                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
+                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
                 // As a page, it runs on behind the mini player and the tabs, its last row scrolling clear of them (issue
                 // #1674); as a sheet, it's above them already and stays as it was.
                 contentPadding = if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)
@@ -668,7 +666,7 @@ fun ArrangeHomeSheet(
                 if (off.isNotEmpty()) {
                     item(key = "hiddenHeading") {
                         Text(
-                            "Hidden".uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                            "Hidden".uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em),
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth().hairlineAbove()
                                 .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
@@ -789,9 +787,9 @@ internal fun HomeLookDialog(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
                 CardLookSample(if (colour == CardLook.AS_HOME) asHome else colour, Modifier.size(SHEET_SAMPLE))
                 Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, style = TextStyles.Title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpenSettings == null) {
-                        Text(rowSummary(look, style, pictureStyle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(rowSummary(look, style, pictureStyle), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("rowSummary"))
                     }
                 }
@@ -823,7 +821,7 @@ internal fun HomeLookDialog(
             SheetPart("Look")
             if (onOpenSettings != null) {
                 // Your cards: each is its own row in its own look, set where the card is made.
-                Text("Each of your cards has its own look, set with the card.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Each of your cards has its own look, set with the card.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onOpenSettings, modifier = Modifier.testTag("homeLookCardsSettings")) { Text("Your cards in Settings") }
             } else {
                 // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is" (the owner,
@@ -998,7 +996,7 @@ private fun PictureChips(
                 FilterChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
             }
         }
-        Text(style.blurb + ".", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(style.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -1015,7 +1013,7 @@ internal fun CoverGridSteppers(size: app.siansa.data.CoverGridSize, modifier: Mo
         GridStepper("Rows", size.rows, app.siansa.data.CoverGridSize.ROWS, "coverGridRows") { onChange(size.copy(rows = it)) }
         Text(
             if (size.named) "${size.count} covers, with their names." else "${size.count} covers; names show up to ${app.siansa.data.CoverGridSize.NAMED_COLUMNS} columns.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -1023,11 +1021,11 @@ internal fun CoverGridSteppers(size: app.siansa.data.CoverGridSize, modifier: Mo
 @Composable
 private fun GridStepper(label: String, value: Int, range: IntRange, tag: String, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = TextStyles.Body, modifier = Modifier.weight(1f))
         IconButton(onClick = { onChange(value - 1) }, enabled = value > range.first, modifier = Modifier.testTag("$tag-less")) {
             Icon(androidx.compose.material.icons.Icons.Rounded.Remove, contentDescription = "Fewer ${label.lowercase()}")
         }
-        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag(tag))
+        Text("$value", style = TextStyles.Heading, modifier = Modifier.testTag(tag))
         IconButton(onClick = { onChange(value + 1) }, enabled = value < range.last, modifier = Modifier.testTag("$tag-more")) {
             Icon(androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "More ${label.lowercase()}")
         }
@@ -1054,11 +1052,11 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             Column(Modifier.testTag("createCardKinds")) {
                 NewCard.entries.forEach { kind ->
                     Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Create a ${kind.label} card") { onPick(kind.id) }.padding(vertical = Space.Small).testTag("createCard-${kind.id}")) {
-                        Text(kind.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        Text(kind.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(kind.label, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(kind.hint, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("It shows on Home in Your cards.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("It shows on Home in Your cards.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Space.Small))
             }
         },
@@ -1070,8 +1068,8 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun SheetLabel(text: String, note: String? = null) {
     Row(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em))
-        if (note != null) Text(" · $note", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+        Text(text.uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em))
+        if (note != null) Text(" · $note", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -1090,21 +1088,21 @@ private fun Modifier.hairlineAbove(): Modifier {
 internal fun SpacingRow(gap: Int, onChange: (Int) -> Unit) {
     // As wide as the longest step's name at the phone's font size, on one line (issue #694), so the slider keeps
     // its length as the name changes.
-    val style = MaterialTheme.typography.bodyMedium
+    val style = TextStyles.Detail
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val labelWidth = androidx.compose.runtime.remember(style, density) {
         with(density) { HOME_GAP_LABELS.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("homeSpacing"), verticalAlignment = Alignment.CenterVertically) {
-        Text("Spacing", style = MaterialTheme.typography.bodyLarge)
+        Text("Spacing", style = TextStyles.Body)
         Spacer(Modifier.width(Space.Page))
         Slider(
             value = gap.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = 0f..AppSettings.HOME_GAP_MAX.toFloat(),
             steps = AppSettings.HOME_GAP_MAX - 1,
-            colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
+            colors = sliderColours(),
             modifier = Modifier.weight(1f).testTag("homeSpacingSlider"),
         )
         Spacer(Modifier.width(Space.Page))
@@ -1271,9 +1269,9 @@ internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): 
 @Composable
 private fun RowTag(text: String) {
     Text(
-        text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+        text, style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.primary,
         // Tagged before its inner room, so a test measures the tag as seen, like the two-part one's (#1633).
-        modifier = Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+        modifier = Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
             .testTag("arrangeRowTag").padding(horizontal = Space.Small, vertical = 2.dp),  // spacing: exact (a tag's inner)
     )
 }
@@ -1285,11 +1283,11 @@ private fun RowTag(text: String) {
 @Composable
 private fun WhoseRowTag(from: String, who: String) {
     val accent = MaterialTheme.colorScheme.primary
-    Row(Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(6.dp)).testTag("arrangeRowTag")) {
+    Row(Modifier.padding(top = Space.Tight).clip(RoundedCornerShape(Corner.Piece)).testTag("arrangeRowTag")) {
         // One line each: a long name ends in "…" rather than wrapping the tag.
-        Text(from, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, softWrap = false,
+        Text(from, style = TextStyles.Small.medium, color = accent, maxLines = 1, softWrap = false,
             modifier = Modifier.background(accent.copy(alpha = 0.12f)).padding(horizontal = Space.Small, vertical = 2.dp))  // spacing: exact (a tag's inner)
-        Text(who, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
+        Text(who, style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).background(accent).testTag("arrangeRowWhose").padding(horizontal = Space.Small, vertical = 2.dp))  // spacing: exact (a tag's inner)
     }
@@ -1406,7 +1404,7 @@ internal fun MemoryStyleDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (!look.history) {
-                    Text(OnThisDay.NEEDS, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(OnThisDay.NEEDS, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = Space.Small).testTag("memoryNeeds"))
                 }
                 Column(Modifier.selectableGroup().testTag("memoryStyles")) {
@@ -1419,14 +1417,14 @@ internal fun MemoryStyleDialog(
                         ) {
                             androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
                             Column(Modifier.padding(start = Space.Medium)) {
-                                Text(style.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
-                                Text(style.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(style.label, style = TextStyles.Body, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
+                                Text(style.blurb, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
                 // Which cards it has (the owner, 1 Dec): each on or off; the last one on stays.
-                Text("Cards", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                Text("Cards", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryCards"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     OnThisDay.KINDS.forEach { kind ->
                         val shown = kind.id !in look.hidden
@@ -1434,7 +1432,7 @@ internal fun MemoryStyleDialog(
                             label = { Text(OnThisDay.label(kind)) }, modifier = Modifier.testTag("memoryCard-${kind.id}"))
                     }
                 }
-                Text("Shows", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                Text("Shows", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryOf.entries.forEach { o ->
                         FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
@@ -1442,7 +1440,7 @@ internal fun MemoryStyleDialog(
                 }
                 // A card of colour alone has no pictures to lay out.
                 if (look.of != MemoryOf.COLOUR) {
-                    Text("Pictures", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Space.Small))
+                    Text("Pictures", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         MemoryPicture.entries.forEach { p ->
                             FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
@@ -1490,7 +1488,7 @@ internal fun <T> ColourSwatches(
     onPick: (T) -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-        if (title != null) Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title != null) Text(title, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         options.chunked(SWATCHES_A_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 row.forEach { c ->
@@ -1508,7 +1506,7 @@ internal fun <T> ColourSwatches(
                                 .padding(Space.Tight).clip(CircleShape)
                                 .background(Brush.verticalGradient(listOf(top, foot))),
                         )
-                        Text(label(c), style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        Text(label(c), style = TextStyles.Small.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                     }
@@ -1528,4 +1526,4 @@ internal fun cardSwatchFade(look: CardLook, home: CardLook): Pair<androidx.compo
 }
 
 private val LISTEN_SWATCH = 52.dp
-private val LISTEN_SWATCH_CORNER = 12.dp
+private val LISTEN_SWATCH_CORNER = Corner.Card

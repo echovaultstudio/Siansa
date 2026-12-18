@@ -107,8 +107,8 @@ class SettingsLayoutTest {
         }
         // Home: the top of Home, the notices, the rows and the menu's order.
         assertEquals(listOf("Top of Home", "Kinds of notice", "Your own notices", "Rows", "Home menu", "Related"), groups("SettingsPages.kt", "fun HomeSettingsScreen(", "fun NoticeKinds("))
-        // Theme: light or dark, the colours with dynamic colours, the status bar and animated covers.
-        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Screen", "Covers"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        // Theme: light or dark, the colours with dynamic colours, the icons, the status bar and animated covers.
+        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen", "Covers"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
         // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
         // all under Navigation since 6 Dec.
         assertEquals(listOf("Buttons", "Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
@@ -117,7 +117,7 @@ class SettingsLayoutTest {
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
         // Siansa Beats on this TV is the TV's only (issue #1695), before where plays are sent.
         assertEquals(listOf("When a song counts", "Siansa Beats on this TV", "Where plays are sent", "Last.fm", "ListenBrainz / Koito", "Time Machine"), groups("ScrobblingScreen.kt", "fun ScrobblingScreen(", "private fun Status("))
-        assertEquals(listOf("Backup file", "Automatic"), groups("BackupScreen.kt", "fun BackupScreen(", "restoreUri?.let"))
+        assertEquals(listOf("Backup file", "Siansa Beats"), groups("BackupScreen.kt", "fun BackupScreen(", "restoring?.let"))
         assertEquals(listOf("Something wrong?", "Logs", "Related"), groups("SettingsHub.kt", "fun HelpScreen(", "internal fun RelatedLink("))
         assertEquals(listOf("Siansa", "Read"), groups("AboutScreen.kt", "fun AboutScreen(", "\u0000"))
         assertTrue(source("ScrobblingScreen.kt").contains("\"Show songs not in your library\""))

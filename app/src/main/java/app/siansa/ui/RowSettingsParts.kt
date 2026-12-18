@@ -21,9 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,7 +52,7 @@ internal fun SheetPart(title: String) {
     Text(
         title.uppercase(),
         Modifier.padding(top = Space.Page, bottom = Space.Tight),
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)),
+        style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)),
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -68,11 +66,11 @@ internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: Stri
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = TextStyles.Body)
+            Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
+        SiansaSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
     }
 }
 
@@ -89,13 +87,13 @@ internal fun ValueLine(title: String, value: String, open: Boolean, tag: String,
                 .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, Modifier.widthIn(max = titleMost), style = MaterialTheme.typography.bodyLarge)
+            Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body)
             Spacer(Modifier.width(Space.Medium))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
                 Text(
                     value,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
                     color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -132,14 +130,14 @@ internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: L
                 for (look in row) {
                     val on = look == chosen
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .border(BorderStroke(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent), RoundedCornerShape(10.dp))
+                        Modifier.weight(1f).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .border(BorderStroke(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent), RoundedCornerShape(Corner.Piece))
                             .clickable(role = Role.RadioButton, onClickLabel = look.hint) { onPick(look) }
                             .semantics { selected = on }.padding(Space.Small).testTag("homeLook-${look.id}"),
                         verticalArrangement = Arrangement.spacedBy(Space.Tight),
                     ) {
                         LookPicture(look, Modifier.fillMaxWidth().height(LOOK_PICTURE))
-                        Text(look.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Text(look.label, style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -154,8 +152,8 @@ internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: L
 private fun LookPicture(look: HomeLook, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
     val soft = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-    val block = RoundedCornerShape(3.dp)
-    Box(modifier.clip(RoundedCornerShape(6.dp)).background(Brush.linearGradient(listOf(soft, Color.Transparent))).padding(Space.Tight), contentAlignment = Alignment.Center) {
+    val block = RoundedCornerShape(Corner.Piece)
+    Box(modifier.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(soft, Color.Transparent))).padding(Space.Tight), contentAlignment = Alignment.Center) {
         when (look) {
             // One big card, the next one's edge beside it.
             HomeLook.BIG -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight), verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +184,7 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                     }
                 }
             }
-            HomeLook.BUTTON -> Box(Modifier.fillMaxWidth().height(LOOK_BLOCK_SMALL).clip(RoundedCornerShape(50)).background(ink))
+            HomeLook.BUTTON -> Box(Modifier.fillMaxWidth().height(LOOK_BLOCK_SMALL).clip(Corner.Round).background(ink))
         }
     }
 }
@@ -230,10 +228,7 @@ internal fun <T> StopSlider(
             steps = options.size - 2,
             // The part past the thumb is quiet, so where the thumb stands shows at a glance (the theme's own made the
             // whole track one colour).
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            colors = sliderColours(),
             modifier = Modifier.fillMaxWidth().testTag(sliderTag),
         )
         androidx.compose.ui.layout.Layout(
@@ -242,7 +237,7 @@ internal fun <T> StopSlider(
                     val chosen = option == selected
                     Text(
                         label(option),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = TextStyles.Detail.medium,
                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                         color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -286,4 +281,4 @@ internal fun stopLabelLeft(index: Int, count: Int, width: Int, own: Int): Int {
     return (centre - own / 2f).toInt().coerceIn(0, (width - own).coerceAtLeast(0))
 }
 
-private val STOP_LABEL_CORNER = 8.dp
+private val STOP_LABEL_CORNER = Corner.Piece

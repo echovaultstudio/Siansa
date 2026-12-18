@@ -90,50 +90,65 @@ class DevBuilds(unittest.TestCase):
         subprocess.run(["git", "commit", "-q", "-m", name], check=True, env=env)
         return self.run_git("rev-parse", "HEAD")
 
-    def test_unreleased_notes_newest_first_and_new_ones_on_top(self):
+    def test_every_change_since_the_release_in_the_order_added(self):
         self.add("fix-a.md", "### Fixed\n- **A fix.** Out on main.\n", when=1_762_800_000)  # 10 Nov 2025
         self.run_git("checkout", "-q", "-b", "dev")
-        self.add("old.md", "### Added\n- **Old feature.** Text.\n", when=1_762_900_000)
-        last_build = self.add("older.md", "### Changed\n- **Older change.**\n  more of it\n", when=1_762_950_000)
-        self.add("new.md", "<!-- release: minor -->\n### Added\n- **New feature.** Text.\n", when=1_763_000_000)
+        self.add("old.md", "### Added\n- **Old feature.** Text.\n", when=1_762_900_000)  # 11 Nov
+        last_build = self.add("older.md", "### Changed\n- **Older change.**\n  more of it\n", when=1_762_950_000)  # 12 Nov
+        self.add("new.md", "<!-- release: minor -->\n### Added\n- **New feature.** Text.\n", when=1_763_000_000)  # 13 Nov
         # main releases fix-a: its note is taken out there; dev still has it until main is merged into dev.
         self.run_git("checkout", "-q", "main")
         self.run_git("rm", "-q", "changelog.d/fix-a.md")
         self.run_git("commit", "-q", "-m", "release")
         self.run_git("checkout", "-q", "dev")
 
-        # A build after another: only what's new since it, and how many earlier changes it carries.
+        # A build after another: still every change since the release, oldest first, the new one marked.
         out = rn.dev_notes(main="main", since=last_build, released="1.1.0")
-        self.assertTrue(out.startswith("## New in this build\n"))
-        self.assertIn("- Added · **New feature.** Text.", out)
-        self.assertNotIn("Old feature", out)
-        self.assertNotIn("Older change", out)
+        self.assertTrue(out.startswith("## Everything since Siansa 1.1.0\n"))
+        self.assertIn("3 changes, in the order they were added. 1 is new in this build, marked New.", out)
         self.assertNotIn("A fix.", out)  # released
         self.assertNotIn("release: minor", out)
-        self.assertIn("from earlier ones: 2 more changes since Siansa 1.1.0", out)
-        # The same commit built again: nothing new, still the count.
-        again = rn.dev_notes(main="main", since=self.run_git("rev-parse", "HEAD"), released="1.1.0")
-        self.assertIn("Nothing new in the changelog since the last build.", again)
-        self.assertIn("3 more changes", again)
-        # A release's first build: everything not released, newest first, by the day it was added.
-        out = rn.dev_notes(main="main", since=None, released="1.1.0")
-        self.assertTrue(out.startswith("## What's coming since Siansa 1.1.0\n"))
-        self.assertNotIn("A fix.", out)
-        new_at, old_at, older_at = out.index("New feature"), out.index("Old feature"), out.index("Older change")
-        self.assertLess(new_at, older_at)
-        self.assertLess(older_at, old_at)  # newest first
+        old_at, older_at, new_at = out.index("Old feature"), out.index("Older change"), out.index("New feature")
+        self.assertLess(old_at, older_at)
+        self.assertLess(older_at, new_at)  # oldest first
+        self.assertIn("- New · Added · **New feature.** Text.", out)
+        self.assertIn("- Added · **Old feature.** Text.", out)  # not new: no mark
         self.assertIn("- Changed · **Older change.**\n  more of it", out)  # a note's further lines are kept
-        self.assertIn("### 12 Nov 2025", out)
+        self.assertIn("### 11 Nov 2025", out)
+        self.assertLess(out.index("### 11 Nov 2025"), out.index("### 13 Nov 2025"))
+        # The same commit built again: the whole list, nothing marked new.
+        again = rn.dev_notes(main="main", since=self.run_git("rev-parse", "HEAD"), released="1.1.0")
+        self.assertIn("Nothing new since the last build.", again)
+        self.assertNotIn("- New ·", again)
+        self.assertIn("Old feature", again)
+        # A build without a last one: the whole list, nothing marked.
+        first = rn.dev_notes(main="main", since=None, released="1.1.0")
+        self.assertIn("3 changes, in the order they were added.", first)
+        self.assertNotIn("New", first.replace("New feature", ""))
 
-    def test_without_a_last_build_or_notes(self):
+    def test_after_a_release_only_what_came_since(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("before.md", "### Fixed\n- **Before.**\n", when=1_762_900_000)
+        # main releases it: the note goes from changelog.d/ on main.
+        self.run_git("checkout", "-q", "main")
+        self.run_git("merge", "-q", "--no-ff", "dev", "-m", "dev into main")
+        self.run_git("rm", "-q", "changelog.d/before.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "dev")
+        last_build = self.run_git("rev-parse", "HEAD")
+        self.add("after.md", "### Added\n- **After.**\n", when=1_763_000_000)
+        out = rn.dev_notes(main="main", since=last_build, released="1.2.0")
+        self.assertIn("## Everything since Siansa 1.2.0", out)
+        self.assertNotIn("Before.", out)
+        self.assertIn("- New · Added · **After.**", out)
+
+    def test_without_notes_or_a_known_last_build(self):
         self.run_git("checkout", "-q", "-b", "dev")
         self.assertIn("Nothing yet", rn.dev_notes(main="main", since=None, released="1.1.0"))
         self.add("one.md", "### Fixed\n- **One.**\n", when=1_763_000_000)
         out = rn.dev_notes(main="main", since=None)
-        self.assertNotIn("New in this build", out)
+        self.assertIn("## Everything since the last release", out)
         self.assertIn("- Fixed · **One.**", out)
         # A last build git doesn't know (history too short): every note counts as new, none is lost.
         unknown = rn.dev_notes(main="main", since="0" * 40)
-        self.assertIn("New in this build", unknown)
-        self.assertIn("- Fixed · **One.**", unknown)
-        self.assertNotIn("from earlier ones", unknown)
+        self.assertIn("- New · Fixed · **One.**", unknown)

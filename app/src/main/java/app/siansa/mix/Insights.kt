@@ -378,7 +378,7 @@ class Insights(private val graph: AppGraph) {
         title: String, subtitle: String, plays: List<PlayEvent>, before: List<PlayEvent>,
         genresUp: List<String>, genresDown: List<String>,
     ): ListeningReport {
-        val songs = graph.library.songs(plays.map { it.id }.distinct()).associateBy { it.id }
+        val songs = graph.library.listeningSongs(plays.map { it.id }.distinct()).associateBy { it.id }
         val artists = plays.groupBy { normalizeKey(it.artist) }
             .map { (_, list) -> Played(list.first().artist, null, list.size.toLong()) }.sortedByDescending { it.count }
         val prevArtists = before.groupBy { normalizeKey(it.artist) }
@@ -418,8 +418,9 @@ class Insights(private val graph: AppGraph) {
         val version = graph.library.version.value
         cachedIndex?.takeIf { it.first == version }?.second ?: run {
             val started = System.currentTimeMillis()
-            // Any version of a played song in the library counts here (issue #661).
-            val index = SongIndex(graph.library.songTitles().map { SongIndex.Entry(it.id, it.title, it.artist) }, versions = true)
+            // Any version of a played song in the library counts here (issue #661); your own songs while they're hidden
+            // (issue #1788).
+            val index = SongIndex(graph.library.listeningTitles().map { SongIndex.Entry(it.id, it.title, it.artist) }, versions = true)
             AppLog.d("TimeMachine", "Song index: ${index.size} songs in ${System.currentTimeMillis() - started}ms")
             cachedIndex = version to index
             index
@@ -581,7 +582,7 @@ class Insights(private val graph: AppGraph) {
         val seen = HashSet<String>()
         val ranked = rankWithMissing(shown, limit) { p -> index.find(p.artist, p.title.orEmpty()) }
             .filter { (_, id) -> id == null || seen.add(id) }
-        val songs = graph.library.songs(ranked.mapNotNull { it.second }).associateBy { it.id }
+        val songs = graph.library.listeningSongs(ranked.mapNotNull { it.second }).associateBy { it.id }
         val tracks = ranked.mapNotNull { (p, id) ->
             val song = id?.let { songs[it] ?: return@mapNotNull null }
             RankedTrack(p.title.orEmpty(), p.artist, p.count, song)
@@ -594,7 +595,7 @@ class Insights(private val graph: AppGraph) {
     /** From Siansa's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. */
     private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine {
         val events = graph.history.all().filter { it.at / 1000 in fromSec until toSec && !it.skipped }
-        val songs = graph.library.songs(events.map { it.id }.distinct()).associateBy { it.id }
+        val songs = graph.library.listeningSongs(events.map { it.id }.distinct()).associateBy { it.id }
         val tracks = events.groupBy { it.id }.entries.filter { songs[it.key] != null }
             .sortedByDescending { it.value.size }.take(limit)
             .map { (id, list) -> RankedTrack(list.first().title, list.first().artist, list.size.toLong(), songs[id]) }

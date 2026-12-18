@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import app.siansa.playback.SongRegistry
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -398,7 +397,7 @@ internal fun LevellingNow(settings: AppSettings) {
             null,
             tint = if (decision.source == Levelling.Source.PLUGIN) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

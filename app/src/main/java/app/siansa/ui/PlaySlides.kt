@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -318,7 +317,7 @@ internal fun PlayButton(
             contentAlignment = Alignment.Center,
         ) {
             if (djMix && slides.grooves) Grooves(playing, Modifier.fillMaxSize().testTag("playGrooves"))
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = onAccent, modifier = Modifier.size(38.dp))
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = onAccent, modifier = Modifier.size(IconSize.Big))
         }
         // On the way to the DJ mix bar the bar itself is the choice: nothing beside the button.
         if (state != null && !state.bar) {
@@ -408,7 +407,7 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
                 androidx.compose.foundation.layout.Spacer(Modifier.size(Space.Medium))
                 Text(
                     name,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = TextStyles.Headline,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
@@ -424,7 +423,7 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
                     }
                     Text(
                         action,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = TextStyles.Body,
                         color = Color.White.copy(alpha = LABEL_HINT),
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -435,7 +434,7 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
                     androidx.compose.foundation.layout.Spacer(Modifier.size(Space.Small))
                     Text(
                         place.hint(starting),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = TextStyles.Detail,
                         color = Color.White.copy(alpha = LABEL_HINT),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 3,
@@ -508,11 +507,11 @@ private val SLIDE_ARM = PLAY_SIZE / 2 + Space.Small
 private val SLIDE_REACH = PLAY_SIZE / 2 + Space.Page + 18.dp
 private val CHOICE_SIZE = 36.dp
 private val CHOICE_SIZE_RESTING = 30.dp
-private val CHOICE_ICON = 20.dp
+private val CHOICE_ICON = IconSize.Normal
 private const val RESTING_ALPHA = 0.18f
 private const val LABEL_FADE_MS = 140
-private val LABEL_ICON = 48.dp
-private val LABEL_ARROW = 20.dp
+private val LABEL_ICON = 48.dp  // icon: exact
+private val LABEL_ARROW = IconSize.Normal
 private const val LABEL_FAINT = 0.6f
 private const val LABEL_HINT = 0.85f
 private val COVER_BLUR_SLIDING = 10.dp

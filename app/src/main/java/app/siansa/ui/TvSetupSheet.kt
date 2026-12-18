@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -86,11 +85,11 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = Space.Page).testTag("tvSetup")) {
             Column(Modifier.padding(horizontal = Space.Page)) {
-                Text("Set up your TV", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Set up your TV", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                 Text(
                     "Siansa on the TV at ${link.host} gets what's switched on, with the logins from this phone. " +
                         "It goes straight to the TV on your home network, locked with the TV's code.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = TextStyles.Small,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -134,7 +133,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                 Text(
                     "The TV couldn't be set up. Check it's on the same Wi-Fi as this phone and still shows its code; if it says why, fix that and try again.",
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                 )
             }
@@ -189,7 +188,7 @@ internal fun TvSetupServerRow(
         icon = null,
         dimmed = !picked,
         modifier = Modifier.toggleable(picked, role = Role.Switch, onValueChange = onToggle).testTag("tvSetupServer"),
-        trailing = { Switch(checked = picked, onCheckedChange = null) },
+        trailing = { SiansaSwitch(checked = picked, onCheckedChange = null) },
         under = if (!picked || libraries.size < 2) null else {
             {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -209,7 +208,7 @@ internal fun TvSetupServiceRow(part: Pairing.Part, picked: Boolean, onToggle: (B
         icon = null,
         dimmed = !picked,
         modifier = Modifier.toggleable(picked, role = Role.Switch, onValueChange = onToggle).testTag("tvSetupService"),
-        trailing = { Switch(checked = picked, onCheckedChange = null) },
+        trailing = { SiansaSwitch(checked = picked, onCheckedChange = null) },
     )
 }
 
@@ -220,9 +219,9 @@ internal fun TvSetupServiceRow(part: Pairing.Part, picked: Boolean, onToggle: (B
 @Composable
 internal fun SetUpDone(reply: Pairing.Reply, beats: PhonePairing.BeatsAdd?, onOpenBeats: (String) -> Unit, onDone: () -> Unit) {
     Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Page).testTag("tvSetupDone"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text("✓ Your TV is set up. It's syncing its library.", style = MaterialTheme.typography.bodyLarge)
+        Text("✓ Your TV is set up. It's syncing its library.", style = TextStyles.Body)
         beatsDoneLine(reply, beats)?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("tvSetupBeats"))
+            Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("tvSetupBeats"))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small, Alignment.End)) {
             if (beats == PhonePairing.BeatsAdd.PAGE) TextButton(onClick = { onOpenBeats(reply.beatsPage) }) { Text("Open Siansa Beats") }

@@ -42,12 +42,16 @@ import kotlinx.coroutines.launch
  * Opening "the artist" of a song. A song with several artists shows a small chooser with each artist's
  * photo in a circle; a song with one artist goes straight to that artist.
  *
- * Returns a function to call with the song; [beforeOpen] runs just before navigating (e.g. to close the player).
+ * Returns a function to call with the song; [beforeOpen] runs just before navigating (e.g. to close the player), and
+ * [onNone] when no artist is found.
+ *
+ * The lookup runs in the caller's composition, so a caller that goes away while it runs (a card closed first) cancels
+ * it: close such a caller in [beforeOpen], not before calling (issue #1786).
  */
 @Composable
-fun rememberArtistOpener(beforeOpen: () -> Unit = {}): (Song) -> Unit {
+fun rememberArtistOpener(beforeOpen: () -> Unit = {}, onNone: () -> Unit = {}): (Song) -> Unit {
     val graph = LocalGraph.current
-    val open = rememberArtistsOpener(beforeOpen)
+    val open = rememberArtistsOpener(beforeOpen, onNone)
     return { song: Song -> open { artistsOf(graph, song) } }
 }
 
@@ -56,7 +60,7 @@ fun rememberArtistOpener(beforeOpen: () -> Unit = {}): (Song) -> Unit {
  * several (a song's artists, or the artists a combined album artist names, issue #359).
  */
 @Composable
-fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> List<Artist>) -> Unit {
+fun rememberArtistsOpener(beforeOpen: () -> Unit = {}, onNone: () -> Unit = {}): (find: suspend () -> List<Artist>) -> Unit {
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
     var choices by remember { mutableStateOf<List<Artist>>(emptyList()) }
@@ -69,11 +73,11 @@ fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> Lis
 
     if (choices.size > 1) {
         Dialog(onDismissRequest = { choices = emptyList() }) {
-            Surface(shape = RoundedCornerShape(20.dp), tonalElevation = 6.dp) {
+            Surface(shape = RoundedCornerShape(Corner.Card), tonalElevation = 6.dp) {
                 Column(Modifier.padding(vertical = Space.Page)) {
                     Text(
                         "Choose artist",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = TextStyles.Heading,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                     )
@@ -84,7 +88,7 @@ fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> Lis
                         ) {
                             ArtistCircle(artist, Modifier.size(48.dp))
                             Spacer(Modifier.width(Space.Medium))
-                            Text(artist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(artist.name, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -100,6 +104,10 @@ fun rememberArtistsOpener(beforeOpen: () -> Unit = {}): (find: suspend () -> Lis
                 when {
                     artists.size > 1 -> choices = artists
                     artists.size == 1 -> go(artists.first())
+                    else -> {
+                        AppLog.w("Artist", "No artist found to open")
+                        onNone()
+                    }
                 }
             }
         }

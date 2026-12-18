@@ -41,11 +41,9 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -102,8 +100,8 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
         enabled = songs.isNotEmpty() || chosen,
     ) {
         when {
-            !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(28.dp))
-            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = Accent, modifier = Modifier.size(28.dp))
+            !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(IconSize.Big))
+            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.size(IconSize.Big))
             else -> Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { if (songIds.isEmpty()) 0f else songIds.count { it in ids.done }.toFloat() / songIds.size },
@@ -111,7 +109,7 @@ fun DownloadButton(item: OfflineItem, songs: List<Song>) {
                     color = Accent,
                     strokeWidth = 2.5.dp,
                 )
-                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = Accent.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(IconSize.Small))
             }
         }
     }
@@ -124,25 +122,7 @@ fun DownloadedMark(songId: String) {
     val graph = LocalGraph.current
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     if (songId in ids.done) {
-        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = Accent, modifier = Modifier.padding(end = Space.Tight).size(16.dp))
-    }
-}
-
-/** "Download" in a song's menu, or "Remove download" when the song itself was chosen. */
-@Composable
-fun SongDownloadMenuItem(song: Song, close: () -> Unit) {
-    val graph = LocalGraph.current
-    val ids by graph.downloads.ids.collectAsStateWithLifecycle()
-    val item = remember(song.id) { song.offlineItem() }
-    when {
-        item.key in ids.items -> DropdownMenuItem(text = { Text("Remove download") }, onClick = {
-            close()
-            graph.downloads.drop(item.key)
-        })
-        song.id !in ids.done && song.id !in ids.waiting -> DropdownMenuItem(text = { Text("Download") }, onClick = {
-            close()
-            graph.downloads.choose(item, listOf(song))
-        })
+        Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.padding(end = Space.Tight).size(IconSize.Small))
     }
 }
 
@@ -185,120 +165,124 @@ fun DownloadsScreen(nav: NavController) {
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }
 
     Screen(title = "Downloads", nav = nav) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
-        ) {
-            item {
-                Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    Hint("Music you download stays on the phone and plays without a connection, for example on a plane. It's kept until you remove it here.")
-                    // Pause or resume sits next to the totals, right above the progress line it controls.
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (progress.running) {
-                            DownloadControl(Icons.Rounded.Pause, "Pause") { graph.downloads.pause() }
-                        } else if (list.waiting.isNotEmpty()) {
-                            DownloadControl(Icons.Rounded.PlayArrow, "Resume") { graph.downloads.retry() }
-                        }
-                    }
-                    if (progress.running) {
-                        val song = progress.current
-                        // ✕ stops every download still waiting, after asking (issue #235).
-                        ProgressWithStop(if (progress.total > 0) progress.bytes.toFloat() / progress.total else 0f) { stopAll = true }
-                        Text(
-                            "Downloading${song?.let { " ${it.title}" } ?: ""} · ${list.waiting.size} to go",
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else if (list.waiting.isNotEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+        val downloadsState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ListScrollBox(downloadsState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
+            LazyColumn(
+                state = downloadsState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
+            ) {
+                item {
+                    Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        Hint("Music you download stays on the phone and plays without a connection, for example on a plane. It's kept until you remove it here.")
+                        // Pause or resume sits next to the totals, right above the progress line it controls.
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${list.waiting.size} songs to go" + (progress.note?.let { " · $it" } ?: ""),
-                                style = MaterialTheme.typography.bodyMedium,
+                                "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "",
+                                style = TextStyles.Body,
                                 modifier = Modifier.weight(1f),
                             )
-                            StopAllButton { stopAll = true }
+                            if (progress.running) {
+                                DownloadControl(Icons.Rounded.Pause, "Pause") { graph.downloads.pause() }
+                            } else if (list.waiting.isNotEmpty()) {
+                                DownloadControl(Icons.Rounded.PlayArrow, "Resume") { graph.downloads.retry() }
+                            }
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        FilledTonalButton(onClick = { nav.navigate("downloads/add") }) { Text("Add music") }
-                        if (list.done.isNotEmpty()) {
-                            OutlinedButton(onClick = { graph.player.play(list.done.map { it.song }, shuffle = true) }) {
-                                Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(Space.Small))
-                                Text("Shuffle all")
+                        if (progress.running) {
+                            val song = progress.current
+                            // ✕ stops every download still waiting, after asking (issue #235).
+                            ProgressWithStop(if (progress.total > 0) progress.bytes.toFloat() / progress.total else 0f) { stopAll = true }
+                            Text(
+                                "Downloading${song?.let { " ${it.title}" } ?: ""} · ${list.waiting.size} to go",
+                                style = TextStyles.Detail,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else if (list.waiting.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "${list.waiting.size} songs to go" + (progress.note?.let { " · $it" } ?: ""),
+                                    style = TextStyles.Detail,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StopAllButton { stopAll = true }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                            FilledTonalButton(onClick = { nav.navigate("downloads/add") }) { Text("Add music") }
+                            if (list.done.isNotEmpty()) {
+                                OutlinedButton(onClick = { graph.player.play(list.done.map { it.song }, shuffle = true) }) {
+                                    Icon(Icons.Rounded.Shuffle, null, Modifier.size(IconSize.Small))
+                                    Spacer(Modifier.width(Space.Small))
+                                    Text("Shuffle all")
+                                }
                             }
                         }
                     }
                 }
-            }
-            if (list.done.isNotEmpty()) {
-                item(key = "all-songs") {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { nav.navigate("downloads/songs") }.padding(horizontal = Space.Page, vertical = Space.Medium),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.LibraryMusic, null, tint = Accent) }
-                        Spacer(Modifier.width(Space.Medium))
-                        Column(Modifier.weight(1f)) {
-                            Text("Downloaded songs", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(
-                                "Every song on the phone · remove several at once",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                if (list.done.isNotEmpty()) {
+                    item(key = "all-songs") {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { nav.navigate("downloads/songs") }.padding(horizontal = Space.Page, vertical = Space.Medium),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(52.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Rounded.LibraryMusic, null, tint = Accent) }
+                            Spacer(Modifier.width(Space.Medium))
+                            Column(Modifier.weight(1f)) {
+                                Text("Downloaded songs", style = TextStyles.Body, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "Every song on the phone · remove several at once",
+                                    style = TextStyles.Small,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
-            }
-            if (list.items.isEmpty()) {
-                item {
-                    Text(
-                        "Nothing downloaded yet. Tap Add music, or the download button on an album or playlist.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(Space.Page),
-                    )
-                }
-            }
-            items(list.items.sortedByDescending { it.addedAt }, key = { it.key }) { item ->
-                val have = item.songIds.count { it in bytesOf }
-                val size = item.songIds.sumOf { bytesOf[it] ?: 0L }
-                OfflineRow(
-                    item = item,
-                    detail = listOf(
-                        kindLabel(item.kind),
-                        if (have == item.songIds.size) "${item.songIds.size} songs" else "$have of ${item.songIds.size} songs",
-                        formatSize(size),
-                    ).joinToString(" · "),
-                    onClick = { open(nav, item) },
-                ) {
-                    // Phone-only playlists are always kept; deleting the playlist removes its downloads.
-                    if (!(item.kind == OfflineKind.PLAYLIST && LocalPlaylists.isLocal(item.id))) {
-                        IconButton(onClick = { removing = item }) { Icon(Icons.Rounded.Close, "Remove") }
+                if (list.items.isEmpty()) {
+                    item {
+                        Text(
+                            "Nothing downloaded yet. Tap Add music, or the download button on an album or playlist.",
+                            style = TextStyles.Detail,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(Space.Page),
+                        )
                     }
                 }
-            }
-            item {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    HorizontalDivider()
-                    // How music downloads and the covers kept on the phone are in Settings › Storage (v1.0, the owner).
-                    PageLink(
-                        "Download settings",
-                        "${if (settings.downloadWifiOnly) "Wi-Fi only" else "Any connection"} · ${qualityLabel(settings.downloadKbps)} · " +
-                            (if (settings.downloadLimitMb > 0) "up to ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "no limit") + " · covers",
-                        "downloadSettings",
-                    ) { nav.navigate("settings/streaming") }
-                    if (list.items.isNotEmpty()) {
-                        OutlinedButton(onClick = { removeAll = true }) { Text("Remove all downloads") }
+                items(list.items.sortedByDescending { it.addedAt }, key = { it.key }) { item ->
+                    val have = item.songIds.count { it in bytesOf }
+                    val size = item.songIds.sumOf { bytesOf[it] ?: 0L }
+                    OfflineRow(
+                        item = item,
+                        detail = listOf(
+                            kindLabel(item.kind),
+                            if (have == item.songIds.size) "${item.songIds.size} songs" else "$have of ${item.songIds.size} songs",
+                            formatSize(size),
+                        ).joinToString(" · "),
+                        onClick = { open(nav, item) },
+                    ) {
+                        // Phone-only playlists are always kept; deleting the playlist removes its downloads.
+                        if (!(item.kind == OfflineKind.PLAYLIST && LocalPlaylists.isLocal(item.id))) {
+                            IconButton(onClick = { removing = item }) { Icon(Icons.Rounded.Close, "Remove") }
+                        }
+                    }
+                }
+                item {
+                    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        HorizontalDivider()
+                        // How music downloads and the covers kept on the phone are in Settings › Storage (v1.0, the owner).
+                        PageLink(
+                            "Download settings",
+                            "${if (settings.downloadWifiOnly) "Wi-Fi only" else "Any connection"} · ${qualityLabel(settings.downloadKbps)} · " +
+                                (if (settings.downloadLimitMb > 0) "up to ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "no limit") + " · covers",
+                            "downloadSettings",
+                        ) { nav.navigate("settings/streaming") }
+                        if (list.items.isNotEmpty()) {
+                            OutlinedButton(onClick = { removeAll = true }) { Text("Remove all downloads") }
+                        }
                     }
                 }
             }
@@ -354,69 +338,73 @@ fun DownloadPickerScreen(nav: NavController) {
     val toggle: (OfflineItem) -> Unit = { item -> if (item.key in ids.items) graph.downloads.drop(item.key) else graph.downloads.choose(item) }
 
     Screen(title = "Add music", nav = nav) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
-        ) {
-            item {
-                Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        PickTab.entries.forEach { t ->
-                            FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
+        val addMusicState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ListScrollBox(addMusicState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
+            LazyColumn(
+                state = addMusicState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
+            ) {
+                item {
+                    Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                            PickTab.entries.forEach { t ->
+                                FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
+                            }
                         }
-                    }
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                        placeholder = { Text("Find ${tab.label.lowercase()}") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            val visible = shown
-            if (visible.size > 1) {
-                item(key = "all") {
-                    val allChosen = visible.all { it.key in ids.items }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Space.Small), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = {
-                            if (allChosen) graph.downloads.dropAll(visible.map { it.key })
-                            else graph.downloads.chooseAll(visible.filterNot { it.key in ids.items })
-                        }) {
-                            Text(
-                                if (allChosen) "Remove all ${visible.size} ${tab.label.lowercase()}"
-                                else "Download all ${visible.size} ${tab.label.lowercase()}",
-                            )
-                        }
-                    }
-                }
-            }
-            if (query.isBlank()) {
-                item(key = "liked") {
-                    val liked = remember { likedOfflineItem() }
-                    OfflineRow(liked, "All your liked songs, kept up to date", onClick = { toggle(liked) }) {
-                        Checkbox(checked = liked.key in ids.items, onCheckedChange = { toggle(liked) })
-                    }
-                }
-            }
-            when (val o = options) {
-                is Load.Loading -> item {
-                    Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-                }
-                is Load.Err -> item { ErrorText(o.message) }
-                is Load.Ok -> {
-                    if (o.value.isEmpty()) item {
-                        Text(
-                            "Nothing here yet. Sync your library first (Settings › Your server, under your server).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(Space.Page),
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                            placeholder = { Text("Find ${tab.label.lowercase()}") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    items(shown, key = { it.key }) { item ->
-                        OfflineRow(item, item.subtitle, onClick = { toggle(item) }) {
-                            Checkbox(checked = item.key in ids.items, onCheckedChange = { toggle(item) })
+                }
+                val visible = shown
+                if (visible.size > 1) {
+                    item(key = "all") {
+                        val allChosen = visible.all { it.key in ids.items }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Space.Small), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                if (allChosen) graph.downloads.dropAll(visible.map { it.key })
+                                else graph.downloads.chooseAll(visible.filterNot { it.key in ids.items })
+                            }) {
+                                Text(
+                                    if (allChosen) "Remove all ${visible.size} ${tab.label.lowercase()}"
+                                    else "Download all ${visible.size} ${tab.label.lowercase()}",
+                                )
+                            }
+                        }
+                    }
+                }
+                if (query.isBlank()) {
+                    item(key = "liked") {
+                        val liked = remember { likedOfflineItem() }
+                        OfflineRow(liked, "All your liked songs, kept up to date", onClick = { toggle(liked) }) {
+                            Checkbox(checked = liked.key in ids.items, onCheckedChange = { toggle(liked) })
+                        }
+                    }
+                }
+                when (val o = options) {
+                    is Load.Loading -> item {
+                        Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                    }
+                    is Load.Err -> item { ErrorText(o.message) }
+                    is Load.Ok -> {
+                        if (o.value.isEmpty()) item {
+                            Text(
+                                "Nothing here yet. Sync your library first (Settings › Your server, under your server).",
+                                style = TextStyles.Detail,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(Space.Page),
+                            )
+                        }
+                        items(shown, key = { it.key }) { item ->
+                            OfflineRow(item, item.subtitle, onClick = { toggle(item) }) {
+                                Checkbox(checked = item.key in ids.items, onCheckedChange = { toggle(item) })
+                            }
                         }
                     }
                 }
@@ -431,20 +419,20 @@ private fun OfflineRow(item: OfflineItem, detail: String, onClick: () -> Unit, t
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val shape = if (item.kind == OfflineKind.ARTIST) CircleShape else RoundedCornerShape(6.dp)
+        val shape = if (item.kind == OfflineKind.ARTIST) CircleShape else RoundedCornerShape(Corner.Piece)
         if (item.kind == OfflineKind.LIKED) {
             Box(
-                Modifier.size(52.dp).clip(shape).background(Brush.linearGradient(listOf(Color(0xFF4B2BD6), Color(0xFF8FD3C8)))),
+                Modifier.size(52.dp).clip(shape).background(Brush.linearGradient(listOf(LikedGradient.first, LikedGradient.second))),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            ) { Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(IconSize.Normal)) }
         } else {
             Cover(item.cover, 150, Modifier.size(52.dp), shape)
         }
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.name, style = TextStyles.Body, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail.isNotBlank()) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         trailing()
@@ -503,7 +491,7 @@ fun DownloadedSongsScreen(nav: NavController) {
             Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text(
                     "${list.done.size} songs · ${formatSize(list.done.sumOf { it.bytes })}",
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = TextStyles.Body,
                 )
                 OutlinedTextField(
                     value = query,
@@ -527,7 +515,7 @@ fun DownloadedSongsScreen(nav: NavController) {
             if (list.done.isEmpty()) {
                 Text(
                     "No songs on the phone yet.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(Space.Page),
                 )
@@ -540,13 +528,13 @@ fun DownloadedSongsScreen(nav: NavController) {
                         Modifier.fillMaxWidth().clickable(onClick = toggle).padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Cover(d.song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(6.dp))
+                        Cover(d.song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                         Spacer(Modifier.width(Space.Medium))
                         Column(Modifier.weight(1f)) {
-                            Text(d.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(d.song.title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 listOf(d.song.artist, formatSize(d.bytes), downloadQualityLabel(d.kbps)).filter { it.isNotBlank() }.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = TextStyles.Small,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -580,15 +568,15 @@ fun DownloadedSongsScreen(nav: NavController) {
 private fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
             .padding(horizontal = Space.Medium, vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = Accent)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = Accent)
         Spacer(Modifier.width(Space.Small))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Text(label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -596,7 +584,7 @@ private fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVecto
 @Composable
 internal fun ProgressWithStop(progress: Float, onStop: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).testTag("downloadProgress"))
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).testTag("downloadProgress"), trackColor = ProgressTrack)
         StopAllButton(onStop)
     }
 }
@@ -699,6 +687,7 @@ internal fun CoversGroup() {
         LinearProgressIndicator(
             progress = { if (download.total > 0) download.done.toFloat() / download.total else 0f },
             modifier = Modifier.fillMaxWidth(),
+            trackColor = ProgressTrack,
         )
         ActionRow(
             "Downloading covers", "Stop", "coverDownloadStop",

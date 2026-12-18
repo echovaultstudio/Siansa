@@ -62,7 +62,6 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material3.MaterialTheme
@@ -382,7 +381,7 @@ fun YourLibraryScreen(nav: NavController) {
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(Corner.Piece),
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
@@ -489,7 +488,7 @@ fun YourLibraryScreen(nav: NavController) {
                                             selectedKind == Kind.STATIONS -> "No radio stations yet. Add one with + › Add station at the top."
                                             else -> "Nothing here yet."
                                         },
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = TextStyles.Detail,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(Space.Page),
                                     )
@@ -593,7 +592,7 @@ private fun LibraryHeader(
         Spacer(Modifier.width(Space.Medium))
         Text(
             "Your Library",
-            style = MaterialTheme.typography.headlineSmall,
+            style = TextStyles.Headline,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
@@ -674,7 +673,7 @@ private fun FilterRow(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.size(36.dp),
-                ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Clear filter", Modifier.size(20.dp)) } }
+                ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Clear filter", Modifier.size(IconSize.Normal)) } }
                 LibraryPill(selected.label, active = true) { onKind(null) }
                 subFilters.forEach { s -> LibraryPill(s, active = sub == s) { onSub(s) } }
                 tags.forEach { t -> LibraryPill(t, active = tag == t, outlined = true) { onTag(t) } }
@@ -708,13 +707,10 @@ internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
         modifier = Modifier.align(Alignment.CenterEnd).padding(end = Space.Small).size(32.dp).testTag("chipsMore"),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "More filters", Modifier.size(20.dp), tint = Accent)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "More filters", Modifier.size(IconSize.Normal), tint = Accent)
         }
     }
 }
-
-/** The chips' text size. */
-internal val PILL_FONT = 14.sp
 
 /** How wide the fade at the end of the chip row is: the blend, then the › button's own space. */
 private val MORE_FADE = 96.dp
@@ -734,8 +730,7 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
-            fontSize = PILL_FONT,
+            style = TextStyles.Detail.medium,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryPill"),
@@ -760,24 +755,23 @@ private fun SortBar(sort: Sort, grid: Boolean, onSort: (Sort) -> Unit, onGrid: (
 
 @Composable
 private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
-    val shape = if (e.round) CircleShape else RoundedCornerShape(if (big) 8.dp else 4.dp)
+    val shape = if (e.round) CircleShape else RoundedCornerShape(Corner.Piece)
     val g = e.gradient
     if (g != null) {
         Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))), contentAlignment = Alignment.Center) {
             when {
-                e.heart -> Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else 26.dp))
-                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), RoundedCornerShape(4.dp))
+                e.heart -> Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
+                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), RoundedCornerShape(Corner.Piece))
                 e.badge != null -> Text(
                     e.badge,
                     color = Color.White,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (big) 16.sp else 11.sp,
-                    lineHeight = if (big) 18.sp else 12.sp,
+                    style = if (big) TextStyles.Heading else TextStyles.Small,
                     maxLines = 3,
                     modifier = Modifier.padding(Space.Small),
                 )
                 e.kind == Kind.LISTENING -> Icon(Icons.AutoMirrored.Rounded.ShowChart, null, tint = Color.White)
-                e.icon != null -> Icon(e.icon, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else 26.dp))
+                e.icon != null -> Icon(e.icon, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
             }
         }
     } else {
@@ -789,12 +783,12 @@ private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
 private fun Subtitle(e: Entry, pinned: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (pinned) {
-            Icon(Icons.Rounded.PushPin, "Pinned", tint = Accent, modifier = Modifier.size(14.dp))
+            Icon(Icons.Rounded.PushPin, "Pinned", tint = Accent, modifier = Modifier.size(IconSize.Small))
             Spacer(Modifier.width(Space.Tight))
         }
         Text(
             e.subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -827,7 +821,7 @@ private fun RowEntry(
         Spacer(Modifier.width(Space.Medium))
         // Takes what's left, so a long title shortens to make room for the pin button.
         Column(Modifier.weight(1f)) {
-            Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.title, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(Space.Tight))
             Subtitle(e, pinned)
         }
@@ -885,7 +879,7 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
 private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> Unit, onHold: () -> Unit, onTogglePin: () -> Unit) = LongerHold {
     Column(
         Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(Corner.Piece))
             .background(if (held) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .holdToReveal(e, onClick, onHold)
             .padding(Space.Small),
@@ -896,7 +890,7 @@ private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> U
             if (held) PinButton(pinned, onTogglePin, Modifier.align(Alignment.TopEnd).padding(Space.Tight))
         }
         Spacer(Modifier.height(Space.Small))
-        Text(e.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(e.title, style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Subtitle(e, pinned)
     }
 }
@@ -937,15 +931,15 @@ private fun LongerHold(content: @Composable () -> Unit) {
 private fun PinButton(pinned: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
+        shape = Corner.Round,
         color = if (pinned) MaterialTheme.colorScheme.surface else Accent,
         contentColor = if (pinned) MaterialTheme.colorScheme.onSurface else OnAccent,
         modifier = modifier,
     ) {
         Row(Modifier.padding(horizontal = Space.Medium, vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.PushPin, null, Modifier.size(16.dp))
+            Icon(Icons.Rounded.PushPin, null, Modifier.size(IconSize.Small))
             Spacer(Modifier.width(Space.Small))
-            Text(if (pinned) "Unpin" else "Pin", style = MaterialTheme.typography.labelLarge)
+            Text(if (pinned) "Unpin" else "Pin", style = TextStyles.Detail.medium)
         }
     }
 }
@@ -1149,7 +1143,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         title = "Liked songs",
         subtitle = "Playlist · ${me.ifBlank { "You" }}",
         route = "liked",
-        gradient = Color(0xFF4B2BD6) to Color(0xFF8FD3C8),
+        gradient = LikedGradient,
         heart = true,
         alwaysPinned = true,
         tags = setOf("By you"),

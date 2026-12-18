@@ -17,18 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -95,7 +90,7 @@ fun GridListToggle(grid: Boolean, onToggle: () -> Unit, modifier: Modifier = Mod
 fun GridListHeader(title: String?, grid: Boolean, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         } else {
             Spacer(Modifier.weight(1f))
         }
@@ -120,7 +115,7 @@ fun MediaRow(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Small).testTag("mediaRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
+        val shape = if (round) CircleShape else RoundedCornerShape(Corner.Piece)
         if (coverArt != null || colors == null) {
             Cover(coverArt, 150, Modifier.size(56.dp), shape)
         } else {
@@ -128,10 +123,10 @@ fun MediaRow(
         }
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(Space.Tight))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -163,7 +158,8 @@ fun AlbumsGridOrList(
             else -> null
         }
     }
-    Box(modifier) {
+    // The scroll bar as on every page (issue #1780), a letter in its bubble when the albums run A to Z.
+    GridScrollBox(state, modifier, top = 0.dp, labelAt = { i -> letterBy?.getOrNull(i - 1)?.let { AlphabetIndex.letterOf(it).toString() } }) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns = gridCells(grid),
             state = state,
@@ -180,7 +176,6 @@ fun AlbumsGridOrList(
                 else MediaRow(a.name, subtitle(a), a.coverArt, onClick = { onOpen(a) })
             }
         }
-        if (fast) GridFastScroll(state, albums.size) { i -> FastScroll.nameLabel(i, albums.size, letterBy) }
     }
 }
 
@@ -201,7 +196,7 @@ fun ArtistsGridOrList(
     val fast = showFastScroll(artists.size)
     val letterBy = remember(artists) { artists.map { it.name }.takeIf { FastScroll.inLetterOrder(it) } }
     fun line(a: app.siansa.data.Artist) = if (a.albumCount > 0) "${a.albumCount} ${if (a.albumCount == 1) "album" else "albums"}" else "Artist"
-    Box(modifier) {
+    GridScrollBox(state, modifier, top = 0.dp, labelAt = { i -> letterBy?.getOrNull(i - 1)?.let { AlphabetIndex.letterOf(it).toString() } }) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns = gridCells(grid),
             state = state,
@@ -219,26 +214,7 @@ fun ArtistsGridOrList(
                 else MediaRow(a.name, line(a), cover, onClick = { onOpen(a) }, round = true)
             }
         }
-        if (fast) GridFastScroll(state, artists.size) { i -> FastScroll.nameLabel(i, artists.size, letterBy) }
     }
 }
 
-/**
- * The quick-scroll handle over the right edge of a grid or list page whose first row is its header (beta testers
- * #24). The grid leaves [AlphabetBarWidth] free on the right for it.
- */
-@Composable
-fun BoxScope.GridFastScroll(state: LazyGridState, count: Int, labelAt: (Int) -> String?) {
-    val scope = rememberCoroutineScope()
-    val positions = remember(count) { FastScroll.positions(count, headers = 1) }
-    ListFastScroll(
-        count = count,
-        positions = positions,
-        firstVisible = { state.firstVisibleItemIndex },
-        visible = { state.layoutInfo.visibleItemsInfo.size },
-        scrollTo = { i -> scope.launch { state.scrollToItem(i) } },
-        labelAt = labelAt,
-        modifier = Modifier.align(Alignment.TopEnd).padding(bottom = bottomBarPadding(Space.Small)),
-    )
-}
 

@@ -128,6 +128,8 @@ data class PinnedCard(
      * its key; empty: by what it shows ([noticeIconKey]).
      */
     val noticeIcon: String = "",
+    /** The colour of that icon as it was picked (issue #1733), by its name; empty: Auto, the colour that suits the icon. */
+    val noticeColour: String = "",
     /** Whether a notice says how many it found before its words (the owner, 18 Nov: "so only the title is shown" when off). */
     val noticeCount: Boolean = true,
     /**

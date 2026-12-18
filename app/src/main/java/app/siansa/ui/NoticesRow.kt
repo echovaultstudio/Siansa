@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,10 +74,12 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
     // Worked out again when the library changes (issue #922): on a cold start Home opened before the library had
     // loaded, so New in your library only showed after going to another page and back.
     val library by graph.library.version.collectAsStateWithLifecycle()
-    LaunchedEffect(failed, settings.booksReady, settings.notices, shown, library) {
+    LaunchedEffect(failed, settings.booksReady, settings.notices, settings.noticeIconColours, shown, library) {
         val fresh = if (!shown) emptyList() else withContext(Dispatchers.IO) {
             val candidates = noticeCandidates(graph, settings, failed)
+            // Each kind's icon in the colour picked for it; a notice of your own came with its card's.
             Notices.order(candidates, settings.notices, graph.notices.taps())
+                .map { if (it.kind == NoticeKind.CUSTOM) it else it.copy(colour = settings.noticeIconColours.of(it.kind)) }
         }
         if (fresh != notices) AppLog.d("Home", "Notices: ${fresh.joinToString { it.key }.ifEmpty { "none" }}")
         notices = fresh
@@ -213,20 +215,20 @@ private fun NoticePill(notice: Notice, onOpen: () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
     ) {
-        NoticePillContent(noticeIcon(notice), notice.text)
+        NoticePillContent(noticeIcon(notice), notice.text, noticeIconColour(notice))
     }
 }
 
 /** What's inside a notice pill; also measured, never shown, for the height of Home's menu button. */
 @Composable
-internal fun NoticePillContent(icon: ImageVector, text: String) {
+internal fun NoticePillContent(icon: ImageVector, text: String, tint: Color = Accent) {
     Row(
         Modifier.padding(horizontal = Space.Medium, vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = Accent)
-        Text(text, style = MaterialTheme.typography.labelLarge, fontSize = PILL_FONT, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Icon(icon, null, Modifier.size(IconSize.Small), tint = tint)
+        Text(text, style = TextStyles.Detail.medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -283,7 +285,7 @@ private suspend fun noticeCandidates(graph: AppGraph, settings: AppSettings, syn
         graph.pinnedCards.all().filter { it.notice && it.shown }.forEach { card ->
             try {
                 val found = graph.pinnedCards.content(card)
-                Notices.custom(card.id, card.title, found.shownCount, card.noticeIconKey, card.noticeCount)?.let(::add)
+                Notices.custom(card.id, card.title, found.shownCount, card.noticeIconKey, card.noticeCount, card.noticeColour)?.let(::add)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

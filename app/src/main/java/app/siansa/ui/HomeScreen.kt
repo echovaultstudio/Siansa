@@ -33,7 +33,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -142,7 +141,8 @@ fun HomeScreen(nav: NavController) {
     // rows yet, so the place Home kept, a row's number, was another row's when it came back.
     val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
     val timeCardShown = HomeSection.entries.any { it.usesTimeCard && it !in homeHidden }
-    LaunchedEffect(timeCardShown) {
+    // Again when the music shown changes in Sources (issue #1788): the card keeps whose music it was made with.
+    LaunchedEffect(timeCardShown, ownHidden, shownUsers) {
         if (timeCardShown) withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } }
     }
     // The Home settings panel, open on Sources (true) or Arrange (false); null while closed.
@@ -151,6 +151,7 @@ fun HomeScreen(nav: NavController) {
     val menu = rememberHomeMenuState()
     val menuInfo = rememberHomeMenuInfo()
     val dice = rememberDice()
+    val menuSync = rememberMenuSync()
     var castOpen by remember { mutableStateOf(false) }
     fun pick(item: HomeMenuItem) {
         AppLog.d("Home", "Menu: ${item.id}")
@@ -472,6 +473,7 @@ fun HomeScreen(nav: NavController) {
                 HomeMenuButton(
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
                     rolling = dice.rolling, rolls = dice.rolls,
+                    sync = menuSync.ring, onHold = menuSync.syncAll,
                 )
             }
         }
@@ -536,7 +538,7 @@ fun HomeScreen(nav: NavController) {
                         fun latestKept(r: RecentPlay) = kindOf(r)?.let { kind -> mixes.orEmpty().filter { it.selectorId == kind }.maxByOrNull { it.createdAt } }
                         // Its covers, for a picture of several: Siansa Beats' newest, else the newest kept one's.
                         fun pinMosaic(r: RecentPlay): List<String?> = kindOf(r)?.let { pinCovers[it] }?.takeIf { it.isNotEmpty() } ?: app.siansa.data.albumCovers(latestKept(r)?.songs.orEmpty())
-                        fun colorsOf(r: RecentPlay) = if (r.route == "liked") Color(0xFF4B2BD6) to Color(0xFF8FD3C8) else generatedCoverColors(r.route) ?: tileColors(r.title)
+                        fun colorsOf(r: RecentPlay) = if (r.route == "liked") LikedGradient else generatedCoverColors(r.route) ?: tileColors(r.title)
                         // A radio's (or another page whose cover Siansa draws) is its own cover, in its colours, never one
                         // of its songs' (the owner, 10 Nov), also for shortcuts noted before.
                         fun coverOf(r: RecentPlay) = if (generatedCoverColors(r.route) != null) null else r.cover
@@ -885,15 +887,15 @@ private fun HeroMix(
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (mix.aiNamed) {
-                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(14.dp), tint = white)
+                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(IconSize.Small), tint = white)
                             Spacer(Modifier.width(Space.Tight))
                         }
-                        Text("Today's mix", style = MaterialTheme.typography.labelLarge, color = paint.faint)
+                        Text("Today's mix", style = TextStyles.Detail.medium, color = paint.faint)
                     }
-                    WholeWordsText(mix.title, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
+                    WholeWordsText(mix.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
                     Text(
                         if (resume != null) "${mix.songs.size} tracks · Play carries on from ${resume.title}" else "${mix.songs.size} tracks",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         color = paint.faint,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -902,7 +904,7 @@ private fun HeroMix(
             }
             if (mix.description.isNotBlank()) {
                 Spacer(Modifier.height(Space.Medium))
-                Text(mix.description, style = MaterialTheme.typography.bodyMedium, color = white)
+                Text(mix.description, style = TextStyles.Detail, color = white)
             }
             Spacer(Modifier.height(Space.Medium))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -930,8 +932,8 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Today's mix", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
+                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(Space.Page))
             FilledTonalButton(onClick = onMake) { Text("Make it") }
@@ -945,7 +947,7 @@ private fun BuildingCard() {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))
-            Text("Picking today's mix…", style = MaterialTheme.typography.bodyLarge)
+            Text("Picking today's mix…", style = TextStyles.Body)
         }
     }
 }
@@ -965,7 +967,7 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
         return
     }
     val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(8.dp), 600, names = false, style = shown.style,
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style,
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
 }
 
@@ -1012,10 +1014,10 @@ fun CoverMosaic(covers: List<String?>, modifier: Modifier = Modifier) {
             Row(Modifier.weight(1f)) {
                 for (col in 0 until 2) {
                     val shape = RoundedCornerShape(
-                        topStart = if (row == 0 && col == 0) 8.dp else 0.dp,
-                        topEnd = if (row == 0 && col == 1) 8.dp else 0.dp,
-                        bottomStart = if (row == 1 && col == 0) 8.dp else 0.dp,
-                        bottomEnd = if (row == 1 && col == 1) 8.dp else 0.dp,
+                        topStart = if (row == 0 && col == 0) Corner.Piece else 0.dp,
+                        topEnd = if (row == 0 && col == 1) Corner.Piece else 0.dp,
+                        bottomStart = if (row == 1 && col == 0) Corner.Piece else 0.dp,
+                        bottomEnd = if (row == 1 && col == 1) Corner.Piece else 0.dp,
                     )
                     Cover(covers[row * 2 + col], 150, Modifier.weight(1f).fillMaxSize(), shape)
                 }

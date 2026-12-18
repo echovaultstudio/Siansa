@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -86,7 +85,7 @@ internal fun PreviewMini(
 ) {
     val slim = floating != null
     val dims = miniSize(floating?.size ?: 1f)
-    val shape = if (slim) FloatingShape else RoundedCornerShape(Space.Small)
+    val shape = if (slim) FloatingShape else RoundedCornerShape(Corner.Piece)
     // A light wash of the accent over the page's raised colour, so the words keep the theme's own colour in light and dark.
     val background = Accent.copy(alpha = PREVIEW_TINT).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
     Box(if (slim) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
@@ -111,12 +110,12 @@ internal fun PreviewMini(
                 Spacer(Modifier.width(if (slim && !dims.big) Space.Small else Space.Medium))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        playing.label, style = if (slim && !dims.big) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        playing.label, style = if (slim && !dims.big) TextStyles.Detail.medium else TextStyles.Heading,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         if (playing.loading) "Loading the preview" else "Preview from Deezer · your music is paused",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 val button = if (slim) dims.button else MINI_BUTTON
@@ -156,7 +155,7 @@ private fun PreviewProgress(playing: PreviewPlayer.Playing, at: Float?, edge: Dp
         }
     }
     val fraction = at ?: ticked
-    Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(2.dp).clip(RoundedCornerShape(1.dp)).background(Accent.copy(alpha = PREVIEW_TINT))) {  // spacing: exact (a hairline)
+    Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(2.dp).clip(Corner.Round).background(Accent.copy(alpha = PREVIEW_TINT))) {  // spacing: exact (a hairline)
         Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Accent))  // spacing: exact (a hairline)
     }
 }

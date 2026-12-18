@@ -85,7 +85,7 @@ fun CardPicture(
     colors: Pair<Color, Color>,
     title: String,
     modifier: Modifier,
-    shape: Shape = RoundedCornerShape(8.dp),
+    shape: Shape = RoundedCornerShape(Corner.Piece),
     px: Int = 300,
     showName: Boolean = false,
     // The card draws its name over the picture itself ([content]): Ink, Frost and Line then leave theirs out.
@@ -149,7 +149,7 @@ fun CardPicture(
             PictureStyle.GLOW -> {
                 // Its light is its colours, not the cover blurred, so a dull cover glows too.
                 Box(Modifier.fillMaxSize().glowFill(paint))
-                draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(GLOW_COVER).shadow(GLOW_SHADOW, RoundedCornerShape(4.dp)), RoundedCornerShape(4.dp), null)
+                draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(GLOW_COVER).shadow(GLOW_SHADOW, RoundedCornerShape(Corner.Piece)), RoundedCornerShape(Corner.Piece), null)
             }
             PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> Stickers(shown, distinct, paint, title, names ?: showName, px)
         }
@@ -170,8 +170,8 @@ private fun androidx.compose.foundation.layout.BoxScope.WhoseTag(name: String) {
     BoxWithConstraints(Modifier.align(Alignment.TopStart)) {
         if (maxWidth < COLOUR_SMALLEST) return@BoxWithConstraints
         Text(
-            name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(Space.Small).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = WHOSE_SCRIM))
+            name, style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(Space.Small).clip(Corner.Round).background(Color.Black.copy(alpha = WHOSE_SCRIM))
                 .padding(horizontal = Space.Small, vertical = 2.dp).testTag("whoseTag"),  // spacing: exact (a tag's inner)
         )
     }
@@ -204,9 +204,9 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
                 .padding(start = Space.Small, end = Space.Small, top = if (roomy) Space.Large else Space.Section, bottom = Space.Small),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
-            WholeWordsText(title, (if (wide >= COLOUR_BIG) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
+            WholeWordsText(title, (if (wide >= COLOUR_BIG) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
                 color = Color.White, maxLines = 3)
-            if (roomy && line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (roomy && line.isNotBlank()) Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -325,7 +325,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
         val inset = if (roomy) Space.Medium else Space.Small
         // No "SIANSA" over it (the owner, 22 Nov: "we don't need to ever show that"): the name alone.
         if (named && maxWidth >= COLOUR_SMALLEST) {
-            val type = if (maxWidth >= COLOUR_BIG) MaterialTheme.typography.headlineMedium else if (roomy) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall
+            val type = if (maxWidth >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Title else TextStyles.Detail.medium
             WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
                 Modifier.align(Alignment.BottomStart).padding(inset), color = Color.White, maxLines = 3)
         }
@@ -354,16 +354,16 @@ private fun FrostPicture(paint: PicturePaint, top: String?, title: String, artis
             grain()
         })
         draw(top, px / 2, Modifier.align(Alignment.TopCenter).offset(y = maxHeight * FROST_SLEEVE_TOP).fillMaxSize(if (named && roomy) FROST_SLEEVE else FROST_SLEEVE_ALONE)  // spacing: exact (where the sleeve floats)
-            .graphicsLayer { rotationX = 6f; cameraDistance = 12f * density }.shadow(FROST_SHADOW, RoundedCornerShape(5.dp)), RoundedCornerShape(5.dp), null)
+            .graphicsLayer { rotationX = 6f; cameraDistance = 12f * density }.shadow(FROST_SHADOW, RoundedCornerShape(Corner.Piece)), RoundedCornerShape(Corner.Piece), null)
         if (named && maxWidth >= COLOUR_SMALLEST) {
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Space.Small).clip(RoundedCornerShape(8.dp))
-                    .background(GLASS).border(GLASS_EDGE, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Space.Small).clip(RoundedCornerShape(Corner.Piece))
+                    .background(GLASS).border(GLASS_EDGE, Color.White.copy(alpha = 0.18f), RoundedCornerShape(Corner.Piece))
                     .padding(horizontal = Space.Small, vertical = Space.Tight + Space.Tight / 2),
             ) {
-                Text(title, style = (if (wide >= COLOUR_BIG) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium).copy(fontWeight = FontWeight.ExtraBold),
+                Text(title, style = (if (wide >= COLOUR_BIG) TextStyles.Detail.medium else TextStyles.Small.medium).copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (wide >= ARTISTS_FROM && artists.isNotBlank()) Text(artists, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (wide >= ARTISTS_FROM && artists.isNotBlank()) Text(artists, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -396,10 +396,10 @@ private fun PosterPicture(paint: PicturePaint, covers: List<String>, title: Stri
         }
         if (named && wide >= COLOUR_SMALLEST) {
             Column(Modifier.align(Alignment.BottomStart).padding(horizontal = if (roomy) Space.Medium else Space.Small, vertical = Space.Small)) {
-                val type = if (wide >= COLOUR_BIG) MaterialTheme.typography.headlineSmall else if (roomy) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge
+                val type = if (wide >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Heading else TextStyles.Detail.medium
                 WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
                     color = ink, maxLines = 3)
-                if (wide >= ARTISTS_FROM && artists.isNotBlank()) Text(artists, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                if (wide >= ARTISTS_FROM && artists.isNotBlank()) Text(artists, style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold,
                     color = ink.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -461,7 +461,7 @@ private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePai
         val wide = maxWidth
         val high = maxHeight
         placed.forEach { (spot, id) ->
-            val shape = if (spot.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(3.dp)
+            val shape = if (spot.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
             Box(
                 Modifier.offset(x = maxWidth * spot.x, y = maxHeight * spot.y).size(maxWidth * spot.w, maxHeight * spot.h)  // spacing: exact (a sticker's place)
                     .graphicsLayer { rotationZ = spot.angle },
@@ -480,13 +480,13 @@ private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePai
         if (showName && maxWidth >= COLOUR_SMALLEST) {
             if (taped) {
                 // Its name on a label stuck on the paper.
-                Text(title, style = (if (maxWidth >= COLOUR_BIG) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium).copy(hyphens = androidx.compose.ui.text.style.Hyphens.None),
-                    fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary,
+                Text(title, style = (if (maxWidth >= COLOUR_BIG) TextStyles.Detail.medium else TextStyles.Small.medium).copy(hyphens = androidx.compose.ui.text.style.Hyphens.None),
+                    fontWeight = FontWeight.Black, color = accentFor(Accent, LABEL),  // the accent, in the shade for the label, which is always dark (#1727)
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.BottomStart).padding(Space.Small).graphicsLayer { rotationZ = -2f }.background(LABEL).padding(horizontal = Space.Small, vertical = Space.Tight))
             } else {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(nameFade(paint.deep)).padding(start = Space.Small, end = Space.Small, top = Space.Section, bottom = Space.Small)) {
-                    WholeWordsText(title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 2)
+                    WholeWordsText(title, TextStyles.Detail.medium.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 2)
                 }
             }
         }

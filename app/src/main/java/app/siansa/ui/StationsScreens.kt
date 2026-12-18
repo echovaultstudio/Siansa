@@ -29,7 +29,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +105,7 @@ internal fun podcastLine(feed: PodcastFeed): String = listOfNotNull(
 private fun EmptyLine(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = TextStyles.Detail,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
     )
@@ -262,7 +261,7 @@ internal fun AddStationFields(
                 Spacer(Modifier.width(Space.Small))
                 Hint("Checking the link…")
             }
-            error != null -> Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            error != null -> Text(error, style = TextStyles.Small, color = MaterialTheme.colorScheme.error)
             else -> Hint(hint)
         }
     }
@@ -296,13 +295,13 @@ internal fun StationMenu(onEdit: (() -> Unit)?, onRemove: (() -> Unit)?) {
 /** A station's or podcast's picture, or a coloured tile with [icon] when it has none. */
 @Composable
 internal fun StationCover(cover: String?, icon: ImageVector, seed: String, modifier: Modifier, big: Boolean = false) {
-    val shape = RoundedCornerShape(if (big) 8.dp else 6.dp)
+    val shape = RoundedCornerShape(Corner.Piece)
     if (cover != null) {
         Cover(cover, if (big) 300 else 150, modifier, shape)
     } else {
         val (a, b) = tileColors(seed)
         Box(modifier.clip(shape).background(Brush.linearGradient(listOf(a, b))), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (big) 48.dp else 26.dp))
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (big) 48.dp else IconSize.Normal))  // icon: exact
         }
     }
 }
@@ -363,17 +362,20 @@ fun PodcastScreen(nav: NavController, id: String) {
             }
             return@Screen
         }
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
-            item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
-            if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
-            items(feed.episodes, key = { it.id }) { ep ->
-                EpisodeRow(
-                    ep.title,
-                    episodeLine(ep.publishedAt, ep.durationSec),
-                    playing = playing.current?.id == OutsideMedia.EPISODE + ep.url,
-                ) {
-                    AppLog.i("Stations", "Playing an episode of \"${feed.title}\"")
-                    graph.player.play(listOf(OutsideMedia.episodeSong(feed, ep)))
+        val podcastState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ListScrollBox(podcastState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
+            LazyColumn(state = podcastState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+                item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
+                if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
+                items(feed.episodes, key = { it.id }) { ep ->
+                    EpisodeRow(
+                        ep.title,
+                        episodeLine(ep.publishedAt, ep.durationSec),
+                        playing = playing.current?.id == OutsideMedia.EPISODE + ep.url,
+                    ) {
+                        AppLog.i("Stations", "Playing an episode of \"${feed.title}\"")
+                        graph.player.play(listOf(OutsideMedia.episodeSong(feed, ep)))
+                    }
                 }
             }
         }
@@ -390,11 +392,11 @@ internal fun PodcastHeader(title: String, author: String, cover: String?, seed: 
         StationCover(cover, Icons.Rounded.Podcasts, seed, Modifier.size(112.dp), big = true)
         Spacer(Modifier.width(Space.Page))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (author.isNotBlank()) {
-                Text(author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(author, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text("$episodes ${if (episodes == 1) "episode" else "episodes"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$episodes ${if (episodes == 1) "episode" else "episodes"}", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -408,13 +410,13 @@ internal fun EpisodeRow(title: String, line: String, playing: Boolean, onClick: 
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.bodyLarge,
+            style = TextStyles.Body,
             color = if (playing) Accent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (line.isNotEmpty()) {
-            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(line, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -425,12 +427,12 @@ internal fun LiveBar() {
     val content = LocalContentColor.current
     Column(Modifier.padding(top = Space.Medium).testTag("liveBar")) {
         Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(content.copy(alpha = 0.22f)))
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(Corner.Round).background(content.copy(alpha = 0.22f)))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Accent))
             Spacer(Modifier.width(Space.Small))
-            Text("Live", style = MaterialTheme.typography.labelSmall, color = content.copy(alpha = 0.7f))
+            Text("Live", style = TextStyles.Small.medium, color = content.copy(alpha = 0.7f))
         }
     }
 }

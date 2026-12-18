@@ -70,6 +70,10 @@ private const val FALLBACK_KBPS = 320
 
 /** The stuck-song rescue leaves the last seconds of a song alone: the player is finishing it (issue #860). */
 private const val END_GRACE_MS = 3_000L
+/** The queue is saved this long after it last changed, so a burst of changes (a DJ mix reshaped) is saved once. */
+private const val SAVE_QUEUE_WAIT_MS = 2_000L
+/** While the music plays, where it is gets saved this often (only the place, unless the songs changed). */
+private const val SAVE_QUEUE_EVERY_MS = 10_000L
 /** How long music stays on a TV that Cast lost touch with, waiting for it to come back (issue #114). */
 private const val CAST_RESUME_WAIT_MS = 30_000L
 /** How long after the TV screen closed by itself joining it again still carries the music on (issue #972). */
@@ -198,6 +202,20 @@ class PlaybackService : MediaLibraryService() {
         phone = player
         cacheFactory = built.cacheFactory
         events = Events(player).also { player.addListener(it) }
+        // The queue and where it is, saved for "play" from headphones or a car after Android closed Siansa (issue #1752).
+        player.addListener(object : Player.Listener {
+            override fun onEvents(p: Player, changes: Player.Events) {
+                if (changes.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
+                    handler.removeCallbacks(saveQueueSoon)
+                    handler.postDelayed(saveQueueSoon, SAVE_QUEUE_WAIT_MS)
+                }
+                // Where the song is, every few seconds while it plays: Android may close Siansa without warning.
+                if (changes.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                    handler.removeCallbacks(queueTick)
+                    if (p.isPlaying) handler.postDelayed(queueTick, SAVE_QUEUE_EVERY_MS)
+                }
+            }
+        })
         // Crossfades work on the ExoPlayer itself: only songs it can jump in (originals, downloads, the cache) fade.
         crossfader = if (mixer != null && mainMix != null && tailMix != null) MixedCrossfader(
             main = exo,
@@ -942,7 +960,29 @@ class PlaybackService : MediaLibraryService() {
         if (!busy) stopSelf()
     }
 
+    /** Saves the queue as it is now ([LastQueue]); an empty queue leaves the last one saved. */
+    private fun saveQueue() {
+        val player = session?.player ?: return
+        val count = player.mediaItemCount
+        if (count == 0) return
+        val songs = (0 until count).map { player.getMediaItemAt(it).toSong() }
+        val saved = savedQueueOf(songs, player.currentMediaItemIndex, player.currentPosition) ?: return
+        graph.lastQueue.save(saved)
+    }
+
+    private val saveQueueSoon = Runnable { runCatching { saveQueue() }.onFailure { AppLog.d("Player", "Couldn't save the queue: ${it.message}") } }
+
+    private val queueTick = object : Runnable {
+        override fun run() {
+            saveQueueSoon.run()
+            if (session?.player?.isPlaying == true) handler.postDelayed(this, SAVE_QUEUE_EVERY_MS)
+        }
+    }
+
     override fun onDestroy() {
+        handler.removeCallbacks(saveQueueSoon)
+        handler.removeCallbacks(queueTick)
+        runCatching { saveQueue() }
         handler.removeCallbacks(sleepTick)
         mainScope.cancel()
         // Closing the player session ends the wind down too, so the sleep sheet opens with it off (issue #330).

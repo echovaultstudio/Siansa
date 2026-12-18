@@ -27,14 +27,9 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -188,6 +183,32 @@ fun ThemesScreen(nav: NavController) {
                     graph.settings.setThemeParts(valueColour = it.name)
                 }
             }
+
+            // One colour for the icons that aren't on and don't mark something (issue #1729).
+            SettingsGroup("Icons") {
+                PickOne("Colour", choice.icons, IconShade.entries, "iconShade", { it.label }, hint = "Search, back, the three dots and other plain icons. Hearts stay red, stars gold, and icons that are on take the accent.", optionTag = { it.name }) {
+                    AppLog.i("Themes", "Icons: ${it.label}")
+                    graph.settings.setThemeParts(iconShade = it.name)
+                }
+            }
+
+            // What the app says about itself, in four kinds with a colour each (issue #1731). "Status colours", not
+            // "Notices": those are Home's chips, whose icons are coloured under Settings › Home (issue #1733).
+            SettingsGroup("Status colours", tag = "status-colours") {
+                Hint("For what Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too: Settings › Home.")
+                NoticeTone.entries.forEach { tone ->
+                    NoticeColourRow(tone, choice.notices.of(tone)) { pick ->
+                        AppLog.i("Themes", "Notice colour, ${tone.label}: ${pick.label}")
+                        graph.settings.setNoticeColours(choice.notices.with(tone, pick).format())
+                    }
+                }
+                if (choice.notices != NoticeColours()) {
+                    ActionRow("Back to their own colours", "Reset", "noticeColoursReset", hint = "Blue, green, orange and red.") {
+                        AppLog.i("Themes", "Notice colours: reset")
+                        graph.settings.setNoticeColours("")
+                    }
+                }
+            }
             // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Screen", tag = "status-bar") {
@@ -276,16 +297,16 @@ private fun Swatch(option: ThemeColours, selected: Boolean, dark: Boolean, modif
         }
         Text(
             option.label,
-            style = MaterialTheme.typography.labelMedium,
+            style = TextStyles.Small.medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Space.Small),
         )
         if (option == ThemeColours.YOURS && selected) {
-            Text("Tap to change", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text("Tap to change", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         if (option == ThemeColours.WALLPAPER) {
-            Text("From your wallpaper", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text("From your wallpaper", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -294,31 +315,31 @@ private fun Swatch(option: ThemeColours, selected: Boolean, dark: Boolean, modif
 @Composable
 private fun ThemePreview(modifier: Modifier) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Corner.Card),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
+        modifier = modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Corner.Card)),
     ) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Good evening", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Good evening", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Icon(Icons.Rounded.FilterList, null, tint = Accent)
             }
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text("Only downloaded", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                Text("Only downloaded", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(horizontal = Space.Medium, vertical = Space.Small))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                PreviewTile("Liked songs", Modifier.weight(1f), Brush.linearGradient(BrandGradient), heart = true)
+                PreviewTile("Liked songs", Modifier.weight(1f), Brush.linearGradient(listOf(LikedGradient.first, LikedGradient.second)), heart = true)
                 PreviewTile("Today's mix", Modifier.weight(1f), Brush.linearGradient(listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary)))
             }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(Space.Small),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(Space.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(6.dp)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(Color(0xFF6B4FA8), Color(0xFF2B6AA8)))))
                 Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-                    Text("Midnight City", style = MaterialTheme.typography.labelLarge)
-                    Text("M83", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Midnight City", style = TextStyles.Detail.medium)
+                    Text("M83", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Pause, null, tint = OnAccent)
@@ -331,13 +352,13 @@ private fun ThemePreview(modifier: Modifier) {
 @Composable
 private fun PreviewTile(name: String, modifier: Modifier, art: Brush, heart: Boolean = false) {
     Row(
-        modifier.height(44.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier.height(44.dp).clip(RoundedCornerShape(Corner.Piece)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).background(art), contentAlignment = Alignment.Center) {
-            if (heart) Icon(Icons.Rounded.Favorite, null, Modifier.size(18.dp), tint = Color.White)
+            if (heart) Icon(Icons.Rounded.Favorite, null, Modifier.size(IconSize.Small), tint = Color.White)
         }
-        Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = Space.Small))
+        Text(name, style = TextStyles.Detail.medium, modifier = Modifier.padding(horizontal = Space.Small))
     }
 }
 
@@ -377,7 +398,7 @@ internal fun SelectionSwatches(selected: SelectionColour, onPick: (SelectionColo
                         }
                         Text(
                             option.label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = TextStyles.Small.medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = Space.Small),
@@ -413,12 +434,12 @@ internal fun SurfaceSwatches(selected: SurfaceColour, themeOwn: ColorScheme, dar
                 ) {
                     // The card colour as a smaller circle on the page colour.
                     Box(Modifier.size(24.dp).clip(CircleShape).background(scheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-                        if (option == selected) Icon(Icons.Rounded.Check, null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+                        if (option == selected) Icon(Icons.Rounded.Check, null, tint = scheme.onSurface, modifier = Modifier.size(IconSize.Small))
                     }
                 }
                 Text(
                     option.label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = TextStyles.Small.medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = Space.Small),

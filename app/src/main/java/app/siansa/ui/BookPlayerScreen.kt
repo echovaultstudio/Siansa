@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -176,7 +175,7 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
     // standing out from the blurred cover behind them, as the music's now playing.
     val dynamic = rememberDynamicColours(book?.cover, settings.dynamicColours, where = "Book player")
     WithAccent(dynamic?.controls, dynamic?.onControls) {
-        MaterialTheme(colorScheme = bookPlayerColors(), typography = MaterialTheme.typography) {
+        CoverPageTheme(colorScheme = bookPlayerColors(), typography = MaterialTheme.typography) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -224,8 +223,8 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
                                 Cover(
                                     book?.cover,
                                     LARGE_COVER,
-                                    Modifier.fillMaxWidth().aspectRatio(1f).shadow(24.dp, RoundedCornerShape(10.dp)).clickable(enabled = book != null, onClick = ::openBookPage).testTag("bookPlayerCover"),
-                                    RoundedCornerShape(10.dp),
+                                    Modifier.fillMaxWidth().aspectRatio(1f).shadow(24.dp, RoundedCornerShape(Corner.Piece)).clickable(enabled = book != null, onClick = ::openBookPage).testTag("bookPlayerCover"),
+                                    RoundedCornerShape(Corner.Piece),
                                 )
                             }
 
@@ -240,7 +239,7 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                     if (book != null) Text(
                                         "${bookLength(state.positionSec)} of ${bookLength(book.durationSec.toDouble())} · ${bookLength((book.durationSec - state.positionSec).coerceAtLeast(0.0))} left",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = TextStyles.Small.medium,
                                         color = Color.White.copy(alpha = 0.8f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -275,16 +274,16 @@ private fun BookTopRow(state: BookPlayerState, onClose: () -> Unit, onBook: () -
     val book = state.book
     val chapter = state.chapter
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onClose, modifier = Modifier.testTag("bookClose")) { Icon(Icons.Rounded.KeyboardArrowDown, "Close", Modifier.size(32.dp)) }
+        IconButton(onClick = onClose, modifier = Modifier.testTag("bookClose")) { Icon(Icons.Rounded.KeyboardArrowDown, "Close", Modifier.size(IconSize.Big)) }
         Column(Modifier.weight(1f).clickable(enabled = book != null, onClick = onBook), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 if (chapter != null && book != null) "CHAPTER ${chapter.index + 1} OF ${book.chapters.size}" else "PLAYING",
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 color = Color.White.copy(alpha = 0.7f),
             )
             Text(
                 chapter?.title?.ifBlank { null } ?: book?.title.orEmpty(),
-                style = MaterialTheme.typography.labelLarge,
+                style = TextStyles.Detail.medium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -301,21 +300,21 @@ private fun BookTitleRow(book: Book?, onBookmark: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 book?.title ?: "Nothing playing",
-                style = MaterialTheme.typography.headlineSmall,
+                style = TextStyles.Headline,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier.basicMarquee(),
             )
             Text(
                 book?.let { b -> listOfNotNull(b.author.takeIf { it.isNotBlank() }, b.narrator.takeIf { it.isNotBlank() }?.let { "read by $it" }).joinToString(" · ") }.orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyles.Body,
                 color = Color.White.copy(alpha = 0.75f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = onBookmark, enabled = book != null, modifier = Modifier.testTag("bookBookmark")) {
-            Icon(Icons.Rounded.BookmarkBorder, "Bookmark here", tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.BookmarkBorder, "Bookmark here", tint = Color.White, modifier = Modifier.size(IconSize.Big))
         }
     }
 }
@@ -357,8 +356,8 @@ private fun BookSeekBar(state: BookPlayerState) {
             contentAlignment = Alignment.CenterStart,
         ) {
             val width = maxWidth
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f)))
-            Box(Modifier.width(width * fraction).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Accent))
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(Corner.Round).background(Color.White.copy(alpha = 0.22f)))
+            Box(Modifier.width(width * fraction).height(3.dp).clip(Corner.Round).background(Accent))
             Box(
                 Modifier
                     .offset(x = (width * fraction - thumb / 2).coerceIn(0.dp, width - thumb))
@@ -370,13 +369,13 @@ private fun BookSeekBar(state: BookPlayerState) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 formatDuration((fraction * length).toLong()),
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.weight(1f),
             )
             Text(
                 "-" + formatDuration((length - fraction * length).toLong()),
-                style = MaterialTheme.typography.labelSmall,
+                style = TextStyles.Small.medium,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
@@ -419,7 +418,7 @@ internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int)
             contentAlignment = Alignment.Center,
         ) {
             if (state.buffering && !state.playing) CircularProgressIndicator(Modifier.size(28.dp), color = OnAccent, strokeWidth = 2.dp)
-            else Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = OnAccent, modifier = Modifier.size(38.dp))
+            else Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = OnAccent, modifier = Modifier.size(IconSize.Big))
         }
         SkipButton(back = false, seconds = forwardSec, tag = "bookSkipForward") { graph.bookPlayer.skipForward() }
         SideButton(Icons.Rounded.SkipNext, "Next chapter", enabled = chapters, tag = "bookNextChapter") { graph.bookPlayer.nextChapter() }
@@ -433,7 +432,7 @@ private fun SideButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(32.dp))
+        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(IconSize.Big))
     }
 }
 
@@ -445,8 +444,8 @@ internal fun SkipButton(back: Boolean, seconds: Int, tag: String, onClick: () ->
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(if (back) Icons.Rounded.Replay10 else Icons.Rounded.Forward30, if (back) "Back $seconds seconds" else "Forward $seconds seconds", Modifier.size(30.dp), tint = Color.White)
-            Text("$seconds", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
+            Icon(if (back) Icons.Rounded.Replay10 else Icons.Rounded.Forward30, if (back) "Back $seconds seconds" else "Forward $seconds seconds", Modifier.size(IconSize.Big), tint = Color.White)
+            Text("$seconds", style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
 }
@@ -460,8 +459,8 @@ private fun SpeedButton(speed: Float, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Speed, null, tint = if (on) Accent else Color.White.copy(alpha = 0.9f), modifier = Modifier.size(20.dp))
-            Text(speedLabel(speed), style = MaterialTheme.typography.labelSmall, color = if (on) Accent else Color.White.copy(alpha = 0.9f), maxLines = 1)
+            Icon(Icons.Rounded.Speed, null, tint = if (on) Accent else Color.White.copy(alpha = 0.9f), modifier = Modifier.size(IconSize.Normal))
+            Text(speedLabel(speed), style = TextStyles.Small.medium, color = if (on) Accent else Color.White.copy(alpha = 0.9f), maxLines = 1)
         }
     }
 }
@@ -474,8 +473,8 @@ private fun SleepButton(on: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Bedtime, null, tint = if (on) Accent else Color.White.copy(alpha = 0.8f), modifier = Modifier.size(if (on) 18.dp else 22.dp))
-            if (on) Text("chapter", style = MaterialTheme.typography.labelSmall, color = Accent, maxLines = 1)
+            Icon(Icons.Rounded.Bedtime, null, tint = if (on) Accent else Color.White.copy(alpha = 0.8f), modifier = Modifier.size(if (on) IconSize.Small else IconSize.Normal))
+            if (on) Text("chapter", style = TextStyles.Small.medium, color = Accent, maxLines = 1)
         }
     }
 }
@@ -493,11 +492,11 @@ private fun BookMenu(book: Book, onDismiss: () -> Unit, onOpenBook: () -> Unit, 
         ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Small)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(book.cover, 150, Modifier.size(48.dp), RoundedCornerShape(4.dp))
+                    Cover(book.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                     Spacer(Modifier.width(Space.Medium))
                     Column(Modifier.weight(1f)) {
-                        Text(book.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(book.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(book.title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(book.author, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 HorizontalDivider(Modifier.padding(top = Space.Medium, bottom = Space.Tight))
@@ -589,15 +588,15 @@ internal fun BookMiniPlayer(
                     .padding(start = Space.Medium, end = Space.Small)
                     .testTag("bookMiniPlayer")
             } else {
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(background).clickable(onClick = onOpen).padding(Space.Small).testTag("bookMiniPlayer")
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).background(background).clickable(onClick = onOpen).padding(Space.Small).testTag("bookMiniPlayer")
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(book.cover, SMALL_COVER, Modifier.size(if (floating != null) dims.cover else 44.dp), RoundedCornerShape(6.dp))
+            Cover(book.cover, SMALL_COVER, Modifier.size(if (floating != null) dims.cover else 44.dp), RoundedCornerShape(Corner.Piece))
             Spacer(Modifier.width(Space.Medium))
             Column(Modifier.weight(1f)) {
-                Text(book.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.chapter?.let { "Chapter ${it.index + 1} · ${it.title}" } ?: book.author, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(book.title, color = Color.White, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.chapter?.let { "Chapter ${it.index + 1} · ${it.title}" } ?: book.author, color = Color.White.copy(alpha = 0.8f), style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { graph.bookPlayer.skipBack() }, modifier = Modifier.testTag("bookMiniBack")) { Icon(Icons.Rounded.Replay10, "Back ${settings.bookSkipBackSec} seconds", tint = Color.White) }
             Box(

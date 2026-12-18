@@ -114,9 +114,10 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                         Modifier.padding(Space.Page).testTag("sectionEmpty"),
                     )
                 } else {
-                    // Long lists get a handle on the right to move through them quickly (beta testers #24).
+                    // Long lists get room on the right for the scroll bar (beta testers #24); an A to Z list has its letters
+                    // there instead.
                     val fast = starts == null && showFastScroll(list.size)
-                    Box(Modifier.fillMaxSize()) {
+                    val page: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
                         LazyVerticalGrid(
                             columns = gridCells(grid),
                             state = gridState,
@@ -130,7 +131,6 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             item(span = { GridItemSpan(maxLineSpan) }) { GridListHeader("${list.size} ${if (list.size == 1) "item" else "items"}", grid) { grid = !grid } }
                             items(list, key = { it.key }) { item -> if (grid) SectionTile(item, nav, launch, graph) else SectionRow(item, nav, launch, graph) }
                         }
-                        if (fast) GridFastScroll(gridState, list.size) { i -> FastScroll.positionLabel(i, list.size) }
                         if (starts != null) {
                             // The grid's first item is the count and the grid or list switch, so positions are one more.
                             val letterAt = androidx.compose.runtime.remember(starts) { starts.entries.sortedBy { it.value }.map { it.value to it.key } }
@@ -145,6 +145,9 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             )
                         }
                     }
+                    // The scroll bar as on every page (issue #1780), where the list has no letters.
+                    if (starts == null) GridScrollBox(gridState, Modifier.fillMaxSize(), top = 0.dp, content = page)
+                    else Box(Modifier.fillMaxSize(), content = page)
                 }
                 }
             }

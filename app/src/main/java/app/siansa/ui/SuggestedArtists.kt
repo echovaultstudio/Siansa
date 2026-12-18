@@ -45,11 +45,11 @@ fun SuggestedArtistDialog(artist: SuggestedArtist, onHide: (() -> Unit)? = null,
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 ArtistPhoto(artist, 160)
-                artistFacts(artist)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+                artistFacts(artist)?.let { Text(it, style = TextStyles.Detail, textAlign = TextAlign.Center) }
                 similarToText(artist.because)?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
-                Text("Not in your library", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Not in your library", style = TextStyles.Small.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Thirty seconds of them, played here (issue #1603).
                 extra?.invoke()
             }

@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
-import app.siansa.ui.padAt
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -25,9 +24,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
@@ -37,12 +36,27 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.data.AiProvider
 import app.siansa.data.AppJson
+import app.siansa.data.NavBarStyle
 import app.siansa.data.PlayEvent
 import app.siansa.data.SavedVibe
 import app.siansa.data.Song
 import app.siansa.data.SyncPhase
 import app.siansa.data.Users
 import app.siansa.mix.MixGenerator
+import app.siansa.mix.NewRelease
+import app.siansa.mix.SuggestedArtist
+import app.siansa.net.BeatsDiscovery
+import app.siansa.net.DeezerAlbum
+import app.siansa.net.DiscoverMissing
+import app.siansa.net.DiscoverSeed
+import app.siansa.pairing.Pairing
+import app.siansa.pairing.PhonePairing
+import app.siansa.ui.padAt
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
@@ -51,11 +65,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.time.LocalDate
-import java.time.ZoneId
-import kotlin.random.Random
 
 /**
  * The README's and website's screenshots (issue #741): the app against the made-up showcase library and the
@@ -75,6 +84,9 @@ class ShowcaseTest {
     private val app get() = instrumentation.targetContext.applicationContext as SiansaApp
     private val graph get() = app.graph
     private val problems = ArrayList<String>()
+
+    /** The theme colours Home is shown in, in order (ThemeColours' names): the picture that fades through them. */
+    private val themeColourNames = listOf("SIANSA", "OCEAN", "FOREST", "ROSE", "SUNSET")
     private lateinit var scenario: ActivityScenario<MainActivity>
 
     @Before
@@ -151,10 +163,29 @@ class ShowcaseTest {
                 compose.onRoot().performTouchInput { repeat(3) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.85f) } }
                 idle(800)
             }
+            // The theme colours: Home in each of them (theme-NAME.jpg), for the README's and website's picture that
+            // fades from one to the next. Back to Siansa's own after, for the pictures that follow.
+            step("theme colours") {
+                tab("Home")
+                waitText("Today's mix", 30_000)
+                idle(1500)
+                try {
+                    for (colours in themeColourNames) {
+                        instrumentation.runOnMainSync { graph.settings.setTheme(colours = colours) }
+                        idle(2500)
+                        shot("theme-${colours.lowercase()}")
+                    }
+                } finally {
+                    instrumentation.runOnMainSync { graph.settings.setTheme(colours = "SIANSA") }
+                    idle(1500)
+                }
+            }
             step("arrange") {
                 tab("Home")
                 // Home's menu (issue #872), then its row.
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
+                // The menu's panel takes a few frames to show after the tap, on the test's clock.
+                compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
                 idle(400)
                 compose.onNodeWithTag("homeMenu-arrange").performClick()
                 waitText("Arrange Home")
@@ -440,6 +471,116 @@ class ShowcaseTest {
                 idle(1500)
                 shot("settings")
             }
+            // The two bottom bars (Settings › Navigation, 1.9.1): Classic, as every picture above, then Floating.
+            step("navigation") {
+                keepPlaying()
+                tab("Settings")
+                scrollTo("Navigation")
+                click("Navigation")
+                waitText("Floating")
+                idle(1500)
+                shot("navigation")
+                back()
+            }
+            step("floating bar") {
+                keepPlaying()
+                tab("Home")
+                waitText("Today's mix", 30_000)
+                idle(1500)
+                // The animation: Home with the Classic bar, the Floating bar in its place, then the page scrolling
+                // down (the bar's tabs fold away under the mini player) and back up.
+                frame("navbar", 2000)
+                instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.FLOATING) }
+                idle(2500)
+                shot("home-floating")
+                frame("navbar", 2000)
+                val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+                runCatching {
+                    glideBy("navbar", height * 0.3f, 10, 60, "For now")
+                    idle(900)
+                    frame("navbar", 1600)
+                    shot("home-floating-scrolled")
+                    glideBy("navbar", -height * 0.3f, 10, 60, "For now")
+                    idle(900)
+                    frame("navbar", 1400)
+                }.onFailure { println("Showcase: the bar's animation: ${it.message?.lineSequence()?.firstOrNull()}") }
+                compose.onRoot().performTouchInput { repeat(2) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.7f) } }
+                idle(1200)
+                // Its settings, with the bar itself below them.
+                tab("Settings")
+                scrollTo("Navigation")
+                click("Navigation")
+                waitText("Shrink while scrolling")
+                idle(1500)
+                shot("navigation-floating")
+                back()
+                // Other pages under the floating bar: the page runs on behind it.
+                libraryAll()
+                chip("Music")
+                chip("Albums")
+                compose.onAllNodesWithContentDescription("Show as grid").onFirst().performClick()
+                idle(2500)
+                shot("library-floating")
+                compose.onAllNodesWithContentDescription("Show as list").onFirst().performClick()
+                tab("Search")
+                waitText("Radios")
+                idle(2000)
+                shot("search-floating")
+            }
+            // Always back to the Classic bar, also when the step above stopped halfway.
+            runCatching { instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.CLASSIC) } }
+            idle(1500)
+            step("theme") {
+                tab("Settings")
+                scrollTo("Theme")
+                click("Theme")
+                idle(2000)
+                shot("theme")
+                back()
+            }
+            // Discover (1.10), on Search: what Siansa Beats works out each night with Deezer. Here it's made up, as the
+            // library is, with pictures drawn by the stand-in services, and put where the page reads it.
+            step("discover") {
+                keepPlaying()
+                showDiscover(args.getString("servicesUrl") ?: "http://10.0.2.2:8000")
+                tab("Search")
+                waitText("Radios")
+                compose.onAllNodesWithTag("searchTab-discover").onFirst().performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("discoverPage").fetchSemanticsNodes().isNotEmpty() }
+                idle(6000)
+                shot("discover")
+                runCatching {
+                    compose.onAllNodesWithTag("discoverPage").onFirst().performTouchInput { swipeUp(startY = bottom * 0.7f, endY = top + bottom * 0.25f) }
+                    idle(2500)
+                    shot("discover-more")
+                    compose.onAllNodesWithTag("discoverPage").onFirst().performTouchInput { swipeDown(startY = top + bottom * 0.25f, endY = bottom * 0.8f) }
+                    idle(800)
+                }
+                for (name in listOf("RELEASES", "MISSING")) runCatching {
+                    compose.onAllNodesWithTag("discoverTab-$name").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                    idle(4000)
+                    shot("discover-" + name.lowercase())
+                }.onFailure { println("Showcase: Discover's $name: ${it.message?.lineSequence()?.firstOrNull()}") }
+                println("Showcase: Discover's tabs: " + compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.TestTag))
+                    .fetchSemanticsNodes().map { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "" } }.filter { it.startsWith("discoverTab") }.distinct())
+                // Back on Search's own page for the steps after.
+                tab("Search")
+                tab("Search")
+            }
+            // Set up your TV (1.10): the sheet a TV's QR code opens on the phone, for a TV that isn't there.
+            step("tv setup") {
+                tab("Home")
+                idle(800)
+                @Suppress("UNCHECKED_CAST")
+                val pending = PhonePairing::class.java.getDeclaredField("pending_").apply { isAccessible = true }
+                    .get(PhonePairing) as MutableStateFlow<Any?>
+                pending.value = Pairing.Link("192.168.1.42:8123", ByteArray(32))
+                waitText("Set up your TV")
+                idle(2500)
+                shot("tv-setup", popups = true)
+                PhonePairing.done()
+                idle(800)
+            }
             step("books") {
                 libraryAll()
                 chip("Books")
@@ -550,6 +691,80 @@ class ShowcaseTest {
                 )
             }
         }
+    }
+
+    // ---- Discover, made up ----------------------------------------------------------------------------------------
+
+    /**
+     * Discover as Siansa Beats would give it, for the made-up library: artists that aren't in it, new releases and
+     * missing albums of the ones that are. Every name is invented, and the pictures are drawn by the stand-in services
+     * ([services]/made/…). Put straight where the page reads it: Siansa Beats takes only https pictures, from Deezer.
+     */
+    private fun showDiscover(services: String) {
+        fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+        fun face(name: String, palette: String) = "$services/made/artist?name=${enc(name)}&palette=$palette"
+        fun cover(artist: String, album: String, style: String, palette: String) =
+            "$services/made/cover?artist=${enc(artist)}&album=${enc(album)}&style=$style&palette=$palette"
+        var id = 9000L
+        fun artist(name: String, palette: String, albums: Int, fans: Int, vararg because: String) =
+            SuggestedArtist(name, face(name, palette), albums, fans, null, because.toList(), emptyList(), ++id)
+        val artists = listOf(
+            artist("Paper Tides", "harbour", 4, 48_200, "Glass Harbour", "Velvet Coast"),
+            artist("Odessa Vale", "dusk", 3, 31_900, "Glass Harbour"),
+            artist("Low Lanterns", "seaglass", 2, 12_400, "Glass Harbour", "Kel Arden"),
+            artist("Saffron Pier", "peach", 5, 77_000, "Glass Harbour"),
+            artist("Halcyon Radio", "neon", 6, 120_500, "Neon Parish", "Mara Lux"),
+            artist("Tin Lighthouse", "ultraviolet", 3, 26_300, "Neon Parish"),
+            artist("Juniper Static", "chrome", 2, 9_800, "Neon Parish"),
+            artist("Marlow & June", "honey", 4, 54_100, "Velvet Coast", "Iris Okafor"),
+            artist("Copper Atlas", "copper", 3, 18_700, "Velvet Coast"),
+            artist("Nia Solberg", "tropic", 5, 66_400, "Mara Lux"),
+            artist("The Quiet Arcade", "night", 2, 14_900, "Kel Arden", "Mara Lux"),
+            artist("Wren Calloway", "golden", 3, 22_000, "Sunborn", "Iris Okafor"),
+        )
+        val today = LocalDate.now()
+        fun release(artist: String, title: String, daysAgo: Long, kind: String, style: String, palette: String) =
+            NewRelease(artist, ++id, title, today.minusDays(daysAgo).toString(), kind, cover(artist, title, style, palette), null, emptyList())
+        val releases = listOf(
+            release("Glass Harbour", "Tide Tables", 6, "album", "waves", "seaglass"),
+            release("Neon Parish", "Signal Bloom", 13, "single", "sunset", "ultraviolet"),
+            release("Mara Lux", "Glasshouse", 21, "ep", "bauhaus", "polaroid"),
+            release("Velvet Coast", "Second Summer", 34, "album", "blobs", "honey"),
+            release("Kel Arden", "Window Seat", 47, "single", "sun", "paper"),
+            release("Iris Okafor", "Small Hours", 62, "ep", "moon", "midnight"),
+        )
+        fun album(artist: String, title: String, year: Int, kind: String, style: String, palette: String) =
+            DeezerAlbum(++id, title, "$year-03-14", kind, cover(artist, title, style, palette), null)
+        val missing = listOf(
+            DiscoverMissing("Glass Harbour", 2, 5, emptyList(), listOf(
+                album("Glass Harbour", "Tide Tables", today.year, "album", "waves", "seaglass"),
+                album("Glass Harbour", "Breakwater", 2021, "album", "fog", "glacier"),
+                album("Glass Harbour", "Salt & Signal", 2019, "ep", "line", "paperlight"),
+            )),
+            DiscoverMissing("Neon Parish", 2, 4, emptyList(), listOf(
+                album("Neon Parish", "Signal Bloom", today.year, "single", "sunset", "ultraviolet"),
+                album("Neon Parish", "Coin-Op Dreams", 2021, "album", "grid", "atlas"),
+            )),
+            DiscoverMissing("Mara Lux", 2, 4, emptyList(), listOf(
+                album("Mara Lux", "Glasshouse", today.year, "ep", "bauhaus", "polaroid"),
+                album("Mara Lux", "First Light", 2022, "album", "sun", "sundial"),
+            )),
+            DiscoverMissing("Velvet Coast", 1, 3, emptyList(), listOf(
+                album("Velvet Coast", "Second Summer", today.year, "album", "blobs", "honey"),
+                album("Velvet Coast", "Porch Light", 2023, "ep", "retro", "golden"),
+            )),
+        )
+        val month = mapOf("Glass Harbour" to 212, "Neon Parish" to 164, "Velvet Coast" to 131, "Mara Lux" to 118, "Kel Arden" to 87, "Iris Okafor" to 64, "Sunborn" to 41)
+        val seeds = month.entries.map { (name, plays) -> DiscoverSeed(name, plays / 212.0, plays, emptyList()) }
+        val made = BeatsDiscovery(System.currentTimeMillis() / 1000, false, seeds, artists, releases, missing)
+        val discover = graph.discover
+        fun field(name: String) = discover.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (field("shown").get(discover) as MutableStateFlow<Any?>).value = made
+        field("loaded").setBoolean(discover, true)
+        // Just asked: the page shows this and doesn't ask Siansa Beats for an hour.
+        field("askedAt").setLong(discover, System.currentTimeMillis())
+        println("Showcase: Discover made up: ${artists.size} artists, ${releases.size} new releases, ${missing.size} artists' missing albums")
     }
 
     // ---- Helpers --------------------------------------------------------------------------------------------------

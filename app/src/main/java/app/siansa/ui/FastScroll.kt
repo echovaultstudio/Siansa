@@ -1,17 +1,8 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,22 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.siansa.data.ListSort
 import app.siansa.data.Song
 import app.siansa.data.SongDates
@@ -136,44 +115,50 @@ object FastScroll {
     }
 }
 
+/** How long the handle stays after the list stops and it's let go, before it fades out (issue #1773). */
+internal const val HANDLE_LINGER_MS = 1200L
+
+/** Whether a floating handle is wanted now: while the list moves or a finger is on it; it lingers after (issue #1773). */
+internal fun handleWanted(scrolling: Boolean, touching: Boolean): Boolean = scrolling || touching
+
 /**
- * The quick-scroll handle for any long list or grid (beta testers #24), with a label for where you are.
- * [count] items sit at the list positions [positions]; [firstVisible], [visible] and [scrollTo] work in list
- * positions, [labelAt] by item. Lists shorter than [AlphabetIndex.MIN_ITEMS] don't need it: callers check [showFastScroll].
+ * A floating handle that shows only while the list scrolls (issue #1773): it fades in when the list moves, stays while
+ * a finger is on it, and fades out [HANDLE_LINGER_MS] after both stop. Hidden, it takes no touches, so the ⋮ and the
+ * right edge of the rows under it work as usual. [content] tells it when a finger is on it. With [allowed] false it
+ * fades out at once and stays hidden (a page's header on screen, issue #1790).
  */
 @Composable
-fun ListFastScroll(
-    count: Int,
-    positions: IntArray,
-    firstVisible: () -> Int,
-    visible: () -> Int,
-    scrollTo: (Int) -> Unit,
-    labelAt: (Int) -> String?,
+internal fun WhileScrolling(
+    scrolling: Boolean,
     modifier: Modifier = Modifier,
+    allowed: Boolean = true,
+    content: @Composable (onTouching: (Boolean) -> Unit) -> Unit,
 ) {
-    val first by rememberUpdatedState(firstVisible)
-    val shown by rememberUpdatedState(visible)
-    val at by rememberUpdatedState(positions)
-    val fraction by remember(count) {
-        derivedStateOf { FastScroll.fractionOf(FastScroll.itemAt(at, first()), count, shown()) }
+    var touching by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(scrolling, touching) {
+        if (handleWanted(scrolling, touching)) shown = true
+        else {
+            kotlinx.coroutines.delay(HANDLE_LINGER_MS)
+            shown = false
+        }
     }
-    var last by remember { mutableIntStateOf(-1) }
-    FastScrollBar(
-        fraction = fraction,
-        labelAt = { f -> labelAt(FastScroll.indexAt(f, count)) },
-        onScroll = { f ->
-            val i = FastScroll.indexAt(f, count)
-            if (i != last) {
-                last = i
-                at.getOrNull(i)?.let(scrollTo)
-            }
-        },
+    androidx.compose.animation.AnimatedVisibility(
+        visible = shown && allowed,
+        enter = androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.fadeOut(),
         modifier = modifier,
-    )
+    ) { content { touching = it } }
 }
 
 /** Whether a list of [count] gets the quick-scroll handle. */
 fun showFastScroll(count: Int): Boolean = count >= AlphabetIndex.MIN_ITEMS
+
+/**
+ * Whether a list gets the handle (issue #1775): whenever it's longer than the screen, so it can scroll one way or the
+ * other.
+ */
+fun scrollsAtAll(canScrollBackward: Boolean, canScrollForward: Boolean): Boolean = canScrollBackward || canScrollForward
 
 /**
  * A handle on the right of a long list: drag it, or touch anywhere along the bar, to move through the
@@ -181,16 +166,20 @@ fun showFastScroll(count: Int): Boolean = count >= AlphabetIndex.MIN_ITEMS
  * count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
  */
 @Composable
-fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun FastScrollBar(
+    fraction: Float,
+    labelAt: (Float) -> String?,
+    onScroll: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onTouching: (Boolean) -> Unit = {},
+) {
     val haptics = LocalHapticFeedback.current
     val scroll by rememberUpdatedState(onScroll)
+    val touched by rememberUpdatedState(onTouching)
     val label by rememberUpdatedState(labelAt)
     var touchY by remember { mutableFloatStateOf(-1f) }
     var shown by remember { mutableStateOf<String?>(null) }
     var height by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val thumbPx = with(density) { THUMB_HEIGHT.roundToPx() }
-    val gapPx = with(density) { Space.Small.roundToPx() }
     val touching = touchY >= 0f
 
     fun touch(y: Float) {
@@ -205,71 +194,31 @@ fun FastScrollBar(fraction: Float, labelAt: (Float) -> String?, onScroll: (Float
         scroll(f)
     }
 
-    Box(
-        modifier
-            .fillMaxHeight()
-            .width(AlphabetBarWidth)
-            .onSizeChanged { height = it.height }
-            .semantics { contentDescription = "Scroll quickly" }
-            .testTag("fastScroll")
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    touch(down.position.y)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        change.consume()
-                        touch(change.position.y)
-                    }
-                    touchY = -1f
-                    shown = null
+    Rail(
+        fraction = if (touching) touchY / height.coerceAtLeast(1) else fraction,
+        held = touching,
+        bubble = shown,
+        name = "Scroll quickly",
+        tag = "fastScroll",
+        thumbTag = "fastScrollThumb",
+        onHeight = { height = it },
+        modifier = modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                touched(true)
+                touch(down.position.y)
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    change.consume()
+                    touch(change.position.y)
                 }
-            },
-    ) {
-        val place = if (touching) touchY / height.coerceAtLeast(1) else fraction
-        // The track: a faint line, so it's clear there's something to grab.
-        Box(
-            Modifier
-                .align(Alignment.Center)
-                .fillMaxHeight()
-                .width(2.dp)  // spacing: exact (hairline track)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f), RoundedCornerShape(50)),
-        )
-        // The handle, at the part of the list on screen.
-        Box(
-            Modifier
-                .layout { measurable, constraints ->
-                    val p = measurable.measure(Constraints.fixed(with(density) { THUMB_WIDTH.roundToPx() }, thumbPx))
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        val y = (place * (constraints.maxHeight - thumbPx)).roundToInt().coerceAtLeast(0)
-                        p.place((constraints.maxWidth - p.width) / 2, y)
-                    }
-                }
-                .clip(RoundedCornerShape(50))
-                .background(if (touching) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
-                .testTag("fastScrollThumb"),
-        )
-        shown?.let { text ->
-            // A label pointing at the bar, level with your finger, placed outside the bar without taking room.
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .layout { measurable, _ ->
-                        val p = measurable.measure(Constraints())
-                        layout(0, 0) {
-                            p.place(-(p.width + gapPx), (touchY - p.height / 2f).toInt().coerceIn(0, (height - p.height).coerceAtLeast(0)))
-                        }
-                    }
-                    .background(Accent, RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 8, bottomStartPercent = 50))
-                    .padding(horizontal = Space.Page, vertical = Space.Medium),
-            ) {
-                Text(text, color = OnAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                touchY = -1f
+                shown = null
+                touched(false)
             }
-        }
-    }
+        },
+    )
 }
 
-private val THUMB_HEIGHT = 44.dp
-private val THUMB_WIDTH = 6.dp

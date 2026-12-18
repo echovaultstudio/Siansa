@@ -47,6 +47,7 @@ import app.siansa.ui.Space
 import app.siansa.ui.syncSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import app.siansa.ui.TextStyles
 
 /**
  * The TV app's settings (issue #860): the phone's settings that matter on a TV, each opening the phone's own page for it
@@ -152,7 +153,7 @@ fun TvSettingsHub() {
                 TvSettingRow("Sign out", "Sign this TV out of your server. Your phone stays signed in.", onClick = { confirmSignOut = true },
                     icon = Icons.AutoMirrored.Rounded.Logout)
             } else {
-                Text("Sign out of this server on the TV? Your phone stays signed in.", style = MaterialTheme.typography.bodyLarge,
+                Text("Sign out of this server on the TV? Your phone stays signed in.", style = TextStyles.Body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
                     TvButton("Sign out", Icons.AutoMirrored.Rounded.Logout, strong = true, onClick = {
@@ -206,7 +207,7 @@ fun TvPassthrough() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = TV_EDGE).padding(bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Page),
     ) {
-        Text("Audio passthrough", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text("Audio passthrough", style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface)
         Note(
             "Dolby and DTS music goes unchanged to your AV receiver or soundbar, which plays it (Dolby Atmos included). " +
                 "These songs play without crossfades, DJ blends, levelling, the equaliser or Siansa's volume. Other music plays as usual.",
@@ -261,7 +262,7 @@ fun TvLog() {
     ) {
         item("title") {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Text("The log", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text("The log", style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface)
                 Note(
                     if (settings.logging) "What the TV app did, newest first. To send it, use Report a problem in Settings."
                     else "Debug logs are off: nothing is recorded. Switch them on in Settings › Help.",
@@ -290,7 +291,7 @@ fun TvLog() {
                     Text(
                         line,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = TextStyles.Small,
                         maxLines = LOG_LINE_ROWS,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         color = when {
@@ -335,14 +336,14 @@ private fun TvPageRow(page: HubTile, about: String?) {
 private fun Group(title: String, content: @Composable () -> Unit) {
     // As wide as the other pages (issue #895: it stopped short of the right edge); the notes keep a reading width.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Tight))
+        Text(title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = Space.Tight))
         content()
     }
 }
 
 @Composable
 internal fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = TEXT_WIDTH))
+    Text(text, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = TEXT_WIDTH))
 }
 
 private val TEXT_WIDTH = 860.dp

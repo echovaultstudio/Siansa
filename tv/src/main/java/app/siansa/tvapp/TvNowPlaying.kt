@@ -1,7 +1,7 @@
 package app.siansa.tvapp
 
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.Icon
+import app.siansa.ui.Icon
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,6 +64,10 @@ import app.siansa.data.cover
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
 import kotlinx.coroutines.delay
+import app.siansa.ui.Corner
+import app.siansa.ui.TextStyles
+import app.siansa.ui.medium
+import app.siansa.ui.IconSize
 
 /**
  * The big now playing (issue #860), as simple as Siansa's Chromecast screen (issue #974, the owner's choice): the cover,
@@ -143,9 +147,9 @@ fun TvNowPlaying() {
             // picture shows when it has one. Paused, the cover darkens under a pause sign, as on the Chromecast screen.
             if (!queue) {
                 Box(Modifier.size(COVER_SIZE), contentAlignment = Alignment.Center) {
-                    app.siansa.ui.BigCover(song?.cover, song?.albumId, Modifier.size(COVER_SIZE), RoundedCornerShape(Space.Page))
+                    app.siansa.ui.BigCover(song?.cover, song?.albumId, Modifier.size(COVER_SIZE), RoundedCornerShape(Corner.Card))
                     if (song != null && !state.isPlaying) {
-                        Box(Modifier.size(COVER_SIZE).background(Color.Black.copy(alpha = PAUSED_SHADE), RoundedCornerShape(Space.Page)))
+                        Box(Modifier.size(COVER_SIZE).background(Color.Black.copy(alpha = PAUSED_SHADE), RoundedCornerShape(Corner.Card)))
                         Icon(Icons.Rounded.Pause, "Paused", Modifier.size(PAUSE_SIGN).testTag("tvPaused"), tint = Color.White)
                     }
                 }
@@ -154,7 +158,7 @@ fun TvNowPlaying() {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text(
                         song?.title ?: "Nothing playing",
-                        style = MaterialTheme.typography.displaySmall,
+                        style = TextStyles.Display,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
@@ -162,16 +166,16 @@ fun TvNowPlaying() {
                     )
                     // The artist and the album as plain words (the owner: no bubbles); the menu goes to them.
                     if (song != null) {
-                        Text(song.artist, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(song.artist, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (song.album.isNotBlank()) {
-                            Text(song.album, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.album, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
                 // Liked, shuffle and what plays next, without opening ▼ (issue #895); not with Up next open, which lists it.
                 val line = nowLine(song != null && liked, state.shuffle, if (panel == Panel.QUEUE) null else nextSong(state.queue, state.index, state.repeatMode))
                 if (line.isNotEmpty()) {
-                    Text(line, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(line, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("tvNowLine"))
                 }
                 ProgressBlock(progress, details(state.codec, state.transcodeKbps), windTo, windForward)
@@ -191,7 +195,7 @@ fun TvNowPlaying() {
         if (panel == Panel.QUEUE) {
             Text(
                 "Right  into the list  ·  Back  closes it  ·  ▼  more",
-                style = MaterialTheme.typography.titleSmall,
+                style = TextStyles.Detail.medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HINT_ALPHA),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Space.Section).testTag("tvRemoteHint"),
             )
@@ -270,7 +274,7 @@ internal fun TvBrand(modifier: Modifier = Modifier, spinning: Boolean = false) {
                 withStyle(androidx.compose.ui.text.SpanStyle(brush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(BRAND_AMBER_TOP, BRAND_AMBER_BOTTOM)))) { append("S") }
                 withStyle(androidx.compose.ui.text.SpanStyle(color = BRAND_TEXT)) { append("iansa") }
             },
-            style = MaterialTheme.typography.titleLarge,
+            style = TextStyles.Title,
             fontWeight = FontWeight.ExtraBold,
         )
     }
@@ -299,7 +303,7 @@ private fun ProgressBlock(
             drawStopIndicator = {},
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(minutes(at), style = MaterialTheme.typography.titleMedium,
+            Text(minutes(at), style = TextStyles.Heading,
                 color = if (windTo != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             if (windTo != null) {
                 Icon(
@@ -309,9 +313,9 @@ private fun ProgressBlock(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
-                Text(details, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(details, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(minutes(now.durationMs), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(minutes(now.durationMs), style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -352,22 +356,22 @@ private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
     // under the words so they read over any cover.
     Column(
         Modifier.width(QUEUE_WIDTH).fillMaxHeight()
-            .background(Color.Black.copy(alpha = LYRICS_BOX_SHADE), RoundedCornerShape(Space.Page))
+            .background(Color.Black.copy(alpha = LYRICS_BOX_SHADE), RoundedCornerShape(Corner.Card))
             .padding(Space.Section).testTag("tvLyricsBox"),
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
         Text(
             if (focused) "Lyrics · up and down scroll" else "Lyrics",
-            style = MaterialTheme.typography.titleLarge,
+            style = TextStyles.Title,
             color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (lines.isEmpty()) {
-            Text(if (lyrics == null && song != null) "No lyrics for this song on your server." else "", style = MaterialTheme.typography.bodyLarge,
+            Text(if (lyrics == null && song != null) "No lyrics for this song on your server." else "", style = TextStyles.Body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            val shape = RoundedCornerShape(Space.Small)
+            val shape = RoundedCornerShape(Corner.Piece)
             LazyColumn(
                 state = list,
                 contentPadding = PaddingValues(horizontal = Space.Small, vertical = Space.Small),
@@ -393,7 +397,7 @@ private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
                 itemsIndexed(lines, key = { i, _ -> i }) { i, line ->
                     Text(
                         line.text,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = TextStyles.Title,
                         fontWeight = if (i == current) FontWeight.Bold else FontWeight.Normal,
                         color = when {
                             i == current -> MaterialTheme.colorScheme.primary
@@ -415,28 +419,28 @@ private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
 private fun UpNext(queue: List<app.siansa.data.Song>, index: Int, auto: Set<Int> = emptySet()) {
     val graph = LocalGraph.current
     Column(Modifier.width(QUEUE_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        Text("Up next", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text("Up next", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface)
         val after = queue.drop(index + 1)
         if (after.isEmpty()) {
-            Text("Nothing after this song.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Nothing after this song.", style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             LazyColumn(contentPadding = PaddingValues(bottom = Space.Large), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 itemsIndexed(after.take(QUEUE_SHOWN), key = { i, s -> "${index + 1 + i}:${s.id}" }) { i, song ->
-                    val shape = RoundedCornerShape(Space.Small)
+                    val shape = RoundedCornerShape(Corner.Piece)
                     Row(
                         Modifier.fillMaxWidth().tvFocus(shape, onClick = { graph.player.skipTo(index + 1 + i) }, grow = ROW_GROW)
                             .background(MaterialTheme.colorScheme.background, shape).padding(horizontal = Space.Page, vertical = Space.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                            Text(song.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.title, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.artist, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if ((index + 1 + i) in auto) {
                             Icon(
                                 Icons.Rounded.AutoAwesome, "Added automatically",
                                 Modifier.padding(start = Space.Small).size(AUTO_MARK).testTag("autoAdded"),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = app.siansa.ui.SparkleOrange,
                             )
                         }
                     }
@@ -482,13 +486,13 @@ private val LYRICS_RING = 2.dp
 private const val ROW_GROW = 1.02f
 private const val QUEUE_SHOWN = 100
 /** The star on a song Siansa added on its own, a little larger than the phone's for the distance. */
-private val AUTO_MARK = 20.dp
+private val AUTO_MARK = IconSize.Normal
 private val PROGRESS_HEIGHT = 4.dp
 private const val PAUSED_SHADE = 0.45f
 
 /** How dark the box behind the lyrics is. */
 private const val LYRICS_BOX_SHADE = 0.4f
-private val PAUSE_SIGN = 96.dp
+private val PAUSE_SIGN = 96.dp  // icon: exact
 private const val HINT_ALPHA = 0.7f
 /** Between the cover and what the remote does, under it: a section's gap, clear of the cover without drifting off. */
 /** What the remote does on now playing, in two lines that fit under the cover. */
@@ -501,8 +505,8 @@ internal fun RemoteGuide(modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(GUIDE_GAP, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         REMOTE_GUIDE.forEach { (key, does) ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text(key, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text(does, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HINT_ALPHA))
+                Text(key, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(does, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HINT_ALPHA))
             }
         }
     }
@@ -561,7 +565,7 @@ fun seekBy(graph: app.siansa.AppGraph, deltaMs: Long) {
 }
 
 private const val END_MARGIN_MS = 1_000L
-private val WIND_SIGN = 28.dp
+private val WIND_SIGN = IconSize.Big
 
 /** Where winding by [deltaMs] from [fromMs] lands (issue #984): inside the song, short of its end so it doesn't skip. */
 internal fun windTarget(fromMs: Long, deltaMs: Long, durationMs: Long): Long {

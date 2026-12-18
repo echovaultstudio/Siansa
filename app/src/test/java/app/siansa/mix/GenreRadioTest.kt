@@ -58,4 +58,19 @@ class GenreRadioTest {
     @Test fun aShortGenreQueuesWhatItHas() {
         assertEquals(5, GenreRadio.firstPicks(genre.take(5), null, GenreRadio.PICKS, Random(4)).size)
     }
+
+    @Test fun aTappedSongPlaysThePageInOrderFromIt() {
+        val run = GenreRadio.inOrderFrom(genre, genre[500])
+        assertEquals(GenreRadio.IN_ORDER, run.size)
+        assertEquals((501..700).map { "s$it" }, run.map { it.id })
+    }
+
+    @Test fun nearTheEndItsTheSongsLeft() {
+        assertEquals(listOf("s999", "s1000"), GenreRadio.inOrderFrom(genre, genre[998]).map { it.id })
+    }
+
+    @Test fun aSongNotInTheListPlaysAlone() {
+        val other = Song(id = "x", title = "X", artist = "y")
+        assertEquals(listOf(other), GenreRadio.inOrderFrom(genre, other))
+    }
 }
