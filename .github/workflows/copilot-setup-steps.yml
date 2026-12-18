@@ -30,8 +30,9 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
-      # The app's libraries, fetched now while the network is open, so Copilot's build later finds them. A failure here
-      # leaves Gradle installed all the same.
+      # The app's libraries, downloaded now while the network is open, so Copilot's build later finds them: compiling
+      # the unit tests downloads every library they and the app need (listing them would only read their names). A
+      # failure here leaves Gradle installed all the same, and shows in this step's log.
       - name: Fetch the app's libraries
         continue-on-error: true
-        run: gradle :app:dependencies --configuration debugUnitTestRuntimeClasspath --quiet > /dev/null
+        run: gradle :app:compileDebugUnitTestKotlin --console=plain
