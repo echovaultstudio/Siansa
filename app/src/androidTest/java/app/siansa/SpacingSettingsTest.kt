@@ -78,7 +78,6 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("$what: the value is above the slider", value.bottom <= (bar.top + bar.bottom) / 2)
     }
 
-    /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
     /**
      * "Your colour" (issue #1796): with the accent matching the theme, Use this colour is in the colour being picked,
      * and turns to a new one as soon as it's tapped.
@@ -105,6 +104,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("Pink once pink is picked: ${hue(pink)}", hue(pink) >= 300f || hue(pink) <= 15f)
     }
 
+    /** Equaliser page: the preset's row sits evenly between the "Preset" heading and the line below it. */
     @Test fun equaliserPresetChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
