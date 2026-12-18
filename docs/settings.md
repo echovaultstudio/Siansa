@@ -148,7 +148,7 @@ each with one plain choice:
 
 | Part | Where you see it | What you choose |
 |---|---|---|
-| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text. |
+| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text. |
 | **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens). |
 | **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright** (20 % at first). On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |

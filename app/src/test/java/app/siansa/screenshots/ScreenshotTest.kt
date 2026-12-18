@@ -1402,6 +1402,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // "Your colour" (issue #1796): with the accent matching the theme, the picker's buttons, code box and
+            // slider are in the colour being picked, the pink here, not the theme's own.
+            Scene("your_colour_picker") {
+                val choice = app.siansa.ui.LocalChoice.current
+                SiansaTheme(choice.copy(selection = app.siansa.ui.SelectionColour.THEME)) {
+                    androidx.compose.material3.Surface {
+                        app.siansa.ui.YourColourPicker(0xFFEB3E86.toInt(), onCancel = {}, onUse = {}, modifier = Modifier.padding(Space.Page))
+                    }
+                }
+            },
             Scene("playing_bars") {
                 val accent = MaterialTheme.colorScheme.primary
                 @Composable

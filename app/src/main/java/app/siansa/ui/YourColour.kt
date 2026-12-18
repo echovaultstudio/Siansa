@@ -83,6 +83,17 @@ fun YourColourSheet(start: Int, onDismiss: () -> Unit, onUse: (Int) -> Unit) {
     }
 }
 
+/**
+ * The accent the app will have with [seed] as "Your colour" ([selection] being the accent picked under Theme), on
+ * [page]: the same the previews show. The picker's own buttons, code box and slider take it as the colour changes, so
+ * it can be seen on the page before it's used (issue #1796).
+ */
+internal fun pickedAccent(selection: SelectionColour, seed: Int, page: Color, dark: Boolean): Color {
+    val grey = ThemeTones.isGrey(seed)
+    val themeColour = ThemeTones.scheme(seed, dark, mono = grey, ink = grey).toScheme(dark).primary
+    return previewAccent(selection, themeColour, page, dark)
+}
+
 /** The picker itself (also used on its own by the spacing test). */
 @Composable
 internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -93,7 +104,31 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
         seed = ThemeTones.withOpacity(c, ThemeTones.opacityOf(seed))
         hex = ThemeTones.toHex(c)
     }
+    val choice = LocalChoice.current
+    val page = MaterialTheme.colorScheme.surface
+    val dark = isDark(choice)
+    val accent = remember(seed, choice.selection, page, dark) { pickedAccent(choice.selection, seed, page, dark) }
+    val onAccent = remember(accent) { onSelectionColourOf(accent) }
+    WithAccent(accent, onAccent) {
+        // The selected colour too (the slider's marks on its filled part), as the app sets it from the same colour.
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = onAccent, secondaryContainer = accent, onSecondaryContainer = onAccent)) {
+            PickerParts(seed, hex, onHex = { hex = it }, onSeed = { seed = it }, pick = ::pick, onCancel, onUse, modifier)
+        }
+    }
+}
 
+/** The picker's parts, in the colour being picked ([YourColourPicker]). */
+@Composable
+private fun PickerParts(
+    seed: Int,
+    hex: String,
+    onHex: (String) -> Unit,
+    onSeed: (Int) -> Unit,
+    pick: (Int) -> Unit,
+    onCancel: () -> Unit,
+    onUse: (Int) -> Unit,
+    modifier: Modifier,
+) {
     Column(modifier.testTag("picker"), verticalArrangement = Arrangement.spacedBy(PICKER_GAP)) {
         Column {
             Text("Your colour", style = TextStyles.Title, fontWeight = FontWeight.Bold)
@@ -127,8 +162,8 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
         OutlinedTextField(
             value = hex,
             onValueChange = { text ->
-                hex = text.take(7)
-                ThemeTones.parseHex(text)?.let { seed = ThemeTones.withOpacity(it, ThemeTones.opacityOf(seed)) }
+                onHex(text.take(7))
+                ThemeTones.parseHex(text)?.let { onSeed(ThemeTones.withOpacity(it, ThemeTones.opacityOf(seed))) }
             },
             singleLine = true,
             isError = ThemeTones.parseHex(hex) == null,
@@ -138,7 +173,7 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
             modifier = Modifier.fillMaxWidth().testTag("hex"),
         )
 
-        OpacitySlider(seed, onChange = { seed = ThemeTones.withOpacity(seed, it) }, Modifier.testTag("opacity"))
+        OpacitySlider(seed, onChange = { onSeed(ThemeTones.withOpacity(seed, it)) }, Modifier.testTag("opacity"))
 
         Row(Modifier.fillMaxWidth().testTag("previews"), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             ColourPreview(seed, dark = false, Modifier.weight(1f))
@@ -151,6 +186,7 @@ internal fun YourColourPicker(start: Int, onCancel: () -> Unit, onUse: (Int) -> 
             Button(
                 onClick = { onUse(seed) },
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
+                modifier = Modifier.testTag("useColour"),
             ) { Text("Use this colour") }
         }
     }

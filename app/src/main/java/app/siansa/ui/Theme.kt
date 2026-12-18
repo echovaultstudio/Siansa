@@ -471,7 +471,7 @@ private fun ColorScheme.onBlack(): ColorScheme = copy(
 /** [c] darkened towards black: [keep] of its brightness stays. */
 private fun lerp(c: Color, keep: Float) = Color(c.red * keep, c.green * keep, c.blue * keep, c.alpha)
 
-private fun ThemeTones.Roles.toScheme(dark: Boolean): ColorScheme {
+internal fun ThemeTones.Roles.toScheme(dark: Boolean): ColorScheme {
     fun c(v: Int) = Color(v)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
