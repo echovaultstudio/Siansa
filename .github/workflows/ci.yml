@@ -320,7 +320,7 @@ jobs:
       # Google Play's open testing, both below, and built from this source. The APK and bundle stay a workflow
       # artifact for 30 days (the Google Play workflow takes the bundle from there).
       # Pinned to its exact commit (v3.0.4): the one outside action that publishes with write access. Dependabot keeps it current.
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         if: steps.version.outputs.exists != 'true'
         with:
           tag_name: v${{ steps.version.outputs.version }}
