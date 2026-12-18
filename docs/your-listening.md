@@ -70,5 +70,13 @@ same faint, see-through white everywhere, so they read on any picture.
   itself (Navidrome can be linked to ListenBrainz or Koito): see **Your server** above.
 - **Users**: turn a user off, and songs from their library aren't sent anywhere while you listen as you.
 
+**Listens from other apps.** Siansa Beats 1.1 and newer also takes listens from other players and tools, through an
+address that works like a ListenBrainz server: Navidrome, Jellyfin, Pano Scrobbler on Android (which picks up
+Spotify, Apple Music and any other app on the phone) and Web Scrobbler in a browser. Make a token for each listener
+on Siansa Beats' page (**Listening › Settings › Other apps**) and paste it with the address into the tool. They then
+count in **Your listening** and **Time Machine** too; a song that isn't in your library counts there but isn't picked
+for mixes. One play sent by both Siansa and a scrobbler on the same phone is kept once. Set-ups for each tool:
+[Siansa Beats' README](https://github.com/echovaultstudio/siansa-beats/blob/main/beats/README.md#scrobbling-from-other-apps-listenbrainz).
+
 Hearts (favourites) sync to your server and, if connected, to Last.fm. With **Scrobble to Siansa Beats** on, they
 also go to Siansa Beats, which loves the song on Last.fm when it sends your listens on there.

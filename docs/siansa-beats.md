@@ -47,7 +47,9 @@ page where it's switched:
   designed by its AI when one is set up. Every other look is made of the albums' covers.
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
   by words**; **Moods in Flow**).
-- **Your listens**: Scrobbling (**Scrobble to Siansa Beats**).
+- **Your listens**: Scrobbling (**Scrobble to Siansa Beats**). Other players and tools (Navidrome, Jellyfin, Pano
+  Scrobbler for Spotify and Apple Music, Web Scrobbler) can send theirs too, from Siansa Beats 1.1: see
+  [Your listening](your-listening.md#scrobbling).
 - **Discover**: Discovery › Discover page (each part on or off).
 
 With an AI set up on its page (Setup › **AI**, 0.57 or newer), it also writes the names and sound searches of the app's
