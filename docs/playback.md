@@ -375,7 +375,7 @@ The song playing in any list (an album, a playlist, a genre, Your listening, the
 cover, or in place of its number when the list has no covers, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
 on. With Android's animations off they stand still.
 
-Hold a song in any list, or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
+Hold a song in any list (the phone buzzes), or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
 **Add to playlist**, **Start a mix**, **Song path** and **Similar songs** and **Similar albums** (with Siansa Beats),
 its download, and the way to its album, artist and details. It looks like an album's **⊕** card. The queue and your
 playlists add their own lines to it, such as **Remove from queue**.

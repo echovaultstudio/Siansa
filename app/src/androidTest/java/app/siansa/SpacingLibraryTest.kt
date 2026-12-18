@@ -330,13 +330,18 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A song's card (issue #1771): holding the row opens it, and so does its ⋮.
+     * A song's card (issue #1771): holding the row opens it, with a buzz first (issue #1794), and so does its ⋮.
      */
     @Test fun holdingASongOrItsDotsOpensItsCard() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val song = app.siansa.data.Song("1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218)
+        val buzzes = mutableListOf<androidx.compose.ui.hapticfeedback.HapticFeedbackType>()
+        val haptics = object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) { buzzes += hapticFeedbackType }
+        }
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
                 app.siansa.ui.LocalGraph provides graph,
                 app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
                 app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
@@ -346,6 +351,8 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
         compose.waitForIdle()
+        assertTrue("A buzz on the hold: $buzzes", androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress in buzzes)
+        val afterHold = buzzes.size
         compose.onNodeWithTag("songCard").assertExists()
         compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
@@ -354,6 +361,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.onNodeWithTag("songMore").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()
+        assertEquals("No buzz on a tap of the ⋮", afterHold, buzzes.size)
     }
 
     /**

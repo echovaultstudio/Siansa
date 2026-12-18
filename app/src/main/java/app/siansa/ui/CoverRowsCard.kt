@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
@@ -248,12 +250,14 @@ internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     var menu by remember { mutableStateOf(false) }
+    // Held, a buzz, then the card (issue #1794), as in every list of songs.
+    val haptics = LocalHapticFeedback.current
     val row = action.row
     Row(
         Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { menu = true }, onClick = action.open)
+            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = action.open)
             .testTag("coverRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
