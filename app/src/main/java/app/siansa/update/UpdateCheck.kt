@@ -78,6 +78,12 @@ object UpdateCheck {
         return compare(latest, installed) > 0
     }
 
+    /**
+     * Whether [heading] (a changelog's version) is the [installed] one, by their numbers: the TV build's "-tv" and
+     * Dev's "-dev" endings are left aside (issue #1811).
+     */
+    fun isSame(heading: String, installed: String): Boolean = parts(heading)?.let { it == parts(installed) } ?: false
+
     private fun parts(v: String): List<Int>? =
         Regex("""^(\d+)\.(\d+)\.(\d+)""").find(v.trim())?.groupValues?.drop(1)?.map { it.toInt() }
 

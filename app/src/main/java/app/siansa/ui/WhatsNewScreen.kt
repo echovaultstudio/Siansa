@@ -148,7 +148,7 @@ private fun ChangelogItem(block: ChangelogBlock, current: String, onOpenVersion:
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
             Text(block.version, style = TextStyles.Title, fontWeight = FontWeight.Bold)
-            if (block.version == current) {
+            if (app.siansa.update.UpdateCheck.isSame(block.version, current)) {
                 Text(
                     "Installed",
                     style = TextStyles.Small.medium,
