@@ -66,6 +66,12 @@ import kotlin.math.roundToInt
  *   by the edge works there all the same.
  */
 
+/**
+ * Whether the bar by the edge shows: only while a finger drags by the edge ([dragging]); an ordinary swipe or fling
+ * needs no bar (issue #1798). It fades a moment after the finger lets go.
+ */
+internal fun edgeRailShows(dragging: Boolean): Boolean = dragging
+
 /** Whether the bar may show, with [first] the first item on screen and the first [headerItems] items the page's header. */
 internal fun railShown(first: Int, headerItems: Int): Boolean = first >= headerItems
 
@@ -304,7 +310,7 @@ private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> St
     if (!scrolls) return
     val pastHeader by remember(edge, headerItems) { derivedStateOf { railShown(edge.geometry.first, headerItems) } }
     WhileScrolling(
-        scrolling = edge.geometry.scrollable.isScrollInProgress || edge.scrubbing,
+        scrolling = edgeRailShows(dragging = edge.scrubbing),
         // Out of sight at once while the header is on screen, not after the usual pause (issue #1790).
         allowed = pastHeader,
         modifier = Modifier.align(Alignment.TopEnd)

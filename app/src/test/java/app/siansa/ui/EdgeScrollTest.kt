@@ -72,4 +72,11 @@ class EdgeScrollTest {
         assertFalse("The artist's buttons still on screen", railShown(first = 1, headerItems = 2))
         assertTrue(railShown(first = 2, headerItems = 2))
     }
+
+    /** Issue #1798: the bar shows while a finger drags by the edge, not for an ordinary swipe or fling. */
+    @Test fun theBarShowsOnlyForADragByTheEdge() {
+        assertTrue(edgeRailShows(dragging = true))
+        assertFalse(edgeRailShows(dragging = false))
+        // A swipe or a fling moves the list without a drag by the edge: SpacingLibraryTest.anOrdinarySwipeShowsNoBar.
+    }
 }

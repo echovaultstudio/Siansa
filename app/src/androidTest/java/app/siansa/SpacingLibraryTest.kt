@@ -674,7 +674,7 @@ class SpacingLibraryTest : SpacingCheck() {
 
     /**
      * The scroll bar by the edge (issue #1780): a drag down the right edge of a page, even starting on a row's ⋮, takes
-     * the list from its top to its end and shows the bar while it moves.
+     * the list from its top to its end and shows the bar while the finger drags.
      */
     @Test fun draggingTheRightEdgeScrollsTheWholeList() {
         val state = androidx.compose.foundation.lazy.LazyListState()
@@ -697,6 +697,30 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.onNodeWithTag("edgePage").performTouchInput { up() }
         compose.waitForIdle()
         assertTrue("At the end of the list: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 185)
+    }
+
+    /** Issue #1798: an ordinary swipe through the list shows no bar; only a drag by the edge does. */
+    @Test fun anOrdinarySwipeShowsNoBar() {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width / 2f, height - 40f))
+            repeat(10) { i -> moveTo(Offset(width / 2f, height - 40f - 40f * (i + 1))) }
+        }
+        compose.waitForIdle()
+        assertTrue("The list moved: ${state.firstVisibleItemIndex}", state.firstVisibleItemIndex >= 1)
+        assertEquals("No bar for a swipe", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals("Nor after it", 0, compose.onAllNodesWithTag("scrollHandle").fetchSemanticsNodes().size)
     }
 
     /**
