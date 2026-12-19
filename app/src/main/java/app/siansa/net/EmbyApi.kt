@@ -54,6 +54,10 @@ import java.time.Instant
  *   app hides them like it does for a Navidrome server without them. Similar songs and artist radio use Emby's
  *   Instant Mix.
  *
+ * - With Jellyfin, a login can also come from Quick Connect: the phone shows a code, which is approved in Jellyfin on
+ *   a device already signed in. Jellyfin then gives this phone a token of its own for that user, kept in its own
+ *   setting ([AppSettings.jellyfinToken]); no password is kept, and the token is used until Jellyfin takes it back.
+ *
  * With [jellyfin], the same for Jellyfin 10.9 and later (issue #703), which forked from Emby and kept most of its API.
  * The differences: it logs in with `Authorization: MediaBrowser …` and takes `ApiKey` in addresses (Jellyfin 12.0
  * dropped Emby's headers and `api_key`); its per-user calls are `/Items?userId=…`, `/UserViews`, `/UserFavoriteItems`
@@ -105,6 +109,7 @@ class EmbyApi(
         if (base(s).isBlank()) throw ApiException("$server isn't set up yet")
         val key = loginKey(s)
         if (!again) current()?.let { return it }
+        if (jellyfin && s.jellyfinToken.isNotBlank()) return quickConnectSession(s, key)
         val body = buildJsonObject { put("Username", s.navidromeUser); put("Pw", s.navidromePassword) }.toString()
         val root = exchange("POST", "/Users/AuthenticateByName", body, token = null)
             ?: throw ApiException("$server didn't answer the login")
@@ -112,6 +117,62 @@ class EmbyApi(
         val userId = root.obj("User")?.str("Id") ?: throw ApiException("$server refused the login")
         AppLog.i("Server", "Logged in to $server as ${s.navidromeUser}")
         return Login(key, userId, token).also { login = it; remember(it) }
+    }
+
+    /** A Quick Connect login: the token Jellyfin gave this phone, and whose it is (`/Users/Me`). */
+    private suspend fun quickConnectSession(s: AppSettings, key: String): Login {
+        val token = s.jellyfinToken.trim()
+        val me = try {
+            exchange("GET", "/Users/Me", null, token)
+        } catch (e: Refused) {
+            AppLog.w("Server", "Jellyfin no longer takes this phone's Quick Connect sign-in")
+            throw ApiException(QUICK_CONNECT_AGAIN)
+        } ?: throw ApiException("Jellyfin didn't say whose this sign-in is")
+        val userId = me.str("Id") ?: throw ApiException("Jellyfin didn't say whose this sign-in is")
+        AppLog.i("Server", "Signed in to Jellyfin with Quick Connect as ${me.str("Name") ?: s.navidromeUser}")
+        return Login(key, userId, token).also { login = it; remember(it) }
+    }
+
+    /** A Quick Connect code to show, and the secret to ask about it with. */
+    data class QuickConnectCode(val code: String, val secret: String)
+
+    /** Who approved a Quick Connect code, and the token Jellyfin gave this phone for them. */
+    data class QuickConnectLogin(val user: String, val token: String)
+
+    /** Whether this Jellyfin has Quick Connect switched on (its admin's Dashboard › General). */
+    suspend fun quickConnectOn(): Boolean {
+        if (!jellyfin) return false
+        return send("GET", "/QuickConnect/Enabled", null, token = null).trim().equals("true", ignoreCase = true)
+    }
+
+    /** Asks Jellyfin for a code to show; it's approved on another device signed in to the same server. */
+    suspend fun quickConnectStart(): QuickConnectCode {
+        // Jellyfin answers 401 when Quick Connect is switched off; anything else keeps its own message.
+        val root = try {
+            exchange("POST", "/QuickConnect/Initiate", null, token = null)
+        } catch (e: ApiException) {
+            if (e.message == "$server refused the user name or password") throw ApiException(QUICK_CONNECT_OFF)
+            throw e
+        } ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val code = root.str("Code") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val secret = root.str("Secret") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        AppLog.i("Server", "Jellyfin Quick Connect: a code is shown, waiting for it to be approved")
+        return QuickConnectCode(code, secret)
+    }
+
+    /** Whether the code for [secret] has been approved yet. */
+    suspend fun quickConnectApproved(secret: String): Boolean =
+        exchange("GET", "/QuickConnect/Connect?" + q("secret" to secret), null, token = null)?.bool("Authenticated") == true
+
+    /** The login an approved code gives: the user's name and this phone's own token for them. */
+    suspend fun quickConnectFinish(secret: String): QuickConnectLogin {
+        val body = buildJsonObject { put("Secret", secret) }.toString()
+        val root = exchange("POST", "/Users/AuthenticateWithQuickConnect", body, token = null)
+            ?: throw ApiException("Jellyfin didn't answer the sign-in")
+        val token = root.str("AccessToken") ?: throw ApiException("Jellyfin refused the sign-in")
+        val user = root.obj("User")?.str("Name") ?: throw ApiException("Jellyfin refused the sign-in")
+        AppLog.i("Server", "Signed in to Jellyfin with Quick Connect as $user")
+        return QuickConnectLogin(user, token)
     }
 
     private class Refused : Exception()
@@ -749,6 +810,10 @@ class EmbyApi(
     )
 
     internal companion object {
+        /** Said when Jellyfin no longer takes the phone's Quick Connect token (signed out there, or the device removed). */
+        const val QUICK_CONNECT_AGAIN = "Jellyfin no longer takes this sign-in: sign in again with Quick Connect"
+        /** Said when Jellyfin won't give a Quick Connect code. */
+        const val QUICK_CONNECT_OFF = "Quick Connect is off on this Jellyfin: an admin turns it on under Dashboard › General"
         /** The extra fields Siansa reads on lists (Emby leaves most out unless asked). */
         const val FIELDS = "Genres,DateCreated,ProductionYear,ChildCount,ProviderIds,Overview,Container,AlbumArtist,ParentId,Studios"
         /** How many albums without a picture are asked about their songs at once, and how many songs each (issue #811). */

@@ -28,6 +28,13 @@ add a server, and on the first page of setup.
   if your server doesn't take API keys, they say so, and you can clear the key and use your user name and password.
   With only a key, the user name fills itself in from the server. Changing a playlist's picture still needs the
   user name and password.
+- **Quick Connect** (Jellyfin): sign in without typing your password. Enter the server's address, tap **Sign in with
+  Quick Connect**, and Siansa shows a 6-digit code in a panel. In Jellyfin, on any device where you're signed in, open your
+  profile, then **Quick Connect**, and enter the code. Siansa fills in your user name, and **Save** keeps the sign-in.
+  Jellyfin gives this phone a sign-in of its own: no password is kept, and it lasts until it's removed in Jellyfin
+  (the admin's Dashboard › Devices); Siansa then asks you to sign in again. Quick Connect must be switched on in
+  Jellyfin (the admin's Dashboard › General); it is by default. **Sign out of Quick Connect** goes back to a user
+  name and password.
 - Passwords and API keys are stored encrypted with Android's keystore, and never written to the log or to backups.
 
 ## Several users

@@ -49,7 +49,7 @@ object BackupRules {
 
     /** Encrypted with a key that never leaves this phone, so they're never saved; restoring keeps the current ones. */
     private val SECRET_KEYS = mapOf(
-        "settings" to setOf("nd_pass", "nd_api_key", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
+        "settings" to setOf("nd_pass", "nd_api_key", "jf_token", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
         // abs_token and abs_pass (issue #1735): sealed like the others, they were saved as they were, unreadable anywhere else.
         "connections" to setOf("am_token", "am_pass", "or_key", "beats_key", "abs_token", "abs_pass"),
         // An Emby or Jellyfin sign-in's token (issue #1735): sealed too, and a restore on another phone replaced that

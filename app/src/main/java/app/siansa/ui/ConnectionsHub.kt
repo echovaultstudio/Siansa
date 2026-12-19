@@ -441,6 +441,7 @@ private fun ServerFields(
     Field("Username", draft.navidromeUser, keyboard = KeyboardType.Text) { onChange(draft.copy(navidromeUser = it)) }
     SecretField("Password", draft.navidromePassword) { onChange(draft.copy(navidromePassword = it)) }
     if (!kind.embyLike) ApiKeyField(draft, onChange)
+    if (kind == SourceKind.JELLYFIN) QuickConnectField(graph, draft, onChange)
     if (showProxy) {
         Hint("Only for a reverse proxy that asks for its own login before your server.")
         Field("Proxy username", draft.proxyUser, keyboard = KeyboardType.Text) { onChange(draft.copy(proxyUser = it)) }
