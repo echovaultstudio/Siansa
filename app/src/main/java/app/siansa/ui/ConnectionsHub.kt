@@ -26,13 +26,18 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -259,6 +264,15 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     expanded = key in opened,
                     onToggle = { toggle(key) },
                     tag = "fold-$key",
+                    menu = {
+                        ServerMenu(
+                            title = user.title,
+                            inUse = user.id == Users.active,
+                            onSwitch = { scope.launch { if (keysChecked() && saveOther(user)) Users.switchTo(context, user.id) } },
+                            onRemove = { removing = user },
+                            tag = "serverMenu-${user.id}",
+                        )
+                    },
                 ) {
                     if (user.id == Users.active) {
                         ServerFields(graph, draft, { draft = it; problem = null }, serverName, { serverName = it }, nav)
@@ -272,10 +286,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                             )
                         }
                         Button(onClick = ::save, modifier = Modifier.focusRing().fillMaxWidth().testTag("saveUser-${user.id}")) { Text("Save") }
-                        Row(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            Button(onClick = { scope.launch { if (keysChecked() && saveOther(user)) Users.switchTo(context, user.id) } }, modifier = Modifier.focusRing()) { Text("Switch to it") }
-                            OutlinedButton(onClick = { removing = user }, modifier = Modifier.focusRing()) { Text("Remove") }
-                        }
+                        Button(onClick = { scope.launch { if (keysChecked() && saveOther(user)) Users.switchTo(context, user.id) } }, modifier = Modifier.focusRing()) { Text("Switch to it") }
                     }
                 }
             }
@@ -311,16 +322,22 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
     }
 
     removing?.let { user ->
+        val inUse = user.id == Users.active
+        val next = users.firstOrNull { it.id != user.id }
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text("Remove ${user.label}?") },
-            text = { Text("Their library, history and settings are removed from this phone. Nothing changes on the server.") },
+            text = { Text(removeWords(inUse, next?.label)) },
             confirmButton = {
-                TextButton(modifier = Modifier.focusRing(), onClick = {
-                    graph.guests.setShown(user.id, false)
-                    Users.remove(context, user.id)
+                TextButton(modifier = Modifier.focusRing().testTag("removeServerConfirm"), onClick = {
                     removing = null
-                    changes++
+                    if (inUse) {
+                        Users.removeInUse(context)  // Siansa restarts as the next one
+                    } else {
+                        graph.guests.setShown(user.id, false)
+                        Users.remove(context, user.id)
+                        changes++
+                    }
                 }) { Text("Remove") }
             },
             dismissButton = { TextButton(onClick = { removing = null }, modifier = Modifier.focusRing()) { Text("Cancel") } },
@@ -357,6 +374,8 @@ internal fun FoldCard(
     jumpTo: ScrollState? = null,
     // The second line's colour, when it has one of its own (a server's kind, issue #1678).
     subtitleColour: androidx.compose.ui.graphics.Color? = null,
+    // A ⋮ button with the card's own actions, beside its arrow (a server's Remove).
+    menu: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
@@ -382,6 +401,7 @@ internal fun FoldCard(
                     Text(title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, style = TextStyles.Small, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                menu?.invoke()
                 Icon(Icons.Rounded.ExpandMore, if (expanded) "Fold $title" else "Open $title", Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AnimatedVisibility(expanded) {
@@ -937,6 +957,43 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
         Heading("Used for")
         uses.forEach { (what, where, route) ->
             PageLink(what, where, "usedFor-${route.substringAfterLast('/')}") { nav.navigate(route) }
+        }
+    }
+}
+
+/** What removing a server says first: what goes, and for the one in use, what Siansa does next. */
+internal fun removeWords(inUse: Boolean, next: String?): String {
+    val goes = "Its library, history and settings are removed from this phone. Nothing changes on the server."
+    return when {
+        !inUse -> goes
+        next != null -> "$goes Siansa restarts with $next."
+        else -> "$goes It's the only server, so Siansa restarts and asks for a server to connect."
+    }
+}
+
+/** A server card's ⋮: Switch to it (another one), and Remove. */
+@Composable
+internal fun ServerMenu(title: String, inUse: Boolean, onSwitch: () -> Unit, onRemove: () -> Unit, tag: String) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.focusRing().testTag(tag)) {
+            Icon(Icons.Rounded.MoreVert, "$title: more", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (!inUse) {
+                DropdownMenuItem(
+                    text = { Text("Switch to it") },
+                    leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
+                    onClick = { open = false; onSwitch() },
+                    modifier = Modifier.testTag("$tag-switch"),
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Remove…", color = RemoveRed) },
+                leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = RemoveRed) },
+                onClick = { open = false; onRemove() },
+                modifier = Modifier.testTag("$tag-remove"),
+            )
         }
     }
 }

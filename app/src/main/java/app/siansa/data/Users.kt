@@ -160,6 +160,9 @@ object UserFiles {
      * Who shows after switching from [old] to [new] in the users list: when only [old] was shown, only
      * [new]; when several were shown together, they stay and [new] joins them.
      */
+    /** Who is used after [leaving] is removed: the first other user, or null when it was the only one. */
+    fun nextAfterRemoving(ids: List<Int>, leaving: Int): Int? = ids.firstOrNull { it != leaving }
+
     fun shownAfterSwitch(shown: Set<Int>, old: Int, new: Int): Set<Int> =
         if (shown - old - new == emptySet<Int>() && new !in shown) setOf(new) else shown + new
 
@@ -201,6 +204,8 @@ data class UserEntry(
 object Users {
     private const val PREFS = "users"
     private const val KEY_ACTIVE = "active"
+    /** A user that was in use when it was removed: removed at the next start, once another user is in use. */
+    private const val KEY_REMOVE_AT_START = "removeAtStart"
     private const val KEY_IDS = "ids"
     private const val KEY_SHOWN = "shown"
     /** Names kept by server, from before each user named their own (still read until a user on it renames). */
@@ -216,6 +221,11 @@ object Users {
         val stored = prefs(context).getInt(KEY_ACTIVE, UserFiles.FIRST)
         val ids = ids(context)
         active = if (stored in ids) stored else ids.first()
+        val leaving = prefs(context).getInt(KEY_REMOVE_AT_START, -1)
+        if (leaving >= 0) {
+            prefs(context).edit().remove(KEY_REMOVE_AT_START).commit()
+            if (leaving != active) remove(context, leaving)
+        }
         if (active != UserFiles.FIRST) AppLog.i("Users", "Using user ${active + 1} of ${ids(context).size}")
     }
 
@@ -307,6 +317,18 @@ object Users {
         val component = launch.component ?: return
         app.startActivity(Intent.makeRestartActivityTask(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         Runtime.getRuntime().exit(0)
+    }
+
+    /**
+     * Removes the user in use: Siansa restarts as another user (a new, empty one when it was the only one, so setup
+     * asks for a server), and this one is removed as that start begins ([init]).
+     */
+    fun removeInUse(context: Context) {
+        val leaving = active
+        val next = UserFiles.nextAfterRemoving(ids(context), leaving) ?: add(context) {}
+        prefs(context).edit().putInt(KEY_REMOVE_AT_START, leaving).commit()
+        AppLog.i("Users", "Removing the user in use; switching to user ${next + 1} first")
+        switchTo(context, next, shown(context) - leaving)
     }
 
     /** Removes another user and everything kept for them on this phone. The user in use can't be removed. */
