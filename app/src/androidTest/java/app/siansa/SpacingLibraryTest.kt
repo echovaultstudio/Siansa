@@ -775,12 +775,15 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         val bar = compose.onNodeWithTag("fastScroll").getBoundsInRoot()
         for (share in listOf(0.25f, 0.5f, 0.75f)) {
+            asked = -1f
             compose.onNodeWithTag("fastScroll").performTouchInput { down(Offset(width / 2f, height * share)) }
             compose.waitForIdle()
             val thumb = compose.onNodeWithTag("fastScrollThumb", useUnmergedTree = true).getBoundsInRoot()
             val finger = bar.top + (bar.bottom - bar.top) * share
             assertEven("Thumb under the finger at $share", (thumb.top + thumb.bottom) / 2, finger, 1.dp)
-            assertTrue("The list was asked to move at $share", asked in 0f..1f)
+            // The list goes where the thumb says: the thumb's top over the room it moves in.
+            val shows = (thumb.top - bar.top) / ((bar.bottom - bar.top) - (thumb.bottom - thumb.top))
+            assertEquals("The list goes where the thumb shows at $share", shows, asked, 0.01f)
             compose.onNodeWithTag("fastScroll").performTouchInput { up() }
             compose.waitForIdle()
         }

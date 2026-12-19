@@ -352,7 +352,7 @@ private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> St
  *
  * While a finger holds the bar, [heldAt] gives its height in the bar (from the bar's own coordinates, or null): the
  * thumb's middle, and the bubble with it, sit right under the finger, as the A to Z bar's bubble does. When the finger
- * lets go, the thumb glides back to where the list is ([Motion.PillLead]).
+ * lets go, the thumb glides back to where the list is ([Motion.PillLead]); with Android's animations off it jumps there.
  */
 @Composable
 internal fun Rail(
@@ -370,17 +370,20 @@ internal fun Rail(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val thumbPx = with(density) { THUMB_LENGTH.roundToPx() }
     val gapPx = with(density) { Space.Small.roundToPx() }
-    // The bar's own place, kept outside state so measuring it doesn't recompose.
-    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val finger = heldAt(place[0])
+    // The bar's own place: known from its first layout, so the thumb is under the finger from the start of a drag.
+    // Layout hands back the same coordinates each time, so this changes once, not on every frame.
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val finger = heldAt(place)
     val target = if (finger != null) railThumbTop(finger, height, thumbPx) else (fraction * (height - thumbPx)).roundToInt().coerceAtLeast(0)
     val holding = finger != null
     val top = remember { Animatable(target.toFloat()) }
     // Set while a finger holds the bar, and until the thumb has glided back to the list after it lets go.
     var settling by remember { mutableStateOf(false) }
+    // With Android's animations off it jumps back instead, as the design set's other movements do.
+    val moves = motionOn()
     LaunchedEffect(target, holding) {
         when {
-            holding -> { settling = true; top.snapTo(target.toFloat()) }
+            holding -> { settling = moves; top.snapTo(target.toFloat()) }
             settling -> { top.animateTo(target.toFloat(), Motion.PillLead); settling = false }
             else -> top.snapTo(target.toFloat())
         }
@@ -389,7 +392,7 @@ internal fun Rail(
         modifier
             .fillMaxHeight()
             .width(AlphabetBarWidth)
-            .onGloballyPositioned { place[0] = it }
+            .onGloballyPositioned { place = it }
             .onSizeChanged { height = it.height; onHeight(it.height) }
             .semantics { contentDescription = name }
             .testTag(tag),

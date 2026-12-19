@@ -104,7 +104,6 @@ import app.siansa.mix.MixGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -546,15 +545,14 @@ private fun BoxScope.LibraryFastScroll(
     edge: EdgeScroll,
 ) {
     val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
-    // Only the newest place the finger asks for is scrolled to: one that's still on its way gives way to it.
-    var wanted by remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
-    androidx.compose.runtime.LaunchedEffect(edge) {
-        androidx.compose.runtime.snapshotFlow { wanted }.collectLatest { if (it >= 0f) edge.scrollToFraction(it) }
-    }
+    // Only the newest place the finger asks for is scrolled to, one after another; a touch on the same place as the
+    // last one still counts.
+    val wanted = remember { kotlinx.coroutines.channels.Channel<Float>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    androidx.compose.runtime.LaunchedEffect(edge) { for (f in wanted) edge.scrollToFraction(f) }
     FastScrollBar(
         fraction = fraction,
         labelAt = { f -> shown.getOrNull(FastScroll.indexAt(f, shown.size))?.let(labelOf) },
-        onScroll = { f -> wanted = f },
+        onScroll = { f -> wanted.trySend(f) },
         modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp, bottom = bottomBarPadding(Space.Small)),  // spacing: exact (below the top bar)
     )
 }
