@@ -2050,6 +2050,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Before any server is set up: the top of Settings says so, and Your server asks which kind to add (each
+            // with its logo, its name and an "i" for what it covers).
+            Scene("no_server_yet") {
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    Box(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.NoServerCard {} }
+                    app.siansa.ui.NoServerYetRows {}
+                }
+            },
             // The top of Settings with a login's own picture: two letters on a colour, and the default (Siansa's gradient,
             // the name's first letter), each with the pen that says it can be changed.
             Scene("settings_you_card_picture") {

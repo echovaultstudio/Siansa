@@ -48,7 +48,8 @@ backup brings it back.
 
 ## Your server
 
-The card at the top opens your music servers and logins. Each server login is a card: tap it, or its arrow, to fold
+The card at the top opens your music servers and logins. Before any server is set up it says **No music server yet**,
+and opens the server types to pick from (OpenSubsonic, Jellyfin, Emby), each with an **i** for what it covers. Each server login is a card: tap it, or its arrow, to fold
 it open. **Save** keeps every change on the page, and **Test** uses what's typed, before you save.
 
 - **Each music server login** (a "user": its own library, history and settings). The one in use has its address,

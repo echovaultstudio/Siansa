@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -65,7 +66,7 @@ fun SourcePickerScreen(nav: NavController) {
     }
 }
 
-/** One source in the picker: its icon, name and what it covers, dimmed and not tappable until it's ready. */
+/** One source in the picker: its logo and name, what it covers behind an "i", dimmed and not tappable until it's ready. */
 @Composable
 internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
     Row(
@@ -80,7 +81,8 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
         // Each kind of server in its own colour (issue #1678): its name, and its icon on a soft circle of it.
         val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer)
+                .testTag("source-${kind.name}-icon"),
             contentAlignment = Alignment.Center,
         ) {
             // The server's own logo (ServerLogos.kt); files on this phone keep their plain icon.
@@ -90,13 +92,20 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
                 Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
-        Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-            Text(kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour ?: androidx.compose.ui.graphics.Color.Unspecified)
-            // Two lines for every source, so the rows are one height whether the text wraps or not.
-            Text(
-                kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
+        // Just the name beside the logo, centred on it; what the server covers is behind the "i" at the end.
+        Text(
+            kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold,
+            color = colour ?: androidx.compose.ui.graphics.Color.Unspecified,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = Space.Medium).testTag("source-${kind.name}-words"),
+        )
+        if (kind.ready) {
+            InfoButton(kind.label, kind.detail, "source-${kind.name}-info")
+        } else {
+            // Nothing more to tell yet: its "Coming soon" stands where the "i" would, as tall as one.
+            Box(Modifier.height(IconSize.TapArea).testTag("source-${kind.name}-info"), contentAlignment = Alignment.Center) {
+                Text(kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
