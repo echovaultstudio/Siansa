@@ -96,6 +96,7 @@ object SettingsIndex {
         SettingEntry("Dynamic colours", "Theme", "settings/themes", "accent", "cover colour play button seek bar hearts"),
         SettingEntry("Status bar", "Theme", "settings/themes", "status-bar", "phone's top bar clock battery see-through black hidden full screen"),
         SettingEntry("Animated covers", "Theme", "settings/themes", "animated-covers", "gif webp moving"),
+        SettingEntry("Design lab", "Theme", "settings/themes", "design-lab", "glass blur corners round edge outline play button size sliders look"),
         SettingEntry("Lyrics button", "Player", "settings/now-playing", "buttons", "device queue card classic"),
         SettingEntry("How the song is playing", "Player", "settings/now-playing", "about-this-song", "stream info quality transcoded converted opus original downloaded cache bitrate"),
         SettingEntry("Star ratings", "Player", "settings/now-playing", "star-ratings", "stars rate rating five under the title about this song"),

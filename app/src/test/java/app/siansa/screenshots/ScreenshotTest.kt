@@ -77,6 +77,7 @@ import app.siansa.net.SubsonicApi
 import app.siansa.ui.ServerKindChips
 import app.siansa.ui.MenuRow
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Bedtime
@@ -2411,6 +2412,33 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
+                }
+            },
+            // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
+            // sliders: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
+            // off a phone), so the panes show their tint.
+            Scene("glass_pieces") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    listOf(
+                        app.siansa.data.GlassLook.Default,
+                        app.siansa.data.GlassLook(blur = 0, strength = 0, corner = 0, edge = 0, play = 0),
+                        app.siansa.data.GlassLook(blur = 100, strength = 100, corner = 100, edge = 100, play = 100),
+                    ).forEach { look ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides look) {
+                            app.siansa.ui.GlassType {
+                                app.siansa.ui.GlassPane(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                                        Text("Neo-Classical Downtempo With Field Recordings, Volume Two", style = app.siansa.ui.TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Text("Ólafur Arnalds · Скрябин · Μίκης Θεοδωράκης", style = app.siansa.ui.TextStyles.Detail, color = app.siansa.ui.glassSecondLine, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            app.siansa.ui.GlassButton("Shuffle", Icons.Rounded.Shuffle) {}
+                                            app.siansa.ui.GlassPlay(playing = false, description = "Play") {}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             },
         )
