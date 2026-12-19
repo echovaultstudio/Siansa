@@ -147,20 +147,28 @@ val glassSecondLine: Color @Composable @ReadOnlyComposable get() = LocalContentC
 @Composable
 fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = LocalGlassLook.current.playDp.dp, onClick: () -> Unit) {
     val style = LocalGlassLook.current.playStyle
-    Box(modifier.defaultMinSize(IconSize.TapArea, IconSize.TapArea), contentAlignment = Alignment.Center) {
-        if (style == PlayStyle.SOLID) {
+    if (style == PlayStyle.SOLID) {
+        Box(modifier.defaultMinSize(IconSize.TapArea, IconSize.TapArea), contentAlignment = Alignment.Center) {
             RoundPlayButton(playing, description, size, size / 2, onClick = onClick)
-        } else {
-            val ink = LocalContentColor.current
-            val glass = style == PlayStyle.GLASS
+        }
+    } else {
+        val ink = LocalContentColor.current
+        val glass = style == PlayStyle.GLASS
+        // The whole 48 dp (or the disc, when that's larger) takes the press, not only the disc drawn in it.
+        Box(
+            modifier
+                .defaultMinSize(IconSize.TapArea, IconSize.TapArea)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+                .focusRing(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 Modifier
                     .size(size)
                     .clip(CircleShape)
                     .background(if (glass) ink.copy(alpha = GLASS_BUTTON_FILL) else Accent.copy(alpha = PLAY_TINT))
-                    .border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = if (glass) PLAY_EDGE_GLASS else PLAY_EDGE_TINTED)), CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
-                    .focusRing(CircleShape),
+                    .border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = if (glass) PLAY_EDGE_GLASS else PLAY_EDGE_TINTED)), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
