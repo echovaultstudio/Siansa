@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions or privacy matters
+  - name: Siansa Beats (the companion service)
+    url: https://github.com/echovaultstudio/siansa-beats/issues/new/choose
+    about: Problems or ideas for Siansa Beats itself, its page, analysis and mixes.
+  - name: Something private
     url: https://siansa.app
     about: For anything private, write to help@siansa.app. Please don't put it in a public issue.
