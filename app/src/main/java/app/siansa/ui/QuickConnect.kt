@@ -83,6 +83,9 @@ internal fun QuickConnectField(graph: AppGraph, draft: AppSettings, onChange: (A
                 }
                 val signedIn = api.quickConnectFinish(asked.secret)
                 code = null
+                // The token is that server's: kept only if the address wasn't changed while the code waited.
+                val now = runCatching { graph.settings.clean(latest).navidromeUrl }.getOrDefault(latest.navidromeUrl)
+                if (!sameServer(now, login.navidromeUrl)) throw ApiException("The server address changed while waiting: start again")
                 state = "✓ Signed in as ${signedIn.user}. Save to keep it."
                 change(latest.copy(navidromeUser = signedIn.user, jellyfinToken = signedIn.token, navidromePassword = ""))
             } catch (e: CancellationException) {
@@ -106,6 +109,12 @@ internal fun QuickConnectField(graph: AppGraph, draft: AppSettings, onChange: (A
         onCancel = { job?.cancel(); job = null; code = null; state = null },
         onSignOut = { state = null; change(latest.copy(jellyfinToken = "")) },
     )
+}
+
+/** Whether [now] (the form's address, cleaned) is still the server [asked] (the address a code was asked of). */
+internal fun sameServer(now: String, asked: String): Boolean {
+    fun plain(url: String) = url.trim().trimEnd('/').lowercase()
+    return plain(now).isNotEmpty() && plain(now) == plain(asked)
 }
 
 /** The panel's code, big and in the middle, and where to enter it. */

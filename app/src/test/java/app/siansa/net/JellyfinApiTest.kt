@@ -259,6 +259,13 @@ class JellyfinApiTest {
         assertFalse(server.seen.any { it.path == "/Users/AuthenticateByName" })
     }
 
+    @Test fun aTokenIsKeptOnlyForTheServerItCameFrom() {
+        assertTrue(app.siansa.ui.sameServer("http://jelly.local:8096/", "http://jelly.local:8096"))
+        assertTrue(app.siansa.ui.sameServer("http://Jelly.local:8096", "http://jelly.local:8096"))
+        assertFalse(app.siansa.ui.sameServer("http://other.local:8096", "http://jelly.local:8096"))
+        assertFalse(app.siansa.ui.sameServer("", "http://jelly.local:8096"))
+    }
+
     @Test fun onlyJellyfinHasQuickConnect() = runBlocking {
         val emby = settings.copy(sourceKind = SourceKind.EMBY, jellyfinToken = "x", navidromePassword = "")
         assertFalse(emby.hasQuickConnect)
