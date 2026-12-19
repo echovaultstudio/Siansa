@@ -26,10 +26,9 @@ import androidx.compose.ui.unit.dp
 import app.siansa.net.SourceKind
 
 /**
- * Each kind of music server in its own colour (issue #1678; the owner, 10 Dec: "OpenSubsonic - the yellow from
- * subsonic, Emby - embys green, Jellyfin - jellyfin purple"): its name in Settings › Your server, when a server is
- * added and at setup. Colours only, no logos (the owner's choice: Jellyfin's logo needs its team's permission, Emby's
- * is theirs). On a light page each is a deeper shade of itself, so the words stay readable; [ServerColoursTest] checks
+ * Each kind of music server in its own colour (issue #1678): Subsonic's yellow, Emby's green and Jellyfin's purple,
+ * for its name in Settings › Your server, when a server is added and at setup. Its logo sits beside the name
+ * (ServerLogos.kt). On a light page each is a deeper shade of itself, so the words stay readable; [ServerColoursTest] checks
  * each against the page it's on. Null for a kind with no server (files on this phone).
  */
 internal fun serverColour(kind: SourceKind, dark: Boolean): Color? = when (kind) {
@@ -82,6 +81,7 @@ private fun ServerKindRow(kind: SourceKind, picked: Boolean, onPick: () -> Unit)
         modifier = Modifier.fillMaxWidth().focusRing().testTag("serverKind-${kind.name}"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+            ServerLogo(kind, Modifier.padding(end = Space.Medium).size(IconSize.Big))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Text(kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour)
                 Text(kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1498,8 +1498,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     NewServerButtons(onSave = {}, onCancel = {})
                 }
             },
-            // Each kind of server in its own colour (issue #1678): Settings › Your server's rows, each with its ⋮ (Remove, and
-            // Switch to it for the others), and setup's first page.
+            // Each kind of server in its own colour (issue #1678) and with its logo: Settings › Your server's rows, each with
+            // its ⋮ (Remove, and Switch to it for the others), and setup's first page.
             Scene("server_colours") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     for ((kind, name) in listOf(SourceKind.OPENSUBSONIC to "max", SourceKind.JELLYFIN to "living room", SourceKind.EMBY to "kids")) {
@@ -1507,7 +1507,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             icon = androidx.compose.material.icons.Icons.Rounded.Dns, title = name,
                             subtitle = kind.label + if (kind == SourceKind.OPENSUBSONIC) " · In use" else "",
                             expanded = false, onToggle = {}, tag = "fold-$name", accent = kind == SourceKind.OPENSUBSONIC,
-                            subtitleColour = app.siansa.ui.serverColour(kind),
+                            subtitleColour = app.siansa.ui.serverColour(kind), logo = kind,
                             menu = { app.siansa.ui.ServerMenu(name, kind == SourceKind.OPENSUBSONIC, {}, {}, "serverMenu-$name") },
                         ) {}
                     }

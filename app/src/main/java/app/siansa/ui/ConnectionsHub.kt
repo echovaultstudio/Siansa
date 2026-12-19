@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -258,6 +259,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     accent = user.id == Users.active,
                     // The kind of server in its own colour (issue #1678), once it's set up.
                     subtitleColour = if (user.connected) serverColour(user.kind) else null,
+                    logo = if (user.connected) user.kind else null,
                     expanded = key in opened,
                     onToggle = { toggle(key) },
                     tag = "fold-$key",
@@ -373,6 +375,8 @@ internal fun FoldCard(
     subtitleColour: androidx.compose.ui.graphics.Color? = null,
     // A ⋮ button with the card's own actions, beside its arrow (a server's Remove).
     menu: (@Composable () -> Unit)? = null,
+    // A server's kind, to show its logo (ServerLogos.kt) in place of the icon.
+    logo: SourceKind? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
@@ -393,7 +397,11 @@ internal fun FoldCard(
                     .testTag("$tag-header"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                if (logo != null && hasServerLogo(logo)) {
+                    ServerLogo(logo, Modifier.size(IconSize.Normal).testTag("$tag-logo"))
+                } else {
+                    Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Column(Modifier.weight(1f).padding(start = Space.Page)) {
                     Text(title, style = TextStyles.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, style = TextStyles.Small, color = subtitleColour ?: if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

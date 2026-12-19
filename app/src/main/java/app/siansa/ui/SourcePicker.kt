@@ -83,7 +83,12 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
             Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
+            // The server's own logo (ServerLogos.kt); files on this phone keep their plain icon.
+            if (hasServerLogo(kind)) {
+                ServerLogo(kind, Modifier.size(IconSize.Normal))
+            } else {
+                Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
             Text(kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour ?: androidx.compose.ui.graphics.Color.Unspecified)
@@ -96,10 +101,7 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
     }
 }
 
-/**
- * The picker's icon for a source. Plain icons rather than the projects' logos for now: Emby and Plex logos are
- * trademarks, to be checked before they're shown (issue #113).
- */
+/** The plain icon for a source with no logo of its own (files on this phone); servers show their logos instead. */
 internal fun sourceIcon(kind: SourceKind): ImageVector = when (kind) {
     SourceKind.LOCAL -> Icons.Rounded.PhoneAndroid
     else -> Icons.Rounded.Dns

@@ -9,7 +9,9 @@
 | **Emby** | Browsing, playback, playlists, favourites, play history and "now playing" on Emby. The smart features come from Siansa Beats (or AudioMuse-AI). Without either, similar songs use Emby's Instant Mix. |
 | **Jellyfin** (10.9 or later) | The same as Emby: browsing, playback, playlists, favourites, play history, "now playing" and lyrics (timed when Jellyfin has them). The smart features come from Siansa Beats (or AudioMuse-AI); without either, similar songs use Jellyfin's Instant Mix. |
 
-Each type has its own colour in Siansa: OpenSubsonic yellow, Emby green and Jellyfin purple. It's on each server's
+Each type has its own colour in Siansa: OpenSubsonic yellow, Emby green and Jellyfin purple, and its own logo:
+Jellyfin's and Emby's, and a yellow submarine for OpenSubsonic. The logo is beside each server in **Settings › Your
+server**, on the types to pick from when you add a server, and on the first page of setup. The colour is on each server's
 line in **Settings › Your server**, at the top of **Settings** beside your login, on the types to pick from when you
 add a server, and on the first page of setup.
 
