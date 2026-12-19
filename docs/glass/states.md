@@ -114,7 +114,7 @@ a row with an arrow, and a box of text behind an **i**.
 ## Worst cases every piece is drawn in
 
 - A name of 60 letters with no spaces, and a second line just as long.
-- A name in a script Poppins doesn't have.
+- A name in a script Manrope doesn't have.
 - The phone's font size at its largest, and its display size at its largest.
 - A narrow phone (320 wide) and a wide one (a tablet or an unfolded phone).
 - Light and dark, Pure black, and the palest and darkest accents on offer.

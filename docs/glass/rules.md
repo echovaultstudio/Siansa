@@ -163,7 +163,7 @@ They keep setting the panes that have no picture: the boxes of the settings page
    Settings › Player › Buttons is retired.
 5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
 
-6. **The font is Manrope** (in place of Poppins in the tables above): one file for every weight, with Latin, Cyrillic
+6. **The font is Manrope**: one file for every weight, with Latin, Cyrillic
    and Greek letters. Its script list is checked before it goes in.
 7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
 
