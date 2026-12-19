@@ -43,14 +43,16 @@ add a server, and on the first page of setup.
 library, play history and settings. A user can be on the same server or a different one, of either type.
 
 - Open another user's card to change its server address, user name, password, proxy login, name and name in
-  AudioMuse without switching to it; **Save** keeps the changes. **Switch to it** (Siansa restarts) saves them first;
-  **Remove** takes it off the phone.
+  AudioMuse without switching to it; **Save** keeps the changes. **Switch to it** (Siansa restarts) saves them first.
 - **Add a music server** for another login (on the same server or a different one): a **New server** card opens on
   the same page, with the server type (OpenSubsonic, Jellyfin or Emby), its address, user name, password and **Test**.
   Nothing is added until you tap **Save**, and the music keeps playing; **Cancel** or going back leaves nothing
   behind. Saved, it shows as another login: **Switch to it** there when you want to use it (Siansa restarts).
 - **Name shown in Siansa**, in the card of the server in use, shows a name like "Home" instead of its address.
-- **Remove** a user to take their library, history and settings off the phone. Nothing changes on the server.
+- **⋮** beside each server: **Remove…** takes that login off the phone with its library, history and settings
+  (Siansa asks first). Nothing changes on the server. Removing the server in use restarts Siansa with the next one;
+  removing the only one restarts it in setup, to connect a server again. On another server's **⋮**, **Switch to it**
+  does the same as the button in its card.
 - **Name a server** with the pencil next to a user, for example "Home" or "Kids". That user then shows the name
   instead of the address ("max on Home"), here and in the source filter. The name is each user's own, so two
   logins on one server can be told apart, and it only changes what Siansa shows, nothing on the server. Leave the

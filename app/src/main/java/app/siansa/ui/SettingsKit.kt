@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -484,3 +485,33 @@ private const val VALUE_BESIDE_MOST = 18
 
 /** The gap between a settings page's groups. */
 internal val SETTINGS_GROUP_GAP = Space.Section
+
+/** One action of a [MoreMenu]: its words, icon and test tag; [danger] for Remove and the like (in [RemoveRed]). */
+internal class MenuAction(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val tag: String,
+    val danger: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/** A ⋮ button with a card's or row's own actions, the same everywhere in Settings (a server's Remove). */
+@Composable
+internal fun MoreMenu(description: String, tag: String, actions: List<MenuAction>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.focusRing().testTag(tag)) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert, description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.forEach { action ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(action.label, color = if (action.danger) RemoveRed else MaterialTheme.colorScheme.onSurface) },
+                    leadingIcon = { Icon(action.icon, null, tint = if (action.danger) RemoveRed else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = { open = false; action.onClick() },
+                    modifier = Modifier.testTag(action.tag),
+                )
+            }
+        }
+    }
+}
