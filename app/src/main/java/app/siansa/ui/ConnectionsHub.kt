@@ -30,14 +30,11 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -974,26 +971,12 @@ internal fun removeWords(inUse: Boolean, next: String?): String {
 /** A server card's ⋮: Switch to it (another one), and Remove. */
 @Composable
 internal fun ServerMenu(title: String, inUse: Boolean, onSwitch: () -> Unit, onRemove: () -> Unit, tag: String) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.focusRing().testTag(tag)) {
-            Icon(Icons.Rounded.MoreVert, "$title: more", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (!inUse) {
-                DropdownMenuItem(
-                    text = { Text("Switch to it") },
-                    leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
-                    onClick = { open = false; onSwitch() },
-                    modifier = Modifier.testTag("$tag-switch"),
-                )
-            }
-            DropdownMenuItem(
-                text = { Text("Remove…", color = RemoveRed) },
-                leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = RemoveRed) },
-                onClick = { open = false; onRemove() },
-                modifier = Modifier.testTag("$tag-remove"),
-            )
-        }
-    }
+    MoreMenu(
+        "$title: more",
+        tag,
+        listOfNotNull(
+            if (inUse) null else MenuAction("Switch to it", Icons.Rounded.SwapHoriz, "$tag-switch", onClick = onSwitch),
+            MenuAction("Remove…", Icons.Rounded.Delete, "$tag-remove", danger = true, onClick = onRemove),
+        ),
+    )
 }
