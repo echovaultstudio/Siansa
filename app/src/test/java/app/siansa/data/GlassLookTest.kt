@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 class GlassLookTest {
     @Test fun `what is saved reads back the same`() {
-        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40)
+        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.TINTED)
         assertEquals(look, GlassLook.parse(look.format()))
     }
 
@@ -16,7 +16,16 @@ class GlassLookTest {
         assertEquals(GlassLook.Default, GlassLook.parse(""))
         assertEquals(GlassLook.Default, GlassLook.parse("50,60,50"))
         assertEquals(GlassLook.Default, GlassLook.parse("50,sixty,50,35,25"))
-        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,10"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,7"))
+    }
+
+    @Test fun `a look kept before Play had styles still reads, with the solid Play`() {
+        assertEquals(GlassLook(10, 20, 30, 40, 50, PlayStyle.SOLID), GlassLook.parse("10,20,30,40,50"))
+    }
+
+    @Test fun `a style that doesn't exist is the solid Play`() {
+        assertEquals(PlayStyle.SOLID, GlassLook.parse("10,20,30,40,50,9").playStyle)
+        assertEquals(PlayStyle.GLASS, GlassLook.parse("10,20,30,40,50,1").playStyle)
     }
 
     @Test fun `an amount outside its slider is brought back onto it`() {

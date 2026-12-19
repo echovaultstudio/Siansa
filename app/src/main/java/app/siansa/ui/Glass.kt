@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.siansa.R
 import app.siansa.data.GlassLook
+import app.siansa.data.PlayStyle
 
 /**
  * The glass look's shared pieces (docs/glass/rules.md): a pane of frosted glass over a picture or a colour, Play, and
@@ -135,15 +140,42 @@ private const val GLASS_COVER_PX = 64
 val glassSecondLine: Color @Composable @ReadOnlyComposable get() = LocalContentColor.current.copy(alpha = SECOND_LINE)
 
 /**
- * Play, as the look has it: the accent's circle at the look's size, with a touch area of 48 dp at least however small
- * it's drawn.
+ * Play, as the look has it: at the look's size and in its style, with a touch area of 48 dp at least however small
+ * it's drawn. Solid is the accent's own circle; Glass a disc of glass with the mark and edge in the accent; Tinted
+ * glass washed with the accent, the mark in the colour of the words around it.
  */
 @Composable
 fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = LocalGlassLook.current.playDp.dp, onClick: () -> Unit) {
+    val style = LocalGlassLook.current.playStyle
     Box(modifier.defaultMinSize(IconSize.TapArea, IconSize.TapArea), contentAlignment = Alignment.Center) {
-        RoundPlayButton(playing, description, size, size / 2, onClick = onClick)
+        if (style == PlayStyle.SOLID) {
+            RoundPlayButton(playing, description, size, size / 2, onClick = onClick)
+        } else {
+            val ink = LocalContentColor.current
+            val glass = style == PlayStyle.GLASS
+            Box(
+                Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(if (glass) ink.copy(alpha = GLASS_BUTTON_FILL) else Accent.copy(alpha = PLAY_TINT))
+                    .border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = if (glass) PLAY_EDGE_GLASS else PLAY_EDGE_TINTED)), CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+                    .focusRing(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, description, Modifier.size(size / 2),
+                    tint = if (glass) Accent else ink,
+                )
+            }
+        }
     }
 }
+
+private const val PLAY_TINT = 0.32f
+private const val PLAY_EDGE_GLASS = 0.9f
+private const val PLAY_EDGE_TINTED = 0.7f
+private val PLAY_EDGE = 1.5.dp
 
 /** A second button on glass (Shuffle, Artist radio): a pill with an icon and a word. */
 @Composable

@@ -76,6 +76,7 @@ fun DesignLabScreen(nav: NavController) {
                 SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
             }
             SettingsGroup("Play button", tag = "lab-play") {
+                PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, optionTag = { it.name }) { save(look.copy(playStyle = it)) }
                 SliderRow("Size", look.play, 0..100, "labPlay", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }
             }
             if (look != GlassLook.Default) {

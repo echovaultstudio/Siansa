@@ -11,6 +11,7 @@ data class GlassLook(
     val corner: Int = CORNER,
     val edge: Int = EDGE,
     val play: Int = PLAY,
+    val playStyle: PlayStyle = PlayStyle.SOLID,
 ) {
     /** How far the picture behind a pane is blurred, in dp. */
     val blurDp: Float get() = between(blur, BLUR_LEAST, BLUR_MOST)
@@ -31,15 +32,15 @@ data class GlassLook(
     /** Play's drawn size on a card, in dp. Its touch area is 48 dp at least whatever this is. */
     val playDp: Float get() = between(play, PLAY_LEAST, PLAY_MOST)
 
-    /** As kept in the settings: the five amounts, comma separated. */
-    fun format(): String = listOf(blur, strength, corner, edge, play).joinToString(",")
+    /** As kept in the settings: the five amounts and Play's style, comma separated. */
+    fun format(): String = listOf(blur, strength, corner, edge, play, playStyle.ordinal).joinToString(",")
 
     companion object {
-        const val BLUR = 50
-        const val STRENGTH = 60
+        const val BLUR = 100
+        const val STRENGTH = 100
         const val CORNER = 50
-        const val EDGE = 35
-        const val PLAY = 25
+        const val EDGE = 40
+        const val PLAY = 50
 
         const val BLUR_LEAST = 12f
         const val BLUR_MOST = 48f
@@ -56,11 +57,23 @@ data class GlassLook(
         /** Reads what [format] wrote. Anything else (nothing saved, a damaged or older value) is Siansa's own look. */
         fun parse(saved: String?): GlassLook {
             val parts = saved?.split(',')?.map { it.trim().toIntOrNull() } ?: return Default
-            if (parts.size != 5 || parts.any { it == null }) return Default
-            val (blur, strength, corner, edge, play) = parts.map { it!!.coerceIn(0, 100) }
-            return GlassLook(blur, strength, corner, edge, play)
+            // Five amounts, as first kept, or six with Play's style after them.
+            if (parts.size !in 5..6 || parts.any { it == null }) return Default
+            val (blur, strength, corner, edge, play) = parts.take(5).map { it!!.coerceIn(0, 100) }
+            val style = parts.getOrNull(5)?.let { PlayStyle.entries.getOrNull(it) } ?: PlayStyle.SOLID
+            return GlassLook(blur, strength, corner, edge, play, style)
         }
     }
+}
+
+/** How Play is drawn on a card. */
+enum class PlayStyle(val label: String) {
+    /** Filled with the accent, its mark dark. */
+    SOLID("Solid"),
+    /** A disc of glass, its mark and edge in the accent. */
+    GLASS("Glass"),
+    /** Glass washed with the accent, its mark light. */
+    TINTED("Tinted"),
 }
 
 private fun between(percent: Int, from: Float, to: Float): Float = from + (to - from) * percent.coerceIn(0, 100) / 100f

@@ -179,6 +179,7 @@ few sliders, each held to a range in which text still reads and touch areas stay
 | Corner | Card and Piece together, from square to round |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |
+| Play style | Solid, Glass or Tinted (a choice, not a slider) |
 
 **Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
 back.
