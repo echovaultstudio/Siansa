@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,7 +71,7 @@ private const val GALLERY_DIALOG = "It stays in your library. It just won't play
 @Composable
 internal fun GlassGalleryControls(onSheet: () -> Unit = {}, onDialog: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
-    var chips by rememberSaveable { mutableStateOf(setOf(1)) }
+    var chips by remember { mutableStateOf(setOf(1)) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
         Piece("Top bar") {
             GlassTopBar("Neo-Classical Downtempo With Field Recordings", onBack = {}) {

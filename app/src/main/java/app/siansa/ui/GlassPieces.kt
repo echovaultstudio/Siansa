@@ -197,7 +197,7 @@ internal fun GlassDialogBody(title: String, text: String, confirm: String, onCon
             Text(text, style = TextStyles.Detail, color = glassSecondLine)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(cancel, style = TextStyles.Detail.medium, color = Accent) }
-                GlassButton(confirm, null, ink = if (removes) MaterialTheme.colorScheme.error else LocalContentColor.current, onClick = onConfirm)
+                GlassButton(confirm, null, ink = if (removes) noticeColour(NoticeTone.PROBLEM) else LocalContentColor.current, onClick = onConfirm)
             }
         }
     }
