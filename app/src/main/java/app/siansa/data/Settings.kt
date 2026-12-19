@@ -216,6 +216,10 @@ data class AppSettings(
     /** Image cache limit in MB; 0 = no limit. */
     val imageCacheMb: Int = 500,
     val animatedCovers: Boolean = animatedCoversByDefault(app.siansa.BuildConfig.TV_APP),
+    /** Whether Settings › Theme shows the Design lab's page (docs/glass/rules.md). Off at first. */
+    val designLab: Boolean = false,
+    /** How the glass panes look, as set in the Design lab. */
+    val glassLook: GlassLook = GlassLook.Default,
     /**
      * The cover's colours, everywhere (one switch in Style, the owner's 10 Nov): now playing's seek bar, Play and device
      * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
@@ -673,6 +677,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
         // Off from the start on the TV app (issue #945): an animation costs a TV more than it gives.
         animatedCovers = prefs.getBoolean("animated_covers", animatedCoversByDefault(app.siansa.BuildConfig.TV_APP)),
+        designLab = prefs.getBoolean("design_lab", false),
+        glassLook = GlassLook.parse(prefs.getString("glass_look", null)),
         // Once two switches, now playing's and the pages': on if either was.
         dynamicColours = prefs.getBoolean(
             "dynamic_colours",
@@ -1010,6 +1016,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setAnimatedCovers(on: Boolean) {
         prefs.edit().putBoolean("animated_covers", on).apply()
         _state.value = _state.value.copy(animatedCovers = on)
+    }
+
+    fun setDesignLab(on: Boolean) {
+        prefs.edit().putBoolean("design_lab", on).apply()
+        _state.value = _state.value.copy(designLab = on)
+    }
+
+    /** Keeps the Design lab's sliders; Siansa's own look is kept as nothing saved. */
+    fun setGlassLook(look: GlassLook) {
+        if (look == GlassLook.Default) prefs.edit().remove("glass_look").apply()
+        else prefs.edit().putString("glass_look", look.format()).apply()
+        _state.value = _state.value.copy(glassLook = look)
     }
 
     /** The TV app's audio passthrough (issue #860); applies from the next song. */

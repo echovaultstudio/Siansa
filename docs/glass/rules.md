@@ -45,7 +45,7 @@ weights change.
 
 | Button | Rule |
 |---|---|
-| **Play** | A circle with the dark play mark, in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 as glass on a tile. Bottom right of whatever it plays, always. |
+| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
 | **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or a circle 44 with an icon (like, download, more). |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
 | **Removes something** | The same glass pill, its word and edge in the Problem colour. Every Remove, Delete, Clear and Sign out. |
@@ -54,7 +54,7 @@ weights change.
 ## What's chosen is the accent
 
 The tab you're on, the chip that's on, the picked choice in a bar, a switch that's on, the playing song's name and
-its bars, a slider's filled part. Nothing else is filled with the accent except Play.
+its bars, a slider's filled part. Nothing else is filled with the accent.
 
 - **Pick one**: a glass bar, the picked choice an accent pill that glides. Up to four choices.
 - **Pick several, or filter**: glass chips 36 high, the ones that are on filled.
@@ -179,6 +179,7 @@ few sliders, each held to a range in which text still reads and touch areas stay
 | Corner | Card and Piece together, from square to round |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |
+| Play style | Solid, Glass or Tinted (a choice, not a slider) |
 
 **Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
 back.

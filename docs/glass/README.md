@@ -1,6 +1,6 @@
 # Glass: one look for Siansa
 
-**Status: a proposal on the `glass-design` branch. Nothing here is in the app yet.**
+**Status: a proposal on the `experiment/glass` branch. Nothing here is in the app yet.**
 
 Siansa's cards, pages and sheets were each designed on their own, so they look like separate designs. Glass gives
 them one frame. These two pages are what gets built from, in this order:
@@ -21,8 +21,10 @@ check, and these pages go.
    blur, glass strength, corner, edge and button size. Siansa Dev also has a gallery of every piece and card look in
    every state from the list. The numbers found there become Siansa's own look; the lab stays in the app for anyone
    who wants their own.
-3. The app, a slice at a time, each its own pull request against this branch: now playing, Home, album and artist
+3. The app, a slice at a time, each its own pull request against that branch: now playing, Home, album and artist
    pages, Your Library and Search, Settings, then the TV app.
 4. Screenshot scenes for every slice, so it can't drift afterwards.
 
-The branch stays apart from `dev` until the whole look is ready, so releases aren't held up by it.
+The branch stays apart from `dev` until the whole look is ready, so releases aren't held up by it. Each push to it
+builds a test app (the Siansa Dev workflow builds every `experiment/` branch), published as **Siansa Dev, experiment
+glass**. It is Siansa Dev under another build: it installs over Siansa Dev and beside Siansa itself.

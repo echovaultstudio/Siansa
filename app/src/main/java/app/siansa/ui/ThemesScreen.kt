@@ -224,6 +224,17 @@ fun ThemesScreen(nav: NavController) {
                         settings.animatedCovers, tag = "animatedCovers",
                     ) { on -> graph.settings.setAnimatedCovers(on) }
                 }
+                SettingsGroup("Design lab", tag = "design-lab") {
+                    SwitchRow(
+                        "Design lab",
+                        "Sliders for how Siansa's glass looks: blur, strength, corners, edges and the Play button.",
+                        settings.designLab, tag = "designLab",
+                    ) { on ->
+                        AppLog.i("Style", "Design lab: ${if (on) "shown" else "hidden"}")
+                        graph.settings.setDesignLab(on)
+                    }
+                    if (settings.designLab) PageLink("Open the Design lab", null, "designLabOpen") { nav.navigate("settings/design-lab") }
+                }
             }
         }
     }

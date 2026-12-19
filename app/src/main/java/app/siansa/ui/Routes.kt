@@ -62,6 +62,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/crossfade") { CrossfadeScreen(nav) }
     page("settings/radios") { RadiosScreen(nav) }
     page("settings/themes") { ThemesScreen(nav) }
+    page("settings/design-lab") { DesignLabScreen(nav) }
     page("settings/style") { ThemesScreen(nav) }
     page("settings/now-playing") { NowPlayingStyleScreen(nav) }
     page("settings/style/now-playing") { NowPlayingStyleScreen(nav) }
