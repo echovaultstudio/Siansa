@@ -28,6 +28,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
@@ -210,14 +212,14 @@ class ShowcaseTest {
                 compose.onAllNodesWithTag("miniPlayer").onFirst().performClick()
                 idle(3000)
                 shot("now-playing")
-                // The website's animation: now playing, down to About the artist and the song, back up, then the
-                // lyrics following the song.
+                // The website's animation: now playing, its second page (About the artist and the song), the cover
+                // again, then the lyrics following the song.
                 frame("player", 1400)
-                val down = glide("player", "About the artist", at = 0.1f, steps = 12, frameMs = 70)
+                compose.onAllNodesWithTag("playerTitleSwipe").onFirst().performTouchInput { swipeLeft() }
+                idle(600)
                 frame("player", 2200)
-                // Back up by what it really moved, short of a pixel: past the top, the scroll would pull the player
-                // down to close it.
-                glideBy("player", -(down - 1f), steps = 8, frameMs = 60, text = "About the artist")
+                compose.onAllNodesWithTag("playerTitleSwipe").onFirst().performTouchInput { swipeRight() }
+                idle(600)
                 compose.onAllNodesWithContentDescription("Lyrics").onFirst().performClick()
                 idle(800)
                 // The lyrics follow the song's position, read every half second: the test's clock moves on with it.

@@ -111,7 +111,7 @@ class SettingsLayoutTest {
         assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen", "Covers", "Design lab"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
         // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
         // all under Navigation since 6 Dec.
-        assertEquals(listOf("Buttons", "Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
+        assertEquals(listOf("Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
         assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))

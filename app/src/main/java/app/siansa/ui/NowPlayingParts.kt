@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -84,12 +83,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +102,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -109,7 +109,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.Lyrics
 import app.siansa.data.Playlist
@@ -322,46 +321,66 @@ private fun MenuDivider() {
     HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 }
 
-// ---- Cards under the player ----
+// ---- Now playing's second page ----
 
-private val CardShape = RoundedCornerShape(Corner.Card)
-
-/** The lyrics preview card under the player, in a colour from the cover; hidden when the song has no lyrics. */
+/**
+ * Now playing's second page (docs/glass/rules.md › Now playing): About the artist, taking the room that's left, over
+ * About this song. Each is a pane of glass over its own picture.
+ */
 @Composable
-fun LyricsPreviewCard(lyrics: Lyrics?, tint: Color, onOpen: () -> Unit) {
-    val loaded = lyrics ?: return
-    val position by rememberPosition()
-    val lines = lyricsPreview(loaded, position)
-    if (lines.isEmpty()) return
-    Column(
-        Modifier
-            .padding(horizontal = Space.Page)
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(Brush.linearGradient(listOf(lerp(tint, Color.Black, 0.15f), lerp(tint, Color.Black, 0.45f))))
-            .clickable(onClick = onOpen)
-            .padding(Space.Page),
-    ) {
-        CardTitle("Lyrics preview")
-        lines.forEachIndexed { i, line ->
-            Text(
-                line,
-                style = TextStyles.Title,
-                fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = if (i == lines.lastIndex) 0.4f else 0.95f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = Space.Small),
-            )
+internal fun PlayerInfoPage(
+    song: Song,
+    stars: Int?,
+    playing: PlayingAs?,
+    onRate: (Int) -> Unit,
+    onOpenArtist: () -> Unit,
+    onOpenDetails: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasArtist = song.artistId != null || song.artists.isNotEmpty()
+    PlayerInfoLayout(
+        artist = if (hasArtist) { { AboutArtistCard(song, Modifier.fillMaxSize(), onOpenArtist) } } else null,
+        song = { AboutSongCard(song, stars = stars, playing = playing, onRate = onRate, onOpenDetails = onOpenDetails) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * How the second page is laid out: [song] as tall as it is, at the bottom, and [artist] in the room above it. When
+ * that room is less than [ARTIST_LEAST] (large text, a short phone), the artist's card is that tall and the page
+ * scrolls, so neither card is ever squeezed out.
+ */
+@Composable
+internal fun PlayerInfoLayout(artist: (@Composable () -> Unit)?, song: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.testTag("playerInfoPage")) {
+        val room = constraints.maxHeight
+        androidx.compose.ui.layout.Layout(
+            contents = listOf(artist ?: {}, song),
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) { (artists, songs), constraints ->
+            val width = constraints.maxWidth
+            val songPlaced = songs.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
+            val songHeight = songPlaced.sumOf { it.height }
+            val gap = if (artists.isNotEmpty() && songHeight > 0) Space.Medium.roundToPx() else 0
+            val artistHeight = if (artists.isEmpty()) 0 else maxOf(room - songHeight - gap, ARTIST_LEAST.roundToPx())
+            val artistPlaced = artists.map { it.measure(Constraints.fixed(width, artistHeight)) }
+            layout(width, artistHeight + gap + songHeight) {
+                artistPlaced.forEach { it.place(0, 0) }
+                songPlaced.forEach { it.place(0, artistHeight + gap) }
+            }
         }
-        Spacer(Modifier.height(Space.Small))
-        Pill("Show lyrics", filled = true, onClick = onOpen)
     }
 }
 
-/** About the artist: their photo, how much of them is in the library, the start of the biography, on [surface]. */
+/** The least height of About the artist: its name, two lines of the biography and its button, at large text too. */
+private val ARTIST_LEAST = 220.dp
+
+/**
+ * About the artist: their picture, how much of them is in the library, and as much of the biography as there's room
+ * for. Nothing for a song whose artist the library doesn't know.
+ */
 @Composable
-fun AboutArtistCard(song: Song, surface: Color, onOpenArtist: () -> Unit) {
+fun AboutArtistCard(song: Song, modifier: Modifier = Modifier, onOpenArtist: () -> Unit) {
     val graph = LocalGraph.current
     val artistId = song.artistId ?: song.artists.firstOrNull()?.id ?: return
     val local by loadState("artist-$artistId") {
@@ -370,39 +389,41 @@ fun AboutArtistCard(song: Song, surface: Color, onOpenArtist: () -> Unit) {
     val info by loadState("info-$artistId") { graph.source.artistInfo(artistId) }
     val artist = local.valueOrNull()
     val name = artist?.first?.name ?: song.artists.firstOrNull()?.name ?: song.artist
-    Column(Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(CardShape).background(surface).clickable(onClick = onOpenArtist)) {
-        Box(Modifier.fillMaxWidth().height(170.dp)) {
-            // Navidrome's artist image through its cover endpoint (issue #206).
-            Cover(artist?.first?.coverArt ?: "ar-$artistId", LARGE_COVER, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to surface),
-                ),
-            )
-            CardTitle("About the artist", Modifier.padding(Space.Page))
-        }
-        Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Page)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(Space.Medium))
-                Pill("Open artist", filled = false, onClick = onOpenArtist)
+    AboutArtistPane(
+        name,
+        // Navidrome's artist image through its cover endpoint (issue #206).
+        picture = artist?.first?.coverArt ?: "ar-$artistId",
+        library = artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) },
+        biography = info.valueOrNull()?.biography,
+        modifier = modifier,
+        onOpenArtist = onOpenArtist,
+    )
+}
+
+/** [AboutArtistCard] as it's drawn, from what's known of the artist. */
+@Composable
+internal fun AboutArtistPane(name: String, picture: String?, library: String?, biography: String?, modifier: Modifier = Modifier, onOpenArtist: () -> Unit) {
+    GlassCoverPane(picture, modifier.fillMaxWidth().testTag("aboutArtist")) {
+        Column(Modifier.fillMaxSize().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+                if (picture != null) Cover(picture, SMALL_COVER, Modifier.size(ARTIST_FACE), CircleShape)
+                Column(Modifier.weight(1f)) {
+                    CardLabel("About the artist")
+                    Text(name, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (library != null) Text(library, style = TextStyles.Small, color = glassSecondLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) }?.let {
-                Text(it, style = TextStyles.Small, color = Color.White.copy(alpha = 0.62f), modifier = Modifier.padding(top = Space.Tight))
+            // The biography takes what's left between the name and the button, and ends in an ellipsis there.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (!biography.isNullOrBlank()) Text(biography, style = TextStyles.Detail, color = glassSecondLine, overflow = TextOverflow.Ellipsis)
             }
-            info.valueOrNull()?.biography?.let { bio ->
-                Text(
-                    bio,
-                    style = TextStyles.Small,
-                    color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = Space.Medium),
-                )
-            }
+            GlassButton("Open artist", null, onClick = onOpenArtist)
         }
     }
 }
+
+/** The artist's round picture in About the artist. */
+private val ARTIST_FACE = 64.dp
 
 /**
  * Five stars to rate a song (issue #1043): a tap gives that many, a tap on the rating it has takes it off. Small under
@@ -442,10 +463,10 @@ internal fun ratingShown(on: Boolean, kept: Boolean, songId: String?): Boolean =
 
 /**
  * About this song: the stars when they're shown here ([stars], null when not; issue #1043), then what Song details
- * knows, in a small grid, on [surface]. Hidden until the server answers.
+ * knows, in a small grid, on a pane of glass over the song's cover. Hidden until the server answers.
  */
 @Composable
-fun AboutSongCard(song: Song, surface: Color, stars: Int? = null, playing: PlayingAs? = null, onRate: (Int) -> Unit = {}, onOpenDetails: () -> Unit) {
+fun AboutSongCard(song: Song, modifier: Modifier = Modifier, stars: Int? = null, playing: PlayingAs? = null, onRate: (Int) -> Unit = {}, onOpenDetails: () -> Unit) {
     val graph = LocalGraph.current
     val details by loadState("details-${song.id}") { graph.source.songDetails(song.id) }
     // While the server hasn't answered there's no card. When it can't (offline, a downloaded song), how the song is
@@ -461,11 +482,29 @@ fun AboutSongCard(song: Song, surface: Color, stars: Int? = null, playing: Playi
         d.playCount?.let { "Plays" to "$it" },
     )
     if (cells.isEmpty() && stars == null && playing == null) return
-    Column(Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(CardShape).background(surface).clickable(onClick = onOpenDetails).padding(Space.Page).testTag("aboutSong")) {
-        CardTitle("About this song")
-        if (stars != null) AboutRating(stars, line = cells.isNotEmpty() || playing != null, onRate = onRate)
-        if (playing != null) {
-            StreamPath(PlayingAs.file(d.codec, song.suffix, d.bitRateKbps), playing.heard(d.sampleRateHz))
+    AboutSongPane(
+        song.cover, cells, stars, modifier,
+        stream = playing?.let { PlayingAs.file(d.codec, song.suffix, d.bitRateKbps) to it.heard(d.sampleRateHz) },
+        onRate = onRate, onOpenDetails = onOpenDetails,
+    )
+}
+
+/** [AboutSongCard] as it's drawn: the stars, how the song is playing ([stream]: the file, and what's heard) and [cells]. */
+@Composable
+internal fun AboutSongPane(
+    cover: String?,
+    cells: List<Pair<String, String>>,
+    stars: Int?,
+    modifier: Modifier = Modifier,
+    stream: Pair<Pair<String, String?>, PlayingAs>? = null,
+    onRate: (Int) -> Unit = {},
+    onOpenDetails: () -> Unit,
+) {
+    GlassCoverPane(cover, modifier.fillMaxWidth().testTag("aboutSong")) { Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Song details", onClick = onOpenDetails).padding(Space.Page)) {
+        CardLabel("About this song", Modifier.padding(bottom = Space.Small))
+        if (stars != null) AboutRating(stars, line = cells.isNotEmpty() || stream != null, onRate = onRate)
+        if (stream != null) {
+            StreamPath(stream.first, stream.second)
             if (cells.isNotEmpty()) Spacer(Modifier.height(Space.Page))
         }
         cells.chunked(2).forEach { row ->
@@ -479,7 +518,7 @@ fun AboutSongCard(song: Song, surface: Color, stars: Int? = null, playing: Playi
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-    }
+    } }
 }
 
 /**
@@ -583,25 +622,10 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
     }
 }
 
+/** What a card on now playing's second page is, in small capitals over it. */
 @Composable
-private fun CardTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = Color.White, modifier = modifier.padding(bottom = Space.Medium))
-}
-
-@Composable
-private fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Corner.Card)
-    Text(
-        text,
-        style = TextStyles.Detail.medium,
-        fontWeight = FontWeight.Bold,
-        color = if (filled) Color(0xFF111111) else Color.White,
-        modifier = Modifier
-            .clip(shape)
-            .then(if (filled) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.Page, vertical = Space.Small),
-    )
+private fun CardLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text.uppercase(), style = TextStyles.Small.medium, color = glassSecondLine, letterSpacing = 0.4.sp, maxLines = 1, modifier = modifier)
 }
 
 // ---- Lyrics, opened ----

@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import android.os.SystemClock
 import app.siansa.log.AppLog
@@ -15,6 +14,16 @@ import kotlinx.coroutines.delay
 import app.siansa.data.cover
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -45,9 +54,6 @@ import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.gestures.FlingBehavior
-import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -190,13 +196,14 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
             LyricsShortcut.pending.value = false
         }
     }
-    // Settings › Player › Buttons: off brings back the look before the lyrics button (issue #346).
     val style by graph.settings.state.collectAsStateWithLifecycle()
-    val classic = !style.nowPlayingLyricsButton
+    // The second page (docs/glass/rules.md › Now playing): About the artist and About this song, in place of the cover.
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     val song = state.current
     BackHandler(enabled = queueOpen) { queueOpen = false }
+    BackHandler(enabled = infoOpen && !queueOpen && !lyricsOpen) { infoOpen = false }
     val scope = rememberCoroutineScope()
     val snack = LocalSnack.current
     // Star ratings (issue #1043): shown when they're on, on a server that keeps them. The rating is asked for as the
@@ -208,10 +215,13 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     fun rate(stars: Int) { song?.let { graph.ratings.rate(it.id, stars) { message -> scope.launch { snack.showSnackbar(message) } } } }
     val openArtist = rememberArtistOpener(beforeOpen = onClose)
     val scroll = rememberScrollState()
+    // A radio station or podcast has nothing to say about an artist or a file: no second page.
+    val hasInfo = song != null && !OutsideMedia.isOutside(song.id)
+    LaunchedEffect(hasInfo) { if (!hasInfo) infoOpen = false }
     // The cover's colour, for the page, the cards under the player and the lyrics screen.
     val tint = rememberCoverColor(song?.cover)
-    // With Style's Dynamic colours, the seek bar, Play, the liked heart and where it plays take the cover's colour (issues #970, #998).
-    val dynamic = rememberDynamicColours(song?.cover, style.dynamicColours)
+    // The seek bar, Play, the liked heart and where it plays take the cover's colour (issues #970, #998).
+    val dynamic = rememberDynamicColours(song?.cover, true)
     // The song's lyrics, for the lyrics button and the preview card. Cleared as the song changes, so the
     // button doesn't stay lit for a song without lyrics.
     val lyrics by loadStateFresh("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
@@ -284,9 +294,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
         }
     }
 
-    // Dragging down (at the top of the page) moves the whole player with the finger; let go far or fast
-    // enough and it closes. Swiping up scrolls the whole page down to the cards under the player; swiping
-    // back up brings the controls back (no small header over the page, #717).
+    // Dragging down moves the whole player with the finger; let go far or fast enough and it closes. A swipe up,
+    // anywhere nothing else takes it, brings the queue over the player.
     // Dragging down moves the whole sheet with the finger (#600): the sheet holds where it is and settles it.
     val dismissSheet = LocalPlayerSheet.current
     fun dismissedPx(): Float = (1f - dismissSheet.progress.value) * dismissSheet.heightPx
@@ -302,26 +311,42 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 return Offset.Zero
             }
 
+            // How far up the finger has gone since it last went down or turned.
+            var up = 0f
+
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (available.y > 0f && source == NestedScrollSource.UserInput) {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                if (available.y > 0f) {
+                    up = 0f
                     dismissSheet.dragBy(available.y)
+                    return Offset(0f, available.y)
+                }
+                if (available.y < 0f) {
+                    up += available.y
+                    if (swipeOpensQueue(-up, 0f)) {
+                        up = 0f
+                        queueOpen = true
+                    }
                     return Offset(0f, available.y)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                val pulled = -up
+                up = 0f
                 if (dismissedPx() > 0f) {
                     dismissSheet.settle(available.y)
                     return available
                 }
+                if (swipeOpensQueue(pulled, -available.y)) queueOpen = true
                 return Velocity.Zero
             }
         }
     }
 
     CoverPageTheme(colorScheme = playerColors(), typography = MaterialTheme.typography) {
-        Box(
+        GlassType { Box(
             Modifier
                 .fillMaxSize()
                 // One solid card: everything is clipped to it (the enlarged, blurred cover used to show through).
@@ -354,10 +379,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
             // A slide from the play button shows its choice in the middle of the cover (issue #933).
             var slideLabel by remember { mutableStateOf<SlideLabel?>(null) }
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                // The player fills the screen; the cards below only come into view when scrolling, so none
-                // sits under the phone's own buttons (#294). The classic style leaves the top of the lyrics card
-                // peeking in at the bottom, to show there's more below (issue #346).
-                val pageHeight = if (classic) maxHeight - PLAYER_PEEK - navBar else maxHeight
+                // The player fills the screen: nothing is under it to scroll to.
+                val pageHeight = maxHeight
                 val queueButton = @Composable {
                     RoundIcon(
                         Icons.AutoMirrored.Rounded.QueueMusic,
@@ -372,59 +395,94 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         },
                     ) { queueOpen = true }
                 }
-                // The cards under the player are either shut or properly open, never a sliver left by a brush of the thumb.
-                val density = LocalDensity.current
-                val opensAt = with(density) { (maxHeight * PLAYER_OPENS_AT).toPx() }
-                val flick = with(density) { PLAYER_FLICK.toPx() }
-                val glide = ScrollableDefaults.flingBehavior()
-                val settle = remember(scroll, glide, opensAt, flick) { PlayerSettle(scroll, glide, opensAt, flick) }
-                Column(Modifier.fillMaxSize().verticalScroll(scroll, flingBehavior = settle)) {
+                // The page doesn't scroll: its scrolling only hands the finger's way up and down to the pull above.
+                Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                     Column(
                         Modifier
                             .height(pageHeight)
                             .statusBarsPadding()
                             .padding(horizontal = Space.Section)
-                            .then(if (classic) Modifier else Modifier.padding(bottom = navBar)),
+                            .padding(bottom = navBar),
                     ) {
-                        // A gap above the header that suits the screen's height, so the top of the player
-                        // isn't pressed against the status bar.
-                        // The top row sits exactly halfway between the status bar and the cover (the owner, 9 Nov).
-                        PlayerTop(
-                            topGap = playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp,
-                            row = {
-                                // A Flow mix is named at the top, and opens its own page from there (the owner, 15 Nov); so
-                                // is any mix, playlist or radio it was played from (the owner, 18 Nov), else the song's album.
-                                val mix = graph.flow.live(state)
-                                val fromState by graph.playingFrom.state.collectAsStateWithLifecycle()
-                                val from = if (mix == null) graph.playingFrom.live(state.hasMedia, fromState) else null
-                                TopRow(
-                                    song, from?.kind?.label ?: playingFromLabel(mix?.name), mix?.name ?: from?.title, onClose = onClose,
-                                    onAlbum = {
-                                        when {
-                                            mix != null -> { onClose(); nav.navigate("vibe/${mix.vibeId}") }
-                                            from != null -> { onClose(); nav.navigate(from.route) }
-                                            else -> openAlbum()
-                                        }
-                                    },
-                                    onMenu = { menuOpen = true }, onSleep = { sleepOpen = true },
-                                )
+                        val topGap = playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp
+                        val topRow = @Composable {
+                            // A Flow mix is named at the top, and opens its own page from there; so is any mix, playlist
+                            // or radio it was played from, else the song's album.
+                            val mix = graph.flow.live(state)
+                            val fromState by graph.playingFrom.state.collectAsStateWithLifecycle()
+                            val from = if (mix == null) graph.playingFrom.live(state.hasMedia, fromState) else null
+                            TopRow(
+                                song, from?.kind?.label ?: playingFromLabel(mix?.name), mix?.name ?: from?.title, onClose = onClose,
+                                onAlbum = {
+                                    when {
+                                        mix != null -> { onClose(); nav.navigate("vibe/${mix.vibeId}") }
+                                        from != null -> { onClose(); nav.navigate(from.route) }
+                                        else -> openAlbum()
+                                    }
+                                },
+                                onMenu = { menuOpen = true }, onSleep = { sleepOpen = true },
+                            )
+                        }
+                        // The name, artist and heart, with the two dots under them. A swipe left on them brings in the
+                        // second page, a swipe right the cover again. The filled heart takes the cover's colour.
+                        val title = @Composable { page: Int ->
+                            WithAccent(dynamic?.controls, dynamic?.onControls) {
+                                Column(
+                                    if (hasInfo) Modifier.infoSwipe(page == 1) { infoOpen = it } else Modifier,
+                                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                                ) {
+                                    TitleRow(
+                                        song,
+                                        liked = song != null && heartChanges.let { graph.favorites.isLiked(song) },
+                                        stars = rating.takeIf { rates && style.stars.showsUnderTitle },
+                                        onRate = ::rate,
+                                        onArtist = { song?.let(openArtist) },
+                                    ) {
+                                        song?.let { graph.favorites.toggle(it) }
+                                    }
+                                    if (hasInfo) PageDots(page, Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                        val moves = motionOn()
+                        AnimatedContent(
+                            infoOpen && hasInfo,
+                            Modifier.weight(1f).fillMaxWidth(),
+                            transitionSpec = {
+                                if (!moves) EnterTransition.None togetherWith ExitTransition.None
+                                else if (targetState) (slideInHorizontally(Motion.normal()) { it } + fadeIn(Motion.normal())) togetherWith (slideOutHorizontally(Motion.normal()) { -it } + fadeOut(Motion.fast()))
+                                else (slideInHorizontally(Motion.normal()) { -it } + fadeIn(Motion.normal())) togetherWith (slideOutHorizontally(Motion.normal()) { it } + fadeOut(Motion.fast()))
                             },
-                            cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel) },
-                            // Siansa Dev: marks the last DJ blend as bad (the owner, 9 Nov).
-                            belowCover = { BadBlendButton() },
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                        )
-
-                        // The filled heart of a liked song takes the cover's colour too, with Dynamic colours on (issue #998).
-                        WithAccent(dynamic?.controls, dynamic?.onControls) {
-                            TitleRow(
-                                song,
-                                liked = song != null && heartChanges.let { graph.favorites.isLiked(song) },
-                                stars = rating.takeIf { rates && style.stars.showsUnderTitle },
-                                onRate = ::rate,
-                                onArtist = { song?.let(openArtist) },
-                            ) {
-                                song?.let { graph.favorites.toggle(it) }
+                            label = "playerPage",
+                        ) { info ->
+                            Column(Modifier.fillMaxSize()) {
+                                if (!info || song == null) {
+                                    // The top row sits exactly halfway between the status bar and the cover.
+                                    PlayerTop(
+                                        topGap = topGap,
+                                        row = topRow,
+                                        cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel) },
+                                        // Siansa Dev: marks the last DJ blend as bad.
+                                        belowCover = { BadBlendButton() },
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    )
+                                    title(0)
+                                } else {
+                                    Spacer(Modifier.height(topGap))
+                                    topRow()
+                                    Spacer(Modifier.height(Space.Page))
+                                    title(1)
+                                    Spacer(Modifier.height(Space.Medium))
+                                    PlayerInfoPage(
+                                        song,
+                                        stars = rating.takeIf { rates && style.stars.showsInAbout },
+                                        playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
+                                        onRate = ::rate,
+                                        onOpenArtist = { openArtist(song) },
+                                        onOpenDetails = ::openDetails,
+                                        modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = Space.Medium),
+                                    )
+                                }
                             }
                         }
                         // A radio station has no seek bar, only that it's live (issue #353).
@@ -470,15 +528,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         // The lyrics bottom left (greyed out when the song has none), where the music plays in
                         // the middle (with the TV, speaker or headphones' name), and the queue bottom right: tap
                         // it, or swipe up from it (#294).
-                        if (classic) {
-                            // The classic style (before #294): where the music plays bottom left, the queue bottom right.
-                            Row(Modifier.fillMaxWidth().padding(top = Space.Medium, bottom = Space.Small).testTag("classicBottomRow"), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f).alpha(castAlpha), contentAlignment = Alignment.CenterStart) {
-                                    WithAccent(dynamic?.text, dynamic?.onControls) { CastDeviceButton(tint = Color.White.copy(alpha = 0.8f)) }
-                                }
-                                Box(Modifier.alpha(slideDim)) { queueButton() }
-                            }
-                        } else Row(Modifier.fillMaxWidth().padding(top = Space.Medium, bottom = Space.Small), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(top = Space.Medium, bottom = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                             // The device name gets all the room between the two buttons (issue #311).
                             Box(Modifier.width(SIDE_BUTTON_WIDTH).alpha(slideDim), contentAlignment = Alignment.Center) {
                                 LyricsButton(enabled = hasLyrics(songLyrics)) { lyricsOpen = true }
@@ -491,26 +541,6 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             }
                         }
                     }
-                    if (song != null) {
-                        // With the lyrics button under the controls, the lyrics needn't be on a card below too (issue #434).
-                        if (showsLyricsCard(lyricsButton = !classic)) {
-                            LyricsPreviewCard(songLyrics, tint) { lyricsOpen = true }
-                            Spacer(Modifier.height(Space.Medium))
-                        }
-                        // The cards take a deep shade of the cover's colour (#717), so they belong to the page.
-                        val cards = nowPlayingCardColor(tint)
-                        AboutArtistCard(song, cards) { openArtist(song) }
-                        Spacer(Modifier.height(Space.Medium))
-                        AboutSongCard(
-                            song,
-                            cards,
-                            stars = rating.takeIf { rates && style.stars.showsInAbout },
-                            playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
-                            onRate = ::rate,
-                            onOpenDetails = ::openDetails,
-                        )
-                    }
-                    Spacer(Modifier.height(Space.Section + navBar))
                 }
             }
 
@@ -644,7 +674,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                     QueueView(state, ::djBar)
                 }
             }
-        }
+        } }
     }
 }
 
@@ -1249,42 +1279,58 @@ internal fun surpriseLabel(surprise: Int): String = when {
 }
 
 
-/** How far down now playing has to be scrolled, as a part of the screen's height, for the cards under the player to stay open. */
-private const val PLAYER_OPENS_AT = 0.25f
+/**
+ * Whether a swipe up on now playing opens the queue: the finger has gone [upPx] up, or left going up at [speed] px a
+ * second after a short way.
+ */
+internal fun swipeOpensQueue(upPx: Float, speed: Float): Boolean = upPx > QUEUE_SWIPE_PX || (upPx > QUEUE_PULL_PX && speed > QUEUE_FLICK)
 
-/** A swipe up at least this fast (a second) is meant: it opens the cards even when it ends short. */
-private val PLAYER_FLICK = 500.dp
+/** How far up a slow swipe goes before the queue opens, and how fast a short one has to be (px, px a second). */
+private const val QUEUE_SWIPE_PX = 160f
+private const val QUEUE_FLICK = 1200f
+
+/** How far sideways a swipe on the name goes to change the page (px). */
+private const val INFO_SWIPE_PX = 60f
 
 /**
- * Where now playing comes to rest once the finger lifts at [value] pixels down the page. Short of [opensAt] it goes
- * back to the top, so the cards under the player never peek in by accident; a [flicked] swipe up carries on to
- * [opensAt] instead, so opening them stays easy. Further down, the page stays where it is and scrolls freely.
+ * The swipe on now playing's name that changes its page: left for the second ([open] false), right back to the cover.
+ * A screen reader gets the same as an action on the name.
  */
-internal fun playerRest(value: Int, opensAt: Int, flicked: Boolean): Int = when {
-    value <= 0 || value >= opensAt -> value
-    flicked -> opensAt
-    else -> 0
+@Composable
+private fun Modifier.infoSwipe(open: Boolean, onOpen: (Boolean) -> Unit): Modifier {
+    val to by rememberUpdatedState(onOpen)
+    return this
+        .pointerInput(Unit) {
+            var across = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { across = 0f },
+                onDragEnd = { if (across < -INFO_SWIPE_PX) to(true) else if (across > INFO_SWIPE_PX) to(false) },
+            ) { change, dx ->
+                change.consume()
+                across += dx
+            }
+        }
+        .semantics {
+            customActions = listOf(CustomAccessibilityAction(if (open) "Show the cover" else "About the artist and this song") { to(!open); true })
+        }
+        .testTag("playerTitleSwipe")
 }
 
-/** Now playing's scrolling: the usual glide, then on to where [playerRest] says, with a soft spring. */
-private class PlayerSettle(
-    private val scroll: androidx.compose.foundation.ScrollState,
-    private val glide: FlingBehavior,
-    private val opensAt: Float,
-    private val flick: Float,
-) : FlingBehavior {
-    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-        val left = with(glide) { performFling(initialVelocity) }
-        val to = playerRest(scroll.value, opensAt.toInt(), flicked = initialVelocity > flick)
-        if (to == scroll.value) return left
-        var last = scroll.value.toFloat()
-        animate(last, to.toFloat(), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { now, _ ->
-            scrollBy(now - last)
-            last = now
+/** Two dots under the name: the page now playing is on ([page], 0 or 1) is the long one, in the accent. */
+@Composable
+internal fun PageDots(page: Int, modifier: Modifier = Modifier) {
+    Row(modifier.clearAndSetSemantics { }.testTag("playerPageDots"), horizontalArrangement = Arrangement.spacedBy(Space.Tight, Alignment.CenterHorizontally)) {
+        repeat(2) { i ->
+            val on = i == page
+            val width by animateDpAsState(if (on) PAGE_DOT_ON else PAGE_DOT, Motion.fast(), label = "pageDot")
+            Box(Modifier.size(width, PAGE_DOT).clip(Corner.Round).background(if (on) Accent else Color.White.copy(alpha = PAGE_DOT_OFF))) // spacing: exact (a dot)
         }
-        return 0f
     }
 }
+
+private val PAGE_DOT = 6.dp
+private val PAGE_DOT_ON = 18.dp
+private const val PAGE_DOT_OFF = 0.35f
 
 /**
  * Whether a panel over the player (the queue, the lyrics) closes when it's let go, pulled down [pulledPx] of its
@@ -1292,12 +1338,6 @@ private class PlayerSettle(
  */
 internal fun pullCloses(pulledPx: Float, heightPx: Float, speed: Float): Boolean =
     pulledPx > heightPx * 0.2f || (pulledPx > 30f && speed > 1200f)
-
-/** In the classic now playing style, how much of the lyrics card shows under the player before scrolling (issue #346). */
-private val PLAYER_PEEK = 44.dp
-
-/** Whether now playing shows the lyrics card under the player: only without the lyrics button (issue #434). */
-internal fun showsLyricsCard(lyricsButton: Boolean): Boolean = !lyricsButton
 
 /** The mini player's lyrics button asks now playing to open with the lyrics showing (issue #346). */
 object LyricsShortcut {

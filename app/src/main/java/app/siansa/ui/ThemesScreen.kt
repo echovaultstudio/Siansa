@@ -163,14 +163,6 @@ fun ThemesScreen(nav: NavController) {
                     AppLog.i("Themes", "Accent colour: ${pick.label}")
                     graph.settings.setSelectionColour(pick.name)
                 })
-                SwitchRow(
-                    "Dynamic colours",
-                    "Now playing and the album, artist and playlist pages take a soft colour from the cover, or from the artist's picture, always easy to see. On an artist's page, only Play.",
-                    settings.dynamicColours, tag = "dynamicColours",
-                ) { on ->
-                    AppLog.i("Style", "Dynamic colours ${if (on) "on" else "off"}")
-                    graph.settings.setDynamicColours(on)
-                }
             }
 
             SettingsGroup("Text") {
