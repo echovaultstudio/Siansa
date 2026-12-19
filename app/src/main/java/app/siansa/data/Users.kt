@@ -156,13 +156,13 @@ object UserFiles {
 
     fun formatShown(shown: Set<Int>): String = shown.sorted().joinToString(",")
 
+    /** Who is used after [leaving] is removed: the first other user, or null when it was the only one. */
+    fun nextAfterRemoving(ids: List<Int>, leaving: Int): Int? = ids.firstOrNull { it != leaving }
+
     /**
      * Who shows after switching from [old] to [new] in the users list: when only [old] was shown, only
      * [new]; when several were shown together, they stay and [new] joins them.
      */
-    /** Who is used after [leaving] is removed: the first other user, or null when it was the only one. */
-    fun nextAfterRemoving(ids: List<Int>, leaving: Int): Int? = ids.firstOrNull { it != leaving }
-
     fun shownAfterSwitch(shown: Set<Int>, old: Int, new: Int): Set<Int> =
         if (shown - old - new == emptySet<Int>() && new !in shown) setOf(new) else shown + new
 
@@ -308,14 +308,22 @@ object Users {
     /** Restarts the app as [id], showing the music of [shown] users. */
     fun switchTo(context: Context, id: Int, shown: Set<Int>) {
         if (id == active || id !in ids(context)) return
+        val component = launcher(context) ?: return
         prefs(context).edit().putInt(KEY_ACTIVE, id).putString(KEY_SHOWN, UserFiles.formatShown(shown + id)).commit()
         AppLog.i("Users", "Switching user; the app restarts")
+        restart(context, component)
+    }
+
+    /** What starts the app again: the TV app (issue #860) has only a TV launcher entry. Null when there's none. */
+    private fun launcher(context: Context): android.content.ComponentName? {
         val app = context.applicationContext
-        // The TV app (issue #860) has only a TV launcher entry: without it, the user was changed but the app didn't restart.
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
-            ?: app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName) ?: return
-        val component = launch.component ?: return
-        app.startActivity(Intent.makeRestartActivityTask(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ?: app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)
+        return launch?.component ?: run { AppLog.w("Users", "Can't restart the app: no launcher entry"); null }
+    }
+
+    private fun restart(context: Context, component: android.content.ComponentName) {
+        context.applicationContext.startActivity(Intent.makeRestartActivityTask(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         Runtime.getRuntime().exit(0)
     }
 
@@ -324,11 +332,25 @@ object Users {
      * asks for a server), and this one is removed as that start begins ([init]).
      */
     fun removeInUse(context: Context) {
+        val component = launcher(context) ?: return  // nothing is written when the app couldn't start again
+        prepareRemoveInUse(context)
+        restart(context, component)
+    }
+
+    /**
+     * Writes the removal of the user in use and who's used next in one change, so a stopped app never has one
+     * without the other; the removal itself happens at the next start ([init]). Who's used next.
+     */
+    internal fun prepareRemoveInUse(context: Context): Int {
         val leaving = active
         val next = UserFiles.nextAfterRemoving(ids(context), leaving) ?: add(context) {}
-        prefs(context).edit().putInt(KEY_REMOVE_AT_START, leaving).commit()
-        AppLog.i("Users", "Removing the user in use; switching to user ${next + 1} first")
-        switchTo(context, next, shown(context) - leaving)
+        prefs(context).edit()
+            .putInt(KEY_REMOVE_AT_START, leaving)
+            .putInt(KEY_ACTIVE, next)
+            .putString(KEY_SHOWN, UserFiles.formatShown(shown(context) - leaving + next))
+            .commit()
+        AppLog.i("Users", "Removing the user in use; Siansa restarts as user ${next + 1}")
+        return next
     }
 
     /** Removes another user and everything kept for them on this phone. The user in use can't be removed. */
