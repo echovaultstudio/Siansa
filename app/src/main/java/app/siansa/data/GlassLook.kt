@@ -11,7 +11,7 @@ data class GlassLook(
     val corner: Int = CORNER,
     val edge: Int = EDGE,
     val play: Int = PLAY,
-    val playStyle: PlayStyle = PlayStyle.SOLID,
+    val playStyle: PlayStyle = PlayStyle.GLASS,
 ) {
     /** How far the picture behind a pane is blurred, in dp. */
     val blurDp: Float get() = between(blur, BLUR_LEAST, BLUR_MOST)

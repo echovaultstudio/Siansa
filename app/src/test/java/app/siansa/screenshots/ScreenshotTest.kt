@@ -2422,7 +2422,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     listOf(
                         app.siansa.data.GlassLook.Default,
                         app.siansa.data.GlassLook(blur = 0, strength = 0, corner = 0, edge = 0, play = 0, playStyle = app.siansa.data.PlayStyle.TINTED),
-                        app.siansa.data.GlassLook(blur = 100, strength = 100, corner = 100, edge = 100, play = 100, playStyle = app.siansa.data.PlayStyle.GLASS),
+                        app.siansa.data.GlassLook(blur = 100, strength = 100, corner = 100, edge = 100, play = 100, playStyle = app.siansa.data.PlayStyle.SOLID),
                     ).forEach { look ->
                         CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides look) {
                             app.siansa.ui.GlassType {

@@ -55,9 +55,10 @@ fun DesignLabScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            // With nothing playing there's no cover to see the glass against: the bright picture stands in.
+            // With nothing playing there's no song to see the glass against: the bright picture stands in. A song
+            // without a cover is still shown as itself, on a plain pane.
             val song = playing.current
-            val shown = if (picture == LabPicture.SONG && song?.cover == null) LabPicture.BRIGHT else picture
+            val shown = if (picture == LabPicture.SONG && song == null) LabPicture.BRIGHT else picture
             CompositionLocalProvider(LocalGlassLook provides look) {
                 GlassType { LabCard(shown, song?.cover, song?.title, song?.artist) }
             }
