@@ -3,8 +3,10 @@ package app.siansa.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.requiredSize
@@ -58,6 +60,20 @@ object Motion {
 
     /** How the pill's back edge follows: later, softer, so the pill stretches and then catches up. */
     val PillTrail: AnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 260f)
+
+    /** The three lengths, in milliseconds, for anything that is given a length (docs/glass/rules.md › Motion). */
+    const val FAST = 120
+    const val NORMAL = 240
+    const val SLOW = 400
+
+    /** A press, a colour. */
+    fun <T> fast(): FiniteAnimationSpec<T> = tween(FAST)
+
+    /** Something appears, moves or changes size. */
+    fun <T> normal(): FiniteAnimationSpec<T> = tween(NORMAL)
+
+    /** A page's colours, a cover's fade. */
+    fun <T> slow(): FiniteAnimationSpec<T> = tween(SLOW)
 }
 
 /** Whether Android's animations are on (Settings › Accessibility › Remove animations turns them off). */

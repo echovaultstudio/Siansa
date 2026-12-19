@@ -64,6 +64,7 @@ fun GlassGalleryScreen(nav: NavController) {
     }
 }
 
+private val GALLERY_SORTS = listOf("Name", "Recently added", "Most played")
 private const val GALLERY_DIALOG = "It stays in your library. It just won't play without a connection."
 
 /** The pieces you press and read, each under its name, with long words where they could be cut off. */
@@ -72,6 +73,7 @@ private const val GALLERY_DIALOG = "It stays in your library. It just won't play
 internal fun GlassGalleryControls(onSheet: () -> Unit = {}, onDialog: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     var chips by remember { mutableStateOf(setOf(1)) }
+    var sort by rememberSaveable { mutableStateOf(GALLERY_SORTS[1]) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
         Piece("Top bar") {
             GlassTopBar("Neo-Classical Downtempo With Field Recordings", onBack = {}) {
@@ -86,6 +88,7 @@ internal fun GlassGalleryControls(onSheet: () -> Unit = {}, onDialog: () -> Unit
                 }
             }
         }
+        Piece("Choice bar") { GlassPickBar(sort, GALLERY_SORTS, { it }, Modifier.testTag("galleryPick"), { "galleryPick-$it" }) { sort = it } }
         Piece("Buttons") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 GlassPlay(playing = false, description = "Play") {}
