@@ -58,20 +58,17 @@ val LocalShortcutLook = compositionLocalOf<CardLook?> { null }
 class CardPaint(val base: Color, val wash: Brush?, val text: Color, val faint: Color)
 
 /**
- * The paint for a card in the colour of the section around it (the owner, 25 Nov: the same colours as Your listening's
- * card): the colour's fade from top to foot, with white words. From its cover takes the fade from [picture] (the card's
- * artwork) as Your listening does from its top song; a card with none shows that colour's own. [colors], the card's own
- * two, are kept for the shortcut tiles' chosen colours ([shortcutPaint]).
+ * The paint for a card on Home: glass over the colour of its [picture] (the card's artwork), or over [colors], its own
+ * two, when it has none. [colors] are also kept for the shortcut tiles' chosen colours ([shortcutPaint]).
  *
- * A row whose Colour is a set (By mood, Siansa, Mono: [chosenPaint]) fills the card with that, as it paints a picture
- * (the owner, 1 Dec: every colour on every card type); [songIds] are the card's songs, for By mood.
+ * A row whose Colour is By mood ([chosenPaint]) fills the card with that, as it paints a picture; [songIds] are the
+ * card's songs, for By mood.
  */
 @Composable
 fun cardPaint(
     colors: Pair<Color, Color>,
     picture: String? = null,
     label: String = "card",
-    look: CardLook = LocalCardLook.current,
     songIds: List<String> = emptyList(),
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
@@ -99,15 +96,6 @@ internal fun glassCardPaint(top: Color, foot: Color = top): CardPaint {
 /** [tint] as a pane's fill: darkened on a dark page, more at the [foot]; paled the same way on a light one. */
 internal fun glassTint(tint: Color, dark: Boolean, foot: Boolean = false): Color =
     lerp(tint.copy(alpha = 1f), if (dark) Color.Black else Color.White, if (foot) COVER_FOOT else COVER_TOP)
-
-/** [look]'s top and foot, [picture]'s for From its cover. As Home here (nothing narrower given) is the default. */
-@Composable
-internal fun cardFade(look: CardLook, picture: String?, label: String): Pair<Color, Color> {
-    val colour = look.resolved.colour ?: return VIVID_SAMPLE
-    if (colour != app.siansa.data.ListenColour.COVER || picture == null) return Color(colour.top) to Color(colour.foot)
-    val tint = rememberHeaderTint(picture, label)
-    return lerp(tint, Color.Black, COVER_TOP) to lerp(tint, Color.Black, COVER_FOOT)
-}
 
 /** From its cover: the picture's colour darkened this much at the top and at the foot, as Your listening's card. */
 internal const val COVER_TOP = 0.55f
@@ -155,7 +143,7 @@ internal fun shortcutColours(title: String, songIds: List<String> = emptyList())
 internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?, picture: String?, title: String, look: CardLook): CardPaint {
     // A row's own Card colour paints its tiles in it; without one (As Home) or in Vivid, they take its chosen colours
     // themselves.
-    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, look, rowSet = false)
+    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, rowSet = false)
     return filledReadable(chosen)
 }
 

@@ -1167,7 +1167,8 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
 
     fun label(asHome: CardLook): String = when {
         set != app.siansa.data.PictureColours.COVERS -> set.label
-        look == CardLook.AS_HOME -> "As Home (${asHome.label})"
+        // Shortcuts' tiles are plain as Home: there is no colour to name.
+        look == CardLook.AS_HOME -> if (asHome == CardLook.AS_HOME) "As Home" else "As Home (${asHome.label})"
         else -> look.label
     }
 
@@ -1237,9 +1238,9 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
  */
 internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
-/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay dark (Ink) unless given their own. */
+/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay plain ([CardLook.AS_HOME]) unless given their own. */
 internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =
-    if (section == HomeSection.QUICK) CardLook.INK else homeCardLook
+    if (section == HomeSection.QUICK) CardLook.AS_HOME else homeCardLook.resolved
 
 /**
  * The small tag on a row in Arrange Home's list (the owner, 26 Nov: "the mixes made by siansa could have a small tag"):
