@@ -139,7 +139,3 @@ other way are retired. A row set to a retired choice moves to the first one list
   movement.
 - **Your listening** keeps a colour of its own, picked on the card: it has no picture to take one from.
 - **Names › On the picture** stays: the name sits on a glass strip at the picture's foot.
-
-## Still open
-
-1. **The list above**: a yes, or which retired choice should stay.

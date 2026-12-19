@@ -9,7 +9,7 @@ them one frame. These two pages are what gets built from, in this order:
 2. [Settings and states](states.md): every setting and situation that changes what a screen shows, so each piece is
    built for its worst case and no option is lost.
 
-Both need a yes before any screen is changed. The open decisions are listed at the end of each page.
+Both are agreed. What was decided is at the end of each page.
 
 When the code lands, the rules move into [the design set](../design-set.md), which stays the one source the tests
 check, and these pages go.
@@ -17,8 +17,10 @@ check, and these pages go.
 ## How it gets built
 
 1. The rules and the list (these pages).
-2. The shared pieces, with a **Design lab** page in Siansa Dev: every piece and card look in every state from the
-   list, with sliders for blur, glass strength, corner, border and button size. The numbers found there are set once.
+2. The shared pieces, with the **Design lab** (Settings › Theme, behind a switch): a live preview and sliders for
+   blur, glass strength, corner, edge and button size. Siansa Dev also has a gallery of every piece and card look in
+   every state from the list. The numbers found there become Siansa's own look; the lab stays in the app for anyone
+   who wants their own.
 3. The app, a slice at a time, each its own pull request against this branch: now playing, Home, album and artist
    pages, Your Library and Search, Settings, then the TV app.
 4. Screenshot scenes for every slice, so it can't drift afterwards.

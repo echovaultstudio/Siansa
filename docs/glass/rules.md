@@ -25,7 +25,7 @@ Android 12 there is no blur: the pane is the picture's main colour, darkened, as
 
 ## Type
 
-One family, **Poppins**, in four weights (400, 500, 600, 700). The sizes are the design set's; only the face and
+One family, **Manrope**, in four weights (400, 500, 600, 700). The sizes are the design set's; only the face and
 weights change.
 
 | Style | Size / line | Weight | Used for |
@@ -163,10 +163,25 @@ They keep setting the panes that have no picture: the boxes of the settings page
    Settings › Player › Buttons is retired.
 5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
 
-## Still open
+6. **The font is Manrope** (in place of Poppins in the tables above): one file for every weight, with Latin, Cyrillic
+   and Greek letters. Its script list is checked before it goes in.
+7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
 
-1. **The font.** Poppins has no Cyrillic or Greek. Manrope is proposed in its place: the same rounded, geometric
-   feel, one file for every weight, and Latin, Cyrillic and Greek letters. Its script list is checked before it goes
-   in.
-2. **Siansa Beats' drawn covers**: one frame with a few fillings (in Siansa Beats), or the nine styles it draws
-   today.
+## The Design lab
+
+A page under Settings › Theme, shown when its switch is on (off at first). It has a live preview of the pieces and a
+few sliders, each held to a range in which text still reads and touch areas stay 48:
+
+| Slider | Sets |
+|---|---|
+| Blur | How soft the picture behind a pane is |
+| Glass strength | How much of the picture shows through the dim |
+| Corner | Card and Piece together, from square to round |
+| Edge | The line around a pane, from none to clear |
+| Play size | Play on cards and pages, within its sizes |
+
+**Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
+back.
+
+Later: a look (these sliders with the theme's colours) saved as a short code or file to pass on, and brought in the
+same way. A look brought in can only hold values the sliders allow.
