@@ -1558,6 +1558,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     TestRow("✗ " + SubsonicApi.NO_API_KEYS) {}
                 }
             },
+            // Jellyfin's Quick Connect on the server form: the code to approve while it waits, and signed in, with a long name.
+            Scene("server_quick_connect") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.QuickConnectView(null, "482913", "Waiting for it to be approved…", waiting = true, onStart = {}, onCancel = {}, onSignOut = {})
+                    app.siansa.ui.QuickConnectView("Maximilian-Alexander Featherstonehaugh", null, null, waiting = false, onStart = {}, onCancel = {}, onSignOut = {})
+                    app.siansa.ui.QuickConnectView(null, null, "✗ " + app.siansa.net.EmbyApi.QUICK_CONNECT_OFF, waiting = false, onStart = {}, onCancel = {}, onSignOut = {})
+                }
+            },
             // Today's mix settings (issue #776): the switch and tuning chips, and a folded settings section with its
             // summary, then one opened (the arrow turned).
             Scene("todays_mix_settings") {

@@ -436,10 +436,16 @@ data class AppSettings(
     val fingerprintPassword: String get() = if (sourceKind == SourceKind.OPENSUBSONIC) navidromePassword else ""
 
     val navidromeReady: Boolean
-        get() = navidromeUrl.isNotBlank() && (hasApiKey || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
+        get() = navidromeUrl.isNotBlank() && (hasApiKey || hasQuickConnect || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
 
     /** An API key for an OpenSubsonic server (issue #493); Emby and Jellyfin have their own login. */
     val hasApiKey: Boolean get() = sourceKind == SourceKind.OPENSUBSONIC && navidromeApiKey.isNotBlank()
+
+    /**
+     * A Jellyfin sign-in by Quick Connect: the token Jellyfin gave this phone, kept where an OpenSubsonic API key goes
+     * (encrypted, and passed on to a TV set up from this phone), with no password.
+     */
+    val hasQuickConnect: Boolean get() = sourceKind == SourceKind.JELLYFIN && navidromeApiKey.isNotBlank()
     val audioMuseReady: Boolean
         get() = audioMuseUrl.isNotBlank() && Service.AUDIOMUSE.id !in servicesOff
     /** Siansa Beats is set up: the app asks it directly, and not the plugin. */

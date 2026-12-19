@@ -17,7 +17,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -325,6 +327,35 @@ class RealServersTest(private val server: String) {
         assertEquals("$server: the album rated", 3, source.album(album.id).album.userRating)
         source.setRating(album.id, 0)
         assertEquals("$server: the album's rating taken off", null, source.album(album.id).album.userRating)
+    }
+
+    /**
+     * Jellyfin's Quick Connect: a code approved by the user (here through Jellyfin's own API, as their other device
+     * would), then the phone's own token plays the library with no password.
+     */
+    @Test fun jellyfinSignsInWithQuickConnect() = runBlocking {
+        assumeTrue("Quick Connect is Jellyfin's", server == "jellyfin")
+        source()
+        val url = addresses.getValue(server).trimEnd('/')
+        val device = "MediaBrowser Client=\"Siansa tests\", Device=\"CI\", DeviceId=\"real-servers-qc\", Version=\"1\""
+        val noUser = AppSettings(navidromeUrl = url, sourceKind = SourceKind.JELLYFIN)
+        val phone = EmbyApi(http, { noUser }, deviceId = { "real-servers-qc" }, jellyfin = true)
+        assertTrue("Jellyfin has Quick Connect on", phone.quickConnectOn())
+        val code = phone.quickConnectStart()
+        assertFalse(phone.quickConnectApproved(code.secret))
+        // The user approves the code from a device where they're signed in.
+        val json = "application/json".toMediaType()
+        val signIn = http.newCall(Request.Builder().url("$url/Users/AuthenticateByName").header("Authorization", device)
+            .post("""{"Username":"max","Pw":"sesame"}""".toRequestBody(json)).build()).execute().use { Json.parseToJsonElement(it.body!!.string()).jsonObject }
+        val theirs = signIn["AccessToken"]!!.jsonPrimitive.content
+        http.newCall(Request.Builder().url("$url/QuickConnect/Authorize?code=${code.code}").header("Authorization", "$device, Token=\"$theirs\"")
+            .post("".toRequestBody(json)).build()).execute().use { assertTrue("the code was approved: HTTP ${it.code}", it.isSuccessful) }
+        assertTrue(phone.quickConnectApproved(code.secret))
+        val login = phone.quickConnectFinish(code.secret)
+        assertEquals("max", login.user)
+        val signedIn = AppSettings(navidromeUrl = url, navidromeUser = login.user, navidromeApiKey = login.token, sourceKind = SourceKind.JELLYFIN)
+        val songs = EmbyApi(http, { signedIn }, deviceId = { "real-servers-qc" }, jellyfin = true).songsPage(0, 500)
+        assertEquals(library.size, songs.size)
     }
 
     @Test fun randomSongsAndDetails() = runBlocking {

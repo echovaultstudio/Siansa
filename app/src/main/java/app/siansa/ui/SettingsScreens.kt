@@ -163,6 +163,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             Field("Username", draft.navidromeUser, keyboard = KeyboardType.Text) { draft = draft.copy(navidromeUser = it) }
             SecretField("Password", draft.navidromePassword) { draft = draft.copy(navidromePassword = it) }
             if (!kind.embyLike) ApiKeyField(draft) { draft = it }
+            if (kind == SourceKind.JELLYFIN) QuickConnectField(graph, draft) { draft = it }
             if (showProxy) {
                 Hint("Only for a reverse proxy that asks for its own login before your server.")
                 Field("Proxy username", draft.proxyUser, keyboard = KeyboardType.Text) { draft = draft.copy(proxyUser = it) }
