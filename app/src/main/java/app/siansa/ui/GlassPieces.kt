@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -126,7 +127,7 @@ fun GlassChip(text: String, on: Boolean, modifier: Modifier = Modifier, icon: Im
             .clip(Corner.Round)
             .background(if (on) Accent else LocalContentColor.current.copy(alpha = GLASS_CHIP_FILL))
             .then(if (on) Modifier else Modifier.border(BorderStroke(HAIRLINE, LocalContentColor.current.copy(alpha = GLASS_CHIP_EDGE)), Corner.Round))
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = { onClick() })
             .focusRing(Corner.Round)
             .defaultMinSize(minHeight = CHIP_HEIGHT)
             .padding(horizontal = Space.Page),
