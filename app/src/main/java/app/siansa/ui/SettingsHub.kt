@@ -194,15 +194,19 @@ internal fun YouCard(
 ) {
     val name = s.navidromeUser.ifBlank { "API key" }
     val others = users.filter { it.id != Users.active }
+    var picking by remember { mutableStateOf(false) }
+    if (picking) {
+        val settings = LocalGraph.current.settings
+        YourPictureSheet(s, name, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
-                Text(name.take(1).uppercase(), style = TextStyles.Title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-            }
+            // This login's picture: tap it to change it (the only place it's changed); the rest of the card opens Connections.
+            EditablePicture(s, 52.dp, name = name) { picking = true }  // spacing: exact
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     // The kind of server in its own colour, as in Your server (the owner, 11 Dec).

@@ -38,6 +38,14 @@ Each setting is in one place, on the page for what it does: what a service does 
 page links to it. Where people look for a setting on another page, that page ends with **Related**: a link straight
 to it.
 
+## Your picture
+
+The round picture at the top of **Settings** is this login's picture. Tap it to change it: pick a **Photo** from your
+phone (cropped round), or **Letters and colour**: one or two letters (empty uses your name's first letter) on one of
+eight colours. **Done** saves it. Each login has its own picture, and it shows at the top of Settings and in Your
+Library. It's only changed here; tapping it in Your Library opens Settings. It's kept with the login's settings, so a
+backup brings it back.
+
 ## Your server
 
 The card at the top opens your music servers and logins. Each server login is a card: tap it, or its arrow, to fold
