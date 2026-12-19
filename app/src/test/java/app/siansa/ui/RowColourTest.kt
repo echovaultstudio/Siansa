@@ -19,15 +19,16 @@ class RowColourTest {
     @Test fun whatARowHadBecomesOneChoice() {
         assertEquals(RowColour(CardLook.AS_HOME, PictureColours.MOOD), RowColour.of(CardLook.AS_HOME, PictureColours.MOOD))
         // Both chosen before the two were one: its own card colour wins.
-        assertEquals(RowColour(CardLook.PLUM, PictureColours.COVERS), RowColour.of(CardLook.PLUM, PictureColours.MONO))
+        assertEquals(RowColour(CardLook.COVER, PictureColours.COVERS), RowColour.of(CardLook.COVER, PictureColours.MOOD))
         assertEquals(RowColour(CardLook.AS_HOME, PictureColours.COVERS), RowColour.of(CardLook.AS_HOME, PictureColours.COVERS))
     }
 
     @Test fun itsNameSaysWhatItIs() {
-        assertEquals("As Home (Teal)", RowColour.all.first().label(CardLook.TEAL))
-        assertEquals("As Home (Vivid)", RowColour.all.first().label(CardLook.VIVID))
-        assertEquals("Vivid", RowColour.of(CardLook.VIVID, PictureColours.COVERS).label(CardLook.TEAL))
-        assertEquals("Ember", RowColour.of(CardLook.EMBER, PictureColours.COVERS).label(CardLook.TEAL))
-        assertEquals("By mood", RowColour.of(CardLook.AS_HOME, PictureColours.MOOD).label(CardLook.TEAL))
+        assertEquals("As Home (From its cover)", RowColour.all.first().label(CardLook.COVER))
+        assertEquals("As Home", RowColour.all.first().label(CardLook.AS_HOME))
+        assertEquals("As Home (From its cover)", RowColour.of(CardLook.VIVID, PictureColours.COVERS).label(CardLook.COVER))
+        assertEquals("From its cover", RowColour.of(CardLook.COVER, PictureColours.MONO).label(CardLook.COVER))
+        assertEquals("By mood", RowColour.of(CardLook.AS_HOME, PictureColours.MOOD).label(CardLook.COVER))
+        assertEquals(RowColour(CardLook.AS_HOME, PictureColours.COVERS), RowColour.of(CardLook.EMBER, PictureColours.SIANSA))
     }
 }

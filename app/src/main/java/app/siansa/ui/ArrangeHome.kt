@@ -1184,7 +1184,8 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
 
         /** What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. */
         fun of(look: CardLook, set: app.siansa.data.PictureColours): RowColour =
-            if (look != CardLook.AS_HOME) RowColour(look, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set)
+            // A retired colour or set chosen before is read as the kept one it's drawn as, so the row says what it shows.
+            if (look.now != CardLook.AS_HOME) RowColour(look.now, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set.now)
     }
 }
 
