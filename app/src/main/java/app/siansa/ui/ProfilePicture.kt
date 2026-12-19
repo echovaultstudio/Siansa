@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -193,6 +194,9 @@ internal fun EditablePicture(s: AppSettings, size: Dp, name: String = s.navidrom
 internal data class PictureDraft(val colour: String, val letters: String, val photo: String) {
     val usesPhoto: Boolean get() = photo.isNotBlank()
 
+    /** What Done saves: the photo only when Photo is the picked tab; with Letters and colour picked, no photo. */
+    fun toSave(photoPicked: Boolean): PictureDraft = if (photoPicked) this else copy(photo = "")
+
     companion object {
         fun of(s: AppSettings) = PictureDraft(s.pictureColour, PictureLook.cleanLetters(s.pictureLetters), s.picturePhoto)
     }
@@ -227,7 +231,7 @@ internal fun YourPictureSheet(s: AppSettings, name: String, onSave: (PictureDraf
             problem = problem,
             onDraft = { draft = it },
             onPickPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            onDone = { onSave(draft); onDismiss() },
+            onDone = { onSave(it); onDismiss() },
         )
     }
 }
@@ -243,10 +247,12 @@ internal fun YourPictureContent(
     problem: String?,
     onDraft: (PictureDraft) -> Unit,
     onPickPhoto: () -> Unit,
-    onDone: () -> Unit,
+    onDone: (PictureDraft) -> Unit,
 ) {
+    // Starts on Photo when one is saved; either tab can then be picked, and Done saves the picked one.
     var kind by remember { mutableStateOf(if (draft.usesPhoto) PictureKind.PHOTO else PictureKind.LETTERS) }
-    if (draft.usesPhoto) kind = PictureKind.PHOTO
+    // A photo just chosen shows on the Photo tab.
+    LaunchedEffect(draft.photo) { if (draft.usesPhoto) kind = PictureKind.PHOTO }
     Column(
         Modifier.navigationBarsPadding().padding(start = Space.Section, end = Space.Section, bottom = Space.Section).testTag("pictureSheet"),
         verticalArrangement = Arrangement.spacedBy(Space.Section),
@@ -296,7 +302,7 @@ internal fun YourPictureContent(
             }
         }
         problem?.let { Text(it, style = TextStyles.Small, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().testTag("pictureDone")) { Text("Done") }
+        Button(onClick = { onDone(draft.toSave(photoPicked = kind == PictureKind.PHOTO)) }, modifier = Modifier.fillMaxWidth().testTag("pictureDone")) { Text("Done") }
     }
 }
 

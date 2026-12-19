@@ -61,4 +61,10 @@ class ProfilePictureTest {
         assertFalse(draft.usesPhoto)
         assertTrue(draft.copy(photo = "abc").usesPhoto)
     }
+
+    @Test fun doneSavesThePickedTab() {
+        val withPhoto = PictureDraft("TEAL", "KX", "abc")
+        assertEquals(withPhoto, withPhoto.toSave(photoPicked = true))
+        assertEquals("Letters and colour picked: the photo goes, the letters and colour stay", PictureDraft("TEAL", "KX", ""), withPhoto.toSave(photoPicked = false))
+    }
 }
