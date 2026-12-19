@@ -69,16 +69,30 @@ class ProfilePictureTest {
     }
 
     @Test fun aPhotoStandsUprightAsItsCameraNoted() {
-        assertEquals(0, PictureLook.uprightTurn(1))
-        assertEquals(0, PictureLook.uprightTurn(0))
-        assertEquals("saved sideways, the usual phone photo", 90, PictureLook.uprightTurn(6))
-        assertEquals(180, PictureLook.uprightTurn(3))
-        assertEquals(270, PictureLook.uprightTurn(8))
-        assertEquals(90, PictureLook.uprightTurn(5))
-        assertEquals(270, PictureLook.uprightTurn(7))
+        assertEquals(0 to false, PictureLook.uprightFix(1))
+        assertEquals(0 to false, PictureLook.uprightFix(0))
+        assertEquals("saved sideways, the usual phone photo", 90 to false, PictureLook.uprightFix(6))
+        assertEquals(180 to false, PictureLook.uprightFix(3))
+        assertEquals(270 to false, PictureLook.uprightFix(8))
+        // The mirrored forms are mirrored back as well as turned.
+        assertEquals(0 to true, PictureLook.uprightFix(2))
+        assertEquals("flipped top to bottom: mirrored and half a turn", 180 to true, PictureLook.uprightFix(4))
+        assertEquals(90 to true, PictureLook.uprightFix(5))
+        assertEquals(270 to true, PictureLook.uprightFix(7))
     }
 
     @Test fun rotateGoesRoundInQuarterTurns() {
-        assertEquals(listOf(90, 180, 270, 0), generateSequence(0) { PictureLook.quarterTurnMore(it) }.drop(1).take(4).toList())
+        assertEquals(listOf(1, 2, 3, 0), generateSequence(0) { PictureLook.oneMoreTurn(it) }.drop(1).take(4).toList())
+    }
+
+    @Test fun doneTurnsThePhotoOnceAndOnlyWhenTurned() {
+        var calls = 0
+        val turn = { photo: String, turns: Int -> calls++; "$photo+$turns" }
+        assertEquals(PictureDraft("", "", "p+3"), PictureDraft("", "", "p", turns = 3).toSave(photoPicked = true, turn = turn))
+        assertEquals(1, calls)
+        assertEquals("no turns: nothing saved again", PictureDraft("", "", "p"), PictureDraft("", "", "p", turns = 0).toSave(true, turn))
+        assertEquals("letters picked: no photo, no turning", PictureDraft("", "", ""), PictureDraft("", "", "p", turns = 2).toSave(false, turn))
+        assertEquals(1, calls)
+        assertEquals("a photo that can't be turned stays as it was", PictureDraft("", "", "p"), PictureDraft("", "", "p", turns = 1).toSave(true) { _, _ -> null })
     }
 }
