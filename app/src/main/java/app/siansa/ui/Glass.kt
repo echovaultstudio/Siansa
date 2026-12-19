@@ -185,10 +185,12 @@ private const val PLAY_EDGE_GLASS = 0.9f
 private const val PLAY_EDGE_TINTED = 0.7f
 private val PLAY_EDGE = 1.5.dp
 
-/** A second button on glass (Shuffle, Artist radio): a pill with an icon and a word. */
+/**
+ * A second button on glass (Shuffle, Artist radio): a pill with an icon and a word, in [ink]: the colour of the words
+ * around it, or the Problem colour for a button that removes something.
+ */
 @Composable
-fun GlassButton(text: String, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val ink = LocalContentColor.current
+fun GlassButton(text: String, icon: ImageVector?, modifier: Modifier = Modifier, ink: Color = LocalContentColor.current, onClick: () -> Unit) {
     Row(
         modifier
             .minimumInteractiveComponentSize()
