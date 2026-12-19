@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +45,7 @@ fun DesignLabScreen(nav: NavController) {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val playing by graph.player.state.collectAsStateWithLifecycle()
     val look = settings.glassLook
+    var picture by rememberSaveable { mutableStateOf(LabPicture.SONG) }
     fun save(next: GlassLook) {
         AppLog.i("Style", "Design lab: ${next.format()}")
         graph.settings.setGlassLook(next)
@@ -46,11 +55,21 @@ fun DesignLabScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
+            // With nothing playing there's no cover to see the glass against: the bright picture stands in.
+            val song = playing.current
+            val shown = if (picture == LabPicture.SONG && song?.cover == null) LabPicture.BRIGHT else picture
             CompositionLocalProvider(LocalGlassLook provides look) {
-                GlassType { LabCard(playing.current?.cover, playing.current?.title, playing.current?.artist) }
+                GlassType { LabCard(shown, song?.cover, song?.title, song?.artist) }
+            }
+            SettingsGroup("Picture", tag = "lab-picture") {
+                PickOne(
+                    "Behind the card", picture, LabPicture.entries, "labPicture", { it.label },
+                    hint = "What the glass is tried on. This song is what's playing; White and Dark are the hardest covers for words to read on." +
+                        if (canBlur) "" else " This phone's Android can't blur, so a card shows its colour only.",
+                    optionTag = { it.name },
+                ) { picture = it }
             }
             SettingsGroup("Glass", tag = "lab-glass") {
-                Hint("The card above shows the song that's playing, when there is one.")
                 SliderRow("Blur", look.blur, 0..100, "labBlur", step = LAB_STEP, hint = "How soft the picture behind a card is.", label = ::percent) { save(look.copy(blur = it)) }
                 SliderRow("Glass strength", look.strength, 0..100, "labStrength", step = LAB_STEP, hint = "How much of the picture shows through.", label = ::percent) { save(look.copy(strength = it)) }
                 SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round.", label = ::percent) { save(look.copy(corner = it)) }
@@ -75,17 +94,47 @@ private fun percent(value: Int): String = "$value %"
 private const val LAB_TITLE = "A song's name, however long it turns out to be"
 private const val LAB_ARTIST = "Its artist"
 
+/** What the lab's card is drawn over: the playing song's cover, or one of three pictures drawn here. */
+private enum class LabPicture(val label: String) { SONG("This song"), BRIGHT("Bright"), WHITE("White"), DARK("Dark") }
+
+/**
+ * A stand-in cover with hard edges (a sky, a ground and a sun), so the blur has something to soften: in full colour,
+ * nearly white, or nearly black.
+ */
+@Composable
+private fun LabSample(picture: LabPicture, modifier: Modifier = Modifier) {
+    val (sky, ground, sun) = when (picture) {
+        LabPicture.WHITE -> Triple(Color.White, Color(0xFFECECEC), Color(0xFFFFF6D8))
+        LabPicture.DARK -> Triple(Color(0xFF0B0A10), Color(0xFF17131F), Color(0xFF2A2440))
+        else -> Triple(Color(0xFF1F8F8A), Color(0xFFD0562E), Color(0xFFF7B955))
+    }
+    Canvas(modifier) {
+        drawRect(sky)
+        drawRect(ground, topLeft = Offset(0f, size.height * LAB_HORIZON), size = Size(size.width, size.height * (1f - LAB_HORIZON)))
+        drawCircle(sun, radius = size.minDimension * LAB_SUN, center = Offset(size.width * LAB_SUN_X, size.height * LAB_SUN_Y))
+    }
+}
+
+private const val LAB_HORIZON = 0.62f
+private const val LAB_SUN = 0.26f
+private const val LAB_SUN_X = 0.68f
+private const val LAB_SUN_Y = 0.34f
+
 /** The lab's card: a cover, a kicker, a name and a line, with the second button and Play under them. */
 @Composable
-private fun LabCard(coverId: String?, title: String?, artist: String?) {
-    GlassCoverPane(coverId, Modifier.fillMaxWidth().testTag("labCard")) {
+private fun LabCard(picture: LabPicture, coverId: String?, title: String?, artist: String?) {
+    val sample = picture != LabPicture.SONG
+    GlassPane(
+        Modifier.fillMaxWidth().testTag("labCard"),
+        behind = { if (sample) LabSample(picture, Modifier.matchParentSize()) else Cover(coverId, LAB_BEHIND_PX, Modifier.matchParentSize(), androidx.compose.ui.graphics.RectangleShape) },
+    ) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
-                Cover(coverId, 300, Modifier.size(LAB_COVER), glassPieceShape)
+                if (sample) LabSample(picture, Modifier.size(LAB_COVER).clip(glassPieceShape)) else Cover(coverId, 300, Modifier.size(LAB_COVER), glassPieceShape)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                    Text("NOW PLAYING", style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold, color = glassSecondLine, maxLines = 1)
-                    Text(title ?: LAB_TITLE, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(artist ?: LAB_ARTIST, style = TextStyles.Detail, color = glassSecondLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (sample) "A SAMPLE" else "NOW PLAYING", style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold, color = glassSecondLine, maxLines = 1)
+                    Text(title?.takeUnless { sample } ?: LAB_TITLE, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(artist?.takeUnless { sample } ?: LAB_ARTIST, style = TextStyles.Detail, color = glassSecondLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -95,5 +144,8 @@ private fun LabCard(coverId: String?, title: String?, artist: String?) {
         }
     }
 }
+
+/** The song's cover behind the card is asked for small: it's only seen blurred. */
+private const val LAB_BEHIND_PX = 64
 
 private val LAB_COVER = IconSize.TapArea * 2
