@@ -172,11 +172,14 @@ internal fun ProfilePicture(colour: String, letters: String, photo: String, size
  */
 @Composable
 internal fun EditablePicture(s: AppSettings, size: Dp, name: String = s.navidromeUser, onClick: () -> Unit) {
-    Box(
-        Modifier.size(size).clip(CircleShape).clickable(onClickLabel = "Change your picture", onClick = onClick)
-            .semantics { contentDescription = "Your picture" }.testTag("editPicture"),
-    ) {
-        ProfilePicture(s, size, name = name)
+    // Only the picture is clipped round (so the tap ripple is round); the pen sits over its edge, unclipped.
+    Box(Modifier.size(size).testTag("editPicture")) {
+        ProfilePicture(
+            s, size,
+            Modifier.clip(CircleShape).clickable(onClickLabel = "Change your picture", onClick = onClick)
+                .semantics { contentDescription = "Your picture" },
+            name = name,
+        )
         Box(
             Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)  // spacing: exact
                 .size(20.dp).clip(CircleShape).background(Accent)  // spacing: exact
