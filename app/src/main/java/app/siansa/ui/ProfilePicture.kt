@@ -309,19 +309,17 @@ internal fun YourPictureContent(
         }
         if (kind == PictureKind.PHOTO && draft.usesPhoto) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f).testTag("pictureAnotherPhoto")) {
-                        Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(IconSize.Small))
-                        Text("New photo", Modifier.padding(start = Space.Small), maxLines = 1)
-                    }
-                    // Turns the photo a quarter turn clockwise, for one that still comes in sideways.
-                    OutlinedButton(
-                        onClick = { photoTurnedRight(draft.photo)?.let { onDraft(draft.copy(photo = it)) } },
-                        modifier = Modifier.weight(1f).testTag("pictureRotate"),
-                    ) {
-                        Icon(Icons.Rounded.RotateRight, null, Modifier.size(IconSize.Small))
-                        Text("Rotate", Modifier.padding(start = Space.Small), maxLines = 1)
-                    }
+                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.fillMaxWidth().testTag("pictureAnotherPhoto")) {
+                    Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(IconSize.Small))
+                    Text("Choose another photo", Modifier.padding(start = Space.Small))
+                }
+                // Turns the photo a quarter turn clockwise, for one that still comes in sideways.
+                OutlinedButton(
+                    onClick = { photoTurnedRight(draft.photo)?.let { onDraft(draft.copy(photo = it)) } },
+                    modifier = Modifier.fillMaxWidth().testTag("pictureRotate"),
+                ) {
+                    Icon(Icons.Rounded.RotateRight, null, Modifier.size(IconSize.Small))
+                    Text("Rotate", Modifier.padding(start = Space.Small))
                 }
                 TextButton(
                     onClick = { onDraft(draft.copy(photo = "")); kind = PictureKind.LETTERS },

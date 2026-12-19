@@ -2065,7 +2065,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Settings' "Your picture" sheet with a photo: New photo and Rotate side by side, then Remove photo.
+            // Settings' "Your picture" sheet with a photo: Choose another photo and Rotate, one under the other, then Remove photo.
             Scene("your_picture_photo") {
                 val photo = androidx.compose.runtime.remember {
                     val bitmap = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
