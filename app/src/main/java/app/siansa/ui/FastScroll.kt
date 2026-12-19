@@ -162,8 +162,8 @@ fun scrollsAtAll(canScrollBackward: Boolean, canScrollForward: Boolean): Boolean
 
 /**
  * A handle on the right of a long list: drag it, or touch anywhere along the bar, to move through the
- * whole list at once. While you hold it, a label next to your finger says where you are (a month, a play
- * count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
+ * whole list at once. While you hold it, the thumb sits under your finger and a label beside it says where you are
+ * (a month, a play count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
  */
 @Composable
 fun FastScrollBar(
@@ -180,12 +180,14 @@ fun FastScrollBar(
     var touchY by remember { mutableFloatStateOf(-1f) }
     var shown by remember { mutableStateOf<String?>(null) }
     var height by remember { mutableIntStateOf(0) }
+    val thumbPx = with(androidx.compose.ui.platform.LocalDensity.current) { THUMB_LENGTH.roundToPx() }
     val touching = touchY >= 0f
 
     fun touch(y: Float) {
         if (height <= 0) return
         touchY = y.coerceIn(0f, height.toFloat())
-        val f = touchY / height
+        // Where the thumb's middle is under the finger: the list goes to the place the thumb then shows.
+        val f = railFractionAt(touchY, height, thumbPx)
         val now = label(f)
         if (now != shown) {
             shown = now
@@ -195,8 +197,9 @@ fun FastScrollBar(
     }
 
     Rail(
-        fraction = if (touching) touchY / height.coerceAtLeast(1) else fraction,
+        fraction = if (touching) railFractionAt(touchY, height, thumbPx) else fraction,
         held = touching,
+        heldAt = { touchY.takeIf { it >= 0f } },
         bubble = shown,
         name = "Scroll quickly",
         tag = "fastScroll",
