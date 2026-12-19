@@ -5,41 +5,64 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for testing Siansa. **This page is public.** Don't post passwords, keys or your server's address.
+        Thanks for helping make Siansa better.
+
+        **Quickest way:** in the app, **Settings › Help › Report a problem**. It sends the log with your report, and the log stays private.
+
+        **This page is public.** Don't post passwords, API keys, tokens or your server's address.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - Siansa on a phone or tablet
+        - Siansa TV
+        - Siansa Dev (test build)
+        - Siansa TV Dev (test build)
+        - In the car (Android Auto)
+        - Casting to a TV (Chromecast)
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
       label: Siansa version
       description: Settings › About
-      placeholder: "0.29.0beta"
+      placeholder: "1.10.0"
     validations:
       required: true
   - type: dropdown
     id: source
     attributes:
-      label: How did you install it?
-      options: ["Google Play", "F-Droid", "Direct download"]
+      label: Where did you get it?
+      options: ["Google Play", "F-Droid", "Siansa Dev test build"]
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: Phone and Android version
-      placeholder: "Pixel 8, Android 15"
+      label: Device and Android version
+      placeholder: "Pixel 8, Android 16"
     validations:
       required: true
   - type: dropdown
     id: server
     attributes:
-      label: Your server
-      options: ["Navidrome", "Emby", "Other (OpenSubsonic)"]
+      label: Your music server
+      options: ["Navidrome", "Emby", "Jellyfin", "Another OpenSubsonic server"]
     validations:
       required: true
+  - type: input
+    id: beats
+    attributes:
+      label: Siansa Beats version (if you use it)
+      description: Leave empty if you don't run Siansa Beats.
+      placeholder: "1.1.0"
   - type: textarea
     id: what
     attributes:
       label: What happened?
-      description: What did you expect, and what did you see instead? A screenshot helps.
+      description: What did you expect, and what did you see instead? A screenshot or screen recording helps a lot.
     validations:
       required: true
   - type: textarea
@@ -49,19 +72,27 @@ body:
       placeholder: |
         1. Open ...
         2. Tap ...
-        3. ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often does it happen?
+      options: ["Every time", "Sometimes", "It happened once"]
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
       label: Log (optional)
-      description: Settings › Share logs. Paste the part around the problem and replace your server's address with `my-server`.
+      description: Settings › Help › Share logs. Paste only the part around the problem, and replace your server's address with `my-server`.
       render: shell
   - type: checkboxes
     id: safe
     attributes:
       label: Before you send
       options:
-        - label: I removed passwords, keys and my server's address from this report.
+        - label: I removed passwords, keys, tokens and my server's address from this report.
           required: true
+        - label: I looked for an open issue about the same problem.
