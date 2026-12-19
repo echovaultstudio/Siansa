@@ -1392,6 +1392,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
                         app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = true, onPick = {})
                     }
+                    // The login's picture in the button: letters on a colour, with the filter's ring and the casting dot
+                    // round it, and while a sync runs.
+                    app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                        app.siansa.ui.HomeMenuButton(
+                            app.siansa.ui.rememberHomeMenuState(), casting = true, filterActive = true, onPick = {},
+                            picture = { app.siansa.ui.ProfilePicture("", "KM", "", app.siansa.ui.MENU_CIRCLE) },
+                        )
+                    }
+                    app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                        app.siansa.ui.HomeMenuButton(
+                            app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {}, sync = app.siansa.ui.MenuSyncRing.SYNCING,
+                            picture = { app.siansa.ui.ProfilePicture("", "K", "", app.siansa.ui.MENU_CIRCLE) },
+                        )
+                    }
                 }
             },
             // The song playing in a list: the playing bars in place of its number, standing still as with animations off

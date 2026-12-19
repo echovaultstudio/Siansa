@@ -77,11 +77,28 @@ fun cardPaint(
     rowSet: Boolean = true,
 ): CardPaint {
     if (rowSet) chosenPaint(label, songIds, colors)?.let { return filledReadable(it.first to it.second) }
-    // Vivid: the card's own two colours, full (pale ones take dark words).
-    if (look.resolved == CardLook.VIVID) return filledReadable(colors)
-    val (top, foot) = cardFade(look, picture, label)
-    return CardPaint(top, Brush.verticalGradient(listOf(top, foot)), Color.White, Color.White.copy(alpha = 0.85f))
+    // A card with no picture takes its own two colours; with one, its picture's. Dark with white words on a dark
+    // page, pale with dark words on a light one, as every pane of glass (docs/glass/rules.md).
+    if (picture == null) return glassCardPaint(colors.first, colors.second)
+    return glassCardPaint(rememberHeaderTint(picture, label))
 }
+
+/**
+ * The paint of a card that is glass over [top] and [foot] (its picture's colour, or its own two): the fill, and the
+ * words that read on it on this page.
+ */
+@Composable
+internal fun glassCardPaint(top: Color, foot: Color = top): CardPaint {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val a = glassTint(top, dark)
+    val b = glassTint(foot, dark, foot = true)
+    val words = if (dark) Color.White else DARK_WORDS
+    return CardPaint(a, Brush.verticalGradient(listOf(a, b)), words, words.copy(alpha = 0.85f))
+}
+
+/** [tint] as a pane's fill: darkened on a dark page, more at the [foot]; paled the same way on a light one. */
+internal fun glassTint(tint: Color, dark: Boolean, foot: Boolean = false): Color =
+    lerp(tint.copy(alpha = 1f), if (dark) Color.Black else Color.White, if (foot) COVER_FOOT else COVER_TOP)
 
 /** [look]'s top and foot, [picture]'s for From its cover. As Home here (nothing narrower given) is the default. */
 @Composable
@@ -148,12 +165,14 @@ internal fun wordsDarkOn(colours: Pair<Color, Color>): Boolean =
 
 private val DARK_WORDS = Color(0xFF14181C)
 
-/** Fills a card with [paint] in [shape]: the solid, then the wash over it. */
+/** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
+@Composable
 fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
     // The wash on a fresh Modifier: on `this` it would carry the chain before it (the card's padding) a second time,
-    // and paint the wash a padding's width inside the solid (the owner, 13 Nov: a grey frame round Today's mix).
+    // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
-    return background(paint.base, shape).then(wash)
+    // Glass: the pane's edge and top light over the fill.
+    return background(paint.base, shape).then(wash).glassEdge(shape)
 }
 
 /** The sample card's own colours. */

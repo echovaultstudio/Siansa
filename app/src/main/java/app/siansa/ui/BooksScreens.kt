@@ -246,11 +246,12 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
         Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(Corner.Card))
-            .cardFill(paint, RoundedCornerShape(Corner.Card))
+            .clip(glassCardShape)
+            .cardFill(paint, glassCardShape)
             .clickable(onClick = onOpen)
             .testTag("bookCard"),
     ) {
+        GlassBackdrop(book.cover)
         Box(Modifier.align(Alignment.CenterStart).padding(Space.Page)) {
             Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(Corner.Piece))
             if (progress?.started == true && !progress.finished) {

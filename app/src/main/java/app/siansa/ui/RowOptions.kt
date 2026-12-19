@@ -79,18 +79,18 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         else -> true
     }
     // Siansa Beats' own cover is a look of the rows it fills, and of no other.
-    val styles = PictureStyle.entries.filter { it != PictureStyle.AUTO && (it != PictureStyle.BEATS || beats) }
+    val styles = PictureStyle.entries.filter { it.kept && it != PictureStyle.AUTO && (it != PictureStyle.BEATS || beats) }
     val effective: List<PictureStyle> = when {
         look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> emptyList()
         kind == RowKind.COLOURED -> emptyList()
         carousel -> styles.filter { it != PictureStyle.GLOW }
         big && section == HomeSection.TODAY -> styles
         big -> emptyList()
-        kind == RowKind.ALBUMS -> if (look == HomeLook.TILES) emptyList() else ONE_COVER_STYLES
+        kind == RowKind.ALBUMS -> if (look == HomeLook.TILES) emptyList() else ONE_COVER_STYLES.filter { it.kept }
         else -> styles
     }
     // The one chosen stays in the list, so it can be seen and changed.
-    val pictures = if (effective.isEmpty()) emptyList() else (listOf(PictureStyle.AUTO) + effective + picture).distinct().sortedBy { it.ordinal }
+    val pictures = if (effective.isEmpty()) emptyList() else (listOf(PictureStyle.AUTO) + effective + picture.now).distinct().sortedBy { it.ordinal }
     val names = when {
         featured -> false
         else -> look == HomeLook.TILES || look == HomeLook.COVER_GRID || carousel

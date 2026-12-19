@@ -7,9 +7,9 @@ import org.junit.Test
 
 /** A row's one Colour (the owner, 25 Nov: "There is x2 colour selectors and its impossible to know what does what"). */
 class RowColourTest {
-    @Test fun asHomeVividYourListeningsSixThenTheSets() {
+    @Test fun asHomeFromItsCoverThenByMood() {
         assertEquals(
-            listOf("as_home", "vivid", "teal", "plum", "ink", "ember", "moss", "cover", "mood", "siansa", "mono"),
+            listOf("as_home", "cover", "mood"),
             RowColour.all.map { it.id },
         )
         // A card colour comes with pictures from the covers; a set with no card colour of its own.

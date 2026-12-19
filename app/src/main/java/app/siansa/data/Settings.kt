@@ -737,7 +737,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         topBar = TopBarStyle.parse(prefs.getString("top_bar", null)),
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
-        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
+        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it.kept && it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
         homeCardLooks = CardLook.parse(prefs.getString("home_card_looks", null)),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
