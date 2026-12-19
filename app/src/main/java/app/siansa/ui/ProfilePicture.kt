@@ -2,6 +2,8 @@ package app.siansa.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,6 +69,7 @@ import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 /**
@@ -110,6 +114,21 @@ internal object PictureLook {
         return sample
     }
 
+    /**
+     * How far to turn a photo clockwise so it stands upright, from the orientation its camera noted in it (EXIF:
+     * 6 is a quarter turn, 3 a half, 8 three quarters; 5 and 7, their mirrored forms, turn the same way). Phones
+     * often save a photo sideways with this note rather than turning the picture itself.
+     */
+    fun uprightTurn(exifOrientation: Int): Int = when (exifOrientation) {
+        6, 5 -> 90
+        3, 4 -> 180
+        8, 7 -> 270
+        else -> 0
+    }
+
+    /** [degrees] a quarter turn further clockwise, kept within a full turn. */
+    fun quarterTurnMore(degrees: Int): Int = (degrees + 90) % 360
+
     const val MAX_LETTERS = 2
 
     /** The kept photo's side in pixels: sharp at the biggest place it shows, small enough to keep with the settings. */
@@ -126,8 +145,27 @@ internal fun photoForPicture(bytes: ByteArray): String? {
     val (left, top, side) = PictureLook.centreSquare(full.width, full.height)
     val square = Bitmap.createBitmap(full, left, top, side, side)
     val small = Bitmap.createScaledBitmap(square, PictureLook.PHOTO_SIDE, PictureLook.PHOTO_SIDE, true)
+    // Stand it upright as the camera noted (most phone photos are saved sideways with that note).
+    val orientation = runCatching {
+        ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    return encodePhoto(turned(small, PictureLook.uprightTurn(orientation)))
+}
+
+/** The kept [photo] turned a quarter turn clockwise (Rotate on the sheet), or null when it can't be read. */
+internal fun photoTurnedRight(photo: String): String? {
+    val bytes = runCatching { Base64.decode(photo, Base64.DEFAULT) }.getOrNull() ?: return null
+    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    return encodePhoto(turned(bitmap, PictureLook.quarterTurnMore(0)))
+}
+
+private fun turned(bitmap: Bitmap, degrees: Int): Bitmap =
+    if (degrees == 0) bitmap
+    else Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+
+private fun encodePhoto(bitmap: Bitmap): String {
     val out = ByteArrayOutputStream()
-    small.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, out)
+    bitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, out)
     return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 }
 
@@ -271,15 +309,25 @@ internal fun YourPictureContent(
         }
         if (kind == PictureKind.PHOTO && draft.usesPhoto) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.fillMaxWidth().testTag("pictureAnotherPhoto")) {
-                    Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(IconSize.Small))
-                    Text("Choose another photo", Modifier.padding(start = Space.Small))
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f).testTag("pictureAnotherPhoto")) {
+                        Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(IconSize.Small))
+                        Text("Another photo", Modifier.padding(start = Space.Small))
+                    }
+                    // Turns the photo a quarter turn clockwise, for one that still comes in sideways.
+                    OutlinedButton(
+                        onClick = { photoTurnedRight(draft.photo)?.let { onDraft(draft.copy(photo = it)) } },
+                        modifier = Modifier.weight(1f).testTag("pictureRotate"),
+                    ) {
+                        Icon(Icons.Rounded.RotateRight, null, Modifier.size(IconSize.Small))
+                        Text("Rotate", Modifier.padding(start = Space.Small))
+                    }
                 }
                 TextButton(
                     onClick = { onDraft(draft.copy(photo = "")); kind = PictureKind.LETTERS },
                     modifier = Modifier.fillMaxWidth().testTag("pictureRemovePhoto"),
                 ) { Text("Remove photo", color = MaterialTheme.colorScheme.error) }
-                Text("Cropped round and kept on this phone with this login's settings.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Cropped round and turned upright as the camera saved it; Rotate turns it further. Kept with this login's settings.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {

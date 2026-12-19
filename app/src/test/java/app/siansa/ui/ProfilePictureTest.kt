@@ -67,4 +67,18 @@ class ProfilePictureTest {
         assertEquals(withPhoto, withPhoto.toSave(photoPicked = true))
         assertEquals("Letters and colour picked: the photo goes, the letters and colour stay", PictureDraft("TEAL", "KX", ""), withPhoto.toSave(photoPicked = false))
     }
+
+    @Test fun aPhotoStandsUprightAsItsCameraNoted() {
+        assertEquals(0, PictureLook.uprightTurn(1))
+        assertEquals(0, PictureLook.uprightTurn(0))
+        assertEquals("saved sideways, the usual phone photo", 90, PictureLook.uprightTurn(6))
+        assertEquals(180, PictureLook.uprightTurn(3))
+        assertEquals(270, PictureLook.uprightTurn(8))
+        assertEquals(90, PictureLook.uprightTurn(5))
+        assertEquals(270, PictureLook.uprightTurn(7))
+    }
+
+    @Test fun rotateGoesRoundInQuarterTurns() {
+        assertEquals(listOf(90, 180, 270, 0), generateSequence(0) { PictureLook.quarterTurnMore(it) }.drop(1).take(4).toList())
+    }
 }
