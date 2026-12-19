@@ -29,7 +29,7 @@ class GlassLookTest {
     }
 
     @Test fun `an amount outside its slider is brought back onto it`() {
-        assertEquals(GlassLook(0, 100, 0, 100, 0), GlassLook.parse("-40,900,-1,101,-7"))
+        assertEquals(GlassLook(0, 100, 0, 100, 0, PlayStyle.SOLID), GlassLook.parse("-40,900,-1,101,-7"))
     }
 
     @Test fun `every amount stays within what may be drawn`() {
