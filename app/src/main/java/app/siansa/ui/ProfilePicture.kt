@@ -90,7 +90,7 @@ internal object PictureLook {
     fun colour(name: String): Color? = colours.firstOrNull { it.first == name }?.second
 
     /** At most two letters or digits, in capitals: what may be saved as the picture's letters. */
-    fun cleanLetters(typed: String): String = typed.filter { it.isLetterOrDigit() }.take(MAX_LETTERS).uppercase()
+    fun cleanLetters(typed: String): String = typed.filter { it.isLetterOrDigit() }.uppercase().take(MAX_LETTERS)  // uppercase first: ß becomes SS
 
     /** The letters to draw: the saved ones, else the user name's first letter, else "M" (as before there was a choice). */
     fun letters(saved: String, user: String): String =
@@ -139,10 +139,13 @@ internal fun photoBitmap(photo: String): ImageBitmap? = if (photo.isBlank()) nul
 private const val PHOTO_QUALITY = 85
 private const val MAX_PICTURE_BYTES = 20 * 1024 * 1024
 
-/** The round picture of [s]'s login at [size]: its photo, or its letters on its colour. */
+/**
+ * The round picture of [s]'s login at [size]: its photo, or its letters on its colour. [name] gives the letter when
+ * none is saved (Settings passes "API key" for a login without a user name, as its card always showed A).
+ */
 @Composable
-internal fun ProfilePicture(s: AppSettings, size: Dp, modifier: Modifier = Modifier) =
-    ProfilePicture(s.pictureColour, PictureLook.letters(s.pictureLetters, s.navidromeUser), s.picturePhoto, size, modifier)
+internal fun ProfilePicture(s: AppSettings, size: Dp, modifier: Modifier = Modifier, name: String = s.navidromeUser) =
+    ProfilePicture(s.pictureColour, PictureLook.letters(s.pictureLetters, name), s.picturePhoto, size, modifier)
 
 /** A round picture: [photo] when there's one, else [letters] on [colour] (blank: Siansa's gradient). */
 @Composable
@@ -168,12 +171,12 @@ internal fun ProfilePicture(colour: String, letters: String, photo: String, size
  * The picture at the top of Settings: tap it to change it. A small pen on its corner says it can be changed.
  */
 @Composable
-internal fun EditablePicture(s: AppSettings, size: Dp, onClick: () -> Unit) {
+internal fun EditablePicture(s: AppSettings, size: Dp, name: String = s.navidromeUser, onClick: () -> Unit) {
     Box(
-        Modifier.size(size).clickable(onClickLabel = "Change your picture", onClick = onClick)
+        Modifier.size(size).clip(CircleShape).clickable(onClickLabel = "Change your picture", onClick = onClick)
             .semantics { contentDescription = "Your picture" }.testTag("editPicture"),
     ) {
-        ProfilePicture(s, size)
+        ProfilePicture(s, size, name = name)
         Box(
             Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)  // spacing: exact
                 .size(20.dp).clip(CircleShape).background(Accent)  // spacing: exact
@@ -195,7 +198,7 @@ internal data class PictureDraft(val colour: String, val letters: String, val ph
 /** Settings' "Your picture" sheet: pick a photo, or letters and a colour; Done saves it for this login. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun YourPictureSheet(s: AppSettings, onSave: (PictureDraft) -> Unit, onDismiss: () -> Unit) {
+internal fun YourPictureSheet(s: AppSettings, name: String, onSave: (PictureDraft) -> Unit, onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(PictureDraft.of(s)) }
     var problem by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -217,7 +220,7 @@ internal fun YourPictureSheet(s: AppSettings, onSave: (PictureDraft) -> Unit, on
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         YourPictureContent(
             draft = draft,
-            user = s.navidromeUser,
+            user = name,
             problem = problem,
             onDraft = { draft = it },
             onPickPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -239,7 +242,6 @@ internal fun YourPictureContent(
     onPickPhoto: () -> Unit,
     onDone: () -> Unit,
 ) {
-    // Photo shows its own buttons once a photo is picked; until then, picking Photo opens the phone's pictures.
     var kind by remember { mutableStateOf(if (draft.usesPhoto) PictureKind.PHOTO else PictureKind.LETTERS) }
     if (draft.usesPhoto) kind = PictureKind.PHOTO
     Column(
@@ -254,9 +256,9 @@ internal fun YourPictureContent(
                 style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
             )
         }
+        // Photo opens the phone's pictures and only shows as picked once one is chosen: cancelling keeps the letters.
         PickBar(kind, PictureKind.entries, { it.words }, { "pictureKind-${it.name}" }) {
-            kind = it
-            if (it == PictureKind.PHOTO && !draft.usesPhoto) onPickPhoto()
+            if (it == PictureKind.PHOTO && !draft.usesPhoto) onPickPhoto() else kind = it
         }
         if (kind == PictureKind.PHOTO && draft.usesPhoto) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {

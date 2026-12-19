@@ -197,7 +197,7 @@ internal fun YouCard(
     var picking by remember { mutableStateOf(false) }
     if (picking) {
         val settings = LocalGraph.current.settings
-        YourPictureSheet(s, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
+        YourPictureSheet(s, name, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -206,7 +206,7 @@ internal fun YouCard(
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             // This login's picture: tap it to change it (the only place it's changed); the rest of the card opens Connections.
-            EditablePicture(s, 52.dp) { picking = true }  // spacing: exact
+            EditablePicture(s, 52.dp, name = name) { picking = true }  // spacing: exact
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     // The kind of server in its own colour, as in Your server (the owner, 11 Dec).

@@ -16,12 +16,14 @@ class ProfilePictureTest {
         assertEquals("7", PictureLook.letters("", "7th-floor"))
         assertEquals("before a name is set, the M it always showed", "M", PictureLook.letters("", ""))
         assertEquals("a name starting with a symbol uses its first letter", "A", PictureLook.letters("", "_anna"))
+        assertEquals("Settings' name for a login without a user name", "A", PictureLook.letters("", "API key"))
     }
 
     @Test fun onlyTwoLettersOrDigitsAreKept() {
         assertEquals("AB", PictureLook.cleanLetters("abc"))
         assertEquals("A1", PictureLook.cleanLetters("a-1!x"))
         assertEquals("", PictureLook.cleanLetters(" .!"))
+        assertEquals("a letter that grows in capitals still keeps two", "SS", PictureLook.cleanLetters("ßß"))
     }
 
     @Test fun anUnknownColourFallsBackToTheGradient() {

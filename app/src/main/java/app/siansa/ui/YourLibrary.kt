@@ -577,7 +577,7 @@ private fun LibraryHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // This login's picture (changed in Settings); a tap opens Settings.
-        ProfilePicture(settings, 36.dp, Modifier.clickable(onClickLabel = "Open Settings", onClick = onAvatar))  // spacing: exact
+        ProfilePicture(settings, 36.dp, Modifier.clip(CircleShape).clickable(onClickLabel = "Open Settings", onClick = onAvatar))  // spacing: exact
         Spacer(Modifier.width(Space.Medium))
         Text(
             "Your Library",
