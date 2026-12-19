@@ -339,6 +339,23 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue("fifth on the next row", b[4].top > b[0].top)
     }
 
+    /** Settings' "Your picture" sheet: its colours in even columns, each a full touch, and the same gap all down it. */
+    @Test fun yourPictureSheetIsEven() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.YourPictureContent(app.siansa.ui.PictureDraft("TEAL", "MX", ""), "max", null, onDraft = {}, onPickPhoto = {}, onDone = {})
+            }
+        }
+        val names = listOf("SIANSA", "AMBER", "VIOLET", "BLUE")
+        val b = names.map { compose.onNodeWithTag("pictureColour-$it").getBoundsInRoot() }
+        assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
+        assertEven("Even columns", b[2].left - b[1].left, b[3].left - b[2].left, 1.dp)
+        assertTrue("a full touch", b[0].right - b[0].left >= 48.dp && b[0].bottom - b[0].top >= 48.dp)
+        val letters = compose.onNodeWithTag("pictureLetters").getBoundsInRoot()
+        val done = compose.onNodeWithTag("pictureDone").getBoundsInRoot()
+        assertTrue("Done under the letters", done.top > letters.bottom)
+    }
+
     /**
      * Settings › Home › Kinds of notice: each notice's icon colour is one line with an eyedropper at its end, a full
      * touch in size, and its colours open in a dialog, in even columns that wrap to a second row.

@@ -316,7 +316,7 @@ fun YourLibraryScreen(nav: NavController) {
 
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
-            initial = settings.navidromeUser.firstOrNull()?.uppercase() ?: "M",
+            settings = settings,
             searching = searching,
             onAvatar = { nav.goToTab("settings") },
             onSearch = { searching = !searching; if (!searching) query = "" },
@@ -559,7 +559,7 @@ private fun BoxScope.LibraryFastScroll(
 
 @Composable
 private fun LibraryHeader(
-    initial: String,
+    settings: app.siansa.data.AppSettings,
     searching: Boolean,
     onAvatar: () -> Unit,
     onSearch: () -> Unit,
@@ -576,12 +576,8 @@ private fun LibraryHeader(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.Page, end = Space.Tight, top = Space.Medium, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape)
-                .background(Brush.linearGradient(BrandGradient))
-                .clickable(onClick = onAvatar),
-            contentAlignment = Alignment.Center,
-        ) { Text(initial, color = Color.White, fontWeight = FontWeight.Bold) }
+        // This login's picture (changed in Settings); a tap opens Settings.
+        ProfilePicture(settings, 36.dp, Modifier.clickable(onClickLabel = "Open Settings", onClick = onAvatar))  // spacing: exact
         Spacer(Modifier.width(Space.Medium))
         Text(
             "Your Library",

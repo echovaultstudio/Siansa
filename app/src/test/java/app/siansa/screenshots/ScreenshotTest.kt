@@ -2050,6 +2050,29 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The top of Settings with a login's own picture: two letters on a colour, and the default (Siansa's gradient,
+            // the name's first letter), each with the pen that says it can be changed.
+            Scene("settings_you_card_picture") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    for ((colour, letters) in listOf("VIOLET" to "MX", "" to "")) {
+                        app.siansa.ui.YouCard(
+                            app.siansa.data.AppSettings(navidromeUrl = "https://music.home.example", navidromeUser = "max", navidromePassword = "x", pictureColour = colour, pictureLetters = letters),
+                            listOf(app.siansa.data.UserEntry(0, "max", true)),
+                            app.siansa.data.LibraryStatus(1_762_000_000_000L, 2_100, 5_300, 45_093),
+                            app.siansa.data.SyncProgress(),
+                            app.siansa.ui.ServiceCheck(true, "Connected"),
+                        ) {}
+                    }
+                }
+            },
+            // Settings' "Your picture" sheet: letters and a colour picked, with a problem line from a picture that
+            // couldn't be used.
+            Scene("your_picture") {
+                app.siansa.ui.YourPictureContent(
+                    draft = app.siansa.ui.PictureDraft("TEAL", "MX", ""), user = "maximilian-the-longest-login",
+                    problem = "That picture couldn't be used. Try another one.", onDraft = {}, onPickPhoto = {}, onDone = {},
+                )
+            },
             // The Settings start page (the owner, 13 Nov): you and your server, the services with their dots, and the
             // first group of tiles; a long server name and a service that doesn't answer.
             Scene("settings_start") {

@@ -365,6 +365,14 @@ data class AppSettings(
     val pureBlack: Boolean = false,
     /** The seed for "Your colour" (issue #148, step 2), as ARGB. */
     val themeSeed: Int = DEFAULT_THEME_SEED,
+    /**
+     * This login's picture (Settings › the picture at the top): a colour by name (blank: Siansa's gradient), up to two
+     * letters (blank: the first letter of the user name), and a photo as a small round-cropped JPEG in base64 (blank:
+     * none, the letters show). Kept with this login's other settings, so each login has its own.
+     */
+    val pictureColour: String = "",
+    val pictureLetters: String = "",
+    val picturePhoto: String = "",
     /** The accent colour, by name ("AMBER", "THEME"…), issues #313, #728. */
     val themeSelection: String = DEFAULT_THEME_SELECTION,
     /** Pages, cards, sheets and menus, by name ("GREY", "WARM", "COOL", "THEME"), issue #761. */
@@ -757,6 +765,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         themeColours = prefs.getString("theme_colours", null) ?: DEFAULT_THEME_COLOURS,
         pureBlack = prefs.getBoolean("pure_black", false),
         themeSeed = prefs.getInt("theme_seed", DEFAULT_THEME_SEED),
+        pictureColour = prefs.getString("picture_colour", null) ?: "",
+        pictureLetters = prefs.getString("picture_letters", null) ?: "",
+        picturePhoto = prefs.getString("picture_photo", null) ?: "",
         themeSelection = prefs.getString("theme_selection", null) ?: defaultSelectionFor(prefs.getString("theme_colours", null)),
         surfaceColour = prefs.getString("surface_colour", null) ?: DEFAULT_SURFACE_COLOUR,
         boxColour = prefs.getString("box_colour", null) ?: "MATCH",
@@ -1363,6 +1374,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         prefs.edit().putString("theme_mode", mode).putString("theme_colours", colours).putBoolean("pure_black", pureBlack)
             .putInt("theme_seed", seed).apply()
         _state.value = _state.value.copy(themeMode = mode, themeColours = colours, pureBlack = pureBlack, themeSeed = seed)
+    }
+
+    /** This login's picture: its colour by name, its letters and its photo (base64 JPEG), each blank for the default. */
+    fun setPicture(colour: String, letters: String, photo: String) {
+        prefs.edit().putString("picture_colour", colour).putString("picture_letters", letters).putString("picture_photo", photo).apply()
+        _state.value = _state.value.copy(pictureColour = colour, pictureLetters = letters, picturePhoto = photo)
     }
 
     fun setLoudness(source: LoudnessSource = _state.value.loudnessSource, target: Int = _state.value.loudnessTarget) {
