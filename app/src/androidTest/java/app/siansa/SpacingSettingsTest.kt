@@ -526,9 +526,9 @@ class SpacingSettingsTest : SpacingCheck() {
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
         // The name is centred on the logo, and its "i" beside it on the same line.
         for (kind in SourceKind.entries) {
-            val icon = compose.onNodeWithTag("source-${kind.name}-icon").getBoundsInRoot()
-            val words = compose.onNodeWithTag("source-${kind.name}-words").getBoundsInRoot()
-            val info = compose.onNodeWithTag("source-${kind.name}-info").getBoundsInRoot()
+            val icon = compose.onNodeWithTag("source-${kind.name}-icon", useUnmergedTree = true).getBoundsInRoot()
+            val words = compose.onNodeWithTag("source-${kind.name}-words", useUnmergedTree = true).getBoundsInRoot()
+            val info = compose.onNodeWithTag("source-${kind.name}-info", useUnmergedTree = true).getBoundsInRoot()
             assertEven("${kind.name}: name centred on the logo", (words.top + words.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
             assertEven("${kind.name}: its i centred on the logo", (info.top + info.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
         }
