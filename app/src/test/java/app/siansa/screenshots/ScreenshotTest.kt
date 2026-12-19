@@ -2073,6 +2073,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Settings' "Your picture" sheet with a photo: Choose another photo and Rotate, one under the other, then Remove photo.
+            Scene("your_picture_photo") {
+                val photo = androidx.compose.runtime.remember {
+                    val bitmap = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
+                    android.graphics.Canvas(bitmap).apply {
+                        drawColor(0xFF2F6BD0.toInt())
+                        drawRect(0f, 120f, 192f, 192f, android.graphics.Paint().apply { color = 0xFF2E7D46.toInt() })
+                    }
+                    val out = java.io.ByteArrayOutputStream()
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+                    android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                }
+                app.siansa.ui.YourPictureContent(
+                    draft = app.siansa.ui.PictureDraft("", "", photo), user = "max",
+                    problem = null, onDraft = {}, onPickPhoto = {}, onDone = {},
+                )
+            },
             // Settings' "Your picture" sheet: letters and a colour picked, with a problem line from a picture that
             // couldn't be used.
             Scene("your_picture") {
