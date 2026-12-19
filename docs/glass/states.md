@@ -6,8 +6,8 @@ Every setting and situation that changes what a screen shows. Each Glass piece i
 ones in its row, so no option is lost and none breaks the look. The settings are named as in
 [Settings](../settings.md) and [Home and your mixes](../home-and-mixes.md); nothing here removes one.
 
-**Kept** means it works as today inside the new frame. **Decide** means Glass and the setting pull different ways:
-see the end of the page.
+**Kept** means it works as today inside the new frame. **Retired** means the setting goes. **Fewer** means some of
+its choices go: which, under [Pictures and colours](#pictures-and-colours-what-stays).
 
 ## Theme (every page)
 
