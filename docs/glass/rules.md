@@ -45,7 +45,7 @@ weights change.
 
 | Button | Rule |
 |---|---|
-| **Play** | An accent circle with the dark play mark. 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 as glass on a tile. Bottom right of whatever it plays, always. |
+| **Play** | A circle with the dark play mark, in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 as glass on a tile. Bottom right of whatever it plays, always. |
 | **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or a circle 44 with an icon (like, download, more). |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
 | **Removes something** | The same glass pill, its word and edge in the Problem colour. Every Remove, Delete, Clear and Sign out. |
@@ -100,13 +100,13 @@ too.
 | What | Its colour |
 |---|---|
 | The accent | Whatever Settings › Theme says. Amber is only the start. |
-| Hearts | Red |
+| Hearts | Red (on now playing, the cover's colour, as above) |
 | Stars | Gold |
 | The downloaded mark, a finished tick | The Done colour |
 | Notices and status | The four status colours of Settings › Theme |
 | Siansa Beats' name | Its S in amber |
 | A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
-| Dynamic colours | Where the switch is on, Play and the seek bar take the cover's colour, as today |
+| The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
 
 ## Motion
 
@@ -140,15 +140,33 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **The mini player's choices**: its buttons and their order, its size, its opacity, swipes.
 - **Every setting**: none is removed. [Settings and states](states.md) lists them.
 
-## Decisions still open
+## Light and dark
 
-1. **Card colours and pictures.** Arrange Home has seven card colours, three colour sets and ten picture styles.
-   Glass can frame them (the pane and buttons the same, the picture inside as chosen), or replace some. See
-   [states](states.md#decisions-still-open).
-2. **Light theme.** Glass over a light page: a light frosted pane with dark text, or always a dark pane.
-3. **Theme › Boxes.** Colour, Brightness and Outline set how boxes look today. With glass they would set the dim and
-   the edge of panes that have no picture.
-4. **Siansa Beats' drawn covers.** One frame with a few fillings (in Siansa Beats), or the nine styles it draws today.
-5. **Play on now playing.** The accent, or the cover's colour only when Dynamic colours is on (as today).
-6. **Poppins.** It adds roughly 0.6 MB to the app (four weights) and has no Cyrillic or Greek letters: names in those scripts fall back
-   to the phone's own font.
+Both. In dark, a pane is its picture blurred and dimmed, with white text. In light, the same picture blurred and
+lightened, with dark text; the edge is black at 8 % and the top light is white. Now playing and the pages with a
+picture at their top (album, artist, mix) keep their picture's colours in both, as today. Every piece is drawn and
+screenshot-tested in both.
+
+## Theme › Boxes
+
+A pane with a picture behind it takes its colour from the picture, so **Colour** and **Brightness** don't change it.
+They keep setting the panes that have no picture: the boxes of the settings pages, sheets, dialogs and menus.
+**Outline** becomes the glass edge, on every pane: on draws it, off leaves only the top light.
+
+## Decided
+
+1. **Fewer picture and colour choices**: the ones that don't sit in a pane are retired. Which, in
+   [states](states.md#pictures-and-colours-what-stays).
+2. **Light and dark**, both (above).
+3. **Theme › Boxes**: as above.
+4. **Now playing** is the one layout here, with the info page a swipe away. The earlier look of
+   Settings › Player › Buttons is retired.
+5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
+
+## Still open
+
+1. **The font.** Poppins has no Cyrillic or Greek. Manrope is proposed in its place: the same rounded, geometric
+   feel, one file for every weight, and Latin, Cyrillic and Greek letters. Its script list is checked before it goes
+   in.
+2. **Siansa Beats' drawn covers**: one frame with a few fillings (in Siansa Beats), or the nine styles it draws
+   today.
