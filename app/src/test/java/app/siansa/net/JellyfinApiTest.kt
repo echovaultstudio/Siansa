@@ -211,6 +211,23 @@ class JellyfinApiTest {
         assertFalse(server.seen.any { it.path == "/Users/AuthenticateByName" })
     }
 
+    @Test fun anOpenSubsonicKeyLeftOverIsNoQuickConnectSignIn() = runBlocking {
+        // A server once set up as OpenSubsonic with an API key, now Jellyfin with a password: the password is used.
+        val server = FakeJellyfin { 200 to """{"Items":[$songJson]}""" }
+        val switched = settings.copy(navidromeApiKey = "navidrome-key")
+        assertFalse(switched.hasQuickConnect)
+        EmbyApi(server.client, { switched }, jellyfin = true).starredSongs()
+        assertTrue(server.seen.any { it.path == "/Users/AuthenticateByName" })
+        assertFalse(server.seen.any { it.path == "/Users/Me" })
+    }
+
+    @Test fun otherTroubleIsNotCalledQuickConnectOff() = runBlocking {
+        val server = FakeJellyfin { 500 to "boom" }
+        val a = api(server)
+        assertEquals("Jellyfin answered HTTP 500", runCatching { a.quickConnectOn() }.exceptionOrNull()?.message)
+        assertEquals("Jellyfin answered HTTP 500", runCatching { a.quickConnectStart() }.exceptionOrNull()?.message)
+    }
+
     @Test fun quickConnectOffSaysWhereToTurnItOn() = runBlocking {
         val server = FakeJellyfin { seen -> if (seen.path == "/QuickConnect/Enabled") 200 to "false" else 401 to "Quick connect is disabled" }
         val a = api(server)
@@ -225,7 +242,7 @@ class JellyfinApiTest {
                 else -> 200 to """{"Items":[$songJson]}"""
             }
         }
-        val signedIn = settings.copy(navidromeUser = "Max", navidromePassword = "", navidromeApiKey = "qc-token")
+        val signedIn = settings.copy(navidromeUser = "Max", navidromePassword = "", jellyfinToken = "qc-token")
         assertTrue(signedIn.hasQuickConnect && signedIn.navidromeReady && !signedIn.hasApiKey)
         EmbyApi(server.client, { signedIn }, jellyfin = true).songsPage(0, 50, "lib1")
         assertFalse(server.seen.any { it.path == "/Users/AuthenticateByName" })
@@ -236,14 +253,14 @@ class JellyfinApiTest {
 
     @Test fun aQuickConnectTokenJellyfinNoLongerTakesAsksToSignInAgain() = runBlocking {
         val server = FakeJellyfin { 401 to "" }
-        val signedIn = settings.copy(navidromeUser = "Max", navidromePassword = "", navidromeApiKey = "gone")
+        val signedIn = settings.copy(navidromeUser = "Max", navidromePassword = "", jellyfinToken = "gone")
         val message = runCatching { EmbyApi(server.client, { signedIn }, jellyfin = true).starredSongs() }.exceptionOrNull()?.message
         assertEquals(EmbyApi.QUICK_CONNECT_AGAIN, message)
         assertFalse(server.seen.any { it.path == "/Users/AuthenticateByName" })
     }
 
     @Test fun onlyJellyfinHasQuickConnect() = runBlocking {
-        val emby = settings.copy(sourceKind = SourceKind.EMBY, navidromeApiKey = "x", navidromePassword = "")
+        val emby = settings.copy(sourceKind = SourceKind.EMBY, jellyfinToken = "x", navidromePassword = "")
         assertFalse(emby.hasQuickConnect)
         assertFalse(emby.navidromeReady)
         val server = FakeJellyfin { 200 to "true" }

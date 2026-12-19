@@ -353,7 +353,7 @@ class RealServersTest(private val server: String) {
         assertTrue(phone.quickConnectApproved(code.secret))
         val login = phone.quickConnectFinish(code.secret)
         assertEquals("max", login.user)
-        val signedIn = AppSettings(navidromeUrl = url, navidromeUser = login.user, navidromeApiKey = login.token, sourceKind = SourceKind.JELLYFIN)
+        val signedIn = AppSettings(navidromeUrl = url, navidromeUser = login.user, jellyfinToken = login.token, sourceKind = SourceKind.JELLYFIN)
         val songs = EmbyApi(http, { signedIn }, deviceId = { "real-servers-qc" }, jellyfin = true).songsPage(0, 500)
         assertEquals(library.size, songs.size)
     }

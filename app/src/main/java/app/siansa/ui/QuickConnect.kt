@@ -84,7 +84,7 @@ internal fun QuickConnectField(graph: AppGraph, draft: AppSettings, onChange: (A
                 val signedIn = api.quickConnectFinish(asked.secret)
                 code = null
                 state = "✓ Signed in as ${signedIn.user}. Save to keep it."
-                change(latest.copy(navidromeUser = signedIn.user, navidromeApiKey = signedIn.token, navidromePassword = ""))
+                change(latest.copy(navidromeUser = signedIn.user, jellyfinToken = signedIn.token, navidromePassword = ""))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -104,7 +104,7 @@ internal fun QuickConnectField(graph: AppGraph, draft: AppSettings, onChange: (A
         waiting = job != null,
         onStart = ::start,
         onCancel = { job?.cancel(); job = null; code = null; state = null },
-        onSignOut = { state = null; change(latest.copy(navidromeApiKey = "")) },
+        onSignOut = { state = null; change(latest.copy(jellyfinToken = "")) },
     )
 }
 
@@ -139,12 +139,13 @@ internal fun QuickConnectView(
             TvActionRow(onClick = onSignOut) { button ->
                 TextButton(onClick = onSignOut, modifier = button.testTag("quickConnectSignOut")) { Text("Sign out of Quick Connect") }
             }
-            return@Column
+        } else {
+            Hint("Or sign in without your password: Quick Connect shows a code to approve in Jellyfin on a device that's signed in.")
         }
-        Hint("Or sign in without your password: Quick Connect shows a code to approve in Jellyfin on a device that's signed in.")
         TvActionRow(onClick = if (waiting) onCancel else onStart) { button ->
             OutlinedButton(onClick = if (waiting) onCancel else onStart, modifier = button.testTag("quickConnectStart")) {
-                Text(if (waiting) "Cancel" else "Sign in with Quick Connect")
+                // Signed in already: the same button gets a new sign-in, for when Jellyfin no longer takes the old one.
+                Text(if (waiting) "Cancel" else if (signedInAs != null) "Sign in again with Quick Connect" else "Sign in with Quick Connect")
             }
         }
         // The code in a panel of its own over the page, as Jellyfin's own apps show it; closing it cancels.

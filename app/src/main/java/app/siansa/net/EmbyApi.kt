@@ -55,8 +55,8 @@ import java.time.Instant
  *   Instant Mix.
  *
  * - With Jellyfin, a login can also come from Quick Connect: the phone shows a code, which is approved in Jellyfin on
- *   a device already signed in. Jellyfin then gives this phone a token of its own for that user, kept in the API key
- *   setting ([AppSettings.hasQuickConnect]); no password is kept, and the token is used until Jellyfin takes it back.
+ *   a device already signed in. Jellyfin then gives this phone a token of its own for that user, kept in its own
+ *   setting ([AppSettings.jellyfinToken]); no password is kept, and the token is used until Jellyfin takes it back.
  *
  * With [jellyfin], the same for Jellyfin 10.9 and later (issue #703), which forked from Emby and kept most of its API.
  * The differences: it logs in with `Authorization: MediaBrowser …` and takes `ApiKey` in addresses (Jellyfin 12.0
@@ -109,7 +109,7 @@ class EmbyApi(
         if (base(s).isBlank()) throw ApiException("$server isn't set up yet")
         val key = loginKey(s)
         if (!again) current()?.let { return it }
-        if (jellyfin && s.navidromeApiKey.isNotBlank()) return quickConnectSession(s, key)
+        if (jellyfin && s.jellyfinToken.isNotBlank()) return quickConnectSession(s, key)
         val body = buildJsonObject { put("Username", s.navidromeUser); put("Pw", s.navidromePassword) }.toString()
         val root = exchange("POST", "/Users/AuthenticateByName", body, token = null)
             ?: throw ApiException("$server didn't answer the login")
@@ -121,7 +121,7 @@ class EmbyApi(
 
     /** A Quick Connect login: the token Jellyfin gave this phone, and whose it is (`/Users/Me`). */
     private suspend fun quickConnectSession(s: AppSettings, key: String): Login {
-        val token = s.navidromeApiKey.trim()
+        val token = s.jellyfinToken.trim()
         val me = try {
             exchange("GET", "/Users/Me", null, token)
         } catch (e: Refused) {
@@ -142,22 +142,20 @@ class EmbyApi(
     /** Whether this Jellyfin has Quick Connect switched on (its admin's Dashboard › General). */
     suspend fun quickConnectOn(): Boolean {
         if (!jellyfin) return false
-        return try {
-            send("GET", "/QuickConnect/Enabled", null, token = null).trim().equals("true", ignoreCase = true)
-        } catch (e: ApiException) {
-            false
-        }
+        return send("GET", "/QuickConnect/Enabled", null, token = null).trim().equals("true", ignoreCase = true)
     }
 
     /** Asks Jellyfin for a code to show; it's approved on another device signed in to the same server. */
     suspend fun quickConnectStart(): QuickConnectCode {
+        // Jellyfin answers 401 when Quick Connect is switched off; anything else keeps its own message.
         val root = try {
             exchange("POST", "/QuickConnect/Initiate", null, token = null)
         } catch (e: ApiException) {
-            throw ApiException(QUICK_CONNECT_OFF)
-        } ?: throw ApiException(QUICK_CONNECT_OFF)
-        val code = root.str("Code") ?: throw ApiException(QUICK_CONNECT_OFF)
-        val secret = root.str("Secret") ?: throw ApiException(QUICK_CONNECT_OFF)
+            if (e.message == "$server refused the user name or password") throw ApiException(QUICK_CONNECT_OFF)
+            throw e
+        } ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val code = root.str("Code") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val secret = root.str("Secret") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
         AppLog.i("Server", "Jellyfin Quick Connect: a code is shown, waiting for it to be approved")
         return QuickConnectCode(code, secret)
     }

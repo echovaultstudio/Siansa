@@ -158,7 +158,7 @@ fun TvSettingsHub() {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
                     TvButton("Sign out", Icons.AutoMirrored.Rounded.Logout, strong = true, onClick = {
                         graph.player.stop()
-                        graph.settings.save(graph.settings.current.copy(navidromePassword = "", navidromeApiKey = "", navidromeUser = ""))
+                        graph.settings.save(graph.settings.current.copy(navidromePassword = "", navidromeApiKey = "", jellyfinToken = "", navidromeUser = ""))
                         AppLog.i("Tv", "Signed out on the TV")
                         confirmSignOut = false
                     })
