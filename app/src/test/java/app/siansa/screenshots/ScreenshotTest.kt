@@ -1558,12 +1558,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     TestRow("✗ " + SubsonicApi.NO_API_KEYS) {}
                 }
             },
-            // Jellyfin's Quick Connect on the server form: the code to approve while it waits, and signed in, with a long name.
+            // Jellyfin's Quick Connect on the server form: waiting (its code is in a panel, below), signed in with a long name,
+            // and switched off.
             Scene("server_quick_connect") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-                    app.siansa.ui.QuickConnectView(null, "482913", "Waiting for it to be approved…", waiting = true, onStart = {}, onCancel = {}, onSignOut = {})
+                    app.siansa.ui.QuickConnectView(null, null, "Asking Jellyfin for a code…", waiting = true, onStart = {}, onCancel = {}, onSignOut = {})
                     app.siansa.ui.QuickConnectView("Maximilian-Alexander Featherstonehaugh", null, null, waiting = false, onStart = {}, onCancel = {}, onSignOut = {})
                     app.siansa.ui.QuickConnectView(null, null, "✗ " + app.siansa.net.EmbyApi.QUICK_CONNECT_OFF, waiting = false, onStart = {}, onCancel = {}, onSignOut = {})
+                }
+            },
+            // The Quick Connect panel's inside: the code big and in the middle, and where to enter it (the panel itself is a
+            // dialog, drawn in a window of its own).
+            Scene("server_quick_connect_code") {
+                Surface(Modifier.padding(Space.Page), shape = RoundedCornerShape(app.siansa.ui.Corner.Sheet), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                        Text("Quick Connect", style = app.siansa.ui.TextStyles.Headline)
+                        app.siansa.ui.QuickConnectCode("911785")
+                    }
                 }
             },
             // Today's mix settings (issue #776): the switch and tuning chips, and a folded settings section with its

@@ -1,7 +1,9 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import app.siansa.AppGraph
 import app.siansa.data.AppSettings
 import app.siansa.log.AppLog
@@ -104,6 +108,20 @@ internal fun QuickConnectField(graph: AppGraph, draft: AppSettings, onChange: (A
     )
 }
 
+/** The panel's code, big and in the middle, and where to enter it. */
+@Composable
+internal fun QuickConnectCode(code: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+        Text(
+            code,
+            style = TextStyles.Display.copy(fontWeight = FontWeight.Bold, letterSpacing = 4.sp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().testTag("quickConnectCode"),
+        )
+        Text("In Jellyfin, open your profile, choose Quick Connect and enter this code. Siansa signs in once it's approved.", style = TextStyles.Body)
+    }
+}
+
 /** What [QuickConnectField] shows, apart from the work, so it can be drawn on its own (screenshot tests). */
 @Composable
 internal fun QuickConnectView(
@@ -129,11 +147,18 @@ internal fun QuickConnectView(
                 Text(if (waiting) "Cancel" else "Sign in with Quick Connect")
             }
         }
+        // The code in a panel of its own over the page, as Jellyfin's own apps show it; closing it cancels.
         if (code != null) {
-            Text(code, style = TextStyles.Display.copy(fontWeight = FontWeight.Bold), modifier = Modifier.testTag("quickConnectCode"))
-            Hint("In Jellyfin, open your profile, then Quick Connect, and enter this code.")
+            AlertDialog(
+                onDismissRequest = onCancel,
+                title = { Text("Quick Connect") },
+                text = { QuickConnectCode(code) },
+                confirmButton = {
+                    TextButton(onClick = onCancel, modifier = Modifier.focusRing().testTag("quickConnectCancel")) { Text("Cancel") }
+                },
+            )
         }
-        if (state != null) {
+        if (state != null && code == null) {
             Text(
                 state,
                 style = TextStyles.Small,

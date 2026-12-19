@@ -29,7 +29,7 @@ add a server, and on the first page of setup.
   With only a key, the user name fills itself in from the server. Changing a playlist's picture still needs the
   user name and password.
 - **Quick Connect** (Jellyfin): sign in without typing your password. Enter the server's address, tap **Sign in with
-  Quick Connect**, and Siansa shows a 6-digit code. In Jellyfin, on any device where you're signed in, open your
+  Quick Connect**, and Siansa shows a 6-digit code in a panel. In Jellyfin, on any device where you're signed in, open your
   profile, then **Quick Connect**, and enter the code. Siansa fills in your user name, and **Save** keeps the sign-in.
   Jellyfin gives this phone a sign-in of its own: no password is kept, and it lasts until it's removed in Jellyfin
   (the admin's Dashboard › Devices); Siansa then asks you to sign in again. Quick Connect must be switched on in
