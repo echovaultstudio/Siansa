@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -192,6 +194,11 @@ internal fun YouCard(
     server: ServiceCheck?,
     onClick: () -> Unit,
 ) {
+    // No server set up yet: say so and offer to add one, rather than a login and a kind of server that aren't there.
+    if (!s.navidromeReady) {
+        NoServerCard(onClick)
+        return
+    }
     val name = s.navidromeUser.ifBlank { "API key" }
     val others = users.filter { it.id != Users.active }
     var picking by remember { mutableStateOf(false) }
@@ -222,6 +229,27 @@ internal fun YouCard(
                     "${others.size} more ${if (others.size == 1) "login" else "logins"}: " + others.joinToString { it.serverName?.takeIf { n -> n.isNotBlank() } ?: it.label },
                     style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/** The top of Settings before any music server is set up: a tap opens the kinds of server to add. */
+@Composable
+internal fun NoServerCard(onClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large)
+            .clickable(onClickLabel = "Add a music server", onClick = onClick).testTag("hubNoServer"),
+    ) {
+        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
+                Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("No music server yet", style = TextStyles.Heading, fontWeight = FontWeight.Bold)
+                Text("Add OpenSubsonic, Jellyfin or Emby to get started.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

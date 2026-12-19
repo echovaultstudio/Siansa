@@ -29,7 +29,8 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 
 ## First setup
 
-1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby.
+1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
+   its logo and name; the **i** beside it says what it covers.
 2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
    Settings › Services.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and

@@ -129,6 +129,13 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
         }
     }
 
+    // No server set up yet and none picked: ask which kind to add first, rather than opening one kind's form as if it
+    // were already chosen.
+    if (firstRun && !fromPicker) {
+        NoServerYetScreen(nav)
+        return
+    }
+
     Screen(
         title = if (firstRun) "Connect your servers" else "Connections",
         nav = if (firstRun && !fromPicker) null else nav,
@@ -274,5 +281,34 @@ internal fun TestRow(result: String?, onTest: () -> Unit) {
                 color = if (result.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Settings › Your server before any server is set up: the kinds of server to add, as at the start of setup. */
+@Composable
+internal fun NoServerYetScreen(nav: NavController) {
+    Screen(title = "Connect your servers", nav = nav) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small)
+                .testTag("noServerYet"),
+        ) {
+            NoServerYetRows { kind ->
+                AppLog.i("Settings", "Server to add picked: ${kind.name}")
+                nav.navigate(connectionsRoute(kind, extras = true))
+            }
+        }
+    }
+}
+
+/** The words and server rows of [NoServerYetScreen], apart for the screenshot test. */
+@Composable
+internal fun NoServerYetRows(onPick: (SourceKind) -> Unit) {
+    Column {
+        Text(
+            "No music server yet. Pick yours to add it.",
+            style = TextStyles.Detail,
+            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
+        )
+        SourceKind.entries.forEach { kind -> SourceRow(kind) { onPick(kind) } }
     }
 }
