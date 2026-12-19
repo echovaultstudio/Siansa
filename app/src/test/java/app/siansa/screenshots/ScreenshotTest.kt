@@ -2414,6 +2414,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
                 }
             },
+            // Every other piece of the glass look, as the gallery shows them: the top bar with a name too long for it,
+            // the search box, chips, rows, the dialog, messages, the empty page and the loading shapes.
+            Scene("glass_gallery") {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryControls() } }
+            },
+            Scene("glass_gallery_states") {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryStates() } }
+            },
             // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
             // sliders, with Play in each of its styles: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
             // off a phone), so the panes show their tint.

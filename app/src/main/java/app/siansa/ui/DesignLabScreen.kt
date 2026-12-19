@@ -80,6 +80,11 @@ fun DesignLabScreen(nav: NavController) {
                 PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, optionTag = { it.name }) { save(look.copy(playStyle = it)) }
                 SliderRow("Size", look.play, 0..100, "labPlay", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }
             }
+            if (glassGalleryShown) {
+                SettingsGroup("Test builds only", tag = "lab-gallery") {
+                    PageLink("Glass gallery", "Every piece of the glass look on one page.", "labGallery") { nav.navigate("settings/glass-gallery") }
+                }
+            }
             if (look != GlassLook.Default) {
                 SettingsGroup("Start again", tag = "lab-reset") {
                     ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts every slider on this page back.") { save(GlassLook.Default) }
