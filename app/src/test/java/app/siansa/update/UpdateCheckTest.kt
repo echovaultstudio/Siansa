@@ -34,4 +34,22 @@ class UpdateCheckTest {
         assertFalse(UpdateCheck.isNewer("1.5.0", "1.5.0-dev"))
         assertFalse(UpdateCheck.isNewer("garbage", "1.5.0"))
     }
+
+    /** Issue #1811: the TV build's version name ends in "-tv"; only the numbers count. */
+    @Test fun theTvBuildsEndingIsLeftAside() {
+        assertFalse(UpdateCheck.isNewer("1.11.0", "1.11.0-tv"))
+        assertFalse(UpdateCheck.isNewer("1.11.0", "1.11.0-tv-dev"))
+        assertTrue(UpdateCheck.isNewer("1.12.0", "1.11.0-tv"))
+    }
+
+    /** Issue #1811: What's new marks the installed version by its numbers, on the TV and Dev builds too. */
+    @Test fun theInstalledVersionIsFoundByItsNumbers() {
+        assertTrue(UpdateCheck.isSame("1.11.0", "1.11.0"))
+        assertTrue(UpdateCheck.isSame("1.11.0", "1.11.0-tv"))
+        assertTrue(UpdateCheck.isSame("1.11.0", "1.11.0-tv-dev"))
+        assertTrue(UpdateCheck.isSame("1.11.0", "1.11.0-dev"))
+        assertFalse(UpdateCheck.isSame("1.11.0", "1.11.1-tv"))
+        assertFalse(UpdateCheck.isSame("1.1.0", "1.11.0"))
+        assertFalse(UpdateCheck.isSame("Unreleased", "1.11.0"))
+    }
 }

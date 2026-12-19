@@ -30,6 +30,9 @@ android {
         targetSdk = 36
         versionCode = TV_CODES + buildNumber
         versionName = appVersion
+        // Its own name in stores that list both builds of app.siansa together (the F-Droid repo), so the TV build of a
+        // version isn't taken for the phone's (issue #1811). The update check and What's new read only the numbers.
+        versionNameSuffix = "-tv"
         // The TV app plays through the new audio engine (issue #826), the engine v1.0 brings to everyone.
         buildConfigField("boolean", "MIXER_ENGINE", "true")
         buildConfigField("boolean", "TV_APP", "true")

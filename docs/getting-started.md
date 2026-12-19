@@ -18,7 +18,8 @@ Siansa works as a plain player with only a music server. Everything "smart" need
 Pick one. Both give you the same app, and both update it for you.
 
 - **F-Droid**, open to everyone: in the F-Droid app, go to **Settings › Repositories › +** and add
-  `https://siansa.app/fdroid/repo`. Then search for Siansa and install it.
+  `https://siansa.app/fdroid/repo`. Then search for Siansa and install it. Each version is listed twice: the one
+  ending in **-tv** (such as 1.11.0-tv) is the TV app, which your F-Droid app marks as not for your phone.
 - **Google Play**, a closed test for now that anyone can join, with the Google account on your phone:
   1. [Join the Siansa testers group](https://groups.google.com/g/siansa-testers).
   2. [Become a tester](https://play.google.com/apps/testing/app.siansa).
