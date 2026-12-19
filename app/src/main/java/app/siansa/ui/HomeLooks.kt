@@ -343,11 +343,12 @@ fun HomeHero(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+                // As tall as their touch area, so the gaps round them are the ones seen.
                 GlassButton(
                     if (onPlay == null) "Open" else "Play", if (onPlay == null) Icons.Rounded.ChevronRight else Icons.Rounded.PlayArrow,
-                    Modifier.testTag("homeHeroPlay"), ink = words,
+                    Modifier.height(IconSize.TapArea).testTag("homeHeroPlay"), ink = words,
                 ) { (onPlay ?: item.open)() }
-                if (songs.isNotEmpty()) GlassButton("Shuffle", Icons.Rounded.Shuffle, Modifier.testTag("homeHeroShuffle"), ink = words) { playSongs(songs, true) }
+                if (songs.isNotEmpty()) GlassButton("Shuffle", Icons.Rounded.Shuffle, Modifier.height(IconSize.TapArea).testTag("homeHeroShuffle"), ink = words) { playSongs(songs, true) }
             }
             if (under.isNotEmpty()) HeroCards(under)
         }
@@ -581,7 +582,7 @@ private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: (
                 GlassButton(
                     if (play == null) "Open" else if (playback.playing) "Pause" else "Play",
                     if (play == null) Icons.Rounded.ChevronRight else if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    Modifier.testTag("homeLookBannerButton"), ink = words,
+                    Modifier.height(IconSize.TapArea).testTag("homeLookBannerButton"), ink = words,
                 ) { if (play != null) playback.press(play) else open() }
             }
         }
