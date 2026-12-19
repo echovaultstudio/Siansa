@@ -765,6 +765,51 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Handle at the bottom", thumb.bottom, bar.bottom, 1.dp)
     }
 
+    /** Your Library's quick-scroll handle: while held, the thumb's middle (and the bubble) is right under the finger. */
+    @Test fun fastScrollThumbSitsUnderTheFinger() {
+        var asked = -1f
+        compose.setContent {
+            SiansaTheme {
+                Box(Modifier.height(400.dp)) { FastScrollBar(fraction = 0f, labelAt = { "Mar 2025" }, onScroll = { asked = it }) }
+            }
+        }
+        val bar = compose.onNodeWithTag("fastScroll").getBoundsInRoot()
+        for (share in listOf(0.25f, 0.5f, 0.75f)) {
+            compose.onNodeWithTag("fastScroll").performTouchInput { down(Offset(width / 2f, height * share)) }
+            compose.waitForIdle()
+            val thumb = compose.onNodeWithTag("fastScrollThumb", useUnmergedTree = true).getBoundsInRoot()
+            val finger = bar.top + (bar.bottom - bar.top) * share
+            assertEven("Thumb under the finger at $share", (thumb.top + thumb.bottom) / 2, finger, 1.dp)
+            assertTrue("The list was asked to move at $share", asked in 0f..1f)
+            compose.onNodeWithTag("fastScroll").performTouchInput { up() }
+            compose.waitForIdle()
+        }
+    }
+
+    /** A page's bar by the edge: while a finger drags the edge, the thumb's middle follows the finger exactly. */
+    @Test fun edgeThumbSitsUnderTheFinger() {
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        val page = compose.onNodeWithTag("edgePage").getBoundsInRoot()
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, height * 0.3f))
+            repeat(10) { i -> moveTo(Offset(width - 10f, height * (0.3f + 0.03f * (i + 1)))) }
+        }
+        compose.waitForIdle()
+        val thumb = compose.onNodeWithTag("scrollThumb", useUnmergedTree = true).getBoundsInRoot()
+        val finger = page.top + (page.bottom - page.top) * 0.6f
+        assertEven("Thumb under the finger", (thumb.top + thumb.bottom) / 2, finger, 1.dp)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+    }
+
     /**
      * A single's page (issue #723): scrolled to its end, its title comes up under the title bar like a long album's,
      * with no empty band left where the cover was. The spare room goes below its one song.

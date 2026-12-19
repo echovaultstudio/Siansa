@@ -104,6 +104,7 @@ import app.siansa.mix.MixGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -465,7 +466,7 @@ fun YourLibraryScreen(nav: NavController) {
                         if (letterStarts != null && letterOfShown != null) {
                             LibraryAlphabetBar(letterStarts, letterOfShown, { gridState.firstVisibleItemIndex }) { i -> scope.launch { gridState.scrollToItem(i) } }
                         } else if (scrollLabel != null) {
-                            LibraryFastScroll(shown, scrollLabel, { gridState.firstVisibleItemIndex }, { gridState.layoutInfo.visibleItemsInfo.size }) { i -> scope.launch { gridState.scrollToItem(i) } }
+                            LibraryFastScroll(shown, scrollLabel, remember(gridState) { edgeScrollOf(gridState) })
                         }
                     }
                 } else {
@@ -498,7 +499,7 @@ fun YourLibraryScreen(nav: NavController) {
                         if (letterStarts != null && letterOfShown != null) {
                             LibraryAlphabetBar(letterStarts, letterOfShown, { listState.firstVisibleItemIndex }) { i -> scope.launch { listState.scrollToItem(i) } }
                         } else if (scrollLabel != null) {
-                            LibraryFastScroll(shown, scrollLabel, { listState.firstVisibleItemIndex }, { listState.layoutInfo.visibleItemsInfo.size }) { i -> scope.launch { listState.scrollToItem(i) } }
+                            LibraryFastScroll(shown, scrollLabel, remember(listState) { edgeScrollOf(listState) })
                         }
                     }
                 }
@@ -534,32 +535,26 @@ private fun BoxScope.LibraryAlphabetBar(
 }
 
 /**
- * The quick-scroll handle over the right edge of Your Library, for orders other than by name (issue #374).
- * Positions are in [shown]; the list's first item is the sort bar, so list positions are one more.
+ * The quick-scroll handle over the right edge of Your Library, for orders other than by name (issue #374). It moves
+ * the list by distance, as the other long lists' bar does ([EdgeScroll]): smoothly, not a row at a time, and the
+ * thumb under the finger shows where the list is. The very top is the list's top, sort row and pinned items included.
  */
 @Composable
 private fun BoxScope.LibraryFastScroll(
     shown: List<Entry>,
     labelOf: (Entry) -> String,
-    firstVisible: () -> Int,
-    visible: () -> Int,
-    scrollTo: (Int) -> Unit,
+    edge: EdgeScroll,
 ) {
-    val fraction by remember(shown) {
-        derivedStateOf { FastScroll.fractionOf((firstVisible() - 1).coerceAtLeast(0), shown.size, visible()) }
+    val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
+    // Only the newest place the finger asks for is scrolled to: one that's still on its way gives way to it.
+    var wanted by remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
+    androidx.compose.runtime.LaunchedEffect(edge) {
+        androidx.compose.runtime.snapshotFlow { wanted }.collectLatest { if (it >= 0f) edge.scrollToFraction(it) }
     }
-    var last by remember { mutableStateOf(-1) }
     FastScrollBar(
         fraction = fraction,
         labelAt = { f -> shown.getOrNull(FastScroll.indexAt(f, shown.size))?.let(labelOf) },
-        // The very top goes right to the top, so the sort row and pinned items come back into view.
-        onScroll = { f ->
-            val i = FastScroll.indexAt(f, shown.size)
-            if (i != last) {
-                last = i
-                scrollTo(if (i == 0) 0 else i + 1)
-            }
-        },
+        onScroll = { f -> wanted = f },
         modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp, bottom = bottomBarPadding(Space.Small)),  // spacing: exact (below the top bar)
     )
 }

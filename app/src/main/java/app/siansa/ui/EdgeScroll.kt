@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -17,9 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,11 +32,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -164,6 +170,12 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
 
     private val seen = HashMap<Int, Int>()
 
+    /** Where the finger dragging the edge is, in the window (so the bar can put its thumb under it); -1 when none. */
+    internal var fingerY by mutableFloatStateOf(-1f)
+
+    /** The page's box, which the edge's touches are measured in. */
+    internal var box: LayoutCoordinates? = null
+
     private fun measure() {
         for ((i, h) in geometry.visible()) if (h > 0) seen[i] = h
     }
@@ -251,11 +263,13 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
                     }
                 }
                 change.consume()
+                edge.fingerY = edge.box?.takeIf { it.isAttached }?.localToWindow(Offset(0f, change.position.y))?.y ?: -1f
                 val f = edgeDragFraction(from, start = start, now = change.position.y, height = size.height.toFloat())
                 scope.launch { edge.scrollToFraction(f) }
             }
         } finally {
             edge.scrubbing = false
+            edge.fingerY = -1f
         }
     }
 }
@@ -288,12 +302,18 @@ fun GridScrollBox(
     EdgeScrollBox(edge, modifier, top, labelAt, headerItems, content)
 }
 
+/** The scroll bar's view of [state], for a bar of a page's own ([FastScrollBar] in Your Library). */
+internal fun edgeScrollOf(state: LazyListState): EdgeScroll = EdgeScroll(ListGeometry(state))
+
+/** [edgeScrollOf] for a grid. */
+internal fun edgeScrollOf(state: LazyGridState): EdgeScroll = EdgeScroll(GridGeometry(state))
+
 @Composable
 private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, headerItems: Int, content: @Composable BoxScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalEdgeScroll provides edge) {
-        Box(modifier.edgeScroll(edge, scope, haptics)) {
+        Box(modifier.onGloballyPositioned { edge.box = it }.edgeScroll(edge, scope, haptics)) {
             content()
             ScrollRail(edge, top, labelAt, headerItems)
         }
@@ -319,13 +339,20 @@ private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> St
     ) { _ ->
         val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
         val bubble = if (edge.scrubbing) labelAt(edge.geometry.first) else null
-        Rail(fraction, held = edge.scrubbing, bubble = bubble)
+        Rail(fraction, held = edge.scrubbing, bubble = bubble, heldAt = { rail ->
+            val y = edge.fingerY
+            if (!edge.scrubbing || y < 0f || rail == null || !rail.isAttached) null else rail.windowToLocal(Offset(0f, y)).y
+        })
     }
 }
 
 /**
  * The track, the thumb at [fraction] (the accent while [held]) and, when given, the [bubble] level with it. Also drawn
  * by [FastScrollBar] (Your Library, Home's shelves), with its own touches on [modifier].
+ *
+ * While a finger holds the bar, [heldAt] gives its height in the bar (from the bar's own coordinates, or null): the
+ * thumb's middle, and the bubble with it, sit right under the finger, as the A to Z bar's bubble does. When the finger
+ * lets go, the thumb glides back to where the list is ([Motion.PillLead]).
  */
 @Composable
 internal fun Rail(
@@ -337,15 +364,32 @@ internal fun Rail(
     tag: String = "scrollHandle",
     thumbTag: String = "scrollThumb",
     onHeight: (Int) -> Unit = {},
+    heldAt: (LayoutCoordinates?) -> Float? = { null },
 ) {
     var height by remember { mutableIntStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val thumbPx = with(density) { THUMB_LENGTH.roundToPx() }
     val gapPx = with(density) { Space.Small.roundToPx() }
+    // The bar's own place, kept outside state so measuring it doesn't recompose.
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val finger = heldAt(place[0])
+    val target = if (finger != null) railThumbTop(finger, height, thumbPx) else (fraction * (height - thumbPx)).roundToInt().coerceAtLeast(0)
+    val holding = finger != null
+    val top = remember { Animatable(target.toFloat()) }
+    // Set while a finger holds the bar, and until the thumb has glided back to the list after it lets go.
+    var settling by remember { mutableStateOf(false) }
+    LaunchedEffect(target, holding) {
+        when {
+            holding -> { settling = true; top.snapTo(target.toFloat()) }
+            settling -> { top.animateTo(target.toFloat(), Motion.PillLead); settling = false }
+            else -> top.snapTo(target.toFloat())
+        }
+    }
     Box(
         modifier
             .fillMaxHeight()
             .width(AlphabetBarWidth)
+            .onGloballyPositioned { place[0] = it }
             .onSizeChanged { height = it.height; onHeight(it.height) }
             .semantics { contentDescription = name }
             .testTag(tag),
@@ -357,7 +401,7 @@ internal fun Rail(
                 .width(2.dp)  // spacing: exact (hairline track)
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f), Corner.Round),
         )
-        val thumbY = (fraction * (height - thumbPx)).roundToInt().coerceAtLeast(0)
+        val thumbY = if (holding || !settling) target else top.value.roundToInt()
         Box(
             Modifier
                 .layout { measurable, constraints ->
@@ -388,5 +432,18 @@ internal fun Rail(
     }
 }
 
-private val THUMB_LENGTH = 44.dp
+internal val THUMB_LENGTH = 44.dp
+
+/** Where the thumb's top goes for a finger at [fingerY] in a bar [height] tall: its middle under the finger, inside the bar. */
+internal fun railThumbTop(fingerY: Float, height: Int, thumb: Int): Int =
+    (fingerY - thumb / 2f).roundToInt().coerceIn(0, (height - thumb).coerceAtLeast(0))
+
+/**
+ * How far down the list (0 to 1) a finger at [fingerY] takes it, on a bar [height] tall whose thumb is [thumb] long: the
+ * same place [railThumbTop] puts the thumb, so the thumb under the finger shows where the list is.
+ */
+internal fun railFractionAt(fingerY: Float, height: Int, thumb: Int): Float {
+    val room = height - thumb
+    return if (room <= 0) 0f else ((fingerY - thumb / 2f) / room).coerceIn(0f, 1f)
+}
 private val THUMB_THICKNESS = 6.dp

@@ -79,4 +79,27 @@ class EdgeScrollTest {
         assertFalse(edgeRailShows(dragging = false))
         // A swipe or a fling moves the list without a drag by the edge: SpacingLibraryTest.anOrdinarySwipeShowsNoBar.
     }
+
+    @Test fun theThumbSitsRightUnderTheFinger() {
+        // A bar 1000 px tall with a 100 px thumb: the thumb's middle is at the finger, wherever it is on the bar.
+        assertEquals(450, railThumbTop(fingerY = 500f, height = 1000, thumb = 100))
+        assertEquals(150, railThumbTop(fingerY = 200f, height = 1000, thumb = 100))
+        assertEquals(750, railThumbTop(fingerY = 800f, height = 1000, thumb = 100))
+        // At the ends it stays on the bar.
+        assertEquals(0, railThumbTop(fingerY = 10f, height = 1000, thumb = 100))
+        assertEquals(900, railThumbTop(fingerY = 990f, height = 1000, thumb = 100))
+    }
+
+    @Test fun theListGoesWhereTheThumbUnderTheFingerSays() {
+        // The place the list goes is the place the thumb shows: its top over the room it has to move in.
+        for (y in listOf(0f, 50f, 200f, 500f, 800f, 950f, 1000f)) {
+            val top = railThumbTop(y, height = 1000, thumb = 100)
+            assertEquals("finger at $y", top / 900f, railFractionAt(y, height = 1000, thumb = 100), 0.002f)
+        }
+        // The top of the list within half a thumb of the bar's top, the end within half a thumb of its bottom.
+        assertEquals(0f, railFractionAt(40f, height = 1000, thumb = 100), 0f)
+        assertEquals(1f, railFractionAt(960f, height = 1000, thumb = 100), 0f)
+        // A bar no taller than the thumb has nowhere to go.
+        assertEquals(0f, railFractionAt(30f, height = 80, thumb = 100), 0f)
+    }
 }
