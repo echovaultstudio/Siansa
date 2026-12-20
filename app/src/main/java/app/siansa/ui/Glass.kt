@@ -206,13 +206,13 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
                 Modifier
                     .size(size)
                     .clip(CircleShape)
-                    .background(if (glass) ink.copy(alpha = GLASS_BUTTON_FILL) else Accent.copy(alpha = PLAY_TINT))
-                    .border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = if (glass) PLAY_EDGE_GLASS else PLAY_EDGE_TINTED)), CircleShape),
+                    .background(if (glass) ink.copy(alpha = PLAY_GLASS_FILL) else Accent.copy(alpha = PLAY_TINT))
+                    .border(BorderStroke(PLAY_EDGE, if (glass) playBright(Accent, ink) else Accent.copy(alpha = PLAY_EDGE_TINTED)), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, description, Modifier.size(size / 2),
-                    tint = if (glass) Accent else ink,
+                    tint = if (glass) playBright(Accent, ink) else ink,
                 )
             }
         }
@@ -226,7 +226,7 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
 @Composable
 internal fun Modifier.playDisc(): Modifier = when (LocalGlassLook.current.playStyle) {
     PlayStyle.SOLID -> background(Accent)
-    PlayStyle.GLASS -> background(LocalContentColor.current.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = PLAY_EDGE_GLASS)), CircleShape)
+    PlayStyle.GLASS -> background(LocalContentColor.current.copy(alpha = PLAY_GLASS_FILL)).border(BorderStroke(PLAY_EDGE, playBright(Accent, LocalContentColor.current)), CircleShape)
     PlayStyle.TINTED -> background(Accent.copy(alpha = PLAY_TINT)).border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = PLAY_EDGE_TINTED)), CircleShape)
 }
 
@@ -234,12 +234,25 @@ internal fun Modifier.playDisc(): Modifier = when (LocalGlassLook.current.playSt
 internal val playDiscMark: Color
     @Composable @ReadOnlyComposable get() = when (LocalGlassLook.current.playStyle) {
         PlayStyle.SOLID -> OnAccent
-        PlayStyle.GLASS -> Accent
+        PlayStyle.GLASS -> playBright(Accent, LocalContentColor.current)
         PlayStyle.TINTED -> LocalContentColor.current
     }
 
+/**
+ * The glass Play's ring and mark: [accent], made light enough to stand out where the words around it ([ink]) are light,
+ * so a page whose own Play colour is a dull one (taken from a dark picture) still has a Play that reads as the button.
+ * Its hue and how strong it is are kept. On a light page the accent is left as it is.
+ */
+internal fun playBright(accent: Color, ink: Color): Color {
+    if (ink.luminance() < 0.5f) return accent
+    val (hue, saturation, lightness) = hslOf(accent)
+    if (lightness >= PLAY_BRIGHT_LIGHTNESS) return accent
+    return Color.hsl(hue, saturation, PLAY_BRIGHT_LIGHTNESS)
+}
+
+private const val PLAY_BRIGHT_LIGHTNESS = 0.62f
+private const val PLAY_GLASS_FILL = 0.16f
 private const val PLAY_TINT = 0.32f
-private const val PLAY_EDGE_GLASS = 0.9f
 private const val PLAY_EDGE_TINTED = 0.7f
 private val PLAY_EDGE = 1.5.dp
 
