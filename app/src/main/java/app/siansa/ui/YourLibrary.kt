@@ -656,7 +656,7 @@ private fun FilterRow(
     // blends its last chip out under the fade, with the › button in its own space after it.
     Box(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryChips"),
+            Modifier.fillMaxWidth().fadesOutAtEnd(scroll.canScrollForward).horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryChips"),
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -680,23 +680,17 @@ private fun FilterRow(
 }
 
 /**
- * A row of chips with more hidden off its right edge (issue #497): the row's end blends into the page. Nothing to
- * press: the row is swiped. Gone once the row is at its end. Goes in the Box around the row.
+ * Where a row of chips with more hidden off its right edge fades out (issue #497). It paints nothing: the row fades
+ * itself ([fadesOutAtEnd]), so no block of the page's colour sits on what is behind. Gone once the row is at its end.
+ * Goes in the Box around the row.
  */
 @Composable
 internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
     if (!scroll.canScrollForward) return
-    val surface = MaterialTheme.colorScheme.surface
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-        Box(
-            Modifier.fillMaxHeight().width(MORE_FADE).testTag("chipsMoreFade")
-                .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 1f to surface)),
-        )
+        Box(Modifier.fillMaxHeight().width(ROW_END_FADE).testTag("chipsMoreFade"))
     }
 }
-
-/** How wide the blend at the end of the chip row is. */
-private val MORE_FADE = 64.dp
 
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
