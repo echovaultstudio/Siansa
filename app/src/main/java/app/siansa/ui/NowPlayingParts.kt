@@ -679,6 +679,14 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
             // How far down the finger has pulled past the lines' top in this drag.
             var pulled = 0f
 
+            // Back up again takes the pull back first, before the lines move, so only what is left of it counts.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y >= 0f || pulled <= 0f) return Offset.Zero
+                val back = lyricsPullBack(pulled, available.y)
+                pulled -= back
+                return Offset(0f, -back)
+            }
+
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (source == NestedScrollSource.UserInput) pulled = (pulled + available.y).coerceAtLeast(0f)
                 return available
@@ -772,6 +780,9 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
     }
     }
 }
+
+/** How much of a move up ([dy], below zero) a pull of [pulledPx] takes back: never more than was pulled. */
+internal fun lyricsPullBack(pulledPx: Float, dy: Float): Float = (-dy).coerceIn(0f, pulledPx.coerceAtLeast(0f))
 
 /** Whether a pull down on the lyrics closes them: [pulledPx] down past their top, or a quick flick down after a little. */
 internal fun lyricsPullCloses(pulledPx: Float, speed: Float): Boolean = pulledPx > LYRICS_PULL_PX || (pulledPx > LYRICS_FLICK_PX && speed > LYRICS_FLICK)
