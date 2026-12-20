@@ -73,4 +73,15 @@ class GlassBarTest {
         // Behind the bar's title (about half way down) most of the colour is still there.
         assertTrue(GlassBar.colour(0.48f) > 0.7f)
     }
+
+    @Test fun theBarsSurfaceComesInOverAShortPartOfTheWay() {
+        assertEquals(0f, GlassBar.surface(0f), 0f)
+        assertEquals(0f, GlassBar.surface(0.25f), 0f)
+        assertEquals(1f, GlassBar.surface(0.5f), 0f)
+        assertEquals(1f, GlassBar.surface(1f), 0f)
+        // All there before the bar's own title shows more than a trace, so the title is never over rows.
+        assertTrue(GlassBar.barTitle(0.5f) < 0.05f)
+        var last = 0f
+        for (i in 0..100) { val now = GlassBar.surface(i / 100f); assertTrue(now >= last); last = now }
+    }
 }

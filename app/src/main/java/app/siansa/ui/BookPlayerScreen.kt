@@ -391,7 +391,6 @@ private fun BookSeekBar(state: BookPlayerState) {
 @Composable
 internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val chapters = state.book?.chapters?.isNotEmpty() == true
     Row(
         Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag("bookControls"),
@@ -561,7 +560,6 @@ internal fun BookMiniPlayer(
     onOpen: () -> Unit,
 ) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
