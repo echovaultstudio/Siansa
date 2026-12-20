@@ -246,6 +246,13 @@ private val Families: Map<GlassFont, FontFamily> = mapOf(
     GlassFont.NUNITO to family(R.font.nunito),
     GlassFont.GEOLOGICA to family(R.font.geologica),
     GlassFont.MANROPE to family(R.font.manrope),
+    GlassFont.ORIGINAL to FontFamily.Default,
+    // Poppins has a file for each weight.
+    GlassFont.POPPINS to FontFamily(
+        Font(R.font.poppins_regular, FontWeight.Normal), Font(R.font.poppins_medium, FontWeight.Medium),
+        Font(R.font.poppins_semibold, FontWeight.SemiBold), Font(R.font.poppins_bold, FontWeight.Bold),
+        Font(R.font.poppins_extrabold, FontWeight.ExtraBold),
+    ),
 )
 
 /** The family the look's font is drawn in. */

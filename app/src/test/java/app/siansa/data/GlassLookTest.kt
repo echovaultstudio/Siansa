@@ -29,6 +29,11 @@ class GlassLookTest {
         assertEquals(GlassFont.NUNITO, GlassLook.parse("10,20,30,40,50,1,${GlassFont.NUNITO.ordinal}").font)
     }
 
+    // A look is kept by a font's place in the list: one that moved would change every kept look.
+    @Test fun `the fonts keep their places`() {
+        assertEquals(listOf("RUBIK", "NUNITO", "GEOLOGICA", "MANROPE", "ORIGINAL", "POPPINS"), GlassFont.entries.map { it.name })
+    }
+
     @Test fun `a look kept before Play had styles still reads, with the solid Play`() {
         assertEquals(GlassLook(10, 20, 30, 40, 50, PlayStyle.SOLID), GlassLook.parse("10,20,30,40,50"))
     }
