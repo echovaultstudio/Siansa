@@ -139,8 +139,8 @@ also like**. With more types than fit, the bar scrolls sideways: it fades out at
 button scrolls it on. As you scroll down, the page slides softly over the artist's picture and the bar stays pinned
 under the title bar. The artist's name, large at the foot of the picture with their releases and songs under it, moves
 up with the page (both of them, never behind it); as the name goes under the
-title bar it fades out and the bar comes in, in one step: a wash of the picture's colour that the page dissolves
-into, with the name small in its middle. Scroll back and it all goes the other way. The heart and Play stay on the
+title bar it fades out and the bar comes in, in one step: a flat bar in the picture's colour with a thin line under it,
+the name small in its middle; the page is cut clean at that line. Scroll back and it all goes the other way. The heart and Play stay on the
 page, not in the bar.
 
 An artist with no releases of their own in your library (one who only features on others' songs, or is on a

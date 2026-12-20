@@ -226,7 +226,6 @@ fun CollectionPage(
         else -> titleTop?.let { GlassBar.step(it, titleHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() }) } ?: 0f
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
     val surface = MaterialTheme.colorScheme.surface
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
@@ -269,10 +268,10 @@ fun CollectionPage(
             PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
         }
         // The page's colour behind what scrolls, which dissolves into it under the bar.
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+            modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
             contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large)),
         ) {
             item {

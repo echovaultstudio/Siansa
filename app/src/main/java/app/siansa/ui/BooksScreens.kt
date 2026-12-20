@@ -330,9 +330,8 @@ fun BookScreen(nav: NavController, id: String) {
             ?: titleBarAlpha(scrolled, headerPx)
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LoadBox(page, Modifier) { b ->
             // Loaded here: a list's content block isn't composable (issue #521).
             val episodes by loadState("episodes-${b.id}") { if (b.podcast) graph.audiobookshelf.episodes(b.id) else emptyList() }
@@ -345,7 +344,7 @@ fun BookScreen(nav: NavController, id: String) {
             ListScrollBox(listState, Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+                    modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
                     contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 ) {
                     item {

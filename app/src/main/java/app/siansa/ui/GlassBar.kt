@@ -1,5 +1,9 @@
 package app.siansa.ui
 
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -48,10 +52,9 @@ import kotlin.math.pow
  * and the heart shouldn't be up there). Nothing travels. As the page's own title goes under the bar, three things come
  * in together, on one number ([step]):
  *
- * - a wash of the page's colour behind what scrolls ([GlassWash]): all of the colour at the very top, running out
- *   below the bar on one curve with no edge and no stripes (solid colours, dithered, under [SoftFade]'s grain);
- * - what scrolls dissolves into it ([dissolveUnderBar]): nothing shows behind the bar's title, all of it at the wash's
- *   end, so no row is cut by a line or read through the colour;
+ * - the bar's surface ([GlassBarFill]): one flat colour, the page's own, down to the bar's lower edge, with a hairline
+ *   under it, as Material's top app bar is once a page has scrolled;
+ * - what scrolls is cut at that edge ([cutUnderBar]): no row is read through the colour;
  * - the page's title fades out, then the bar's fades in, in the middle of the bar ([GlassTitleBar]): the name is never
  *   there twice.
  */
@@ -82,6 +85,16 @@ internal object GlassBar {
     /** How much of the page's own title shows at [step]: gone by half way. */
     fun pageTitle(step: Float): Float = 1f - smooth((step / 0.5f).coerceIn(0f, 1f))
 
+    /**
+     * How much of the bar's surface is there at [step], and how much of what scrolls is cut under it: none until the
+     * page's title is going, all of it before the bar's own title shows. It comes in over a short part of the way, so
+     * rows are hardly ever seen through a half-there bar.
+     */
+    fun surface(step: Float): Float = smooth(((step - SURFACE_FROM) / (SURFACE_BY - SURFACE_FROM)).coerceIn(0f, 1f))
+
+    private const val SURFACE_FROM = 0.25f
+    private const val SURFACE_BY = 0.5f
+
     /** How much of the bar's title shows at [step]: from just before half way, so the two never show together. */
     fun barTitle(step: Float): Float = smooth(((step - 0.45f) / 0.55f).coerceIn(0f, 1f))
 
@@ -90,18 +103,6 @@ internal object GlassBar {
      * behind the bar's title, none at the end, on one curve that is level at both ends (no edge where it runs out).
      */
     fun colour(t: Float): Float = 1f - smooth(t.coerceIn(0f, 1f).pow(1.6f))
-
-    /**
-     * How much of what scrolls under the bar shows [t] of the way down the wash: nothing down to [solid] (behind the
-     * bar's title, and the tabs pinned under it), all of it at the end, level at both ends.
-     */
-    fun shows(t: Float, solid: Float): Float {
-        if (solid >= 1f) return if (t >= 1f) 1f else 0f
-        return smooth(((t - solid) / (1f - solid)).coerceIn(0f, 1f))
-    }
-
-    /** What scrolls starts to show again this far above the bar's lower edge (below the bar's title). */
-    val SOFT = 12.dp
 }
 
 /**
@@ -140,28 +141,42 @@ internal fun GlassWash(color: Color, height: Dp, amount: () -> Float, modifier: 
 }
 
 /**
- * What scrolls under the bar dissolves over the top [heightPx] of it, none of it showing down to [solidPx], as far as
- * [amount] says (0 not at all): see [GlassBar.shows]. For the list or grid of a page with a [GlassWash] behind it.
+ * The bar's own surface: one flat [color] from the top of the screen down to the bar's lower edge, with a hairline
+ * under it, as much of it as [amount] says (0 none, 1 all). [height] is the bar's room with its [GlassBar.TAIL], as
+ * the pages measure it; the surface ends where the bar does. Nothing shows through it: what scrolls is cut at its
+ * edge ([cutUnderBar]), so no row is read through the colour.
  */
-internal fun Modifier.dissolveUnderBar(heightPx: () -> Float, solidPx: () -> Float, amount: () -> Float): Modifier = this
-    // Its own layer only while something dissolves: the rest of the time the list draws as it always did.
-    .graphicsLayer { compositingStrategy = if (amount() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-    // The fade is made again only when it changes (as the bar comes in), not at every frame of a scroll.
-    .drawWithCache {
-        val a = amount().coerceIn(0f, 1f)
-        val h = heightPx()
-        val fade = if (a > 0f && h > 0f) {
-            val solid = (solidPx() / h).coerceIn(0f, 1f)
-            val stops = Array(GlassBar.STEPS + 1) { i ->
-                val t = i / GlassBar.STEPS.toFloat()
-                t to Color.Black.copy(alpha = 1f - a * (1f - GlassBar.shows(t, solid)))
+@Composable
+internal fun GlassBarFill(color: Color, height: Dp, amount: () -> Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height((height - GlassBar.TAIL).coerceAtLeast(0.dp))
+            .graphicsLayer { alpha = GlassBar.surface(amount()) }
+            .drawBehind {
+                drawRect(color.copy(alpha = 1f))
+                val line = BAR_LINE.toPx()
+                drawRect(Color.White.copy(alpha = BAR_LINE_ALPHA), topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
             }
-            Brush.verticalGradient(*stops, startY = 0f, endY = h)
-        } else null
-        onDrawWithContent {
-            drawContent()
-            if (fade != null) drawRect(fade, size = Size(size.width, h), blendMode = BlendMode.DstIn)
-        }
+            .testTag("glassBarFill"),
+    )
+}
+
+private val BAR_LINE = 1.dp
+private const val BAR_LINE_ALPHA = 0.14f
+
+/**
+ * What scrolls under the bar is cut at the bar's lower edge, [GlassBar.TAIL] above [heightPx] (the bar's room as the
+ * pages measure it), as far as [amount] says (0 not at all): it goes as the bar's surface comes ([GlassBarFill]).
+ */
+internal fun Modifier.cutUnderBar(heightPx: () -> Float, amount: () -> Float): Modifier = this
+    // Its own layer only while the bar is there: the rest of the time the list draws as it always did.
+    .graphicsLayer { compositingStrategy = if (GlassBar.surface(amount()) > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        val a = GlassBar.surface(amount())
+        val bottom = heightPx() - GlassBar.TAIL.toPx()
+        if (a > 0f && bottom > 0f) drawRect(Color.Black.copy(alpha = 1f - a), size = Size(size.width, bottom), blendMode = BlendMode.DstIn)
     }
 
 /**
