@@ -143,11 +143,9 @@ fun CastDeviceButton(tint: Color, modifier: Modifier = Modifier) {
     }
     Row(
         modifier
-            // A disc of glass round the mark alone, a pill once a device's name is beside it.
-            .clip(Corner.Round)
-            .glassDisc(shape = Corner.Round)
+            .clip(RoundedCornerShape(Corner.Card))
             .clickable(onClickLabel = "Choose where to play") { open = true }
-            .padding(horizontal = if (label == null) Space.Medium else Space.Page, vertical = Space.Medium),
+            .padding(Space.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, if (label == null) "Play on a TV or speaker" else null, tint = color, modifier = Modifier.size(IconSize.Normal))

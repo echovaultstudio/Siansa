@@ -267,39 +267,6 @@ fun GlassButton(text: String, icon: ImageVector?, modifier: Modifier = Modifier,
     }
 }
 
-/**
- * The disc (or, round a word too, the pill) of glass behind a button that floats over a picture or a blurred page,
- * so its mark reads on any cover (docs/glass/rules.md › Buttons). Put it after the clip to [shape]. A button in a
- * list or a row on a plain page has none.
- */
-fun Modifier.glassDisc(ink: Color = Color.White, shape: Shape = CircleShape): Modifier =
-    background(ink.copy(alpha = GLASS_BUTTON_FILL), shape).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_EDGE)), shape)
-
-/** A round button of glass with one mark, as wide as its touch area: for over a picture or a blurred page. */
-@Composable
-fun GlassIconButton(
-    icon: ImageVector,
-    description: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    iconSize: Dp = IconSize.Normal,
-    onClick: () -> Unit,
-) {
-    val ink = LocalContentColor.current
-    Box(
-        modifier
-            .size(IconSize.TapArea)
-            .clip(CircleShape)
-            .glassDisc(ink)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .focusRing(CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, Modifier.size(iconSize), tint = ink.copy(alpha = if (enabled) 1f else GLASS_ICON_OFF))
-    }
-}
-
-private const val GLASS_ICON_OFF = 0.38f
 private const val GLASS_BUTTON_FILL = 0.10f
 private const val GLASS_BUTTON_EDGE = 0.22f
 private val GLASS_BUTTON_HEIGHT = 40.dp
