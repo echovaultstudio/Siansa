@@ -1,5 +1,11 @@
 package app.siansa.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,6 +146,42 @@ fun GlassChip(text: String, on: Boolean, modifier: Modifier = Modifier, icon: Im
 
 private const val GLASS_CHIP_FILL = 0.10f
 private const val GLASS_CHIP_EDGE = 0.22f
+
+/**
+ * The bar to pick one of a few from: every choice in view on a pane of glass, the picked one on a pill in the accent
+ * that glides to a new choice, front edge first ([Motion]). Every choice is as tall as the tallest. [cellTag] tags each
+ * choice; the bar's own tag comes in [modifier].
+ */
+@Composable
+fun <T> GlassPickBar(value: T, choices: List<T>, label: (T) -> String, modifier: Modifier = Modifier, cellTag: (T) -> String = { "" }, onPick: (T) -> Unit) {
+    val glide = rememberPillGlide(choices.indexOf(value))
+    val ink = LocalContentColor.current
+    Row(
+        modifier.fillMaxWidth().clip(Corner.Round).background(ink.copy(alpha = GLASS_CHIP_FILL))
+            .border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_CHIP_EDGE)), Corner.Round).padding(Space.Tight)
+            .drawPill(glide, choices.size, Space.Tight, Accent)
+            .height(IntrinsicSize.Min).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.Tight),
+    ) {
+        choices.forEach { c ->
+            val on = c == value
+            val words by animateColorAsState(if (on) OnAccent else ink, Motion.fast(), label = "glassPickWords")
+            Box(
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = CHIP_HEIGHT).clip(Corner.Round)
+                    .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .focusRing(Corner.Round)
+                    .padding(horizontal = Space.Small)
+                    .then(cellTag(c).let { if (it.isEmpty()) Modifier else Modifier.testTag(it) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = words, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
 
 /**
  * A row of a list: what leads it (a cover, a number), its name and the line under it, and what ends it (a time, the

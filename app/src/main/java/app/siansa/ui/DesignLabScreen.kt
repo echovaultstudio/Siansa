@@ -76,6 +76,13 @@ fun DesignLabScreen(nav: NavController) {
                 SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round.", label = ::percent) { save(look.copy(corner = it)) }
                 SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
             }
+            SettingsGroup("Text", tag = "lab-text") {
+                PickOne(
+                    "Font", look.font, app.siansa.data.GlassFont.entries, "labFont", { it.label },
+                    hint = "The letters of every page in the glass look. Original is the phone's own font. Letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's font.",
+                    optionTag = { it.name },
+                ) { save(look.copy(font = it)) }
+            }
             SettingsGroup("Play button", tag = "lab-play") {
                 PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, optionTag = { it.name }) { save(look.copy(playStyle = it)) }
                 SliderRow("Size", look.play, 0..100, "labPlaySize", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }

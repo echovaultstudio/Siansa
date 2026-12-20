@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 class GlassLookTest {
     @Test fun `what is saved reads back the same`() {
-        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.TINTED)
+        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.TINTED, font = GlassFont.GEOLOGICA)
         assertEquals(look, GlassLook.parse(look.format()))
     }
 
@@ -16,7 +16,22 @@ class GlassLookTest {
         assertEquals(GlassLook.Default, GlassLook.parse(""))
         assertEquals(GlassLook.Default, GlassLook.parse("50,60,50"))
         assertEquals(GlassLook.Default, GlassLook.parse("50,sixty,50,35,25"))
-        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,7"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,7"))
+    }
+
+    @Test fun `Siansa's own look is the one tuned on a phone`() {
+        assertEquals(GlassLook(blur = 30, strength = 100, corner = 100, edge = 10, play = 50, playStyle = PlayStyle.GLASS, font = GlassFont.RUBIK), GlassLook.Default)
+    }
+
+    @Test fun `a look kept before there were fonts, or with one that doesn't exist, takes Siansa's own font`() {
+        assertEquals(GlassFont.DEFAULT, GlassLook.parse("10,20,30,40,50,1").font)
+        assertEquals(GlassFont.DEFAULT, GlassLook.parse("10,20,30,40,50,1,9").font)
+        assertEquals(GlassFont.NUNITO, GlassLook.parse("10,20,30,40,50,1,${GlassFont.NUNITO.ordinal}").font)
+    }
+
+    // A look is kept by a font's place in the list: one that moved would change every kept look.
+    @Test fun `the fonts keep their places`() {
+        assertEquals(listOf("RUBIK", "NUNITO", "GEOLOGICA", "MANROPE", "ORIGINAL", "POPPINS"), GlassFont.entries.map { it.name })
     }
 
     @Test fun `a look kept before Play had styles still reads, with the solid Play`() {

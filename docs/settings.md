@@ -190,7 +190,7 @@ each with one plain choice:
   song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
   picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
   behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
-  round), **Edge** (the thin line around a card, down to none) and the Play button's **Style** (**Solid**, filled with the accent; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and **Size** on cards. Each slider
+  round), **Edge** (the thin line around a card, down to none) and the Play button's **Style** (**Solid**, filled with the accent; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and **Size** on cards. **Font** picks the letters of every page in the glass look: **Rubik** (at first), **Nunito**, **Geologica**, **Manrope**, **Original** (the phone's own font, as before the glass look) or **Poppins**; letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. Each slider
   stops where words on a card would get hard to read, and Play stays as easy to press at any size. **Back to Siansa's
   look** puts every slider back. What's set is kept with this login's settings, so a backup brings it back. For now the
   sliders shape the lab's own card; the rest of the app follows as its pages move to the glass look.
