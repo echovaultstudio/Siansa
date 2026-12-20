@@ -333,33 +333,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Now playing's second page: the name with its dots, About the artist taking the room that's left with a
-            // biography too long for it, and About this song with its stars, how it plays and what the server knows.
+            // Now playing's second page, in the cover's place over the name: the artist with a biography too long for
+            // its lines, a line, then the song with its stars, how it plays and what the server knows. No boxes.
             Scene("player_info_page") {
                 OnPlayer {
                     app.siansa.ui.GlassType {
-                        Column(Modifier.fillMaxWidth().height(720.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                app.siansa.ui.TitleRow(app.siansa.data.Song(id = "s1", title = "Harbour Lights at the uncharacteristically long quay", artist = "The Quiet Tide"), liked = true, onArtist = {}) {}
-                                app.siansa.ui.PageDots(1, Modifier.fillMaxWidth())
-                            }
-                            app.siansa.ui.PlayerInfoLayout(
-                                artist = {
-                                    app.siansa.ui.AboutArtistPane(
-                                        "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
-                                        biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
-                                        modifier = Modifier.fillMaxSize(), onOpenArtist = {},
-                                    )
-                                },
-                                song = {
-                                    app.siansa.ui.AboutSongPane(
-                                        null, listOf("Format" to "FLAC · 24-bit", "Sample rate" to "96 kHz", "Bit rate" to "4,608 kbit/s", "Plays" to "212"), stars = 4,
-                                        stream = app.siansa.playback.PlayingAs.file("FLAC", null, 4608) to app.siansa.playback.PlayingAs.of(null, null, 256, cached = false, wifi = false),
-                                        onOpenDetails = {},
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                        Column(Modifier.fillMaxWidth().height(560.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                            app.siansa.ui.PlayerInfoPanes(
+                                app.siansa.ui.ArtistInfo(
+                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
+                                    biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
+                                ),
+                                app.siansa.ui.SongInfo(
+                                    listOf("Format" to "FLAC · 24-bit", "Sample rate" to "96 kHz", "Bit rate" to "4,608 kbit/s", "Plays" to "212"), stars = 4,
+                                    stream = app.siansa.playback.PlayingAs.file("FLAC", null, 4608) to app.siansa.playback.PlayingAs.of(null, null, 256, cached = false, wifi = false),
+                                ),
+                                Modifier.weight(1f).fillMaxWidth(),
                             )
+                            app.siansa.ui.TitleRow(app.siansa.data.Song(id = "s1", title = "Harbour Lights at the uncharacteristically long quay", artist = "The Quiet Tide"), liked = true, onArtist = {}) {}
                         }
                     }
                 }

@@ -71,40 +71,25 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /**
-     * Now playing's second page: About the artist is never squeezed out by a tall About this song, the gap between
-     * the two is the same as the room inside each, and the artist's card fills what the song's leaves when there's room.
+     * Now playing's second page: the thin line sits evenly between the artist and the song, and both start at the
+     * page's left edge with no box round them.
      */
-    @Test fun theSecondPagesCardsKeepTheirRoom() {
-        fun page(height: androidx.compose.ui.unit.Dp) = compose.setContent {
-            androidx.compose.material3.MaterialTheme(colorScheme = app.siansa.ui.playerColors()) {
-                app.siansa.ui.PlayerInfoLayout(
-                    artist = { app.siansa.ui.AboutArtistPane("The Quiet Tide", null, "9 albums", "A band from a harbour town. ".repeat(20), Modifier.fillMaxSize()) {} },
-                    song = { androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(300.dp).testTag("songStandIn")) },
-                    modifier = Modifier.width(296.dp).height(height),
-                )
-            }
-        }
-        // Room for both: the artist's card takes what's left above the song's.
-        page(600.dp)
-        val artist = compose.onNodeWithTag("aboutArtist").getBoundsInRoot()
-        val song = compose.onNodeWithTag("songStandIn").getBoundsInRoot()
-        assertEven("Between the two cards", song.top - artist.bottom, app.siansa.ui.Space.Medium, tolerance = 1.dp)
-        assertEven("The cards fill the page", song.bottom - artist.top, 600.dp, tolerance = 1.dp)
-    }
-
-    /** With no room for both, About the artist keeps its least height and the page scrolls. */
-    @Test fun theArtistsCardIsNeverSqueezedOut() {
+    @Test fun theLineSitsEvenlyBetweenTheArtistAndTheSong() {
         compose.setContent {
             androidx.compose.material3.MaterialTheme(colorScheme = app.siansa.ui.playerColors()) {
-                app.siansa.ui.PlayerInfoLayout(
-                    artist = { app.siansa.ui.AboutArtistPane("The Quiet Tide", null, "9 albums", "A band from a harbour town. ".repeat(20), Modifier.fillMaxSize()) {} },
-                    song = { androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(300.dp).testTag("songStandIn")) },
-                    modifier = Modifier.width(296.dp).height(360.dp),
+                app.siansa.ui.PlayerInfoPanes(
+                    app.siansa.ui.ArtistInfo("The Quiet Tide", null, "9 albums", "A band from a harbour town. ".repeat(20)),
+                    app.siansa.ui.SongInfo(listOf("Format" to "FLAC", "Plays" to "212"), stars = null, stream = null),
+                    Modifier.width(296.dp).height(600.dp),
                 )
             }
         }
         val artist = compose.onNodeWithTag("aboutArtist").getBoundsInRoot()
-        assertEven("About the artist, at its least", artist.bottom - artist.top, 220.dp, tolerance = 1.dp)
+        val line = compose.onNodeWithTag("playerInfoLine").getBoundsInRoot()
+        val song = compose.onNodeWithTag("aboutSong").getBoundsInRoot()
+        assertEven("The line, from the artist and from the song", line.top - artist.bottom, song.top - line.bottom, tolerance = 1.dp)
+        assertEven("The gap is a page step", line.top - artist.bottom, app.siansa.ui.Space.Page, tolerance = 1.dp)
+        assertEven("Their left edges", artist.left, song.left, tolerance = 0.dp)
     }
 
     /** File → Playing (issue #1038): one box, its two sides one height, with the same room inside it all round. */

@@ -120,16 +120,20 @@ Today's layout, in the one look:
 
 1. The top row: close, what it's playing from, more.
 2. The cover.
-3. The name and artist, with the heart. Two small dots under them show there is a second page.
+3. The name and artist, with the heart.
 4. The seek bar.
 5. Repeat, previous, Play, next, add to playlist.
 6. Lyrics, where it's playing, the queue.
 
 The six parts are spaced evenly down the screen, whatever its height.
 
-- **A swipe left on the name and artist** brings in the info page: About the artist and About this song, filling the
-  room between the name and the seek bar. Parts 4 to 6 stay where they are. A swipe right goes back.
-- **A swipe up** brings the queue over the player.
+- **A drag left on the name and artist** slides the cover out and the second page in, in the cover's place, with the
+  finger, as Search and Discover move. The page is the artist, a thin line, then the song, on the player's own
+  background with no panes; it scrolls when there's more than fits. Every other part stays where it is, the name
+  included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
+  menu opens the page too.
+- The cover's corners are a card's, from the look.
+- **A swipe up** brings the queue over the player; on the second page itself it scrolls the page.
 - **A swipe on the cover** still changes the song. Slides from Play are unchanged.
 
 ## What isn't redrawn

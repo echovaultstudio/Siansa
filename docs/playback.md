@@ -392,12 +392,16 @@ and **Play next** too, and **Remove songs up to here**,
 which clears every song before that one so it comes next (if one of them was playing, that song starts). **Save
 queue as playlist** (the filled circle) keeps the whole queue.
 
-Now playing has a second page. **Swipe left on the song's name** (the two dots under it show which page you're
-on) for **About the artist** and **About this song**, each on glass over its own picture; the seek bar and the buttons
-stay where they are. Swipe right on the name, or press Back, for the cover again. A radio station or a podcast has no
-second page. With large text or on a short phone the two cards scroll.
+Now playing has a second page, in the cover's place. **Drag left on the song's name** and the cover slides out as
+the page slides in, following your finger: the artist (picture, what of them is in your library, the start of the
+biography, **Open artist**), a thin line, then the song (your rating, how it's playing, and what the server knows of
+the file). It sits on the player's own background, with no boxes, and scrolls when there's more than fits. The name,
+the seek bar and the buttons don't move. Drag right on the name or on the page, or press Back, for the cover again;
+**About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
+corners follow **Corners** in the Design lab.
 
-**Swipe up** anywhere on now playing to bring the queue over it, as its button does; swipe the queue down to close it.
+**Swipe up** on now playing to bring the queue over it, as its button does; swipe the queue down to close it. On the
+second page a swipe up on the page itself scrolls it.
 
 ## How the song is playing
 
