@@ -156,6 +156,16 @@ fun NowPlayingStyleScreen(nav: NavController) {
                     }
                 }
             }
+            // The TV never plays animated covers, to save what it has (issue #860).
+            if (!app.siansa.BuildConfig.TV_APP) {
+                SettingsGroup("Covers", tag = "animated-covers") {
+                    SwitchRow(
+                        "Animated covers",
+                        "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
+                        settings.animatedCovers, tag = "animatedCovers",
+                    ) { on -> graph.settings.setAnimatedCovers(on) }
+                }
+            }
             SettingsGroup("Related") {
                 RelatedLink("Mini player", "Navigation", "relatedMiniPlayer", nav, "settings/bottom-bar", "mini-player")
                 RelatedLink("Bad blend button", "Playback", "relatedBadBlendPlayer", nav, "settings/sound", "crossfade-dj-blends")
@@ -202,7 +212,7 @@ private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String
 }
 
 /**
- * Settings › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
+ * Settings › Design lab › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
  * grab its 6-dot handle to move it; the eye shows or hides it, up to [NavTab.MAX]; Settings always stays, so these
  * choices can be found), and the mini player: its buttons, and with the floating bar its size, opacity and swipes.
  */

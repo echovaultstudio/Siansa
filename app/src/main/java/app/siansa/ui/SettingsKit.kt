@@ -154,7 +154,7 @@ internal fun SettingsGroup(
         }
         SettingsCard(
             tag = "section-$tag-body",
-            modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), MaterialTheme.shapes.large) else Modifier,
+            modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), glassCardShape) else Modifier,
             content = content,
         )
     }

@@ -17,10 +17,8 @@ check, and these pages go.
 ## How it gets built
 
 1. The rules and the list (these pages).
-2. The shared pieces, with the **Design lab** (Settings › Theme, behind a switch): a live preview and sliders for
-   blur, glass strength, corner, edge and button size. Siansa Dev also has a gallery of every piece and card look in
-   every state from the list. The numbers found there become Siansa's own look; the lab stays in the app for anyone
-   who wants their own.
+2. The shared pieces, with the **Design lab** (Settings › Design lab): every setting of the look, by where it shows.
+   The numbers found there became Siansa's own look; the lab stays in the app for anyone who wants their own.
 3. The app, a slice at a time, each its own pull request against that branch: now playing, Home, album and artist
    pages, Your Library and Search, Settings, then the TV app.
 4. Screenshot scenes for every slice, so it can't drift afterwards.

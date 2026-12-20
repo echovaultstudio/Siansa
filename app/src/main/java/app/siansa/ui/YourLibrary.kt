@@ -313,6 +313,9 @@ fun YourLibraryScreen(nav: NavController) {
         held = null
     }
 
+    // The wash at the page's top (the Design lab's Page tops), behind everything.
+    Box(Modifier.fillMaxSize()) {
+    PageTopWash()
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
             settings = settings,
@@ -380,7 +383,7 @@ fun YourLibraryScreen(nav: NavController) {
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = RoundedCornerShape(Corner.Piece),
+                shape = glassPieceShape,
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
@@ -503,6 +506,7 @@ fun YourLibraryScreen(nav: NavController) {
                 }
             }
         }
+    }
     }
 }
 
@@ -701,7 +705,9 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
         // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
         color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
         contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface),
+        // With solid pills a tag still has its line: it is all a tag has.
+        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface)
+            ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
     ) {
         Text(
             text,
@@ -730,13 +736,14 @@ private fun SortBar(sort: Sort, grid: Boolean, onSort: (Sort) -> Unit, onGrid: (
 
 @Composable
 private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
-    val shape = if (e.round) CircleShape else RoundedCornerShape(Corner.Piece)
+    // A tile has a piece's corner from the look, and its own colours under the glass edge.
+    val shape = if (e.round) CircleShape else glassPieceShape
     val g = e.gradient
     if (g != null) {
-        Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))), contentAlignment = Alignment.Center) {
+        Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))).glassEdge(shape), contentAlignment = Alignment.Center) {
             when {
                 e.heart -> Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
-                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), RoundedCornerShape(Corner.Piece))
+                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), glassPieceShape)
                 e.badge != null -> Text(
                     e.badge,
                     color = Color.White,
@@ -854,7 +861,7 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
 private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> Unit, onHold: () -> Unit, onTogglePin: () -> Unit) = LongerHold {
     Column(
         Modifier
-            .clip(RoundedCornerShape(Corner.Piece))
+            .clip(glassPieceShape)
             .background(if (held) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .holdToReveal(e, onClick, onHold)
             .padding(Space.Small),

@@ -365,8 +365,8 @@ class AppTourTest {
                 tab("Settings")
                 idle(800)
                 shot("18-settings")
-                // Regrouped (the owner, 13 Nov): you and the services first, then twelve tiles.
-                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Home", "Theme", "Player", "Navigation", "Help").forEachIndexed { i, page ->
+                // You and the services first, then the tiles; every look setting is behind Design lab.
+                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Design lab", "Home", "Player", "Help").forEachIndexed { i, page ->
                     settingsRow(page)
                     idle(1200)
                     shot("19-settings-${i + 1}-" + page.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
@@ -393,7 +393,7 @@ class AppTourTest {
                 if (!exists("Pure black")) problems += "Finding \"battery\" doesn't offer Pure black"
                 compose.onAllNodesWithTag("find-result").onFirst().performClick()
                 idle(1000)
-                if (!exists("Theme")) problems += "A search result didn't open its page"
+                if (!exists("Colours")) problems += "A search result didn't open its page"
                 back()
                 back()
                 idle(400)
@@ -417,7 +417,8 @@ class AppTourTest {
                     graph.settings.setTheme("DARK", "SUNSET", true)
                     idle(1200)
                     shot("19d-home-sunset-pure-black")
-                    settingsRow("Theme")
+                    settingsRow("Design lab")
+                    click("Colours")
                     waitText("Pure black")
                     idle(800)
                     shot("19e-themes-sunset-dark")

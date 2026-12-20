@@ -213,7 +213,7 @@ internal fun NoticeIconColourDialog(name: String, picked: String, auto: androidx
 }
 
 private val NOTICE_DIALOG_TAP = 48.dp
-private val NOTICE_DIALOG_SWATCH = 24.dp  // as Settings › Theme's notice colours
+private val NOTICE_DIALOG_SWATCH = 24.dp  // as Settings › Design lab › Colours's notice colours
 private val NOTICE_DIALOG_RING = 3.dp
 
 /**

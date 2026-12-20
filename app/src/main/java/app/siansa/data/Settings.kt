@@ -20,7 +20,7 @@ import app.siansa.net.SourceKind
  */
 enum class ReplayGainMode(val label: String) { TRACK("Track"), ALBUM("Album"), OFF("Off"), SMART("Smart") }
 
-/** The phone's top bar, with the clock and battery (issue #681, Settings › Theme › Status bar). */
+/** The phone's top bar, with the clock and battery (issue #681, Settings › Design lab › Colours › Status bar). */
 enum class TopBarStyle(val label: String, val hint: String) {
     CLEAR("See-through", "The app shows behind the phone's top bar."),
     BLACK("Black", "A black top bar, so nothing shows behind the clock and icons."),
@@ -37,7 +37,7 @@ const val FLOATING_GLASS_DEFAULT = 30
 /** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
 const val FLOATING_MINI_SIZE_DEFAULT = 50
 
-/** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
+/** The bottom bar's look (Settings › Design lab › Navigation; the owner, 4 Dec). */
 enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
     FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
@@ -216,8 +216,6 @@ data class AppSettings(
     /** Image cache limit in MB; 0 = no limit. */
     val imageCacheMb: Int = 500,
     val animatedCovers: Boolean = animatedCoversByDefault(app.siansa.BuildConfig.TV_APP),
-    /** Whether Settings › Theme shows the Design lab's page (docs/glass/rules.md). Off at first. */
-    val designLab: Boolean = false,
     /** How the glass panes look, as set in the Design lab. */
     val glassLook: GlassLook = GlassLook.Default,
     /**
@@ -281,7 +279,7 @@ data class AppSettings(
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
     /**
-     * The bottom bar's look (Settings › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
+     * The bottom bar's look (Settings › Design lab › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
      * bar floating over the page with the mini player above it ([NavBarStyle]).
      */
     val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
@@ -675,7 +673,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
         // Off from the start on the TV app (issue #945): an animation costs a TV more than it gives.
         animatedCovers = prefs.getBoolean("animated_covers", animatedCoversByDefault(app.siansa.BuildConfig.TV_APP)),
-        designLab = prefs.getBoolean("design_lab", false),
         glassLook = GlassLook.parse(prefs.getString("glass_look", null)),
         coverDownloadAnyWifi = prefs.getBoolean("cover_download_any_wifi", false),
         coverDownloadWifiOnly = prefs.getBoolean("cover_download_wifi_only", true),
@@ -1002,11 +999,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setAnimatedCovers(on: Boolean) {
         prefs.edit().putBoolean("animated_covers", on).apply()
         _state.value = _state.value.copy(animatedCovers = on)
-    }
-
-    fun setDesignLab(on: Boolean) {
-        prefs.edit().putBoolean("design_lab", on).apply()
-        _state.value = _state.value.copy(designLab = on)
     }
 
     /** Keeps the Design lab's sliders; Siansa's own look is kept as nothing saved. */

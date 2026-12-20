@@ -363,7 +363,7 @@ data class ThemeChoice(
 internal fun ColorScheme.withParts(choice: ThemeChoice, dark: Boolean, accent: Color): ColorScheme =
     withBoxes(choice.boxes, choice.boxLight, dark, accent).withText(choice.text, dark)
 
-/** A thin line around a box, when the theme's Outline is on (Settings › Theme › Boxes). */
+/** A thin line around a box, when the theme's Outline is on (Settings › Design lab › Colours › Boxes). */
 @Composable
 fun Modifier.boxOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
     if (LocalChoice.current.outline) border(BOX_OUTLINE, MaterialTheme.colorScheme.outline.copy(alpha = BOX_OUTLINE_ALPHA), shape) else this

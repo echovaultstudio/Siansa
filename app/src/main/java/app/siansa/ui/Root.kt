@@ -119,7 +119,7 @@ import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
 import app.siansa.playback.PlayerState
 
-/** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Navigation (issue #346). */
+/** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Design lab › Navigation (issue #346). */
 internal fun NavTab.icon(): ImageVector = when (this) {
     NavTab.HOME -> Icons.Rounded.Home
     NavTab.SEARCH -> Icons.Rounded.Search
@@ -246,7 +246,7 @@ fun SiansaRoot() {
 
     AskForNotifications()
 
-    // The floating bar (Settings › Navigation; the owner, 4 Dec): folded into the mini player while a page scrolls
+    // The floating bar (Settings › Design lab › Navigation; the owner, 4 Dec): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
     val floating = appSettings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
     var folded by remember { mutableStateOf(false) }
@@ -543,7 +543,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     val shape = if (floating != null) FloatingShape else RoundedCornerShape(MINI_CARD_CORNER)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
-        // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Navigation ›
+        // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Design lab › Navigation ›
         // Mini player size; the owner, 4 Dec), its buttons without the extra touch margin, and the progress line inside
         // it along its bottom. It can be see-through, over the page blurred like the bar's glass.
         val slim = floating != null
@@ -576,7 +576,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                     .testTag("miniPlayer")
                     .onSizeChanged { barWidth = it.width.coerceAtLeast(1) }
                     .pointerInput(song.id, floating?.swipe) {
-                        // The floating bar's swipes can be switched off (Settings › Navigation).
+                        // The floating bar's swipes can be switched off (Settings › Design lab › Navigation).
                         if (floating != null && !floating.swipe) return@pointerInput
                         detectHorizontalDragGestures(
                             onDragEnd = {
@@ -628,7 +628,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                         )
                     },
                 )
-                // The buttons and their order are set in Settings › Navigation › Mini player (issue #346).
+                // The buttons and their order are set in Settings › Design lab › Navigation › Mini player (issue #346).
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
                     MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {

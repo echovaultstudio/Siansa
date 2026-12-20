@@ -146,7 +146,7 @@ fun SettingsHub(nav: NavController) {
             HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
-            HubTiles(listOf(SettingsTiles.HOME, SettingsTiles.THEME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
+            HubTiles(listOf(SettingsTiles.DESIGN_LAB, SettingsTiles.HOME, SettingsTiles.PLAYER)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
@@ -157,9 +157,9 @@ fun SettingsHub(nav: NavController) {
 @Composable
 private fun SearchBox(nav: NavController) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = glassBoxFill,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().boxOutline(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -207,9 +207,9 @@ internal fun YouCard(
         YourPictureSheet(s, name, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
     }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             // This login's picture: tap it to change it (the only place it's changed); the rest of the card opens Connections.
@@ -238,9 +238,9 @@ internal fun YouCard(
 @Composable
 internal fun NoServerCard(onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large)
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape)
             .clickable(onClickLabel = "Add a music server", onClick = onClick).testTag("hubNoServer"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -314,9 +314,8 @@ object SettingsTiles {
     val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
-    val THEME = HubTile(Icons.Rounded.Palette, "Theme", "settings/themes")
+    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
     val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
-    val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
     val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
 
@@ -334,9 +333,9 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 pair.forEach { tile ->
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).height(64.dp).boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
+                        color = glassBoxFill,
+                        shape = glassCardShape,
+                        modifier = Modifier.weight(1f).height(64.dp).glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)
