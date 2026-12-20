@@ -42,8 +42,8 @@ class TvSettingsNamesTest {
             assertFalse("TV Settings still says $old", hub.contains(old))
         }
         // What the phone's pages are called now, for the record (SettingsLayoutTest checks each page's own title).
-        assertEquals(listOf("Your server", "Services", "Playback", "Mixes", "Discovery", "Scrobbling", "Theme", "Storage"),
-            with(SettingsTiles) { listOf(SERVER, SERVICES, PLAYBACK, MIXES, DISCOVERY, SCROBBLING, THEME, STORAGE) }.map { it.title })
+        assertEquals(listOf("Your server", "Services", "Playback", "Mixes", "Discovery", "Scrobbling", "Design lab", "Storage"),
+            with(SettingsTiles) { listOf(SERVER, SERVICES, PLAYBACK, MIXES, DISCOVERY, SCROBBLING, DESIGN_LAB, STORAGE) }.map { it.title })
         // Audio passthrough is on Playback (issue #1686), not a row of its own.
         assertFalse(hub.contains("TvRoutes.PASSTHROUGH"))
         // Home is the TV's own page (Arrange Home on the TV), by the phone's name for it.
