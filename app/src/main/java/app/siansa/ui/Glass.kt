@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.siansa.R
+import app.siansa.data.GlassFont
 import app.siansa.data.GlassLook
 import app.siansa.data.PlayStyle
 
@@ -270,29 +271,40 @@ private const val GLASS_BUTTON_FILL = 0.10f
 private const val GLASS_BUTTON_EDGE = 0.22f
 private val GLASS_BUTTON_HEIGHT = 40.dp
 
-/** Manrope, the glass look's one family: a single file that holds every weight. */
+/** One of the glass look's families: a single file that holds every weight. */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Manrope: FontFamily = FontFamily(
+private fun family(file: Int): FontFamily = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { weight ->
-        Font(R.font.manrope, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        Font(file, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
     },
 )
 
-/** The theme's text styles, each in [Manrope]: sizes and weights as they were. */
+private val Families: Map<GlassFont, FontFamily> = mapOf(
+    GlassFont.RUBIK to family(R.font.rubik),
+    GlassFont.NUNITO to family(R.font.nunito),
+    GlassFont.GEOLOGICA to family(R.font.geologica),
+    GlassFont.MANROPE to family(R.font.manrope),
+)
+
+/** The family the look's font is drawn in. */
+fun GlassFont.family(): FontFamily = Families.getValue(this)
+
+/** The theme's text styles, each in the look's font ([GlassLook.font]): sizes and weights as they were. */
 @Composable
 fun GlassType(content: @Composable () -> Unit) {
     val now = MaterialTheme.typography
-    val manrope = remember(now) {
+    val face = LocalGlassLook.current.font.family()
+    val set = remember(now, face) {
         Typography(
-            displayLarge = now.displayLarge.copy(fontFamily = Manrope), displayMedium = now.displayMedium.copy(fontFamily = Manrope),
-            displaySmall = now.displaySmall.copy(fontFamily = Manrope), headlineLarge = now.headlineLarge.copy(fontFamily = Manrope),
-            headlineMedium = now.headlineMedium.copy(fontFamily = Manrope), headlineSmall = now.headlineSmall.copy(fontFamily = Manrope),
-            titleLarge = now.titleLarge.copy(fontFamily = Manrope), titleMedium = now.titleMedium.copy(fontFamily = Manrope),
-            titleSmall = now.titleSmall.copy(fontFamily = Manrope), bodyLarge = now.bodyLarge.copy(fontFamily = Manrope),
-            bodyMedium = now.bodyMedium.copy(fontFamily = Manrope), bodySmall = now.bodySmall.copy(fontFamily = Manrope),
-            labelLarge = now.labelLarge.copy(fontFamily = Manrope), labelMedium = now.labelMedium.copy(fontFamily = Manrope),
-            labelSmall = now.labelSmall.copy(fontFamily = Manrope),
+            displayLarge = now.displayLarge.copy(fontFamily = face), displayMedium = now.displayMedium.copy(fontFamily = face),
+            displaySmall = now.displaySmall.copy(fontFamily = face), headlineLarge = now.headlineLarge.copy(fontFamily = face),
+            headlineMedium = now.headlineMedium.copy(fontFamily = face), headlineSmall = now.headlineSmall.copy(fontFamily = face),
+            titleLarge = now.titleLarge.copy(fontFamily = face), titleMedium = now.titleMedium.copy(fontFamily = face),
+            titleSmall = now.titleSmall.copy(fontFamily = face), bodyLarge = now.bodyLarge.copy(fontFamily = face),
+            bodyMedium = now.bodyMedium.copy(fontFamily = face), bodySmall = now.bodySmall.copy(fontFamily = face),
+            labelLarge = now.labelLarge.copy(fontFamily = face), labelMedium = now.labelMedium.copy(fontFamily = face),
+            labelSmall = now.labelSmall.copy(fontFamily = face),
         )
     }
-    MaterialTheme(typography = manrope, content = content)
+    MaterialTheme(typography = set, content = content)
 }
