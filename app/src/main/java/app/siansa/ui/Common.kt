@@ -710,7 +710,6 @@ fun SongRow(
     // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val unavailable = connection.offline && !graph.downloads.isDownloaded(song.id)

@@ -249,8 +249,6 @@ internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     var menu by remember { mutableStateOf(false) }
-    // Held, a buzz, then the card (issue #1794), as in every list of songs.
-    val haptics = LocalHapticFeedback.current
     val row = action.row
     Row(
         Modifier
