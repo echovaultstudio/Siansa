@@ -1,5 +1,11 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -82,6 +88,11 @@ fun HeroPage(
     val softPx = with(density) { SOFT_EDGE.toPx() }
     val progress = (scrolledPx / heroPx).coerceIn(0f, 1f)
     val surface = MaterialTheme.colorScheme.surface
+    // The picture's colour carries on down the page under it (the buttons, the tabs, the first rows) and runs out into
+    // the page; it goes as the picture does, so the page is its own colour once the picture has scrolled away.
+    val foot = remember(color, surface) { heroFoot(color, surface) }
+    val carryPx = with(density) { HERO_CARRY.toPx() }
+    val carry = remember(foot, surface, carryPx) { arrayOfNulls<android.graphics.Paint>(CARRY_STEPS + 1) }
 
     Box(Modifier.fillMaxSize().background(surface)) {
         Box(
@@ -107,7 +118,7 @@ fun HeroPage(
                         0f to Color.Black.copy(alpha = 0.25f),
                         0.35f to Color.Transparent,
                         0.65f to color.copy(alpha = 0.35f),
-                        1f to surface,
+                        1f to foot,
                     )
                 )
             )
@@ -135,12 +146,15 @@ fun HeroPage(
         val pageModifier = Modifier.dissolveUnderBar({ washPx }, { solidPx }, { barStep }).drawBehind {
             val top = (heroPx - scrolledPx).coerceAtLeast(0f)
             val soft = (scrolledPx / softPx).coerceIn(0f, 1f)
+            // How much of the colour is left: all at rest, none once the picture is gone, as the picture fades.
+            val step = ((1f - smooth(progress)) * CARRY_STEPS).roundToInt()
+            val head = lerp(surface, foot, step / CARRY_STEPS.toFloat())
             if (soft > 0f && top > 0f) {
                 drawRect(
                     Brush.verticalGradient(
-                        0f to surface.copy(alpha = 0f),
-                        0.6f to surface.copy(alpha = 0.55f * soft),
-                        1f to surface.copy(alpha = soft),
+                        0f to head.copy(alpha = 0f),
+                        0.6f to head.copy(alpha = 0.55f * soft),
+                        1f to head.copy(alpha = soft),
                         startY = top - softPx,
                         endY = top,
                     ),
@@ -148,7 +162,21 @@ fun HeroPage(
                     size = Size(size.width, softPx),
                 )
             }
-            drawRect(surface, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
+            if (step == 0) drawRect(surface, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
+            else {
+                // Solid colours on one curve, dithered, as [softFade]: no stripes in a dark colour.
+                val paint = carry[step] ?: android.graphics.Paint().apply {
+                    isDither = true
+                    val colours = IntArray(SoftFade.STEPS + 1) { i -> SoftFade.at(head, surface, i / SoftFade.STEPS.toFloat()).toArgb() }
+                    shader = android.graphics.LinearGradient(0f, 0f, 0f, carryPx, colours, null, android.graphics.Shader.TileMode.CLAMP)
+                }.also { carry[step] = it }
+                drawIntoCanvas {
+                    it.save()
+                    it.translate(0f, top)
+                    it.nativeCanvas.drawRect(0f, 0f, size.width, size.height - top, paint)
+                    it.restore()
+                }
+            }
         }
         content(pageModifier)
 
@@ -222,6 +250,20 @@ private const val MIN_NAME_FIT = 0.6f
 
 /** How fast the picture drifts up as the page slides over it: slowly, so it seems to stay put. */
 private const val HERO_DRIFT = 0.3f
+
+/** How far down the page the picture's colour runs before it is the page's own. */
+private val HERO_CARRY = 420.dp
+
+/** The steps the carried colour goes in as the picture scrolls away (a paint is kept for each). */
+private const val CARRY_STEPS = 16
+
+/** How much of the picture's colour the page under it starts with: less on a light page, where the words are dark. */
+private const val CARRY_DARK = 0.6f
+private const val CARRY_LIGHT = 0.22f
+
+/** The colour the picture ends in and the page under it starts with: [color] laid part way over the page's own. */
+internal fun heroFoot(color: Color, surface: Color): Color =
+    lerp(surface, color.copy(alpha = 1f), if (surface.luminance() > 0.5f) CARRY_LIGHT else CARRY_DARK)
 
 /** How tall the soft edge at the top of the page is, where the picture fades into it. */
 private val SOFT_EDGE = 140.dp
