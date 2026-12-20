@@ -1,5 +1,22 @@
 package app.siansa.ui
 
+import app.siansa.data.cover
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -328,3 +345,113 @@ fun GlassType(content: @Composable () -> Unit) {
     }
     MaterialTheme(typography = set, content = content)
 }
+
+
+/**
+ * The colour at the top of a page with no picture of its own (Your Library, Search, Settings): a soft wash that runs
+ * out into the page, in the colour of the cover of what's playing, or the theme's accent, or not at all, as the Design
+ * lab's Page tops says. With nothing playing, Playing song is the accent too. Goes behind the page's content.
+ */
+@Composable
+internal fun PageTopWash(modifier: Modifier = Modifier) {
+    val choice = LocalGlassLook.current.pageTop
+    if (choice == app.siansa.data.PageTop.NONE) return
+    val graph = LocalGraph.current
+    val cover = if (choice == app.siansa.data.PageTop.SONG) {
+        val playing by graph.player.state.collectAsStateWithLifecycle()
+        playing.current?.cover
+    } else null
+    val fromCover = rememberCoverColor(cover)
+    val colour by animateColorAsState(if (cover != null) fromCover else Accent, Motion.slow(), label = "pageTop")
+    val surface = MaterialTheme.colorScheme.surface
+    PageTopWashDrawn(colour, surface, modifier)
+}
+
+/** [PageTopWash] as it's drawn, in [colour] over [surface]: three solid colours, strongest at the top. */
+@Composable
+internal fun PageTopWashDrawn(colour: Color, surface: Color, modifier: Modifier = Modifier) {
+    val light = surface.luminance() > 0.5f
+    val top = lerp(surface, colour.copy(alpha = 1f), if (light) PAGE_TOP_LIGHT else PAGE_TOP_DARK)
+    Box(
+        modifier.fillMaxWidth().height(PAGE_TOP_HEIGHT)
+            .background(Brush.verticalGradient(0f to top, 0.5f to lerp(surface, top, PAGE_TOP_HALF), 1f to surface))
+            .testTag("pageTopWash"),
+    )
+}
+
+private val PAGE_TOP_HEIGHT = 360.dp
+private const val PAGE_TOP_DARK = 0.42f
+private const val PAGE_TOP_LIGHT = 0.16f
+private const val PAGE_TOP_HALF = 0.4f
+
+/**
+ * What's behind now playing, as the Design lab's Background says, [amount] of it (0 to 1; a half is how it always
+ * was): the cover blurred, two of its colours from the top down, its colours as lights that drift, or the cover over
+ * its mirror image. [tint] is the cover's colour. The dark layer that keeps the words readable is the caller's.
+ */
+@Composable
+internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.data.PlayingBackground, amount: Float, modifier: Modifier = Modifier) {
+    val bright = playingLight(tint, 0f)
+    when (style) {
+        app.siansa.data.PlayingBackground.BLUR -> Cover(
+            coverId, 300,
+            modifier
+                .fillMaxSize()
+                .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = if (canBlur) (0.6f + 0.5f * amount).coerceAtMost(1f) else 0.45f }
+                .then(if (canBlur) Modifier.blur((30f + 80f * amount).dp) else Modifier),
+            RectangleShape,
+        )
+        app.siansa.data.PlayingBackground.GRADIENT -> Box(
+            modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to lerp(Color.Black, bright, 0.35f + 0.6f * amount),
+                    0.55f to lerp(Color.Black, tint.copy(alpha = 1f), 0.25f + 0.5f * amount),
+                    1f to pageBottomColor(tint),
+                ),
+            ),
+        )
+        app.siansa.data.PlayingBackground.GLOW -> {
+            // One slow turn, round and back; still when the phone's animations are off.
+            val drift = if (motionOn()) {
+                val turn = rememberInfiniteTransition(label = "glow")
+                turn.animateFloat(0f, 1f, infiniteRepeatable(tween(GLOW_TURN_MS, easing = LinearEasing), RepeatMode.Reverse), label = "glowDrift").value
+            } else 0.5f
+            val lights = listOf(bright, playingLight(tint, GLOW_HUE), playingLight(tint, -GLOW_HUE))
+            Box(
+                modifier.fillMaxSize().background(lerp(Color.Black, tint.copy(alpha = 1f), 0.12f)).drawBehind {
+                    val strength = 0.3f + 0.6f * amount
+                    val reach = size.maxDimension * 0.62f
+                    val at = listOf(
+                        Offset(size.width * (0.15f + 0.5f * drift), size.height * (0.18f + 0.1f * drift)),
+                        Offset(size.width * (0.9f - 0.5f * drift), size.height * (0.5f - 0.12f * drift)),
+                        Offset(size.width * (0.3f + 0.3f * drift), size.height * (0.95f - 0.15f * drift)),
+                    )
+                    lights.forEachIndexed { i, light ->
+                        drawRect(Brush.radialGradient(listOf(light.copy(alpha = strength), Color.Transparent), center = at[i], radius = reach))
+                    }
+                },
+            )
+        }
+        app.siansa.data.PlayingBackground.REFLECTION -> BoxWithConstraints(modifier.fillMaxSize().background(lerp(Color.Black, tint.copy(alpha = 1f), 0.15f))) {
+            val side = maxWidth
+            val shown = 0.35f + 0.6f * amount
+            Cover(coverId, 600, Modifier.size(side).graphicsLayer { alpha = shown }, RectangleShape)
+            // Its mirror image, straight under it, running out.
+            Cover(
+                coverId, 600,
+                Modifier.size(side).graphicsLayer { translationY = side.toPx(); scaleY = -1f; alpha = shown * 0.7f },
+                RectangleShape,
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.2f), 0.8f to Color.Black.copy(alpha = 0.85f), 1f to Color.Black)))
+        }
+    }
+}
+
+/** [tint] as a light: its hue turned by [turn] degrees, strong and bright enough to glow on black. */
+internal fun playingLight(tint: Color, turn: Float): Color {
+    val (hue, saturation, _) = hslOf(tint)
+    return Color.hsl((hue + turn).mod(360f), if (saturation < 0.12f) saturation else saturation.coerceAtLeast(0.55f), 0.5f)
+}
+
+private const val GLOW_HUE = 38f
+private const val GLOW_TURN_MS = 14_000

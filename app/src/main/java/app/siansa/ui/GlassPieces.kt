@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -149,12 +150,19 @@ private const val GLASS_CHIP_EDGE = 0.22f
 
 /**
  * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
- * source chips): glass in [ink], the colour of the words on it, with a thin edge. The chosen one is filled instead.
+ * source chips): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
+ * the Design lab's Pills and chips says. The chosen one is filled instead.
  */
-internal fun glassPillFill(ink: Color): Color = ink.copy(alpha = GLASS_CHIP_FILL)
+@Composable
+@ReadOnlyComposable
+internal fun glassPillFill(ink: Color): Color =
+    if (LocalGlassLook.current.pills == app.siansa.data.PillStyle.SOLID) MaterialTheme.colorScheme.surfaceContainerHigh else ink.copy(alpha = GLASS_CHIP_FILL)
 
-/** The thin edge of a glass pill ([glassPillFill]). */
-internal fun glassPillEdge(ink: Color): BorderStroke = BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
+/** The thin edge of a glass pill ([glassPillFill]); none on a solid one (the Design lab's Pills and chips). */
+@Composable
+@ReadOnlyComposable
+internal fun glassPillEdge(ink: Color): BorderStroke? =
+    if (LocalGlassLook.current.pills == app.siansa.data.PillStyle.SOLID) null else BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
 
 private val GLASS_PILL_EDGE = 1.dp
 

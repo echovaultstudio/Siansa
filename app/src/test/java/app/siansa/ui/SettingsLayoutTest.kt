@@ -116,7 +116,7 @@ class SettingsLayoutTest {
         // The Design lab: the whole app, now playing, the pages, then Start again; each row opens a page.
         assertEquals(listOf("Whole app", "Now playing", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "fun LabGlassScreen("))
         val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("fun LabGlassScreen(")
-        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/bottom-bar")) {
+        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/design-lab/artist", "settings/bottom-bar")) {
             assertTrue("The Design lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
         }
         assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))

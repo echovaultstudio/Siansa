@@ -174,6 +174,16 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
   all. A caller that gives a cover its own shape (round for an artist) keeps it.
 
+## Pages with no picture of their own
+
+- **Your Library, Search and every Settings page** have a soft wash at their top (`PageTopWash`): three solid colours,
+  strongest at the top, out into the page. Its colour is the playing song's cover's, the theme's accent, or there is
+  none, as the Design lab's Page tops says; one choice for every page.
+- **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
+  picture scrolls away. The Design lab can turn it off.
+- **Now playing's background** is one of four (`PlayingBackdrop`): Blur, Gradient, Animated glow or Reflection, with one
+  amount. Half is how it always looked. The dark layer over it that keeps the words readable is the same for all four.
+
 ## What isn't redrawn
 
 - **On this day**: its cards keep their own look. Only the corner, the Play button and the kicker follow these rules.

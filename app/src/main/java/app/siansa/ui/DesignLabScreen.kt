@@ -51,13 +51,14 @@ fun DesignLabScreen(nav: NavController) {
         ) {
             SettingsGroup("Whole app", tag = "lab-app") {
                 PageLink("Colours", "Light or dark, the colour scheme, the accent, boxes, text, icons and the status bar", "labColours") { nav.navigate("settings/themes") }
-                PageLink("Glass and text", "Blur, strength, corners, edge and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
+                PageLink("Glass and text", "Blur, strength, corners, edge, pills, page tops and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
             }
             SettingsGroup("Now playing", tag = "lab-playing") {
-                PageLink("Now playing", "The Play button's style and size", "labNowPlaying") { nav.navigate("settings/design-lab/now-playing") }
+                PageLink("Now playing", "The background, and the Play button's style and size", "labNowPlaying") { nav.navigate("settings/design-lab/now-playing") }
             }
             SettingsGroup("Pages", tag = "lab-pages") {
                 PageLink("Home", "Each row's look, pictures and colours, in Arrange Home", "labHome") { nav.navigate("settings/home/arrange") }
+                PageLink("Artist", "The picture's colour down the page", "labArtist") { nav.navigate("settings/design-lab/artist") }
                 PageLink("Navigation", "The bottom bar, its tabs and the mini player", "labNavigation") { nav.navigate("settings/bottom-bar") }
             }
             if (look != GlassLook.Default) {
@@ -110,6 +111,20 @@ fun LabGlassScreen(nav: NavController) {
                 SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round. Covers follow it too.", label = ::percent) { save(look.copy(corner = it)) }
                 SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
             }
+            SettingsGroup("Pills and chips", tag = "lab-pills") {
+                PickOne(
+                    "Style", look.pills, app.siansa.data.PillStyle.entries, "labPills", { it.label },
+                    hint = "The ones that aren't chosen: Your Library's filters, an artist's release types, Home's notices. Glass is see-through with a thin edge; Solid is the theme's box colour.",
+                    optionTag = { it.name },
+                ) { save(look.copy(pills = it)) }
+            }
+            SettingsGroup("Page tops", tag = "lab-page-tops") {
+                PickOne(
+                    "Colour", look.pageTop, app.siansa.data.PageTop.entries, "labPageTop", { it.label },
+                    hint = "A soft colour at the top of Your Library, Search and Settings: from the cover of what's playing, always the theme's, or none.",
+                    optionTag = { it.name },
+                ) { save(look.copy(pageTop = it)) }
+            }
             SettingsGroup("Text", tag = "lab-text") {
                 PickOne(
                     "Font", look.font, app.siansa.data.GlassFont.entries, "labFont", { it.label },
@@ -121,7 +136,32 @@ fun LabGlassScreen(nav: NavController) {
     }
 }
 
-/** Design lab › Now playing: the Play button's style and size. What now playing shows is under Settings › Player. */
+/** Design lab › Pages › Artist: whether the picture's colour runs on down the page. */
+@Composable
+fun LabArtistScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val look = settings.glassLook
+    Screen(title = "Artist", nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            SettingsGroup("Picture", tag = "lab-artist-picture") {
+                SwitchRow(
+                    "Colour down the page",
+                    "The picture's colour runs on under the buttons and the first rows, then into the page, and goes as the picture scrolls away.",
+                    look.artistCarry, tag = "labArtistCarry",
+                ) { on ->
+                    AppLog.i("Style", "Design lab: artist's colour down the page ${if (on) "on" else "off"}")
+                    graph.settings.setGlassLook(look.copy(artistCarry = on))
+                }
+            }
+        }
+    }
+}
+
+/** Design lab › Now playing: its background, and the Play button's style and size. What now playing shows is under Settings › Player. */
 @Composable
 fun LabNowPlayingScreen(nav: NavController) {
     val graph = LocalGraph.current
@@ -136,6 +176,15 @@ fun LabNowPlayingScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
+            SettingsGroup("Background", tag = "lab-background") {
+                PickOne(
+                    "Style", look.playingBackground, app.siansa.data.PlayingBackground.entries, "labBackground", { it.label },
+                    hint = "Behind now playing. Blur is the cover, enlarged and soft; Gradient is two of its colours; Animated glow is its colours as lights that drift; Reflection is the cover over its mirror image." +
+                        if (canBlur) "" else " This phone's Android can't blur, so Blur shows the cover dimmed.",
+                    optionTag = { it.name },
+                ) { save(look.copy(playingBackground = it)) }
+                SliderRow("Intensity", look.playingAmount, 0..100, "labBackgroundAmount", step = LAB_STEP, hint = "How much of it there is. 50 is how now playing always looked.", label = ::percent) { save(look.copy(playingAmount = it)) }
+            }
             SettingsGroup("Play button", tag = "lab-play") {
                 PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, hint = "On now playing, album and artist pages, and cards.", optionTag = { it.name }) { save(look.copy(playStyle = it)) }
                 SliderRow("Size", look.play, 0..100, "labPlaySize", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }

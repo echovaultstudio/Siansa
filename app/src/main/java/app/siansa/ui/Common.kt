@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.material3.TopAppBarDefaults
 import app.siansa.net.soundReady
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -525,9 +526,14 @@ fun Screen(
     actions: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // The page's own colour, the wash at its top (the Design lab's Page tops), then the bar and the page on those.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    PageTopWash()
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
                 title = { Text(beatsNamed(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (nav != null) {
@@ -544,6 +550,7 @@ fun Screen(
         // with the bars' height ([endBehindBars], [bottomBarPadding]) so its last row scrolls clear of them. It ended
         // above them before, in a straight line with the screen's colour below it.
         Box { content(padding) }
+    }
     }
 }
 

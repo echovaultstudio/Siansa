@@ -157,8 +157,8 @@ Everything about how Siansa looks is in the Design lab, by where it shows. Each 
 | Section | Rows |
 |---|---|
 | **Whole app** | **Colours** (below) · **Glass and text** (below) |
-| **Now playing** | **Now playing**: the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
-| **Pages** | **Home** opens Arrange Home, where each row's look, pictures and colours are set · **Navigation** (its own part, [below](#navigation)) |
+| **Now playing** | **Now playing**: the **Background** behind the player (**Blur**, the cover enlarged and soft, at first; **Gradient**, two of its colours; **Animated glow**, its colours as lights that drift, still when your phone's animations are off; **Reflection**, the cover over its mirror image) with its **Intensity** (50 is how it always looked), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
+| **Pages** | **Home** opens Arrange Home, where each row's look, pictures and colours are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows · **Navigation** (its own part, [below](#navigation)) |
 | **Advanced** | **Back to Siansa's look** puts the glass, the font and the Play button back; colours are kept. It shows once something is changed |
 
 ### Colours
@@ -201,7 +201,10 @@ One card in Siansa's glass look and the sliders that shape it. **Behind the card
 picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
 behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
 round; covers follow it too) and **Edge** (the thin line around a card, down to none). Each stops where words on a
-card would get hard to read. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
+card would get hard to read. **Pills and chips**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
+theme's box colour) for the ones that aren't chosen. **Page tops**: a soft colour at the top of Your Library, Search
+and Settings, from the **Playing song**'s cover (at first; the theme's colour when nothing plays), always the **Theme
+colour**, or **None**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
 font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek
 in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. What's set is kept with this login's
 settings, so a backup brings it back.

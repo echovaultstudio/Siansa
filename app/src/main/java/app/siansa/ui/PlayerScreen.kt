@@ -382,16 +382,9 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 .onSizeChanged { playerHeightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .nestedScroll(dismissOnPull),
         ) {
-            // The cover, enlarged and blurred, as the background (a darker plain version before Android 12).
-            Cover(
-                song?.cover,
-                300,
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = if (Build.VERSION.SDK_INT >= 31) 0.85f else 0.45f }
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
-                RectangleShape,
-            )
+            // What's behind the player (the Design lab's Background): the cover blurred, as always, or one of the others.
+            val look = LocalGlassLook.current
+            PlayingBackdrop(song?.cover, tint, look.playingBackground, look.playingShare)
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(

@@ -313,6 +313,9 @@ fun YourLibraryScreen(nav: NavController) {
         held = null
     }
 
+    // The wash at the page's top (the Design lab's Page tops), behind everything.
+    Box(Modifier.fillMaxSize()) {
+    PageTopWash()
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
             settings = settings,
@@ -503,6 +506,7 @@ fun YourLibraryScreen(nav: NavController) {
                 }
             }
         }
+    }
     }
 }
 

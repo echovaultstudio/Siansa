@@ -14,6 +14,15 @@ data class GlassLook(
     val play: Int = PLAY,
     val playStyle: PlayStyle = PlayStyle.SOLID,
     val font: GlassFont = GlassFont.DEFAULT,
+    /** Pills and chips that aren't chosen: glass, or the theme's solid box colour. */
+    val pills: PillStyle = PillStyle.GLASS,
+    /** The colour at the top of pages with no picture of their own (Your Library, Search, Settings). */
+    val pageTop: PageTop = PageTop.SONG,
+    /** Whether an artist's picture carries its colour on down the page under it. */
+    val artistCarry: Boolean = true,
+    /** What's behind now playing, and how much of it, 0 to 100. */
+    val playingBackground: PlayingBackground = PlayingBackground.BLUR,
+    val playingAmount: Int = PLAYING_AMOUNT,
 ) {
     /** How far the picture behind a pane is blurred, in dp. */
     val blurDp: Float get() = between(blur, BLUR_LEAST, BLUR_MOST)
@@ -35,7 +44,13 @@ data class GlassLook(
     val playDp: Float get() = between(play, PLAY_LEAST, PLAY_MOST)
 
     /** As kept in the settings: the five amounts, Play's style and the font, comma separated. */
-    fun format(): String = listOf(blur, strength, corner, edge, play, playStyle.ordinal, font.ordinal).joinToString(",")
+    fun format(): String = listOf(
+        blur, strength, corner, edge, play, playStyle.ordinal, font.ordinal,
+        pills.ordinal, pageTop.ordinal, if (artistCarry) 1 else 0, playingBackground.ordinal, playingAmount,
+    ).joinToString(",")
+
+    /** [playingAmount] as a share, 0 to 1. */
+    val playingShare: Float get() = playingAmount.coerceIn(0, 100) / 100f
 
     companion object {
         const val BLUR = 30
@@ -43,6 +58,8 @@ data class GlassLook(
         const val CORNER = 100
         const val EDGE = 10
         const val PLAY = 50
+        /** Now playing's background at the strength it always had. */
+        const val PLAYING_AMOUNT = 50
 
         const val BLUR_LEAST = 12f
         const val BLUR_MOST = 48f
@@ -59,15 +76,53 @@ data class GlassLook(
         /** Reads what [format] wrote. Anything else (nothing saved, a damaged or older value) is Siansa's own look. */
         fun parse(saved: String?): GlassLook {
             val parts = saved?.split(',')?.map { it.trim().toIntOrNull() } ?: return Default
-            // Five amounts, as first kept; then Play's style; then the font.
-            if (parts.size !in 5..7 || parts.any { it == null }) return Default
+            // Five amounts, as first kept; then Play's style; then the font; then the pills, the page tops, the
+            // artist's carried colour and now playing's background with its amount. What a kept look lacks is Siansa's own.
+            if (parts.size !in 5..12 || parts.any { it == null }) return Default
             val (blur, strength, corner, edge, play) = parts.take(5).map { it!!.coerceIn(0, 100) }
             val style = parts.getOrNull(5)?.let { PlayStyle.entries.getOrNull(it) } ?: PlayStyle.SOLID
             // A look kept before there were fonts to pick, or with one that doesn't exist, takes Siansa's own.
             val font = parts.getOrNull(6)?.let { GlassFont.entries.getOrNull(it) } ?: GlassFont.DEFAULT
-            return GlassLook(blur, strength, corner, edge, play, style, font)
+            return GlassLook(
+                blur, strength, corner, edge, play, style, font,
+                pills = parts.getOrNull(7)?.let { PillStyle.entries.getOrNull(it) } ?: PillStyle.GLASS,
+                pageTop = parts.getOrNull(8)?.let { PageTop.entries.getOrNull(it) } ?: PageTop.SONG,
+                artistCarry = parts.getOrNull(9)?.let { it != 0 } ?: true,
+                playingBackground = parts.getOrNull(10)?.let { PlayingBackground.entries.getOrNull(it) } ?: PlayingBackground.BLUR,
+                playingAmount = parts.getOrNull(11)?.coerceIn(0, 100) ?: PLAYING_AMOUNT,
+            )
         }
     }
+}
+
+/** A pill or chip that isn't chosen. Kept by its place in this list. */
+enum class PillStyle(val label: String) {
+    /** See-through, with a thin edge. */
+    GLASS("Glass"),
+    /** The theme's box colour, no edge. */
+    SOLID("Solid"),
+}
+
+/** The colour at the top of a page with no picture of its own. Kept by its place in this list. */
+enum class PageTop(val label: String) {
+    /** The colour of the cover of what's playing; the theme's colour with nothing playing. */
+    SONG("Playing song"),
+    /** The theme's accent, always. */
+    THEME("Theme colour"),
+    /** None: the page's own colour to its top. */
+    NONE("None"),
+}
+
+/** What's behind now playing. Kept by its place in this list. */
+enum class PlayingBackground(val label: String) {
+    /** The cover, enlarged and blurred. */
+    BLUR("Blur"),
+    /** Two of the cover's colours, from the top down. */
+    GRADIENT("Gradient"),
+    /** The cover's colours as soft lights that drift. */
+    GLOW("Animated glow"),
+    /** The cover, and its mirror image under it, fading out. */
+    REFLECTION("Reflection"),
 }
 
 /** How Play is drawn on a card. */

@@ -2438,6 +2438,32 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
             // sliders, with Play in each of its styles: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
             // off a phone), so the panes show their tint.
+            // The wash at the top of a page with no picture (the Design lab's Page tops): from a red cover and from the
+            // amber accent, with a title and glass pills on it; and now playing's Gradient background at three strengths.
+            Scene("page_top_wash") {
+                val surface = MaterialTheme.colorScheme.surface
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    listOf(Color(0xFF8C121E), Color(0xFFFFB547)).forEach { colour ->
+                        Box(Modifier.fillMaxWidth().height(220.dp).background(surface)) {
+                            app.siansa.ui.PageTopWashDrawn(colour, surface)
+                            Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                                Text("Your Library", style = app.siansa.ui.TextStyles.Headline, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                    app.siansa.ui.LibraryPill("Playlists", active = false) {}
+                                    app.siansa.ui.LibraryPill("Music", active = true) {}
+                                }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        listOf(0f, 0.5f, 1f).forEach { amount ->
+                            Box(Modifier.weight(1f).height(160.dp)) {
+                                app.siansa.ui.PlayingBackdrop(null, Color(0xFF2E6F9A), app.siansa.data.PlayingBackground.GRADIENT, amount)
+                            }
+                        }
+                    }
+                }
+            },
             Scene("glass_pieces") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     listOf(
