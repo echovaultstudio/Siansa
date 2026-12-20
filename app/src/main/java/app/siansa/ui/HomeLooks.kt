@@ -308,12 +308,9 @@ fun HomeHero(
     playSongs: (List<Song>, Boolean) -> Unit,
 ) {
     val songs = item.songs.ifEmpty { rowSongs }
-    // Its colours follow its row, as every other card's do (the owner, 23 Nov: "changing hero cards colours has no
-    // effect"): the row's Colours when they're a set or the songs' moods, else its picture's; filled as the row's
-    // Card colour says.
+    // Its colours follow its row, as every other card's do: the songs' moods when that's the row's Colour, else its
+    // picture's.
     val chosen = shortcutColours(item.title, item.songIds)
-    // A row with no colour of its own and its Colours chosen takes them ([shortcutLookOf] gives As Home then).
-    val look = if (chosen != null && LocalShortcutLook.current == app.siansa.data.CardLook.AS_HOME) app.siansa.data.CardLook.AS_HOME else LocalCardLook.current
     // Glass over its picture's colour (or its row's chosen two, or its own), with the words that read on it.
     val paint = glassCardPaint(chosen?.first ?: tint ?: item.colors.first, chosen?.second ?: tint ?: item.colors.second)
     val words = paint.text
