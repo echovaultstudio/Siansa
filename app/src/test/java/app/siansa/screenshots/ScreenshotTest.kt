@@ -77,9 +77,6 @@ import app.siansa.net.SubsonicApi
 import app.siansa.ui.ServerKindChips
 import app.siansa.ui.MenuRow
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -1972,15 +1969,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // are open, when it closes them (the owner, 9 Nov).
             Scene("lyrics_button") {
                 OnPlayer {
-                    Row(Modifier.background(Color(0xFF2A1F3D)).padding(Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    Row(Modifier.background(Color(0xFF2A1F3D)).padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
                         app.siansa.ui.LyricsButton(enabled = true) {}
                         app.siansa.ui.LyricsButton(enabled = false) {}
                         app.siansa.ui.LyricsButton(enabled = true, open = true) {}
-                        // The other buttons that float over the player, each on its disc of glass: the queue, close,
-                        // and more while there's no song to have options for.
-                        app.siansa.ui.RoundIcon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue") {}
-                        app.siansa.ui.GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Close", iconSize = app.siansa.ui.IconSize.Big) {}
-                        app.siansa.ui.GlassIconButton(Icons.Rounded.MoreVert, "Song options", enabled = false) {}
                     }
                 }
             },

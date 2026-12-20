@@ -769,7 +769,7 @@ internal fun PlayerTop(
 private fun TopRow(song: Song?, label: String, mix: String?, onClose: () -> Unit, onAlbum: () -> Unit, onMenu: () -> Unit, onSleep: () -> Unit) {
     val timerRunning = LocalGraph.current.sleepTimer.state.collectAsStateWithLifecycle().value != null
     Row(Modifier.fillMaxWidth().testTag("playerTopRow"), verticalAlignment = Alignment.CenterVertically) {
-        GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Close", iconSize = IconSize.Big, onClick = onClose)
+        IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close", Modifier.size(IconSize.Big)) }
         if (timerRunning) Spacer(Modifier.size(48.dp))  // spacing: exact (the width of the button it balances)
         Column(Modifier.weight(1f).clickable(enabled = mix != null || song?.albumId != null, onClick = onAlbum), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.testTag("playingFrom"))
@@ -782,7 +782,7 @@ private fun TopRow(song: Song?, label: String, mix: String?, onClose: () -> Unit
             )
         }
         SleepIndicator(onClick = onSleep)
-        GlassIconButton(Icons.Rounded.MoreVert, "Song options", enabled = song != null, onClick = onMenu)
+        IconButton(onClick = onMenu, enabled = song != null) { Icon(Icons.Rounded.MoreVert, "Song options") }
     }
 }
 
