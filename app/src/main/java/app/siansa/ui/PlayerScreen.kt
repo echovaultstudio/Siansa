@@ -75,7 +75,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -114,13 +113,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -223,12 +221,15 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     val hasInfo = song != null && !OutsideMedia.isOutside(song.id)
     // The cover and, beside it, the second page (docs/glass/rules.md › Now playing): the artist and the song, in the
     // cover's place. They move with the finger, as Search and Discover do.
-    val pages = rememberPagerState { if (hasInfo) 2 else 1 }
-    val pageMoves = motionOn()
+    val pages = remember { PlayerPages() }
+    pages.moves = motionOn()
+    // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
+    pages.slidePx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     fun showPage(page: Int) {
-        scope.launch { if (pageMoves) pages.animateScrollToPage(page) else pages.scrollToPage(page) }
+        scope.launch { pages.show(page) }
     }
-    BackHandler(enabled = pages.currentPage == 1 && !queueOpen && !lyricsOpen) { showPage(0) }
+    LaunchedEffect(hasInfo) { if (!hasInfo) pages.at.snapTo(0f) }
+    BackHandler(enabled = pages.onSecond && !queueOpen && !lyricsOpen) { showPage(0) }
     // The cover's colour, for the page, the cards under the player and the lyrics screen.
     val tint = rememberCoverColor(song?.cover)
     // The seek bar, Play, the liked heart and where it plays take the cover's colour (issues #970, #998).
@@ -460,7 +461,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         // The name, artist and heart stay where they are. A drag left or right on them moves the pages with
                         // the finger. The filled heart takes the cover's colour.
                         WithAccent(dynamic?.controls, dynamic?.onControls) {
-                            Box(if (hasInfo) Modifier.pageDrag(pages, pageMoves) else Modifier) {
+                            Box(if (hasInfo) Modifier.pageDrag(pages).testTag("playerTitleSwipe") else Modifier) {
                                 TitleRow(
                                     song,
                                     liked = song != null && heartChanges.let { graph.favorites.isLiked(song) },
@@ -1291,52 +1292,65 @@ internal fun pageAfterDrag(position: Float, velocity: Float): Int = when {
 
 private const val PAGE_FLICK = 600f
 
+/** How a page comes to rest once let go: quick, with no bounce past its place. */
+private val PAGE_GLIDE = androidx.compose.animation.core.spring<Float>(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+
 /**
- * A drag across now playing's name moves its two pages with the finger, and lets go onto the nearer one
- * ([pageAfterDrag]). A screen reader gets the same as an action on the name.
+ * Where now playing's two pages are: [at] runs from 0, the cover, to 1, the second page, and follows a finger between
+ * them. They are moved by hand and not by a pager, which cuts what it holds at its own edges: the cover's shadow, cut
+ * there, showed as a dark frame round it.
+ */
+internal class PlayerPages {
+    val at = Animatable(0f)
+    var moves = true
+    var slidePx = 1f
+
+    /** Whether the second page is the one shown, or the nearer. */
+    val onSecond: Boolean get() = at.targetValue >= 0.5f
+
+    suspend fun dragBy(dx: Float) = at.snapTo((at.value - dx / slidePx).coerceIn(0f, 1f))
+
+    /** Lets go onto [page], carrying the finger's [velocity] (px a second) into the glide. */
+    suspend fun show(page: Int, velocity: Float = 0f) {
+        if (moves) at.animateTo(page.toFloat(), PAGE_GLIDE, initialVelocity = -velocity / slidePx) else at.snapTo(page.toFloat())
+    }
+}
+
+/**
+ * A drag here moves now playing's two pages with the finger, and lets go onto the nearer one ([pageAfterDrag]): on the
+ * name, and on the second page itself. A screen reader gets the same as an action.
  */
 @Composable
-private fun Modifier.pageDrag(pages: PagerState, moves: Boolean): Modifier {
+private fun Modifier.pageDrag(pages: PlayerPages): Modifier {
     val scope = rememberCoroutineScope()
-    val drag = rememberDraggableState { dx -> pages.dispatchRawDelta(-dx) }
-    fun show(page: Int) {
-        scope.launch { if (moves) pages.animateScrollToPage(page) else pages.scrollToPage(page) }
-    }
+    val drag = rememberDraggableState { dx -> scope.launch { pages.dragBy(dx) } }
     return this
-        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> show(pageAfterDrag(pages.currentPage + pages.currentPageOffsetFraction, velocity)) })
+        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.show(pageAfterDrag(pages.at.value, velocity), velocity) })
         .semantics {
-            customActions = listOf(CustomAccessibilityAction(if (pages.currentPage == 1) "Show the cover" else "About the artist and this song") { show(1 - pages.currentPage); true })
+            customActions = listOf(
+                CustomAccessibilityAction(if (pages.onSecond) "Show the cover" else "About the artist and this song") {
+                    scope.launch { pages.show(if (pages.onSecond) 0 else 1) }
+                    true
+                },
+            )
         }
-        .testTag("playerTitleSwipe")
 }
 
 /**
- * The cover's place on now playing, holding the [cover] and the second page ([info]) side by side. The pages reach the
- * screen's edges, so one leaves there as the other comes in. On the cover a sideways swipe changes the song, so the
- * pages only move from the name ([pageDrag]); on the second page a swipe right on it brings the cover back.
+ * The cover's place on now playing, holding the [cover] and the second page ([info]) side by side, a screen's width
+ * apart. On the cover a sideways swipe changes the song, so the pages only move from the name; on the second page a
+ * drag on it moves them too.
  */
 @Composable
-private fun CoverPages(pages: PagerState, cover: @Composable () -> Unit, info: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-        HorizontalPager(
-            pages,
-            Modifier.fillMaxSize().bleed(Space.Section).testTag("playerPages"),
-            contentPadding = PaddingValues(horizontal = Space.Section),
-            pageSpacing = Space.Section,
-            userScrollEnabled = pages.currentPage == 1,
-            beyondViewportPageCount = 1,
-        ) { page ->
-            if (page == 0) cover() else info()
+private fun CoverPages(pages: PlayerPages, cover: @Composable () -> Unit, info: @Composable () -> Unit) {
+    // The second page is only there once it starts to come in.
+    val infoShown by remember { derivedStateOf { pages.at.value > 0f } }
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("playerPages")) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pages.at.value * pages.slidePx }) { cover() }
+        if (infoShown) {
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - pages.at.value) * pages.slidePx }.pageDrag(pages)) { info() }
         }
     }
-}
-
-/** Lays its content out [side] wider at each end than its own place, over the page's margins. */
-private fun Modifier.bleed(side: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val extra = side.roundToPx()
-    val width = constraints.maxWidth + 2 * extra
-    val placed = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placed.height) { placed.place(-extra, 0) }
 }
 
 

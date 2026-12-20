@@ -399,12 +399,18 @@ internal fun PlayerInfoPanes(
     Column(
         modifier
             .testTag("playerInfoPage")
-            // Where there's more below, the page fades out at its foot instead of being cut through a line of words.
+            // Where there's more above or below, the page fades out there instead of being cut through a line of words.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
+                val fade = INFO_FADE.toPx()
+                if (scroll.canScrollBackward) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
+                        topLeft = Offset.Zero, size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+                    )
+                }
                 if (scroll.canScrollForward) {
-                    val fade = INFO_FADE.toPx()
                     drawRect(
                         Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
                         topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn,
@@ -417,7 +423,8 @@ internal fun PlayerInfoPanes(
     ) {
         if (artist != null) {
             Column(
-                Modifier.fillMaxWidth().clip(glassPieceShape).clickable(onClickLabel = "Open artist", role = Role.Button, onClick = onOpenArtist).testTag("aboutArtist"),
+                // Not clipped to a shape: a rounded corner would cut the first letter at its top.
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Open artist", role = Role.Button, onClick = onOpenArtist).testTag("aboutArtist"),
                 verticalArrangement = Arrangement.spacedBy(Space.Medium),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
@@ -440,7 +447,7 @@ internal fun PlayerInfoPanes(
             Box(Modifier.fillMaxWidth().height(INFO_LINE).background(Color.White.copy(alpha = INFO_LINE_ALPHA)).testTag("playerInfoLine")) // spacing: exact (a hairline)
         }
         if (song != null) {
-            Column(Modifier.fillMaxWidth().clip(glassPieceShape).clickable(onClickLabel = "Song details", onClick = onOpenDetails).testTag("aboutSong")) {
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Song details", onClick = onOpenDetails).testTag("aboutSong")) {
                 if (song.stars != null) AboutRating(song.stars, line = song.cells.isNotEmpty() || song.stream != null, onRate = onRate)
                 if (song.stream != null) {
                     StreamPath(song.stream.first, song.stream.second, boxed = false)
