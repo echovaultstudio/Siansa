@@ -25,8 +25,8 @@ Android 12 there is no blur: the pane is the picture's main colour, darkened, as
 
 ## Type
 
-One family, **Manrope**, in four weights (400, 500, 600, 700). The sizes are the design set's; only the face and
-weights change.
+One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa's own, or **Nunito**, **Geologica** or
+**Manrope** from the Design lab. The sizes are the design set's; only the face and weights change.
 
 | Style | Size / line | Weight | Used for |
 |---|---|---|---|
@@ -163,8 +163,10 @@ They keep setting the panes that have no picture: the boxes of the settings page
    Settings › Player › Buttons is retired.
 5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
 
-6. **The font is Manrope**: one file for every weight, with Latin, Cyrillic
-   and Greek letters. Its script list is checked before it goes in.
+6. **The font is Rubik**, softer than Manrope, which was tried first; the Design lab also offers Nunito, Geologica
+   and Manrope. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
+   too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
+   goes in.
 7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
 
 ## The Design lab
