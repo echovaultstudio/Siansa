@@ -79,7 +79,7 @@ fun DesignLabScreen(nav: NavController) {
             SettingsGroup("Text", tag = "lab-text") {
                 PickOne(
                     "Font", look.font, app.siansa.data.GlassFont.entries, "labFont", { it.label },
-                    hint = "The letters of every page in the glass look. Rubik and Nunito have no Greek letters; those show in the phone's own font.",
+                    hint = "The letters of every page in the glass look. Original is the phone's own font. Letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's font.",
                     optionTag = { it.name },
                 ) { save(look.copy(font = it)) }
             }
