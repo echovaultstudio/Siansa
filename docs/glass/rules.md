@@ -128,7 +128,7 @@ Today's layout, in the one look:
 The six parts are spaced evenly down the screen, whatever its height.
 
 - **A drag left on the name and artist** slides the cover out and the second page in, in the cover's place, with the
-  finger, as Search and Discover move. The page is the artist, a thin line, then the song, on the player's own
+  finger, as Search and Discover move (moved by hand, not by a pager, which would cut the cover's shadow). The page is the artist, a thin line, then the song, on the player's own
   background with no panes; it scrolls when there's more than fits. Every other part stays where it is, the name
   included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
   menu opens the page too.
