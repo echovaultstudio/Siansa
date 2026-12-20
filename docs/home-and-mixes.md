@@ -58,11 +58,12 @@ away. Under it, **Create a card** makes a card of your own, first on Home and it
 a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
 [Your cards](#your-cards)).
 
-Every card on Home is glass over its own picture: Today's mix, the book and podcast cards, Made for you, Radios and
-the other generated tiles each take the colour of their own cover, blurred behind them on Android 12 and newer, dark
-with white words on a dark theme and pale with dark words on a light one. A card with no picture (a radio, a genre)
-takes its own two colours the same way. There is no colour to pick for the whole of Home. Shortcut tiles stay plain
-unless their section has a colour of its own (under its cog).
+Every coloured card on Home has one soft tone: shortcut tiles, Radios, genres, Made for you and the other generated
+tiles each take the colour of their own cover (or their own two colours when they have no picture) at the same
+softness and brightness, with a mild fade across them and white words, on a light theme as on a dark one. A yellow
+card is a little deeper than a blue one, so its words still read. Today's mix, a hero and a book card also keep their
+picture, blurred behind them on Android 12 and newer. There is no colour to pick for the whole of Home. Shortcut tiles
+stay plain unless their section has a colour of its own (under its cog).
 
 **Spacing** sets the gap between every section at once, from Tight to Airy. **Sections** is a row per section, with
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the

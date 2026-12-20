@@ -41,6 +41,21 @@ One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa'
 | Small | 12 / 16 | 400 | A row's or tile's second line |
 | Kicker | 11 / 16 | 600, capitals, spaced 1.3 | The small line over a card's name, a group's heading |
 
+## The card colour
+
+Every coloured card has one colour rule: a shortcut tile, a radio, a genre, a generated mix, a banner, a hero.
+
+| Part | Rule |
+|---|---|
+| **Hue** | The card's own: its picture's main colour, or its own two when it has no picture. With a row's Colour set to By mood, its songs' moods. |
+| **Tone** | The same for every card: one softness and one brightness, whatever the cover. A row of cards reads as one family. A grey cover gives a grey card. |
+| **Fade** | Mild, from the top left to the bottom right: towards the card's second colour when it has two, else a little round the colour wheel and a little deeper. |
+| **Words** | White, on every card. The brightness comes down, hue by hue, until they read (4 to 1 at least): a yellow card is deeper than a blue one. |
+| **Theme** | The same on a light page as on a dark one. |
+| **Large cards** | Today's mix, a hero and a book card keep their picture, blurred and dimmed, over the colour. |
+
+In code: `softCardColour`, `softCardPaint`, `cardPaint`.
+
 ## Buttons
 
 | Button | Rule |

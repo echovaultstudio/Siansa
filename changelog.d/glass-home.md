@@ -1,4 +1,4 @@
 ### Changed
-- **Home's cards are glass over their own picture.** Today's mix, heroes, banners, book cards and the generated tiles take their cover's colour, with the cover blurred behind them on Android 12 and newer: dark with white words on a dark theme, pale with dark words on a light one. Their buttons are glass too.
+- **One soft colour for every card.** Shortcut tiles, Radios, genres, banners and generated mixes take their cover's colour at the same softness and brightness, with a mild fade and white words on every one, in light and dark. Today's mix, heroes and book cards keep their cover blurred behind them. Their buttons are glass.
 - **Fewer picture and colour choices.** Pictures: Auto, Mosaic, One cover and Siansa Beats. Colour: As Home, From its cover and By mood. A row set to one that's gone (Glow, Frost, Aura, Poster, Stickers, Taped, Cut-outs; Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono) shows the first of these. Arrange Home no longer has a colour for every card.
 - **Home's round button is your picture.** The photo, or the letters on a colour, from the top of Settings, with the filter's ring, the casting dot and the sync ring round it.

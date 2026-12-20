@@ -160,16 +160,16 @@ fun Modifier.glassEdge(shape: Shape): Modifier {
 fun Modifier.glassPlain(shape: Shape): Modifier = background(MaterialTheme.colorScheme.surfaceContainerHigh, shape).glassEdge(shape)
 
 /**
- * The picture [coverId] behind a card's content, blurred and dimmed as a pane has it: the first thing in the card's
- * box. Nothing where there's no picture or no blur (before Android 12): the card's own fill shows.
+ * The picture [coverId] behind a large card's content (Today's mix, a hero, a book), blurred and dimmed: the first
+ * thing in the card's box. Nothing where there's no picture or no blur (before Android 12): the card's own fill shows.
  */
 @Composable
 fun BoxScope.GlassBackdrop(coverId: String?) {
     if (coverId == null || !canBlur) return
     val look = LocalGlassLook.current
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Cover(coverId, GLASS_COVER_PX, Modifier.matchParentSize().graphicsLayer { scaleX = BEHIND_SCALE; scaleY = BEHIND_SCALE }.blur(look.blurDp.dp), RectangleShape)
-    Box(Modifier.matchParentSize().background((if (dark) Color.Black else Color.White).copy(alpha = look.dim)))
+    // Dimmed dark on a light page too: a card's words are white on both.
+    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = look.dim)))
 }
 
 /** The picture behind a pane is asked for this small: it's only ever seen blurred. */

@@ -311,8 +311,8 @@ fun HomeHero(
     // Its colours follow its row, as every other card's do: the songs' moods when that's the row's Colour, else its
     // picture's.
     val chosen = shortcutColours(item.title, item.songIds)
-    // Glass over its picture's colour (or its row's chosen two, or its own), with the words that read on it.
-    val paint = glassCardPaint(chosen?.first ?: tint ?: item.colors.first, chosen?.second ?: tint ?: item.colors.second)
+    // Its picture's colour (or its row's chosen two, or its own) in the one soft tone, under white words.
+    val paint = softCardPaint(chosen?.first ?: tint ?: item.colors.first, chosen?.second ?: tint ?: item.colors.second)
     val words = paint.text
     val shape = glassCardShape
     val onPlay: (() -> Unit)? = item.play ?: songs.takeIf { it.isNotEmpty() }?.let { { playSongs(it, false) } } ?: play
@@ -552,7 +552,7 @@ private fun ItemArt(item: HomeItem, modifier: Modifier) {
 @Composable
 private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: () -> Unit, play: (() -> Unit)?, songs: List<Song>) {
     val colors = tileColors(id)
-    val paint = glassCardPaint(colors.first, colors.second)
+    val paint = softCardPaint(colors.first, colors.second)
     val words = paint.text
     val shape = glassCardShape
     val playback = if (play != null && songs.isNotEmpty()) rememberListPlayback(songs) else ListPlayback.IDLE
