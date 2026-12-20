@@ -12,7 +12,7 @@ data class GlassLook(
     val corner: Int = CORNER,
     val edge: Int = EDGE,
     val play: Int = PLAY,
-    val playStyle: PlayStyle = PlayStyle.GLASS,
+    val playStyle: PlayStyle = PlayStyle.SOLID,
     val font: GlassFont = GlassFont.DEFAULT,
 ) {
     /** How far the picture behind a pane is blurred, in dp. */
@@ -100,7 +100,7 @@ enum class GlassFont(val label: String) {
     ;
 
     companion object {
-        val DEFAULT = RUBIK
+        val DEFAULT = ORIGINAL
     }
 }
 

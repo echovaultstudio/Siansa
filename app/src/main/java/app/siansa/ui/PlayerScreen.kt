@@ -72,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -222,6 +223,12 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     // The cover and, beside it, the second page (docs/glass/rules.md › Now playing): the artist and the song, in the
     // cover's place. They move with the finger, as Search and Discover do.
     val pages = remember { PlayerPages() }
+    // How much of the queue is still below the screen: 1 all of it (closed), 0 none (open). A swipe up moves it with
+    // the finger; let go and it carries on up, or goes back down.
+    val queueLift = remember { Animatable(if (queueOpen) 0f else 1f) }
+    var playerHeightPx by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(queueOpen) { queueLift.animateTo(if (queueOpen) 0f else 1f, QueueSpring) }
+    val queueShown by remember { derivedStateOf { queueLift.value < 1f } }
     pages.moves = motionOn()
     // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
     pages.slidePx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
@@ -314,6 +321,12 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     val dismissOnPull = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // The queue, part way up under the finger, goes back down with it before anything else moves.
+                if (!queueOpen && queueLift.value < 1f && available.y > 0f && source == NestedScrollSource.UserInput) {
+                    up = (up + available.y).coerceAtMost(0f)
+                    scope.launch { queueLift.snapTo((queueLift.value + available.y / playerHeightPx).coerceIn(0f, 1f)) }
+                    return Offset(0f, available.y)
+                }
                 val pulled = dismissedPx()
                 if (pulled > 0f && available.y < 0f) {
                     val used = max(available.y, -pulled)
@@ -335,10 +348,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 }
                 if (available.y < 0f) {
                     up += available.y
-                    if (swipeOpensQueue(-up, 0f)) {
-                        up = 0f
-                        queueOpen = true
-                    }
+                    // The queue comes up with the finger.
+                    if (!queueOpen) scope.launch { queueLift.snapTo((queueLift.value + available.y / playerHeightPx).coerceIn(0f, 1f)) }
                     return Offset(0f, available.y)
                 }
                 return Offset.Zero
@@ -348,10 +359,15 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 val pulled = -up
                 up = 0f
                 if (dismissedPx() > 0f) {
-                    dismissSheet.settle(available.y)
+                    // A pull that began on the second page while it was read closes by how far it went, not how fast.
+                    dismissSheet.settle(if (pages.readingPull && pages.onSecond) 0f else available.y)
                     return available
                 }
-                if (swipeOpensQueue(pulled, -available.y)) queueOpen = true
+                if (!queueOpen && queueLift.value < 1f) {
+                    if (swipeOpensQueue(pulled, -available.y)) queueOpen = true
+                    else scope.launch { queueLift.animateTo(1f, QueueSpring) }
+                    return available
+                }
                 return Velocity.Zero
             }
         }
@@ -364,6 +380,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 // One solid card: everything is clipped to it (the enlarged, blurred cover used to show through).
                 .clipToBounds()
                 .background(Color.Black)
+                .onSizeChanged { playerHeightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .nestedScroll(dismissOnPull),
         ) {
             // The cover, enlarged and blurred, as the background (a darker plain version before Android 12).
@@ -441,10 +458,11 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             topGap = topGap,
                             row = topRow,
                             cover = {
-                                if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel)
-                                else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel) }) {
+                                if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
+                                else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
                                     PlayerInfo(
                                         song,
+                                        onPullAtTop = { pages.readingPull = it },
                                         stars = rating.takeIf { rates && style.stars.showsInAbout },
                                         playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
                                         onRate = ::rate,
@@ -579,12 +597,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
             }
             if (sleepOpen) SleepTimerSheet(hasSong = song != null) { sleepOpen = false }
 
-            // The queue slides up over the player.
-            AnimatedVisibility(
-                visible = queueOpen,
-                enter = slideInVertically(tween(230, easing = FastOutSlowInEasing)) { it },
-                exit = slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { it },
-            ) {
+            // The queue comes up over the player: with the finger on a swipe up, by itself from its button.
+            if (queueShown || queueOpen) {
                 // Back closes the queue first, also when it was opened over the lyrics.
                 BackHandler(enabled = queueOpen) { queueOpen = false }
                 // Swipe down anywhere on the queue to close it: the list scrolls back to the top first,
@@ -631,7 +645,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                     Modifier
                         .fillMaxSize()
                         .onSizeChanged { panelHeight = it.height.toFloat().coerceAtLeast(1f) }
-                        .graphicsLayer { translationY = queueY }
+                        .graphicsLayer { translationY = queueY + queueLift.value * panelHeight }
                         .background(QUEUE_SHEET)
                         .nestedScroll(connection)
                         .pointerInput(Unit) {
@@ -672,7 +686,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
  * slides out, and the new cover slides in from the other side. Tap opens the album.
  */
 @Composable
-private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null) {
+private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null, onHold: (() -> Unit)? = null) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
@@ -719,7 +733,13 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                         scope.launch { offset.snapTo(offset.value + dx) }
                     }
                 }
-                .clickable(enabled = song?.albumId != null, onClick = onTap)
+                // A tap opens the album; held, the cover opens the song's menu (the ⋮'s).
+                .combinedClickable(
+                    enabled = song != null,
+                    onClick = { if (song?.albumId != null) onTap() },
+                    onLongClick = onHold,
+                    onLongClickLabel = "More for this song",
+                )
         BigCover(song?.cover, song?.albumId, coverModifier, coverShape)
         SlideCoverLabel(slideLabel, Modifier.fillMaxSize().clip(coverShape))
     }
@@ -1271,14 +1291,17 @@ internal fun surpriseLabel(surprise: Int): String = when {
 
 
 /**
- * Whether a swipe up on now playing opens the queue: the finger has gone [upPx] up, or left going up at [speed] px a
- * second after a short way.
+ * Whether the queue, brought up with the finger, opens when it's let go: the finger has gone a little way up ([upPx])
+ * and didn't leave going quickly down ([speed] px a second, up above zero). So a short swipe up is enough: the queue
+ * never slides back for not being pulled far.
  */
-internal fun swipeOpensQueue(upPx: Float, speed: Float): Boolean = upPx > QUEUE_SWIPE_PX || (upPx > QUEUE_PULL_PX && speed > QUEUE_FLICK)
+internal fun swipeOpensQueue(upPx: Float, speed: Float): Boolean = upPx > QUEUE_PULL_PX && speed > -QUEUE_FLICK
 
-/** How far up a slow swipe goes before the queue opens, and how fast a short one has to be (px, px a second). */
-private const val QUEUE_SWIPE_PX = 160f
+/** How fast downward the finger has to leave for a queue brought part way up to go back down (px a second). */
 private const val QUEUE_FLICK = 1200f
+
+/** How the queue carries on up, or goes back down, once let go: quick, with no bounce. */
+private val QueueSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Which of now playing's two pages a drag ends on: where it was let go ([position], 0 the cover to 1 the second page)
@@ -1301,6 +1324,8 @@ private val PAGE_GLIDE = androidx.compose.animation.core.spring<Float>(stiffness
  * there, showed as a dark frame round it.
  */
 internal class PlayerPages {
+    /** The second page is being pulled down from its top: the player gives way slowly, and closes only by distance. */
+    var readingPull = false
     val at = Animatable(0f)
     var moves = true
     var slidePx = 1f
