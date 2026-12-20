@@ -115,9 +115,6 @@ private suspend fun appearsOnOf(graph: app.siansa.AppGraph, page: ArtistPage): L
 // (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
 private val HERO = 308.dp
 
-/** About how far down the carried colour the release types sit, under the buttons (0 the picture's foot, 1 its end). */
-private const val TABS_DOWN = 0.2f
-
 /** The dark band at the foot of the artist's picture, behind the name at rest. */
 private val HERO_NAME_BAND = 120.dp
 
@@ -362,12 +359,9 @@ private fun ArtistContent(nav: NavController, id: String) {
                 if (types.isNotEmpty()) {
                     // Hidden behind the pinned copy under the title bar once scrolled that far.
                     item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                        // The chosen one in the page's Play colour, so the two match. The row's end fades into the
-                        // picture's colour where the row sits on it.
-                        val heroPx = with(LocalDensity.current) { HERO.toPx() }
+                        // The chosen one in the page's Play colour, so the two match.
                         ReleaseTypeTabs(
-                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
-                            fade = heroCarryAt(tint, MaterialTheme.colorScheme.surface, scrolled / heroPx, TABS_DOWN), moreInset = ARTIST_MORE_INSET,
+                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), moreInset = ARTIST_MORE_INSET,
                             chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }
