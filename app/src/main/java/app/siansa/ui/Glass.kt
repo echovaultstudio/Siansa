@@ -134,6 +134,44 @@ fun GlassCoverPane(
     )
 }
 
+/**
+ * A pane's edge and top light alone, in [shape], for a card that fills itself (Home's cards, in their picture's
+ * colour): put it after the fill, on a card already clipped to [shape].
+ */
+@Composable
+fun Modifier.glassEdge(shape: Shape): Modifier {
+    val look = LocalGlassLook.current
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val edge = (if (dark) Color.White else Color.Black).copy(alpha = look.edgeAlpha)
+    return this
+        .then(if (look.edgeAlpha > 0f) Modifier.border(BorderStroke(HAIRLINE, edge), shape) else Modifier)
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.horizontalGradient(0f to Color.Transparent, 0.15f to Color.White.copy(alpha = TOP_LIGHT), 0.85f to Color.White.copy(alpha = TOP_LIGHT), 1f to Color.Transparent),
+                topLeft = Offset(0f, 0f),
+                size = Size(size.width, HAIRLINE.toPx()),
+            )
+        }
+}
+
+/** A plain pane's fill, for a card with no picture or colour of its own: the theme's box colour under [glassEdge]. */
+@Composable
+fun Modifier.glassPlain(shape: Shape): Modifier = background(MaterialTheme.colorScheme.surfaceContainerHigh, shape).glassEdge(shape)
+
+/**
+ * The picture [coverId] behind a large card's content (Today's mix, a hero, a book), blurred and dimmed: the first
+ * thing in the card's box. Nothing where there's no picture or no blur (before Android 12): the card's own fill shows.
+ */
+@Composable
+fun BoxScope.GlassBackdrop(coverId: String?) {
+    if (coverId == null || !canBlur) return
+    val look = LocalGlassLook.current
+    Cover(coverId, GLASS_COVER_PX, Modifier.matchParentSize().graphicsLayer { scaleX = BEHIND_SCALE; scaleY = BEHIND_SCALE }.blur(look.blurDp.dp), RectangleShape)
+    // Dimmed dark on a light page too: a card's words are white on both.
+    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = look.dim)))
+}
+
 /** The picture behind a pane is asked for this small: it's only ever seen blurred. */
 private const val GLASS_COVER_PX = 64
 

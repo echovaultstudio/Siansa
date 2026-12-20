@@ -41,6 +41,20 @@ One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa'
 | Small | 12 / 16 | 400 | A row's or tile's second line |
 | Kicker | 11 / 16 | 600, capitals, spaced 1.3 | The small line over a card's name, a group's heading |
 
+## The card colour
+
+Every coloured card has one colour rule: a shortcut tile, a radio, a genre, a generated mix, a banner, a hero.
+
+| Part | Rule |
+|---|---|
+| **A card with colours of its own** | Filled with them as they are: the bright one at the top left running into the deep one at the bottom right, as radios and genres have always been. |
+| **A card coloured by its picture, or by mood** | The same style, made from the picture's (or the mood's) hue: strong and of a middling brightness at the top left, much deeper at the bottom right and a little round the colour wheel. A grey cover gives a grey card. |
+| **Words** | White, on every card. The colours cards are given are drawn for white words and kept as they are, the bright orange and yellow ones included. A pair plainly too pale for them is made rich first, and a picture's colour comes down in brightness, hue by hue, until white reads on it (3 to 1 at least): a yellow card from a cover is deeper than a blue one. |
+| **Theme** | The same on a light page as on a dark one. |
+| **Large cards** | Today's mix, a hero and a book card keep their picture, blurred and dimmed, over the colour. |
+
+In code: `ownCardPaint`, `richCardPaint`, `richCardColour`, `cardPaint`.
+
 ## Buttons
 
 | Button | Rule |

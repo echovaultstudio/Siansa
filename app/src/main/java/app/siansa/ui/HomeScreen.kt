@@ -102,7 +102,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(nav: NavController) {
+fun HomeScreen(nav: NavController) = GlassType { HomeContent(nav) }
+
+/** Home itself, under the glass look's type ([GlassType]). */
+@Composable
+private fun HomeContent(nav: NavController) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val launch = rememberPlayLauncher()
@@ -474,6 +478,8 @@ fun HomeScreen(nav: NavController) {
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
                     rolling = dice.rolling, rolls = dice.rolls,
                     sync = menuSync.ring, onHold = menuSync.syncAll,
+                    // The login's own picture fills the button (a photo, or letters on a colour).
+                    picture = { ProfilePicture(homeSettings, MENU_CIRCLE) },
                 )
             }
         }
@@ -876,10 +882,11 @@ private fun HeroMix(
             .fillMaxWidth()
             // The gap above it is Home's, from Arrange Home's Spacing (the owner, 30 Nov): it had its own, whatever the slider said.
             .padding(start = Space.Page, end = Space.Page, top = bareGap())
-            .clip(RoundedCornerShape(Corner.Card))
-            .cardFill(paint, RoundedCornerShape(Corner.Card))
+            .clip(glassCardShape)
+            .cardFill(paint, glassCardShape)
             .clickable(onClick = onOpen),
     ) {
+        GlassBackdrop(mix.songs.firstOrNull()?.cover)
         Column(Modifier.padding(Space.Page)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CardPicture(app.siansa.data.albumCovers(mix.songs), null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))
@@ -967,7 +974,7 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
         return
     }
     val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style,
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style.now,
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
 }
 
@@ -1187,8 +1194,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit,
 ) = item(key = key) {
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalSectionTitleShown provides titleShown, LocalGridSize provides gridSize, LocalCardLook provides cardLook,
-        LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON), LocalCardNames provides names, LocalCrateSize provides crateSize, LocalLookVariant provides variant, LocalPictureStyle provides picture, LocalHeroCardPictures provides heroCardPicture, LocalCardLines provides lines, LocalPictureColours provides pictureColours, LocalShortcutLook provides shortcutLook, LocalCoverGridSize provides coverGrid,
+        LocalSectionTitleShown provides titleShown, LocalGridSize provides gridSize, LocalCardLook provides cardLook.now,
+        LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON), LocalCardNames provides names, LocalCrateSize provides crateSize, LocalLookVariant provides variant, LocalPictureStyle provides picture.now, LocalHeroCardPictures provides heroCardPicture.now, LocalCardLines provides lines, LocalPictureColours provides pictureColours.now, LocalShortcutLook provides shortcutLook?.now, LocalCoverGridSize provides coverGrid,
     ) {
         // As tall as it was while it loads (the owner, 30 Nov): the page is laid out as it was left. In a column, as
         // a list's item sets what it holds one under the other.

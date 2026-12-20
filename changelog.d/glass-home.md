@@ -1,0 +1,4 @@
+### Changed
+- **One colour style for every card.** A strong colour running into a deep one, with white words on every card, in light and dark. Radios and genres keep their own colours; shortcut tiles and generated mixes with a cover take the cover's colour in the same style. Today's mix, heroes and book cards keep their cover blurred behind them. Their buttons are glass.
+- **Fewer picture and colour choices.** Pictures: Auto, Mosaic, One cover and Siansa Beats. Colour: As Home, From its cover and By mood. A row set to one that's gone (Glow, Frost, Aura, Poster, Stickers, Taped, Cut-outs; Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono) shows the first of these. Arrange Home no longer has a colour for every card.
+- **Home's round button is your picture.** The photo, or the letters on a colour, from the top of Settings, with the filter's ring, the casting dot and the sync ring round it.

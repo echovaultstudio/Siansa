@@ -18,20 +18,26 @@ class CardLookTest {
         assertEquals(emptyMap<HomeSection, CardLook>(), CardLook.parse(""))
     }
 
-    /** The owner, 25 Nov: "the card colours choices for all possible cards should follow listening card choices, names and same design". */
-    @Test fun theChoicesAreVividThenYourListeningsColours() {
-        val six = CardLook.forHome.drop(1)
-        assertEquals(ListenColour.entries, six.map { it.colour })
-        assertEquals(ListenColour.entries.map { it.label }, six.map { it.label })
-        assertEquals(ListenColour.entries.map { it.id }, six.map { it.id })
-        // The owner, 26 Nov: "missing the vivid option entirely". First, and the default, as before 25 Nov.
-        assertEquals(CardLook.VIVID, CardLook.forHome.first())
-        assertEquals("Vivid", CardLook.VIVID.label)
-        assertEquals(CardLook.VIVID, CardLook.DEFAULT)
-        assertEquals(CardLook.VIVID, CardLook.AS_HOME.resolved)
-        assertEquals(CardLook.PLUM, CardLook.PLUM.resolved)
+    /** The glass look keeps the colours that come from a card's own picture (docs/glass/states.md). */
+    @Test fun onlyTheColoursFromThePictureAreKept() {
+        assertEquals(listOf(CardLook.COVER), CardLook.forHome)
+        assertEquals(CardLook.COVER, CardLook.DEFAULT)
+        assertEquals(listOf(CardLook.AS_HOME, CardLook.COVER), CardLook.entries.filter { it.kept })
+        // A fixed fill chosen before is read as Home's own, and paints as From its cover.
+        for (look in CardLook.entries.filter { !it.kept }) {
+            assertEquals("$look", CardLook.AS_HOME, look.now)
+            assertEquals("$look", CardLook.COVER, look.resolved)
+        }
+        assertEquals(CardLook.COVER, CardLook.AS_HOME.resolved)
         assertEquals("As Home", CardLook.AS_HOME.label)
         assertNull(CardLook.of("edge"))
+    }
+
+    @Test fun retiredPicturesAndColourSetsAreReadAsTheFirstKept() {
+        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), PictureStyle.entries.filter { it.kept })
+        for (style in PictureStyle.entries) assertEquals("$style", if (style.kept) style else PictureStyle.AUTO, style.now)
+        assertEquals(listOf(PictureColours.COVERS, PictureColours.MOOD), PictureColours.entries.filter { it.kept })
+        for (set in PictureColours.entries) assertEquals("$set", if (set.kept) set else PictureColours.COVERS, set.now)
     }
 
     @Test fun lookChosenBeforeAreReadAsTheNearestColour() {

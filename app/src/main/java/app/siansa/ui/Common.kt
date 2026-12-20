@@ -975,8 +975,8 @@ fun GradientTile(
             Modifier
                 .size(size)
                 .testTag("gradientTileArt")
-                .clip(RoundedCornerShape(Corner.Piece))
-                .cardFill(paint, RoundedCornerShape(Corner.Piece)),
+                .clip(glassPieceShape)
+                .cardFill(paint, glassPieceShape),
         ) {
             if (coverArt != null) {
                 Cover(
@@ -1051,7 +1051,7 @@ fun QuickTile(
         modifier
             .height(tall)
             .clip(RoundedCornerShape(QUICK_TILE_CORNER))
-            .then(if (paint != null) Modifier.cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER)) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            .then(if (paint != null) Modifier.cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER)) else Modifier.glassPlain(RoundedCornerShape(QUICK_TILE_CORNER)))
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1127,7 +1127,7 @@ fun ShortcutChip(
         modifier
             .height(QUICK_CHIP_HEIGHT)
             .clip(shape)
-            .then(if (paint != null) Modifier.cardFill(paint, shape) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            .then(if (paint != null) Modifier.cardFill(paint, shape) else Modifier.glassPlain(shape))
             .clickable(onClick = onClick)
             .padding(start = Space.Tight, end = Space.Medium),
         verticalAlignment = Alignment.CenterVertically,

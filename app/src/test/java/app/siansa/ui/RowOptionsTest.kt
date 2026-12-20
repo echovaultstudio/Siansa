@@ -69,18 +69,18 @@ class RowOptionsTest {
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {
         // Mixes: every style, in the looks that draw their pictures.
         // Every look but Siansa Beats' own cover, which only a row Siansa Beats fills has (BeatsCoversTest).
-        assertEquals(PictureStyle.entries - PictureStyle.BEATS, rowOptions(mixes, HomeLook.TILES, null).pictures)
+        assertEquals(PictureStyle.entries.filter { it.kept } - PictureStyle.BEATS, rowOptions(mixes, HomeLook.TILES, null).pictures)
         // Today's mix's big card paints its picture; a book's and For now's are as they are.
-        assertEquals(PictureStyle.entries - PictureStyle.BEATS, rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
+        assertEquals(PictureStyle.entries.filter { it.kept } - PictureStyle.BEATS, rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).pictures)
         // In the carousel Auto is already the cover on its own light.
         assertFalse(PictureStyle.GLOW in rowOptions(mixes, HomeLook.CAROUSEL, null).pictures)
         // An album has one cover: nothing to choose as tiles, and only the painted styles elsewhere.
         assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.TILES, null).pictures)
-        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.AURA, PictureStyle.FROST, PictureStyle.POSTER, PictureStyle.GLOW), rowOptions(albums, HomeLook.LIST, null).pictures)
-        // The one chosen before stays, so it can be seen and changed.
-        assertTrue(PictureStyle.PILE in rowOptions(albums, HomeLook.LIST, null, PictureStyle.PILE).pictures)
+        assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.LIST, null).pictures)
+        // A retired style chosen before isn't offered again: the row shows Auto.
+        assertFalse(PictureStyle.PILE in rowOptions(mixes, HomeLook.TILES, null, PictureStyle.PILE).pictures)
         // Radios and genres have no covers; Cover rows always show the cover.
         for (look in HomeLook.entries) assertEquals("$look", emptyList<PictureStyle>(), rowOptions(coloured, look, null).pictures)
         assertEquals(emptyList<PictureStyle>(), rowOptions(mixes, HomeLook.COVER_ROWS, null).pictures)
@@ -122,8 +122,7 @@ class RowOptionsTest {
 
     /** The owner, 1 Dec: "colour selection is not unanimous across different card types". */
     @Test fun oneColourListWhateverTheCardType() {
-        val teal = RowColour(CardLook.TEAL, PictureColours.COVERS)
-        val mono = RowColour(CardLook.AS_HOME, PictureColours.MONO)
+        val mono = RowColour(CardLook.AS_HOME, PictureColours.MOOD)
         val asHome = RowColour(CardLook.AS_HOME, PictureColours.COVERS)
         // Radios as a carousel and as tiles (the owner's two screenshots: four colours and nine): the same list, all of them.
         val carousel = rowColours(rowOptions(coloured, HomeLook.CAROUSEL, null), asHome)
@@ -138,19 +137,13 @@ class RowOptionsTest {
             else assertEquals("$section as $look", listOf(asHome, mono), rowColours(options, mono))
         }
         // Your cards' row: the card colours, no sets.
-        assertTrue(teal in rowColours(null, asHome))
+        assertTrue(RowColour(CardLook.COVER, PictureColours.COVERS) in rowColours(null, asHome))
         assertFalse(mono in rowColours(null, asHome))
     }
 
-    @Test fun aCardColourPaintsAPictureToo() {
-        // Vivid and From its cover are the picture's own colours.
-        assertEquals(null, lookPaint(CardLook.VIVID))
-        assertEquals(null, lookPaint(CardLook.COVER))
-        for (look in listOf(CardLook.TEAL, CardLook.PLUM, CardLook.INK, CardLook.EMBER, CardLook.MOSS)) {
-            val paint = lookPaint(look)!!
-            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.glow), paint.first)
-            assertEquals("$look", androidx.compose.ui.graphics.Color(look.colour!!.top), paint.deep)
-        }
+    @Test fun noCardColourPaintsAPicture() {
+        // Every colour that's kept is the picture's own, and a retired one is read as one of them.
+        for (look in CardLook.entries) assertEquals("$look", null, lookPaint(look))
     }
 
     /** By mood for a card with no songs (a radio): the mood nearest its own colour. */

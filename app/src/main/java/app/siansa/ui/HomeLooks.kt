@@ -308,49 +308,44 @@ fun HomeHero(
     playSongs: (List<Song>, Boolean) -> Unit,
 ) {
     val songs = item.songs.ifEmpty { rowSongs }
-    // Its colours follow its row, as every other card's do (the owner, 23 Nov: "changing hero cards colours has no
-    // effect"): the row's Colours when they're a set or the songs' moods, else its picture's; filled as the row's
-    // Card colour says ([heroColours]).
+    // Its colours follow its row, as every other card's do: the songs' moods when that's the row's Colour, else its
+    // picture's.
     val chosen = shortcutColours(item.title, item.songIds)
-    // A row with no colour of its own and its Colours chosen takes them ([shortcutLookOf] gives As Home then).
-    val look = if (chosen != null && LocalShortcutLook.current == app.siansa.data.CardLook.AS_HOME) app.siansa.data.CardLook.AS_HOME else LocalCardLook.current
-    val fill = heroColours(look, chosen?.first ?: tint ?: item.colors.first, chosen ?: item.colors, fromPicture = chosen == null)
+    // Its row's chosen two or its picture's colour, as rich as a card's own colours, else its own two; white words.
+    val paint = if (chosen == null && tint == null) ownCardPaint(item.colors) else richCardPaint(chosen?.first ?: tint!!, chosen?.second ?: tint!!)
+    val words = paint.text
+    val shape = glassCardShape
     val onPlay: (() -> Unit)? = item.play ?: songs.takeIf { it.isNotEmpty() }?.let { { playSongs(it, false) } } ?: play
     Box(
         Modifier
             .fillMaxWidth()
             .padding(start = Space.Page, end = Space.Page, top = bareGap())
-            .clip(RoundedCornerShape(HERO_CORNER))
-            // Deep enough under the white words in light mode too, deeper towards its foot.
-            .background(Brush.verticalGradient(0f to fill.first, 1f to fill.second))
+            .clip(shape)
+            .cardFill(paint, shape)
             .clickable(onClick = item.open)
             .testTag("homeHero"),
     ) {
+        if (chosen == null) GlassBackdrop(item.coverArt)
         Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section, bottom = Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Text(title.uppercase(), style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
-                fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
+                fontWeight = FontWeight.Bold, color = words.copy(alpha = 0.8f))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
                 // Its name stands beside it, so it's never on the picture as well (issue #1353: a mix not made yet, or
                 // an Aura, said "Wake up" twice).
                 CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HERO_COVER), RoundedCornerShape(Corner.Piece), 600, names = false, songIds = item.songIds, artists = item.artists, round = item.round, own = item.own)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                    WholeWordsText(item.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
+                    WholeWordsText(item.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = words, maxLines = 3)
                     val line = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
-                    if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = words.copy(alpha = 0.82f), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Button(onClick = { (onPlay ?: item.open)() }, modifier = Modifier.height(HERO_BUTTON).testTag("homeHeroPlay")) {
-                    Icon(if (onPlay == null) Icons.Rounded.ChevronRight else Icons.Rounded.PlayArrow, null)
-                    Text(if (onPlay == null) "Open" else "Play", Modifier.padding(start = Space.Tight), fontWeight = FontWeight.Bold)
-                }
-                if (songs.isNotEmpty()) {
-                    androidx.compose.material3.OutlinedIconButton(
-                        onClick = { playSongs(songs, true) },
-                        modifier = Modifier.size(HERO_BUTTON).testTag("homeHeroShuffle"),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                    ) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = Color.White) }
-                }
+                // As tall as their touch area, so the gaps round them are the ones seen.
+                GlassButton(
+                    if (onPlay == null) "Open" else "Play", if (onPlay == null) Icons.Rounded.ChevronRight else Icons.Rounded.PlayArrow,
+                    Modifier.height(IconSize.TapArea).testTag("homeHeroPlay"), ink = words,
+                ) { (onPlay ?: item.open)() }
+                if (songs.isNotEmpty()) GlassButton("Shuffle", Icons.Rounded.Shuffle, Modifier.height(IconSize.TapArea).testTag("homeHeroShuffle"), ink = words) { playSongs(songs, true) }
             }
             if (under.isNotEmpty()) HeroCards(under)
         }
@@ -387,43 +382,10 @@ private fun HeroCards(cards: List<HomeItem>) {
     }
 }
 
-/**
- * A hero's fill, top and foot, in its row's Card colour [look] (issue #1351; the owner, 25 Nov: Your listening's colours):
- * - Vivid: its [own] two colours, full (the owner, 26 Nov).
- * - Teal, Plum, Ink, Ember, Moss: that colour's own fade, as on Your listening's card.
- * - From its cover: [tint] (its picture's colour) darkened, as Your listening's card from its top song.
- * - As Home with the row's Colours chosen (By mood, Siansa, Mono; [fromPicture] false): [tint], the first of them, with
- *   its [own] two mixed in, deeper towards the foot.
- * Its words are white in both themes, so each fill is kept dark enough to read them on ([readableUnderWhite]).
- */
-internal fun heroColours(look: app.siansa.data.CardLook, tint: Color, own: Pair<Color, Color>, fromPicture: Boolean = true): Pair<Color, Color> {
-    val colour = look.resolved.colour
-    val (top, foot) = when {
-        look == app.siansa.data.CardLook.AS_HOME && !fromPicture ->
-            lerp(lerp(tint, own.first, 0.35f), Color.Black, 0.25f) to lerp(lerp(tint, own.second, 0.5f), Color.Black, 0.5f)
-        colour == null -> own
-        colour == app.siansa.data.ListenColour.COVER ->
-            lerp(tint, Color.Black, COVER_TOP) to lerp(tint, Color.Black, COVER_FOOT)
-        else -> Color(colour.top) to Color(colour.foot)
-    }
-    return readableUnderWhite(top) to readableUnderWhite(foot)
-}
-
-/** [colour], made darker until white words read on it (a pale tint: Siansa's frost, Mono's light greys, a white cover). */
-internal fun readableUnderWhite(colour: Color): Color {
-    var c = colour
-    repeat(8) { if (c.luminance() <= HERO_LIGHTEST) return c; c = lerp(c, Color.Black, 0.2f) }
-    return c
-}
-
-private const val HERO_LIGHTEST = 0.2f
-
 /** The side of each of [count] cards, in px, sharing a row [width] wide with [gap] between them. */
 internal fun heroCardSide(width: Int, gap: Int, count: Int): Int = ((width - gap * (count - 1).coerceAtLeast(0)) / count.coerceAtLeast(1)).coerceAtLeast(0)
 
-private val HERO_CORNER = Corner.Card
 private val HERO_COVER = 148.dp
-private val HERO_BUTTON = 48.dp
 
 @Composable
 private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
@@ -590,13 +552,16 @@ private fun ItemArt(item: HomeItem, modifier: Modifier) {
 @Composable
 private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: () -> Unit, play: (() -> Unit)?, songs: List<Song>) {
     val colors = tileColors(id)
+    val paint = ownCardPaint(colors)
+    val words = paint.text
+    val shape = glassCardShape
     val playback = if (play != null && songs.isNotEmpty()) rememberListPlayback(songs) else ListPlayback.IDLE
     Column(Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Corner.Card))
-                .background(Brush.linearGradient(listOf(colors.first, lerp(colors.second, Color.Black, 0.2f))))
+                .clip(shape)
+                .cardFill(paint, shape)
                 .clickable(onClick = open)
                 .testTag("homeLookBanner"),
         ) {
@@ -607,14 +572,15 @@ private fun HomeBanner(id: String, title: String, items: List<HomeItem>, open: (
                 }
             }
             Column(Modifier.padding(Space.Page).fillMaxWidth(0.55f)) {
-                WholeWordsText(title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
+                WholeWordsText(title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = words, maxLines = 2)
                 Spacer(Modifier.height(Space.Tight))
-                Text(items.take(3).joinToString(" · ") { it.title }, style = TextStyles.Small, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(items.take(3).joinToString(" · ") { it.title }, style = TextStyles.Small, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.Page))
-                FilledTonalButton(onClick = { if (play != null) playback.press(play) else open() }, modifier = Modifier.testTag("homeLookBannerButton")) {
-                    Icon(if (play == null) Icons.Rounded.ChevronRight else if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
-                    Text(if (play == null) "Open" else if (playback.playing) "Pause" else "Play", Modifier.padding(start = Space.Tight))
-                }
+                GlassButton(
+                    if (play == null) "Open" else if (playback.playing) "Pause" else "Play",
+                    if (play == null) Icons.Rounded.ChevronRight else if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    Modifier.height(IconSize.TapArea).testTag("homeLookBannerButton"), ink = words,
+                ) { if (play != null) playback.press(play) else open() }
             }
         }
     }
@@ -700,8 +666,8 @@ private fun HomeButton(id: String, title: String, items: List<HomeItem>, open: (
             .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(Corner.Piece))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(glassPieceShape)
+            .glassPlain(glassPieceShape)
             .clickable(onClickLabel = "Open $title", onClick = open)
             .testTag("homeLookButton"),
         verticalAlignment = Alignment.CenterVertically,

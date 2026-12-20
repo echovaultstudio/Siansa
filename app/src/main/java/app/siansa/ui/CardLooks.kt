@@ -58,53 +58,97 @@ val LocalShortcutLook = compositionLocalOf<CardLook?> { null }
 class CardPaint(val base: Color, val wash: Brush?, val text: Color, val faint: Color)
 
 /**
- * The paint for a card in the colour of the section around it (the owner, 25 Nov: the same colours as Your listening's
- * card): the colour's fade from top to foot, with white words. From its cover takes the fade from [picture] (the card's
- * artwork) as Your listening does from its top song; a card with none shows that colour's own. [colors], the card's own
- * two, are kept for the shortcut tiles' chosen colours ([shortcutPaint]).
+ * The paint for a card on Home: glass over the colour of its [picture] (the card's artwork), or over [colors], its own
+ * two, when it has none. [colors] are also kept for the shortcut tiles' chosen colours ([shortcutPaint]).
  *
- * A row whose Colour is a set (By mood, Siansa, Mono: [chosenPaint]) fills the card with that, as it paints a picture
- * (the owner, 1 Dec: every colour on every card type); [songIds] are the card's songs, for By mood.
+ * A row whose Colour is By mood ([chosenPaint]) fills the card with that, as it paints a picture; [songIds] are the
+ * card's songs, for By mood.
  */
 @Composable
 fun cardPaint(
     colors: Pair<Color, Color>,
     picture: String? = null,
     label: String = "card",
-    look: CardLook = LocalCardLook.current,
     songIds: List<String> = emptyList(),
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
 ): CardPaint {
-    if (rowSet) chosenPaint(label, songIds, colors)?.let { return filledReadable(it.first to it.second) }
-    // Vivid: the card's own two colours, full (pale ones take dark words).
-    if (look.resolved == CardLook.VIVID) return filledReadable(colors)
-    val (top, foot) = cardFade(look, picture, label)
-    return CardPaint(top, Brush.verticalGradient(listOf(top, foot)), Color.White, Color.White.copy(alpha = 0.85f))
+    if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second) }
+    // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
+    if (picture == null) return ownCardPaint(colors)
+    return richCardPaint(rememberHeaderTint(picture, label))
 }
 
-/** [look]'s top and foot, [picture]'s for From its cover. As Home here (nothing narrower given) is the default. */
-@Composable
-internal fun cardFade(look: CardLook, picture: String?, label: String): Pair<Color, Color> {
-    val colour = look.resolved.colour ?: return VIVID_SAMPLE
-    if (colour != app.siansa.data.ListenColour.COVER || picture == null) return Color(colour.top) to Color(colour.foot)
-    val tint = rememberHeaderTint(picture, label)
-    return lerp(tint, Color.Black, COVER_TOP) to lerp(tint, Color.Black, COVER_FOOT)
+/**
+ * A card filled with its own two colours as they are (docs/glass/rules.md › The card colour): the bright one at the
+ * top left running into the deep one at the bottom right, under white words, as a radio or a genre has always been.
+ * A pair too pale for white words is brought to the same style first ([richCardPaint]).
+ */
+internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
+    if (wordsDarkOn(colors)) richCardPaint(colors.first, colors.second)
+    else CardPaint(colors.first, Brush.linearGradient(listOf(colors.first, colors.second)), Color.White, Color.White.copy(alpha = 0.85f))
+
+/**
+ * The paint of a card whose colour comes from a picture or a mood: [top]'s hue made as rich as a card's own colours
+ * are ([richCardColour]), running into the deep end of [foot]'s hue (of its own, a little round the colour wheel, when
+ * there is one colour only), under white words. The same on a light page as on a dark one.
+ */
+internal fun richCardPaint(top: Color, foot: Color = top): CardPaint {
+    val a = richCardColour(top)
+    val b = richCardColour(foot, deep = true, turn = if (foot == top) RICH_TURN else 0f)
+    return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f))
 }
 
-/** From its cover: the picture's colour darkened this much at the top and at the foot, as Your listening's card. */
-internal const val COVER_TOP = 0.55f
-internal const val COVER_FOOT = 0.86f
-
-/** A card filled with [colors] themselves: Vivid, or a shortcut tile in its row's chosen colours (By mood, Siansa, Mono). */
-private fun filled(colors: Pair<Color, Color>) =
-    CardPaint(colors.first, Brush.linearGradient(listOf(colors.first, colors.second)), Color.White, Color.White.copy(alpha = 0.85f))
-
-/** [filled], with dark words on pale colours (Siansa's frost, Mono's light greys). */
-private fun filledReadable(colors: Pair<Color, Color>): CardPaint {
-    val paint = filled(colors)
-    return if (wordsDarkOn(colors)) CardPaint(paint.base, paint.wash, DARK_WORDS, DARK_WORDS.copy(alpha = 0.75f)) else paint
+/**
+ * [tint] as a card's colour, in the style of the colours cards are given ([tileColors]): its own hue, strong and of a
+ * middling brightness, so a row of cards reads as one family whatever their covers. The brightness comes down, hue by
+ * hue, until white words read on it ([RICH_CONTRAST] to 1): a yellow ends deeper than a blue. A colour with next to
+ * no colour in it (a grey cover) stays grey. [deep]: the far end of the card's fade, much darker, [turn] degrees round
+ * the colour wheel from [tint].
+ */
+internal fun richCardColour(tint: Color, deep: Boolean = false, turn: Float = 0f): Color {
+    val r = tint.red
+    val g = tint.green
+    val b = tint.blue
+    val most = maxOf(r, g, b)
+    val least = minOf(r, g, b)
+    val spread = most - least
+    val light = (most + least) / 2f
+    val saturation = if (spread == 0f) 0f else spread / (1f - kotlin.math.abs(2f * light - 1f)).coerceAtLeast(0.0001f)
+    val own = when {
+        spread == 0f -> 0f
+        most == r -> 60f * (((g - b) / spread).mod(6f))
+        most == g -> 60f * ((b - r) / spread + 2f)
+        else -> 60f * ((r - g) / spread + 4f)
+    }
+    val grey = saturation < RICH_GREY_BELOW
+    if (deep) return Color.hsl((own + turn).mod(360f), if (grey) saturation else RICH_DEEP_SATURATION, RICH_DEEP_LIGHTNESS)
+    val strength = if (grey) saturation else RICH_SATURATION
+    return Color.hsl(own, strength, readableLightness(own, strength, RICH_LIGHTNESS))
 }
+
+/** [from], or the nearest brightness under it at which white words read on [hue] at [saturation]. */
+private fun readableLightness(hue: Float, saturation: Float, from: Float): Float {
+    var lightness = from
+    while (lightness > RICH_DEEP_LIGHTNESS && whiteContrast(Color.hsl(hue, saturation, lightness)) < RICH_CONTRAST) lightness -= 0.01f
+    return lightness
+}
+
+/** How white words stand out on [fill] (WCAG's ratio, 1 to 21). */
+internal fun whiteContrast(fill: Color): Float = 1.05f / (fill.luminance() + 0.05f)
+
+/** A card's bright end: how much colour and how bright, as the colours cards are given. */
+internal const val RICH_SATURATION = 0.60f
+internal const val RICH_LIGHTNESS = 0.46f
+/** Its deep end. */
+internal const val RICH_DEEP_SATURATION = 0.62f
+internal const val RICH_DEEP_LIGHTNESS = 0.20f
+/** How far round the colour wheel a card of one colour fades, in degrees. */
+internal const val RICH_TURN = 14f
+/** Below this much colour a cover counts as grey, and its card is grey too. */
+internal const val RICH_GREY_BELOW = 0.12f
+/** White words on a card's bright end stand out at least this much; a card's name is large and bold. */
+internal const val RICH_CONTRAST = 3f
 
 /** Vivid's swatch and stand-in fade: a full pink to purple, as its sample card. */
 internal val VIVID_SAMPLE = Color(0xFFD6338A) to Color(0xFF4A1470)
@@ -138,22 +182,23 @@ internal fun shortcutColours(title: String, songIds: List<String> = emptyList())
 internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?, picture: String?, title: String, look: CardLook): CardPaint {
     // A row's own Card colour paints its tiles in it; without one (As Home) or in Vivid, they take its chosen colours
     // themselves.
-    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, look, rowSet = false)
-    return filledReadable(chosen)
+    if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, rowSet = false)
+    return richCardPaint(chosen.first, chosen.second)
 }
 
 /** Whether words on a fill of [colours] should be dark: the fill is light where the words begin. */
 internal fun wordsDarkOn(colours: Pair<Color, Color>): Boolean =
     (colours.first.luminance() * 2f + colours.second.luminance()) / 3f > 0.42f
 
-private val DARK_WORDS = Color(0xFF14181C)
 
-/** Fills a card with [paint] in [shape]: the solid, then the wash over it. */
+/** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
+@Composable
 fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
     // The wash on a fresh Modifier: on `this` it would carry the chain before it (the card's padding) a second time,
-    // and paint the wash a padding's width inside the solid (the owner, 13 Nov: a grey frame round Today's mix).
+    // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
-    return background(paint.base, shape).then(wash)
+    // Glass: the pane's edge and top light over the fill.
+    return background(paint.base, shape).then(wash).glassEdge(shape)
 }
 
 /** The sample card's own colours. */

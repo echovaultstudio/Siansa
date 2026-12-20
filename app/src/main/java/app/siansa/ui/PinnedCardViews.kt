@@ -189,8 +189,8 @@ internal fun PinnedPlayButton(
             .padding(start = Space.Page, end = Space.Page, top = bareGap())
             .fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(Corner.Piece))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(glassPieceShape)
+            .glassPlain(glassPieceShape)
             .clickable(onClickLabel = "Open ${card.title}", onClick = open)
             .testTag("pinnedButton"),
         verticalAlignment = Alignment.CenterVertically,
