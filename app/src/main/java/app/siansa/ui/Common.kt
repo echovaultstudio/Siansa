@@ -405,7 +405,8 @@ fun Cover(
     coverId: String?,
     size: Int?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(Corner.Piece),
+    // A cover's corner follows the look's (the Design lab's Corners), wherever a cover is drawn.
+    shape: Shape = glassPieceShape,
     // A colour filter over the cover; null draws it as it is.
     colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
 ) {

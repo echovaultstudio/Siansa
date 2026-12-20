@@ -210,7 +210,8 @@ fun CollectionPage(
     val statusPx = WindowInsets.statusBars.getTop(density).toFloat()
     val barPx = with(density) { GlassBar.HEIGHT.toPx() }
     val measurer = rememberTextMeasurer()
-    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold)
+    // Measured here, above the page's own type ([GlassType] below): in the look's font, as it is drawn.
+    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold, fontFamily = LocalGlassLook.current.font.family())
     val titleWidthPx = with(density) { (LocalConfiguration.current.screenWidthDp.dp - Space.Page * 2).toPx() }
     val titleStyle = remember(title, baseTitleStyle, titleWidthPx) { fitOneLine(measurer, title, baseTitleStyle, titleWidthPx) }
     var pageTop by remember { mutableFloatStateOf(0f) }
@@ -253,6 +254,7 @@ fun CollectionPage(
         notePlayed()
     }
     CompositionLocalProvider(LocalPlayColours provides playColours) {
+    GlassType {
     // The page's scroll bar (issue #1780): by the edge anywhere, smooth from top to bottom; a sorted list's letter or
     // month in the bubble, nothing for the page's own order.
     ListScrollBox(
@@ -294,7 +296,8 @@ fun CollectionPage(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(coverSize).shadow(18.dp, RoundedCornerShape(Corner.Piece)).clip(RoundedCornerShape(Corner.Piece))) {
+                        // The page's picture has a card's corner, from the look.
+                        Box(Modifier.size(coverSize).shadow(18.dp, glassCardShape).clip(glassCardShape)) {
                             cover(Modifier.size(coverSize))
                         }
                     }
@@ -383,6 +386,7 @@ fun CollectionPage(
             PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
             actions()
         })
+    }
     }
     }
 }
@@ -717,7 +721,9 @@ private fun BigPlayButtonDrawn(
         Modifier
             .size(if (progress == null) BIG_PLAY_SIZE else BIG_PLAY_SIZE - (BIG_PLAY_RING + BIG_PLAY_RING_OUTSET) * 2)
             .clip(CircleShape)
-            .background(if (enabled) Accent else Accent.copy(alpha = 0.4f))
+            // In the look's Play style, as now playing's.
+            .alpha(if (enabled) 1f else 0.4f)
+            .playDisc()
             .combinedClickable(
                 enabled = enabled,
                 onClick = onPlay,
@@ -733,7 +739,7 @@ private fun BigPlayButtonDrawn(
         Icon(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             when { playing -> "Pause"; progress != null -> "Continue"; else -> "Play" },
-            tint = OnAccent,
+            tint = playDiscMark,
             modifier = Modifier.size(IconSize.Big),
         )
     }

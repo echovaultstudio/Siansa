@@ -151,6 +151,14 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **A swipe up** brings the queue over the player; on the second page itself it scrolls the page.
 - **A swipe on the cover** still changes the song. Slides from Play are unchanged.
 
+## Album, playlist, mix and artist pages
+
+- The page is in the look's font, its name included (the name is measured in that font, so it fits its line).
+- The picture at the top has a card's corner, from the look; an artist's stays round.
+- Play is in the look's Play style, as now playing's. The second buttons are their marks alone.
+- **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
+  all. A caller that gives a cover its own shape (round for an artist) keeps it.
+
 ## What isn't redrawn
 
 - **On this day**: its cards keep their own look. Only the corner, the Play button and the kicker follow these rules.
