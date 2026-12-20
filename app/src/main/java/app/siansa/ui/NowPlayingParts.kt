@@ -421,6 +421,11 @@ internal fun PlayerInfoPanes(
             .verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(Space.Page),
     ) {
+        // Nothing known of the artist or the song (no artist in the library, the server not answering): say so, so
+        // the page isn't left blank.
+        if (artist == null && song == null) {
+            Text("Nothing more about this song yet.", style = TextStyles.Detail, color = INFO_SECOND, modifier = Modifier.testTag("playerInfoEmpty"))
+        }
         if (artist != null) {
             Column(
                 // Not clipped to a shape: a rounded corner would cut the first letter at its top.
