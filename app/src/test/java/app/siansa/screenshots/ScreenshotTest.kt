@@ -1870,7 +1870,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ReleaseTypeTabs(few, app.siansa.data.AlbumCategory.SINGLE) {}
                     app.siansa.ui.ReleaseTypeTabs(all, app.siansa.data.AlbumCategory.DJMIX) {}
                     Box(Modifier.fillMaxWidth().background(Color(0xFF3A2A20))) {
-                        app.siansa.ui.ReleaseTypeTabs(all, null, fade = Color(0xFF3A2A20), moreInset = app.siansa.ui.ARTIST_MORE_INSET, ink = Color.White) {}
+                        app.siansa.ui.ReleaseTypeTabs(all, null, fade = Color(0xFF3A2A20), ink = Color.White) {}
                     }
                 }
             },
