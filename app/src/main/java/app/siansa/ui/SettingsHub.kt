@@ -157,9 +157,9 @@ fun SettingsHub(nav: NavController) {
 @Composable
 private fun SearchBox(nav: NavController) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = glassBoxFill,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().boxOutline(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -207,9 +207,9 @@ internal fun YouCard(
         YourPictureSheet(s, name, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
     }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             // This login's picture: tap it to change it (the only place it's changed); the rest of the card opens Connections.
@@ -238,9 +238,9 @@ internal fun YouCard(
 @Composable
 internal fun NoServerCard(onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large)
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape)
             .clickable(onClickLabel = "Add a music server", onClick = onClick).testTag("hubNoServer"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -333,9 +333,9 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 pair.forEach { tile ->
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).height(64.dp).boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
+                        color = glassBoxFill,
+                        shape = glassCardShape,
+                        modifier = Modifier.weight(1f).height(64.dp).glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)

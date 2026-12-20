@@ -153,7 +153,7 @@ fun LikedScreen(nav: NavController) {
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
-            Box(m.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
+            Box(m.clip(glassPieceShape).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))  // icon: exact
             }
         },
@@ -251,7 +251,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         coverId = d?.playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(Corner.Piece)) },
+        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, glassPieceShape) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -395,7 +395,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(Corner.Piece))
+            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), glassPieceShape)
         },
         header = {
             if (d != null) {

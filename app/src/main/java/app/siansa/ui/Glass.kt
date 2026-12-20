@@ -455,3 +455,21 @@ internal fun playingLight(tint: Color, turn: Float): Color {
 
 private const val GLOW_HUE = 38f
 private const val GLOW_TURN_MS = 14_000
+
+
+/**
+ * A box on a page of settings (a group's card, a tile of the hub, the search box): glass, so the page's top colour
+ * shows through it, in place of the theme's solid box colour.
+ */
+internal val glassBoxFill: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_FILL)
+
+/** The thin edge of a glass box ([glassBoxFill]) in [shape]: stronger with the look's Edge, none when that's None. */
+@Composable
+internal fun Modifier.glassBoxEdge(shape: Shape): Modifier {
+    val edge = LocalGlassLook.current.edgeAlpha
+    return if (edge <= 0f) this else border(BorderStroke(HAIRLINE, MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)), shape)
+}
+
+private const val GLASS_BOX_FILL = 0.07f
+private const val GLASS_BOX_EDGE = 0.08f
