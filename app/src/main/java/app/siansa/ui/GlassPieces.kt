@@ -148,6 +148,17 @@ private const val GLASS_CHIP_FILL = 0.10f
 private const val GLASS_CHIP_EDGE = 0.22f
 
 /**
+ * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
+ * source chips): glass in [ink], the colour of the words on it, with a thin edge. The chosen one is filled instead.
+ */
+internal fun glassPillFill(ink: Color): Color = ink.copy(alpha = GLASS_CHIP_FILL)
+
+/** The thin edge of a glass pill ([glassPillFill]). */
+internal fun glassPillEdge(ink: Color): BorderStroke = BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
+
+private val GLASS_PILL_EDGE = 1.dp
+
+/**
  * The bar to pick one of a few from: every choice in view on a pane of glass, the picked one on a pill in the accent
  * that glides to a new choice, front edge first ([Motion]). Every choice is as tall as the tallest. [cellTag] tags each
  * choice; the bar's own tag comes in [modifier].

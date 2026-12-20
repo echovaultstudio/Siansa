@@ -118,8 +118,6 @@ private val HERO = 308.dp
 /** The dark band at the foot of the artist's picture, behind the name at rest. */
 private val HERO_NAME_BAND = 120.dp
 
-/** The › at the end of the release types, in line under the Play button: the page's edge, then half of Play's width. */
-internal val ARTIST_MORE_INSET = Space.Page + (BIG_PLAY_SIZE - MORE_BUTTON) / 2
 
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
@@ -285,7 +283,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         scrolledPx = scrolled,
         onBack = { nav.popBackStack() },
         color = tint,
-        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, moreInset = ARTIST_MORE_INSET, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
+        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
         // How many releases and songs, under the name (the owner, 14 Nov), not in a band of its own.
         about = about,
         overlay = {
@@ -361,7 +359,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                     item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
                         // The chosen one in the page's Play colour, so the two match.
                         ReleaseTypeTabs(
-                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), moreInset = ARTIST_MORE_INSET,
+                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
                             chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }
