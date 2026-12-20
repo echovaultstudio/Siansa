@@ -161,8 +161,8 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **An artist's page**: the picture ends in its own colour laid over the page's (more on a dark page, less on a light
   one, where the words are dark), and that colour runs on down the page under it, out into the page's own. It fades
   as the picture scrolls away.
-- **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the theme's
-  chosen colour. "Show more" stays a word.
+- **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
+  Play colour (the picture's, with Dynamic colours), so the two match. "Show more" stays a word.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
   all. A caller that gives a cover its own shape (round for an artist) keeps it.
 

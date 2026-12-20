@@ -91,6 +91,9 @@ fun ReleaseTypeTabs(
     moreInset: Dp = Space.Small,
     // The colour of the glass pills and their words: the page's words, or white on the title bar's wash.
     ink: Color = MaterialTheme.colorScheme.onSurface,
+    // The chosen pill's fill and its words: the theme's chosen colour, or the page's own (an artist's Play colour).
+    chosenFill: Color = Selected,
+    onChosenFill: Color = OnSelected,
     onSelect: (AlbumCategory?) -> Unit,
 ) {
     val pick: (AlbumCategory?) -> Unit = { type ->
@@ -137,6 +140,8 @@ fun ReleaseTypeTabs(
                     text = type?.plural ?: "All",
                     active = i == chosen,
                     ink = ink,
+                    fill = chosenFill,
+                    onFill = onChosenFill,
                     modifier = Modifier.onGloballyPositioned { spans[i] = it.positionInParent().x.toInt() to (it.positionInParent().x + it.size.width).toInt() },
                 ) { pick(if (i == chosen) null else type) }
             }
@@ -164,15 +169,15 @@ fun ReleaseTypeTabs(
     }
 }
 
-/** One pill: filled in the theme's chosen colour while chosen, glass otherwise (it sits on the picture's colour). */
+/** One pill: filled with [fill] while chosen, glass otherwise (it sits on the picture's colour). */
 @Composable
-private fun TypePill(text: String, active: Boolean, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onFill: Color, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         selected = active,
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) Selected else ink.copy(alpha = PILL_GLASS),
-        contentColor = if (active) OnSelected else ink,
+        color = if (active) fill else ink.copy(alpha = PILL_GLASS),
+        contentColor = if (active) onFill else ink,
         border = if (active) null else BorderStroke(PILL_EDGE_WIDTH, ink.copy(alpha = PILL_EDGE)),
         modifier = modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
     ) {

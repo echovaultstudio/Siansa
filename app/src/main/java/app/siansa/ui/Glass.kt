@@ -241,18 +241,16 @@ internal val playDiscMark: Color
 /**
  * The glass Play's ring and mark: [accent], made light enough to stand out where the words around it ([ink]) are light,
  * so a page whose own Play colour is a dull one (taken from a dark picture) still has a Play that reads as the button.
- * Its hue is kept. On a light page the accent is left as it is.
+ * Its hue and how strong it is are kept. On a light page the accent is left as it is.
  */
 internal fun playBright(accent: Color, ink: Color): Color {
     if (ink.luminance() < 0.5f) return accent
     val (hue, saturation, lightness) = hslOf(accent)
     if (lightness >= PLAY_BRIGHT_LIGHTNESS) return accent
-    return Color.hsl(hue, if (saturation > PLAY_GREY_BELOW) saturation.coerceAtLeast(PLAY_BRIGHT_SATURATION) else saturation, PLAY_BRIGHT_LIGHTNESS)
+    return Color.hsl(hue, saturation, PLAY_BRIGHT_LIGHTNESS)
 }
 
 private const val PLAY_BRIGHT_LIGHTNESS = 0.62f
-private const val PLAY_BRIGHT_SATURATION = 0.85f
-private const val PLAY_GREY_BELOW = 0.12f
 private const val PLAY_GLASS_FILL = 0.16f
 private const val PLAY_TINT = 0.32f
 private const val PLAY_EDGE_TINTED = 0.7f
