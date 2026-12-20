@@ -180,8 +180,8 @@ The six parts are spaced evenly down the screen, whatever its height.
   strongest at the top, out into the page. Its colour is the playing song's cover's, the theme's accent, or there is
   none, as the Design lab's Page tops says; one choice for every page.
 - **A box on these pages** (a settings group's card, a tile of Settings' first page, the search box) is glass
-  (`glassBoxFill`, `glassBoxEdge`): a faint fill in the colour of the words with a thin edge, a card's corner from the
-  look. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
+  (`glassBoxFill`, `glassBoxEdge`): a faint fill in the colour of the words with a thin edge that follows the look's
+  Edge. Cards and tiles have a card's corner from the look; the two search boxes keep their own round shape. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
 - **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
   picture scrolls away. The Design lab can turn it off.
 - **Now playing's background** is one of four (`PlayingBackdrop`): Blur, Gradient, Animated glow or Reflection, with one

@@ -474,5 +474,11 @@ internal fun Modifier.glassBoxEdge(shape: Shape): Modifier {
     return if (edge <= 0f) this else border(BorderStroke(HAIRLINE, MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)), shape)
 }
 
+/** The colour of a glass box's edge, for a piece that takes a colour and no modifier (a text field): clear when the look's Edge is None. */
+internal val glassBoxEdgeColour: Color
+    @Composable @ReadOnlyComposable get() = LocalGlassLook.current.edgeAlpha.let { edge ->
+        if (edge <= 0f) Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)
+    }
+
 private const val GLASS_BOX_FILL = 0.07f
 private const val GLASS_BOX_EDGE = 0.08f

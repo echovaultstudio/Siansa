@@ -362,7 +362,7 @@ internal fun SearchBox(
                 focusedContainerColor = glassBoxFill,
                 unfocusedContainerColor = glassBoxFill,
                 // Glass with its thin edge at rest; the accent, whole, when it is typed in.
-                unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = SEARCH_EDGE),
+                unfocusedBorderColor = glassBoxEdgeColour,
                 focusedBorderColor = Accent,  // the accent, whole: it was the theme's colour at 60 % (#1727)
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -693,6 +693,3 @@ internal fun RecentSearchList(
         }
     }
 }
-
-/** How solid the search box's edge is at rest. */
-private const val SEARCH_EDGE = 0.16f
