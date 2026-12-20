@@ -167,6 +167,9 @@ The six parts are spaced evenly down the screen, whatever its height.
 - Play is in the look's Play style, as now playing's. The second buttons are their marks alone.
 - The glass Play's ring and mark are the accent made light enough to stand out on a dark page (its hue kept), so a
   page whose own colour comes from a dull picture still has a Play that reads as the button.
+- **Surfaces are one choice** (the Design lab's Surfaces, Glass or Solid) for every box, tile, pill and chip: a box is
+  `glassBoxFill` with `glassBoxEdge` (or `Modifier.glassBox`), a pill `glassPillFill`, a chip `SiansaChip`.
+  `SurfacePolicyTest` fails on one filled by hand. **The font** is set once, at the app's root.
 - **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): an artist's release types, Your Library's
   filters, Home's notices and source chips. A row with more than fits fades out at its end; there is no arrow.
 - **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
@@ -184,7 +187,7 @@ The six parts are spaced evenly down the screen, whatever its height.
   Edge. Cards and tiles have a card's corner from the look; the two search boxes keep their own round shape. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
 - **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
   picture scrolls away. The Design lab can turn it off.
-- **Now playing's background** is one of four (`PlayingBackdrop`): Blur, Gradient, Animated glow or Reflection, with one
+- **Now playing's background** is one of four (`PlayingBackdrop`): Blur, Gradient, Glow or Reflection, with one
   amount. Half is how it always looked. The dark layer over it that keeps the words readable is the same for all four.
 
 ## What isn't redrawn

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -236,13 +235,13 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                         val names = genres.valueOrNull().orEmpty()
                         if (names.isEmpty()) Hint("Sync your library first to pick a genre.")
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            names.forEach { g -> FilterChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
+                            names.forEach { g -> SiansaChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
                         }
                     }
                     CardKind.YEARS -> {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             listOf(1960, 1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                FilterChip(
+                                SiansaChip(
                                     selected = from == "$d" && to == "${d + 9}",
                                     onClick = { from = "$d"; to = "${d + 9}" },
                                     label = { Text("${d % 100}s".padStart(3, '0')) },

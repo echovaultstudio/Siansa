@@ -461,11 +461,17 @@ private const val GLOW_TURN_MS = 14_000
 
 
 /**
- * A box on a page of settings (a group's card, a tile of the hub, the search box): glass, so the page's top colour
- * shows through it, in place of the theme's solid box colour.
+ * A box on a page (a settings group's card, a tile of Settings' first page, a search box): glass, so the page's top
+ * colour shows through it, or the theme's solid box colour, as the Design lab's Surfaces says. Every box is filled
+ * with this and edged with [glassBoxEdge]; `SurfacePolicyTest` fails on one that isn't.
  */
 internal val glassBoxFill: Color
-    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_FILL)
+    @Composable @ReadOnlyComposable get() =
+        if (surfacesSolid) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_FILL)
+
+/** Whether boxes, tiles, pills and chips are the theme's solid colours, not glass (the Design lab's Surfaces). */
+internal val surfacesSolid: Boolean
+    @Composable @ReadOnlyComposable get() = LocalGlassLook.current.pills == app.siansa.data.PillStyle.SOLID
 
 /**
  * The thin edge of a glass box ([glassBoxFill]) in [shape]: stronger with the look's Edge, none when that's None; the
@@ -473,8 +479,8 @@ internal val glassBoxFill: Color
  */
 @Composable
 internal fun Modifier.glassBoxEdge(shape: Shape): Modifier {
-    // The theme's own outline (Colours › Boxes › Outline) when that is on: it is the stronger line, asked for.
-    if (LocalChoice.current.outline) return boxOutline(shape)
+    // The theme's own outline (Colours › Boxes › Outline) when that is on, and the only line a solid box has.
+    if (LocalChoice.current.outline || surfacesSolid) return boxOutline(shape)
     val edge = LocalGlassLook.current.edgeAlpha
     return if (edge <= 0f) this else border(BorderStroke(HAIRLINE, MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)), shape)
 }
@@ -483,9 +489,15 @@ internal fun Modifier.glassBoxEdge(shape: Shape): Modifier {
 internal val glassBoxEdgeColour: Color
     @Composable @ReadOnlyComposable get() {
         if (LocalChoice.current.outline) return MaterialTheme.colorScheme.outline
+        if (surfacesSolid) return Color.Transparent
         val edge = LocalGlassLook.current.edgeAlpha
         return if (edge <= 0f) Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)
     }
 
 private const val GLASS_BOX_FILL = 0.07f
 private const val GLASS_BOX_EDGE = 0.08f
+
+
+/** A box filled and edged as the Design lab's Surfaces says, in [shape]: [glassBoxFill] under [glassBoxEdge]. */
+@Composable
+internal fun Modifier.glassBox(shape: Shape): Modifier = clip(shape).background(glassBoxFill).glassBoxEdge(shape)

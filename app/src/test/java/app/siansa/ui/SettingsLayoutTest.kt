@@ -23,15 +23,15 @@ class SettingsLayoutTest {
         assertEquals(listOf("Audio", "Phone", "Look", "Support"), listOf(SettingsTiles.AUDIO, SettingsTiles.PHONE, SettingsTiles.LOOK, SettingsTiles.SUPPORT))
         val tiles = Regex("""HubTiles\(listOf\(([^)]*)\)\)""").findAll(hub)
             .flatMap { list -> Regex("""SettingsTiles\.(\w+)""").findAll(list.groupValues[1]).map { it.groupValues[1] } }.toList()
-        assertEquals(listOf("PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "STORAGE", "BACKUP", "DESIGN_LAB", "HOME", "PLAYER", "HELP", "ABOUT"), tiles)
+        assertEquals(listOf("PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "STORAGE", "BACKUP", "DESIGN_LAB", "HOME", "PLAYER", "NAVIGATION", "HELP", "ABOUT"), tiles)
         assertEquals(
             listOf(
                 "Playback" to "settings/sound", "Mixes" to "settings/radios", "Discovery" to "settings/discovery", "Scrobbling" to "settings/scrobbling",
                 "Storage" to "settings/streaming", "Backup" to "settings/backup",
-                "Design lab" to "settings/design-lab", "Home" to "settings/home", "Player" to "settings/now-playing",
+                "Design lab" to "settings/design-lab", "Home" to "settings/home", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
                 "Help" to "settings/help", "About" to "settings/about",
             ),
-            with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, DESIGN_LAB, HOME, PLAYER, HELP, ABOUT) }.map { it.title to it.route },
+            with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, DESIGN_LAB, HOME, PLAYER, NAVIGATION, HELP, ABOUT) }.map { it.title to it.route },
         )
         // Above the groups: the search, you and your server, and the services with Manage.
         for (part in listOf("SearchBox(nav)", "YouCard(", "ServicesCard(")) assertTrue("The start page has no $part", hub.contains(part))
@@ -116,10 +116,10 @@ class SettingsLayoutTest {
         // The Design lab: the whole app, now playing, the pages, then Start again; each row opens a page.
         assertEquals(listOf("Whole app", "Now playing", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "fun LabGlassScreen("))
         val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("fun LabGlassScreen(")
-        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/design-lab/artist", "settings/bottom-bar")) {
+        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/design-lab/artist")) {
             assertTrue("The Design lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
         }
-        assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
+        assertEquals(listOf("Bar", "Tabs", "Mini player", "Taps and holds"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
         // Siansa Beats on this TV is the TV's only (issue #1695), before where plays are sent.

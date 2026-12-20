@@ -383,12 +383,15 @@ fun YourLibraryScreen(nav: NavController) {
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = glassPieceShape,
+                // Round and filled as every search box is (the Design lab's Surfaces).
+                shape = CircleShape,
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = glassBoxFill,
+                    unfocusedContainerColor = glassBoxFill,
                 ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight).glassBoxEdge(CircleShape),
             )
         }
         FilterRow(
@@ -663,7 +666,8 @@ private fun FilterRow(
                 Surface(
                     onClick = { onKind(null) },
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = glassPillFill(MaterialTheme.colorScheme.onSurface),
+                    border = glassPillEdge(MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.size(36.dp),
                 ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Clear filter", Modifier.size(IconSize.Normal)) } }
                 LibraryPill(selected.label, active = true) { onKind(null) }

@@ -288,6 +288,20 @@ fun NavBarStyleScreen(nav: NavController) {
                     Hint("With the Floating bar, the mini player also has a size, an opacity and swipes for songs.")
                 }
             }
+            // How a tap and a hold move you about: here with the rest of getting around the app.
+            SettingsGroup("Taps and holds", tag = "taps-and-holds") {
+                // One setting for every card on Home (the owner, 27 Nov): play at once, or open first.
+                SwitchRow(
+                    "Play on tap",
+                    if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
+                    settings.homeTapPlays,
+                    tag = "homeTapPlays",
+                ) { on ->
+                    AppLog.i("Settings", "Home cards play on tap: $on")
+                    graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
+                }
+                Hint("Wherever you press and hold, a short buzz tells you it took. On now playing, swipe up for the queue, and hold the cover for the song's menu.")
+            }
         }
     }
 }

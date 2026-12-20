@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -637,7 +636,7 @@ fun ArrangeHomeSheet(
             // One grouped list (the owner, 13 Nov): the rows on a raised surface, a hairline between them.
             LazyColumn(
                 state = list, userScrollEnabled = dragging == null,
-                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
+                modifier = Modifier.padding(horizontal = Space.Page).glassBox(glassCardShape).testTag("arrangeSections"),
                 // As a page, it runs on behind the mini player and the tabs, its last row scrolling clear of them (issue
                 // #1674); as a sheet, it's above them already and stays as it was.
                 contentPadding = if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)
@@ -851,7 +850,7 @@ internal fun HomeLookDialog(
                             horizontalArrangement = Arrangement.spacedBy(Space.Small),
                         ) {
                             app.siansa.data.ShortcutFill.entries.forEach { f ->
-                                FilterChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
+                                SiansaChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
                             }
                         }
                     }
@@ -979,7 +978,7 @@ private fun PictureChips(
     Column(Modifier.padding(bottom = Space.Medium).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             for (option in styles) {
-                FilterChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
+                SiansaChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
             }
         }
         Text(style.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1416,14 +1415,14 @@ internal fun MemoryStyleDialog(
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryCards"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     OnThisDay.KINDS.forEach { kind ->
                         val shown = kind.id !in look.hidden
-                        FilterChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
+                        SiansaChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
                             label = { Text(OnThisDay.label(kind)) }, modifier = Modifier.testTag("memoryCard-${kind.id}"))
                     }
                 }
                 Text("Shows", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryOf.entries.forEach { o ->
-                        FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
+                        SiansaChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
                     }
                 }
                 // A card of colour alone has no pictures to lay out.
@@ -1431,7 +1430,7 @@ internal fun MemoryStyleDialog(
                     Text("Pictures", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         MemoryPicture.entries.forEach { p ->
-                            FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                            SiansaChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
                         }
                     }
                 }

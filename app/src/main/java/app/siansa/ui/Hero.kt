@@ -72,6 +72,9 @@ fun HeroPage(
     color: Color,
     image: @Composable BoxScope.(Modifier) -> Unit,
     overlay: @Composable BoxScope.() -> Unit = {},
+    // How dark [overlay] makes the picture's foot, 0 to 1 (the band the name sits on): the page under the picture
+    // starts as dark, so the colour runs on with no line where the picture ends.
+    footShade: Float = 0f,
     // Kept under the title bar while it's given (the artist's release-type tabs once scrolled to, issue #1029).
     pinned: (@Composable () -> Unit)? = null,
     // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (the
@@ -89,6 +92,8 @@ fun HeroPage(
     // Off in the Design lab (Pages › Artist), the page is its own colour from the picture's foot, as it was.
     val carries = LocalGlassLook.current.artistCarry
     val foot = remember(color, surface, carries) { if (carries) heroFoot(color, surface) else surface }
+    // The same colour as it shows at the picture's foot, under the caller's dark band.
+    val shown = remember(foot, footShade, carries) { if (carries) lerp(foot, Color.Black, footShade.coerceIn(0f, 1f)) else foot }
     val carryPx = with(density) { HERO_CARRY.toPx() }
 
     Box(Modifier.fillMaxSize().background(surface)) {
@@ -143,7 +148,7 @@ fun HeroPage(
             val top = (heroPx - scrolledPx).coerceAtLeast(0f)
             val soft = (scrolledPx / softPx).coerceIn(0f, 1f)
             // How much of the colour is left: all at rest, none once the picture is gone, as the picture fades.
-            val head = lerp(surface, foot, 1f - smooth(progress))
+            val head = lerp(surface, shown, 1f - smooth(progress))
             if (soft > 0f && top > 0f) {
                 drawRect(
                     Brush.verticalGradient(
@@ -247,7 +252,7 @@ private val HERO_CARRY = 420.dp
 private const val CARRY_HALF = 0.38f
 
 /** How much of the picture's colour the page under it starts with: less on a light page, where the words are dark. */
-private const val CARRY_DARK = 0.6f
+private const val CARRY_DARK = 0.8f
 private const val CARRY_LIGHT = 0.22f
 
 /** The colour the picture ends in and the page under it starts with: [color] laid part way over the page's own. */

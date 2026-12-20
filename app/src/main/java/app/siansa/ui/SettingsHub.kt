@@ -65,7 +65,6 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -146,7 +145,7 @@ fun SettingsHub(nav: NavController) {
             HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
-            HubTiles(listOf(SettingsTiles.DESIGN_LAB, SettingsTiles.HOME, SettingsTiles.PLAYER)) { nav.navigate(it) }
+            HubTiles(listOf(SettingsTiles.DESIGN_LAB, SettingsTiles.HOME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
@@ -282,7 +281,7 @@ internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onS
 
 @Composable
 private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifier, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.height(64.dp).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
+    Surface(color = glassBoxFill, shape = glassPieceShape, modifier = modifier.height(64.dp).glassBoxEdge(glassPieceShape).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
         // The name on its own line, so "Audiobookshelf" fits; the dot beside the words it stands for, as on the Services page.
         Column(Modifier.fillMaxSize().padding(horizontal = Space.Medium), verticalArrangement = Arrangement.Center) {
             Text(beatsNamed(service.short), style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -315,6 +314,7 @@ object SettingsTiles {
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
     val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
+    val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
     val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
     val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
@@ -843,8 +843,8 @@ fun LogsScreen(nav: NavController) {
                     val errors = all.count { it.level == "E" }
                     val warnings = all.count { it.level == "W" }
                     Row(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        FilterChip(selected = !problemsOnly, onClick = { problemsOnly = false }, label = { Text("Everything") })
-                        FilterChip(
+                        SiansaChip(selected = !problemsOnly, onClick = { problemsOnly = false }, label = { Text("Everything") })
+                        SiansaChip(
                             selected = problemsOnly,
                             onClick = { problemsOnly = true },
                             label = { Text("Problems ($errors errors, $warnings warnings)") },

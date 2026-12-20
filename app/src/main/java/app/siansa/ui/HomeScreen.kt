@@ -486,7 +486,7 @@ private fun HomeContent(nav: NavController) {
         heldItem("sources") { SourceChips { panel = true } }
 
         if (loaded && !synced) {
-            item(key = "sync") { Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) { SyncPrompt(nav) } }
+            item(key = "sync") { Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) { SyncPrompt(nav) } }
         }
 
         // The rest in the order chosen under Arrange Home, without the hidden ones, each in its look (issue #655).
@@ -936,7 +936,7 @@ private fun HeroMix(
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
 internal fun MakeTodayCard(onMake: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
@@ -950,7 +950,7 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
 
 @Composable
 private fun BuildingCard() {
-    Card(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp))
             Spacer(Modifier.width(Space.Page))

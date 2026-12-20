@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,7 +101,7 @@ private fun ReportPage(nav: NavController, rangeId: String) {
                             ReportRange.YEAR_AGO to "This time last year",
                         )
                             .forEach { (value, label) ->
-                                FilterChip(selected = range == value, onClick = { range = value }, label = { Text(label) })
+                                SiansaChip(selected = range == value, onClick = { range = value }, label = { Text(label) })
                             }
                     }
                 }

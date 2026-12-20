@@ -39,8 +39,7 @@ internal fun FindField(text: String, hint: String, tag: String, modifier: Modifi
         modifier
             .fillMaxWidth()
             .height(FIND_FIELD)
-            .clip(CircleShape)
-            .background(scheme.surfaceContainer)
+            .glassBox(CircleShape)
             .padding(start = Space.Medium, end = Space.Tight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),

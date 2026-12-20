@@ -8,7 +8,6 @@ import app.siansa.data.Users
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.FilterChip
 import androidx.compose.ui.platform.testTag
 import app.siansa.scrobble.SCROBBLE_PERCENTS
 import androidx.compose.foundation.layout.Arrangement

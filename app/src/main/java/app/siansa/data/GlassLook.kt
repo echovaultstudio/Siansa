@@ -14,7 +14,7 @@ data class GlassLook(
     val play: Int = PLAY,
     val playStyle: PlayStyle = PlayStyle.SOLID,
     val font: GlassFont = GlassFont.DEFAULT,
-    /** Pills and chips that aren't chosen: glass, or the theme's solid box colour. */
+    /** Every box, tile, pill and chip: glass, or the theme's solid colours. */
     val pills: PillStyle = PillStyle.GLASS,
     /** The colour at the top of pages with no picture of their own (Your Library, Search, Settings). */
     val pageTop: PageTop = PageTop.SONG,
@@ -95,7 +95,7 @@ data class GlassLook(
     }
 }
 
-/** A pill or chip that isn't chosen. Kept by its place in this list. */
+/** How boxes, tiles, pills and chips are filled. Kept by its place in this list. */
 enum class PillStyle(val label: String) {
     /** See-through, with a thin edge. */
     GLASS("Glass"),
@@ -120,7 +120,7 @@ enum class PlayingBackground(val label: String) {
     /** Two of the cover's colours, from the top down. */
     GRADIENT("Gradient"),
     /** The cover's colours as soft lights that drift. */
-    GLOW("Animated glow"),
+    GLOW("Glow"),
     /** The cover, and its mirror image under it, fading out. */
     REFLECTION("Reflection"),
 }

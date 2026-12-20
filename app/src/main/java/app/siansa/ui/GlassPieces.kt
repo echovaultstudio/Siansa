@@ -151,18 +151,18 @@ private const val GLASS_CHIP_EDGE = 0.22f
 /**
  * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
  * source chips): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
- * the Design lab's Pills and chips says. The chosen one is filled instead.
+ * the Design lab's Surfaces says. The chosen one is filled instead.
  */
 @Composable
 @ReadOnlyComposable
 internal fun glassPillFill(ink: Color): Color =
-    if (LocalGlassLook.current.pills == app.siansa.data.PillStyle.SOLID) MaterialTheme.colorScheme.surfaceContainerHigh else ink.copy(alpha = GLASS_CHIP_FILL)
+    if (surfacesSolid) MaterialTheme.colorScheme.surfaceContainerHigh else ink.copy(alpha = GLASS_CHIP_FILL)
 
-/** The thin edge of a glass pill ([glassPillFill]); none on a solid one (the Design lab's Pills and chips). */
+/** The thin edge of a glass pill ([glassPillFill]); none on a solid one (the Design lab's Surfaces). */
 @Composable
 @ReadOnlyComposable
 internal fun glassPillEdge(ink: Color): BorderStroke? =
-    if (LocalGlassLook.current.pills == app.siansa.data.PillStyle.SOLID) null else BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
+    if (surfacesSolid) null else BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
 
 private val GLASS_PILL_EDGE = 1.dp
 
@@ -312,3 +312,33 @@ fun GlassLoadingRows(count: Int, modifier: Modifier = Modifier) {
 }
 
 private val SKELETON_WIDTHS = listOf(IconSize.TapArea * 4, IconSize.TapArea * 3, IconSize.TapArea * 5)
+
+
+/**
+ * A chip to pick with, the same on every page: Material's filter chip filled and edged as the Design lab's Surfaces
+ * says (glass, or the theme's solid colour), and with the theme's chosen colour when it is picked. Every chip is this
+ * one: `SurfacePolicyTest` fails on a `FilterChip` written by itself.
+ */
+@Composable
+fun SiansaChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    androidx.compose.material3.FilterChip(
+        selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
+        leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+        shape = Corner.Round,
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = glassPillFill(ink), labelColor = ink, iconColor = ink,
+            selectedContainerColor = Selected, selectedLabelColor = OnSelected,
+            selectedLeadingIconColor = OnSelected, selectedTrailingIconColor = OnSelected,
+        ),
+        border = if (selected) null else glassPillEdge(ink),
+    )
+}
