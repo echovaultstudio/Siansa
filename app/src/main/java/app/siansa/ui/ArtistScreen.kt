@@ -367,7 +367,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                         val heroPx = with(LocalDensity.current) { HERO.toPx() }
                         ReleaseTypeTabs(
                             types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
-                            fade = heroCarryAt(tint, MaterialTheme.colorScheme.surface, scrolled / heroPx, TABS_DOWN), moreInset = ARTIST_MORE_INSET,
+                            moreInset = ARTIST_MORE_INSET,
                             chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }
