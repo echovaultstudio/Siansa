@@ -41,10 +41,7 @@ import app.siansa.data.cover
  */
 @Composable
 fun DesignLabScreen(nav: NavController) {
-    val graph = LocalGraph.current
-    val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val look = settings.glassLook
-    LabPage("Design lab", nav) {
+    LabPage("Design lab", nav) { look, save ->
         SettingsGroup("Whole app", tag = "lab-app") {
             PageLink("Colours", "Light or dark, the colour scheme, the accent, boxes, text, icons and the status bar", "labColours") { nav.navigate("settings/themes") }
             PageLink("Glass and text", "Blur, strength, corners, edge and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
@@ -60,7 +57,7 @@ fun DesignLabScreen(nav: NavController) {
             SettingsGroup("Advanced", tag = "lab-reset") {
                 ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the glass, the font and the Play button back. Colours are kept.") {
                     AppLog.i("Style", "Design lab: reset")
-                    graph.settings.setGlassLook(GlassLook.Default)
+                    save(GlassLook.Default)
                 }
             }
         }
@@ -71,15 +68,9 @@ fun DesignLabScreen(nav: NavController) {
 @Composable
 fun LabGlassScreen(nav: NavController) {
     val graph = LocalGraph.current
-    val settings by graph.settings.state.collectAsStateWithLifecycle()
     val playing by graph.player.state.collectAsStateWithLifecycle()
-    val look = settings.glassLook
     var picture by rememberSaveable { mutableStateOf(LabPicture.SONG) }
-    fun save(next: GlassLook) {
-        AppLog.i("Style", "Design lab: ${next.format()}")
-        graph.settings.setGlassLook(next)
-    }
-    LabPage("Glass and text", nav) {
+    LabPage("Glass and text", nav) { look, save ->
         // With nothing playing there's no song to see the glass against: the bright picture stands in. A song
         // without a cover is still shown as itself, on a plain pane.
         val song = playing.current
@@ -114,14 +105,7 @@ fun LabGlassScreen(nav: NavController) {
 /** Design lab › Now playing: the Play button's style and size. What now playing shows is under Settings › Player. */
 @Composable
 fun LabNowPlayingScreen(nav: NavController) {
-    val graph = LocalGraph.current
-    val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val look = settings.glassLook
-    fun save(next: GlassLook) {
-        AppLog.i("Style", "Design lab: ${next.format()}")
-        graph.settings.setGlassLook(next)
-    }
-    LabPage("Now playing", nav) {
+    LabPage("Now playing", nav) { look, save ->
         SettingsGroup("Play button", tag = "lab-play") {
             PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, hint = "On now playing, album and artist pages, and cards.", optionTag = { it.name }) { save(look.copy(playStyle = it)) }
             SliderRow("Size", look.play, 0..100, "labPlaySize", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }
@@ -134,13 +118,23 @@ fun LabNowPlayingScreen(nav: NavController) {
 
 /** A page of the Design lab: its title bar, and its groups down a scrolling column. */
 @Composable
-private fun LabPage(title: String, nav: NavController, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun LabPage(
+    title: String,
+    nav: NavController,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.(look: GlassLook, save: (GlassLook) -> Unit) -> Unit,
+) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val look = settings.glassLook
+    val save: (GlassLook) -> Unit = { next ->
+        AppLog.i("Style", "Design lab: ${next.format()}")
+        graph.settings.setGlassLook(next)
+    }
     Screen(title = title, nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
-            content = content,
-        )
+        ) { content(look, save) }
     }
 }
 
