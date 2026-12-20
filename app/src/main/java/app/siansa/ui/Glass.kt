@@ -466,17 +466,24 @@ private const val GLOW_TURN_MS = 14_000
 internal val glassBoxFill: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_FILL)
 
-/** The thin edge of a glass box ([glassBoxFill]) in [shape]: stronger with the look's Edge, none when that's None. */
+/**
+ * The thin edge of a glass box ([glassBoxFill]) in [shape]: stronger with the look's Edge, none when that's None; the
+ * theme's outline in its place when Boxes › Outline is on.
+ */
 @Composable
 internal fun Modifier.glassBoxEdge(shape: Shape): Modifier {
+    // The theme's own outline (Colours › Boxes › Outline) when that is on: it is the stronger line, asked for.
+    if (LocalChoice.current.outline) return boxOutline(shape)
     val edge = LocalGlassLook.current.edgeAlpha
     return if (edge <= 0f) this else border(BorderStroke(HAIRLINE, MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)), shape)
 }
 
 /** The colour of a glass box's edge, for a piece that takes a colour and no modifier (a text field): clear when the look's Edge is None. */
 internal val glassBoxEdgeColour: Color
-    @Composable @ReadOnlyComposable get() = LocalGlassLook.current.edgeAlpha.let { edge ->
-        if (edge <= 0f) Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)
+    @Composable @ReadOnlyComposable get() {
+        if (LocalChoice.current.outline) return MaterialTheme.colorScheme.outline
+        val edge = LocalGlassLook.current.edgeAlpha
+        return if (edge <= 0f) Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_BOX_EDGE + edge)
     }
 
 private const val GLASS_BOX_FILL = 0.07f
