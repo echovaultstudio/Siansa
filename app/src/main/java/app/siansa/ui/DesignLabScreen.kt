@@ -35,12 +35,46 @@ import app.siansa.data.GlassLook
 import app.siansa.data.cover
 
 /**
- * Settings › Theme › Design lab (docs/glass/rules.md): a card in the glass look and the sliders that shape it. Each
- * slider moves only within what [GlassLook] allows, so the card always stays readable. What's set is kept with the
- * login's settings.
+ * Settings › Design lab: every setting of how Siansa looks, in one place, by where it shows. The whole app first
+ * (colours, glass and text), then now playing, then one row for each page with a look of its own. Each row opens its
+ * page; nothing is set on this one but Start again.
  */
 @Composable
 fun DesignLabScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val look = settings.glassLook
+    Screen(title = "Design lab", nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            SettingsGroup("Whole app", tag = "lab-app") {
+                PageLink("Colours", "Light or dark, the colour scheme, the accent, boxes, text, icons and the status bar", "labColours") { nav.navigate("settings/themes") }
+                PageLink("Glass and text", "Blur, strength, corners, edge and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
+            }
+            SettingsGroup("Now playing", tag = "lab-playing") {
+                PageLink("Now playing", "The Play button's style and size", "labNowPlaying") { nav.navigate("settings/design-lab/now-playing") }
+            }
+            SettingsGroup("Pages", tag = "lab-pages") {
+                PageLink("Home", "Each row's look, pictures and colours, in Arrange Home", "labHome") { nav.navigate("settings/home/arrange") }
+                PageLink("Navigation", "The bottom bar, its tabs and the mini player", "labNavigation") { nav.navigate("settings/bottom-bar") }
+            }
+            if (look != GlassLook.Default) {
+                SettingsGroup("Advanced", tag = "lab-reset") {
+                    ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the glass, the font and the Play button back. Colours are kept.") {
+                        AppLog.i("Style", "Design lab: reset")
+                        graph.settings.setGlassLook(GlassLook.Default)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Design lab › Glass and text: a card in the glass look and the sliders that shape it, and the font. */
+@Composable
+fun LabGlassScreen(nav: NavController) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val playing by graph.player.state.collectAsStateWithLifecycle()
@@ -50,7 +84,7 @@ fun DesignLabScreen(nav: NavController) {
         AppLog.i("Style", "Design lab: ${next.format()}")
         graph.settings.setGlassLook(next)
     }
-    Screen(title = "Design lab", nav = nav) { padding ->
+    Screen(title = "Glass and text", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
@@ -73,29 +107,41 @@ fun DesignLabScreen(nav: NavController) {
             SettingsGroup("Glass", tag = "lab-glass") {
                 SliderRow("Blur", look.blur, 0..100, "labBlur", step = LAB_STEP, hint = "How soft the picture behind a card is.", label = ::percent) { save(look.copy(blur = it)) }
                 SliderRow("Glass strength", look.strength, 0..100, "labStrength", step = LAB_STEP, hint = "How much of the picture shows through.", label = ::percent) { save(look.copy(strength = it)) }
-                SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round.", label = ::percent) { save(look.copy(corner = it)) }
+                SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round. Covers follow it too.", label = ::percent) { save(look.copy(corner = it)) }
                 SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
             }
             SettingsGroup("Text", tag = "lab-text") {
                 PickOne(
                     "Font", look.font, app.siansa.data.GlassFont.entries, "labFont", { it.label },
-                    hint = "The letters of every page in the glass look. Original is the phone's own font. Letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's font.",
+                    hint = "The letters of every page in the glass look. Original is the phone's own font. Letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own.",
                     optionTag = { it.name },
                 ) { save(look.copy(font = it)) }
             }
+        }
+    }
+}
+
+/** Design lab › Now playing: the Play button's style and size. What now playing shows is under Settings › Player. */
+@Composable
+fun LabNowPlayingScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val look = settings.glassLook
+    fun save(next: GlassLook) {
+        AppLog.i("Style", "Design lab: ${next.format()}")
+        graph.settings.setGlassLook(next)
+    }
+    Screen(title = "Now playing", nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
             SettingsGroup("Play button", tag = "lab-play") {
-                PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, optionTag = { it.name }) { save(look.copy(playStyle = it)) }
+                PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, hint = "On now playing, album and artist pages, and cards.", optionTag = { it.name }) { save(look.copy(playStyle = it)) }
                 SliderRow("Size", look.play, 0..100, "labPlaySize", step = LAB_STEP, hint = "On cards. It's as easy to press at any size.", label = ::percent) { save(look.copy(play = it)) }
             }
-            if (glassGalleryShown) {
-                SettingsGroup("Test builds only", tag = "lab-gallery") {
-                    PageLink("Glass gallery", "Every piece of the glass look on one page.", "labGallery") { nav.navigate("settings/glass-gallery") }
-                }
-            }
-            if (look != GlassLook.Default) {
-                SettingsGroup("Start again", tag = "lab-reset") {
-                    ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts every slider on this page back.") { save(GlassLook.Default) }
-                }
+            SettingsGroup("Related") {
+                RelatedLink("What now playing shows", "Player", "relatedPlayerShows", nav, "settings/now-playing")
             }
         }
     }

@@ -44,7 +44,7 @@ import app.siansa.data.cover
 import app.siansa.playback.PlayerState
 
 /**
- * The floating bar (Settings › Navigation › Floating; the owner, 4 Dec): the tabs in a rounded bar over the page,
+ * The floating bar (Settings › Design lab › Navigation › Floating; the owner, 4 Dec): the tabs in a rounded bar over the page,
  * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
  */
 @Composable
@@ -54,7 +54,7 @@ internal fun FloatingTabs(
     labels: Boolean,
     onTab: (NavTab) -> Unit,
     modifier: Modifier = Modifier,
-    /** How see-through it is, 0 to 1 (Settings › Navigation › Opacity, as 100 % less this). */
+    /** How see-through it is, 0 to 1 (Settings › Design lab › Navigation › Opacity, as 100 % less this). */
     glass: Float = 0f,
     /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
     backdrop: Backdrop? = null,

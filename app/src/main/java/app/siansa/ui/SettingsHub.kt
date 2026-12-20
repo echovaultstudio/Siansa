@@ -146,7 +146,7 @@ fun SettingsHub(nav: NavController) {
             HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
-            HubTiles(listOf(SettingsTiles.HOME, SettingsTiles.THEME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
+            HubTiles(listOf(SettingsTiles.DESIGN_LAB, SettingsTiles.HOME, SettingsTiles.PLAYER)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
@@ -314,9 +314,8 @@ object SettingsTiles {
     val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
-    val THEME = HubTile(Icons.Rounded.Palette, "Theme", "settings/themes")
+    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
     val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
-    val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
     val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
 

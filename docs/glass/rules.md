@@ -114,11 +114,11 @@ too.
 
 | What | Its colour |
 |---|---|
-| The accent | Whatever Settings › Theme says. Amber is only the start. |
+| The accent | Whatever Settings › Design lab › Colours says. Amber is only the start. |
 | Hearts | Red (on now playing, the cover's colour, as above) |
 | Stars | Gold |
 | The downloaded mark, a finished tick | The Done colour |
-| Notices and status | The four status colours of Settings › Theme |
+| Notices and status | The four status colours of Settings › Design lab › Colours |
 | Siansa Beats' name | Its S in amber |
 | A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
 | The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
@@ -203,7 +203,7 @@ They keep setting the panes that have no picture: the boxes of the settings page
 3. **Theme › Boxes**: as above.
 4. **Now playing** is the one layout here, with the info page a swipe away. The earlier look of
    Settings › Player › Buttons is retired.
-5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
+5. **Dynamic colours are always on.** The switch in Settings › Design lab › Colours goes.
 
 6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design lab also offers Rubik,
    Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass and Tinted Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
@@ -213,8 +213,9 @@ They keep setting the panes that have no picture: the boxes of the settings page
 
 ## The Design lab
 
-A page under Settings › Theme, shown when its switch is on (off at first). It has a live preview of the pieces and a
-few sliders, each held to a range in which text still reads and touch areas stay 48:
+Settings › Design lab holds every setting of the look, by where it shows: the whole app (Colours; Glass and text), Now
+playing, then a row for each page with a look of its own. Each row opens its page. Glass and text has a live preview
+and a few sliders, each held to a range in which text still reads and touch areas stay 48:
 
 | Slider | Sets |
 |---|---|

@@ -12,9 +12,9 @@ In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and t
 
 | Colour | Its job | Where you set it |
 |---|---|---|
-| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Theme |
-| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Theme |
-| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Theme › Status colours |
+| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Design lab › Colours |
+| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Design lab › Colours |
+| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Design lab › Colours › Status colours |
 
 Siansa's own colours, used where nothing else is set: black and frost for the page, amber `#FFB547` for the accent.
 
@@ -22,7 +22,7 @@ Siansa's own colours, used where nothing else is set: black and frost for the pa
 
 | Group | Colour |
 |---|---|
-| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Theme › Icon colour) |
+| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Design lab › Colours › Icon colour) |
 | Switched on: shuffle, repeat, the timer, pinned, casting, the current tab | Accent |
 | Hearts | Red, always. An empty heart takes the Icon colour. |
 | Stars | Gold `#FFC93C`. An empty star takes the Icon colour. |
@@ -44,7 +44,7 @@ Every colour is shaded where needed so it can be seen on the page behind it, in 
 | **Warning** | Orange `#FF9A5C` / `#B4500A` | Something to look at soon. Orange, not amber, so it isn't mistaken for the accent. |
 | **Problem** | Red `#FF7A70` / `#C4322B` | Something went wrong, or can't work |
 
-Each kind's colour can be changed under **Settings › Theme › Status colours**, and each of Home's notices can have
+Each kind's colour can be changed under **Settings › Design lab › Colours › Status colours**, and each of Home's notices can have
 its own icon colour under **Settings › Home › Kinds of notice**.
 
 ## Corners

@@ -17,7 +17,7 @@ import app.siansa.mix.Notice
  * colour (the owner, 14 Dec 2026: "a global icon colour for things, hearts always red", "Stars should be gold",
  * "Done green", the AI sparkle "siansa orange", "some icons have dynamci colours and that should remain"):
  *
- * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Theme.
+ * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Design lab › Colours.
  *   These are the icons written with no colour of their own, drawn by [Icon] below.
  * - On, chosen or pressed: [Accent], said where the icon is written.
  * - Hearts [HeartRed], stars [StarGold], the downloaded mark [DoneGreen], the AI sparkle [SparkleOrange], remove
@@ -26,7 +26,7 @@ import app.siansa.mix.Notice
  *   whatever isn't in the page's own text colours.
  */
 
-/** The colour of normal icons, chosen under Settings › Theme. */
+/** The colour of normal icons, chosen under Settings › Design lab › Colours. */
 enum class IconShade(val label: String) {
     SOFT("Soft"), TEXT("As text"), ACCENT("Accent");
 
