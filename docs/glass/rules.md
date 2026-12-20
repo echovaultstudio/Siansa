@@ -46,7 +46,8 @@ One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa'
 | Button | Rule |
 |---|---|
 | **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
-| **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or a circle 44 with an icon (like, download, more). |
+| **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or an icon alone (like, download, more). |
+| **An icon button** | Its mark alone, with no disc or ring behind it, over a picture too: now playing's close, more, lyrics, where it plays and queue, and back and more over an album's or artist's picture. Play is the only button on a disc. |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
 | **Removes something** | The same glass pill, its word and edge in the Problem colour. Every Remove, Delete, Clear and Sign out. |
 | **Touch area** | 48 at least, whatever the drawn size. |
