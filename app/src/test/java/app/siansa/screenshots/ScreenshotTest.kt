@@ -2435,9 +2435,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("glass_gallery_states") {
                 Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryStates() } }
             },
-            // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
-            // sliders, with Play in each of its styles: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
-            // off a phone), so the panes show their tint.
             // The wash at the top of a page with no picture (the Design lab's Page tops): from a red cover and from the
             // amber accent, with a title and glass pills on it; and now playing's Gradient background at three strengths.
             Scene("page_top_wash") {
@@ -2464,6 +2461,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
+            // sliders, with Play in each of its styles: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
+            // off a phone), so the panes show their tint.
             Scene("glass_pieces") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     listOf(

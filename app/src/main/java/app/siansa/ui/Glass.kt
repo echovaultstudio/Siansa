@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.runtime.State
 import app.siansa.data.cover
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -412,13 +413,15 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
         )
         app.siansa.data.PlayingBackground.GLOW -> {
             // One slow turn, round and back; still when the phone's animations are off.
-            val drift = if (motionOn()) {
-                val turn = rememberInfiniteTransition(label = "glow")
-                turn.animateFloat(0f, 1f, infiniteRepeatable(tween(GLOW_TURN_MS, easing = LinearEasing), RepeatMode.Reverse), label = "glowDrift").value
-            } else 0.5f
+            // Read while drawing, so a frame of the drift redraws the lights and composes nothing again.
+            val moving: State<Float>? = if (motionOn()) {
+                rememberInfiniteTransition(label = "glow")
+                    .animateFloat(0f, 1f, infiniteRepeatable(tween(GLOW_TURN_MS, easing = LinearEasing), RepeatMode.Reverse), label = "glowDrift")
+            } else null
             val lights = listOf(bright, playingLight(tint, GLOW_HUE), playingLight(tint, -GLOW_HUE))
             Box(
                 modifier.fillMaxSize().background(lerp(Color.Black, tint.copy(alpha = 1f), 0.12f)).drawBehind {
+                    val drift = moving?.value ?: 0.5f
                     val strength = 0.3f + 0.6f * amount
                     val reach = size.maxDimension * 0.62f
                     val at = listOf(

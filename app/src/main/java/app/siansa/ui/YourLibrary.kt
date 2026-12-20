@@ -705,7 +705,9 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
         // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
         color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
         contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface),
+        // With solid pills a tag still has its line: it is all a tag has.
+        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface)
+            ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
     ) {
         Text(
             text,
