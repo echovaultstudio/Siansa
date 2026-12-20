@@ -36,7 +36,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
-import app.siansa.ui.dissolveUnderBar
+import app.siansa.ui.cutUnderBar
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1960,7 +1960,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val wash = app.siansa.ui.GlassBar.HEIGHT + app.siansa.ui.GlassBar.TAIL
                 val washPx = with(density) { wash.toPx() }
-                val solidPx = with(density) { (app.siansa.ui.GlassBar.HEIGHT - app.siansa.ui.GlassBar.SOFT).toPx() }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     listOf(
                         Triple(Color(0xFF1D444B), "Low Tide Signals", 0.5f), Triple(Color(0xFF1D444B), "Low Tide Signals", 1f),
@@ -1968,8 +1967,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Triple(Color(0xFF8A8A92), "Liked songs", 1f),
                     ).forEachIndexed { n, (colour, title, step) ->
                         Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surface)) {
-                            app.siansa.ui.GlassWash(colour, wash, amount = { step })
-                            Column(Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { step })) {
+                            app.siansa.ui.GlassBarFill(colour, wash, amount = { step })
+                            Column(Modifier.fillMaxSize().cutUnderBar({ washPx }, { step })) {
                                 repeat(7) { Text("${it + 1}   Song number ${it + 1} of the list", Modifier.padding(horizontal = Space.Page, vertical = Space.Tight)) }
                             }
                             app.siansa.ui.GlassTitleBar(title, onBack = {}, titleAmount = { app.siansa.ui.GlassBar.barTitle(step) }) {

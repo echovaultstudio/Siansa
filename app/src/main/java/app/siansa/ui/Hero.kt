@@ -129,10 +129,9 @@ fun HeroPage(
         val barStep = if (nameHeight == 0) 0f else GlassBar.step(nameTop, nameHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() })
         // The wash runs out below the tabs when they're pinned under the bar.
         val washPx = statusPx + barPx + (if (pinned != null) pinnedPx else 0) + with(density) { GlassBar.TAIL.toPx() }
-        val solidPx = washPx - with(density) { (GlassBar.TAIL + GlassBar.SOFT).toPx() }
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
 
-        val pageModifier = Modifier.dissolveUnderBar({ washPx }, { solidPx }, { barStep }).drawBehind {
+        val pageModifier = Modifier.cutUnderBar({ washPx }, { barStep }).drawBehind {
             val top = (heroPx - scrolledPx).coerceAtLeast(0f)
             val soft = (scrolledPx / softPx).coerceIn(0f, 1f)
             if (soft > 0f && top > 0f) {

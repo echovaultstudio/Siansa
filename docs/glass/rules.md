@@ -157,6 +157,9 @@ The six parts are spaced evenly down the screen, whatever its height.
 
 ## Album, playlist, mix and artist pages
 
+- **The title bar** that comes in as the page scrolls is one flat colour, the page's own, down to its lower edge, with a
+  hairline under it (Material's top app bar once a page has scrolled). What scrolls is cut at that edge: nothing shows
+  through the bar. It comes and goes with the page's title, in one step.
 - The page is in the look's font, its name included (the name is measured in that font, so it fits its line).
 - The picture at the top has a card's corner, from the look; an artist's stays round.
 - Play is in the look's Play style, as now playing's. The second buttons are their marks alone.

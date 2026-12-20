@@ -446,9 +446,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   Library under **Favourites**. Right after you heart one, **Make a Home card** makes a custom card of it, or pick it
   later under **Comes from › A favourite radio** in a card.
 - **On every page with a cover or a picture** (albums, playlists, mixes, radios, genres, liked songs, artists, books
-  and podcasts), the title bar comes in as the page's title scrolls under it, in one step: a wash of the cover's
-  colour, strongest at the top and running out below the bar with no edge, that the songs dissolve into as they pass,
-  with the title small in the middle. The page's own title fades out as the bar's fades in. Play and the heart stay
+  and podcasts), the title bar comes in as the page's title scrolls under it, in one step: a flat bar in the cover's
+  colour with a thin line under it, the title small in the middle. The songs are cut clean at that line: none shows
+  through the bar. The page's own title fades out as the bar's fades in. Play and the heart stay
   on the page; the bar has only the back arrow, the title and, on a few pages, their own button (a playlist's menu).
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
