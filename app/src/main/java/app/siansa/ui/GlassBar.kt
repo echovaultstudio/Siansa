@@ -85,6 +85,16 @@ internal object GlassBar {
     /** How much of the page's own title shows at [step]: gone by half way. */
     fun pageTitle(step: Float): Float = 1f - smooth((step / 0.5f).coerceIn(0f, 1f))
 
+    /**
+     * How much of the bar's surface is there at [step], and how much of what scrolls is cut under it: none until the
+     * page's title is going, all of it before the bar's own title shows. It comes in over a short part of the way, so
+     * rows are hardly ever seen through a half-there bar.
+     */
+    fun surface(step: Float): Float = smooth(((step - SURFACE_FROM) / (SURFACE_BY - SURFACE_FROM)).coerceIn(0f, 1f))
+
+    private const val SURFACE_FROM = 0.25f
+    private const val SURFACE_BY = 0.5f
+
     /** How much of the bar's title shows at [step]: from just before half way, so the two never show together. */
     fun barTitle(step: Float): Float = smooth(((step - 0.45f) / 0.55f).coerceIn(0f, 1f))
 
@@ -142,7 +152,7 @@ internal fun GlassBarFill(color: Color, height: Dp, amount: () -> Float, modifie
         modifier
             .fillMaxWidth()
             .height((height - GlassBar.TAIL).coerceAtLeast(0.dp))
-            .graphicsLayer { alpha = amount().coerceIn(0f, 1f) }
+            .graphicsLayer { alpha = GlassBar.surface(amount()) }
             .drawBehind {
                 drawRect(color.copy(alpha = 1f))
                 val line = BAR_LINE.toPx()
@@ -161,10 +171,10 @@ private const val BAR_LINE_ALPHA = 0.14f
  */
 internal fun Modifier.cutUnderBar(heightPx: () -> Float, amount: () -> Float): Modifier = this
     // Its own layer only while the bar is there: the rest of the time the list draws as it always did.
-    .graphicsLayer { compositingStrategy = if (amount() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .graphicsLayer { compositingStrategy = if (GlassBar.surface(amount()) > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
     .drawWithContent {
         drawContent()
-        val a = amount().coerceIn(0f, 1f)
+        val a = GlassBar.surface(amount())
         val bottom = heightPx() - GlassBar.TAIL.toPx()
         if (a > 0f && bottom > 0f) drawRect(Color.Black.copy(alpha = 1f - a), size = Size(size.width, bottom), blendMode = BlendMode.DstIn)
     }
