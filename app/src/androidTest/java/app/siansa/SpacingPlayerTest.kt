@@ -70,6 +70,28 @@ class SpacingPlayerTest : SpacingCheck() {
         assertEven("Rate, as tall as a menu row", rate.bottom - rate.top, app.siansa.ui.MENU_ROW_HEIGHT, tolerance = 1.dp)
     }
 
+    /**
+     * Now playing's second page: the thin line sits evenly between the artist and the song, and both start at the
+     * page's left edge with no box round them.
+     */
+    @Test fun theLineSitsEvenlyBetweenTheArtistAndTheSong() {
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme(colorScheme = app.siansa.ui.playerColors()) {
+                app.siansa.ui.PlayerInfoPanes(
+                    app.siansa.ui.ArtistInfo("The Quiet Tide", null, "9 albums", "A band from a harbour town. ".repeat(20)),
+                    app.siansa.ui.SongInfo(listOf("Format" to "FLAC", "Plays" to "212"), stars = null, stream = null),
+                    Modifier.width(296.dp).height(600.dp),
+                )
+            }
+        }
+        val artist = compose.onNodeWithTag("aboutArtist").getBoundsInRoot()
+        val line = compose.onNodeWithTag("playerInfoLine").getBoundsInRoot()
+        val song = compose.onNodeWithTag("aboutSong").getBoundsInRoot()
+        assertEven("The line, from the artist and from the song", line.top - artist.bottom, song.top - line.bottom, tolerance = 1.dp)
+        assertEven("The gap is a page step", line.top - artist.bottom, app.siansa.ui.Space.Page, tolerance = 1.dp)
+        assertEven("Their left edges", artist.left, song.left, tolerance = 0.dp)
+    }
+
     /** File → Playing (issue #1038): one box, its two sides one height, with the same room inside it all round. */
     @Test fun fileAndPlayingAreEvenlySpaced() {
         compose.setContent {

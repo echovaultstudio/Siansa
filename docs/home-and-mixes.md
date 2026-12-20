@@ -445,7 +445,7 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 ## Radios
 
 - **Mood radios** are AudioMuse-AI sound searches, kept varied. Their page has the radio's name on its cover, and its
-  Play takes the cover's colour with Dynamic colours on. Every page whose cover Siansa draws is the same: a radio, a
+  Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
 - **New picks**, on the right of the line under the cover, picks the songs again, on every page that can: radios,
   "More like" a playlist, mood playlists and cards.

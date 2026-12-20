@@ -111,15 +111,6 @@ fun NowPlayingStyleScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Buttons") {
-                SwitchRow(
-                    "Lyrics button",
-                    if (settings.nowPlayingLyricsButton) "Lyrics, where it plays and the queue under the controls"
-                    else "Classic: where it plays and the queue, with the lyrics card peeking in below",
-                    settings.nowPlayingLyricsButton,
-                    tag = "lyricsButtonSwitch",
-                ) { setLyricsButton(graph, it) }
-            }
             SettingsGroup("Play button") {
                 PlaySlidesSettings(settings.playSlides) { slides ->
                     AppLog.i("Style", "Play button slides: ${slides.format()}")
@@ -208,11 +199,6 @@ internal fun PlaySlidesSettings(slides: PlaySlides, onChange: (PlaySlides) -> Un
 @Composable
 private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     SwitchRow(title, hint, on, tag = tag, onChange = onChange)
-}
-
-private fun setLyricsButton(graph: app.siansa.AppGraph, on: Boolean) {
-    AppLog.i("Style", "Now playing: ${if (on) "lyrics button" else "classic"}")
-    graph.settings.setNowPlayingLyricsButton(on)
 }
 
 /**

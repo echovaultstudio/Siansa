@@ -392,14 +392,20 @@ and **Play next** too, and **Remove songs up to here**,
 which clears every song before that one so it comes next (if one of them was playing, that song starts). **Save
 queue as playlist** (the filled circle) keeps the whole queue.
 
-Scroll down in now playing for **About the artist** and **About this song**. The whole page scrolls as one, in the
-colours of the cover, and the cards take a deep shade of the cover's colour too (a dark grey for a black-and-white
-cover). Scroll back up for the controls. A small slip of the thumb doesn't leave the cards
-peeking in: now playing glides back unless you swipe up or scroll a quarter of the way down.
+Now playing has a second page, in the cover's place. **Drag left on the song's name** and the cover slides out as
+the page slides in, following your finger: the artist (picture, what of them is in your library, the start of the
+biography, **Open artist**), a thin line, then the song (your rating, how it's playing, and what the server knows of
+the file). It sits on the player's own background, with no boxes, and scrolls when there's more than fits. The name,
+the seek bar and the buttons don't move. Drag right on the name or on the page, or press Back, for the cover again;
+**About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
+corners follow **Corners** in the Design lab.
+
+**Swipe up** on now playing to bring the queue over it, as its button does; swipe the queue down to close it. On the
+second page a swipe up on the page itself scrolls it.
 
 ## How the song is playing
 
-**About this song**, in the lower part of now playing, shows **File → Playing**: the file as it is on your server (its
+**About this song**, on now playing's second page, shows **File → Playing**: the file as it is on your server (its
 format and bit rate) and, beside it, what is really playing and where it comes from:
 
 - **Same as the file**, streamed as it is (on Wi-Fi or mobile data), from the song cache, or from its download.
@@ -423,7 +429,7 @@ Player › About this song**.
 ## Star ratings
 
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
-tap the rating again to take it off. The stars show in **About this song**, in the lower part of now playing, and
+tap the rating again to take it off. The stars show in **About this song**, on now playing's second page, and
 under the title as well if you switch that on. A song's card (hold it, or tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
 Albums can be rated as well, from the **⊕** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 

@@ -46,7 +46,8 @@ One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa'
 | Button | Rule |
 |---|---|
 | **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
-| **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or a circle 44 with an icon (like, download, more). |
+| **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or an icon alone (like, download, more). |
+| **An icon button** | Its mark alone, with no disc or ring behind it, over a picture too: now playing's close, more, lyrics, where it plays and queue, and back and more over an album's or artist's picture. Play is the only button on a disc. |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
 | **Removes something** | The same glass pill, its word and edge in the Problem colour. Every Remove, Delete, Clear and Sign out. |
 | **Touch area** | 48 at least, whatever the drawn size. |
@@ -120,16 +121,20 @@ Today's layout, in the one look:
 
 1. The top row: close, what it's playing from, more.
 2. The cover.
-3. The name and artist, with the heart. Two small dots under them show there is a second page.
+3. The name and artist, with the heart.
 4. The seek bar.
 5. Repeat, previous, Play, next, add to playlist.
 6. Lyrics, where it's playing, the queue.
 
 The six parts are spaced evenly down the screen, whatever its height.
 
-- **A swipe left on the name and artist** brings in the info page: About the artist and About this song, filling the
-  room between the name and the seek bar. Parts 4 to 6 stay where they are. A swipe right goes back.
-- **A swipe up** brings the queue over the player.
+- **A drag left on the name and artist** slides the cover out and the second page in, in the cover's place, with the
+  finger, as Search and Discover move (moved by hand, not by a pager, which would cut the cover's shadow). The page is the artist, a thin line, then the song, on the player's own
+  background with no panes; it scrolls when there's more than fits. Every other part stays where it is, the name
+  included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
+  menu opens the page too.
+- The cover's corners are a card's, from the look.
+- **A swipe up** brings the queue over the player; on the second page itself it scrolls the page.
 - **A swipe on the cover** still changes the song. Slides from Play are unchanged.
 
 ## What isn't redrawn

@@ -167,7 +167,7 @@ each with one plain choice:
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.
-- **Dynamic colours** (off at first), one switch for the whole app: now playing's seek bar, Play button, the heart of
+- **Dynamic colours**, always on (there is no switch): now playing's seek bar, Play button, the heart of
   a liked song and where it plays, and the Play button on every page of songs (albums, playlists, artists, radios, mixes,
   cards, books and podcasts), and the book player's seek bar and buttons, take a soft colour from
   the cover (an artist's picture; a radio's or mix's own drawn cover; a book's or podcast's) instead of your theme's
@@ -197,7 +197,6 @@ each with one plain choice:
 
 ## Player
 
-- **Buttons**: the lyrics, device and queue buttons, or the earlier look with the lyrics card peeking in.
 - **About this song**: **How the song is playing** (on at first) shows the file and what really plays side by side in
   the lower part of now playing. See [Playback](playback.md#how-the-song-is-playing).
 - **Star ratings** (off at first): rate songs, and albums from their ⊕, from one to five stars. Pick where the stars show: **Stars under the

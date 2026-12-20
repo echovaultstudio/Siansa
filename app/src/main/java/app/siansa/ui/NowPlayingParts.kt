@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -84,12 +83,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +104,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -109,7 +111,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.Lyrics
 import app.siansa.data.Playlist
@@ -168,6 +169,8 @@ fun PlayerMenu(
     onOpenArtist: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenDetails: () -> Unit,
+    /** Shows now playing's second page; null for a station or podcast, which has none. */
+    onOpenAbout: (() -> Unit)? = null,
     onOpenSongPath: () -> Unit,
     onOpenSimilarSongs: () -> Unit,
     onOpenSimilarAlbums: () -> Unit,
@@ -215,6 +218,7 @@ fun PlayerMenu(
                     onDismiss()
                 }
                 MenuDivider()
+                if (onOpenAbout != null) MenuRow(Icons.Rounded.Info, "About this song") { onDismiss(); onOpenAbout() }
                 if (song.albumId != null) MenuRow(Icons.Rounded.Album, "Go to album") { onDismiss(); onOpenAlbum() }
                 if (song.artistId != null || song.artists.isNotEmpty()) {
                     MenuRow(Icons.Rounded.Person, if (song.artists.size > 1) "Go to artists" else "Go to artist") { onDismiss(); onOpenArtist() }
@@ -322,87 +326,174 @@ private fun MenuDivider() {
     HorizontalDivider(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 }
 
-// ---- Cards under the player ----
+// ---- Now playing's second page ----
 
-private val CardShape = RoundedCornerShape(Corner.Card)
-
-/** The lyrics preview card under the player, in a colour from the cover; hidden when the song has no lyrics. */
+/**
+ * Now playing's second page (docs/glass/rules.md › Now playing), in the cover's place: the artist, a thin line, then
+ * the song. No boxes: it sits on the player's own background, as the name and the controls do. It scrolls when there's
+ * more than fits; a swipe up on it scrolls it and never opens the queue.
+ */
 @Composable
-fun LyricsPreviewCard(lyrics: Lyrics?, tint: Color, onOpen: () -> Unit) {
-    val loaded = lyrics ?: return
-    val position by rememberPosition()
-    val lines = lyricsPreview(loaded, position)
-    if (lines.isEmpty()) return
-    Column(
-        Modifier
-            .padding(horizontal = Space.Page)
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(Brush.linearGradient(listOf(lerp(tint, Color.Black, 0.15f), lerp(tint, Color.Black, 0.45f))))
-            .clickable(onClick = onOpen)
-            .padding(Space.Page),
-    ) {
-        CardTitle("Lyrics preview")
-        lines.forEachIndexed { i, line ->
-            Text(
-                line,
-                style = TextStyles.Title,
-                fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = if (i == lines.lastIndex) 0.4f else 0.95f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = Space.Small),
-            )
-        }
-        Spacer(Modifier.height(Space.Small))
-        Pill("Show lyrics", filled = true, onClick = onOpen)
-    }
-}
-
-/** About the artist: their photo, how much of them is in the library, the start of the biography, on [surface]. */
-@Composable
-fun AboutArtistCard(song: Song, surface: Color, onOpenArtist: () -> Unit) {
+internal fun PlayerInfo(
+    song: Song,
+    stars: Int?,
+    playing: PlayingAs?,
+    onRate: (Int) -> Unit,
+    onOpenArtist: () -> Unit,
+    onOpenDetails: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val graph = LocalGraph.current
-    val artistId = song.artistId ?: song.artists.firstOrNull()?.id ?: return
+    val artistId = song.artistId ?: song.artists.firstOrNull()?.id
     val local by loadState("artist-$artistId") {
-        graph.library.artist(artistId)?.let { a -> Triple(a, graph.library.albumsOf(a).size, graph.library.songsOf(a).size) }
+        artistId?.let { id -> graph.library.artist(id)?.let { a -> Triple(a, graph.library.albumsOf(a).size, graph.library.songsOf(a).size) } }
     }
-    val info by loadState("info-$artistId") { graph.source.artistInfo(artistId) }
+    val info by loadState("info-$artistId") { artistId?.let { graph.source.artistInfo(it) } }
+    val details by loadState("details-${song.id}") { graph.source.songDetails(song.id) }
+    // While the server hasn't answered there's nothing of the song. When it can't (offline, a downloaded song), how the
+    // song is playing still shows (issue #1038), with what the library knows of the file.
+    val d = if (details is Load.Loading) null else details.valueOrNull() ?: if (playing != null) app.siansa.net.SongDetails() else null
+    // The server's own rating, as it came with the details.
+    LaunchedEffect(d) { if (stars != null && d != null) graph.ratings.learn(song.id, d.userRating) }
+    val cells = if (d == null) emptyList() else listOfNotNull(
+        d.codec?.let { codec -> "Format" to listOfNotNull(codec, d.bitDepth?.let { "$it-bit" }).joinToString(" · ") },
+        d.sampleRateHz?.let { "Sample rate" to formatSampleRate(it) },
+        d.bitRateKbps?.let { "Bit rate" to "%,d kbit/s".format(it) },
+        d.playCount?.let { "Plays" to "$it" },
+    )
     val artist = local.valueOrNull()
-    val name = artist?.first?.name ?: song.artists.firstOrNull()?.name ?: song.artist
-    Column(Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(CardShape).background(surface).clickable(onClick = onOpenArtist)) {
-        Box(Modifier.fillMaxWidth().height(170.dp)) {
-            // Navidrome's artist image through its cover endpoint (issue #206).
-            Cover(artist?.first?.coverArt ?: "ar-$artistId", LARGE_COVER, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to surface),
-                ),
+    PlayerInfoPanes(
+        artist = artistId?.let {
+            ArtistInfo(
+                name = artist?.first?.name ?: song.artists.firstOrNull()?.name ?: song.artist,
+                // Navidrome's artist image through its cover endpoint (issue #206).
+                picture = artist?.first?.coverArt ?: "ar-$it",
+                library = artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) },
+                biography = info.valueOrNull()?.biography,
             )
-            CardTitle("About the artist", Modifier.padding(Space.Page))
+        },
+        song = if (d == null || (cells.isEmpty() && stars == null && playing == null)) null else SongInfo(
+            cells, stars, playing?.let { PlayingAs.file(d.codec, song.suffix, d.bitRateKbps) to it.heard(d.sampleRateHz) },
+        ),
+        modifier = modifier, onRate = onRate, onOpenArtist = onOpenArtist, onOpenDetails = onOpenDetails,
+    )
+}
+
+/** What the second page says of the artist. */
+internal data class ArtistInfo(val name: String, val picture: String?, val library: String?, val biography: String?)
+
+/** What it says of the song: [cells] from Song details, the [stars] when they show here, and how it's playing. */
+internal data class SongInfo(val cells: List<Pair<String, String>>, val stars: Int?, val stream: Pair<Pair<String, String?>, PlayingAs>?)
+
+/** [PlayerInfo] as it's drawn, from what's known. Either part may be missing; the line is only between two. */
+@Composable
+internal fun PlayerInfoPanes(
+    artist: ArtistInfo?,
+    song: SongInfo?,
+    modifier: Modifier = Modifier,
+    onRate: (Int) -> Unit = {},
+    onOpenArtist: () -> Unit = {},
+    onOpenDetails: () -> Unit = {},
+) {
+    val scroll = rememberScrollState()
+    Column(
+        modifier
+            .testTag("playerInfoPage")
+            // Where there's more above or below, the page fades out there instead of being cut through a line of words.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val fade = INFO_FADE.toPx()
+                if (scroll.canScrollBackward) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
+                        topLeft = Offset.Zero, size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+                    )
+                }
+                if (scroll.canScrollForward) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
+                        topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+                    )
+                }
+            }
+            .nestedScroll(KeepsTheSwipeUp)
+            .verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(Space.Page),
+    ) {
+        // Nothing known of the artist or the song (no artist in the library, the server not answering): say so, so
+        // the page isn't left blank.
+        if (artist == null && song == null) {
+            Text("Nothing more about this song yet.", style = TextStyles.Detail, color = INFO_SECOND, modifier = Modifier.testTag("playerInfoEmpty"))
         }
-        Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Page)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(Space.Medium))
-                Pill("Open artist", filled = false, onClick = onOpenArtist)
+        if (artist != null) {
+            Column(
+                // Not clipped to a shape: a rounded corner would cut the first letter at its top.
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Open artist", role = Role.Button, onClick = onOpenArtist).testTag("aboutArtist"),
+                verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+                    if (artist.picture != null) Cover(artist.picture, SMALL_COVER, Modifier.size(ARTIST_FACE), CircleShape)
+                    Column(Modifier.weight(1f)) {
+                        Text(artist.name, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (artist.library != null) Text(artist.library, style = TextStyles.Small, color = INFO_SECOND, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (!artist.biography.isNullOrBlank()) {
+                    Text(artist.biography, style = TextStyles.Detail, color = INFO_SECOND, maxLines = BIOGRAPHY_LINES, overflow = TextOverflow.Ellipsis)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                    Text("Open artist", style = TextStyles.Detail.medium, maxLines = 1)
+                    Icon(Icons.Rounded.ChevronRight, null, Modifier.size(IconSize.Small))
+                }
             }
-            artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) }?.let {
-                Text(it, style = TextStyles.Small, color = Color.White.copy(alpha = 0.62f), modifier = Modifier.padding(top = Space.Tight))
-            }
-            info.valueOrNull()?.biography?.let { bio ->
-                Text(
-                    bio,
-                    style = TextStyles.Small,
-                    color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = Space.Medium),
-                )
+        }
+        if (artist != null && song != null) {
+            Box(Modifier.fillMaxWidth().height(INFO_LINE).background(Color.White.copy(alpha = INFO_LINE_ALPHA)).testTag("playerInfoLine")) // spacing: exact (a hairline)
+        }
+        if (song != null) {
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Song details", onClick = onOpenDetails).testTag("aboutSong")) {
+                if (song.stars != null) AboutRating(song.stars, line = song.cells.isNotEmpty() || song.stream != null, onRate = onRate)
+                if (song.stream != null) {
+                    StreamPath(song.stream.first, song.stream.second, boxed = false)
+                    if (song.cells.isNotEmpty()) Spacer(Modifier.height(Space.Page))
+                }
+                song.cells.chunked(2).forEachIndexed { i, row ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = if (i == (song.cells.size - 1) / 2) Space.Tight else Space.Medium)) {
+                        row.forEach { (label, value) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(label.uppercase(), style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp)
+                                Text(value, style = TextStyles.Body, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
 }
+
+/**
+ * A swipe up that the second page doesn't use to scroll stops here, so it never opens the queue from under a finger
+ * that was reading. Going down it passes on: a pull at the top still closes the player.
+ */
+private val KeepsTheSwipeUp = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        if (available.y < 0f) Offset(0f, available.y) else Offset.Zero
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (available.y < 0f) Velocity(0f, available.y) else Velocity.Zero
+}
+
+/** The artist's round picture on the second page. */
+private val ARTIST_FACE = 56.dp
+/** How much of the biography shows: Open artist has the rest. */
+private const val BIOGRAPHY_LINES = 5
+private val INFO_SECOND = Color.White.copy(alpha = 0.72f)
+private val INFO_LINE = 1.dp
+private val INFO_FADE = 32.dp
+private const val INFO_LINE_ALPHA = 0.14f
 
 /**
  * Five stars to rate a song (issue #1043): a tap gives that many, a tap on the rating it has takes it off. Small under
@@ -441,63 +532,20 @@ internal val STAR_TOUCH_BIG = 40.dp
 internal fun ratingShown(on: Boolean, kept: Boolean, songId: String?): Boolean = on && kept && songId != null && !OutsideMedia.isOutside(songId)
 
 /**
- * About this song: the stars when they're shown here ([stars], null when not; issue #1043), then what Song details
- * knows, in a small grid, on [surface]. Hidden until the server answers.
- */
-@Composable
-fun AboutSongCard(song: Song, surface: Color, stars: Int? = null, playing: PlayingAs? = null, onRate: (Int) -> Unit = {}, onOpenDetails: () -> Unit) {
-    val graph = LocalGraph.current
-    val details by loadState("details-${song.id}") { graph.source.songDetails(song.id) }
-    // While the server hasn't answered there's no card. When it can't (offline, a downloaded song), how the song is
-    // playing still shows (issue #1038), with what the library knows of the file.
-    if (details is Load.Loading) return
-    val d = details.valueOrNull() ?: if (playing != null) app.siansa.net.SongDetails() else return
-    // The server's own rating, as it came with the details.
-    LaunchedEffect(d) { if (stars != null) graph.ratings.learn(song.id, d.userRating) }
-    val cells = listOfNotNull(
-        d.codec?.let { codec -> "Format" to listOfNotNull(codec, d.bitDepth?.let { "$it-bit" }).joinToString(" · ") },
-        d.sampleRateHz?.let { "Sample rate" to formatSampleRate(it) },
-        d.bitRateKbps?.let { "Bit rate" to "%,d kbit/s".format(it) },
-        d.playCount?.let { "Plays" to "$it" },
-    )
-    if (cells.isEmpty() && stars == null && playing == null) return
-    Column(Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(CardShape).background(surface).clickable(onClick = onOpenDetails).padding(Space.Page).testTag("aboutSong")) {
-        CardTitle("About this song")
-        if (stars != null) AboutRating(stars, line = cells.isNotEmpty() || playing != null, onRate = onRate)
-        if (playing != null) {
-            StreamPath(PlayingAs.file(d.codec, song.suffix, d.bitRateKbps), playing.heard(d.sampleRateHz))
-            if (cells.isNotEmpty()) Spacer(Modifier.height(Space.Page))
-        }
-        cells.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = Space.Medium)) {
-                row.forEach { (label, value) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(label.uppercase(), style = TextStyles.Small.medium, color = Color.White.copy(alpha = 0.45f), letterSpacing = 0.4.sp)
-                        Text(value, style = TextStyles.Body, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/**
  * File → Playing in About this song (issue #1038): one box (the owner, 16 Nov: "one continuous box for all this info,
  * slightly smaller, tidier"), the file as it is on the server at the left, an arrow, and what is really playing at the
  * right, its first line in the accent colour only when that isn't the file as it is (converted to Opus, or an Opus
  * download).
  */
 @Composable
-internal fun StreamPath(file: Pair<String, String?>, playing: PlayingAs) {
-    // The Flow pad's curve, with room inside it so no word meets the curve.
+internal fun StreamPath(file: Pair<String, String?>, playing: PlayingAs, boxed: Boolean = true) {
     Row(
         Modifier
             .fillMaxWidth()
             .testTag("streamPath")
-            .clip(RoundedCornerShape(STREAM_CORNER))
-            .background(Color.White.copy(alpha = 0.06f))
-            .padding(horizontal = Space.Page, vertical = Space.Small)
+            // The Flow pad's curve, with room inside it so no word meets the curve; none on now playing's second page,
+            // which has no boxes.
+            .then(if (boxed) Modifier.clip(RoundedCornerShape(STREAM_CORNER)).background(Color.White.copy(alpha = 0.06f)).padding(horizontal = Space.Page, vertical = Space.Small) else Modifier)
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
@@ -581,27 +629,6 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
         HorizontalDivider(Modifier.testTag("aboutRatingLine"), color = Color.White.copy(alpha = 0.14f))
         Spacer(Modifier.height(Space.Medium))
     }
-}
-
-@Composable
-private fun CardTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = Color.White, modifier = modifier.padding(bottom = Space.Medium))
-}
-
-@Composable
-private fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Corner.Card)
-    Text(
-        text,
-        style = TextStyles.Detail.medium,
-        fontWeight = FontWeight.Bold,
-        color = if (filled) Color(0xFF111111) else Color.White,
-        modifier = Modifier
-            .clip(shape)
-            .then(if (filled) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.Page, vertical = Space.Small),
-    )
 }
 
 // ---- Lyrics, opened ----

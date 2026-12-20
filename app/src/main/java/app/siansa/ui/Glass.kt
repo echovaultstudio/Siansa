@@ -181,6 +181,25 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
     }
 }
 
+/**
+ * The disc of a Play drawn elsewhere (now playing's, which is slid from) in the look's style: its fill and edge here,
+ * its mark in [playDiscMark].
+ */
+@Composable
+internal fun Modifier.playDisc(): Modifier = when (LocalGlassLook.current.playStyle) {
+    PlayStyle.SOLID -> background(Accent)
+    PlayStyle.GLASS -> background(LocalContentColor.current.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = PLAY_EDGE_GLASS)), CircleShape)
+    PlayStyle.TINTED -> background(Accent.copy(alpha = PLAY_TINT)).border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = PLAY_EDGE_TINTED)), CircleShape)
+}
+
+/** The colour of Play's mark on [playDisc]. */
+internal val playDiscMark: Color
+    @Composable @ReadOnlyComposable get() = when (LocalGlassLook.current.playStyle) {
+        PlayStyle.SOLID -> OnAccent
+        PlayStyle.GLASS -> Accent
+        PlayStyle.TINTED -> LocalContentColor.current
+    }
+
 private const val PLAY_TINT = 0.32f
 private const val PLAY_EDGE_GLASS = 0.9f
 private const val PLAY_EDGE_TINTED = 0.7f
