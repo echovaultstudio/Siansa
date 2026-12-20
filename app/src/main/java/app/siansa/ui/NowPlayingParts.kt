@@ -662,50 +662,33 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
 // ---- Lyrics, opened ----
 
 /**
- * Lyrics over the whole screen, on a colour from the cover: the line playing now white, lines already sung
- * dimmed, and the ones to come in a colour that stays readable on that background ([lyricsColors]). Synced lyrics follow the song and a tap on a line jumps there; plain
- * lyrics just scroll. The seek bar and controls stay at the bottom.
+ * The lyrics in the cover's place on now playing: the lines scroll where the cover was, and the name, the seek bar and
+ * the buttons under them stay as they are. A pull down on them closes the lyrics and never the player: what the lines
+ * don't use of a drag stops here.
  */
 @Composable
-fun LyricsScreen(song: Song?, tint: Color, onClose: () -> Unit, menu: () -> Unit, controls: @Composable () -> Unit) {
+fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onClose)
     val graph = LocalGraph.current
     val position by rememberPosition()
     val lyrics by loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
     val colors = LyricsTextColors
-    // Pulling down closes the lyrics only, never the whole player under them (the owner, 16 Nov): once the lines
-    // are back at their top the panel follows the finger, and nothing of the pull or its fling is left for the player.
-    val scope = rememberCoroutineScope()
     val close by rememberUpdatedState(onClose)
-    var pulled by remember { mutableFloatStateOf(0f) }
-    var height by remember { mutableFloatStateOf(1f) }
-    fun settle(speed: Float) {
-        if (pullCloses(pulled, height, speed)) {
-            close()
-        } else if (pulled > 0f) {
-            val from = pulled
-            scope.launch { animate(from, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> pulled = v } }
-        }
-    }
     val pull = remember {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (pulled > 0f && available.y < 0f) {
-                    val used = max(available.y, -pulled)
-                    pulled += used
-                    return Offset(0f, used)
-                }
-                return Offset.Zero
-            }
+            // How far down the finger has pulled past the lines' top in this drag.
+            var pulled = 0f
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (available.y > 0f && source == NestedScrollSource.UserInput) pulled += available.y
-                return available  // what the lines didn't use stops here
+                if (source == NestedScrollSource.UserInput) pulled = (pulled + available.y).coerceAtLeast(0f)
+                return available
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pulled > 0f) {
-                    settle(available.y)
+                val far = pulled
+                pulled = 0f
+                if (lyricsPullCloses(far, available.y)) {
+                    close()
                     return available
                 }
                 return Velocity.Zero
@@ -714,100 +697,88 @@ fun LyricsScreen(song: Song?, tint: Color, onClose: () -> Unit, menu: () -> Unit
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
         }
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
-            .graphicsLayer { translationY = pulled }
+    Box(
+        modifier
             .testTag("lyricsScreen")
             .nestedScroll(pull)
             .pointerInput(Unit) {
-                // Drags on the parts that don't scroll (the heading, the controls' edges).
+                // A drag where nothing scrolls (no lyrics, a few lines).
                 val tracker = VelocityTracker()
                 var total = 0f
                 detectVerticalDragGestures(
                     onDragStart = { total = 0f; tracker.resetTracking() },
-                    onDragEnd = { settle(tracker.calculateVelocity().y) },
-                    onDragCancel = { settle(0f) },
+                    onDragEnd = { if (lyricsPullCloses(total, tracker.calculateVelocity().y)) close() },
                 ) { change, dy ->
+                    change.consume()
                     total += dy
                     tracker.addPosition(change.uptimeMillis, Offset(0f, total))
-                    pulled = (pulled + dy).coerceAtLeast(0f)
                 }
-            }
-            .background(Brush.verticalGradient(lyricsBackground(tint)))
-            // Covers the player completely: touches don't reach it.
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            },
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.Tight, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close lyrics", Modifier.size(IconSize.Big)) }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(song?.title.orEmpty(), style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song?.artist.orEmpty(), style = TextStyles.Small, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // The lines fade out at the top and bottom instead of being cut off.
+    val fadePx = with(LocalDensity.current) { 40.dp.toPx() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val stops = lyricsFadeStops(size.height, fadePx).map { (at, alpha) -> at to Color.Black.copy(alpha = alpha) }
+                drawRect(Brush.verticalGradient(*stops.toTypedArray()), blendMode = BlendMode.DstIn)
             }
-            IconButton(onClick = menu) { Icon(Icons.Rounded.MoreVert, "More") }
-        }
-        // The lines fade out at the top and bottom instead of being cut off.
-        val fadePx = with(LocalDensity.current) { 40.dp.toPx() }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val stops = lyricsFadeStops(size.height, fadePx).map { (at, alpha) -> at to Color.Black.copy(alpha = alpha) }
-                    drawRect(Brush.verticalGradient(*stops.toTypedArray()), blendMode = BlendMode.DstIn)
-                }
-                .padding(horizontal = Space.Section),
-        ) {
-            LoadBox(lyrics) { loaded ->
-                if (loaded == null || loaded.lines.isEmpty()) {
-                    Text("No lyrics for this song", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.Center))
-                    return@LoadBox
-                }
-                if (!loaded.synced) {
+            .padding(horizontal = Space.Section),
+    ) {
+        LoadBox(lyrics) { loaded ->
+            if (loaded == null || loaded.lines.isEmpty()) {
+                Text("No lyrics for this song", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.Center))
+                return@LoadBox
+            }
+            if (!loaded.synced) {
+                Text(
+                    loaded.lines.joinToString("\n") { it.text },
+                    style = TextStyles.Headline,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Space.Page),
+                )
+                return@LoadBox
+            }
+            val listState = rememberLazyListState()
+            val current = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= position }
+            LaunchedEffect(current) { if (current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Space.Page)) {
+                itemsIndexed(loaded.lines) { index, line ->
+                    // Word-timed lyrics: the line playing now fills in word by word (or syllable by syllable).
+                    if (index == current && line.words.isNotEmpty()) {
+                        KaraokeLine(line, loaded.lines.getOrNull(index + 1)?.startMs, colors, Modifier.fillMaxWidth().clickable { line.startMs?.let { graph.player.seekTo(it) } }.padding(vertical = Space.Small))
+                        return@itemsIndexed
+                    }
                     Text(
-                        loaded.lines.joinToString("\n") { it.text },
+                        line.text.ifBlank { "♪" },
                         style = TextStyles.Headline,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Space.Page),
+                        color = when {
+                            index == current -> colors.current
+                            index < current -> colors.sung
+                            else -> colors.upcoming
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { line.startMs?.let { graph.player.seekTo(it) } }
+                            .padding(vertical = Space.Small),
                     )
-                    return@LoadBox
-                }
-                val listState = rememberLazyListState()
-                val current = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= position }
-                LaunchedEffect(current) { if (current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Space.Page)) {
-                    itemsIndexed(loaded.lines) { index, line ->
-                        // Word-timed lyrics: the line playing now fills in word by word (or syllable by syllable).
-                        if (index == current && line.words.isNotEmpty()) {
-                            KaraokeLine(line, loaded.lines.getOrNull(index + 1)?.startMs, colors, Modifier.fillMaxWidth().clickable { line.startMs?.let { graph.player.seekTo(it) } }.padding(vertical = Space.Small))
-                            return@itemsIndexed
-                        }
-                        Text(
-                            line.text.ifBlank { "♪" },
-                            style = TextStyles.Headline,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = when {
-                                index == current -> colors.current
-                                index < current -> colors.sung
-                                else -> colors.upcoming
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { line.startMs?.let { graph.player.seekTo(it) } }
-                                .padding(vertical = Space.Small),
-                        )
-                    }
                 }
             }
         }
-        Box(Modifier.padding(horizontal = Space.Section).padding(bottom = Space.Page)) { controls() }
+    }
     }
 }
+
+/** Whether a pull down on the lyrics closes them: [pulledPx] down past their top, or a quick flick down after a little. */
+internal fun lyricsPullCloses(pulledPx: Float, speed: Float): Boolean = pulledPx > LYRICS_PULL_PX || (pulledPx > LYRICS_FLICK_PX && speed > LYRICS_FLICK)
+
+private const val LYRICS_PULL_PX = 220f
+private const val LYRICS_FLICK_PX = 30f
+private const val LYRICS_FLICK = 1200f
 
 /** A small round button with a circle behind it, for the queue at the bottom right of the player. */
 /**

@@ -447,8 +447,9 @@ keep ratings; Emby and Jellyfin have no five-star rating, so stars aren't offere
 Lyrics come from your server (Navidrome's lyrics, or the lyrics file or tags it reads). Synced lyrics light up line
 by line, and word by word when your server sends word timings (Navidrome 0.63 or newer).
 
-Open them with the speech bubble bottom left in now playing. While they're open, the same button, lit, sits in the
-same corner: tap it to close the lyrics again.
+Open them with the speech bubble bottom left in now playing. The lines take the cover's place; the song's name, the
+seek bar and the buttons stay where they are. Tap a line to jump to it. To bring the cover back, tap the same button
+(lit while the lyrics show), press Back, or pull the lines down.
 
 ## Sleep timer and Wind down
 

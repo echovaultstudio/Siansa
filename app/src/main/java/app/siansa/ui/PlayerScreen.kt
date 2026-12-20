@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.animation.Crossfade
 import app.siansa.data.OutsideMedia
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -450,7 +451,11 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             topGap = topGap,
                             row = topRow,
                             cover = {
-                                if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
+                                // The lyrics take the cover's place, and the cover theirs, in one soft change:
+                                // nothing else on the page moves.
+                                Crossfade(lyricsOpen, animationSpec = Motion.normal(), label = "coverOrLyrics") { lyrics ->
+                                if (lyrics) LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                                else if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
                                 else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
                                     PlayerInfo(
                                         song,
@@ -462,6 +467,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                         onOpenDetails = ::openDetails,
                                         modifier = Modifier.fillMaxSize(),
                                     )
+                                }
                                 }
                             },
                             // Siansa Dev: marks the last DJ blend as bad.
@@ -529,42 +535,14 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(top = Space.Medium, bottom = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                             // The device name gets all the room between the two buttons (issue #311).
                             Box(Modifier.width(SIDE_BUTTON_WIDTH).alpha(slideDim), contentAlignment = Alignment.Center) {
-                                LyricsButton(enabled = hasLyrics(songLyrics)) { lyricsOpen = true }
+                                // Open, it always closes them, also on a song that has none.
+                                LyricsButton(enabled = hasLyrics(songLyrics) || lyricsOpen, open = lyricsOpen) { lyricsOpen = !lyricsOpen }
                             }
                             Box(Modifier.weight(1f).alpha(castAlpha), contentAlignment = Alignment.Center) {
                                 WithAccent(dynamic?.text, dynamic?.onControls) { CastDeviceButton(tint = Color.White.copy(alpha = 0.8f)) }
                             }
                             Box(Modifier.width(SIDE_BUTTON_WIDTH).alpha(slideDim), contentAlignment = Alignment.Center) {
                                 queueButton()
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Lyrics, opened from the card or the menu, over the whole player.
-            AnimatedVisibility(
-                visible = lyricsOpen,
-                enter = slideInVertically(tween(230, easing = FastOutSlowInEasing)) { it },
-                exit = slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { it },
-            ) {
-                LyricsScreen(song, tint, onClose = { lyricsOpen = false }, menu = { menuOpen = true }) {
-                    WithAccent(dynamic?.controls, dynamic?.onControls) {
-                        Column {
-                            if (OutsideMedia.isLive(song?.id)) LiveBar() else SeekBar(state)
-                            Controls(state, onSlide = ::slide)
-                            // The same row as under the player's controls, the lyrics button lit bottom left: one
-                            // tap there closes the lyrics again (the owner, 9 Nov).
-                            Row(Modifier.fillMaxWidth().padding(top = Space.Medium).testTag("lyricsBottomRow"), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(SIDE_BUTTON_WIDTH), contentAlignment = Alignment.Center) {
-                                    LyricsButton(enabled = true, open = true) { lyricsOpen = false }
-                                }
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    WithAccent(dynamic?.text, dynamic?.onControls) { CastDeviceButton(tint = Color.White.copy(alpha = 0.8f)) }
-                                }
-                                Box(Modifier.width(SIDE_BUTTON_WIDTH), contentAlignment = Alignment.Center) {
-                                    RoundIcon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue") { queueOpen = true }
-                                }
                             }
                         }
                     }
