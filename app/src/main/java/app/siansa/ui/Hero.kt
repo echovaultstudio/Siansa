@@ -1,10 +1,8 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -92,7 +90,8 @@ fun HeroPage(
     // the page; it goes as the picture does, so the page is its own colour once the picture has scrolled away.
     val foot = remember(color, surface) { heroFoot(color, surface) }
     val carryPx = with(density) { HERO_CARRY.toPx() }
-    val carry = remember(foot, surface, carryPx) { arrayOfNulls<android.graphics.Paint>(CARRY_STEPS + 1) }
+    // One brush for each step of the fade, made when first needed.
+    val carry = remember(foot, surface, carryPx) { arrayOfNulls<Brush>(CARRY_STEPS + 1) }
 
     Box(Modifier.fillMaxSize().background(surface)) {
         Box(
@@ -164,18 +163,12 @@ fun HeroPage(
             }
             if (step == 0) drawRect(surface, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
             else {
-                // Solid colours on one curve, dithered, as [softFade]: no stripes in a dark colour.
-                val paint = carry[step] ?: android.graphics.Paint().apply {
-                    isDither = true
-                    val colours = IntArray(SoftFade.STEPS + 1) { i -> SoftFade.at(head, surface, i / SoftFade.STEPS.toFloat()).toArgb() }
-                    shader = android.graphics.LinearGradient(0f, 0f, 0f, carryPx, colours, null, android.graphics.Shader.TileMode.CLAMP)
-                }.also { carry[step] = it }
-                drawIntoCanvas {
-                    it.save()
-                    it.translate(0f, top)
-                    it.nativeCanvas.drawRect(0f, 0f, size.width, size.height - top, paint)
-                    it.restore()
-                }
+                // Solid colours on [SoftFade]'s one curve, so a dark colour has no bend to show as a stripe.
+                val brush = carry[step] ?: Brush.verticalGradient(
+                    List(SoftFade.STEPS + 1) { i -> SoftFade.at(head, surface, i / SoftFade.STEPS.toFloat()) }, startY = 0f, endY = carryPx,
+                ).also { carry[step] = it }
+                val room = (size.height - top).coerceAtLeast(0f)
+                translate(top = top) { drawRect(brush, size = Size(size.width, room)) }
             }
         }
         content(pageModifier)
@@ -260,6 +253,15 @@ private const val CARRY_STEPS = 16
 /** How much of the picture's colour the page under it starts with: less on a light page, where the words are dark. */
 private const val CARRY_DARK = 0.6f
 private const val CARRY_LIGHT = 0.22f
+
+/**
+ * The page's colour [down] of the way along the carried colour (0 where the picture ends, 1 where it has run out), with
+ * the picture [progress] of the way scrolled off: what's behind something that sits on it (the release types' end).
+ */
+internal fun heroCarryAt(color: Color, surface: Color, progress: Float, down: Float): Color {
+    val step = ((1f - smooth(progress.coerceIn(0f, 1f))) * CARRY_STEPS).roundToInt()
+    return SoftFade.at(lerp(surface, heroFoot(color, surface), step / CARRY_STEPS.toFloat()), surface, down)
+}
 
 /** The colour the picture ends in and the page under it starts with: [color] laid part way over the page's own. */
 internal fun heroFoot(color: Color, surface: Color): Color =
