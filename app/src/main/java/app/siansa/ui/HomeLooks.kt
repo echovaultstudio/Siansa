@@ -30,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -392,7 +391,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
     val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
     Column(
         modifier
-            .combinedClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
+            .holdClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
             .semantics(mergeDescendants = true) { if (!named) contentDescription = item.title }
             .testTag("homeCoverGridCell"),
     ) {
@@ -608,7 +607,7 @@ private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
 @Composable
 internal fun HomeListRow(item: HomeItem) {
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = item.open, onLongClick = item.hold).padding(horizontal = Space.Page, vertical = Space.Small).testTag("homeLookListRow"),
+        Modifier.fillMaxWidth().holdClickable(onClick = item.open, onLongClick = item.hold).padding(horizontal = Space.Page, vertical = Space.Small).testTag("homeLookListRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemArt(item, Modifier.size(48.dp))

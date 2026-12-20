@@ -7,7 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -406,10 +405,9 @@ internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int)
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(Accent)
-                .combinedClickable(
+                .holdClickable(
                     onClick = { graph.bookPlayer.togglePlay() },
                     onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         AppLog.i("BookPlayer", "Stopped from the player (press and hold)")
                         graph.bookPlayer.stop()
                     },
@@ -603,10 +601,9 @@ internal fun BookMiniPlayer(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .combinedClickable(
+                    .holdClickable(
                         onClick = { graph.bookPlayer.togglePlay() },
                         onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             AppLog.i("BookPlayer", "Stopped from the mini player (press and hold)")
                             graph.bookPlayer.stop()
                         },

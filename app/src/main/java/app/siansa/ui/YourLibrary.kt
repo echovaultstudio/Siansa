@@ -16,7 +16,6 @@ import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -892,15 +891,9 @@ private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> U
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.holdToReveal(e: Entry, onClick: () -> Unit, onHold: () -> Unit): Modifier {
-    val haptics = LocalHapticFeedback.current
-    return combinedClickable(
+    return holdClickable(
         onClick = onClick,
-        onLongClick = if (e.alwaysPinned) null else {
-            {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onHold()
-            }
-        },
+        onLongClick = if (e.alwaysPinned) null else onHold,
     )
 }
 

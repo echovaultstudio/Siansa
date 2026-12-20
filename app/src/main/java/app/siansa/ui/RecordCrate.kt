@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -161,7 +160,7 @@ fun RecordCrate(
                             val blur = look.blur.toPx() * away
                             renderEffect = if (blur >= 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                         }
-                        .combinedClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold) { if (page == pager.currentPage) record.onOpen() else scope.launch { pager.animateScrollToPage(page) } }
+                        .holdClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold) { if (page == pager.currentPage) record.onOpen() else scope.launch { pager.animateScrollToPage(page) } }
                         .semantics { contentDescription = record.name },
                 )
             }
@@ -173,7 +172,7 @@ fun RecordCrate(
                 Modifier
                     .fillMaxWidth()
                     .graphicsLayer { alpha = (1f - 2f * abs(pager.currentPageOffsetFraction)).coerceIn(0f, 1f) }
-                    .combinedClickable(onLongClick = record.onHold, onClick = record.onOpen)
+                    .holdClickable(onLongClick = record.onHold, onClick = record.onOpen)
                     .padding(horizontal = Space.Page),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
@@ -226,7 +225,7 @@ private fun CrateStrip(records: List<CrateRecord>, namesOnCover: Boolean, modifi
             Column(
                 Modifier
                     .width(CRATE_STRIP)
-                    .combinedClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold, onClick = record.onOpen)
+                    .holdClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold, onClick = record.onOpen)
                     .semantics { contentDescription = record.name },
                 verticalArrangement = Arrangement.spacedBy(Space.Small),
             ) {
