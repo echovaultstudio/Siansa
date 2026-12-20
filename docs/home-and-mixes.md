@@ -211,8 +211,9 @@ always at the top of Home, so they're not in Arrange Home.
 
 **Each notice's icon colour**: under each kind in Settings › Home, **Icon colour** shows its icon and what's picked;
 tap the eyedropper beside it to choose from its colours. **Auto**
-(the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Warning colour, a
-newer Siansa the Tip colour, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
+(the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Problem colour
+(red), a newer Siansa the Tip colour, what's new in your library and the New icon the Done colour (green), fire orange,
+a bolt amber, a moon violet, a party pink, a compass teal, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
 colours. The colours themselves are the theme's (Settings › Theme), so a notice follows when you change them there.
 
 **Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
