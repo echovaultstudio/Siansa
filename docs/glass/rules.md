@@ -25,8 +25,8 @@ Android 12 there is no blur: the pane is the picture's main colour, darkened, as
 
 ## Type
 
-One family at a time, in four weights (400, 500, 600, 700): **Rubik** as Siansa's own, or **Nunito**, **Geologica**,
-**Manrope**, **Original** (the phone's own font) or **Poppins** from the Design lab. The sizes are the design set's; only the face and weights change.
+One family at a time, in four weights (400, 500, 600, 700): **Original** (the phone's own font) as Siansa's own, or **Rubik**, **Nunito**,
+**Geologica**, **Manrope** or **Poppins** from the Design lab. The sizes are the design set's; only the face and weights change.
 
 | Style | Size / line | Weight | Used for |
 |---|---|---|---|
@@ -148,7 +148,11 @@ The six parts are spaced evenly down the screen, whatever its height.
   included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
   menu opens the page too.
 - The cover's corners are a card's, from the look.
-- **A swipe up** brings the queue over the player; on the second page itself it scrolls the page.
+- **A swipe up** brings the queue up over the player with the finger. Let go after a little way and it carries on up:
+  it only goes back down when the finger leaves going quickly down. On the second page itself a swipe up scrolls the page.
+- **A pull down on the second page** moves the player less than the finger (four tenths), and closes it by how far it
+  went, not how fast; a drag that scrolled the page never moves the player. So reading it doesn't close now playing.
+- **Held, the cover** opens the song's menu, the ⋮'s.
 - **A swipe on the cover** still changes the song. Slides from Play are unchanged.
 
 ## Album, playlist, mix and artist pages
@@ -194,8 +198,8 @@ They keep setting the panes that have no picture: the boxes of the settings page
    Settings › Player › Buttons is retired.
 5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
 
-6. **The font is Rubik**, softer than Manrope, which was tried first; the Design lab also offers Nunito, Geologica,
-   Manrope, the phone's own font and Poppins (Latin only). Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
+6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design lab also offers Rubik,
+   Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass and Tinted Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
    too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
    goes in.
 7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.

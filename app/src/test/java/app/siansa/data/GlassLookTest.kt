@@ -20,7 +20,7 @@ class GlassLookTest {
     }
 
     @Test fun `Siansa's own look is the one tuned on a phone`() {
-        assertEquals(GlassLook(blur = 30, strength = 100, corner = 100, edge = 10, play = 50, playStyle = PlayStyle.GLASS, font = GlassFont.RUBIK), GlassLook.Default)
+        assertEquals(GlassLook(blur = 30, strength = 100, corner = 100, edge = 10, play = 50, playStyle = PlayStyle.SOLID, font = GlassFont.ORIGINAL), GlassLook.Default)
     }
 
     @Test fun `a look kept before there were fonts, or with one that doesn't exist, takes Siansa's own font`() {

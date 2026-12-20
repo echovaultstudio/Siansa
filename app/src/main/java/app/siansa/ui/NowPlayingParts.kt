@@ -342,6 +342,7 @@ internal fun PlayerInfo(
     onOpenArtist: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    onPullAtTop: (Boolean) -> Unit = {},
 ) {
     val graph = LocalGraph.current
     val artistId = song.artistId ?: song.artists.firstOrNull()?.id
@@ -375,7 +376,7 @@ internal fun PlayerInfo(
         song = if (d == null || (cells.isEmpty() && stars == null && playing == null)) null else SongInfo(
             cells, stars, playing?.let { PlayingAs.file(d.codec, song.suffix, d.bitRateKbps) to it.heard(d.sampleRateHz) },
         ),
-        modifier = modifier, onRate = onRate, onOpenArtist = onOpenArtist, onOpenDetails = onOpenDetails,
+        modifier = modifier, onRate = onRate, onOpenArtist = onOpenArtist, onOpenDetails = onOpenDetails, onPullAtTop = onPullAtTop,
     )
 }
 
@@ -394,8 +395,39 @@ internal fun PlayerInfoPanes(
     onRate: (Int) -> Unit = {},
     onOpenArtist: () -> Unit = {},
     onOpenDetails: () -> Unit = {},
+    onPullAtTop: (Boolean) -> Unit = {},
 ) {
     val scroll = rememberScrollState()
+    val pulled by rememberUpdatedState(onPullAtTop)
+    val holds = remember(scroll) {
+        object : NestedScrollConnection {
+            // The page was off its top at some point of this drag: such a drag only scrolls, it never moves the player.
+            var read = false
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (scroll.value > 0) read = true
+                return Offset.Zero
+            }
+
+            // A swipe up that the page doesn't use to scroll stops here, so it never opens the queue from under a
+            // finger that was reading. Going down, only part of it passes on: the player gives way slowly.
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < 0f) return Offset(0f, available.y)
+                if (available.y > 0f) {
+                    val on = infoPullGiven(available.y, read)
+                    if (on > 0f) pulled(true)
+                    return Offset(0f, available.y - on)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                read = false
+                pulled(false)
+                return Velocity(0f, available.y)
+            }
+        }
+    }
     Column(
         modifier
             .testTag("playerInfoPage")
@@ -417,7 +449,7 @@ internal fun PlayerInfoPanes(
                     )
                 }
             }
-            .nestedScroll(KeepsTheSwipeUp)
+            .nestedScroll(holds)
             .verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(Space.Page),
     ) {
@@ -475,16 +507,12 @@ internal fun PlayerInfoPanes(
 }
 
 /**
- * A swipe up that the second page doesn't use to scroll stops here, so it never opens the queue from under a finger
- * that was reading. Going down it passes on: a pull at the top still closes the player.
+ * How much of a pull down on the second page, [dy] px left over at its top, moves the player: none when the page was
+ * [read] (scrolled off its top) during the drag, else [INFO_PULL_GIVE] of it, so closing from here takes a long pull.
  */
-private val KeepsTheSwipeUp = object : NestedScrollConnection {
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (available.y < 0f) Offset(0f, available.y) else Offset.Zero
+internal fun infoPullGiven(dy: Float, read: Boolean): Float = if (read || dy <= 0f) 0f else dy * INFO_PULL_GIVE
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        if (available.y < 0f) Velocity(0f, available.y) else Velocity.Zero
-}
+private const val INFO_PULL_GIVE = 0.4f
 
 /** The artist's round picture on the second page. */
 private val ARTIST_FACE = 56.dp

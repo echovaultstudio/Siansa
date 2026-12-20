@@ -400,8 +400,11 @@ the seek bar and the buttons don't move. Drag right on the name or on the page, 
 **About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
 corners follow **Corners** in the Design lab.
 
-**Swipe up** on now playing to bring the queue over it, as its button does; swipe the queue down to close it. On the
-second page a swipe up on the page itself scrolls it.
+**Swipe up** on now playing and the queue comes up under your finger, as its button brings it; a short swipe is
+enough, it carries on up when you let go. Swipe the queue down to close it. On the second page a swipe up on the page
+itself scrolls it, and a pull down there moves now playing slowly, so it takes a long pull to close it from that page.
+
+**Press and hold the cover** for the song's menu, the same one as ⋮.
 
 ## How the song is playing
 
