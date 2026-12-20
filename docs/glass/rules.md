@@ -153,6 +153,8 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **A pull down on the second page** moves the player less than the finger (four tenths), and closes it by how far it
   went, not how fast; a drag that scrolled the page never moves the player. So reading it doesn't close now playing.
 - **Held, the cover** opens the song's menu, the ⋮'s.
+- **Press and hold buzzes once, everywhere**, as its action starts (`ui/Hold.kt`): anything tapped and held is
+  `holdClickable`, and `HoldPolicyTest` fails on a hold without the buzz.
 - **A swipe on the cover** still changes the song. Slides from Play are unchanged.
 
 ## Album, playlist, mix and artist pages

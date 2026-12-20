@@ -64,7 +64,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -711,7 +710,6 @@ fun SongRow(
     // The song's card (issue #1771): from its ⋮, or by holding the row.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val unavailable = connection.offline && !graph.downloads.isDownloaded(song.id)
@@ -722,7 +720,7 @@ fun SongRow(
                 .then(rowBackground)
                 .alpha(if (unavailable) 0.38f else 1f)
                 // Held, a buzz, then the song's card, the same as its ⋮ (issues #1771, #1794).
-                .combinedClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                .holdClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { menu = true })
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -898,7 +896,7 @@ fun AlbumTile(
     val align = if (round) androidx.compose.ui.text.style.TextAlign.Center else null
     val lines = if (round) 2 else 1
     val tap = if (onLongClick == null) Modifier.clickable(onClick = onClick)
-        else Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Open the artist")
+        else Modifier.holdClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Open the artist")
     // The name sits a step under the cover, and the subtitle straight under the name, as one block (issue #338):
     // an even gap between all three left the artist floating away from the album name.
     Column(modifier.then(tap).padding(LocalTileInset.current), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {

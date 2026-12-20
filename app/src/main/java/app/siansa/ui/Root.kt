@@ -46,7 +46,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
@@ -607,8 +606,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                     }
                     .then(
                         if (floating != null) {
-                            Modifier.combinedClickable(onClick = onOpen, onLongClickLabel = "Up next", onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            Modifier.holdClickable(onClick = onOpen, onLongClickLabel = "Up next", onLongClick = {
                                 floating.onHold()
                             })
                         } else Modifier.clickable(onClick = onOpen),
@@ -634,7 +632,6 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
                     MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         graph.player.stop()
                     })
                 }
@@ -705,7 +702,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
             Modifier
                 .size(size)
                 .clip(CircleShape)
-                .combinedClickable(onClick = { graph.player.togglePlay() }, onLongClick = onStop),
+                .holdClickable(onClick = { graph.player.togglePlay() }, onLongClick = onStop),
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause")

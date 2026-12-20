@@ -70,7 +70,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -723,7 +722,7 @@ private fun BigPlayButtonDrawn(
             // In the look's Play style, as now playing's.
             .alpha(if (enabled) 1f else 0.4f)
             .playDisc()
-            .combinedClickable(
+            .holdClickable(
                 enabled = enabled,
                 onClick = onPlay,
                 onLongClick = onLongPlay,

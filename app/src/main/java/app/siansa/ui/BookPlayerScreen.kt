@@ -7,7 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -392,7 +391,6 @@ private fun BookSeekBar(state: BookPlayerState) {
 @Composable
 internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val chapters = state.book?.chapters?.isNotEmpty() == true
     Row(
         Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag("bookControls"),
@@ -406,10 +404,9 @@ internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int)
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(Accent)
-                .combinedClickable(
+                .holdClickable(
                     onClick = { graph.bookPlayer.togglePlay() },
                     onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         AppLog.i("BookPlayer", "Stopped from the player (press and hold)")
                         graph.bookPlayer.stop()
                     },
@@ -563,7 +560,6 @@ internal fun BookMiniPlayer(
     onOpen: () -> Unit,
 ) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
@@ -603,10 +599,9 @@ internal fun BookMiniPlayer(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .combinedClickable(
+                    .holdClickable(
                         onClick = { graph.bookPlayer.togglePlay() },
                         onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             AppLog.i("BookPlayer", "Stopped from the mini player (press and hold)")
                             graph.bookPlayer.stop()
                         },

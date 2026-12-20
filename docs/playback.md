@@ -404,7 +404,8 @@ corners follow **Corners** in the Design lab.
 enough, it carries on up when you let go. Swipe the queue down to close it. On the second page a swipe up on the page
 itself scrolls it, and a pull down there moves now playing slowly, so it takes a long pull to close it from that page.
 
-**Press and hold the cover** for the song's menu, the same one as ⋮.
+**Press and hold the cover** for the song's menu, the same one as ⋮. Wherever you press and hold in Siansa, a short buzz
+tells you it took (when your phone's touch feedback is on).
 
 ## How the song is playing
 
