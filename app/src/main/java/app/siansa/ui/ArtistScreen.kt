@@ -288,7 +288,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         scrolledPx = scrolled,
         onBack = { nav.popBackStack() },
         color = tint,
-        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, moreInset = ARTIST_MORE_INSET, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
+        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, moreInset = ARTIST_MORE_INSET) { choose(it) } }) else null,
         // How many releases and songs, under the name (the owner, 14 Nov), not in a band of its own.
         about = about,
         overlay = {
@@ -368,7 +368,6 @@ private fun ArtistContent(nav: NavController, id: String) {
                         ReleaseTypeTabs(
                             types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
                             fade = heroCarryAt(tint, MaterialTheme.colorScheme.surface, scrolled / heroPx, TABS_DOWN), moreInset = ARTIST_MORE_INSET,
-                            chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }
                 }

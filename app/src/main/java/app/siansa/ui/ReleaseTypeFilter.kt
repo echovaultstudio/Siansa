@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -89,11 +88,6 @@ fun ReleaseTypeTabs(
     // under the title bar, on its wash): the pills themselves fade out there.
     fade: Color? = MaterialTheme.colorScheme.surface,
     moreInset: Dp = Space.Small,
-    // The colour of the glass pills and their words: the page's words, or white on the title bar's wash.
-    ink: Color = MaterialTheme.colorScheme.onSurface,
-    // The chosen pill's fill and its words: the theme's chosen colour, or the page's own (an artist's Play colour).
-    chosenFill: Color = Selected,
-    onChosenFill: Color = OnSelected,
     onSelect: (AlbumCategory?) -> Unit,
 ) {
     val pick: (AlbumCategory?) -> Unit = { type ->
@@ -139,9 +133,6 @@ fun ReleaseTypeTabs(
                 TypePill(
                     text = type?.plural ?: "All",
                     active = i == chosen,
-                    ink = ink,
-                    fill = chosenFill,
-                    onFill = onChosenFill,
                     modifier = Modifier.onGloballyPositioned { spans[i] = it.positionInParent().x.toInt() to (it.positionInParent().x + it.size.width).toInt() },
                 ) { pick(if (i == chosen) null else type) }
             }
@@ -169,16 +160,15 @@ fun ReleaseTypeTabs(
     }
 }
 
-/** One pill: filled with [fill] while chosen, glass otherwise (it sits on the picture's colour). */
+/** One pill, as Your Library's: filled in the accent colour while chosen. */
 @Composable
-private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onFill: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun TypePill(text: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         selected = active,
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) fill else ink.copy(alpha = PILL_GLASS),
-        contentColor = if (active) onFill else ink,
-        border = if (active) null else BorderStroke(PILL_EDGE_WIDTH, ink.copy(alpha = PILL_EDGE)),
+        color = if (active) Selected else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
     ) {
         Text(
@@ -190,10 +180,6 @@ private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onF
         )
     }
 }
-
-private const val PILL_GLASS = 0.10f
-private const val PILL_EDGE = 0.22f
-private val PILL_EDGE_WIDTH = 1.dp
 
 /** The › that scrolls the pills on, and its arrow. */
 internal val MORE_BUTTON = 32.dp
