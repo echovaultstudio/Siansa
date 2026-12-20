@@ -19,8 +19,8 @@ class PlayBrightTest {
     }
 
     @Test fun aBrightAccentIsLeftAsItIs() {
-        val amber = Color(0xFFFFB547)
-        assertEquals(amber, playBright(amber, lightInk))
+        // The theme's amber (lightness 0.64, over the floor) and a paler colour still.
+        for (bright in listOf(Color(0xFFFFB547), Color(0xFFA8C7FA))) assertEquals(bright, playBright(bright, lightInk))
     }
 
     @Test fun onALightPageTheAccentIsLeftAsItIs() {

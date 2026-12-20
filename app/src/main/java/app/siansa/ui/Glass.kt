@@ -250,7 +250,7 @@ internal fun playBright(accent: Color, ink: Color): Color {
     return Color.hsl(hue, if (saturation > PLAY_GREY_BELOW) saturation.coerceAtLeast(PLAY_BRIGHT_SATURATION) else saturation, PLAY_BRIGHT_LIGHTNESS)
 }
 
-private const val PLAY_BRIGHT_LIGHTNESS = 0.64f
+private const val PLAY_BRIGHT_LIGHTNESS = 0.62f
 private const val PLAY_BRIGHT_SATURATION = 0.85f
 private const val PLAY_GREY_BELOW = 0.12f
 private const val PLAY_GLASS_FILL = 0.16f
