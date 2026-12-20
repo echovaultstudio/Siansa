@@ -47,14 +47,13 @@ Every coloured card has one colour rule: a shortcut tile, a radio, a genre, a ge
 
 | Part | Rule |
 |---|---|
-| **Hue** | The card's own: its picture's main colour, or its own two when it has no picture. With a row's Colour set to By mood, its songs' moods. |
-| **Tone** | The same for every card: one softness and one brightness, whatever the cover. A row of cards reads as one family. A grey cover gives a grey card. |
-| **Fade** | Mild, from the top left to the bottom right: towards the card's second colour when it has two, else a little round the colour wheel and a little deeper. |
-| **Words** | White, on every card. The brightness comes down, hue by hue, until they read (4 to 1 at least): a yellow card is deeper than a blue one. |
+| **A card with colours of its own** | Filled with them as they are: the bright one at the top left running into the deep one at the bottom right, as radios and genres have always been. |
+| **A card coloured by its picture, or by mood** | The same style, made from the picture's (or the mood's) hue: strong and of a middling brightness at the top left, much deeper at the bottom right and a little round the colour wheel. A grey cover gives a grey card. |
+| **Words** | White, on every card. A pair of colours too pale for them is made rich first, and a picture's colour comes down in brightness, hue by hue, until they read: a yellow card is deeper than a blue one. |
 | **Theme** | The same on a light page as on a dark one. |
 | **Large cards** | Today's mix, a hero and a book card keep their picture, blurred and dimmed, over the colour. |
 
-In code: `softCardColour`, `softCardPaint`, `cardPaint`.
+In code: `ownCardPaint`, `richCardPaint`, `richCardColour`, `cardPaint`.
 
 ## Buttons
 

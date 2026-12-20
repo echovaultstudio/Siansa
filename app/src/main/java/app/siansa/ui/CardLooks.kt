@@ -73,32 +73,40 @@ fun cardPaint(
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
 ): CardPaint {
-    if (rowSet) chosenPaint(label, songIds, colors)?.let { return softCardPaint(it.first, it.second) }
-    // A card with no picture takes its own two colours; with one, its picture's. Either way in the one soft tone.
-    if (picture == null) return softCardPaint(colors.first, colors.second)
-    return softCardPaint(rememberHeaderTint(picture, label))
+    if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second) }
+    // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
+    if (picture == null) return ownCardPaint(colors)
+    return richCardPaint(rememberHeaderTint(picture, label))
 }
 
 /**
- * The paint of every coloured card (docs/glass/rules.md › The card colour): [top] and [foot] (its picture's colour, or
- * its own two) each brought to the one soft tone ([softCardColour]), the foot a little deeper, under white words. The
- * same on a light page as on a dark one.
+ * A card filled with its own two colours as they are (docs/glass/rules.md › The card colour): the bright one at the
+ * top left running into the deep one at the bottom right, under white words, as a radio or a genre has always been.
+ * A pair too pale for white words is brought to the same style first ([richCardPaint]).
  */
-internal fun softCardPaint(top: Color, foot: Color = top): CardPaint {
-    val a = softCardColour(top)
-    // A mild fade from the top left to the bottom right: towards the card's second colour when it has two, else a
-    // little round the colour wheel, so one colour doesn't lie flat.
-    val b = softCardColour(foot, deeper = true, turn = if (foot == top) SOFT_TURN else 0f)
+internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
+    if (wordsDarkOn(colors)) richCardPaint(colors.first, colors.second)
+    else CardPaint(colors.first, Brush.linearGradient(listOf(colors.first, colors.second)), Color.White, Color.White.copy(alpha = 0.85f))
+
+/**
+ * The paint of a card whose colour comes from a picture or a mood: [top]'s hue made as rich as a card's own colours
+ * are ([richCardColour]), running into the deep end of [foot]'s hue (of its own, a little round the colour wheel, when
+ * there is one colour only), under white words. The same on a light page as on a dark one.
+ */
+internal fun richCardPaint(top: Color, foot: Color = top): CardPaint {
+    val a = richCardColour(top)
+    val b = richCardColour(foot, deep = true, turn = if (foot == top) RICH_TURN else 0f)
     return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f))
 }
 
 /**
- * [tint] as a card's colour: its own hue, at one softness and one brightness for every card, so a row of them reads as
- * one family whatever their covers. The brightness comes down, hue by hue, until white words read on it
- * ([SOFT_CONTRAST] to 1): a yellow ends deeper than a blue. A colour with next to no colour in it (a grey cover) stays
- * grey. [deeper]: the far end of the card's fade, [turn] degrees round the colour wheel from [tint].
+ * [tint] as a card's colour, in the style of the colours cards are given ([tileColors]): its own hue, strong and of a
+ * middling brightness, so a row of cards reads as one family whatever their covers. The brightness comes down, hue by
+ * hue, until white words read on it ([RICH_CONTRAST] to 1): a yellow ends deeper than a blue. A colour with next to
+ * no colour in it (a grey cover) stays grey. [deep]: the far end of the card's fade, much darker, [turn] degrees round
+ * the colour wheel from [tint].
  */
-internal fun softCardColour(tint: Color, deeper: Boolean = false, turn: Float = 0f): Color {
+internal fun richCardColour(tint: Color, deep: Boolean = false, turn: Float = 0f): Color {
     val r = tint.red
     val g = tint.green
     val b = tint.blue
@@ -113,35 +121,34 @@ internal fun softCardColour(tint: Color, deeper: Boolean = false, turn: Float = 
         most == g -> 60f * ((b - r) / spread + 2f)
         else -> 60f * ((r - g) / spread + 4f)
     }
-    val hue = (own + turn).mod(360f)
-    val soft = if (saturation < SOFT_GREY_BELOW) saturation else SOFT_SATURATION
-    // The top's brightness for the card's own hue first; the far end is that much deeper, whatever its hue.
-    val top = readableLightness(own, soft, SOFT_LIGHTNESS)
-    if (!deeper) return Color.hsl(own, soft, top)
-    return Color.hsl(hue, soft, readableLightness(hue, soft, top - SOFT_FOOT))
+    val grey = saturation < RICH_GREY_BELOW
+    if (deep) return Color.hsl((own + turn).mod(360f), if (grey) saturation else RICH_DEEP_SATURATION, RICH_DEEP_LIGHTNESS)
+    val strength = if (grey) saturation else RICH_SATURATION
+    return Color.hsl(own, strength, readableLightness(own, strength, RICH_LIGHTNESS))
 }
 
 /** [from], or the nearest brightness under it at which white words read on [hue] at [saturation]. */
 private fun readableLightness(hue: Float, saturation: Float, from: Float): Float {
     var lightness = from
-    while (lightness > SOFT_LEAST && whiteContrast(Color.hsl(hue, saturation, lightness)) < SOFT_CONTRAST) lightness -= 0.01f
+    while (lightness > RICH_DEEP_LIGHTNESS && whiteContrast(Color.hsl(hue, saturation, lightness)) < RICH_CONTRAST) lightness -= 0.01f
     return lightness
 }
 
 /** How white words stand out on [fill] (WCAG's ratio, 1 to 21). */
 internal fun whiteContrast(fill: Color): Float = 1.05f / (fill.luminance() + 0.05f)
 
-/** The one tone of a card: how much colour, how bright at the top, and how much deeper at the foot. */
-internal const val SOFT_SATURATION = 0.42f
-internal const val SOFT_LIGHTNESS = 0.56f
-internal const val SOFT_FOOT = 0.08f
+/** A card's bright end: how much colour and how bright, as the colours cards are given. */
+internal const val RICH_SATURATION = 0.60f
+internal const val RICH_LIGHTNESS = 0.46f
+/** Its deep end. */
+internal const val RICH_DEEP_SATURATION = 0.62f
+internal const val RICH_DEEP_LIGHTNESS = 0.20f
 /** How far round the colour wheel a card of one colour fades, in degrees. */
-internal const val SOFT_TURN = 22f
+internal const val RICH_TURN = 14f
 /** Below this much colour a cover counts as grey, and its card is grey too. */
-internal const val SOFT_GREY_BELOW = 0.12f
-/** White words on a card stand out at least this much; a card's name is large and bold. */
-internal const val SOFT_CONTRAST = 4f
-private const val SOFT_LEAST = 0.2f
+internal const val RICH_GREY_BELOW = 0.12f
+/** White words on a card's bright end stand out at least this much; a card's name is large and bold. */
+internal const val RICH_CONTRAST = 3f
 
 /** Vivid's swatch and stand-in fade: a full pink to purple, as its sample card. */
 internal val VIVID_SAMPLE = Color(0xFFD6338A) to Color(0xFF4A1470)
@@ -176,7 +183,7 @@ internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?,
     // A row's own Card colour paints its tiles in it; without one (As Home) or in Vivid, they take its chosen colours
     // themselves.
     if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, rowSet = false)
-    return softCardPaint(chosen.first, chosen.second)
+    return richCardPaint(chosen.first, chosen.second)
 }
 
 /** Whether words on a fill of [colours] should be dark: the fill is light where the words begin. */

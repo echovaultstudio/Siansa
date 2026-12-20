@@ -58,9 +58,9 @@ away. Under it, **Create a card** makes a card of your own, first on Home and it
 a sound or a favourite radio) or **Siansa Beats mixes**; each opens the card's page to name it and set it up (see
 [Your cards](#your-cards)).
 
-Every coloured card on Home has one soft tone: shortcut tiles, Radios, genres, Made for you and the other generated
-tiles each take the colour of their own cover (or their own two colours when they have no picture) at the same
-softness and brightness, with a mild fade across them and white words, on a light theme as on a dark one. A yellow
+Every coloured card on Home has one style: a strong colour at the top left running into a deep one at the bottom
+right, with white words, on a light theme as on a dark one. Radios, genres and other cards with colours of their own
+keep them; shortcut tiles and generated tiles with a cover take that cover's colour in the same style. A yellow
 card is a little deeper than a blue one, so its words still read. Today's mix, a hero and a book card also keep their
 picture, blurred behind them on Android 12 and newer. There is no colour to pick for the whole of Home. Shortcut tiles
 stay plain unless their section has a colour of its own (under its cog).
