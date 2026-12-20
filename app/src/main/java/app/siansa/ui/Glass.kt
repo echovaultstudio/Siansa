@@ -348,6 +348,9 @@ fun GlassType(content: @Composable () -> Unit) {
 }
 
 
+/** The cover of what's playing, for a page's top colour ([PageTopWash]); none with nothing playing. Given at the app's root. */
+val LocalPlayingCover = compositionLocalOf<String?> { null }
+
 /**
  * The colour at the top of a page with no picture of its own (Your Library, Search, Settings): a soft wash that runs
  * out into the page, in the colour of the cover of what's playing, or the theme's accent, or not at all, as the Design
@@ -357,11 +360,7 @@ fun GlassType(content: @Composable () -> Unit) {
 internal fun PageTopWash(modifier: Modifier = Modifier) {
     val choice = LocalGlassLook.current.pageTop
     if (choice == app.siansa.data.PageTop.NONE) return
-    val graph = LocalGraph.current
-    val cover = if (choice == app.siansa.data.PageTop.SONG) {
-        val playing by graph.player.state.collectAsStateWithLifecycle()
-        playing.current?.cover
-    } else null
+    val cover = if (choice == app.siansa.data.PageTop.SONG) LocalPlayingCover.current else null
     val fromCover = rememberCoverColor(cover)
     val colour by animateColorAsState(if (cover != null) fromCover else Accent, Motion.slow(), label = "pageTop")
     val surface = MaterialTheme.colorScheme.surface

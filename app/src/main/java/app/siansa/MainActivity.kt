@@ -1,5 +1,9 @@
 package app.siansa
 
+import androidx.compose.runtime.remember
+import app.siansa.data.cover
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Intent
 import android.graphics.Color
 import app.siansa.pairing.PhonePairing
@@ -68,8 +72,11 @@ class MainActivity : ComponentActivity() {
                     bars.show(WindowInsetsCompat.Type.statusBars())
                 }
             }
+            // Only the cover of what's playing, so the root isn't composed again as a song plays on.
+            val playingCover by remember(graph) { graph.player.state.map { it.current?.cover }.distinctUntilChanged() }.collectAsStateWithLifecycle(null)
             CompositionLocalProvider(
                 LocalGraph provides graph,
+                app.siansa.ui.LocalPlayingCover provides playingCover,
                 // Cards coloured by their songs' moods read them through the graph (the owner, 20 Nov).
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
                 app.siansa.ui.LocalGlassLook provides glassLook,
