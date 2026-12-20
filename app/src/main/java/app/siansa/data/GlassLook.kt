@@ -80,7 +80,10 @@ enum class PlayStyle(val label: String) {
     TINTED("Tinted"),
 }
 
-/** The family the glass look is set in. Each is one file holding every weight, with Latin and Cyrillic. */
+/**
+ * The family the glass look is set in. A look is kept by its place in this list, so a new one goes at the end.
+ * All but [ORIGINAL] and [POPPINS] have Latin and Cyrillic letters.
+ */
 enum class GlassFont(val label: String) {
     /** Roboto's proportions with softened corners. */
     RUBIK("Rubik"),
@@ -90,6 +93,10 @@ enum class GlassFont(val label: String) {
     GEOLOGICA("Geologica"),
     /** Crisp and a little condensed, with Greek too. */
     MANROPE("Manrope"),
+    /** The phone's own font, as every release before the glass look. */
+    ORIGINAL("Original"),
+    /** Round and wide. Latin letters only: any other script shows in the phone's own font. */
+    POPPINS("Poppins"),
     ;
 
     companion object {
