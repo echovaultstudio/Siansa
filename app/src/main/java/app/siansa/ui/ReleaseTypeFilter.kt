@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -73,10 +74,10 @@ fun rememberReleaseTypeFilter(): MutableState<String?> = rememberSaveable { muta
 
 /**
  * The artist's release types at the top of their page (issue #1029), as one bar of pills like Your Library's (the owner,
- * 14 Nov): **All**, then each type they have (Albums, EPs, Singles, Live, DJ-mixes…). The chosen one is filled in the
- * accent colour. The first pill starts at the page's edge; with more than fit, the row scrolls sideways, and while some
- * are hidden off the right, it fades out there into [fade] (the page's colour, or the title bar's when pinned) with a ›
- * that scrolls on, [moreInset] in from the right edge (on the artist page, under the Play button). The chosen one is
+ * 14 Nov): **All**, then each type they have (Albums, EPs, Singles, Live, DJ-mixes…). The chosen one is filled, the
+ * others are glass. The first pill starts at the page's edge; with more than fit, the row scrolls sideways, and while some
+ * are hidden off the right, it fades out there into [fade] (the page's colour; with none, the pills themselves fade). There is no
+ * arrow: the row is swiped. The chosen one is
  * scrolled into view. Tapping the chosen one goes back to All.
  */
 @Composable
@@ -87,7 +88,11 @@ fun ReleaseTypeTabs(
     // What the row's end fades into before the arrow: the page behind it, or null when that isn't one colour (pinned
     // under the title bar, on its wash): the pills themselves fade out there.
     fade: Color? = MaterialTheme.colorScheme.surface,
-    moreInset: Dp = Space.Small,
+    // The colour of the glass pills and their words: the page's words, or white on the title bar's wash.
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    // The chosen pill's fill and its words: the theme's chosen colour, or the page's own (an artist's Play colour).
+    chosenFill: Color = Selected,
+    onChosenFill: Color = OnSelected,
     onSelect: (AlbumCategory?) -> Unit,
 ) {
     val pick: (AlbumCategory?) -> Unit = { type ->
@@ -113,9 +118,9 @@ fun ReleaseTypeTabs(
                         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val width = (moreInset + MORE_BUTTON + MORE_BLEND).toPx()
+                            val width = MORE_BLEND.toPx()
                             drawRect(
-                                Brush.horizontalGradient(0f to Color.Black, 0.55f to Color.Transparent, 1f to Color.Transparent, startX = size.width - width, endX = size.width),
+                                Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - width, endX = size.width),
                                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                             )
                         }
@@ -133,42 +138,35 @@ fun ReleaseTypeTabs(
                 TypePill(
                     text = type?.plural ?: "All",
                     active = i == chosen,
+                    ink = ink,
+                    fill = chosenFill,
+                    onFill = onChosenFill,
                     modifier = Modifier.onGloballyPositioned { spans[i] = it.positionInParent().x.toInt() to (it.positionInParent().x + it.size.width).toInt() },
                 ) { pick(if (i == chosen) null else type) }
             }
         }
-        if (scroll.canScrollForward) {
-            val rowScope = rememberCoroutineScope()
+        // More off the right edge: the row's end blends into [fade]. Nothing to press: the row is swiped.
+        if (scroll.canScrollForward && fade != null) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                // Clear to [fade] from the middle of the blend: the ›'s space, nothing shows through it.
-                if (fade != null) Box(
-                    Modifier.fillMaxHeight().width(moreInset + MORE_BUTTON + MORE_BLEND).testTag("releaseTypesFade")
-                        .background(Brush.horizontalGradient(0f to fade.copy(alpha = 0f), 0.45f to fade, 1f to fade)),
+                Box(
+                    Modifier.fillMaxHeight().width(MORE_BLEND).testTag("releaseTypesFade")
+                        .background(Brush.horizontalGradient(0f to fade.copy(alpha = 0f), 1f to fade)),
                 )
-            }
-            Surface(
-                onClick = { rowScope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.7f) } },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = moreInset).size(MORE_BUTTON).testTag("releaseTypesMore"),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "More release types", Modifier.size(MORE_ICON), tint = Accent)
-                }
             }
         }
     }
 }
 
-/** One pill, as Your Library's: filled in the accent colour while chosen. */
+/** One pill: filled with [fill] while chosen, glass otherwise (it sits on the picture's colour). */
 @Composable
-private fun TypePill(text: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onFill: Color, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         selected = active,
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) Selected else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
+        color = if (active) fill else glassPillFill(ink),
+        contentColor = if (active) onFill else ink,
+        border = if (active) null else glassPillEdge(ink),
         modifier = modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
     ) {
         Text(
@@ -181,9 +179,5 @@ private fun TypePill(text: String, active: Boolean, modifier: Modifier, onClick:
     }
 }
 
-/** The › that scrolls the pills on, and its arrow. */
-internal val MORE_BUTTON = 32.dp
-private val MORE_ICON = IconSize.Normal
-
-/** How far the pills blend out before the ›'s own space. */
+/** How far the pills blend out at the row's end. */
 private val MORE_BLEND = 64.dp

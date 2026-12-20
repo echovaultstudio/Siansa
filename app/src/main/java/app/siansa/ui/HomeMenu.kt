@@ -258,6 +258,8 @@ fun HomeMenuButton(
     rolls: Int = 0,
     sync: MenuSyncRing = MenuSyncRing.NONE,
     onHold: (() -> Unit)? = null,
+    /** What fills the button while the menu is shut: the login's picture. Null: the three lines, as a button with no login has. */
+    picture: (@Composable () -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val pick by rememberUpdatedState(onPick)
@@ -356,10 +358,13 @@ fun HomeMenuButton(
             .testTag("homeMenu"),
         contentAlignment = Alignment.Center,
     ) {
+        // The picture under the rings and the dot, which are drawn round it. Rolling or open, the die or the cross
+        // takes its place: the same button closes the menu.
+        if (picture != null && !rolling && !state.open) picture()
         if (sync != MenuSyncRing.NONE) SyncRing(sync, Modifier.matchParentSize())
         if (rolling) RollingDie(rolls, true, Accent, Modifier.size(MENU_ICON))
-        // Open, the lines become a cross: the same button closes the menu.
-        else Icon(if (state.open) Icons.Rounded.Close else Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
+        else if (state.open) Icon(Icons.Rounded.Close, null, Modifier.size(MENU_ICON), tint = Accent)
+        else if (picture == null) Icon(Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
         if (casting) {
             Box(
                 Modifier

@@ -163,14 +163,6 @@ fun ThemesScreen(nav: NavController) {
                     AppLog.i("Themes", "Accent colour: ${pick.label}")
                     graph.settings.setSelectionColour(pick.name)
                 })
-                SwitchRow(
-                    "Dynamic colours",
-                    "Now playing and the album, artist and playlist pages take a soft colour from the cover, or from the artist's picture, always easy to see. On an artist's page, only Play.",
-                    settings.dynamicColours, tag = "dynamicColours",
-                ) { on ->
-                    AppLog.i("Style", "Dynamic colours ${if (on) "on" else "off"}")
-                    graph.settings.setDynamicColours(on)
-                }
             }
 
             SettingsGroup("Text") {
@@ -223,6 +215,17 @@ fun ThemesScreen(nav: NavController) {
                         "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
                         settings.animatedCovers, tag = "animatedCovers",
                     ) { on -> graph.settings.setAnimatedCovers(on) }
+                }
+                SettingsGroup("Design lab", tag = "design-lab") {
+                    SwitchRow(
+                        "Design lab",
+                        "Sliders for how Siansa's glass looks: blur, strength, corners, edges and the Play button.",
+                        settings.designLab, tag = "designLab",
+                    ) { on ->
+                        AppLog.i("Style", "Design lab: ${if (on) "shown" else "hidden"}")
+                        graph.settings.setDesignLab(on)
+                    }
+                    if (settings.designLab) PageLink("Open the Design lab", null, "designLabOpen") { nav.navigate("settings/design-lab") }
                 }
             }
         }

@@ -19,12 +19,10 @@ import org.robolectric.annotation.Config
 class CreateCardTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun theColoursAreFoldedUntilOpened() {
+    /** Every card takes its colour from its own picture: Arrange Home has no colour for them all. */
+    @Test fun homeHasNoColourOfItsOwnToChoose() {
         compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
-        compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
-        compose.onNodeWithTag("homeCardColour").performClick()
-        compose.onNodeWithTag("homeCardColours").assertExists()
-        compose.onNodeWithTag("homeCardColour").performClick()
+        compose.onNodeWithTag("homeCardColour").assertDoesNotExist()
         compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
     }
 

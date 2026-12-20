@@ -32,8 +32,8 @@ class SongCardTest {
         val row = code.substring(code.indexOf("fun SongRow("), code.indexOf("internal fun playPauseLabel("))
         assertFalse("A song row has no dropdown menu: its ⋮ opens the card", row.contains("DropdownMenu("))
         assertTrue(
-            "Held, a song row buzzes, then opens the card (issue #1794)",
-            row.contains("onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }"),
+            "Held, a song row buzzes (holdClickable, ui/Hold.kt), then opens the card (issue #1794)",
+            row.contains("holdClickable(") && row.contains("onLongClick = { menu = true }"),
         )
         assertTrue("The card opens for the row", row.contains("SongCardSheet("))
     }

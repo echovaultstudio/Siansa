@@ -1,0 +1,78 @@
+package app.siansa.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.pow
+
+class GlassLookTest {
+    @Test fun `what is saved reads back the same`() {
+        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.TINTED, font = GlassFont.GEOLOGICA)
+        assertEquals(look, GlassLook.parse(look.format()))
+    }
+
+    @Test fun `nothing saved, or something damaged, is Siansa's own look`() {
+        assertEquals(GlassLook.Default, GlassLook.parse(null))
+        assertEquals(GlassLook.Default, GlassLook.parse(""))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,sixty,50,35,25"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,7"))
+    }
+
+    @Test fun `Siansa's own look is the one tuned on a phone`() {
+        assertEquals(GlassLook(blur = 30, strength = 100, corner = 100, edge = 10, play = 50, playStyle = PlayStyle.SOLID, font = GlassFont.ORIGINAL), GlassLook.Default)
+    }
+
+    @Test fun `a look kept before there were fonts, or with one that doesn't exist, takes Siansa's own font`() {
+        assertEquals(GlassFont.DEFAULT, GlassLook.parse("10,20,30,40,50,1").font)
+        assertEquals(GlassFont.DEFAULT, GlassLook.parse("10,20,30,40,50,1,9").font)
+        assertEquals(GlassFont.NUNITO, GlassLook.parse("10,20,30,40,50,1,${GlassFont.NUNITO.ordinal}").font)
+    }
+
+    // A look is kept by a font's place in the list: one that moved would change every kept look.
+    @Test fun `the fonts keep their places`() {
+        assertEquals(listOf("RUBIK", "NUNITO", "GEOLOGICA", "MANROPE", "ORIGINAL", "POPPINS"), GlassFont.entries.map { it.name })
+    }
+
+    @Test fun `a look kept before Play had styles still reads, with the solid Play`() {
+        assertEquals(GlassLook(10, 20, 30, 40, 50, PlayStyle.SOLID), GlassLook.parse("10,20,30,40,50"))
+    }
+
+    @Test fun `a style that doesn't exist is the solid Play`() {
+        assertEquals(PlayStyle.SOLID, GlassLook.parse("10,20,30,40,50,9").playStyle)
+        assertEquals(PlayStyle.GLASS, GlassLook.parse("10,20,30,40,50,1").playStyle)
+    }
+
+    @Test fun `an amount outside its slider is brought back onto it`() {
+        assertEquals(GlassLook(0, 100, 0, 100, 0, PlayStyle.SOLID), GlassLook.parse("-40,900,-1,101,-7"))
+    }
+
+    @Test fun `every amount stays within what may be drawn`() {
+        for (percent in listOf(-50, 0, 1, 50, 99, 100, 250)) {
+            val look = GlassLook(percent, percent, percent, percent, percent)
+            assertTrue(look.blurDp in GlassLook.BLUR_LEAST..GlassLook.BLUR_MOST)
+            assertTrue(look.dim in GlassLook.DIM_LEAST..GlassLook.DIM_MOST)
+            assertTrue(look.cardCornerDp in GlassLook.CORNER_LEAST..GlassLook.CORNER_MOST)
+            assertEquals(look.cardCornerDp / 2f, look.pieceCornerDp, 0.001f)
+            assertTrue(look.edgeAlpha in 0f..GlassLook.EDGE_MOST)
+            assertTrue(look.playDp in GlassLook.PLAY_LEAST..GlassLook.PLAY_MOST)
+        }
+    }
+
+    @Test fun `more glass strength lets more of the picture through`() {
+        assertTrue(GlassLook(strength = 100).dim < GlassLook(strength = 0).dim)
+    }
+
+    // The worst picture for white words is a white one, and for dark words on a light page a black one. With the
+    // least dim the sliders allow, both still reach the contrast body text needs (WCAG AA, 4.5 to 1).
+    @Test fun `words read on any picture at the strongest glass`() {
+        val dim = GlassLook(strength = 100).dim
+        val whitePictureDimmed = luminance(1f - dim)
+        assertTrue(contrast(1f, whitePictureDimmed) >= 4.5f)
+        val blackPictureLightened = luminance(dim)
+        assertTrue(contrast(blackPictureLightened, luminance(0.1f)) >= 4.5f)
+    }
+
+    private fun luminance(grey: Float): Float = if (grey <= 0.04045f) grey / 12.92f else ((grey + 0.055f) / 1.055f).pow(2.4f)
+    private fun contrast(lighter: Float, darker: Float): Float = (lighter + 0.05f) / (darker + 0.05f)
+}

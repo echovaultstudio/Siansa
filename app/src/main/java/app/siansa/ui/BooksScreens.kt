@@ -246,11 +246,12 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
         Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(Corner.Card))
-            .cardFill(paint, RoundedCornerShape(Corner.Card))
+            .clip(glassCardShape)
+            .cardFill(paint, glassCardShape)
             .clickable(onClick = onOpen)
             .testTag("bookCard"),
     ) {
+        GlassBackdrop(book.cover)
         Box(Modifier.align(Alignment.CenterStart).padding(Space.Page)) {
             Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(Corner.Piece))
             if (progress?.started == true && !progress.finished) {
@@ -329,9 +330,8 @@ fun BookScreen(nav: NavController, id: String) {
             ?: titleBarAlpha(scrolled, headerPx)
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LoadBox(page, Modifier) { b ->
             // Loaded here: a list's content block isn't composable (issue #521).
             val episodes by loadState("episodes-${b.id}") { if (b.podcast) graph.audiobookshelf.episodes(b.id) else emptyList() }
@@ -344,7 +344,7 @@ fun BookScreen(nav: NavController, id: String) {
             ListScrollBox(listState, Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+                    modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
                     contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 ) {
                     item {

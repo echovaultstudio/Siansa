@@ -1,0 +1,232 @@
+# Glass: the rules
+
+**Status: a proposal. See [Glass](README.md).** Sizes are in dp. Where a number may still change in the Design lab,
+it says *(lab)*.
+
+## The idea
+
+Everything that stands by itself is a pane of frosted glass over its own picture. A card of a mix shows that mix's
+cover, blurred, behind the glass; the bars at the bottom show the page behind them. One frame, and only what's in it
+changes.
+
+## The pane
+
+| Part | Rule |
+|---|---|
+| **Behind it** | The item's own picture, enlarged and blurred. No picture (a setting, a genre, a radio): the item's own colour, else the box colour of the theme. |
+| **Dim** | A dark layer over the blur, strong enough that white text on it always reads (4.5 : 1 at least, 3 : 1 for big titles). *(lab)* |
+| **Edge** | A 1 dp line, white at 10 %. |
+| **Top light** | A 1 dp lighter line along the top edge only, white at 18 %. |
+| **Corner** | Card (16) for a card, banner, hero, box of settings or dialog body. Piece (8) for a tile, a small card, a cover. Round for a pill. Sheet (24) for a sheet's top corners. |
+| **Inside** | Page (16) to every edge. Medium (12) between a cover and its text. |
+
+The blur is made once per picture, from a small copy of it, and kept: a list never blurs while it scrolls. Before
+Android 12 there is no blur: the pane is the picture's main colour, darkened, as now playing does today.
+
+## Type
+
+One family at a time, in four weights (400, 500, 600, 700): **Original** (the phone's own font) as Siansa's own, or **Rubik**, **Nunito**,
+**Geologica**, **Manrope** or **Poppins** from the Design lab. The sizes are the design set's; only the face and weights change.
+
+| Style | Size / line | Weight | Used for |
+|---|---|---|---|
+| Display | 36 / 44 | 700 | A big number |
+| Tab title | 28 / 36 | 700 | Search, Your Library and Flow at the top of their tab |
+| Headline | 24 / 32 | 700 | An album's or artist's name on its page |
+| Card title | 22 / 28 | 700 | A hero's or big card's name |
+| Section | 20 / 28 | 600 | A section heading on a page |
+| Heading | 16 / 24 | 600 | A bar's title, a dialog's title, a small card's name |
+| Row | 14 / 20 | 600 | A row's or tile's first line |
+| Detail | 13 / 18 | 400 | A card's line under its name |
+| Small | 12 / 16 | 400 | A row's or tile's second line |
+| Kicker | 11 / 16 | 600, capitals, spaced 1.3 | The small line over a card's name, a group's heading |
+
+## The card colour
+
+Every coloured card has one colour rule: a shortcut tile, a radio, a genre, a generated mix, a banner, a hero.
+
+| Part | Rule |
+|---|---|
+| **A card with colours of its own** | Filled with them as they are: the bright one at the top left running into the deep one at the bottom right, as radios and genres have always been. |
+| **A card coloured by its picture, or by mood** | The same style, made from the picture's (or the mood's) hue: strong and of a middling brightness at the top left, much deeper at the bottom right and a little round the colour wheel. A grey cover gives a grey card. |
+| **Words** | White, on every card. The colours cards are given are drawn for white words and kept as they are, the bright orange and yellow ones included. A pair plainly too pale for them is made rich first, and a picture's colour comes down in brightness, hue by hue, until white reads on it (3 to 1 at least): a yellow card from a cover is deeper than a blue one. |
+| **Theme** | The same on a light page as on a dark one. |
+| **Large cards** | Today's mix, a hero and a book card keep their picture, blurred and dimmed, over the colour. |
+
+In code: `ownCardPaint`, `richCardPaint`, `richCardColour`, `cardPaint`.
+
+## Buttons
+
+| Button | Rule |
+|---|---|
+| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
+| **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or an icon alone (like, download, more). |
+| **An icon button** | Its mark alone, with no disc or ring behind it, over a picture too: now playing's close, more, lyrics, where it plays and queue, and back and more over an album's or artist's picture. Play is the only button on a disc. |
+| **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
+| **Removes something** | The same glass pill, its word and edge in the Problem colour. Every Remove, Delete, Clear and Sign out. |
+| **Touch area** | 48 at least, whatever the drawn size. |
+
+## What's chosen is the accent
+
+The tab you're on, the chip that's on, the picked choice in a bar, a switch that's on, the playing song's name and
+its bars, a slider's filled part. Nothing else is filled with the accent.
+
+- **Pick one**: a glass bar, the picked choice an accent pill that glides. Up to four choices.
+- **Pick several, or filter**: glass chips 36 high, the ones that are on filled.
+- **Switch**: `SiansaSwitch`, unchanged.
+- **Slider**: a 4 dp line, filled in the accent, a round knob.
+
+## Bars that float
+
+One shape for all of them, a glass pill:
+
+| Bar | Height |
+|---|---|
+| A content page's title bar (back, the title in the middle, more) | 56 |
+| The search box, on every page that has one | 52 |
+| The mini player | As set under Navigation › Mini player › Size |
+| The tabs | 60 |
+
+Every content page has the title bar. Home, Search, Flow and Your Library have their tab title instead. Settings and its pages have the title bar
+too.
+
+## Rows, tiles and sections
+
+- **A song row**: 56 high at least, a 48 cover with the Piece corner, its name and a second line, then the time and
+  the three dots. The playing song's name is in the accent, with the bars.
+- **An album, playlist or artist row** (Your Library, lists): 68 high, a 56 cover. An artist's picture is round.
+- **A tile**: a cover with the Piece corner, the name and one line under it. An artist's is round, its words centred.
+- **A section**: its heading, 12 under it, then its content; 24 between sections.
+- **A page's top**, on an album, playlist, artist, mix or book page: the picture large and centred over the page's own
+  soft colour, the name, one line of details, then the second buttons at the left and Play at the right.
+
+## Sheets, dialogs and messages
+
+- **Sheet**: glass, 24 at its top corners, a handle, the page behind it dimmed. The same on every page, now playing's
+  included.
+- **Dialog**: a glass card with a 24 corner: a Heading, a line or two, and its buttons at the right, the one that acts
+  last.
+- **Message**: a glass strip with an icon in its status colour, a line, and at most one text button.
+- **Empty page**: an icon, a Heading, one line and at most one glass button, centred, with Large (32) around it.
+- **Loading**: grey shapes where the rows will be. A spinner only for something you pressed.
+
+## Colours that stay as they are
+
+| What | Its colour |
+|---|---|
+| The accent | Whatever Settings › Theme says. Amber is only the start. |
+| Hearts | Red (on now playing, the cover's colour, as above) |
+| Stars | Gold |
+| The downloaded mark, a finished tick | The Done colour |
+| Notices and status | The four status colours of Settings › Theme |
+| Siansa Beats' name | Its S in amber |
+| A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
+| The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
+
+## Motion
+
+Three lengths, in `Motion.kt`, used everywhere a length is given: **Fast** 120 ms (a press, a colour), **Normal**
+240 ms (something appears, moves or changes size), **Slow** 400 ms (a page's colours, a cover's fade). Sheets rise on
+Siansa's own spring. Pill selectors glide and switches stretch, as today.
+
+## Now playing
+
+Today's layout, in the one look:
+
+1. The top row: close, what it's playing from, more.
+2. The cover.
+3. The name and artist, with the heart.
+4. The seek bar.
+5. Repeat, previous, Play, next, add to playlist.
+6. Lyrics, where it's playing, the queue.
+
+The six parts are spaced evenly down the screen, whatever its height.
+
+- **A drag left on the name and artist** slides the cover out and the second page in, in the cover's place, with the
+  finger, as Search and Discover move (moved by hand, not by a pager, which would cut the cover's shadow). The page is the artist, a thin line, then the song, on the player's own
+  background with no panes; it scrolls when there's more than fits. Every other part stays where it is, the name
+  included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
+  menu opens the page too.
+- The cover's corners are a card's, from the look.
+- **A swipe up** brings the queue up over the player with the finger. Let go after a little way and it carries on up:
+  it only goes back down when the finger leaves going quickly down. On the second page itself a swipe up scrolls the page.
+- **A pull down on the second page** moves the player less than the finger (four tenths), and closes it by how far it
+  went, not how fast; a drag that scrolled the page never moves the player. So reading it doesn't close now playing.
+- **Held, the cover** opens the song's menu, the ⋮'s.
+- **Press and hold buzzes once, everywhere**, as its action starts (`ui/Hold.kt`): anything tapped and held is
+  `holdClickable`, and `HoldPolicyTest` fails on a hold without the buzz.
+- **A swipe on the cover** still changes the song. Slides from Play are unchanged.
+
+## Album, playlist, mix and artist pages
+
+- **The title bar** that comes in as the page scrolls is one flat colour, the page's own, down to its lower edge, with a
+  hairline under it (Material's top app bar once a page has scrolled). What scrolls is cut at that edge: nothing shows
+  through the bar. It comes and goes with the page's title, in one step.
+- The page is in the look's font, its name included (the name is measured in that font, so it fits its line).
+- The picture at the top has a card's corner, from the look; an artist's stays round.
+- Play is in the look's Play style, as now playing's. The second buttons are their marks alone.
+- The glass Play's ring and mark are the accent made light enough to stand out on a dark page (its hue kept), so a
+  page whose own colour comes from a dull picture still has a Play that reads as the button.
+- **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): an artist's release types, Your Library's
+  filters, Home's notices and source chips. A row with more than fits fades out at its end; there is no arrow.
+- **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
+  Play colour (the picture's, with Dynamic colours), so the two match. "Show more" stays a word.
+- **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
+  all. A caller that gives a cover its own shape (round for an artist) keeps it.
+
+## What isn't redrawn
+
+- **On this day**: its cards keep their own look. Only the corner, the Play button and the kicker follow these rules.
+- **Home's top row**: the notices and the round menu button. The button shows the login's picture, with the accent
+  ring while the source filter hides music.
+- **The mini player's choices**: its buttons and their order, its size, its opacity, swipes.
+- **Every setting**: none is removed. [Settings and states](states.md) lists them.
+
+## Light and dark
+
+Both. In dark, a pane is its picture blurred and dimmed, with white text. In light, the same picture blurred and
+lightened, with dark text; the edge is black at 8 % and the top light is white. Now playing and the pages with a
+picture at their top (album, artist, mix) keep their picture's colours in both, as today. Every piece is drawn and
+screenshot-tested in both.
+
+## Theme › Boxes
+
+A pane with a picture behind it takes its colour from the picture, so **Colour** and **Brightness** don't change it.
+They keep setting the panes that have no picture: the boxes of the settings pages, sheets, dialogs and menus.
+**Outline** becomes the glass edge, on every pane: on draws it, off leaves only the top light.
+
+## Decided
+
+1. **Fewer picture and colour choices**: the ones that don't sit in a pane are retired. Which, in
+   [states](states.md#pictures-and-colours-what-stays).
+2. **Light and dark**, both (above).
+3. **Theme › Boxes**: as above.
+4. **Now playing** is the one layout here, with the info page a swipe away. The earlier look of
+   Settings › Player › Buttons is retired.
+5. **Dynamic colours are always on.** The switch in Settings › Theme goes.
+
+6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design lab also offers Rubik,
+   Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass and Tinted Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
+   too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
+   goes in.
+7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
+
+## The Design lab
+
+A page under Settings › Theme, shown when its switch is on (off at first). It has a live preview of the pieces and a
+few sliders, each held to a range in which text still reads and touch areas stay 48:
+
+| Slider | Sets |
+|---|---|
+| Blur | How soft the picture behind a pane is |
+| Glass strength | How much of the picture shows through the dim |
+| Corner | Card and Piece together, from square to round |
+| Edge | The line around a pane, from none to clear |
+| Play size | Play on cards and pages, within its sizes |
+| Play style | Solid, Glass or Tinted (a choice, not a slider) |
+
+**Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
+back.
+
+Later: a look (these sliders with the theme's colours) saved as a short code or file to pass on, and brought in the
+same way. A look brought in can only hold values the sliders allow.

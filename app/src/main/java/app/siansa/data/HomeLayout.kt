@@ -221,14 +221,23 @@ enum class CardLook(val id: String, val colour: ListenColour?) {
 
     val label: String get() = colour?.label ?: if (this == VIVID) "Vivid" else "As Home"
 
-    /** What it paints with: [AS_HOME] alone, with nothing narrower given, as [DEFAULT]. */
-    val resolved: CardLook get() = if (this == AS_HOME) DEFAULT else this
+    /**
+     * Whether the glass look keeps this choice (docs/glass/states.md): a pane is the card's own picture, so only the
+     * colours that come from it stay. A fixed fill is read as [now].
+     */
+    val kept: Boolean get() = this == AS_HOME || this == COVER
+
+    /** This choice, or what a retired one is read as: Home's own. */
+    val now: CardLook get() = if (kept) this else AS_HOME
+
+    /** What it paints with: [AS_HOME] alone, with nothing narrower given, and a retired choice, as [DEFAULT]. */
+    val resolved: CardLook get() = if (this == AS_HOME || !kept) DEFAULT else this
 
     companion object {
-        /** The choices for the whole of Home: all but [AS_HOME]. */
-        val forHome: List<CardLook> = entries.filter { it != AS_HOME }
-        /** Vivid, as Home's cards always were before 25 Nov (the owner, 26 Nov). */
-        val DEFAULT = VIVID
+        /** The choices for the whole of Home: the kept ones but [AS_HOME]. */
+        val forHome: List<CardLook> = entries.filter { it.kept && it != AS_HOME }
+        /** From its cover: a card is glass over its own picture. */
+        val DEFAULT = COVER
 
         /**
          * The look saved as [id]; the strengths chosen before 25 Nov are read as the nearest colour: Soft and Plain as
@@ -360,6 +369,15 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     // Offered on the rows Siansa Beats fills. A card that has none (an older Siansa Beats) shows Auto.
     BEATS("beats", "Siansa Beats", "The cover Siansa Beats drew for the mix");
 
+    /**
+     * Whether the glass look keeps this choice (docs/glass/states.md): the ones that show covers as they are. Those
+     * that paint the card in colours or paper of their own are read as [now].
+     */
+    val kept: Boolean get() = this == AUTO || this == MOSAIC || this == COVER || this == BEATS
+
+    /** This choice, or what a retired one is read as: [AUTO]. */
+    val now: PictureStyle get() = if (kept) this else AUTO
+
     companion object {
         /** Reads the saved styles ("made_for_you:glow,quick:colour"); unknown sections and styles are dropped. */
         fun parse(saved: String?): Map<HomeSection, PictureStyle> {
@@ -386,6 +404,12 @@ enum class PictureColours(val id: String, val label: String) {
     MOOD("mood", "By mood"),
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
+
+    /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
+    val kept: Boolean get() = this == COVERS || this == MOOD
+
+    /** This choice, or what a retired one is read as: [COVERS]. */
+    val now: PictureColours get() = if (kept) this else COVERS
 
     companion object {
         /** Reads the saved choices ("made_for_you:mood,quick:neon"); unknown sections and sets are dropped. */

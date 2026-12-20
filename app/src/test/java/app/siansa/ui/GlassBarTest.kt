@@ -74,22 +74,14 @@ class GlassBarTest {
         assertTrue(GlassBar.colour(0.48f) > 0.7f)
     }
 
-    @Test fun whatScrollsDissolvesBelowTheTitleOnly() {
-        // Nothing shows down to the solid part; all of it at the end; level at both ends.
-        assertEquals(0f, GlassBar.shows(0f, 0.5f), 0f)
-        assertEquals(0f, GlassBar.shows(0.5f, 0.5f), 0f)
-        assertEquals(1f, GlassBar.shows(1f, 0.5f), 0f)
-        assertTrue(GlassBar.shows(0.55f, 0.5f) < 0.03f)
-        assertTrue(GlassBar.shows(0.95f, 0.5f) > 0.97f)
+    @Test fun theBarsSurfaceComesInOverAShortPartOfTheWay() {
+        assertEquals(0f, GlassBar.surface(0f), 0f)
+        assertEquals(0f, GlassBar.surface(0.25f), 0f)
+        assertEquals(1f, GlassBar.surface(0.5f), 0f)
+        assertEquals(1f, GlassBar.surface(1f), 0f)
+        // All there before the bar's own title shows more than a trace, so the title is never over rows.
+        assertTrue(GlassBar.barTitle(0.5f) < 0.05f)
         var last = 0f
-        for (i in 0..100) {
-            val now = GlassBar.shows(i / 100f, 0.5f)
-            assertTrue(now >= last)
-            last = now
-        }
-        // With tabs pinned under the bar the solid part is longer; with none left to dissolve in, it's all solid.
-        assertEquals(0f, GlassBar.shows(0.7f, 0.75f), 0f)
-        assertEquals(0f, GlassBar.shows(0.9f, 1f), 0f)
-        assertEquals(1f, GlassBar.shows(1f, 1f), 0f)
+        for (i in 0..100) { val now = GlassBar.surface(i / 100f); assertTrue(now >= last); last = now }
     }
 }

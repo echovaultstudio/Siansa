@@ -211,8 +211,9 @@ private fun NoticePill(notice: Notice, onOpen: () -> Unit) {
     androidx.compose.material3.Surface(
         onClick = onOpen,
         shape = androidx.compose.foundation.shape.CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = glassPillFill(MaterialTheme.colorScheme.onSurface),
         contentColor = MaterialTheme.colorScheme.onSurface,
+        border = glassPillEdge(MaterialTheme.colorScheme.onSurface),
         modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
     ) {
         NoticePillContent(noticeIcon(notice), notice.text, noticeIconColour(notice))

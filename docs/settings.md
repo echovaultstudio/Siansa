@@ -167,7 +167,7 @@ each with one plain choice:
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.
-- **Dynamic colours** (off at first), one switch for the whole app: now playing's seek bar, Play button, the heart of
+- **Dynamic colours**, always on (there is no switch): now playing's seek bar, Play button, the heart of
   a liked song and where it plays, and the Play button on every page of songs (albums, playlists, artists, radios, mixes,
   cards, books and podcasts), and the book player's seek bar and buttons, take a soft colour from
   the cover (an artist's picture; a radio's or mix's own drawn cover; a book's or podcast's) instead of your theme's
@@ -185,10 +185,18 @@ each with one plain choice:
 - **Animated covers**: when an album folder has an animated cover (cover.gif or cover.webp), it moves on the album
   page and in now playing. Lists and the Library show its first frame, read from the start of the file, so a big
   animation is only downloaded where it plays.
+- **Design lab** (off at first): turn it on and **Open the Design lab** appears under it. The lab shows one card in
+  Siansa's glass look and five sliders that shape it. **Behind the card** picks what the glass is tried on: **This
+  song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
+  picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
+  behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
+  round), **Edge** (the thin line around a card, down to none) and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and **Size** on cards. **Font** picks the letters of every page in the glass look: **Original** (the phone's own font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. Each slider
+  stops where words on a card would get hard to read, and Play stays as easy to press at any size. **Back to Siansa's
+  look** puts every slider back. What's set is kept with this login's settings, so a backup brings it back. For now the
+  sliders shape the lab's own card; the rest of the app follows as its pages move to the glass look.
 
 ## Player
 
-- **Buttons**: the lyrics, device and queue buttons, or the earlier look with the lyrics card peeking in.
 - **About this song**: **How the song is playing** (on at first) shows the file and what really plays side by side in
   the lower part of now playing. See [Playback](playback.md#how-the-song-is-playing).
 - **Star ratings** (off at first): rate songs, and albums from their ⊕, from one to five stars. Pick where the stars show: **Stars under the

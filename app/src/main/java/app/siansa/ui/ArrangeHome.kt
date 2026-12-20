@@ -527,22 +527,8 @@ fun ArrangeHomeSheet(
                         cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty(),
                 ) { Text("Reset") }
             }
-            // The cards' colour (the owner, 13 Nov; 25 Nov: Your listening's swatches); never the shortcut grid.
-            // Folded to one line until opened (the owner, 30 Nov: "the big colour switcher at the top needs to be folded
-            // until opened, it takes up way too much space").
-            SheetLabel("Cards")
-            var coloursOpen by rememberSaveable { mutableStateOf(false) }
-            Column(Modifier.padding(horizontal = Space.Page)) {
-                ValueLine("Colour", cardLook.label, coloursOpen, "homeCardColour", swatch = { RowColourDot(RowColour(cardLook, app.siansa.data.PictureColours.COVERS), cardLook) }) { coloursOpen = !coloursOpen }
-            }
-            if (coloursOpen) {
-                CardLookChooser(cardLook, CardLook.forHome, Modifier.padding(horizontal = Space.Page), onPick = onCardLookChange)
-                Text(
-                    "Every card on Home, not the shortcuts. A card can have its own under its cog.",
-                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Small),
-                )
-            }
+            // Every card on Home takes its colour from its own picture: there is no colour to choose for them all.
+            if (onCreateCard != null) SheetLabel("Cards")
             // A card of your own (the owner, 30 Nov: "in arrange home I want a button also to create a card").
             if (onCreateCard != null) {
                 var creating by remember { mutableStateOf(false) }
@@ -987,7 +973,7 @@ private fun PictureChips(
     style: app.siansa.data.PictureStyle,
     tag: String,
     // The styles that change this row ([rowOptions]); every one for a hero's small cards.
-    styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries - app.siansa.data.PictureStyle.BEATS,
+    styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries.filter { it.kept } - app.siansa.data.PictureStyle.BEATS,
     onPick: (app.siansa.data.PictureStyle) -> Unit,
 ) {
     Column(Modifier.padding(bottom = Space.Medium).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -1181,7 +1167,8 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
 
     fun label(asHome: CardLook): String = when {
         set != app.siansa.data.PictureColours.COVERS -> set.label
-        look == CardLook.AS_HOME -> "As Home (${asHome.label})"
+        // Shortcuts' tiles are plain as Home: there is no colour to name.
+        look == CardLook.AS_HOME -> if (asHome == CardLook.AS_HOME) "As Home" else "As Home (${asHome.label})"
         else -> look.label
     }
 
@@ -1191,13 +1178,14 @@ internal data class RowColour(val look: CardLook, val set: app.siansa.data.Pictu
         else swatchOf(set).let { it.first() to it.getOrElse(1) { _ -> it.first() } }
 
     companion object {
-        /** As Home, Vivid, Your listening's six, then the sets. */
-        val all: List<RowColour> = CardLook.entries.map { RowColour(it, app.siansa.data.PictureColours.COVERS) } +
-            app.siansa.data.PictureColours.entries.filter { it != app.siansa.data.PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }
+        /** The choices the glass look keeps (docs/glass/states.md): As Home, From its cover, then By mood. */
+        val all: List<RowColour> = CardLook.entries.filter { it.kept }.map { RowColour(it, app.siansa.data.PictureColours.COVERS) } +
+            app.siansa.data.PictureColours.entries.filter { it.kept && it != app.siansa.data.PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }
 
         /** What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. */
         fun of(look: CardLook, set: app.siansa.data.PictureColours): RowColour =
-            if (look != CardLook.AS_HOME) RowColour(look, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set)
+            // A retired colour or set chosen before is read as the kept one it's drawn as, so the row says what it shows.
+            if (look.now != CardLook.AS_HOME) RowColour(look.now, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set.now)
     }
 }
 
@@ -1251,9 +1239,9 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
  */
 internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
-/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay dark (Ink) unless given their own. */
+/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay plain ([CardLook.AS_HOME]) unless given their own. */
 internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =
-    if (section == HomeSection.QUICK) CardLook.INK else homeCardLook
+    if (section == HomeSection.QUICK) CardLook.AS_HOME else homeCardLook.resolved
 
 /**
  * The small tag on a row in Arrange Home's list (the owner, 26 Nov: "the mixes made by siansa could have a small tag"):

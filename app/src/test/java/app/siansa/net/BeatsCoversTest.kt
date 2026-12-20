@@ -58,7 +58,7 @@ class BeatsCoversTest {
         val phone = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = false).pictures
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
-        assertTrue(PictureStyle.CUTOUTS in beats && PictureStyle.CUTOUTS in phone)
+        assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
         // Kept and read back as any look is.
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS), PictureStyle.parse(PictureStyle.format(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS))))
     }

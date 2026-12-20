@@ -3,7 +3,6 @@ package app.siansa.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -250,14 +249,12 @@ internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     var menu by remember { mutableStateOf(false) }
-    // Held, a buzz, then the card (issue #1794), as in every list of songs.
-    val haptics = LocalHapticFeedback.current
     val row = action.row
     Row(
         Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = action.open)
+            .holdClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { menu = true }, onClick = action.open)
             .testTag("coverRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -313,11 +313,11 @@ internal fun PlayButton(
     ) {
         Box(
             // The touch is taken on the whole square, not only the round inside: a finger on the edge still counts.
-            Modifier.fillMaxSize().then(taps).then(slidesInput).clip(CircleShape).background(accent).testTag("playButton"),
+            Modifier.fillMaxSize().then(taps).then(slidesInput).clip(CircleShape).playDisc().testTag("playButton"),
             contentAlignment = Alignment.Center,
         ) {
             if (djMix && slides.grooves) Grooves(playing, Modifier.fillMaxSize().testTag("playGrooves"))
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = onAccent, modifier = Modifier.size(IconSize.Big))
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
         }
         // On the way to the DJ mix bar the bar itself is the choice: nothing beside the button.
         if (state != null && !state.bar) {

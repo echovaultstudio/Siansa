@@ -429,16 +429,16 @@ internal fun SourceChips(onOpen: () -> Unit) {
         if (chips.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 chips.forEach { label ->
-                    Surface(onClick = onOpen, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Surface(onClick = onOpen, shape = CircleShape, color = glassPillFill(MaterialTheme.colorScheme.onSurface), border = glassPillEdge(MaterialTheme.colorScheme.onSurface)) {
                         Row(Modifier.padding(horizontal = Space.Medium, vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 if (label == DOWNLOADED_CHIP) Icons.Rounded.DownloadForOffline else Icons.Rounded.Group,
                                 null,
                                 Modifier.size(IconSize.Small),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.width(Space.Small))
-                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

@@ -36,7 +36,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
-import app.siansa.ui.dissolveUnderBar
+import app.siansa.ui.cutUnderBar
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -77,6 +77,7 @@ import app.siansa.net.SubsonicApi
 import app.siansa.ui.ServerKindChips
 import app.siansa.ui.MenuRow
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Bedtime
@@ -107,7 +108,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.lerp
-import app.siansa.ui.nowPlayingCardColor
 import app.siansa.ui.pageBottomColor
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material.icons.rounded.Delete
@@ -333,23 +333,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Now playing's cards take the cover's colour (#717): what a bright, a dark, a black-and-white and a colourless
-            // cover give, each card on the page's colour under it, with the cards' white text.
-            Scene("player_card_colours") {
+            // Now playing's second page, in the cover's place over the name: the artist with a biography too long for
+            // its lines, a line, then the song with its stars, how it plays and what the server knows. No boxes.
+            Scene("player_info_page") {
                 OnPlayer {
-                    Column(Modifier.fillMaxWidth()) {
-                        listOf(Color(0xFFE53935), Color(0xFFFFD54F), Color(0xFF1E2A78), Color(0xFF9E9E9E), Color.Black).forEach { cover ->
-                            // The page's tint, as rememberCoverColor makes it from the cover's colour.
-                            val tint = lerp(cover, Color.Black, 0.35f)
-                            Box(Modifier.fillMaxWidth().background(pageBottomColor(tint)).padding(horizontal = Space.Page, vertical = Space.Small)) {
-                                Column(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(nowPlayingCardColor(tint)).padding(Space.Page),
-                                    verticalArrangement = Arrangement.spacedBy(Space.Tight),
-                                ) {
-                                    Text("About the artist", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text("Lonely The Brave are a rock band from Cambridge, England.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
-                                }
-                            }
+                    app.siansa.ui.GlassType {
+                        Column(Modifier.fillMaxWidth().height(560.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                            app.siansa.ui.PlayerInfoPanes(
+                                app.siansa.ui.ArtistInfo(
+                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
+                                    biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
+                                ),
+                                app.siansa.ui.SongInfo(
+                                    listOf("Format" to "FLAC · 24-bit", "Sample rate" to "96 kHz", "Bit rate" to "4,608 kbit/s", "Plays" to "212"), stars = 4,
+                                    stream = app.siansa.playback.PlayingAs.file("FLAC", null, 4608) to app.siansa.playback.PlayingAs.of(null, null, 256, cached = false, wifi = false),
+                                ),
+                                Modifier.weight(1f).fillMaxWidth(),
+                            )
+                            app.siansa.ui.TitleRow(app.siansa.data.Song(id = "s1", title = "Harbour Lights at the uncharacteristically long quay", artist = "The Quiet Tide"), liked = true, onArtist = {}) {}
                         }
                     }
                 }
@@ -359,13 +360,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 OnPlayer {
                     Column(Modifier.fillMaxWidth().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                         app.siansa.ui.TitleRow(app.siansa.data.Song(id = "s1", title = "Harbour Lights at the uncharacteristically long quay", artist = "The Quiet Tide"), liked = true, stars = 4, onArtist = {}) {}
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(nowPlayingCardColor(Color(0xFF7A2E3A))).padding(Space.Page)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A1418)).padding(Space.Page)) {
                             Text("About this song", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = Space.Medium))
                             app.siansa.ui.AboutRating(4, line = true) {}
                             Text("FORMAT", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.45f))
                             Text("FLAC · 24-bit", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(nowPlayingCardColor(Color(0xFF7A2E3A))).padding(Space.Page)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A1418)).padding(Space.Page)) {
                             app.siansa.ui.AboutRating(0, line = false) {}
                         }
                         app.siansa.ui.RateRow(2) {}
@@ -384,7 +385,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.playback.PlayingAs.file("FLAC", null, 1608) to app.siansa.playback.PlayingAs.of(null, null, 0, false, true, true, fileHz = 44_100, untouched = false, blended = null),
                             app.siansa.playback.PlayingAs.file("FLAC", null, 4608) to app.siansa.playback.PlayingAs.of(null, null, 0, false, true, true, fileHz = 96_000, untouched = true, blended = null),
                         ).forEach { (file, playing) ->
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(nowPlayingCardColor(Color(0xFF7A2E3A))).padding(Space.Page)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A1418)).padding(Space.Page)) {
                                 app.siansa.ui.StreamPath(file, playing)
                             }
                         }
@@ -403,7 +404,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.playback.PlayingAs.file("MP3", null, 320) to app.siansa.playback.PlayingAs.of("Uncharacteristically long living room television", null, 0, cached = false, wifi = true),
                             ("M4A" to null) to app.siansa.playback.PlayingAs.of(null, 0, 0, cached = true, wifi = false),
                         ).forEach { (file, playing) ->
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(nowPlayingCardColor(Color(0xFF7A2E3A))).padding(Space.Page)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A1418)).padding(Space.Page)) {
                                 app.siansa.ui.StreamPath(file, playing)
                             }
                         }
@@ -1382,6 +1383,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
                         app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = true, onPick = {})
                     }
+                    // The login's picture in the button: letters on a colour, with the filter's ring and the casting dot
+                    // round it, and while a sync runs.
+                    app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                        app.siansa.ui.HomeMenuButton(
+                            app.siansa.ui.rememberHomeMenuState(), casting = true, filterActive = true, onPick = {},
+                            picture = { app.siansa.ui.ProfilePicture("", "KM", "", app.siansa.ui.MENU_CIRCLE) },
+                        )
+                    }
+                    app.siansa.ui.HomeTopBar(emptyList(), onOpen = {}) {
+                        app.siansa.ui.HomeMenuButton(
+                            app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {}, sync = app.siansa.ui.MenuSyncRing.SYNCING,
+                            picture = { app.siansa.ui.ProfilePicture("", "K", "", app.siansa.ui.MENU_CIRCLE) },
+                        )
+                    }
                 }
             },
             // The song playing in a list: the playing bars in place of its number, standing still as with animations off
@@ -1855,7 +1870,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ReleaseTypeTabs(few, app.siansa.data.AlbumCategory.SINGLE) {}
                     app.siansa.ui.ReleaseTypeTabs(all, app.siansa.data.AlbumCategory.DJMIX) {}
                     Box(Modifier.fillMaxWidth().background(Color(0xFF3A2A20))) {
-                        app.siansa.ui.ReleaseTypeTabs(all, null, fade = Color(0xFF3A2A20), moreInset = app.siansa.ui.ARTIST_MORE_INSET) {}
+                        app.siansa.ui.ReleaseTypeTabs(all, null, fade = Color(0xFF3A2A20), ink = Color.White) {}
                     }
                 }
             },
@@ -1945,7 +1960,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val wash = app.siansa.ui.GlassBar.HEIGHT + app.siansa.ui.GlassBar.TAIL
                 val washPx = with(density) { wash.toPx() }
-                val solidPx = with(density) { (app.siansa.ui.GlassBar.HEIGHT - app.siansa.ui.GlassBar.SOFT).toPx() }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     listOf(
                         Triple(Color(0xFF1D444B), "Low Tide Signals", 0.5f), Triple(Color(0xFF1D444B), "Low Tide Signals", 1f),
@@ -1953,8 +1967,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Triple(Color(0xFF8A8A92), "Liked songs", 1f),
                     ).forEachIndexed { n, (colour, title, step) ->
                         Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surface)) {
-                            app.siansa.ui.GlassWash(colour, wash, amount = { step })
-                            Column(Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { step })) {
+                            app.siansa.ui.GlassBarFill(colour, wash, amount = { step })
+                            Column(Modifier.fillMaxSize().cutUnderBar({ washPx }, { step })) {
                                 repeat(7) { Text("${it + 1}   Song number ${it + 1} of the list", Modifier.padding(horizontal = Space.Page, vertical = Space.Tight)) }
                             }
                             app.siansa.ui.GlassTitleBar(title, onBack = {}, titleAmount = { app.siansa.ui.GlassBar.barTitle(step) }) {
@@ -2428,6 +2442,41 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("card_rule") {
                 Column(Modifier.padding(Space.Page)) {
                     RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
+                }
+            },
+            // Every other piece of the glass look, as the gallery shows them: the top bar with a name too long for it,
+            // the search box, chips, rows, the dialog, messages, the empty page and the loading shapes.
+            Scene("glass_gallery") {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryControls() } }
+            },
+            Scene("glass_gallery_states") {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryStates() } }
+            },
+            // The glass look's pieces (docs/glass/rules.md) in Siansa's own look and at both ends of the Design lab's
+            // sliders, with Play in each of its styles: a long name, the second button and Play. Nothing is blurred here (no picture, and no blur
+            // off a phone), so the panes show their tint.
+            Scene("glass_pieces") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    listOf(
+                        app.siansa.data.GlassLook.Default,
+                        app.siansa.data.GlassLook(blur = 0, strength = 0, corner = 0, edge = 0, play = 0, playStyle = app.siansa.data.PlayStyle.TINTED),
+                        app.siansa.data.GlassLook(blur = 100, strength = 100, corner = 100, edge = 100, play = 100, playStyle = app.siansa.data.PlayStyle.SOLID),
+                    ).forEach { look ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides look) {
+                            app.siansa.ui.GlassType {
+                                app.siansa.ui.GlassPane(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                                        Text("Neo-Classical Downtempo With Field Recordings, Volume Two", style = app.siansa.ui.TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Text("Ólafur Arnalds · Скрябин · Μίκης Θεοδωράκης", style = app.siansa.ui.TextStyles.Detail, color = app.siansa.ui.glassSecondLine, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            app.siansa.ui.GlassButton("Shuffle", Icons.Rounded.Shuffle) {}
+                                            app.siansa.ui.GlassPlay(playing = false, description = "Play") {}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             },
         )

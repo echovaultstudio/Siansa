@@ -449,10 +449,10 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Artist page (the owner, 14 Nov): the release types are a bar of pills like Your Library's, starting at the page's
-     * edge, close under the buttons; with more than fit, the › that scrolls on is centred under Play.
+     * Artist page: the release types are a bar of pills like Your Library's, starting at the page's edge, close under
+     * the buttons; with more than fit the row's end blends out, and there is no arrow to press.
      */
-    @Test fun releaseTypesMoreIsUnderPlay() {
+    @Test fun releaseTypesStartAtThePagesEdgeWithNoArrow() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
@@ -462,15 +462,15 @@ class SpacingLibraryTest : SpacingCheck() {
                             onRadio = {}, onShuffle = {}, playing = false, onPlay = {}, below = Space.Tight,
                         )
                     }
-                    ReleaseTypeTabs(AlbumCategory.entries.toList(), null, moreInset = app.siansa.ui.ARTIST_MORE_INSET) { }
+                    ReleaseTypeTabs(AlbumCategory.entries.toList(), null) { }
                 }
             }
         }
         compose.waitForIdle()
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        val more = compose.onNodeWithTag("releaseTypesMore").getBoundsInRoot()
         val first = compose.onAllNodesWithTag("releaseTypeTabChosen")[0].getBoundsInRoot()
-        assertEven("The › centred under Play", (more.left + more.right) / 2, (play.left + play.right) / 2, 1.dp)
+        assertTrue("No arrow", compose.onAllNodesWithTag("releaseTypesMore").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("releaseTypesFade", useUnmergedTree = true).assertExists()
         assertEven("The first pill at the page's edge", first.left, Space.Page, 1.dp)
         // 4 under the buttons, 4 of the bar's, and 6 of the pill's 48 dp touch area round its 36: 14 (the mockup had 12).
         assertEven("The pills close under the buttons", first.top - play.bottom, Space.Medium + 2.dp, 1.dp)
@@ -491,39 +491,13 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Room above and below the title", text.top - row.top, row.bottom - text.bottom, 1.dp)
     }
 
-    /** Your Library (issue #497): a › shows while chips are hidden off the right edge, centred in the row, and goes at the end. */
-    @Test fun moreChipsHintShowsUntilTheEnd() {
+    /** Your Library (issue #497): while chips are hidden off the right edge the row's end blends out, with no arrow; the blend goes at the end. */
+    @Test fun moreChipsBlendOutUntilTheEnd() {
         lateinit var scroll: androidx.compose.foundation.ScrollState
         compose.setContent {
             SiansaTheme {
                 scroll = androidx.compose.foundation.rememberScrollState()
                 Box(Modifier.width(320.dp).testTag("chipRow")) {
-                    Row(
-                        Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small),
-                        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-                    ) { listOf("Playlists", "Music", "Mixes", "Favourites", "Your listening").forEach { FilterChip(selected = false, onClick = {}, label = { Text(it) }) } }
-                    MoreChipsHint(scroll)
-                }
-            }
-        }
-        val row = compose.onNodeWithTag("chipRow").getBoundsInRoot()
-        val more = compose.onNodeWithTag("chipsMore").getBoundsInRoot()
-        assertEven("› centred in the row", more.top - row.top, row.bottom - more.bottom, 1.dp)
-        compose.runOnIdle { scroll.dispatchRawDelta(scroll.maxValue.toFloat()) }
-        compose.waitForIdle()
-        assertTrue("› gone at the end", compose.onAllNodesWithTag("chipsMore").fetchSemanticsNodes().isEmpty())
-    }
-
-    /**
-     * Your Library (#521): chips stay at full size; on a narrow phone the › button sits in its own clear space at the
-     * row's end, no chip under it, and the fade's clear part is as wide as the button plus its edge.
-     */
-    @Test fun moreButtonSitsInClearSpaceAfterTheChips() {
-        lateinit var scroll: androidx.compose.foundation.ScrollState
-        compose.setContent {
-            SiansaTheme {
-                scroll = androidx.compose.foundation.rememberScrollState()
-                Box(Modifier.width(360.dp).testTag("fitRow")) {
                     Row(
                         Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small),
                         horizontalArrangement = Arrangement.spacedBy(Space.Small),
@@ -534,16 +508,14 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         // The chips' own size: their bounds on screen are clipped, so a chip scrolled out of the row measures 0.
         val pills = compose.onAllNodesWithTag("libraryPill", useUnmergedTree = true).fetchSemanticsNodes().map { it.size }
-        val density = compose.density.density
-        fun dp(px: Float) = (px / density).dp
-        // Full size: the text keeps its 14 sp height, so the chips are as tall as a lone full-size chip.
-        val tall = pills.map { dp(it.height.toFloat()) }.distinct()
-        assertTrue("One chip height: $tall", tall.size == 1)
-        val more = compose.onNodeWithTag("chipsMore").getBoundsInRoot()
+        assertTrue("One chip height: ${pills.map { it.height }.distinct()}", pills.map { it.height }.distinct().size == 1)
+        val row = compose.onNodeWithTag("chipRow").getBoundsInRoot()
         val fade = compose.onNodeWithTag("chipsMoreFade", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("Button inside the fade's clear half", more.left >= fade.left + (fade.right - fade.left) * 0.45f)
-        val row = compose.onNodeWithTag("fitRow").getBoundsInRoot()
-        assertEven("Button centred in the row", more.top - row.top, row.bottom - more.bottom, 1.dp)
+        assertEven("The blend ends at the row's end", fade.right, row.right, 1.dp)
+        assertTrue("No arrow", compose.onAllNodesWithTag("chipsMore").fetchSemanticsNodes().isEmpty())
+        compose.runOnIdle { scroll.dispatchRawDelta(scroll.maxValue.toFloat()) }
+        compose.waitForIdle()
+        assertTrue("The blend gone at the end", compose.onAllNodesWithTag("chipsMoreFade", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
     /**

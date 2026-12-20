@@ -216,11 +216,15 @@ data class AppSettings(
     /** Image cache limit in MB; 0 = no limit. */
     val imageCacheMb: Int = 500,
     val animatedCovers: Boolean = animatedCoversByDefault(app.siansa.BuildConfig.TV_APP),
+    /** Whether Settings › Theme shows the Design lab's page (docs/glass/rules.md). Off at first. */
+    val designLab: Boolean = false,
+    /** How the glass panes look, as set in the Design lab. */
+    val glassLook: GlassLook = GlassLook.Default,
     /**
-     * The cover's colours, everywhere (one switch in Style, the owner's 10 Nov): now playing's seek bar, Play and device
-     * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
+     * The cover's colours, everywhere: now playing's seek bar, Play and device name (issue #970), and the Play and other
+     * buttons of album, artist and playlist pages (issue #1028). Always on (docs/glass/rules.md): there is no switch.
      */
-    val dynamicColours: Boolean = false,
+    val dynamicColours: Boolean = true,
     /** Download all covers (Settings): on any Wi-Fi, rather than only on the same local network as Navidrome. */
     val coverDownloadAnyWifi: Boolean = false,
     /** Covers only on Wi-Fi (never over a VPN or mobile data); off, on any connection (issue #299). */
@@ -302,8 +306,6 @@ data class AppSettings(
     val homeShortcuts: Int = 8,
     /** What fills Shortcuts after what's pinned ([ShortcutFill]; the owner, 30 Nov). */
     val shortcutsFill: String = ShortcutFill.RECENT.id,
-    /** On: now playing's lyrics, device and queue buttons (issue #294). Off: the earlier look, lyrics card peeking in. */
-    val nowPlayingLyricsButton: Boolean = true,
     /** About this song says how the song is playing: original, converted, downloaded or cached (issue #1038). */
     val nowPlayingStreamInfo: Boolean = true,
     /** Star ratings on Now Playing, and where they show (issue #1043). */
@@ -673,11 +675,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
         // Off from the start on the TV app (issue #945): an animation costs a TV more than it gives.
         animatedCovers = prefs.getBoolean("animated_covers", animatedCoversByDefault(app.siansa.BuildConfig.TV_APP)),
-        // Once two switches, now playing's and the pages': on if either was.
-        dynamicColours = prefs.getBoolean(
-            "dynamic_colours",
-            prefs.getBoolean("dynamic_player_colours", false) || prefs.getBoolean("dynamic_page_colours", false),
-        ),
+        designLab = prefs.getBoolean("design_lab", false),
+        glassLook = GlassLook.parse(prefs.getString("glass_look", null)),
         coverDownloadAnyWifi = prefs.getBoolean("cover_download_any_wifi", false),
         coverDownloadWifiOnly = prefs.getBoolean("cover_download_wifi_only", true),
         // On in the TV app until switched off (issue #860): a TV is hard to repeat a problem on, so the log is
@@ -727,7 +726,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
-        nowPlayingLyricsButton = prefs.getBoolean("now_playing_lyrics_button", true),
         nowPlayingStreamInfo = prefs.getBoolean("now_playing_stream_info", true),
         stars = StarRatings(
             on = prefs.getBoolean("star_ratings", false),
@@ -739,7 +737,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         topBar = TopBarStyle.parse(prefs.getString("top_bar", null)),
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
-        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
+        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it.kept && it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
         homeCardLooks = CardLook.parse(prefs.getString("home_card_looks", null)),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
@@ -978,12 +976,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(noticeIconColours = colours)
     }
 
-    /** Now playing and the album, artist and playlist pages in the cover's colours (issues #970, #1028). */
-    fun setDynamicColours(on: Boolean) {
-        prefs.edit().putBoolean("dynamic_colours", on).apply()
-        _state.value = _state.value.copy(dynamicColours = on)
-    }
-
     /**
      * Siansa Beats' address alone, kept now (issue #1737): adding the phone asks the Siansa Beats that's kept, and a
      * fresh install's Add waited for a Save. The key and the rest of the services stay as they are.
@@ -1010,6 +1002,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setAnimatedCovers(on: Boolean) {
         prefs.edit().putBoolean("animated_covers", on).apply()
         _state.value = _state.value.copy(animatedCovers = on)
+    }
+
+    fun setDesignLab(on: Boolean) {
+        prefs.edit().putBoolean("design_lab", on).apply()
+        _state.value = _state.value.copy(designLab = on)
+    }
+
+    /** Keeps the Design lab's sliders; Siansa's own look is kept as nothing saved. */
+    fun setGlassLook(look: GlassLook) {
+        if (look == GlassLook.Default) prefs.edit().remove("glass_look").apply()
+        else prefs.edit().putString("glass_look", look.format()).apply()
+        _state.value = _state.value.copy(glassLook = look)
     }
 
     /** The TV app's audio passthrough (issue #860); applies from the next song. */
@@ -1210,11 +1214,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setStars(stars: StarRatings) {
         prefs.edit().putBoolean("star_ratings", stars.on).putBoolean("stars_under_title", stars.underTitle).putBoolean("stars_in_about", stars.inAbout).apply()
         _state.value = _state.value.copy(stars = stars)
-    }
-
-    fun setNowPlayingLyricsButton(on: Boolean) {
-        prefs.edit().putBoolean("now_playing_lyrics_button", on).apply()
-        _state.value = _state.value.copy(nowPlayingLyricsButton = on)
     }
 
     /** The DJ mix bar's places in order (issue #1033). */

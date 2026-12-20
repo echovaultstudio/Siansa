@@ -16,7 +16,6 @@ import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -673,36 +672,23 @@ private fun FilterRow(
 }
 
 /**
- * A row of chips with more hidden off its right edge (issue #497): the last chip in view blends out under a
- * fade, and a › button that scrolls on sits after it in its own clear space, over the page's colour (#521).
- * Gone once the row is at its end. Goes in the Box around the row.
+ * A row of chips with more hidden off its right edge (issue #497): the row's end blends into the page. Nothing to
+ * press: the row is swiped. Gone once the row is at its end. Goes in the Box around the row.
  */
 @Composable
 internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
     if (!scroll.canScrollForward) return
-    val rowScope = rememberCoroutineScope()
     val surface = MaterialTheme.colorScheme.surface
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-        // Clear to the page's colour from the middle of the fade: the button's space, nothing shows through.
         Box(
             Modifier.fillMaxHeight().width(MORE_FADE).testTag("chipsMoreFade")
-                .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 0.45f to surface, 1f to surface)),
+                .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 1f to surface)),
         )
-    }
-    Surface(
-        onClick = { rowScope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.7f) } },
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.align(Alignment.CenterEnd).padding(end = Space.Small).size(32.dp).testTag("chipsMore"),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "More filters", Modifier.size(IconSize.Normal), tint = Accent)
-        }
     }
 }
 
-/** How wide the fade at the end of the chip row is: the blend, then the › button's own space. */
-private val MORE_FADE = 96.dp
+/** How wide the blend at the end of the chip row is. */
+private val MORE_FADE = 64.dp
 
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
@@ -712,10 +698,10 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        // A tag under Music's Albums or Artists is outlined, a step below the sub-chips.
-        color = if (active) Selected else if (outlined) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
+        color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
         contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        border = if (outlined && !active) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface),
     ) {
         Text(
             text,
@@ -892,15 +878,9 @@ private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> U
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.holdToReveal(e: Entry, onClick: () -> Unit, onHold: () -> Unit): Modifier {
-    val haptics = LocalHapticFeedback.current
-    return combinedClickable(
+    return holdClickable(
         onClick = onClick,
-        onLongClick = if (e.alwaysPinned) null else {
-            {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onHold()
-            }
-        },
+        onLongClick = if (e.alwaysPinned) null else onHold,
     )
 }
 

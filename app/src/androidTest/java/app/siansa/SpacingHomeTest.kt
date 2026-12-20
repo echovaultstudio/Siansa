@@ -43,6 +43,23 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Home, its cards and rows, the source filter, mixes, vibes and discovery. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingHomeTest : SpacingCheck() {
+    /** Home's menu button with the login's picture: the picture fills the circle exactly, so the rings sit round it. */
+    @Test fun thePictureFillsTheMenuButton() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.HomeMenuButton(
+                    app.siansa.ui.rememberHomeMenuState(), casting = true, filterActive = true, onPick = {},
+                    picture = { app.siansa.ui.ProfilePicture("", "KM", "", app.siansa.ui.MENU_CIRCLE) },
+                )
+            }
+        }
+        val button = compose.onNodeWithTag("homeMenu").getBoundsInRoot()
+        val picture = compose.onNodeWithTag("profilePicture", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("The picture's width", picture.right - picture.left, button.right - button.left, tolerance = 0.dp)
+        assertEven("The picture's height", picture.bottom - picture.top, button.bottom - button.top, tolerance = 0.dp)
+        assertEven("The picture's left edge", picture.left, button.left, tolerance = 0.dp)
+    }
+
     /**
      * The top of Home (issues #784, #872): the notice chips a small gap apart from the page margin, and Home's menu
      * button a circle exactly a chip's height, its top and bottom in line with the chips', a page margin from the

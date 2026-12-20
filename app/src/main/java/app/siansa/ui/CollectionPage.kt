@@ -70,7 +70,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -210,7 +209,8 @@ fun CollectionPage(
     val statusPx = WindowInsets.statusBars.getTop(density).toFloat()
     val barPx = with(density) { GlassBar.HEIGHT.toPx() }
     val measurer = rememberTextMeasurer()
-    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold)
+    // Measured here, above the page's own type ([GlassType] below): in the look's font, as it is drawn.
+    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold, fontFamily = LocalGlassLook.current.font.family())
     val titleWidthPx = with(density) { (LocalConfiguration.current.screenWidthDp.dp - Space.Page * 2).toPx() }
     val titleStyle = remember(title, baseTitleStyle, titleWidthPx) { fitOneLine(measurer, title, baseTitleStyle, titleWidthPx) }
     var pageTop by remember { mutableFloatStateOf(0f) }
@@ -225,7 +225,6 @@ fun CollectionPage(
         else -> titleTop?.let { GlassBar.step(it, titleHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() }) } ?: 0f
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
     val surface = MaterialTheme.colorScheme.surface
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
@@ -253,6 +252,7 @@ fun CollectionPage(
         notePlayed()
     }
     CompositionLocalProvider(LocalPlayColours provides playColours) {
+    GlassType {
     // The page's scroll bar (issue #1780): by the edge anywhere, smooth from top to bottom; a sorted list's letter or
     // month in the bubble, nothing for the page's own order.
     ListScrollBox(
@@ -267,10 +267,10 @@ fun CollectionPage(
             PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
         }
         // The page's colour behind what scrolls, which dissolves into it under the bar.
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+            modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
             contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large)),
         ) {
             item {
@@ -294,7 +294,8 @@ fun CollectionPage(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(coverSize).shadow(18.dp, RoundedCornerShape(Corner.Piece)).clip(RoundedCornerShape(Corner.Piece))) {
+                        // The page's picture has a card's corner, from the look.
+                        Box(Modifier.size(coverSize).shadow(18.dp, glassCardShape).clip(glassCardShape)) {
                             cover(Modifier.size(coverSize))
                         }
                     }
@@ -383,6 +384,7 @@ fun CollectionPage(
             PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
             actions()
         })
+    }
     }
     }
 }
@@ -717,8 +719,10 @@ private fun BigPlayButtonDrawn(
         Modifier
             .size(if (progress == null) BIG_PLAY_SIZE else BIG_PLAY_SIZE - (BIG_PLAY_RING + BIG_PLAY_RING_OUTSET) * 2)
             .clip(CircleShape)
-            .background(if (enabled) Accent else Accent.copy(alpha = 0.4f))
-            .combinedClickable(
+            // In the look's Play style, as now playing's.
+            .alpha(if (enabled) 1f else 0.4f)
+            .playDisc()
+            .holdClickable(
                 enabled = enabled,
                 onClick = onPlay,
                 onLongClick = onLongPlay,
@@ -733,7 +737,7 @@ private fun BigPlayButtonDrawn(
         Icon(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             when { playing -> "Pause"; progress != null -> "Continue"; else -> "Play" },
-            tint = OnAccent,
+            tint = playDiscMark,
             modifier = Modifier.size(IconSize.Big),
         )
     }

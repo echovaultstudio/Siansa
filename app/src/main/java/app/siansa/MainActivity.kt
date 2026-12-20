@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
             val choice = themeChoiceOf(settings)
             val dark = isDark(choice)
             val topBar = settings.topBar
+            val glassLook = settings.glassLook
             // The status and navigation bar icons follow the app's light or dark, not only the phone's; on a black
             // top bar they're light (issue #681).
             LaunchedEffect(dark, topBar) {
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
                 LocalGraph provides graph,
                 // Cards coloured by their songs' moods read them through the graph (the owner, 20 Nov).
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
+                app.siansa.ui.LocalGlassLook provides glassLook,
             ) {
                 SiansaTheme(choice) {
                     // Hidden: the pages move up into the bar's space, but stay clear of a camera cut-out there.
