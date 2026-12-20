@@ -117,7 +117,7 @@ fun BackupScreen(nav: NavController) {
                 when (val state = onBeats) {
                     BeatsBackups.Asking -> Hint("Asking Siansa Beats…")
                     BeatsBackups.NotSetUp -> Hint("Siansa Beats can keep your backups, with your passwords and keys in them. Set it up under Settings › Services first.")
-                    BeatsBackups.TooOld -> Hint("This Siansa Beats can't keep backups yet. Update it to 0.102 or newer.")
+                    BeatsBackups.TooOld -> Hint("This Siansa Beats can't keep backups yet. Update it to 1.0 or newer.")
                     is BeatsBackups.Failed -> {
                         Hint("Siansa Beats didn't answer: ${state.why}")
                         ActionRow("Ask again", "Ask", "beatsBackupAsk", enabled = !busy) { refresh++ }
