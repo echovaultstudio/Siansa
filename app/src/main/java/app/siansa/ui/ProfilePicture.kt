@@ -2,6 +2,8 @@ package app.siansa.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -66,6 +70,7 @@ import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 /**
@@ -110,6 +115,25 @@ internal object PictureLook {
         return sample
     }
 
+    /**
+     * How to stand a photo upright from the orientation its camera noted in it (EXIF): how far to turn it clockwise,
+     * and whether to mirror it first-hand (2, 4, 5 and 7 are the mirrored forms). Phones often save a photo sideways
+     * with this note rather than turning the picture itself.
+     */
+    fun uprightFix(exifOrientation: Int): Pair<Int, Boolean> = when (exifOrientation) {
+        2 -> 0 to true
+        3 -> 180 to false
+        4 -> 180 to true
+        5 -> 90 to true
+        6 -> 90 to false
+        7 -> 270 to true
+        8 -> 270 to false
+        else -> 0 to false
+    }
+
+    /** [turns] quarter turns one more, kept within a full turn (Rotate on the sheet). */
+    fun oneMoreTurn(turns: Int): Int = (turns + 1) % 4
+
     const val MAX_LETTERS = 2
 
     /** The kept photo's side in pixels: sharp at the biggest place it shows, small enough to keep with the settings. */
@@ -126,8 +150,38 @@ internal fun photoForPicture(bytes: ByteArray): String? {
     val (left, top, side) = PictureLook.centreSquare(full.width, full.height)
     val square = Bitmap.createBitmap(full, left, top, side, side)
     val small = Bitmap.createScaledBitmap(square, PictureLook.PHOTO_SIDE, PictureLook.PHOTO_SIDE, true)
+    // Stand it upright as the camera noted (most phone photos are saved sideways with that note).
+    val orientation = runCatching {
+        ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    val (degrees, mirror) = PictureLook.uprightFix(orientation)
+    return encodePhoto(turned(small, degrees, mirror))
+}
+
+/**
+ * The kept [photo] turned [turns] quarter turns clockwise, or null when it can't be read. Rotate on the sheet only
+ * counts its turns; this runs once, on Done, so the photo is saved again only once.
+ */
+internal fun photoTurned(photo: String, turns: Int): String? {
+    if (turns % 4 == 0) return photo.takeIf { photoBitmap(it) != null }
+    val bytes = runCatching { Base64.decode(photo, Base64.DEFAULT) }.getOrNull() ?: return null
+    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    return encodePhoto(turned(bitmap, (turns % 4) * 90, mirror = false))
+}
+
+/** [bitmap] mirrored left to right when [mirror], then turned [degrees] clockwise. */
+private fun turned(bitmap: Bitmap, degrees: Int, mirror: Boolean): Bitmap {
+    if (degrees == 0 && !mirror) return bitmap
+    val matrix = Matrix().apply {
+        if (mirror) postScale(-1f, 1f)
+        postRotate(degrees.toFloat())
+    }
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+}
+
+private fun encodePhoto(bitmap: Bitmap): String {
     val out = ByteArrayOutputStream()
-    small.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, out)
+    bitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, out)
     return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 }
 
@@ -150,7 +204,7 @@ internal fun ProfilePicture(s: AppSettings, size: Dp, modifier: Modifier = Modif
 
 /** A round picture: [photo] when there's one, else [letters] on [colour] (blank: Siansa's gradient). */
 @Composable
-internal fun ProfilePicture(colour: String, letters: String, photo: String, size: Dp, modifier: Modifier = Modifier) {
+internal fun ProfilePicture(colour: String, letters: String, photo: String, size: Dp, modifier: Modifier = Modifier, turns: Int = 0) {
     val image = remember(photo) { photoBitmap(photo) }
     val fill = PictureLook.colour(colour)
     val paint = if (fill != null) Modifier.background(fill) else Modifier.background(Brush.linearGradient(BrandGradient))
@@ -159,7 +213,8 @@ internal fun ProfilePicture(colour: String, letters: String, photo: String, size
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) {
-            Image(image, null, Modifier.size(size), contentScale = ContentScale.Crop)
+            // [turns] quarter turns shown before they're saved (Rotate on the sheet).
+            Image(image, null, Modifier.size(size).rotate(turns * 90f), contentScale = ContentScale.Crop)
         } else {
             // The letters scale with the circle: one letter a little bigger than two.
             val scale = if (letters.length > 1) 0.36f else 0.44f
@@ -191,11 +246,18 @@ internal fun EditablePicture(s: AppSettings, size: Dp, name: String = s.navidrom
 }
 
 /** The picture being changed: what the sheet shows before Done saves it. */
-internal data class PictureDraft(val colour: String, val letters: String, val photo: String) {
+internal data class PictureDraft(val colour: String, val letters: String, val photo: String, val turns: Int = 0) {
     val usesPhoto: Boolean get() = photo.isNotBlank()
 
-    /** What Done saves: the photo only when Photo is the picked tab; with Letters and colour picked, no photo. */
-    fun toSave(photoPicked: Boolean): PictureDraft = if (photoPicked) this else copy(photo = "")
+    /**
+     * What Done saves: the photo only when Photo is the picked tab (with Letters and colour picked, no photo), turned
+     * by Rotate's quarter turns once, here. [turn] does the turning (photoTurned on the phone).
+     */
+    fun toSave(photoPicked: Boolean, turn: (String, Int) -> String? = ::photoTurned): PictureDraft = when {
+        !photoPicked -> copy(photo = "", turns = 0)
+        turns % 4 == 0 -> copy(turns = 0)
+        else -> copy(photo = turn(photo, turns) ?: photo, turns = 0)
+    }
 
     companion object {
         fun of(s: AppSettings) = PictureDraft(s.pictureColour, PictureLook.cleanLetters(s.pictureLetters), s.picturePhoto)
@@ -220,7 +282,7 @@ internal fun YourPictureSheet(s: AppSettings, name: String, onSave: (PictureDraf
                     photoForPicture(bytes) ?: error("not a picture")
                 }
             }
-            photo.onSuccess { draft = draft.copy(photo = it); problem = null; AppLog.i("Picture", "Photo picked") }
+            photo.onSuccess { draft = draft.copy(photo = it, turns = 0); problem = null; AppLog.i("Picture", "Photo picked") }
                 .onFailure { AppLog.w("Picture", "Photo not used: ${it.message}"); problem = "That picture couldn't be used. Try another one." }
         }
     }
@@ -259,7 +321,7 @@ internal fun YourPictureContent(
     ) {
         Text("Your picture", style = TextStyles.Title, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Page)) {
-            ProfilePicture(draft.colour, PictureLook.letters(draft.letters, user), if (kind == PictureKind.PHOTO) draft.photo else "", 88.dp)  // spacing: exact
+            ProfilePicture(draft.colour, PictureLook.letters(draft.letters, user), if (kind == PictureKind.PHOTO) draft.photo else "", 88.dp, turns = draft.turns)  // spacing: exact
             Text(
                 "Shown at the top of Settings and in Your Library. Only for this login.",
                 style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
@@ -275,11 +337,19 @@ internal fun YourPictureContent(
                     Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(IconSize.Small))
                     Text("Choose another photo", Modifier.padding(start = Space.Small))
                 }
+                // Turns the photo a quarter turn clockwise, for one that still comes in sideways.
+                OutlinedButton(
+                    onClick = { onDraft(draft.copy(turns = PictureLook.oneMoreTurn(draft.turns))) },
+                    modifier = Modifier.fillMaxWidth().testTag("pictureRotate"),
+                ) {
+                    Icon(Icons.Rounded.RotateRight, null, Modifier.size(IconSize.Small))
+                    Text("Rotate", Modifier.padding(start = Space.Small))
+                }
                 TextButton(
-                    onClick = { onDraft(draft.copy(photo = "")); kind = PictureKind.LETTERS },
+                    onClick = { onDraft(draft.copy(photo = "", turns = 0)); kind = PictureKind.LETTERS },
                     modifier = Modifier.fillMaxWidth().testTag("pictureRemovePhoto"),
                 ) { Text("Remove photo", color = MaterialTheme.colorScheme.error) }
-                Text("Cropped round and kept on this phone with this login's settings.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Cropped round and turned upright as the camera saved it; Rotate turns it further. Kept with this login's settings.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {

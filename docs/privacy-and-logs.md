@@ -57,5 +57,8 @@ Before you send, try to make the problem happen once more with the log on, so th
 
 ## Backups
 
-Backups (**Settings › Backup**) are files you save and keep yourself. They never hold passwords, tokens or API
-keys, so after restoring on a new phone you sign in to your servers again.
+A backup file (**Settings › Backup**) is yours to save and keep. It never holds passwords, tokens or API keys, so after
+restoring on a new phone you sign in to your servers again.
+
+A backup to Siansa Beats, if you turn it on, holds those too. It is locked on the phone with your backup password before
+it goes to your own server, so Siansa Beats can't read it. See [Settings › Backup](settings.md#backup).

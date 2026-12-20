@@ -41,7 +41,7 @@ to it.
 ## Your picture
 
 The round picture at the top of **Settings** is this login's picture. Tap it to change it: pick a **Photo** from your
-phone (cropped round), or **Letters and colour**: one or two letters (empty uses your name's first letter) on one of
+phone (cropped round and turned upright as the camera saved it; **Rotate** turns it a quarter turn more), or **Letters and colour**: one or two letters (empty uses your name's first letter) on one of
 eight colours. **Done** saves it. Each login has its own picture, and it shows at the top of Settings and in Your
 Library. It's only changed here; tapping it in Your Library opens Settings. It's kept with the login's settings, so a
 backup brings it back.
@@ -272,12 +272,12 @@ in your library now (the same switch is on the Time Machine page).
 
 ## Backup
 
-A backup holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
+A backup file holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
 tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts).
 
 Each group's notes are behind the **i** beside its title.
 
-**Siansa Beats** (it needs Siansa Beats 0.102 or newer, set up under Settings › Services): set a **backup
+**Siansa Beats** (it needs Siansa Beats 1.0 or newer, set up under Settings › Services): set a **backup
 password** and turn it on, and Siansa sends a backup to Siansa Beats, which keeps the last 7 of this phone. Choose
 **How often** (every day, every 3 days or every week), **Around** which time (night, from about 3:00; morning, 8:00;
 afternoon, 14:00; evening, 20:00: Android picks the moment after it, once the phone is on a network) and **Only while
