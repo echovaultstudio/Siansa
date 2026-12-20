@@ -786,7 +786,7 @@ fun LyricsButton(enabled: Boolean, open: Boolean = false, onClick: () -> Unit) {
     // While the lyrics are open, the same button in the accent colour closes them.
     val color = if (open) Accent else Color.White.copy(alpha = if (enabled) 0.9f else 0.3f)
     Box(
-        Modifier.size(48.dp).clip(CircleShape)
+        Modifier.size(48.dp).clip(CircleShape).glassDisc()
             .clickable(enabled = enabled, onClickLabel = if (open) "Close lyrics" else "Show lyrics", onClick = onClick)
             .testTag(if (open) "closeLyricsButton" else "lyricsButton"),
         contentAlignment = Alignment.Center,
@@ -805,7 +805,8 @@ fun LyricsButton(enabled: Boolean, open: Boolean = false, onClick: () -> Unit) {
 
 @Composable
 fun RoundIcon(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    // On a disc of glass: it floats over the player's picture.
+    Box(modifier.size(48.dp).clip(CircleShape).glassDisc().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = Color.White.copy(alpha = 0.9f))
     }
 }
