@@ -632,7 +632,6 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
                     MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         graph.player.stop()
                     })
                 }
