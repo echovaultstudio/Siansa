@@ -95,7 +95,7 @@ object SettingsIndex {
         SettingEntry("Colour scheme", "Theme", "settings/themes", "colours",  "colours accent your colour wallpaper pages and cards"),
         SettingEntry("Status bar", "Theme", "settings/themes", "status-bar", "phone's top bar clock battery see-through black hidden full screen"),
         SettingEntry("Animated covers", "Theme", "settings/themes", "animated-covers", "gif webp moving"),
-        SettingEntry("Design lab", "Theme", "settings/themes", "design-lab", "glass blur corners round edge outline play button size sliders look"),
+        SettingEntry("Design lab", "Theme", "settings/themes", "design-lab", "glass blur corners round edge outline play button size sliders look font letters typeface"),
         SettingEntry("How the song is playing", "Player", "settings/now-playing", "about-this-song", "stream info quality transcoded converted opus original downloaded cache bitrate"),
         SettingEntry("Star ratings", "Player", "settings/now-playing", "star-ratings", "stars rate rating five under the title about this song"),
         SettingEntry("Play button slides", "Player", "settings/now-playing", "play-button", "swipe up down left right DJ mix steady radio song path sonic match record grooves"),
