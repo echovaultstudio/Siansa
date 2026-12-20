@@ -361,8 +361,9 @@ internal fun PageTopWash(modifier: Modifier = Modifier) {
     val choice = LocalGlassLook.current.pageTop
     if (choice == app.siansa.data.PageTop.NONE) return
     val cover = if (choice == app.siansa.data.PageTop.SONG) LocalPlayingCover.current else null
-    val fromCover = rememberCoverColor(cover)
-    val colour by animateColorAsState(if (cover != null) fromCover else Accent, Motion.slow(), label = "pageTop")
+    // A cover's colour is asked of the app only when there is a cover: a page drawn by itself has none.
+    val target = if (cover != null) rememberCoverColor(cover) else Accent
+    val colour by animateColorAsState(target, Motion.slow(), label = "pageTop")
     val surface = MaterialTheme.colorScheme.surface
     PageTopWashDrawn(colour, surface, modifier)
 }
