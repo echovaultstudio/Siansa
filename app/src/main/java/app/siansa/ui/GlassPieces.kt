@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -342,3 +344,22 @@ fun SiansaChip(
         border = if (selected) null else glassPillEdge(ink),
     )
 }
+
+/**
+ * The end of a row that goes on off the right edge: its last [width] fades out, the row itself and not a colour laid
+ * over it, so it is right on any page behind (a picture, the page top's colour, glass). Before the row's scroll.
+ */
+fun Modifier.fadesOutAtEnd(on: Boolean, width: androidx.compose.ui.unit.Dp = ROW_END_FADE): Modifier =
+    if (!on) this
+    else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val w = width.toPx()
+            drawRect(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+
+/** How wide the fade at the end of a row of pills is. */
+val ROW_END_FADE = 64.dp

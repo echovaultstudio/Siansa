@@ -113,19 +113,7 @@ fun ReleaseTypeTabs(
         Row(
             Modifier
                 .fillMaxWidth()
-                .then(
-                    if (fade == null && scroll.canScrollForward) Modifier
-                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val width = MORE_BLEND.toPx()
-                            drawRect(
-                                Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - width, endX = size.width),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                            )
-                        }
-                    else Modifier,
-                )
+                .fadesOutAtEnd(fade == null && scroll.canScrollForward, MORE_BLEND)
                 .horizontalScroll(scroll)
                 // Little above and below: each pill is tapped in a 48 dp area round its 36, which adds the rest.
                 .padding(horizontal = Space.Page, vertical = Space.Tight)

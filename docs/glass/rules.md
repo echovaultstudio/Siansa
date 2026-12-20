@@ -174,6 +174,8 @@ The six parts are spaced evenly down the screen, whatever its height.
   filters, Home's notices and source chips. A row with more than fits fades out at its end; there is no arrow.
 - **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
   Play colour (the picture's, with Dynamic colours), so the two match. "Show more" stays a word.
+- **A row of pills that goes on off the right edge** fades itself out there (`fadesOutAtEnd`). Never a strip of the
+  page's colour laid over it: the page behind is rarely one colour.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
   all. A caller that gives a cover its own shape (round for an artist) keeps it.
 
