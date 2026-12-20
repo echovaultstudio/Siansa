@@ -52,7 +52,7 @@ fun CarouselPanel(nav: NavController) {
     val graph = LocalGraph.current
     val carousels by graph.carousels.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.carousels.all() }
-    Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("carouselPanel")) {
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("carouselPanel")) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             Text("Home carousel", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
             Hint("3 or 4 mixes of your own for each part of the day, side by side on Home. Each sounds different and never shares songs with the others.")

@@ -38,7 +38,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -236,7 +235,7 @@ internal fun <T> PickOne(
             if (name != null) SettingName(name)
             if (hint != null) Hint(hint)
             Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                choices.forEach { c -> FilterChip(selected = value == c, onClick = { if (c != value) onPick(c) }, label = { Text(label(c)) }, modifier = Modifier.testTag("$tag-${optionTag(c)}")) }
+                choices.forEach { c -> SiansaChip(selected = value == c, onClick = { if (c != value) onPick(c) }, label = { Text(label(c)) }, modifier = Modifier.testTag("$tag-${optionTag(c)}")) }
             }
         }
         return
@@ -377,7 +376,7 @@ internal fun <T> PickSeveral(
         FlowRow(Modifier.tvFocusGroup().testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             choices.forEach { c ->
                 val picked = c in on
-                FilterChip(
+                SiansaChip(
                     selected = picked,
                     onClick = { onToggle(c, !picked) },
                     label = { Text(label(c)) },

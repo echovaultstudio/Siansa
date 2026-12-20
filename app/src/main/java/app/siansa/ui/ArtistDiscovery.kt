@@ -347,7 +347,7 @@ internal fun DiscoverTabs(tabs: List<Discover.Tab>, tab: Discover.Tab, onPick: (
                 Modifier
                     .height(TAP)
                     .clip(CircleShape)
-                    .background(if (on) Accent else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(if (on) Accent else glassPillFill(MaterialTheme.colorScheme.onSurface))
                     .selectable(on, role = Role.Tab) { onPick(t) }
                     .padding(horizontal = Space.Page)
                     .testTag("discoverTab-${t.name}"),
@@ -530,8 +530,7 @@ internal fun AlbumRow(cover: String?, title: String, line: String, onOpen: (() -
         Modifier
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Corner.Card))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .glassBox(glassCardShape)
             .then(if (onOpen != null) Modifier.clickable(onClickLabel = "Open $title on Deezer", onClick = onOpen) else Modifier)
             .padding(Space.Medium)
             .testTag("discoverAlbum"),
@@ -611,7 +610,7 @@ private fun SmallCaps(text: String) {
 @Composable
 internal fun DiscoverNeedsBeats(onServices: () -> Unit) {
     Column(
-        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverNeedsBeats"),
+        Modifier.padding(Space.Page).fillMaxWidth().glassBox(glassCardShape).padding(Space.Section).testTag("discoverNeedsBeats"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
@@ -628,7 +627,7 @@ internal fun DiscoverNeedsBeats(onServices: () -> Unit) {
 @Composable
 private fun DiscoverOff(onSettings: () -> Unit) {
     Column(
-        Modifier.padding(Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(Space.Section).testTag("discoverOff"),
+        Modifier.padding(Space.Page).fillMaxWidth().glassBox(glassCardShape).padding(Space.Section).testTag("discoverOff"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
     ) {
@@ -656,7 +655,7 @@ internal fun ServerChips(servers: List<Discover.Server>, onToggle: (Discover.Ser
                 Modifier
                     .height(TAP)
                     .clip(CircleShape)
-                    .background(if (server.on) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+                    .background(if (server.on) glassPillFill(MaterialTheme.colorScheme.onSurface) else Color.Transparent)
                     .border(1.dp, if (server.on) Accent else MaterialTheme.colorScheme.outlineVariant, CircleShape)
                     .toggleable(server.on, role = Role.Switch) { onToggle(server) }
                     .padding(horizontal = Space.Page)
@@ -733,7 +732,7 @@ private const val NODE_SHARE = 0.28f
 private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<SuggestedArtist>, onOpen: (SuggestedArtist) -> Unit) {
     val line = MaterialTheme.colorScheme.secondary
     Column(
-        Modifier.padding(horizontal = Space.Page).fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(bottom = Space.Page).testTag("discoverMap"),
+        Modifier.padding(horizontal = Space.Page).fillMaxWidth().glassBox(glassCardShape).padding(bottom = Space.Page).testTag("discoverMap"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -810,8 +809,7 @@ private fun ReasonCard(artist: SuggestedArtist, reasons: List<String>, preview: 
             .padding(horizontal = Space.Page)
             .fillMaxWidth()
             .heightIn(min = TAP)
-            .clip(RoundedCornerShape(Corner.Card))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .glassBox(glassCardShape)
             .clickable(onClick = onClick)
             .padding(Space.Medium)
             .testTag("discoverCard"),

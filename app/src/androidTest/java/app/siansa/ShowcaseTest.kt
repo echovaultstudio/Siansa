@@ -477,8 +477,7 @@ class ShowcaseTest {
             step("navigation") {
                 keepPlaying()
                 tab("Settings")
-                scrollTo("Design lab")
-                click("Design lab")
+                scrollTo("Navigation")
                 click("Navigation")
                 waitText("Floating")
                 idle(1500)
@@ -511,8 +510,7 @@ class ShowcaseTest {
                 idle(1200)
                 // Its settings, with the bar itself below them.
                 tab("Settings")
-                scrollTo("Design lab")
-                click("Design lab")
+                scrollTo("Navigation")
                 click("Navigation")
                 waitText("Shrink while scrolling")
                 idle(1500)

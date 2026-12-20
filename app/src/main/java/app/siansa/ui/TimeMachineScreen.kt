@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -403,7 +402,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
             Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page).testTag("months"),
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            FilterChip(
+            SiansaChip(
                 selected = month == null,
                 onClick = { onMonth(null) },
                 label = { Text("Whole year") },
@@ -411,7 +410,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
             )
             for (m in available) {
                 val name = Month.of(m).getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.')
-                FilterChip(
+                SiansaChip(
                     selected = month == m,
                     onClick = { onMonth(m) },
                     label = { Text(name) },

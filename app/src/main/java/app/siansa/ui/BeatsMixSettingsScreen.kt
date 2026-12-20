@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -153,7 +152,7 @@ internal fun MixSettingsBody(
             SheetPart(part.title)
             if (part.about.isNotEmpty()) Hint(part.about)
             Spacer(Modifier.height(Space.Small))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Page)) {
+            Column(Modifier.fillMaxWidth().glassBox(glassCardShape).padding(horizontal = Space.Page)) {
                 part.lines.forEachIndexed { at, line ->
                     if (at > 0) SheetRule()
                     val under = d.under(line).filter { shown(it.name, d) }

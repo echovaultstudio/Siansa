@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,16 +92,6 @@ fun HomeSettingsScreen(nav: NavController) {
             SettingsGroup("Rows") {
                 // Its own page here too, besides the sheet on Home's button (the owner, 17 Nov).
                 PageLink("Arrange Home", "Order, what shows, each row's look", "homeArrange") { nav.navigate("settings/home/arrange") }
-                // One setting for every card on Home (the owner, 27 Nov): play at once, or open first.
-                SwitchRow(
-                    "Play on tap",
-                    if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
-                    settings.homeTapPlays,
-                    tag = "homeTapPlays",
-                ) { on ->
-                    AppLog.i("Settings", "Home cards play on tap: $on")
-                    graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
-                }
             }
             SettingsGroup("Home menu") {
                 Hint("The round button at the top of Home. Hold a row and drag it: top to bottom as they open under the button.")

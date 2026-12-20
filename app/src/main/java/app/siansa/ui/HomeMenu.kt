@@ -519,7 +519,7 @@ private fun MenuPill(
     modifier: Modifier = Modifier,
 ) {
     val accent = Accent
-    val fill by animateColorAsState(if (chosen || lit) accent else MaterialTheme.colorScheme.surfaceContainerHigh, label = "menuPillFill")
+    val fill by animateColorAsState(if (chosen || lit) accent else glassPillFill(MaterialTheme.colorScheme.onSurface), label = "menuPillFill")
     val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, label = "menuPillInk")
     val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, label = "menuPillGrow")
     Box(

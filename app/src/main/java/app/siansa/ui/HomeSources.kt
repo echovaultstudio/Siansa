@@ -445,7 +445,7 @@ internal fun SourceChips(onOpen: () -> Unit) {
             }
         }
         if (connection.offline && !settings.downloadedOnly && !shelf.isEmpty) {
-            Surface(shape = RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = glassCardShape, color = glassBoxFill, modifier = Modifier.glassBoxEdge(glassCardShape)) {
                 Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(Space.Medium))

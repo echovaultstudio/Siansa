@@ -44,7 +44,7 @@ fun DesignLabScreen(nav: NavController) {
     LabPage("Design lab", nav) { look, save ->
         SettingsGroup("Whole app", tag = "lab-app") {
             PageLink("Colours", "Light or dark, the colour scheme, the accent, boxes, text, icons and the status bar", "labColours") { nav.navigate("settings/themes") }
-            PageLink("Glass and text", "Blur, strength, corners, edge, pills, page tops and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
+            PageLink("Glass and text", "Glass or solid surfaces, blur, strength, corners, edge, page tops and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
         }
         SettingsGroup("Now playing", tag = "lab-playing") {
             PageLink("Now playing", "The background, and the Play button's style and size", "labNowPlaying") { nav.navigate("settings/design-lab/now-playing") }
@@ -52,7 +52,6 @@ fun DesignLabScreen(nav: NavController) {
         SettingsGroup("Pages", tag = "lab-pages") {
             PageLink("Home", "Each row's look, pictures and colours, in Arrange Home", "labHome") { nav.navigate("settings/home/arrange") }
             PageLink("Artist", "The picture's colour down the page", "labArtist") { nav.navigate("settings/design-lab/artist") }
-            PageLink("Navigation", "The bottom bar, its tabs and the mini player", "labNavigation") { nav.navigate("settings/bottom-bar") }
         }
         if (look != GlassLook.Default) {
             SettingsGroup("Advanced", tag = "lab-reset") {
@@ -93,10 +92,10 @@ fun LabGlassScreen(nav: NavController) {
             SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round. Covers follow it too.", label = ::percent) { save(look.copy(corner = it)) }
             SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
         }
-        SettingsGroup("Pills and chips", tag = "lab-pills") {
+        SettingsGroup("Surfaces", tag = "lab-surfaces") {
             PickOne(
-                "Style", look.pills, app.siansa.data.PillStyle.entries, "labPills", { it.label },
-                hint = "The ones that aren't chosen: Your Library's filters, an artist's release types, Home's notices. Glass is see-through with a thin edge; Solid is the theme's box colour.",
+                "Style", look.pills, app.siansa.data.PillStyle.entries, "labSurfaces", { it.label },
+                hint = "Every box, tile, pill and chip, on every page. Glass is see-through with a thin edge; Solid is the theme's own box colours.",
                 optionTag = { it.name },
             ) { save(look.copy(pills = it)) }
         }
@@ -141,7 +140,7 @@ fun LabNowPlayingScreen(nav: NavController) {
         SettingsGroup("Background", tag = "lab-background") {
             PickOne(
                 "Style", look.playingBackground, app.siansa.data.PlayingBackground.entries, "labBackground", { it.label },
-                hint = "Behind now playing. Blur is the cover, enlarged and soft; Gradient is two of its colours; Animated glow is its colours as lights that drift; Reflection is the cover over its mirror image." +
+                hint = "Behind now playing. Blur is the cover, enlarged and soft; Gradient is two of its colours; Glow is its colours as lights that drift; Reflection is the cover over its mirror image." +
                     if (canBlur) "" else " This phone's Android can't blur, so Blur shows the cover dimmed.",
                 optionTag = { it.name },
             ) { save(look.copy(playingBackground = it)) }

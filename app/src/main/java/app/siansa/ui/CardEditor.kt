@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -207,7 +206,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 if (radios.isEmpty()) Hint("No favourite radios yet: tap the heart on a radio's page first.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     radios.forEach { r ->
-                        FilterChip(
+                        SiansaChip(
                             selected = c.radio == r.route,
                             onClick = { change(c.copy(radio = r.route, radioTitle = r.title, title = c.title.ifBlank { r.title })) },
                             label = { Text(r.title) },
@@ -236,8 +235,8 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 EditorHeading("Rules")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text("Keep ${c.contents.label.lowercase()} that match", style = TextStyles.Detail)
-                    FilterChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
-                    FilterChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
+                    SiansaChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
+                    SiansaChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
                 }
                 if (c.rules.isEmpty()) Hint("No rules yet. Add one: a genre, a record label, years, an artist…")
                 c.rules.forEachIndexed { i, rule ->
@@ -298,10 +297,10 @@ private fun EditorHeading(text: String) = SheetPart(text)
 @Composable
 internal fun NoticeIconPicker(chosen: String, onPick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        FilterChip(selected = chosen.isBlank() || NoticeIcons.of(chosen) == null, onClick = { onPick("") }, label = { Text("Auto") },
+        SiansaChip(selected = chosen.isBlank() || NoticeIcons.of(chosen) == null, onClick = { onPick("") }, label = { Text("Auto") },
             modifier = Modifier.testTag("noticeIcon-auto"))
         NoticeIcons.all.forEach { (key, icon, name) ->
-            FilterChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(IconSize.Normal)) },
+            SiansaChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(IconSize.Normal)) },
                 modifier = Modifier.testTag("noticeIcon-$key"))
         }
     }
@@ -311,7 +310,7 @@ internal fun NoticeIconPicker(chosen: String, onPick: (String) -> Unit) {
 private fun <T> ChipRow(items: List<T>, selected: T, label: (T) -> String, tag: String, onPick: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         items.forEach { item ->
-            FilterChip(selected = item == selected, onClick = { onPick(item) }, label = { Text(label(item)) }, modifier = Modifier.testTag("$tag-$item"))
+            SiansaChip(selected = item == selected, onClick = { onPick(item) }, label = { Text(label(item)) }, modifier = Modifier.testTag("$tag-$item"))
         }
     }
 }
@@ -336,7 +335,7 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (CardRule) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(Corner.Card), modifier = modifier.fillMaxWidth()) {
+    Surface(color = glassBoxFill, shape = glassCardShape, modifier = modifier.fillMaxWidth().glassBoxEdge(glassCardShape)) {
         Column(Modifier.padding(start = Space.Medium, end = Space.Tight, top = Space.Medium, bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(rule.field.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("ruleName"))
@@ -349,7 +348,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
             Column(Modifier.padding(end = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     RuleOp.forKind(rule.field.kind).forEach { op ->
-                        FilterChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
+                        SiansaChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
                     }
                 }
                 when (rule.field.kind) {
@@ -363,7 +362,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                             FlowRow(Modifier.heightIn(max = 136.dp), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 suggestions.take(24).forEach { s ->
                                     val on = chosen.any { it.equals(s, ignoreCase = true) }
-                                    FilterChip(selected = on, onClick = {
+                                    SiansaChip(selected = on, onClick = {
                                         val next = if (on) chosen.filterNot { it.equals(s, ignoreCase = true) } else chosen + s
                                         onChange(rule.copy(value = next.joinToString(", ")))
                                     }, label = { Text(s) })
@@ -383,7 +382,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                         if (rule.field == RuleField.YEAR) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 listOf(1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                    FilterChip(selected = rule.op == RuleOp.BETWEEN && rule.value == "$d" && rule.value2 == "${d + 9}",
+                                    SiansaChip(selected = rule.op == RuleOp.BETWEEN && rule.value == "$d" && rule.value2 == "${d + 9}",
                                         onClick = { onChange(rule.copy(op = RuleOp.BETWEEN, value = "$d", value2 = "${d + 9}")) },
                                         label = { Text("${d % 100}s".padStart(3, '0')) })
                                 }
@@ -394,7 +393,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                         NumberField("Days", rule.value, Modifier.fillMaxWidth().testTag("ruleValue"), "days") { onChange(rule.copy(value = it)) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                             listOf(7 to "A week", 30 to "A month", 90 to "3 months", 365 to "A year").forEach { (days, name) ->
-                                FilterChip(selected = rule.value == "$days", onClick = { onChange(rule.copy(value = "$days")) }, label = { Text(name) })
+                                SiansaChip(selected = rule.value == "$days", onClick = { onChange(rule.copy(value = "$days")) }, label = { Text(name) })
                             }
                         }
                     }
@@ -420,7 +419,7 @@ private fun RuleFieldDialog(contents: CardContents, onDismiss: () -> Unit, onPic
                     Text(heading, style = TextStyles.Detail.medium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         list.forEach { field ->
-                            FilterChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
+                            SiansaChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
                         }
                     }
                 }

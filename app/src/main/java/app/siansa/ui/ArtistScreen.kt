@@ -117,6 +117,8 @@ private val HERO = 308.dp
 
 /** The dark band at the foot of the artist's picture, behind the name at rest. */
 private val HERO_NAME_BAND = 120.dp
+/** How dark that band is at the picture's foot. */
+private const val HERO_NAME_SHADE = 0.55f
 
 
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
@@ -286,13 +288,14 @@ private fun ArtistContent(nav: NavController, id: String) {
         pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
         // How many releases and songs, under the name (the owner, 14 Nov), not in a band of its own.
         about = about,
+        footShade = HERO_NAME_SHADE,
         overlay = {
             // A soft dark band at the foot of the picture, where the name sits at first (HeroPage draws the name, which
             // rides up with the page into the title bar), so it reads on any photo and on a pale placeholder.
             Box(
                 Modifier.fillMaxWidth().height(HERO_NAME_BAND).background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = HERO_NAME_SHADE)),
                     ),
                 ),
             )
@@ -359,7 +362,8 @@ private fun ArtistContent(nav: NavController, id: String) {
                     item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
                         // The chosen one in the page's Play colour, so the two match.
                         ReleaseTypeTabs(
-                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
+                            // On the picture's colour, which isn't one colour: the pills fade out at the row's end themselves.
+                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), fade = null,
                             chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }

@@ -359,8 +359,8 @@ internal fun SearchBox(
             singleLine = true,
             shape = RoundedCornerShape(SEARCH_CORNER),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = glassBoxFill,
-                unfocusedContainerColor = glassBoxFill,
+                focusedContainerColor = if (surfacesSolid) MaterialTheme.colorScheme.surfaceContainerHigh else glassBoxFill,
+                unfocusedContainerColor = if (surfacesSolid) MaterialTheme.colorScheme.surfaceContainerHigh else glassBoxFill,
                 // Glass with its thin edge at rest; the accent, whole, when it is typed in.
                 unfocusedBorderColor = glassBoxEdgeColour,
                 focusedBorderColor = Accent,  // the accent, whole: it was the theme's colour at 60 % (#1727)

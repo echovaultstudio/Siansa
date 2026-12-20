@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -389,7 +388,7 @@ internal fun FoldCard(
         if (!jumped && top >= 0) { jumpTo.scrollTo(top); jumped = true }
     }
     val place = if (jumpTo != null && !jumped) Modifier.onGloballyPositioned { top = it.positionInParent().y.toInt() } else Modifier
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(Corner.Card), modifier = Modifier.fillMaxWidth().testTag(tag).then(place)) {
+    Surface(color = glassBoxFill, shape = glassCardShape, modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape).testTag(tag).then(place)) {
         Column {
             Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = if (expanded) "Fold" else "Open", onClick = onToggle)

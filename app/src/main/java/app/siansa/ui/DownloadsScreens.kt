@@ -42,7 +42,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -349,7 +348,7 @@ fun DownloadPickerScreen(nav: NavController) {
                     Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             PickTab.entries.forEach { t ->
-                                FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
+                                SiansaChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
                             }
                         }
                         OutlinedTextField(

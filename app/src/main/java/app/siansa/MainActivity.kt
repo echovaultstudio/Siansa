@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity() {
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
                 app.siansa.ui.LocalGlassLook provides glassLook,
             ) {
-                SiansaTheme(choice) {
+                // The look's font for every page, sheet and dialog, set once here.
+                SiansaTheme(choice) { app.siansa.ui.GlassType {
                     // Hidden: the pages move up into the bar's space, but stay clear of a camera cut-out there.
                     val root = if (topBar == TopBarStyle.HIDDEN) {
                         Modifier.fillMaxSize().background(ComposeColor.Black).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
@@ -95,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(ComposeColor.Black).testTag("blackTopBar"))
                         }
                     }
-                }
+                } }
             }
         }
     }

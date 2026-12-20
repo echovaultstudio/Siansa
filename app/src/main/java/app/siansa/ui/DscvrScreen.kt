@@ -310,8 +310,8 @@ private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(scheme.surfaceContainer)
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+            .background(glassBoxFill)
+            .glassBoxEdge(CircleShape)
             .padding(start = Space.Medium, end = Space.Tight, top = Space.Tight, bottom = Space.Tight)
             .testTag("auraBox"),
         verticalAlignment = Alignment.CenterVertically,
