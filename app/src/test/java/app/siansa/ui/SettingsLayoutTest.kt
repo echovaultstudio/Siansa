@@ -46,7 +46,7 @@ class SettingsLayoutTest {
         assertTrue(source("SettingsHub.kt").contains("Screen(title = \"Storage\""))
         assertFalse("Audiobooks & podcasts is gone: its skips are in Playback", source("SettingsHub.kt").contains("Screen(title = \"Audiobooks & podcasts\""))
         assertTrue(source("SettingsPages.kt").contains("Screen(title = \"Home\""))
-        assertTrue(source("DesignLabScreen.kt").contains("Screen(title = \"Design lab\""))
+        assertTrue(source("DesignLabScreen.kt").contains("LabPage(\"Design lab\""))
         assertTrue("Colours is the Design lab's page of them", source("ThemesScreen.kt").contains("Screen(title = \"Colours\""))
         assertTrue(source("StyleScreens.kt").contains("Screen(title = \"Player\""))
         assertTrue(source("StyleScreens.kt").contains("title = \"Navigation\""))
