@@ -41,7 +41,7 @@ to it.
 ## Your picture
 
 The round picture at the top of **Settings** is this login's picture. Tap it to change it: pick a **Photo** from your
-phone (cropped round), or **Letters and colour**: one or two letters (empty uses your name's first letter) on one of
+phone (cropped round and turned upright as the camera saved it; **Rotate** turns it a quarter turn more), or **Letters and colour**: one or two letters (empty uses your name's first letter) on one of
 eight colours. **Done** saves it. Each login has its own picture, and it shows at the top of Settings and in Your
 Library. It's only changed here; tapping it in Your Library opens Settings. It's kept with the login's settings, so a
 backup brings it back.
