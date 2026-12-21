@@ -448,6 +448,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                     lyricsOpen,
                                     lyrics = { LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize()) },
                                 ) {
+                                    val coverFade = LocalCoverFade.current
                                     if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
                                     else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
                                         PlayerInfo(
@@ -458,7 +459,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                             onRate = ::rate,
                                             onOpenArtist = { openArtist(song) },
                                             onOpenDetails = ::openDetails,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverFade() },
                                         )
                                     }
                                 }
@@ -650,6 +651,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
  */
 @Composable
 private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null, onHold: (() -> Unit)? = null) {
+    val fade = LocalCoverFade.current
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
@@ -672,11 +674,16 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
 
         val coverModifier = Modifier
                 .fillMaxSize()
+                // The cover and its shadow are one layer, so the shadow fades with the cover's alpha: when the lyrics
+                // take its place ([CoverOrLyrics]) both go together, and neither is left behind for a moment.
                 .graphicsLayer {
+                    val shown = fade()
                     translationX = offset.value
-                    alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f
+                    alpha = (1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f) * shown
+                    shadowElevation = COVER_SHADOW.toPx() * shown
+                    shape = coverShape
+                    clip = true
                 }
-                .shadow(24.dp, coverShape)
                 .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment(coverShape)) else Modifier)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -1399,33 +1406,39 @@ private const val PLAYER_FOOT_MOST = 0.85f
 private const val PLAYER_FOOT_EASE = 0.35f
 
 /**
+ * How much of the cover's side of [CoverOrLyrics] shows, 1 to 0, read while drawing. The cover takes it into its own
+ * layer together with its shadow ([SwipeCover]); the About page takes it as its alpha.
+ */
+internal val LocalCoverFade = androidx.compose.runtime.staticCompositionLocalOf<() -> Float> { { 1f } }
+
+/** How far the cover's shadow falls. */
+private val COVER_SHADOW = 24.dp
+
+/**
  * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
  * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
- * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover fades by its
- * alpha alone ([CompositingStrategy.ModulateAlpha]): drawn into no layer of its own, its shadow, outside its square,
- * fades with it instead of being cut off until the end. Whichever side is more than half shown lies on top and takes
- * every touch; the other is hidden from TalkBack.
+ * the slot its own size (a square, centred as before); the lyrics lie over it at that size. No layer is put round the
+ * cover to fade it: it fades itself through [LocalCoverFade], in the same layer as its shadow, so the shadow goes
+ * exactly as the picture does. Whichever side is more than half shown lies on top and takes every touch; the other is
+ * hidden from TalkBack.
  */
 @Composable
 internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover: @Composable () -> Unit) {
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.medium(), label = "coverOrLyrics")
-    val lyricsLead = shown >= 0.5f
+    val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.medium(), label = "coverOrLyrics")
+    val lyricsLead = shown.value >= 0.5f
+    val coverShown = remember(shown) { { 1f - shown.value } }
     Box {
         Box(
             Modifier
                 .zIndex(if (lyricsLead) 0f else 1f)
-                .graphicsLayer {
-                    alpha = 1f - shown
-                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                }
                 .then(if (lyricsLead) Modifier.clearAndSetSemantics { } else Modifier),
-        ) { cover() }
-        if (shown > 0f) {
+        ) { androidx.compose.runtime.CompositionLocalProvider(LocalCoverFade provides coverShown) { cover() } }
+        if (shown.value > 0f) {
             Box(
                 Modifier
                     .matchParentSize()
                     .zIndex(if (lyricsLead) 1f else 0f)
-                    .graphicsLayer { alpha = shown }
+                    .graphicsLayer { alpha = shown.value }
                     // On top, it takes every touch in its square, so none reaches the cover under it.
                     .then(if (lyricsLead) Modifier.pointerInput(Unit) { } else Modifier.clearAndSetSemantics { })
                     .testTag("coverOrLyricsLyrics"),
