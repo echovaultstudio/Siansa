@@ -98,7 +98,8 @@ too.
 - **A tile**: a cover with the Piece corner, the name and one line under it. An artist's is round, its words centred.
 - **A section**: its heading, 12 under it, then its content; 24 between sections.
 - **A page's top**, on an album, playlist, artist, mix or book page: the picture large and centred over the page's own
-  soft colour, the name, one line of details, then the second buttons at the left and Play at the right.
+  soft colour, the Play bar under it (Play in its middle), then the name and one line of details, centred on the bar.
+  A book page keeps its own layout.
 
 ## Sheets, dialogs and messages
 

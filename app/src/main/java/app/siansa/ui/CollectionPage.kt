@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -316,7 +317,10 @@ fun CollectionPage(
                     // the picture. A genre's radio row stays under its details.
                     Spacer(Modifier.height(Space.Page))
                     if (playAs == null) pageButtons()
-                    Column {
+                    // Under the dock, the head (title, details) is centred on it; a genre's head, beside its radio row, keeps left.
+                    val centred = playAs == null
+                    CompositionLocalProvider(LocalHeadCentred provides centred) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
                         if (showTitle) {
                             // It scrolls with the page, and fades out as it goes under the bar, whose own comes in.
                             Text(
@@ -324,7 +328,9 @@ fun CollectionPage(
                                 style = titleStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                textAlign = headAlign(),
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                     .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height }
                                     .testTag("collectionTitle"),
@@ -332,6 +338,7 @@ fun CollectionPage(
                             Spacer(Modifier.height(Space.Small))
                         }
                         header()
+                    }
                     }
                     if (playAs != null) {
                         Spacer(Modifier.height(Space.Tight))
@@ -592,8 +599,14 @@ fun PlayButtonRow(
  */
 @Composable
 internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Composable RowScope.() -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { CollectionByline(null, null, null, details) }
+    // In a centred head the details and New picks sit together in the middle; otherwise the details fill the left.
+    val centred = LocalHeadCentred.current
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f, fill = !centred)) { CollectionByline(null, null, null, details) }
         extra()
         if (onNewPicks != null) {
             TextButton(onClick = onNewPicks, modifier = Modifier.focusRing().testTag("newPicks")) {
@@ -714,10 +727,24 @@ internal fun playingIndex(songs: List<Song>, current: Song?): Int? {
     }.takeIf { it >= 0 }
 }
 
+/**
+ * True inside the head of a page with the dock (style kit › Page buttons): its words are centred on the dock. Lists,
+ * sort pickers and rows of pills that scroll stay at the left edge.
+ */
+val LocalHeadCentred = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** How a head's words line up: centred under the dock, else at the left. */
+@Composable
+fun headAlign(): TextAlign = if (LocalHeadCentred.current) TextAlign.Center else TextAlign.Start
+
 /** A small "meta" line under the title: artist avatar and name, then details. */
 @Composable
 fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?, details: String, note: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+    val centred = LocalHeadCentred.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Space.Small),
+        horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
         if (!name.isNullOrBlank()) {
             Row(
                 Modifier.clickable(enabled = onClick != null) { onClick?.invoke() },
@@ -742,6 +769,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
             },
             style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = headAlign(),
             modifier = Modifier.testTag("collectionDetails"),
         )
     }

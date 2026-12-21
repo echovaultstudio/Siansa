@@ -185,6 +185,31 @@ class SpacingLibraryTest : SpacingCheck() {
         }
     }
 
+    /** A page's head under the dock: its details, and New picks with them, centred on the dock, as Play is. */
+    @Test fun pageHeadIsCentredOnTheDock() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            app.siansa.ui.CollectionByline(null, null, null, "Album · 2021")
+                        }
+                        app.siansa.ui.PicksRow("Made for you · 30 songs", onNewPicks = {})
+                    }
+                }
+            }
+        }
+        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
+        val middle = (play.left + play.right) / 2
+        val details = compose.onAllNodesWithTag("collectionDetails")
+        val album = details[0].getBoundsInRoot()
+        assertEven("The details under Play's middle", (album.left + album.right) / 2, middle, 1.dp)
+        val picks = details[1].getBoundsInRoot()
+        val newPicks = compose.onNodeWithTag("newPicks").getBoundsInRoot()
+        assertEven("The details and New picks, together, under Play's middle", (picks.left + newPicks.right) / 2, middle, 1.dp)
+    }
+
     /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
     @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
         var opened = 0

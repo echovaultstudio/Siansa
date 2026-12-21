@@ -138,6 +138,11 @@ Play stays in the middle and + and Shuffle stay where they are on every other pa
 solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
+The page's head is centred on the bar: the name, the line under it (the artist, year and songs, **Continue from 8**), a
+description, and **New picks** beside the details. What belongs to the list below stays at the left edge: the sort,
+the release-type pills (a row that scrolls), the songs and the sections. A genre, with its radio row, keeps its head
+at the left.
+
 The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
 **Download** (when it has songs), **Add to queue**, **Add to playlist**. What only one page has (an album's Play next, rating and images; a mix's Save as
 playlist) comes after them.
