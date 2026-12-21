@@ -23,12 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +45,7 @@ val AlphabetBarWidth = 26.dp
  */
 @Composable
 fun AlphabetBar(present: Set<Char>, current: Char?, onPick: (Char) -> Unit, modifier: Modifier = Modifier) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val pick by rememberUpdatedState(onPick)
     val letters = AlphabetIndex.LETTERS
     var touching by remember { mutableStateOf<Char?>(null) }
@@ -63,7 +61,7 @@ fun AlphabetBar(present: Set<Char>, current: Char?, onPick: (Char) -> Unit, modi
         val letter = letters[(touchY / height * letters.size).toInt().coerceIn(0, letters.lastIndex)]
         if (letter != touching) {
             touching = letter
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            buzz.tick()
             pick(letter)
         }
     }

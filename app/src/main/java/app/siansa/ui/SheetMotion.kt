@@ -50,7 +50,7 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 
     private fun settleTo(target: Float, velocityPxPerSec: Float) {
         val initial = -velocityPxPerSec / heightPx.coerceAtLeast(1f)
-        scope.launch { progress.animateTo(target, SheetSpring, initialVelocity = initial) }
+        scope.launch { progress.animateTo(target, Motion.sheet(), initialVelocity = initial) }
     }
 }
 
@@ -60,8 +60,6 @@ const val SHEET_FLING_PX_PER_SEC = 1400f
 /** A swipe down closes sooner: this fast is enough (more sensitive). */
 const val SHEET_CLOSE_FLING_PX_PER_SEC = 700f
 
-/** A soft spring, nearly critically damped: quick, no bounce, and it takes the finger's speed. */
-val SheetSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Whether the sheet opens when the finger lets go: a fast swipe decides by its direction; otherwise it goes

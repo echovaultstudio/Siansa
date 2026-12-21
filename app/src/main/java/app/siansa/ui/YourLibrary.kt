@@ -453,6 +453,7 @@ fun YourLibraryScreen(nav: NavController) {
                 val covers = remember(shown) { shown.map { it.coverArt } }
                 if (grid) {
                     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                    OnTabTappedAgain("library") { gridState.animateScrollToItem(0) }
                     PrefetchCovers(gridState.firstVisibleItemIndex, gridState.layoutInfo.visibleItemsInfo.size, covers, 300)
                     Box(Modifier.fillMaxSize()) {
                         LazyVerticalGrid(
@@ -475,6 +476,7 @@ fun YourLibraryScreen(nav: NavController) {
                     }
                 } else {
                     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    OnTabTappedAgain("library") { listState.animateScrollToItem(0) }
                     PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = if (sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {
@@ -695,26 +697,16 @@ internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
 
+/**
+ * Your Library's filters and an album's tags: the pill ([SiansaPill]). A filter says whether it's chosen; a tag only
+ * opens a page, and has the edge alone, a step below the filters.
+ */
 @Composable
 internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
-        color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
-        contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        // With solid pills a tag still has its line: it is all a tag has.
-        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface)
-            ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-    ) {
-        Text(
-            text,
-            style = TextStyles.Detail.medium,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryPill"),
-        )
-    }
+    SiansaPill(
+        text, onClick, Modifier.testTag("libraryPill"),
+        outlined = outlined, chosenFill = Selected, onChosenFill = OnSelected, selected = if (outlined && !active) null else active,
+    )
 }
 
 @Composable

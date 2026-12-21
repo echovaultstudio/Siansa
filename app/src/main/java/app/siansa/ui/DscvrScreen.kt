@@ -204,6 +204,7 @@ fun DscvrScreen(nav: NavController) {
     }
 
     val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
+    OnTabTappedAgain("dscvr") { flowState.animateScrollToItem(0) }
     ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
         MoodGlow(look)
         LazyColumn(

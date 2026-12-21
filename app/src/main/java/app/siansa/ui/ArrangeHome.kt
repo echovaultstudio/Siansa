@@ -68,9 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -430,12 +428,12 @@ fun ArrangeHomeSheet(
     var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val list = rememberLazyListState()
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
 
     fun start(section: HomeRow) {
         dragging = section
         offset = 0f
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        buzz.hold()
     }
 
     fun dragBy(dy: Float) {
@@ -463,7 +461,7 @@ fun ArrangeHomeSheet(
         // The row is laid out at its new place next frame; keep it under the finger meanwhile. Its new place is where
         // the other row began going up, and under it going down: the two needn't be one height.
         offset += current.offset - offsetAfterSwap(current.size, target.offset, target.size, down)
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        buzz.tick()
     }
 
     fun end() {
@@ -552,8 +550,8 @@ fun ArrangeHomeSheet(
                         shape = RoundedCornerShape(Corner.Card),
                         modifier = Modifier
                             .then(
-                                if (lifted) Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null)
-                                else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                if (lifted) Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null) // motion: exact (the lifted row follows the finger)
+                                else Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null)
                             )
                             .zIndex(if (lifted) 1f else 0f)
                             .graphicsLayer { translationY = if (lifted) offset else 0f }
@@ -652,7 +650,7 @@ fun ArrangeHomeSheet(
                         Text(
                             "Hidden".uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em),
-                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth().hairlineAbove()
+                            modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null).fillMaxWidth().hairlineAbove()
                                 .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
                         )
                     }
@@ -1212,7 +1210,7 @@ private fun RowColourDot(c: RowColour, asHome: CardLook) {
 internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     androidx.compose.foundation.layout.FlowRow(modifier.testTag("gridSize"), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.Small)) {
         HomeLook.GRID_SIZES.forEach { n ->
-            androidx.compose.material3.FilterChip(
+            SiansaChip(
                 selected = size == n,
                 onClick = { onPick(n) },
                 label = { Text("$n tiles") },
@@ -1396,7 +1394,7 @@ internal fun MemoryStyleDialog(
                                 .testTag("memoryStyle-${style.id}"),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
+                            PickMark(style == chosen)
                             Column(Modifier.padding(start = Space.Medium)) {
                                 Text(style.label, style = TextStyles.Body, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
                                 Text(style.blurb, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)

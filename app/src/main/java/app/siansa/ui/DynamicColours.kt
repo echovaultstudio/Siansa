@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -320,8 +319,8 @@ fun rememberDynamicColours(
     // Known in the first frame (kept on the phone), they're drawn at once: the fade only runs from one cover's colours
     // to another's, or from [until] for a cover read while the page is open.
     val target = (if (known != null) colours else last ?: until) ?: return null
-    val controls by animateColorAsState(target.controls, tween(FADE_MS), label = "dynamicControls")
-    val text by animateColorAsState(target.text, tween(FADE_MS), label = "dynamicText")
+    val controls by animateColorAsState(target.controls, Motion.slow(), label = "dynamicControls")
+    val text by animateColorAsState(target.text, Motion.slow(), label = "dynamicText")
     return DynamicColours(controls, text, target.onControls)
 }
 
@@ -375,4 +374,3 @@ private const val PAGE_TINT = 0.3f
 
 private fun hex(c: Color) = "#%06X".format(0xFFFFFF and (((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or (c.blue * 255).toInt()))
 
-private const val FADE_MS = 600

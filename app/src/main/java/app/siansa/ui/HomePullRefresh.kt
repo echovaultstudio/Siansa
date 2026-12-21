@@ -1,12 +1,7 @@
 package app.siansa.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -36,11 +31,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -121,7 +114,7 @@ internal class HomePull(private val lock: Float, private val flick: Float, priva
         settling?.cancel()
         settling = scope.launch {
             try {
-                animate(fraction, 1f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> fraction = value }
+                animate(fraction, 1f, animationSpec = Motion.drag()) { value, _ -> fraction = value }
                 // Only now, with the page settled and the logo turning: loading composes Home again, and that never
                 // lands in the frames where the finger hands over.
                 onRefresh()
@@ -129,14 +122,14 @@ internal class HomePull(private val lock: Float, private val flick: Float, priva
             } finally {
                 turning = false
             }
-            animate(fraction, 0f, animationSpec = tween(PULL_BACK_MS, easing = FastOutSlowInEasing)) { value, _ -> fraction = value }
+            animate(fraction, 0f, animationSpec = Motion.medium()) { value, _ -> fraction = value }
         }
     }
 
     private fun back() {
         settling?.cancel()
         settling = scope.launch {
-            animate(fraction, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> fraction = value }
+            animate(fraction, 0f, animationSpec = Motion.drag()) { value, _ -> fraction = value }
         }
     }
 }
@@ -165,19 +158,19 @@ private fun PullLogo(pull: HomePull, modifier: Modifier) {
     LaunchedEffect(refreshing) {
         if (refreshing) {
             held.carried = true
-            while (true) turn.animateTo(turn.value + FULL_TURN, tween(RECORD_TURN_MS, easing = LinearEasing))
+            while (true) turn.animateTo(turn.value + FULL_TURN, Motion.turn(Motion.RECORD_TURN))
         } else if (held.carried) {
-            turn.animateTo(restingTurn(held.angle + turn.value) - held.angle, tween(RECORD_STOP_MS, easing = FastOutSlowInEasing))
+            turn.animateTo(restingTurn(held.angle + turn.value) - held.angle, Motion.settle(Motion.RECORD_STOP))
             held.angle = 0f
             held.carried = false
             turn.snapTo(0f)
         }
     }
     // The pull locks where it's far enough to load Home again: one short buzz as it gets there, each time it does.
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     LaunchedEffect(pull) {
         snapshotFlow { pullLocked(pull.fraction) }.distinctUntilChanged().collect { locked ->
-            if (locked && !pull.turning) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (locked && !pull.turning) buzz.confirm()
         }
     }
     // Nothing here is read while composing: the pull and the turn are read where the layers are placed, so a pull or a
@@ -269,7 +262,6 @@ private const val FLICK_FROM = 0.35f
 
 /** How long the logo turns, whatever the loading takes: two thirds of a turn of its 33⅓. */
 private const val PULL_TURN_MS = 1_200L
-private const val PULL_BACK_MS = 320
 private val PULL_LOGO = 96.dp // the launcher drawing has room round it: its mark is two thirds of this
 private const val LOGO_FROM = 0.12f
 private const val LOGO_FULL = 0.6f
@@ -277,5 +269,3 @@ private const val LOGO_VIEW = 108f
 private const val LOGO_MIDDLE = 54f
 private const val FULL_TURN = 360f
 private const val HALF_TURN = 180f
-private const val RECORD_TURN_MS = 1_800
-private const val RECORD_STOP_MS = 700

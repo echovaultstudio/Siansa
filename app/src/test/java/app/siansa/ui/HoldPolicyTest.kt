@@ -25,7 +25,7 @@ class HoldPolicyTest {
 
     @Test fun aHoldFoundAnotherWayBuzzesToo() {
         val holds = Regex("""onLongPress\s*=|detectDragGesturesAfterLongPress\(""")
-        val buzz = Regex("""performHapticFeedback\(|rememberHoldBuzz\(""")
+        val buzz = Regex("""rememberBuzz\(|rememberHoldBuzz\(""")
         val silent = sources().filter { f -> f.readText().let { holds.containsMatchIn(it) && !buzz.containsMatchIn(it) } }.map { it.name }
         if (silent.isNotEmpty()) fail("A press and hold with no buzz (see ui/Hold.kt) in: $silent")
     }

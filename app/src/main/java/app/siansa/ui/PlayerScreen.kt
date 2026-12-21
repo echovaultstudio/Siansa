@@ -22,12 +22,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.alpha
@@ -38,14 +34,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -130,7 +124,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -222,7 +215,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     // the finger; let go and it carries on up, or goes back down.
     val queueLift = remember { Animatable(if (queueOpen) 0f else 1f) }
     var playerHeightPx by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(queueOpen) { queueLift.animateTo(if (queueOpen) 0f else 1f, QueueSpring) }
+    LaunchedEffect(queueOpen) { queueLift.animateTo(if (queueOpen) 0f else 1f, Motion.sheet()) }
     val queueShown by remember { derivedStateOf { queueLift.value < 1f } }
     pages.moves = motionOn()
     // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
@@ -360,7 +353,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 }
                 if (!queueOpen && queueLift.value < 1f) {
                     if (swipeOpensQueue(pulled, -available.y)) queueOpen = true
-                    else scope.launch { queueLift.animateTo(1f, QueueSpring) }
+                    else scope.launch { queueLift.animateTo(1f, Motion.sheet()) }
                     return available
                 }
                 return Velocity.Zero
@@ -448,12 +441,16 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             row = topRow,
                             cover = {
                                 // The lyrics take the cover's place in one fade: as one comes in the other goes out, both
-                                // in place, with no gap and nothing growing. The cover's fade carries its shadow with it
-                                // ([CoverOrLyrics]). Nothing else on the page moves.
+                                // in place, with no gap and nothing growing ([CoverOrLyrics]). Nothing else on the page
+                                // moves.
                                 CoverOrLyrics(
                                     lyricsOpen,
-                                    lyrics = { LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize()) },
+                                    // Ready behind the cover whenever the song has lyrics, so they show the moment the
+                                    // button is tapped, with nothing still loading.
+                                    ready = hasLyrics(songLyrics),
+                                    lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown, given = lyrics) },
                                 ) {
+                                    val coverFade = LocalCoverFade.current
                                     if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
                                     else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
                                         PlayerInfo(
@@ -464,7 +461,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                             onRate = ::rate,
                                             onOpenArtist = { openArtist(song) },
                                             onOpenDetails = ::openDetails,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverFade() },
                                         )
                                     }
                                 }
@@ -491,7 +488,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         // A radio station has no seek bar, only that it's live (issue #353).
                         // While a finger slides from the play button, everything around it dims (issue #963), and going down,
                         // Play on (right under the button) makes way completely.
-                        val slideDim by animateFloatAsState(if (slideLabel != null) SLIDING_OTHERS else 1f, label = "pageDim")
+                        val slideDim by animateFloatAsState(if (slideLabel != null) SLIDING_OTHERS else 1f, Motion.fast(), label = "pageDim")
                         val castAlpha = if (slideLabel?.way == SlideWay.DOWN) 0f else slideDim
                         var trackY by remember { mutableStateOf<Float?>(null) }
                         var trackWidth by remember { mutableStateOf<Int?>(null) }
@@ -505,7 +502,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                 if (bar != null) lastBar = bar
                                 val open by animateFloatAsState(
                                     if (bar != null) 1f else 0f,
-                                    spring(dampingRatio = DJ_BAR_SPRING_DAMPING, stiffness = DJ_BAR_SPRING_STIFFNESS),
+                                    Motion.sheet(),
                                     label = "djBarOpen",
                                 )
                                 val shownBar = bar ?: lastBar?.takeIf { open > DJ_BAR_CLOSED }
@@ -579,7 +576,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         queueOpen = false
                     } else if (queueY > 0f) {
                         val from = queueY
-                        scope.launch { animate(from, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> queueY = v } }
+                        scope.launch { animate(from, 0f, animationSpec = Motion.drag()) { v, _ -> queueY = v } }
                     }
                 }
                 val connection = remember {
@@ -656,11 +653,12 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
  */
 @Composable
 private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null, onHold: (() -> Unit)? = null) {
+    val fade = LocalCoverFade.current
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val currentId by rememberUpdatedState(song?.id)
-    val blur by androidx.compose.animation.core.animateDpAsState(slideBlur(slideLabel), label = "coverBlur")
+    val blur by androidx.compose.animation.core.animateDpAsState(slideBlur(slideLabel), Motion.fast(), label = "coverBlur")
     // The cover's corners follow the look's (the Design lab's Corners), as a card's do.
     val coverShape = glassCardShape
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -668,21 +666,24 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
 
         suspend fun change(forward: Boolean) {
             val before = currentId
-            offset.animateTo(if (forward) -width * 1.15f else width * 1.15f, tween(130, easing = FastOutLinearInEasing))
+            offset.animateTo(if (forward) -width * 1.15f else width * 1.15f, Motion.exit())
             if (forward) graph.player.next() else graph.player.previousTrack()
             // Wait for the new song before bringing a cover back in, so the old one doesn't flash.
             withTimeoutOrNull(600) { snapshotFlow { currentId }.first { it != before } }
             offset.snapTo(if (forward) width * 1.15f else -width * 1.15f)
-            offset.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
+            offset.animateTo(0f, Motion.enter())
         }
 
         val coverModifier = Modifier
                 .fillMaxSize()
+                // No shadow under the cover: it lies flat on the background, so when the lyrics take its place
+                // ([CoverOrLyrics]) only the picture fades and nothing around it changes.
                 .graphicsLayer {
                     translationX = offset.value
-                    alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f
+                    alpha = (1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f) * fade()
+                    shape = coverShape
+                    clip = true
                 }
-                .shadow(24.dp, coverShape)
                 .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment(coverShape)) else Modifier)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -692,11 +693,11 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
                                 when {
                                     v < -width * 0.25f && graph.player.hasNext() -> change(forward = true)
                                     v > width * 0.25f -> change(forward = false)
-                                    else -> offset.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                                    else -> offset.animateTo(0f, Motion.drag())
                                 }
                             }
                         },
-                        onDragCancel = { scope.launch { offset.animateTo(0f) } },
+                        onDragCancel = { scope.launch { offset.animateTo(0f, Motion.drag()) } },
                     ) { change, dx ->
                         change.consume()
                         scope.launch { offset.snapTo(offset.value + dx) }
@@ -866,7 +867,7 @@ private fun SeekBar(state: PlayerState, modifier: Modifier = Modifier, onTrackWi
         AppLog.d("Player", "Seek to $ms ms of $duration ms")
         graph.player.seekTo(ms)
     }
-    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, tween(100), label = "thumb")
+    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, Motion.fast(), label = "thumb")
     Column(modifier.padding(top = Space.Medium)) {
         BoxWithConstraints(
             Modifier
@@ -944,11 +945,11 @@ internal fun Controls(
     // While a finger slides from the play button, the other controls make way: dimmed, and the one on the slide's
     // side out of the way.
     var sliding by remember { mutableStateOf<SlideWay?>(null) }
-    val others by animateFloatAsState(if (sliding != null) SLIDING_OTHERS else 1f, label = "controlsDim")
+    val others by animateFloatAsState(if (sliding != null) SLIDING_OTHERS else 1f, Motion.fast(), label = "controlsDim")
     fun alphaOf(side: SlideWay?) = if (sliding != null && sliding == side) 0f else others
     // A short buzz for repeat and add to playlist (issue #771), as for the mini player's swipe (#763); the phone's
     // touch-feedback setting decides whether it's felt.
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     Row(
         Modifier.fillMaxWidth().zIndex(if (sliding != null) 1f else 0f).padding(vertical = Space.Small),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -961,7 +962,7 @@ internal fun Controls(
             on = state.repeatMode != Player.REPEAT_MODE_OFF,
             tag = "repeatButton",
         ) {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            buzz.hold()
             graph.player.cycleRepeat()
             AppLog.i("Player", "Repeat: " + repeatLabel(nextRepeat(state.repeatMode)).lowercase())
         } }
@@ -1016,7 +1017,7 @@ internal fun Controls(
         // A Flow mix is saved whole, under its own name; any other music adds the song.
         val mix = graph.flow.live(state)
         Box(Modifier.alpha(others)) { StateButton(icon = Icons.Rounded.AddCircleOutline, label = if (mix != null) "Save this mix as a playlist" else "Add to playlist", on = false, tag = "addToPlaylistButton") {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            buzz.hold()
             if (state.current != null) picking = true
         } }
         if (picking && mix != null) {
@@ -1212,10 +1213,10 @@ internal fun MixShapePanel(
                     modifier = Modifier.testTag("mixShapeSummary"),
                 )
             }
-            val turn by animateFloatAsState(if (open) 180f else 0f, label = "mixShapeChevron")
+            val turn by animateFloatAsState(if (open) 180f else 0f, Motion.medium(), label = "mixShapeChevron")
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.rotate(turn))
         }
-        AnimatedVisibility(open) {
+        AnimatedVisibility(open, enter = Motion.expandIn(), exit = Motion.expandOut()) {
             Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, bottom = Space.Medium)) {
                 val now = shape?.let { DjBarSpot.of(it) }
                 DjBar(places.spots, chosen = now?.let { places.spots.indexOf(it) }?.takeIf { it >= 0 }, now = now,
@@ -1270,7 +1271,6 @@ internal fun swipeOpensQueue(upPx: Float, speed: Float): Boolean = upPx > QUEUE_
 private const val QUEUE_FLICK = 1200f
 
 /** How the queue carries on up, or goes back down, once let go: quick, with no bounce. */
-private val QueueSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Which of now playing's two pages a drag ends on: where it was let go ([position], 0 the cover to 1 the second page)
@@ -1285,7 +1285,6 @@ internal fun pageAfterDrag(position: Float, velocity: Float): Int = when {
 private const val PAGE_FLICK = 600f
 
 /** How a page comes to rest once let go: quick, with no bounce past its place. */
-private val PAGE_GLIDE = androidx.compose.animation.core.spring<Float>(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
 
 /**
  * Where now playing's two pages are: [at] runs from 0, the cover, to 1, the second page, and follows a finger between
@@ -1306,7 +1305,7 @@ internal class PlayerPages {
 
     /** Lets go onto [page], carrying the finger's [velocity] (px a second) into the glide. */
     suspend fun show(page: Int, velocity: Float = 0f) {
-        if (moves) at.animateTo(page.toFloat(), PAGE_GLIDE, initialVelocity = -velocity / slidePx) else at.snapTo(page.toFloat())
+        if (moves) at.animateTo(page.toFloat(), Motion.drag(), initialVelocity = -velocity / slidePx) else at.snapTo(page.toFloat())
     }
 }
 
@@ -1362,11 +1361,9 @@ object LyricsShortcut {
 }
 
 /**
- * How the DJ mix bar opens and closes (issue #1035): a quick spring with a touch of give, fluid but snappy; below
- * [DJ_BAR_CLOSED] open it's gone.
+ * The DJ mix bar opens and closes on the kit's sheet spring ([Motion.sheet], issue #1035); below [DJ_BAR_CLOSED]
+ * open it's gone.
  */
-private const val DJ_BAR_SPRING_DAMPING = 0.78f
-private const val DJ_BAR_SPRING_STIFFNESS = 800f
 private const val DJ_BAR_CLOSED = 0.01f
 
 /** How faint the other controls go while a finger slides from the play button (issue #919). */
@@ -1409,37 +1406,40 @@ private const val PLAYER_FOOT_MOST = 0.85f
 private const val PLAYER_FOOT_EASE = 0.35f
 
 /**
+ * How much of the cover's side of [CoverOrLyrics] shows, 1 to 0, read while drawing. The cover ([SwipeCover]) and
+ * the About page take it as their alpha.
+ */
+internal val LocalCoverFade = androidx.compose.runtime.staticCompositionLocalOf<() -> Float> { { 1f } }
+
+/**
  * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
- * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
- * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover fades by its
- * alpha alone ([CompositingStrategy.ModulateAlpha]): drawn into no layer of its own, its shadow, outside its square,
- * fades with it instead of being cut off until the end. Whichever side is more than half shown lies on top and takes
- * every touch; the other is hidden from TalkBack.
+ * cross at Fast: the one comes in as the other goes, with no moment where neither shows. The lyrics are made [ready]
+ * behind the cover before they are asked for, so they open with their lines already there. The cover is always there and keeps
+ * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover has no shadow
+ * and fades itself through [LocalCoverFade], so nothing around it changes while it goes. Whichever side is more than half shown lies on top and takes every touch; the other is
+ * hidden from TalkBack.
  */
 @Composable
-internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover: @Composable () -> Unit) {
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.normal(), label = "coverOrLyrics")
-    val lyricsLead = shown >= 0.5f
+internal fun CoverOrLyrics(open: Boolean, ready: Boolean, lyrics: @Composable (shown: Boolean) -> Unit, cover: @Composable () -> Unit) {
+    val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.fast(), label = "coverOrLyrics")
+    val lyricsLead = shown.value >= 0.5f
+    val coverShown = remember(shown) { { 1f - shown.value } }
     Box {
         Box(
             Modifier
                 .zIndex(if (lyricsLead) 0f else 1f)
-                .graphicsLayer {
-                    alpha = 1f - shown
-                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                }
                 .then(if (lyricsLead) Modifier.clearAndSetSemantics { } else Modifier),
-        ) { cover() }
-        if (shown > 0f) {
+        ) { androidx.compose.runtime.CompositionLocalProvider(LocalCoverFade provides coverShown) { cover() } }
+        if (ready || open || shown.value > 0f) {
             Box(
                 Modifier
                     .matchParentSize()
                     .zIndex(if (lyricsLead) 1f else 0f)
-                    .graphicsLayer { alpha = shown }
+                    .graphicsLayer { alpha = shown.value }
                     // On top, it takes every touch in its square, so none reaches the cover under it.
                     .then(if (lyricsLead) Modifier.pointerInput(Unit) { } else Modifier.clearAndSetSemantics { })
                     .testTag("coverOrLyricsLyrics"),
-            ) { lyrics() }
+            ) { lyrics(open) }
         }
     }
 }

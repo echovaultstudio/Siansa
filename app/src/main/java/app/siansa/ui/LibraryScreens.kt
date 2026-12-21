@@ -2,11 +2,8 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.graphicsLayer
 import app.siansa.data.isFavouriteAlbum
@@ -382,11 +379,11 @@ fun AlbumScreen(nav: NavController, id: String) {
             val standIn = d?.album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
             // Held: a card with what can be done with the cover (25 Nov: it stays, beside
             // the same in the album's ⊕).
-            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val buzz = rememberBuzz()
             var coverCard by remember { mutableStateOf(false) }
             val held = d?.let {
                 val open = {
-                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    buzz.hold()
                     coverCard = true
                 }
                 Modifier
@@ -731,7 +728,7 @@ internal fun CheckingCog() {
     val angle by turn.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1600, easing = LinearEasing)),
+        animationSpec = Motion.busy(),
         label = "cog",
     )
     Box(Modifier.size(48.dp).testTag("checkingPlaylist"), contentAlignment = Alignment.Center) {

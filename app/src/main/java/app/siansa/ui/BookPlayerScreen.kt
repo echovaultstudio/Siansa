@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -332,7 +331,7 @@ private fun BookSeekBar(state: BookPlayerState) {
         AppLog.d("BookPlayer", "Seek to ${(start + to * length).toInt()} s")
         graph.bookPlayer.seekTo(start + to * length)
     }
-    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, tween(100), label = "thumb")
+    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, Motion.fast(), label = "thumb")
     Column(Modifier.padding(top = Space.Medium)) {
         BoxWithConstraints(
             Modifier

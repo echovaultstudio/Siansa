@@ -322,7 +322,7 @@ internal fun NowPlayingWave(moving: Boolean, color: androidx.compose.ui.graphics
         val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
         transition.animateFloat(
             0f, (2 * Math.PI).toFloat(),
-            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(WAVE_MS, easing = androidx.compose.animation.core.LinearEasing)),
+            app.siansa.ui.Motion.ambient(WAVE_MS),
             label = "wavePhase",
         )
     } else null

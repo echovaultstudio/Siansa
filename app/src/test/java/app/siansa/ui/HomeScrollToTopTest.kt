@@ -34,4 +34,20 @@ class HomeScrollToTopTest {
         // After the app was restarted the count starts again from 0: an old, higher one isn't a new request.
         assertFalse(homeScrollPending(0, 3))
     }
+
+    @Test fun theOtherTabsGoToTheirTopOnASecondTap() {
+        assertTrue(tabTapScrollsToTop("library", "library"))
+        assertTrue(tabTapScrollsToTop("dscvr", "dscvr"))
+        // From another tab, or from a page opened from it, the tap only goes back.
+        assertFalse(tabTapScrollsToTop("home", "library"))
+        assertFalse(tabTapScrollsToTop("album/{id}", "library"))
+        // Search answers the tap its own way.
+        assertFalse(tabTapScrollsToTop("search", "search"))
+        // A tap asks its own tab alone.
+        val library = TabScrollToTop.requests.value["library"] ?: 0
+        val flow = TabScrollToTop.requests.value["dscvr"] ?: 0
+        TabScrollToTop.request("library")
+        assertEquals(library + 1, TabScrollToTop.requests.value["library"])
+        assertEquals(flow, TabScrollToTop.requests.value["dscvr"] ?: 0)
+    }
 }
