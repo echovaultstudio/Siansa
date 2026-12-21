@@ -124,7 +124,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -442,8 +441,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             row = topRow,
                             cover = {
                                 // The lyrics take the cover's place in one fade: as one comes in the other goes out, both
-                                // in place, with no gap and nothing growing. The cover's fade carries its shadow with it
-                                // ([CoverOrLyrics]). Nothing else on the page moves.
+                                // in place, with no gap and nothing growing ([CoverOrLyrics]). Nothing else on the page
+                                // moves.
                                 CoverOrLyrics(
                                     lyricsOpen,
                                     lyrics = { LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize()) },
@@ -674,13 +673,11 @@ private fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? =
 
         val coverModifier = Modifier
                 .fillMaxSize()
-                // The cover and its shadow are one layer, so the shadow fades with the cover's alpha: when the lyrics
-                // take its place ([CoverOrLyrics]) both go together, and neither is left behind for a moment.
+                // No shadow under the cover: it lies flat on the background, so when the lyrics take its place
+                // ([CoverOrLyrics]) only the picture fades and nothing around it changes.
                 .graphicsLayer {
-                    val shown = fade()
                     translationX = offset.value
-                    alpha = (1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f) * shown
-                    shadowElevation = COVER_SHADOW.toPx() * shown
+                    alpha = (1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.5f) * fade()
                     shape = coverShape
                     clip = true
                 }
@@ -1406,20 +1403,16 @@ private const val PLAYER_FOOT_MOST = 0.85f
 private const val PLAYER_FOOT_EASE = 0.35f
 
 /**
- * How much of the cover's side of [CoverOrLyrics] shows, 1 to 0, read while drawing. The cover takes it into its own
- * layer together with its shadow ([SwipeCover]); the About page takes it as its alpha.
+ * How much of the cover's side of [CoverOrLyrics] shows, 1 to 0, read while drawing. The cover ([SwipeCover]) and
+ * the About page take it as their alpha.
  */
 internal val LocalCoverFade = androidx.compose.runtime.staticCompositionLocalOf<() -> Float> { { 1f } }
-
-/** How far the cover's shadow falls. */
-private val COVER_SHADOW = 24.dp
 
 /**
  * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
  * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
- * the slot its own size (a square, centred as before); the lyrics lie over it at that size. No layer is put round the
- * cover to fade it: it fades itself through [LocalCoverFade], in the same layer as its shadow, so the shadow goes
- * exactly as the picture does. Whichever side is more than half shown lies on top and takes every touch; the other is
+ * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover has no shadow
+ * and fades itself through [LocalCoverFade], so nothing around it changes while it goes. Whichever side is more than half shown lies on top and takes every touch; the other is
  * hidden from TalkBack.
  */
 @Composable
