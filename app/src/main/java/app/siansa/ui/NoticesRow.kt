@@ -148,11 +148,6 @@ internal fun HomeTopBar(
                     }
                 }
             }
-            Box(
-                Modifier
-                    .graphicsLayer { alpha = if (scroll.canScrollForward) chipsAlpha else 0f }
-                    .testTag("noticesFade"),
-            )
             // Passes on the exact size: the button is a chip's height whatever its own default.
             Box(propagateMinConstraints = true) { menuButton() }
             // The menu's pill: there only while the menu is open or on its way, so a closed menu costs nothing.
@@ -165,15 +160,12 @@ internal fun HomeTopBar(
         // The chips' room ends at the circle's left edge; the circle has its own space after it.
         val room = (width - page - chip).coerceAtLeast(0)
         val chips = measurables[1].measure(Constraints(maxWidth = room, minHeight = chip, maxHeight = chip))
-        val fadeWidth = NOTICES_FADE.roundToPx().coerceAtMost(room)
-        val fade = measurables[2].measure(Constraints.fixed(fadeWidth, chip))
-        val button = measurables[3].measure(Constraints.fixed(chip, chip))
+        val button = measurables[2].measure(Constraints.fixed(chip, chip))
         // The pill fills the chips' room less their own margins: the page's edge, and the room before the button.
         val barWidth = (room - page - Space.Small.roundToPx()).coerceAtLeast(0)
-        val bar = measurables[4].measure(Constraints.fixed(barWidth, chip))
+        val bar = measurables[3].measure(Constraints.fixed(barWidth, chip))
         layout(width, chip) {
             chips.place(0, 0)
-            fade.place(room - fadeWidth, 0)
             bar.place(page, 0)
             button.place(width - page - chip, 0)
         }

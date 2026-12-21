@@ -29,18 +29,26 @@ class PlayingBackdropTest {
     @Test fun whiteWordsReadOnEveryCoverUpToTheMiddle() {
         for (c in covers) for (amount in listOf(0f, 0.25f, 0.5f)) {
             playingLights(CoverTones(c, c), c, amount).forEach { light ->
-                // A grey cover's lighter light is a step above the others, on purpose; the main two hold 4.5 to 1.
+                assertTrue("$c at $amount: ${contrastWithWhite(light)}", contrastWithWhite(light) >= 4.5f)
+            }
+        }
+    }
+
+    @Test fun aboveTheMiddleTheyStillHaveThreeToOne() {
+        for (c in covers) for (amount in listOf(0.75f, 1f)) {
+            playingLights(CoverTones(c, c), c, amount).forEach { light ->
                 assertTrue("$c at $amount: ${contrastWithWhite(light)}", contrastWithWhite(light) >= 3f)
             }
-            assertTrue("$c at $amount", contrastWithWhite(playingLights(CoverTones(c, c), c, amount)[0]) >= 4.5f)
         }
     }
 
     @Test fun moreIntensityIsBrighterAndNeverNearBlack() {
         for (c in covers) {
-            val least = brightnessOf(playingLights(CoverTones(c, c), c, 0f)[0])
-            val middle = brightnessOf(playingLights(CoverTones(c, c), c, 0.5f)[0])
-            val most = brightnessOf(playingLights(CoverTones(c, c), c, 1f)[0])
+            // The brightest of the three: a grey cover's main light is a step under its lightest.
+            fun brightest(amount: Float) = playingLights(CoverTones(c, c), c, amount).maxOf { brightnessOf(it) }
+            val least = brightest(0f)
+            val middle = brightest(0.5f)
+            val most = brightest(1f)
             assertTrue("$c: $least, $middle, $most", least < middle && middle < most)
             // What it was before: a black cover gave a black page.
             assertTrue("$c at the least: $least", least >= 0.06f)
@@ -69,6 +77,8 @@ class PlayingBackdropTest {
         val dark = blurShade(Color(0xFF101010), 0.5f)
         assertTrue("$bright over $dark", bright > dark + 0.2f)
         assertEquals(0.1f, dark, 0.001f)
+        // A cover not read yet has the least, so nothing jumps darker and back as its colours arrive.
+        assertEquals(0.1f, blurShade(null, 0.5f), 0.001f)
         // At the most, a dark cover has nothing over it.
         assertEquals(0f, blurShade(Color(0xFF101010), 1f), 0.001f)
         assertTrue(blurShade(Color(0xFFF4F4F4), 1f) < bright)

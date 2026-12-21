@@ -407,7 +407,8 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
             )
             // As much shade as this cover needs to come down to the brightness asked for, and no more.
             val average = tones?.average?.takeIf { it != Color.Unspecified }
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (canBlur) blurShade(average, amount) else 0f)))
+            val shade by androidx.compose.animation.core.animateFloatAsState(if (canBlur) blurShade(average, amount) else 0f, Motion.slow(), label = "blurShade")
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = shade)) })
         }
         app.siansa.data.PlayingBackground.GRADIENT -> Box(
             modifier.fillMaxSize().drawBehind {
@@ -459,9 +460,10 @@ internal fun playingLights(tones: CoverTones?, tint: Color, amount: Float): List
         else Color.hsl((hue + if (i == 0) GLOW_HUE else -GLOW_HUE).mod(360f), saturation, lightness)
     val three = listOf(main, others.getOrNull(0) ?: made(0), others.getOrNull(1) ?: made(1))
     val bright = playingBrightness(amount)
-    // A grey cover's lights differ in brightness alone, so they keep their order: lighter, middle, darker.
-    val steps = if (grey) listOf(1f, 1.45f, 0.6f) else listOf(1f, 1f, 1f)
-    return three.mapIndexed { i, c -> toBrightness(richer(c, amount), (bright * steps[i]).coerceAtMost(PLAYING_BRIGHT_MOST * 1.3f)) }
+    // A grey cover's lights differ in brightness alone: its lightest is as bright as a colour would be, the other two
+    // steps under it. None is ever brighter than the amount asks for, so words read on all of them.
+    val steps = if (grey) listOf(0.68f, 1f, 0.42f) else listOf(1f, 1f, 1f)
+    return three.mapIndexed { i, c -> toBrightness(richer(c, amount), bright * steps[i]) }
 }
 
 /** How bright now playing's background is at [amount], as the eye sees it (0 black, 1 white). */
@@ -510,7 +512,8 @@ internal fun brightnessOf(c: Color): Float {
  */
 internal fun blurShade(average: Color?, amount: Float): Float {
     val least = BLUR_SHADE_LEAST * (1f - amount)
-    val has = average?.let { brightnessOf(it) } ?: return maxOf(least, 0.3f)
+    // A cover not read yet: the least, as for a dark one. The shade then eases to what the cover needs.
+    val has = average?.let { brightnessOf(it) } ?: return least
     val want = playingBrightness(amount) * BLUR_HEADROOM
     if (has <= want) return least
     return maxOf(least, 1f - Math.pow((want / has).toDouble(), 1 / 2.2).toFloat()).coerceIn(0f, 0.9f)
