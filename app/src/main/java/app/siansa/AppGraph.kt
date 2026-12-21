@@ -86,6 +86,7 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
+import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
 import app.siansa.net.BeatsCoverSource
 import app.siansa.ui.MixPictures
@@ -531,6 +532,12 @@ class AppGraph(val app: Application) {
         loadKept = { beatsMixesFile.takeIf { it.exists() }?.readText() },
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+    )
+    /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
+    val beatsPortal = BeatsPortal(
+        { path -> beats.get(path) }, { settings.current },
+        loadKept = { stretch -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).takeIf { it.exists() }?.readText() },
+        saveKept = { stretch, text -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).writeText(text) },
     )
     private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
 

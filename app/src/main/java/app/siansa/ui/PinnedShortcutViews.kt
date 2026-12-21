@@ -78,11 +78,13 @@ internal suspend fun latestMixId(graph: AppGraph, selector: String): String? {
     if (selector.startsWith("beats-")) {
         val kind = selector.removePrefix("beats-")
         val shelves = graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull()
-        val mix = shelves?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind }
+        // One of the Portal's (a side, Next steps, a time of the week): from the stretch last shown, else its usual one.
+        val mix = shelves?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind } ?: graph.beatsPortal.mix(kind)
+            ?: runCatching { graph.beatsPortal.refresh(app.siansa.net.BeatsPortal.Stretch.DAYS_90) }.getOrNull()?.mixes?.firstOrNull { it.id == kind }
         if (mix != null) {
             val songs = graph.library.songs(mix.songIds)
             if (songs.isNotEmpty()) {
-                val kept = keptBeatsMix(mix, songs, shelves.keepDays)
+                val kept = keptBeatsMix(mix, songs, shelves?.keepDays ?: 0)
                 graph.mixes.save(kept)
                 return kept.id
             }

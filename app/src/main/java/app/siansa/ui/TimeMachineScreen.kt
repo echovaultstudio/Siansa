@@ -96,12 +96,13 @@ internal val TIME_MACHINE_GAP: Dp = Space.Medium
  * "Create memory" makes the library ones a playlist with a picture.
  */
 @Composable
-fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null) {
-    SiansaDarkTheme { TimeMachinePage(nav, year, month) }
+fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null, top: (@Composable () -> Unit)? = null) {
+    SiansaDarkTheme { TimeMachinePage(nav, year, month, top) }
 }
 
+/** [top]: as the Portal's Time Machine, the Portal's title and bar stand where the way back is on a page of its own. */
 @Composable
-private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null) {
+private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: (@Composable () -> Unit)? = null) {
     val graph = LocalGraph.current
     val today = remember { LocalDate.now() }
     // A year ago by default: the most likely time to want to go back to.
@@ -172,7 +173,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
-                PictureHeader(nav, listOfNotNull(picture), tint) {
+                PictureHeader(nav, listOfNotNull(picture), tint, top) {
                     TimeMachineName()
                     TimePicker(
                         under = { TimeMachineWords(summary, mostPlayed) },
@@ -239,7 +240,7 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
  * empty box, then pops in.
  */
 @Composable
-internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, content: @Composable ColumnScope.() -> Unit) {
+internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, top: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val page = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         Crossfade(pictures, Modifier.matchParentSize(), animationSpec = Motion.medium(), label = "header-pictures") { ids ->
@@ -258,7 +259,14 @@ internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Col
             }
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = Space.Page)) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+            // A part of another page (the Portal) has that page's top here, and no way back of its own.
+            if (top != null) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                    Box(Modifier.padding(top = Space.Page, bottom = Space.Medium)) { top() }
+                }
+            } else {
+                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+            }
             content()
         }
     }

@@ -371,14 +371,22 @@ class ShowcaseTest {
                 idle(2500)
                 shot("search")
             }
+            step("portal") {
+                tab("Portal")
+                idle(3000)
+                shot("portal")
+            }
             step("flow") {
-                tab("Flow")
+                tab("Portal")
+                compose.onAllNodesWithTag("portalPanel-vibe").onFirst().performClick()
                 idle(3000)
                 shot("flow")
             }
             step("vibe") {
                 keepPlaying()
-                tab("Flow")
+                tab("Portal")
+                compose.onAllNodesWithTag("portalPanel-vibe").onFirst().performClick()
+                idle(500)
                 compose.onAllNodes(hasSetTextAction()).onFirst()
                     .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("rainy jazz piano")) }
                 // The mood pad's dot: much calmer (near the bottom) and a bit slower (left of the middle).
@@ -415,10 +423,9 @@ class ShowcaseTest {
                 // The years before this one again (the phone kept only the latest plays), and no new song started
                 // meanwhile, which would cut them off once more.
                 writeHistory(past)
-                libraryAll()
-                chip("Your listening")
-                // The entry, by its line under the title: a chip under Your listening is called Time machine too.
-                click("Your listening · Any month or year")
+                // A part of the Portal: picked from the bar at its top.
+                tab("Portal")
+                compose.onAllNodesWithTag("portalPanel-time").onFirst().performClick()
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("timeMachineTitle").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithTag("month-0").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 idle(1500)
@@ -434,7 +441,7 @@ class ShowcaseTest {
                     idle(2500)
                     shot("timemachine-$y")
                 }
-                back()
+                tab("Home")
             }
             step("smart search") {
                 keepPlaying()

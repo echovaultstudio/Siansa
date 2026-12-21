@@ -119,8 +119,8 @@ internal fun NavTab.icon(): ImageVector = when (this) {
     NavTab.HOME -> Icons.Rounded.Home
     NavTab.SEARCH -> Icons.Rounded.Search
     NavTab.LIBRARY -> Icons.Rounded.LibraryMusic
-    // Describe your aura or tune a vibe (issue #339).
-    NavTab.DSCVR -> DscvrStars
+    // The Portal: Your Sound, Create a Vibe and the Time Machine.
+    NavTab.DSCVR -> PortalRing
     NavTab.SETTINGS -> Icons.Rounded.Settings
 }
 

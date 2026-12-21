@@ -229,7 +229,7 @@ private const val REMAKING_AFTER_MS = 600L
  * A mix as a sleeve or a tile: what's in it under its name; it opens as a mix page, kept as the app's own mixes are, for
  * as many days as Siansa Beats keeps it; played from there it becomes a shortcut in the recent plays.
  */
-private fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null): CrateRecord? {
+internal fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null): CrateRecord? {
     if (songs.isEmpty()) return null
     // Its shape, for its picture (issue #153): any card of these songs finds it.
     val id = beatsMixId(mix, LocalDate.now().toString(), whose)
