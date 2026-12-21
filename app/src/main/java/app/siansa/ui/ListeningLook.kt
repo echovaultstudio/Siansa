@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
@@ -35,8 +34,6 @@ internal fun Modifier.listeningTile(shape: Shape): Modifier = clip(shape).backgr
 /** The size a header's one picture is asked for. */
 internal const val HEADER_PICTURE = 300
 
-/** How long a header's picture and colour take to fade in or change. */
-internal const val HEADER_FADE = 220
 
 /**
  * The cover [wanted] behind a header, once it's in memory at [HEADER_PICTURE], or null: without it (none wanted,
@@ -68,6 +65,6 @@ internal fun rememberHeaderPicture(wanted: String?, loading: Boolean): String? {
 @Composable
 internal fun rememberHeaderTint(picture: String?, label: String): Color {
     val fromPicture = rememberCoverColor(picture)
-    val tint by animateColorAsState(if (picture != null) fromPicture else NO_ARTIST_TINT, tween(HEADER_FADE), label = label)
+    val tint by animateColorAsState(if (picture != null) fromPicture else NO_ARTIST_TINT, Motion.slow(), label = label)
     return tint
 }

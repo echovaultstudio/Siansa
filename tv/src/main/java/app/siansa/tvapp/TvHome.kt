@@ -845,7 +845,7 @@ private fun SyncPillButton(sync: app.siansa.data.SyncProgress, onOpen: () -> Uni
         val turning = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync")
         turning.animateFloat(
             0f, -FULL_TURN,
-            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(SYNC_TURN_MS, easing = androidx.compose.animation.core.LinearEasing)),
+            app.siansa.ui.Motion.busy(),
             label = "sync-turn",
         ).value
     } else {
@@ -864,7 +864,6 @@ private fun SyncPillButton(sync: app.siansa.data.SyncProgress, onOpen: () -> Uni
 }
 
 private const val FULL_TURN = 360f
-private const val SYNC_TURN_MS = 1_400
 
 /** A landscape card's width: three and a bit across the screen, so it shows there are more to the right. */
 

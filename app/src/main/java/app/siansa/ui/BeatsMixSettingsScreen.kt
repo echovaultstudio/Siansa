@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -285,8 +286,8 @@ private fun WordsRow(setting: BeatsMixSettings.Setting, words: List<String>, sug
         if (words.isEmpty()) Hint("None")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             words.forEach { w ->
-                InputChip(selected = false, onClick = { onChange(words - w) }, label = { Text(w) },
-                    trailingIcon = { Icon(Icons.Rounded.Close, "Take $w back") })
+                SiansaChip(selected = false, onClick = { onChange(words - w) }, label = { Text(w) },
+                    trailingIcon = { Icon(Icons.Rounded.Close, "Take $w back", Modifier.size(IconSize.Small)) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -297,7 +298,7 @@ private fun WordsRow(setting: BeatsMixSettings.Setting, words: List<String>, sug
         val matching = if (typed.length >= 2) suggestions.filter { it.contains(typed, ignoreCase = true) && words.none { w -> w.equals(it, true) } }.take(6) else emptyList()
         if (matching.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                matching.forEach { g -> SuggestionChip(onClick = { add(g) }, label = { Text(g) }) }
+                matching.forEach { g -> SiansaPill(g, onClick = { add(g) }) }
             }
         }
     }

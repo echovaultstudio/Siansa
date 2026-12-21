@@ -66,14 +66,19 @@ val LocalGraph = staticCompositionLocalOf<AppGraph> { error("AppGraph not provid
 val LocalNav = staticCompositionLocalOf<NavController> { error("NavController not provided") }
 val LocalSnack = staticCompositionLocalOf<SnackbarHostState> { error("Snackbar not provided") }
 
-/** Player position, polled twice a second while visible. */
+/**
+ * Player position, polled twice a second while [polling]. Read once at the start whatever [polling] is, and again
+ * when [polling] turns on (that read lands a frame later: a part that must be right in its first frame, as the
+ * lyrics opening, reads the player's position itself then).
+ */
 @Composable
-fun rememberPosition(): State<Long> {
+fun rememberPosition(polling: Boolean = true): State<Long> {
     val graph = LocalGraph.current
-    return produceState(0L) {
-        while (true) {
-            value = graph.player.positionMs()
+    return produceState(graph.player.positionMs(), polling) {
+        value = graph.player.positionMs()
+        while (polling) {
             delay(500)
+            value = graph.player.positionMs()
         }
     }
 }

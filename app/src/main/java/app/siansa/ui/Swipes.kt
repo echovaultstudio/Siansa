@@ -179,7 +179,7 @@ private fun SongSwipe(
         QueueHaptics.vibrate(context, action.done)
         if (!action.removes) action.onDone()
         motion.snapTo(0f)
-        motion.animateTo(1f, androidx.compose.animation.core.tween(SWIPE_MOTION_MS))
+        motion.animateTo(1f, Motion.medium())
         if (action.removes) {
             action.onDone()
             // The row goes as the queue changes, a moment later: until then it stays aside, rather than coming back
@@ -273,9 +273,9 @@ object QueueHaptics {
         val e = effect(kind, Build.VERSION.SDK_INT)
         runCatching {
             if (Build.VERSION.SDK_INT >= 29 && e.predefined != null) {
-                vibrator.vibrate(VibrationEffect.createPredefined(e.predefined))
+                vibrator.vibrate(VibrationEffect.createPredefined(e.predefined)) // motion: exact (the queue swipe's own click, issue #915)
             } else {
-                vibrator.vibrate(VibrationEffect.createOneShot(e.pulseMs, VibrationEffect.DEFAULT_AMPLITUDE))
+                vibrator.vibrate(VibrationEffect.createOneShot(e.pulseMs, VibrationEffect.DEFAULT_AMPLITUDE)) // motion: exact (as above)
             }
         }.onFailure { AppLog.w("Queue", "Vibration failed: ${it.javaClass.simpleName}") }
     }
@@ -283,9 +283,6 @@ object QueueHaptics {
 
 /** How far a song row has to be dragged (part of its width) to be added to the queue. */
 const val SWIPE_TO_QUEUE_FRACTION = 0.35f
-
-/** How long a swipe's icon moves once it's done, the row held aside meanwhile (issue #915). */
-const val SWIPE_MOTION_MS = 380
 
 /** How long a row swiped out of the queue waits aside for the queue to drop it before it comes back. */
 private const val SWIPE_REMOVE_WAIT_MS = 1_500L

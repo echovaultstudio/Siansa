@@ -1,8 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,10 +66,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -124,9 +120,8 @@ internal class MoodLook(val energy: Float, val tempo: Float) {
 @Composable
 internal fun rememberMoodLook(tuning: VibeTuning, hold: MoodHold): MoodLook {
     val held = hold.at
-    val spec = if (held != null) snap<Float>() else spring()
-    val energy by animateFloatAsState(held?.y ?: FlowMood.at(tuning.energy), spec, label = "moodEnergy")
-    val tempo by animateFloatAsState(held?.x ?: FlowMood.at(tuning.tempo), spec, label = "moodTempo")
+    val energy by animateFloatAsState(held?.y ?: FlowMood.at(tuning.energy), if (held != null) Motion.held() else Motion.gentle(), label = "moodEnergy")
+    val tempo by animateFloatAsState(held?.x ?: FlowMood.at(tuning.tempo), if (held != null) Motion.held() else Motion.gentle(), label = "moodTempo")
     return remember(energy, tempo) { MoodLook(energy, tempo) }
 }
 
@@ -303,7 +298,8 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
                     .weight(1f)
                     .height(MOOD_CHIP)
                     .clip(CircleShape)
-                    .clickable { onChoose(i) }
+                    // Nothing shows on the choice pressed: the pill gliding there is the answer.
+                    .clickable(interactionSource = null, indication = null) { onChoose(i) }
                     .semantics { role = Role.Tab; selected = on }
                     .testTag("$tag-$i"),
                 contentAlignment = Alignment.Center,
@@ -348,7 +344,7 @@ private fun MoodPad(
     onMove: (energy: Int, tempo: Int) -> Unit,
     onSettled: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val now by rememberUpdatedState(energy to tempo)
     val move by rememberUpdatedState(onMove)
     val settled by rememberUpdatedState(onSettled)
@@ -386,7 +382,7 @@ private fun MoodPad(
                         hold.at = Offset(t, e)
                         val next = padStep(e) to padStep(t)
                         if (next != now) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            buzz.tick()
                             move(next.first, next.second)
                         }
                     }

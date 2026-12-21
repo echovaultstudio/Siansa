@@ -176,7 +176,7 @@ fun SongRow(
             }
             // While the page's list is dragged by its edge, the ⋮ fades away for the scroll bar (issue #1780).
             val scrubbing = LocalEdgeScroll.current?.scrubbing == true
-            val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, label = "songMoreFade")
+            val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, Motion.fast(), label = "songMoreFade")
             IconButton(onClick = { menu = true }, modifier = Modifier.alpha(dots).testTag("songMore")) { Icon(Icons.Rounded.MoreVert, "More") }
         }
     }

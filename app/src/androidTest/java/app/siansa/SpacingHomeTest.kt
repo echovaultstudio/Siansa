@@ -23,7 +23,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
@@ -198,7 +197,7 @@ class SpacingHomeTest : SpacingCheck() {
                 }
             }
         }
-        val pill = compose.onNodeWithTag("libraryPill", useUnmergedTree = true).onParent().getBoundsInRoot()
+        val pill = compose.onNodeWithTag("libraryPill").getBoundsInRoot()
         val notice = compose.onNodeWithTag("notice-new_albums").getBoundsInRoot()
         assertEven("Notice chip as tall as a library pill", notice.bottom - notice.top, pill.bottom - pill.top, 2.dp)
     }
