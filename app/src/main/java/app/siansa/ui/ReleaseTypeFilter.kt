@@ -106,7 +106,7 @@ fun ReleaseTypeTabs(
     LaunchedEffect(chosen, spans[chosen]) {
         val (from, to) = spans[chosen] ?: return@LaunchedEffect
         val view = scroll.viewportSize
-        if (view > 0 && (from < scroll.value || to > scroll.value + view)) scroll.animateScrollTo((from - (view - (to - from)) / 2).coerceAtLeast(0))
+        if (view > 0 && (from < scroll.value || to > scroll.value + view)) scroll.animateScrollTo((from - (view - (to - from)) / 2).coerceAtLeast(0), Motion.medium())
     }
     Box(modifier.fillMaxWidth()) {
         Row(

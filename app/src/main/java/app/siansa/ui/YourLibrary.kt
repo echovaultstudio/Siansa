@@ -453,6 +453,7 @@ fun YourLibraryScreen(nav: NavController) {
                 val covers = remember(shown) { shown.map { it.coverArt } }
                 if (grid) {
                     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                    OnTabTappedAgain("library") { gridState.animateScrollToItem(0) }
                     PrefetchCovers(gridState.firstVisibleItemIndex, gridState.layoutInfo.visibleItemsInfo.size, covers, 300)
                     Box(Modifier.fillMaxSize()) {
                         LazyVerticalGrid(
@@ -475,6 +476,7 @@ fun YourLibraryScreen(nav: NavController) {
                     }
                 } else {
                     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    OnTabTappedAgain("library") { listState.animateScrollToItem(0) }
                     PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = if (sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {

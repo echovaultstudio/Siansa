@@ -9,9 +9,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import app.siansa.data.NavTab
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -52,9 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -307,6 +302,7 @@ fun SiansaRoot() {
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
+                            if (tabTapScrollsToTop(route, tab.route)) TabScrollToTop.request(tab.route)
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
                         },
@@ -373,6 +369,7 @@ fun SiansaRoot() {
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
+                            if (tabTapScrollsToTop(route, tab.route)) TabScrollToTop.request(tab.route)
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
                         }
@@ -392,10 +389,10 @@ fun SiansaRoot() {
                     if ((glass > 0f || miniGlass > 0f) && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
                 ),
                 // Quick cross-fades between pages instead of the default slow ones.
-                enterTransition = { fadeIn(tween(140)) },
-                exitTransition = { fadeOut(tween(90)) },
-                popEnterTransition = { fadeIn(tween(140)) },
-                popExitTransition = { fadeOut(tween(90)) },
+                enterTransition = { Motion.pageIn() },
+                exitTransition = { Motion.pageOut() },
+                popEnterTransition = { Motion.pageIn() },
+                popExitTransition = { Motion.pageOut() },
             ) {
                 siansaRoutes(nav)
             }
@@ -503,7 +500,7 @@ private fun FloatingBottomBar(
     slot: app.siansa.playback.MiniSlot,
     mini: @Composable (app.siansa.playback.MiniSlot, Modifier) -> Unit,
 ) {
-    val fold by androidx.compose.animation.core.animateFloatAsState(if (folded) 1f else 0f, tween(FOLD_MS), label = "fold")
+    val fold by androidx.compose.animation.core.animateFloatAsState(if (folded) 1f else 0f, Motion.medium(), label = "fold")
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
     Column(
         Modifier
@@ -535,7 +532,7 @@ private fun FloatingBottomBar(
 @Composable
 private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: FloatingMini? = null) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val song = state.current ?: return
     // Tinted with the cover's colour, like now playing, and darkened so white text stays readable.
     val tone = rememberCoverColor(song.cover)
@@ -588,17 +585,17 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                                     }
                                     // A short buzz as the song changes (issue #763); the phone's touch-feedback setting decides
                                     // whether it's felt.
-                                    if (swipe != MiniSwipe.NONE) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (swipe != MiniSwipe.NONE) buzz.confirm()
                                     when (swipe) {
-                                        MiniSwipe.NEXT -> { drag.animateTo(-barWidth.toFloat()); graph.player.next() }
-                                        MiniSwipe.PREVIOUS -> { drag.animateTo(barWidth.toFloat()); graph.player.previousTrack() }
+                                        MiniSwipe.NEXT -> { drag.animateTo(-barWidth.toFloat(), Motion.exit()); graph.player.next() }
+                                        MiniSwipe.PREVIOUS -> { drag.animateTo(barWidth.toFloat(), Motion.exit()); graph.player.previousTrack() }
                                         // The same song from its start: the bar comes back, as the song doesn't change.
-                                        MiniSwipe.RESTART -> { graph.player.previousTrack(); drag.animateTo(0f) }
-                                        MiniSwipe.NONE -> drag.animateTo(0f)
+                                        MiniSwipe.RESTART -> { graph.player.previousTrack(); drag.animateTo(0f, Motion.drag()) }
+                                        MiniSwipe.NONE -> drag.animateTo(0f, Motion.drag())
                                     }
                                 }
                             },
-                            onDragCancel = { scope.launch { drag.animateTo(0f) } },
+                            onDragCancel = { scope.launch { drag.animateTo(0f, Motion.drag()) } },
                         ) { change, dx ->
                             change.consume()
                             scope.launch { drag.snapTo(drag.value + dx) }
@@ -804,8 +801,6 @@ internal val MINI_BUTTON = 48.dp
 /** The classic mini player's corners. */
 private val MINI_CARD_CORNER = Corner.Piece
 
-/** How long the floating bar takes to fold or unfold. */
-private const val FOLD_MS = 220
 
 /** How far the tabs sink as they fade, as a share of the mini player's slide. */
 private const val FOLD_SINK = 0.4f

@@ -1046,7 +1046,7 @@ private fun rememberDice(): DiceRoller {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val scope = rememberCoroutineScope()
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val dice = remember { DiceRoller() }
     dice.start = start@{
         if (dice.rolling) return@start
@@ -1056,7 +1056,7 @@ private fun rememberDice(): DiceRoller {
         }
         dice.rolling = true
         dice.rolls++
-        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        buzz.tick()
         scope.launch {
             try {
                 val song = graph.dice.roll()

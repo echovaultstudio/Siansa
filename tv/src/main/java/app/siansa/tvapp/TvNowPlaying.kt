@@ -250,10 +250,10 @@ internal fun TvBrand(modifier: Modifier = Modifier, spinning: Boolean = false) {
     LaunchedEffect(spinning) {
         if (spinning) {
             while (true) {
-                turn.animateTo(turn.value + FULL_TURN, androidx.compose.animation.core.tween(RECORD_TURN_MS, easing = androidx.compose.animation.core.LinearEasing))
+                turn.animateTo(turn.value + FULL_TURN, app.siansa.ui.Motion.turn(app.siansa.ui.Motion.RECORD_TURN))
             }
         } else {
-            turn.animateTo(restingTurn(turn.value), androidx.compose.animation.core.tween(RECORD_STOP_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            turn.animateTo(restingTurn(turn.value), app.siansa.ui.Motion.enter(app.siansa.ui.Motion.RECORD_STOP))
             turn.snapTo(0f)
         }
     }
@@ -389,7 +389,7 @@ private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
                         }
                         following = false
                         scrolledAt = android.os.SystemClock.elapsedRealtime()
-                        scope.launch { list.animateScrollBy(delta) }
+                        scope.launch { list.animateScrollBy(delta, app.siansa.ui.Motion.medium()) }
                         true
                     }
                     .focusable(),
@@ -518,8 +518,6 @@ private const val BRAND_ALPHA = 0.75f
 
 /** A turn of the logo's half circles: a record at 33⅓ turns once in 1.8 s. */
 private const val FULL_TURN = 360f
-private const val RECORD_TURN_MS = 1_800
-private const val RECORD_STOP_MS = 700
 
 /** Where the half circles come to rest: the next half turn, where they look as they do at rest. */
 internal fun restingTurn(turned: Float): Float = kotlin.math.ceil(turned / (FULL_TURN / 2)) * (FULL_TURN / 2)

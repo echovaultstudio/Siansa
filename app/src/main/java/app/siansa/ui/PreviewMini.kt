@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -62,9 +61,9 @@ internal fun MiniSlotBox(slot: MiniSlot, modifier: Modifier = Modifier, content:
         slot,
         modifier,
         transitionSpec = {
-            (fadeIn(tween(MINI_SWAP_MS)) + slideInVertically(tween(MINI_SWAP_MS)) { it / 2 }) togetherWith
-                (fadeOut(tween(MINI_SWAP_MS)) + slideOutVertically(tween(MINI_SWAP_MS)) { it / 2 }) using
-                SizeTransform(clip = false) { _, _ -> tween(MINI_SWAP_MS) }
+            (fadeIn(Motion.medium()) + slideInVertically(Motion.medium()) { it / 2 }) togetherWith
+                (fadeOut(Motion.medium()) + slideOutVertically(Motion.medium()) { it / 2 }) using
+                SizeTransform(clip = false) { _, _ -> Motion.medium() }
         },
         label = "miniSlot",
     ) { shown -> if (shown != MiniSlot.NONE) content(shown) }
@@ -163,5 +162,4 @@ private fun PreviewProgress(playing: PreviewPlayer.Playing, at: Float?, edge: Dp
 internal fun previewDone(now: Long, startedAt: Long, lengthMs: Int): Float =
     if (lengthMs <= 0) 0f else ((now - startedAt).toFloat() / lengthMs).coerceIn(0f, 1f)
 
-private const val MINI_SWAP_MS = 220
 private const val PREVIEW_TINT = 0.28f

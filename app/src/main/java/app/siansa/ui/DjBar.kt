@@ -214,6 +214,7 @@ internal fun GlidePlace(
             middle -> DJ_SPOT_MIDDLE
             else -> DJ_SPOT
         },
+        animationSpec = Motion.fast(),
         label = "djSpotSize",
     )
     val fill by animateColorAsState(
@@ -223,6 +224,7 @@ internal fun GlidePlace(
             middle -> Color.White.copy(alpha = DJ_MIDDLE_TINT)
             else -> Color.White.copy(alpha = DJ_SPOT_TINT)
         },
+        animationSpec = Motion.fast(),
         label = "djSpotFill",
     )
     val ink = when {

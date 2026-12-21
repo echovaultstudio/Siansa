@@ -33,15 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -230,7 +227,7 @@ internal fun edgeDragFraction(from: Float, start: Float, now: Float, height: Flo
  * The page's drags at its right edge, seen before the rows (the initial pass): one going up or down becomes the scroll
  * bar, and is kept from the list and the rows; a tap or a sideways drag goes on to them as usual.
  */
-private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics: HapticFeedback): Modifier = pointerInput(edge) {
+private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, buzz: Buzz): Modifier = pointerInput(edge) {
     val zone = EDGE_ZONE.toPx()
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
@@ -255,7 +252,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, haptics
                         from = edge.fraction()
                         start = change.position.y
                         edge.scrubbing = true
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        buzz.tick()
                     } else if (abs(dx) > slop) {
                         break
                     } else {
@@ -311,9 +308,9 @@ internal fun edgeScrollOf(state: LazyGridState): EdgeScroll = EdgeScroll(GridGeo
 @Composable
 private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, headerItems: Int, content: @Composable BoxScope.() -> Unit) {
     val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     CompositionLocalProvider(LocalEdgeScroll provides edge) {
-        Box(modifier.onGloballyPositioned { edge.box = it }.edgeScroll(edge, scope, haptics)) {
+        Box(modifier.onGloballyPositioned { edge.box = it }.edgeScroll(edge, scope, buzz)) {
             content()
             ScrollRail(edge, top, labelAt, headerItems)
         }
@@ -384,7 +381,7 @@ internal fun Rail(
     LaunchedEffect(target, holding) {
         when {
             holding -> { settling = moves; top.snapTo(target.toFloat()) }
-            settling -> { top.animateTo(target.toFloat(), Motion.PillLead); settling = false }
+            settling -> { top.animateTo(target.toFloat(), Motion.snappy()); settling = false }
             else -> top.snapTo(target.toFloat())
         }
     }

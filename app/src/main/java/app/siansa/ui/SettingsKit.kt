@@ -128,7 +128,7 @@ internal fun SettingsGroup(
     val asked = remember(tag) { SettingsFocus.take(tag) }
     var lit by remember { mutableStateOf(asked) }
     val glow by androidx.compose.animation.core.animateFloatAsState(
-        if (lit) 1f else 0f, label = "lit", animationSpec = androidx.compose.animation.core.tween(if (lit) 0 else LIT_FADE_MS),
+        if (lit) 1f else 0f, label = "lit", animationSpec = if (lit) Motion.held() else Motion.turn(Motion.HIGHLIGHT),
     )
     val bring = remember { BringIntoViewRequester() }
     LaunchedEffect(asked) {
@@ -161,7 +161,6 @@ internal fun SettingsGroup(
 
 private val LIT_BORDER = 2.dp  // spacing: exact
 private const val LIT_HOLD_MS = 600L
-private const val LIT_FADE_MS = 1500
 
 /**
  * An amount on a slider: its name, its value in words at the right ([label]: "250 ms", "Off", "Slim"), what it does
@@ -274,7 +273,7 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
         choices.forEach { c ->
             val on = c == value
             val words by androidx.compose.animation.animateColorAsState(
-                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pickWords",
+                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.fast(), label = "pickWords",
             )
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)

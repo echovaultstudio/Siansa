@@ -129,7 +129,7 @@ internal fun HomeTopBar(
                             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
                             up.consume()
                             AppLog.d("Home", "Tap on the faded end of the notices: bringing them along")
-                            scope.launch { scroll.animateScrollBy(size.width * FADE_TAP_SCROLL) }
+                            scope.launch { scroll.animateScrollBy(size.width * FADE_TAP_SCROLL, Motion.medium()) }
                         }
                     }
                     .horizontalScroll(scroll, enabled = shown == 0f)

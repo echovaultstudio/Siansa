@@ -46,14 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,11 +64,8 @@ import androidx.compose.material.icons.rounded.Close
 import app.siansa.data.HomeMenuItem
 import app.siansa.log.AppLog
 import kotlinx.coroutines.flow.first
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -260,7 +255,7 @@ fun HomeMenuButton(
     /** What fills the button while the menu is shut: the login's picture. Null: the three lines, as a button with no login has. */
     picture: (@Composable () -> Unit)? = null,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val pick by rememberUpdatedState(onPick)
     val holdAction by rememberUpdatedState(onHold)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -310,7 +305,7 @@ fun HomeMenuButton(
                             PressDoes.NOTHING -> return@awaitEachGesture
                             PressDoes.GLIDE -> moved = true
                             PressDoes.SYNC_ALL -> {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                buzz.hold()
                                 hold()
                                 while (true) {
                                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -337,7 +332,7 @@ fun HomeMenuButton(
                             if (now != row) {
                                 row = now
                                 state.highlighted = now
-                                if (now != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (now != null) buzz.tick()
                             }
                         }
                     } finally {
@@ -389,7 +384,7 @@ private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
     // Read while drawing, so a turn redraws the ring and nothing else.
     val turn = if (sync == MenuSyncRing.SYNCING && !still) {
         rememberInfiniteTransition(label = "homeMenuSync")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(SYNC_TURN_MS, easing = LinearEasing)), label = "homeMenuSyncTurn")
+            .animateFloat(0f, 360f, Motion.busy(), label = "homeMenuSyncTurn")
     } else null
     val colour = if (sync == MenuSyncRing.FAILED) MaterialTheme.colorScheme.error else Accent
     Canvas(modifier.testTag(if (sync == MenuSyncRing.FAILED) "homeMenuSyncFailed" else "homeMenuSyncing")) {
@@ -404,8 +399,7 @@ private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
     }
 }
 
-/** How long the sync ring takes to turn once, how much of it shows, and how thick it is. */
-private const val SYNC_TURN_MS = 1000
+/** How much of the sync ring shows, and how thick it is. */
 private const val SYNC_SWEEP = 270f
 private val SYNC_RING = 2.dp
 
@@ -415,7 +409,7 @@ private val SYNC_RING = 2.dp
  */
 @Composable
 fun rememberHomeMenuOpen(state: HomeMenuState): Float {
-    val open by animateFloatAsState(if (state.open) 1f else 0f, spring(dampingRatio = MENU_SPRING_DAMPING, stiffness = MENU_SPRING_STIFFNESS), label = "homeMenuOpen")
+    val open by animateFloatAsState(if (state.open) 1f else 0f, Motion.gentle(), label = "homeMenuOpen")
     return open
 }
 
@@ -518,9 +512,9 @@ private fun MenuPill(
     modifier: Modifier = Modifier,
 ) {
     val accent = Accent
-    val fill by animateColorAsState(if (chosen || lit) accent else glassPillFill(MaterialTheme.colorScheme.onSurface), label = "menuPillFill")
-    val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, label = "menuPillInk")
-    val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, label = "menuPillGrow")
+    val fill by animateColorAsState(if (chosen || lit) accent else glassPillFill(MaterialTheme.colorScheme.onSurface), Motion.fast(), label = "menuPillFill")
+    val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, Motion.fast(), label = "menuPillInk")
+    val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, Motion.fast(), label = "menuPillGrow")
     Box(
         modifier
             .graphicsLayer { scaleX = grow; scaleY = grow }

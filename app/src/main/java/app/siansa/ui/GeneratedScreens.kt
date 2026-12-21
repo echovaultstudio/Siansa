@@ -95,7 +95,7 @@ fun GenreScreen(nav: NavController, name: String) {
 internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Unit)?) {
     var expanded by rememberSaveable(summary) { mutableStateOf(false) }
     var cut by remember(summary) { mutableStateOf(false) }
-    Column(Modifier.animateContentSize()) {
+    Column(Modifier.animateContentSize(Motion.medium())) {
         Text(
             summary,
             style = TextStyles.Body,

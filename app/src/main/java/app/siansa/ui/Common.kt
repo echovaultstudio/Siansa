@@ -793,7 +793,7 @@ fun SongRow(
             }
             // While the page's list is dragged by its edge, the ⋮ fades away for the scroll bar (issue #1780).
             val scrubbing = LocalEdgeScroll.current?.scrubbing == true
-            val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, label = "songMoreFade")
+            val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, Motion.fast(), label = "songMoreFade")
             IconButton(onClick = { menu = true }, modifier = Modifier.alpha(dots).testTag("songMore")) { Icon(Icons.Rounded.MoreVert, "More") }
         }
     }
@@ -1343,7 +1343,7 @@ private fun SongSwipe(
         QueueHaptics.vibrate(context, action.done)
         if (!action.removes) action.onDone()
         motion.snapTo(0f)
-        motion.animateTo(1f, androidx.compose.animation.core.tween(SWIPE_MOTION_MS))
+        motion.animateTo(1f, Motion.medium())
         if (action.removes) {
             action.onDone()
             // The row goes as the queue changes, a moment later: until then it stays aside, rather than coming back
@@ -1448,8 +1448,6 @@ object QueueHaptics {
 /** How far a song row has to be dragged (part of its width) to be added to the queue. */
 const val SWIPE_TO_QUEUE_FRACTION = 0.35f
 
-/** How long a swipe's icon moves once it's done, the row held aside meanwhile (issue #915). */
-const val SWIPE_MOTION_MS = 380
 
 /** How long a row swiped out of the queue waits aside for the queue to drop it before it comes back. */
 private const val SWIPE_REMOVE_WAIT_MS = 1_500L
