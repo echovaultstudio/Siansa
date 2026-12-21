@@ -83,4 +83,11 @@ class PlayingBackdropTest {
         assertEquals(0f, blurShade(Color(0xFF101010), 1f), 0.001f)
         assertTrue(blurShade(Color(0xFFF4F4F4), 1f) < bright)
     }
+
+    @Test fun aPhoneThatCantBlurKeepsItsShade() {
+        // Sharp, a bright cover is shaded as much as blurred, and even a dark one at the most keeps a fair shade.
+        assertEquals(blurShade(Color(0xFFF4F4F4), 0.5f), blurShade(Color(0xFFF4F4F4), 0.5f, sharp = true), 0.001f)
+        assertEquals(0.3f, blurShade(Color(0xFF101010), 1f, sharp = true), 0.001f)
+        assertEquals(0.3f, blurShade(null, 1f, sharp = true), 0.001f)
+    }
 }

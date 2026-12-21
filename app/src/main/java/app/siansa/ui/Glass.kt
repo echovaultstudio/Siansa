@@ -407,7 +407,8 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
             )
             // As much shade as this cover needs to come down to the brightness asked for, and no more.
             val average = tones?.average?.takeIf { it != Color.Unspecified }
-            val shade by androidx.compose.animation.core.animateFloatAsState(if (canBlur) blurShade(average, amount) else 0f, Motion.slow(), label = "blurShade")
+            // A phone that can't blur shows the cover sharp and dimmed: its bright spots need shade all the more.
+            val shade by androidx.compose.animation.core.animateFloatAsState(blurShade(average, amount, sharp = !canBlur), Motion.slow(), label = "blurShade")
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = shade)) })
         }
         app.siansa.data.PlayingBackground.GRADIENT -> Box(
@@ -508,10 +509,12 @@ internal fun brightnessOf(c: Color): Float {
 
 /**
  * How much black lies over the blurred cover at [amount]: what brings a cover of [average] colour down to the
- * brightness asked for, a little at least so words have something to stand on, none more for a dark cover.
+ * brightness asked for, a little at least so words have something to stand on, none more for a dark cover. [sharp]:
+ * on a phone that can't blur.
  */
-internal fun blurShade(average: Color?, amount: Float): Float {
-    val least = BLUR_SHADE_LEAST * (1f - amount)
+internal fun blurShade(average: Color?, amount: Float, sharp: Boolean = false): Float {
+    // Not blurred, a picture's bright spots stay as bright as they are: never less than a fair shade over them.
+    val least = maxOf(BLUR_SHADE_LEAST * (1f - amount), if (sharp) BLUR_SHADE_SHARP else 0f)
     // A cover not read yet: the least, as for a dark one. The shade then eases to what the cover needs.
     val has = average?.let { brightnessOf(it) } ?: return least
     val want = playingBrightness(amount) * BLUR_HEADROOM
@@ -532,6 +535,7 @@ private const val BLUR_SCALE = 1.4f
 private const val BLUR_SOFT = 90f
 private const val BLUR_SHARP = 28f
 private const val BLUR_SHADE_LEAST = 0.2f
+private const val BLUR_SHADE_SHARP = 0.3f
 // A blurred picture has lighter and darker parts: its average may sit this far above the plain styles'.
 private const val BLUR_HEADROOM = 1.25f
 private const val GRADIENT_REACH_LEAST = 0.6f
