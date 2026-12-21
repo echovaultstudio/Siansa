@@ -1,11 +1,6 @@
 package app.siansa.ui
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -25,9 +20,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -72,8 +64,6 @@ internal fun nextFace(current: Int, random: Random = Random): Int {
 /** The next angle at or after [degrees] where the die lies flat again (a multiple of [step]). */
 internal fun landingAngle(degrees: Float, step: Float): Float = ceil(degrees / step) * step
 
-/** Whether the phone's animations are off (animator duration scale 0): then the dice only fades. */
-internal fun animationsOff(animatorScale: Float): Boolean = animatorScale == 0f
 
 /** How long the quick tumble after a tap takes. */
 private const val QUICK_MS = 500L
@@ -84,9 +74,8 @@ private const val QUICK_MS = 500L
  */
 @Composable
 internal fun RollingDie(rolls: Int, rolling: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
-    val reduced = remember { animationsOff(Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    val buzz = rememberBuzz()
+    val reduced = !motionOn()
     val stillRolling by rememberUpdatedState(rolling)
     var face by remember { mutableIntStateOf(5) }
     val rx = remember { Animatable(0f) }
@@ -99,11 +88,11 @@ internal fun RollingDie(rolls: Int, rolling: Boolean, tint: Color, modifier: Mod
         if (rolls == 0) return@LaunchedEffect
         if (reduced) {
             // Animations off: fade to the new face, stay faint while the song is fetched, then back.
-            fade.animateTo(0f, tween(90))
+            fade.animateTo(0f, Motion.fast())
             face = nextFace(face)
-            fade.animateTo(if (stillRolling) 0.5f else 1f, tween(90))
+            fade.animateTo(if (stillRolling) 0.5f else 1f, Motion.fast())
             snapshotFlow { stillRolling }.first { !it }
-            fade.animateTo(1f, tween(150))
+            fade.animateTo(1f, Motion.fast())
             return@LaunchedEffect
         }
         val x0 = rx.value
@@ -114,7 +103,7 @@ internal fun RollingDie(rolls: Int, rolling: Boolean, tint: Color, modifier: Mod
         while (true) {
             val t = withFrameMillis { it } - start
             val quick = (t / QUICK_MS.toFloat()).coerceAtMost(1f)
-            val eased = FastOutSlowInEasing.transform(quick)
+            val eased = Motion.Standard.transform(quick)
             // Seconds of the gentle tumble while the song is fetched.
             val slow = (t - QUICK_MS).coerceAtLeast(0L) / 1000f
             val x = eased * 720f + slow * 220f
@@ -132,15 +121,14 @@ internal fun RollingDie(rolls: Int, rolling: Boolean, tint: Color, modifier: Mod
             if (quick >= 1f && !stillRolling) break
         }
         // Lands flat, the nearest way ahead, with a small bounce.
-        val land = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        buzz.tick()
         coroutineScope {
-            launch { rx.animateTo(landingAngle(rx.value, 180f), land) }
-            launch { ry.animateTo(landingAngle(ry.value, 180f), land) }
-            launch { rz.animateTo(landingAngle(rz.value, 90f), land) }
+            launch { rx.animateTo(landingAngle(rx.value, 180f), Motion.bounce()) }
+            launch { ry.animateTo(landingAngle(ry.value, 180f), Motion.bounce()) }
+            launch { rz.animateTo(landingAngle(rz.value, 90f), Motion.bounce()) }
             launch {
                 scale.snapTo(0.88f)
-                scale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
+                scale.animateTo(1f, Motion.bounce())
             }
         }
     }

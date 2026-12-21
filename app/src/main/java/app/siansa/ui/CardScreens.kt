@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -222,8 +223,11 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 CardKind.entries.forEach { k ->
-                    Row(Modifier.fillMaxWidth().clickable { kind = k; problem = null }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = kind == k, onClick = { kind = k; problem = null })
+                    Row(
+                        Modifier.fillMaxWidth().selectable(kind == k, role = androidx.compose.ui.semantics.Role.RadioButton) { kind = k; problem = null },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PickMark(kind == k, roomy = true)
                         Column {
                             Text(k.label, style = TextStyles.Body)
                             Hint(k.hint)

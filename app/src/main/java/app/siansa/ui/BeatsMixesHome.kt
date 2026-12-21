@@ -93,7 +93,7 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook, own
         if (asking) delay(REMAKING_AFTER_MS)
         remaking = asking
     }
-    val dim by androidx.compose.animation.core.animateFloatAsState(if (remaking) REMAKING_ALPHA else 1f, label = "remaking")
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (remaking) REMAKING_ALPHA else 1f, Motion.medium(), label = "remaking")
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.testTag("beatsMixes")) {
         shown.forEachIndexed { i, shelf ->

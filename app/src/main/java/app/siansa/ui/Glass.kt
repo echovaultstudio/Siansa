@@ -11,12 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -425,7 +421,7 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
             // Read while drawing, so a frame of the drift redraws the lights and composes nothing again.
             val moving: State<Float>? = if (motionOn()) {
                 rememberInfiniteTransition(label = "glow")
-                    .animateFloat(0f, 1f, infiniteRepeatable(tween(GLOW_TURN_MS, easing = LinearEasing), RepeatMode.Reverse), label = "glowDrift")
+                    .animateFloat(0f, 1f, Motion.ambient(GLOW_TURN_MS, back = true), label = "glowDrift")
             } else null
             val ground = toBrightness(lights[0], playingBrightness(amount) * GLOW_GROUND)
             Box(

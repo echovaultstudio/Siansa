@@ -1,7 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -136,7 +134,7 @@ fun RecordCrate(
                 flingBehavior = PagerDefaults.flingBehavior(
                     state = pager,
                     pagerSnapDistance = PagerSnapDistance.atMost(3),
-                    snapAnimationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                    snapAnimationSpec = Motion.drag(),
                 ),
                 modifier = Modifier.fillMaxWidth().height(sleeve),
             ) { page ->
@@ -150,7 +148,7 @@ fun RecordCrate(
                         .graphicsLayer {
                             // How far this sleeve is from the front, eased: 0 in front, 1 beside it and beyond.
                             val off = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceAtMost(1f)
-                            val away = FastOutSlowInEasing.transform(off)
+                            val away = Motion.Standard.transform(off)
                             val shrink = 1f - look.shrink * away
                             scaleX = shrink
                             scaleY = shrink

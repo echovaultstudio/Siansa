@@ -2,7 +2,6 @@ package app.siansa.tvapp
 
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -69,7 +68,7 @@ fun TvBackdrop(coverId: String?, bottom: Color, modifier: Modifier = Modifier) {
         }
     }
     Box(modifier.fillMaxSize().background(Color.Black)) {
-        Crossfade(picture, animationSpec = tween(BACKDROP_FADE_MS), label = "backdrop") { image ->
+        Crossfade(picture, animationSpec = app.siansa.ui.Motion.slow(), label = "backdrop") { image ->
             if (image != null) {
                 Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, alpha = BACKDROP_ALPHA)
             }
@@ -144,4 +143,3 @@ private const val BACKDROP_PX = 48
 private const val BLUR_RADIUS = 4
 private const val BLUR_PASSES = 3
 private const val BACKDROP_ALPHA = 0.9f
-private const val BACKDROP_FADE_MS = 600

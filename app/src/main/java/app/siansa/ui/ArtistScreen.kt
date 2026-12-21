@@ -407,7 +407,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                     // Three, and "Show more" for up to six (issue #328).
                     itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
                         // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
-                        Box(Modifier.animateItem(placementSpec = null)) {
+                        Box(Modifier.animateItem(fadeInSpec = Motion.medium(), placementSpec = null, fadeOutSpec = Motion.fast())) {
                             SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
                         }
                     }
@@ -580,7 +580,7 @@ private fun SongRowPlaceholder() {
 @Composable
 private fun Biography(text: String) {
     var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = Space.Page).animateContentSize()) {
+    Column(Modifier.padding(horizontal = Space.Page).animateContentSize(Motion.medium())) {
         Text(
             "About",
             style = TextStyles.Title,

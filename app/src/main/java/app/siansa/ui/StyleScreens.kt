@@ -3,7 +3,6 @@ package app.siansa.ui
 import app.siansa.data.StarRatings
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,10 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -450,7 +447,7 @@ internal fun <T> ArrangeList(
     /** The rows' distance from the page's edges: the page margin on a page of its own, none inside a padded section. */
     edge: androidx.compose.ui.unit.Dp = Space.Page,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val pitchPx = with(LocalDensity.current) { ARRANGE_PITCH.toPx() }
     val saved by rememberUpdatedState(order)
     val on by rememberUpdatedState(shown)
@@ -466,7 +463,7 @@ internal fun <T> ArrangeList(
     fun start(item: T) {
         dragging = item
         offset = 0f
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        buzz.hold()
     }
 
     fun dragBy(dy: Float) {
@@ -477,7 +474,7 @@ internal fun <T> ArrangeList(
         if (to != from) {
             items = items.moved(from, to)
             offset -= (to - from) * pitchPx
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            buzz.tick()
         }
     }
 
@@ -505,7 +502,7 @@ internal fun <T> ArrangeList(
                 lastIndex = index
                 if (moved != 0 && !lifted) {
                     glide.snapTo(moved * pitchPx)
-                    glide.animateTo(0f, tween(150))
+                    glide.animateTo(0f, Motion.drag())
                 }
             }
             Surface(

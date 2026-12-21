@@ -102,7 +102,9 @@ The same gap above and below a row of chips, buttons or a badge.
 
 ## Motion
 
-How the controls move. Every toggle and every pill selector moves the same way.
+How the controls move. Every toggle and every pill selector moves the same way. The lengths, curves and springs
+everything else moves by are the motion kit's (docs/motion.md), and which control does which job is in the controls
+kit (docs/controls.md).
 
 | Control | How it moves |
 |---|---|

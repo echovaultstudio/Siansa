@@ -143,7 +143,7 @@ Today's layout, in the one look:
 The six parts are spaced evenly down the screen, whatever its height.
 
 - **A drag left on the name and artist** slides the cover out and the second page in, in the cover's place, with the
-  finger, as Search and Discover move (moved by hand, not by a pager, which would cut the cover's shadow). The page is the artist, a thin line, then the song, on the player's own
+  finger, as Search and Discover move (moved by hand, not by a pager, which would cut the cover off at its edges). The page is the artist, a thin line, then the song, on the player's own
   background with no panes; it scrolls when there's more than fits. Every other part stays where it is, the name
   included. A drag right on the name or on the page goes back. There is no page indicator: About this song in the
   menu opens the page too.
@@ -198,7 +198,8 @@ The six parts are spaced evenly down the screen, whatever its height.
   over the background, and nothing but Gradient's foot goes to black. Up to half, white words keep 4.5 to 1 on it;
   above that it shines and they keep 3 to 1.
 - **Lyrics and the cover change places** in one crossfade (`CoverOrLyrics`): both stay in place, one comes in as the
-  other goes, with no gap. The cover fades by its alpha alone, so its shadow fades with it and never pops back.
+  other goes, with no gap. The cover on now playing has no shadow, so only the picture fades and nothing
+  around it changes.
 
 ## What isn't redrawn
 

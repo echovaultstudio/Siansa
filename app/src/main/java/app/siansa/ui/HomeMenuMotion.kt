@@ -5,10 +5,6 @@ package app.siansa.ui
  * from the drawing so they can be checked on their own.
  */
 
-/** The menu's spring: softer than the DJ bar's, about 0.4 s, with a touch of give at the end. */
-internal const val MENU_SPRING_DAMPING = 0.82f
-internal const val MENU_SPRING_STIFFNESS = 320f
-
 /** How far each notice chip shrinks towards its left end as the menu opens, before it's gone. */
 private const val CHIP_SHRINK = 0.4f
 

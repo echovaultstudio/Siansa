@@ -63,7 +63,7 @@ import app.siansa.ui.TextStyles
 @Composable
 fun Modifier.tvFocus(shape: Shape, onClick: () -> Unit, grow: Float = FOCUS_GROW): Modifier {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) grow else 1f, label = "tvFocus")
+    val scale by animateFloatAsState(if (focused) grow else 1f, app.siansa.ui.Motion.snappy(), label = "tvFocus")
     val ring = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent
     // Drawn over its neighbours while it's grown, so it never looks merged into the button beside it.
     return this

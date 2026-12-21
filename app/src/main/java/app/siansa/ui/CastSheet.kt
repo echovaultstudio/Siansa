@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
@@ -335,16 +336,16 @@ internal fun ChromecastSettingsContent() {
     }
 }
 
-/** One choice of a setting: a radio button, its name and a line on what it does. */
+/** One choice of a setting: the pick mark, its name and a line on what it does. */
 @Composable
 private fun SettingChoice(label: String, detail: String, selected: Boolean, tag: String, onPick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece))
-            .clickable(onClick = onPick).testTag(tag),
+            .selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onPick).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        RadioButton(selected = selected, onClick = onPick)
+        PickMark(selected, roomy = true)
         Column(Modifier.weight(1f)) {
             Text(label, style = TextStyles.Body)
             Text(
