@@ -122,15 +122,15 @@ Material switch or segmented button, so a new one can't move differently by mist
 
 ## Page buttons
 
-Every page that plays a list (an artist, album, playlist, mix, radio or card) has the same buttons, the **Play dock**,
+Every page that plays a list (an artist, album, playlist, mix, radio, card or genre) has the same buttons, the **Play dock**,
 under its picture and its name and details (an artist's name is on the picture), never over the picture:
 
 | Place | What stands there |
 |---|---|
 | **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
 | **Far left** | **+**, always. It opens the page's sheet. |
-| **Beside Play, left** | The **heart**, where the page has one (an artist, an album). |
-| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio). |
+| **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio, a genre). |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 
 The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
@@ -138,17 +138,17 @@ Play stays in the middle and + and Shuffle stay where they are on every other pa
 solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
-On an album, playlist, mix, radio or card page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
-**Continue from 8**), a description, and **New picks** under the details. The bar comes after it, then what belongs
-to the list, at the left edge: the sort, the songs and the sections. A genre, with its radio row, keeps its head at the
-left. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
+On an album, playlist, mix, radio, card or genre page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
+**Continue from 8**) and a description. The bar comes after it, then what belongs
+to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
 behind the page, the bar fades out going up into it.
 
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
 The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
-**Download** (when it has songs), **Add to queue**, **Add to playlist**. What only one page has (an album's Play next, rating and images; a mix's Save as
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only **Pin to Home**: its list
+is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
 playlist) comes after them.
 
 In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
