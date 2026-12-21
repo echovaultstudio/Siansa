@@ -445,7 +445,10 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                 // moves.
                                 CoverOrLyrics(
                                     lyricsOpen,
-                                    lyrics = { LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize()) },
+                                    // Ready behind the cover whenever the song has lyrics, so they show the moment the
+                                    // button is tapped, with nothing still loading.
+                                    ready = hasLyrics(songLyrics),
+                                    lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown) },
                                 ) {
                                     val coverFade = LocalCoverFade.current
                                     if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
@@ -1410,14 +1413,15 @@ internal val LocalCoverFade = androidx.compose.runtime.staticCompositionLocalOf<
 
 /**
  * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
- * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
+ * cross at Fast: the one comes in as the other goes, with no moment where neither shows. The lyrics are made [ready]
+ * behind the cover before they are asked for, so they open with their lines already there. The cover is always there and keeps
  * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover has no shadow
  * and fades itself through [LocalCoverFade], so nothing around it changes while it goes. Whichever side is more than half shown lies on top and takes every touch; the other is
  * hidden from TalkBack.
  */
 @Composable
-internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover: @Composable () -> Unit) {
-    val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.medium(), label = "coverOrLyrics")
+internal fun CoverOrLyrics(open: Boolean, ready: Boolean, lyrics: @Composable (shown: Boolean) -> Unit, cover: @Composable () -> Unit) {
+    val shown = androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.fast(), label = "coverOrLyrics")
     val lyricsLead = shown.value >= 0.5f
     val coverShown = remember(shown) { { 1f - shown.value } }
     Box {
@@ -1426,7 +1430,7 @@ internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover:
                 .zIndex(if (lyricsLead) 0f else 1f)
                 .then(if (lyricsLead) Modifier.clearAndSetSemantics { } else Modifier),
         ) { androidx.compose.runtime.CompositionLocalProvider(LocalCoverFade provides coverShown) { cover() } }
-        if (shown.value > 0f) {
+        if (ready || open || shown.value > 0f) {
             Box(
                 Modifier
                     .matchParentSize()
@@ -1435,7 +1439,7 @@ internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover:
                     // On top, it takes every touch in its square, so none reaches the cover under it.
                     .then(if (lyricsLead) Modifier.pointerInput(Unit) { } else Modifier.clearAndSetSemantics { })
                     .testTag("coverOrLyricsLyrics"),
-            ) { lyrics() }
+            ) { lyrics(open) }
         }
     }
 }

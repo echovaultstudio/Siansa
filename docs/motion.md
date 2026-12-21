@@ -38,7 +38,7 @@ For what a finger moves or lets go. None bounces but the last.
 
 | Pattern | How | Where |
 |---|---|---|
-| **Swap** | One crossfade at Medium, both in place, no gap | Cover and lyrics (`CoverOrLyrics`), a header's pictures, a restore's steps |
+| **Swap** | One crossfade, both in place, no gap: Medium, or Fast where a tap asks for it | A header's pictures, a restore's steps; cover and lyrics at Fast (`CoverOrLyrics`) |
 | **Page** | Fade through: the old page out in 90 ms, the new one in over 210 ms (`Motion.pageIn`, `pageOut`) | Between pages on the phone. The TV changes pages at once (issue #947) |
 | **Expand** | Grows down at Medium; its arrow turns with it (`Motion.expandIn`, `expandOut`) | A card or panel opening |
 | **Show** | In at Fast, out at Medium (`Motion.showIn`, `showOut`) | A scroll handle, a label |

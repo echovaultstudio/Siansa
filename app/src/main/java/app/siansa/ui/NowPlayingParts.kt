@@ -666,8 +666,9 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
  * don't use of a drag stops here.
  */
 @Composable
-fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    BackHandler(onBack = onClose)
+fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifier, shown: Boolean = true) {
+    // Made ready before it shows (so its lines are there the moment it opens), it takes Back only while shown.
+    BackHandler(enabled = shown, onBack = onClose)
     val graph = LocalGraph.current
     val position by rememberPosition()
     val lyrics by loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
