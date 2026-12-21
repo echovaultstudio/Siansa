@@ -175,8 +175,8 @@ draws each tile's small picture that way.
 
 ### Pinning a shortcut
 
-The **pin** at the top of an album, playlist, mix, radio, genre, your own card or a book, and beside the heart on an
-artist's page, puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
+**Pin to Home** in the **+** of an artist, album, playlist, mix, radio or your own card (the pin at the top of a genre
+or a book) puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
 remove it in Shortcuts' cog. A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any
 other of Siansa Beats' or this phone's mixes, and its shortcut always opens the newest one. Pinned shortcuts beyond
 the tiles Shortcuts shows are kept, and show when you give it more rows.
@@ -272,8 +272,8 @@ headphones or car into account. See [AI features](ai.md#situation).
 
 ## Saving a mix as a playlist
 
-Every mix, radio and Made for you card has a **Save as playlist** button next to **Add all to queue** (a filled
-circle with a plus; a song's own "Add to playlist" is an outlined one). Name it (the mix's name to start with) and
+Every mix, radio and Made for you card has **Save as playlist** in the sheet behind its **+** (see
+[The buttons under the picture](#the-buttons-under-the-picture)). Name it (the mix's name to start with) and
 choose **On your server**, so it syncs with your other apps, or **On this phone only**. You can save the play queue
 the same way, from the button next to **Up next** in now playing.
 
@@ -493,21 +493,30 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
   restarts: Playlists can be a grid while Music's Artists stay a list. Albums, Artists and Songs under Music each
   keep their own.
 
+## The buttons under the picture
+
+Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture: **Play** in
+the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
+**heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
+between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Surfaces**
+says.
+
+The **+** opens one sheet with the same four lines on every page, in the same order: **Pin to Home** (puts the page
+in Home's Shortcuts; tap again to take it out), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
+**Add to playlist** (one of yours, or a new one). A mix's songs are downloaded one by one. After those come what only
+that page has: a mix's **Save as playlist**, or an album's lines below.
+
 ## An album's page
 
-The **⊕** under the album's title opens everything you do with the album, in one sheet:
+The album's **+** has its own lines after the four every page has:
 
 - **Your rating**: tap a star to give the album that many; tap it again to take the rating off. It's kept on your
   server with OpenSubsonic's `setRating`, as for songs (see [Star ratings](playback.md#star-ratings)). Shown with star
   ratings on, on Navidrome and other Subsonic servers; Emby and Jellyfin keep no ratings.
 - **Play next**: the whole album after the song playing, in its order.
-- **Add to queue**: the whole album after what you queued before.
-- **Add to playlist**: the playlists to pick from, or a new one.
-- **Download** (or **Downloaded**, tap to remove): for listening without a connection. The line under the title says
-  **Downloaded**, or how far the download has got.
 - **Clear all images**: gets the album's pictures again from the server. Holding the cover does it too.
 
-Beside the ⊕ is the heart, for your favourite albums; on the right, similar albums, shuffle and Play.
+The line under the title says **Downloaded**, or how far the download has got.
 
 ## Long lists
 

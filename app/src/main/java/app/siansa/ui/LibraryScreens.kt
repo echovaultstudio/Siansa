@@ -356,9 +356,14 @@ fun AlbumScreen(nav: NavController, id: String) {
             pageScope.launch { pageSnack.showSnackbar("Album images cleared. Getting them again.") }
         }
     }
-    // The album's ⊕ (issue #1331): its sheet, with your rating, the queue, playlists, its download and its images.
+    // The album's + (issue #1331): its sheet, with Pin to Home, its download, the queue, playlists, your rating and its
+    // images (style kit › Page buttons).
     var albumSheet by remember { mutableStateOf(false) }
-    if (albumSheet && d != null) AlbumActionsSheet(fromServer?.album ?: d.album, d.songs, clearImages) { albumSheet = false }
+    val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
+    if (albumSheet && d != null) {
+        val album = fromServer?.album ?: d.album
+        AlbumActionsSheet(album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, album.name, album.coverArt) }) { albumSheet = false }
+    }
     val download = rememberAlbumDownload(d?.album, d?.songs)
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
@@ -416,11 +421,9 @@ fun AlbumScreen(nav: NavController, id: String) {
         },
         lastPlayed = pick?.let { it.lastIndex to "Last played · ${PickUps.whenLabel(it.at)}" },
         // The album's own bar, and Play continuing where you stopped (issue #965; was "Continue from", #367).
-        albumBar = true,
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
         offline = d?.album?.offlineItem(),
-        // A heart for favourite albums, starred in Navidrome (issue #275): beside Download, and in the title bar before
-        // Play once the buttons have scrolled away, as on an artist's page (it was at the top right).
+        // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
         rowExtras = { d?.album?.let { FavouriteAlbumButton(it) } },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
