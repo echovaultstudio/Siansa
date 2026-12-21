@@ -155,7 +155,7 @@ fun LikedScreen(nav: NavController) {
         },
         header = {
             CollectionByline(null, null, null, "${songs.valueOrNull()?.size ?: 0} songs")
-            SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) }
+            Box(Modifier.fillMaxWidth()) { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } }
         },
         offline = remember { likedOfflineItem() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
@@ -250,7 +250,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, glassPieceShape) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
@@ -259,7 +259,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 null,
                 if (d == null) "" else "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}",
             )
-            SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) }
+            // The sort is the list's, so it stays at the left, over the songs.
+            Box(Modifier.fillMaxWidth()) { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } }
         },
         // A phone playlist's songs download one by one (from their ⋮ menu); Downloads keeps Navidrome's playlists.
         offline = if (onPhone) null else d?.playlist?.offlineItem(),
@@ -542,7 +543,7 @@ fun MixScreen(nav: NavController, id: String) {
         header = {
             if (m != null) {
                 if (m.description.isNotBlank()) {
-                    Text(m.description, style = TextStyles.Detail)
+                    Text(m.description, style = TextStyles.Detail, textAlign = headAlign())
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.

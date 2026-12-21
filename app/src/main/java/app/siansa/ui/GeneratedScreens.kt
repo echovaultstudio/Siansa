@@ -307,7 +307,7 @@ fun MoodScreen(nav: NavController, text: String) {
         coverColour = colors.first,
         header = {
             if (r != null) {
-                Text(r.description, style = TextStyles.Detail)
+                Text(r.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
             PicksRow("From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""), onNewPicks = { round++ })

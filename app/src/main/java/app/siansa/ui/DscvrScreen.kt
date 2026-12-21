@@ -494,7 +494,7 @@ fun VibeScreen(nav: NavController, id: String) {
         },
         header = {
             if (vibe != null) {
-                Text(vibe.description, style = TextStyles.Detail)
+                Text(vibe.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
                 CollectionByline(
                     null, null, null,

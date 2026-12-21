@@ -1828,7 +1828,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // its bump. Not a favourite, a favourite, and an artist without songs of their own (no bump).
             Scene("artist_bar") {
                 Column(Modifier.padding(Space.Page)) {
-                    androidx.compose.material3.Text("12 releases · 140 songs")
+                    androidx.compose.material3.Text("12 releases · 140 songs", Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     listOf(false, true).forEach { on ->
                         app.siansa.ui.ArtistButtons(
                             heart = { app.siansa.ui.FavouriteHeart(on, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
@@ -1995,7 +1995,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // (the Design lab's Surfaces).
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-                    app.siansa.ui.CollectionByline("Thornhill", null, null, "Album · 2019", note = "Continue from 8")
+                    // Centred over the dock, as on the page.
+                    CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            app.siansa.ui.CollectionByline("Thornhill", null, null, "Album · 2019 · a long line of details that wraps onto two lines", note = "Continue from 8")
+                        }
+                    }
                     val heart: @Composable () -> Unit = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite", Modifier.size(28.dp)) } }
                     listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
                         CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
@@ -2255,12 +2260,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // drawn cover with its heart and New picks, the same on radios, mood playlists and cards.
             Scene("song_sort_and_picks") {
                 Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-                    Column {
-                        app.siansa.ui.CollectionByline(null, null, null, "Playlist · 100 songs · 6:41:38")
-                        app.siansa.ui.SongSortPicker(app.siansa.data.ListSort.DEFAULT, "Playlist order") {}
+                    // In a page's head under the dock: the details centred, the sort (the list's) at the left.
+                    CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            app.siansa.ui.CollectionByline(null, null, null, "Playlist · 100 songs · 6:41:38")
+                            Box(Modifier.fillMaxWidth()) { app.siansa.ui.SongSortPicker(app.siansa.data.ListSort.DEFAULT, "Playlist order") {} }
+                        }
+                        app.siansa.ui.PicksRow("Made for you · supercalifragilistic expialidocious sounds · 30 songs", onNewPicks = {})
+                        app.siansa.ui.PicksRow("Your card · 30 songs", onNewPicks = null)
                     }
-                    app.siansa.ui.PicksRow("Made for you · supercalifragilistic expialidocious sounds · 30 songs", onNewPicks = {})
-                    app.siansa.ui.PicksRow("Your card · 30 songs", onNewPicks = null)
                 }
             },
             // A genre's description: three lines and "Show more", or all of a short one.
