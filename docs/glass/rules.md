@@ -197,8 +197,8 @@ The six parts are spaced evenly down the screen, whatever its height.
   (`toBrightness`, `playingBrightness`), so a dark cover and a bright one give the same light. No layer of black lies
   over the background, and nothing but Gradient's foot goes to black. Up to half, white words keep 4.5 to 1 on it;
   above that it shines and they keep 3 to 1.
-- **Lyrics and the cover change places** by fading through: the one out first, quickly, then the other in, growing a
-  little. Never both half seen at once.
+- **Lyrics and the cover change places** in one crossfade (`CoverOrLyrics`): both stay in place, one comes in as the
+  other goes, with no gap. The cover fades by its alpha alone, so its shadow fades with it and never pops back.
 
 ## What isn't redrawn
 
