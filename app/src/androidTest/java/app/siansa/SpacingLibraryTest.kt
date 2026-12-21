@@ -185,6 +185,19 @@ class SpacingLibraryTest : SpacingCheck() {
         }
     }
 
+    /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
+    @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
+        var opened = 0
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onShuffle = {}, onPlay = {})
+            }
+        }
+        compose.onNodeWithTag("pagePlus").performClick()
+        compose.runOnIdle { assertEquals("The + opens the sheet", 1, opened) }
+        assertEquals("No Download on the dock", 0, compose.onAllNodesWithTag("pageDownload").fetchSemanticsNodes().size)
+    }
+
     /**
      * The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue and Add to playlist first, in that
      * order, with no gaps between lines; an album's own lines (Play next, its rating) after them.
@@ -466,13 +479,14 @@ class SpacingLibraryTest : SpacingCheck() {
             }
         }
         compose.waitForIdle()
-        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
+        // Measured from the dock's bump, which Play sits in the middle of.
+        val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
         val first = compose.onAllNodesWithTag("releaseTypeTabChosen")[0].getBoundsInRoot()
         assertTrue("No arrow", compose.onAllNodesWithTag("releaseTypesMore").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("releaseTypesFade", useUnmergedTree = true).assertExists()
         assertEven("The first pill at the page's edge", first.left, Space.Page, 1.dp)
         // 4 under the buttons, 4 of the bar's, and 6 of the pill's 48 dp touch area round its 36: 14 (the mockup had 12).
-        assertEven("The pills close under the buttons", first.top - play.bottom, Space.Medium + 2.dp, 1.dp)
+        assertEven("The pills close under the buttons", first.top - dock.bottom, Space.Medium + 2.dp, 1.dp)
     }
 
     /** Album page (issue #367): the last-played line is drawn behind its row, so the title keeps its even room. */

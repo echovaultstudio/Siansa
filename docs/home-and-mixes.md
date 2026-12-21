@@ -501,10 +501,11 @@ the middle, in a round bump of the bar; **+** always at the far left; **Shuffle*
 between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Surfaces**
 says.
 
-The **+** opens one sheet with the same four lines on every page, in the same order: **Pin to Home** (puts the page
+The **+** opens one sheet with the same lines on every page, in the same order: **Pin to Home** (puts the page
 in Home's Shortcuts; tap again to take it out), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
-**Add to playlist** (one of yours, or a new one). A mix's songs are downloaded one by one. After those come what only
-that page has: a mix's **Save as playlist**, or an album's lines below.
+**Add to playlist** (one of yours, or a new one). **Pin to Home** shows only where the page can be pinned, and
+**Download** only when it has songs. A mix's songs are downloaded one by one. After those come what only
+that page has: **Save as playlist** on a mix, radio or card, or an album's lines below.
 
 ## An album's page
 

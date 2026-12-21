@@ -118,7 +118,8 @@ On an album's page, the buttons under its picture: the **+** and the album's **h
 
 - **Play** carries on where you stopped, when you left the album part way: a ring round it shows how far you got,
   and the details line says **Continue from 8**. Press and hold Play to start from the first song instead.
-- The **plus** adds the whole album to a playlist you pick.
+- The **+** opens the page's sheet: **Pin to Home**, **Download**, **Add to queue** and **Add to playlist**, then
+  the album's own lines.
 - **Shuffle** plays the album shuffled.
 
 While you slide, the cover says **DJ mix**, as in now playing, and the rest of the page dims. Once your finger is on

@@ -129,15 +129,15 @@ straight under its picture and never over it:
 | **Far left** | **+**, always. It opens the page's sheet. |
 | **Beside Play, left** | The **heart**, where the page has one (an artist, an album). |
 | **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio). |
-| **Far right** | **Shuffle**, always. |
+| **Far right** | **Shuffle**, when the page has songs to play. |
 
 The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
 Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
-solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. A page with
-nothing to play yet shows the bar without its bump.
+solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
+nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
-The **+** sheet has the same four lines in the same order on every page: **Pin to Home**, **Download**, **Add to
-queue**, **Add to playlist**. What only one page has (an album's Play next, rating and images; a mix's Save as
+The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. What only one page has (an album's Play next, rating and images; a mix's Save as
 playlist) comes after them.
 
 In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`

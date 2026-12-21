@@ -345,7 +345,9 @@ private fun ArtistContent(nav: NavController, id: String) {
                             details = about,
                             cover = artistCover ?: "ar-${p.artist.id}",
                             pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
-                            offline = p.artist.offlineItem(),
+                            // Their own releases download as the artist, so a refresh brings new ones. Credited songs alone
+                            // download one by one: the artist's item holds only their own releases.
+                            offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
                             songs = playable,
                             onDismiss = { sheet = false },
                             roundCover = true,
