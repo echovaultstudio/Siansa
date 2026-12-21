@@ -93,6 +93,9 @@ object Motion {
     /** A turn at an even pace, for what goes round. */
     val Even: Easing = LinearEasing
 
+    /** Winding down from a turn: starts gently, so nothing speeds up before it slows to rest. */
+    val Settle: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
     /** A press, a dim, a label, a thumb. */
     fun <T> fast(): FiniteAnimationSpec<T> = tween(FAST, easing = Standard)
 
@@ -102,14 +105,20 @@ object Motion {
     /** Colours, big pictures. */
     fun <T> slow(): FiniteAnimationSpec<T> = tween(SLOW, easing = Standard)
 
+    /** A fade of its own [length], on the standard curve: a highlight that stays a moment. */
+    fun <T> fade(length: Int): FiniteAnimationSpec<T> = tween(length, easing = Standard)
+
+    /** Winding down over [length] from a turn to rest ([Settle]). */
+    fun <T> settle(length: Int): FiniteAnimationSpec<T> = tween(length, easing = Settle)
+
     /** Something coming in: it slows down as it lands. [after]: once what it replaces has gone. */
     fun <T> enter(length: Int = MEDIUM, after: Int = 0): FiniteAnimationSpec<T> = tween(length, delayMillis = after, easing = In)
 
     /** Something leaving: quick, speeding up as it goes. */
     fun <T> exit(length: Int = FAST): FiniteAnimationSpec<T> = tween(length, easing = Out)
 
-    /** Back to its place after a finger lets go, and rows or pages that glide to theirs: no bounce. */
-    fun <T> drag(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 700f)
+    /** Back to its place after a finger lets go, and rows or pages that glide to theirs: no bounce at all. */
+    fun <T> drag(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 700f)
 
     /** What slides up from the bottom and follows the finger: the queue, the player, the DJ bar. Calm, no bounce. */
     fun <T> sheet(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 450f)
@@ -180,7 +189,10 @@ class Buzz internal constructor(private val haptics: androidx.compose.ui.hapticf
     /** A hold has taken. */
     fun hold() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
 
-    /** Something was done by a gesture: a swipe let go past its line, a pull far enough. */
+    /**
+     * Something was done by a gesture: a swipe let go past its line, a pull far enough. Felt as [hold] for now: the
+     * Compose version Siansa stays on (issue #23) has no confirm buzz of its own; it gets one when Compose moves on.
+     */
     fun confirm() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
 }
 

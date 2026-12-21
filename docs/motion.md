@@ -21,10 +21,11 @@ Material 3's short3, medium2 and long2.
 | `Motion.In` (`Motion.enter`) | Something coming in: it slows down as it lands |
 | `Motion.Out` (`Motion.exit`) | Something leaving: Fast, speeding up as it goes |
 | `Motion.Even` | A turn at an even pace |
+| `Motion.Settle` (`Motion.settle`) | Winding down from a turn: starts gently, slows to rest |
 
 ## Springs
 
-For what a finger moves or lets go. None bounces but the last.
+For what a finger moves or lets go. Only `gentle` (a hint) and `bounce` bounce.
 
 | Name | For |
 |---|---|
@@ -46,8 +47,8 @@ For what a finger moves or lets go. None bounces but the last.
 | **Scroll** | Medium, where the scroll takes a length | To a chosen pill, year or spot. A list scrolling to a row uses Compose's own glide, which takes none |
 | **Busy** | One turn in 1.2 s (`Motion.busy`) | Syncing, checking |
 | **Ambient** | Very slow, there and back or round (`Motion.ambient`) | Glow's lights, a glint, the TV's wave |
-| **Record** | A turn in 1.8 s, 700 ms to wind down | Home's pull to load, the TV's logo |
-| **Highlight** | Stays, then fades over 1.5 s | A setting just found |
+| **Record** | A turn in 1.8 s, then 700 ms to wind down on `Motion.settle` | Home's pull to load, the TV's logo |
+| **Highlight** | Stays, then fades over 1.5 s (`Motion.fade`) | A setting just found |
 
 ## Buzzes
 
@@ -57,7 +58,7 @@ For what a finger moves or lets go. None bounces but the last.
 |---|---|
 | `tick` | Something passes under a dragging finger: a letter, a row's place, a step |
 | `hold` | A hold has taken (`holdClickable` gives it by itself) |
-| `confirm` | A gesture did something: a swipe let go past its line, a pull far enough |
+| `confirm` | A gesture did something: a swipe let go past its line, a pull far enough. Felt as `hold` for now: the Compose version Siansa stays on has no confirm buzz of its own |
 
 ## With animations off
 
@@ -67,6 +68,7 @@ what loops stands still. `motionOn()` is the one place that asks.
 ## Adding or changing motion
 
 - Use a name from this page. A call that names nothing of the kit's fails the test.
+- A vibration of its own (`QueueHaptics`, the queue swipe's click) says `// motion: exact` and why.
 - A line that must be exact (a row that follows the finger with no animation) says `// motion: exact` and why.
 - Something the kit lacks is added to `Motion.kt` and to this page, in a pull request of its own. `Motion.kt`, this
   page and the test have an owner (`.github/CODEOWNERS`), so the kit never changes without a review.

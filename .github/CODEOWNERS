@@ -1,4 +1,5 @@
-# The motion kit and the controls kit change only with a review (docs/motion.md, docs/controls.md).
+# The motion kit, and the lists of every control, change only with a review (docs/motion.md, docs/controls.md).
+# A new control has to be added to ControlsPolicyTest, so it is reviewed here too.
 /app/src/main/java/app/siansa/ui/Motion.kt @Th3K1ngP1n
 /app/src/test/java/app/siansa/ui/MotionPolicyTest.kt @Th3K1ngP1n
 /app/src/test/java/app/siansa/ui/ControlsPolicyTest.kt @Th3K1ngP1n

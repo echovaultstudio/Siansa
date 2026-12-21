@@ -388,7 +388,7 @@ fun SiansaRoot() {
                 modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
                     if ((glass > 0f || miniGlass > 0f) && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
                 ),
-                // Quick cross-fades between pages instead of the default slow ones.
+                // Pages fade through: the old one out quickly, then the new one in (docs/motion.md, Page).
                 enterTransition = { Motion.pageIn() },
                 exitTransition = { Motion.pageOut() },
                 popEnterTransition = { Motion.pageIn() },

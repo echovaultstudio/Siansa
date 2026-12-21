@@ -1,5 +1,5 @@
 ### Changed
-- **Everything moves at one of three speeds.** Fades, slides, colours and springs across the app now share the same few timings, so pages feel even.
+- **Fades and slides share three speeds.** Fades, slides and colour changes across the app use the same three timings, and what a finger lets go of settles the same way everywhere, so pages feel even.
 - **Pills are the same everywhere.** Filters, tags, notices and chips have one size and shape on every page.
 - **Choice bars glide in one colour.** No lighter patch where you pressed, and a long name is broken into even lines.
 - **Tap Your Library or Flow again to go back to the top**, as on Home.

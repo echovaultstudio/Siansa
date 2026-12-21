@@ -666,13 +666,15 @@ internal fun AboutRating(stars: Int, line: Boolean, onRate: (Int) -> Unit) {
  * don't use of a drag stops here.
  */
 @Composable
-fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifier, shown: Boolean = true) {
+fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifier, shown: Boolean = true, given: Load<app.siansa.data.Lyrics?>? = null) {
     // Made ready before it shows (so its lines are there the moment it opens), it takes Back only while shown.
     BackHandler(enabled = shown, onBack = onClose)
     val graph = LocalGraph.current
     // Polled only while shown: made ready behind the cover, the lyrics read the position once and wait.
     val position by rememberPosition(polling = shown)
-    val lyrics by loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
+    // The lyrics now playing has loaded already ([given]): asked of the server once, not again here.
+    val own = if (given == null) loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }.value else null
+    val lyrics = given ?: own ?: Load.Loading
     val colors = LyricsTextColors
     val close by rememberUpdatedState(onClose)
     val pull = remember {
@@ -753,12 +755,19 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
             }
             val listState = rememberLazyListState()
             val current = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= position }
-            LaunchedEffect(current) { if (current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
+            // On opening, straight to where the song is now, read afresh (the position kept while hidden is old);
+            // from then on, a glide to each new line.
+            LaunchedEffect(shown) {
+                if (!shown) return@LaunchedEffect
+                val now = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= graph.player.positionMs() }
+                if (now >= 0) listState.scrollToItem(max(0, now - 2))
+            }
+            LaunchedEffect(current) { if (shown && current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Space.Page)) {
                 itemsIndexed(loaded.lines) { index, line ->
                     // Word-timed lyrics: the line playing now fills in word by word (or syllable by syllable).
                     if (index == current && line.words.isNotEmpty()) {
-                        KaraokeLine(line, loaded.lines.getOrNull(index + 1)?.startMs, colors, Modifier.fillMaxWidth().clickable { line.startMs?.let { graph.player.seekTo(it) } }.padding(vertical = Space.Small))
+                        KaraokeLine(line, loaded.lines.getOrNull(index + 1)?.startMs, colors, Modifier.fillMaxWidth().clickable { line.startMs?.let { graph.player.seekTo(it) } }.padding(vertical = Space.Small), shown = shown)
                         return@itemsIndexed
                     }
                     Text(
@@ -859,10 +868,12 @@ const val LAST_WORD_MS = 900L
  * stepping; only the drawing updates, not the layout.
  */
 @Composable
-private fun KaraokeLine(line: app.siansa.data.LyricLine, lineEndMs: Long?, colors: LyricsColors, modifier: Modifier) {
+private fun KaraokeLine(line: app.siansa.data.LyricLine, lineEndMs: Long?, colors: LyricsColors, modifier: Modifier, shown: Boolean = true) {
     val graph = LocalGraph.current
     val sung = remember(line) { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    LaunchedEffect(line) {
+    // Sung word by word only while the lyrics show: behind the cover, nothing is sampled.
+    LaunchedEffect(line, shown) {
+        if (!shown) return@LaunchedEffect
         var base = graph.player.positionMs()
         var baseAt = 0L
         while (true) {

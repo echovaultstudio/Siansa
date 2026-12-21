@@ -448,7 +448,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                     // Ready behind the cover whenever the song has lyrics, so they show the moment the
                                     // button is tapped, with nothing still loading.
                                     ready = hasLyrics(songLyrics),
-                                    lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown) },
+                                    lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown, given = lyrics) },
                                 ) {
                                     val coverFade = LocalCoverFade.current
                                     if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })

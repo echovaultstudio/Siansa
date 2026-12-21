@@ -79,7 +79,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   with no spec of the kit's: `MotionPolicyTest` fails on them. What the kit lacks is added to it first, in a pull
   request of its own.
 - Controls kit (docs/controls.md): a pill is `SiansaPill` or `SiansaChip`; on or off is `SiansaSwitch` (the knob
-  stretches as it slides, then lands round); pick one is `PickBar`, or a list with `PickMark`; a checkbox only ticks
+  stretches as it slides, then lands round); pick one is `PickBar` (`GlassPickBar` on glass, `MoodSegment` in Flow), or
+  a list with `PickMark`; a checkbox only ticks
   rows in a list. Never Material's chips, switch, radio or segmented buttons: `ControlsPolicyTest` and
   `DesignSetPolicyTest` fail on them.
 - **A new toggle, choice bar, checkbox or pick list is added only with a review.** Each is counted in the lists in

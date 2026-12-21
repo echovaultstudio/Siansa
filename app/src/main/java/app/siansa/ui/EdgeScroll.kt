@@ -349,7 +349,7 @@ private fun BoxScope.ScrollRail(edge: EdgeScroll, top: Dp?, labelAt: (Int) -> St
  *
  * While a finger holds the bar, [heldAt] gives its height in the bar (from the bar's own coordinates, or null): the
  * thumb's middle, and the bubble with it, sit right under the finger, as the A to Z bar's bubble does. When the finger
- * lets go, the thumb glides back to where the list is ([Motion.PillLead]); with Android's animations off it jumps there.
+ * lets go, the thumb glides back to where the list is ([Motion.drag]); with Android's animations off it jumps there.
  */
 @Composable
 internal fun Rail(
@@ -381,7 +381,7 @@ internal fun Rail(
     LaunchedEffect(target, holding) {
         when {
             holding -> { settling = moves; top.snapTo(target.toFloat()) }
-            settling -> { top.animateTo(target.toFloat(), Motion.snappy()); settling = false }
+            settling -> { top.animateTo(target.toFloat(), Motion.drag()); settling = false }
             else -> top.snapTo(target.toFloat())
         }
     }

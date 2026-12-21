@@ -61,16 +61,23 @@ class MotionPolicyTest {
             row.animateItem(fadeInSpec = null) // motion: exact (follows the finger)
             // tween(100) in a comment is fine.
             val e = FastOutSlowInEasing.transform(t)
+            row.animateItem(fadeInSpec = null, placementSpec = null)
+            fun lift() = offset.animateTo(1f)
+            internal suspend fun Animatable<Float, *>.animateTo(target: Float) {}
+            vibrator.vibrate(VibrationEffect.createOneShot(30, 255))
+            QueueHaptics.vibrate(context, QueueHaptics.Kind.START)
+            val f by transition.animateColor(label = "f") { Color.Red }
         """.trimIndent()
         assertEquals(listOf(1, 8, 16), MotionPolicy.ownSpecs(code).map { it.line })
-        assertEquals(listOf(1, 2, 4, 8, 9, 11), MotionPolicy.unnamed(code).map { it.line })
-        assertEquals(listOf(13), MotionPolicy.ownBuzz(code).map { it.line })
+        assertEquals(listOf(1, 2, 4, 8, 9, 11, 17, 18, 22), MotionPolicy.unnamed(code).map { it.line })
+        assertEquals(listOf(13, 20), MotionPolicy.ownBuzz(code).map { it.line })
     }
 
     @Test fun theKitHasItsThreeLengths() {
         assertEquals(listOf(150, 300, 500), listOf(Motion.FAST, Motion.MEDIUM, Motion.SLOW))
-        // No bounce in what follows a finger; the one bouncy spring is the kit's own.
-        listOf(Motion.drag<Float>(), Motion.sheet(), Motion.snappy()).forEach { assertTrue(it.dampingRatio >= 0.9f) }
+        // No bounce in what follows a finger (none at all when it goes back to its place); the bouncy ones are named.
+        assertEquals(1f, Motion.drag<Float>().dampingRatio)
+        listOf(Motion.sheet<Float>(), Motion.snappy()).forEach { assertTrue(it.dampingRatio >= 0.9f) }
         assertTrue(Motion.bounce<Float>().dampingRatio < 0.6f)
     }
 }
@@ -86,13 +93,13 @@ internal object MotionPolicy {
 
     private fun skipped(line: String) = line.contains(EXACT) || line.trimStart().let { it.startsWith("import ") || it.startsWith("*") || it.startsWith("/*") || it.startsWith("//") }
 
-    private val own = Regex("""(?<![A-Za-z0-9_.])(?:androidx\.compose\.animation\.core\.)?(tween|spring|keyframes|infiniteRepeatable|snap|CubicBezierEasing)\s*[<({]|\b(FastOutSlowInEasing|LinearOutSlowInEasing|FastOutLinearInEasing|LinearEasing|EaseIn\w*|EaseOut\w*)\b""")
+    private val own = Regex("""(?<![A-Za-z0-9_.])(?:androidx\.compose\.animation\.core\.)?(tween|spring|keyframes|infiniteRepeatable|repeatable|snap|CubicBezierEasing|TweenSpec|SpringSpec)\s*[<({]|\b(FastOutSlowInEasing|LinearOutSlowInEasing|FastOutLinearInEasing|LinearEasing|EaseIn\w*|EaseOut\w*)\b""")
 
     /** A length, a curve or a spring written where it is used. */
     fun ownSpecs(source: String): List<Found> =
         lines(source).mapIndexedNotNull { i, l -> if (!skipped(l) && own.containsMatchIn(code(l))) Found(i + 1, l.trim()) else null }
 
-    private val calls = Regex("""(?<![A-Za-z0-9_])(animate(?:Float|Dp|Color|Int|IntOffset|Offset|Size|Value)AsState|animateTo|animateFloat|Crossfade|AnimatedVisibility|AnimatedContent|animateContentSize|animateItem|animateScrollTo|animateScrollBy)\s*\(""")
+    private val calls = Regex("""(?<![A-Za-z0-9_])(animate(?:Float|Dp|Color|Int|IntOffset|Offset|Size|Value)AsState|animateTo|animateFloat|animateColor|animateValue|animateRect|animateDecay|Crossfade|AnimatedVisibility|AnimatedContent|animateContentSize|animateItem|animateScrollTo|animateScrollBy)\s*\(""")
 
     /** An animation whose call names nothing of the kit's, so it runs at Compose's own pace. */
     fun unnamed(source: String): List<Found> {
@@ -100,15 +107,19 @@ internal object MotionPolicy {
         return calls.findAll(source).mapNotNull { m ->
             val line = starts.indexOfLast { it <= m.range.first }
             val text = lines(source)[line]
-            if (skipped(text) || text.substringBefore(m.value).contains("//") || text.contains("fun ")) return@mapNotNull null
+            val before = text.substringBefore(m.value)
+            // A declaration of one (`fun …animateTo(`) is no call; a call on a one-line function body is.
+            if (skipped(text) || before.contains("//") || Regex("""\bfun\s+[^=(]*$""").containsMatchIn(before)) return@mapNotNull null
             val args = source.substring(m.range.last + 1, closing(source, m.range.last))
-            if (args.contains("Motion.") || args.contains("Spec = null")) null else Found(line + 1, text.trim())
+            if (args.contains("Motion.")) null else Found(line + 1, text.trim())
         }.toList()
     }
 
-    /** A buzz asked of the phone directly. */
+    private val buzz = Regex("""performHapticFeedback\(|\.vibrate\(\s*VibrationEffect|VibrationEffect\.create""")
+
+    /** A buzz asked of the phone directly, through Compose or through Android's vibrator. */
     fun ownBuzz(source: String): List<Found> =
-        lines(source).mapIndexedNotNull { i, l -> if (!skipped(l) && code(l).contains("performHapticFeedback(")) Found(i + 1, l.trim()) else null }
+        lines(source).mapIndexedNotNull { i, l -> if (!skipped(l) && buzz.containsMatchIn(code(l))) Found(i + 1, l.trim()) else null }
 
     /** Where the bracket opened at [open] closes. */
     private fun closing(text: String, open: Int): Int {

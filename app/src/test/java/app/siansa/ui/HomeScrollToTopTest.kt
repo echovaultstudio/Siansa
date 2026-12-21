@@ -40,7 +40,7 @@ class HomeScrollToTopTest {
         assertTrue(tabTapScrollsToTop("dscvr", "dscvr"))
         // From another tab, or from a page opened from it, the tap only goes back.
         assertFalse(tabTapScrollsToTop("home", "library"))
-        assertFalse(tabTapScrollsToTop("album/1", "library"))
+        assertFalse(tabTapScrollsToTop("album/{id}", "library"))
         // Search answers the tap its own way.
         assertFalse(tabTapScrollsToTop("search", "search"))
         // A tap asks its own tab alone.

@@ -697,10 +697,16 @@ internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
 
-/** Your Library's filters and an album's tags: the pill ([SiansaPill]). A tag has the edge alone, a step below the filters. */
+/**
+ * Your Library's filters and an album's tags: the pill ([SiansaPill]). A filter says whether it's chosen; a tag only
+ * opens a page, and has the edge alone, a step below the filters.
+ */
 @Composable
 internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
-    SiansaPill(text, onClick, outlined = outlined, chosenFill = Selected, onChosenFill = OnSelected, selected = if (active) true else null, textTag = "libraryPill")
+    SiansaPill(
+        text, onClick, Modifier.testTag("libraryPill"),
+        outlined = outlined, chosenFill = Selected, onChosenFill = OnSelected, selected = if (outlined && !active) null else active,
+    )
 }
 
 @Composable

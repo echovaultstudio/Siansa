@@ -128,7 +128,7 @@ internal fun SettingsGroup(
     val asked = remember(tag) { SettingsFocus.take(tag) }
     var lit by remember { mutableStateOf(asked) }
     val glow by androidx.compose.animation.core.animateFloatAsState(
-        if (lit) 1f else 0f, label = "lit", animationSpec = if (lit) Motion.held() else Motion.turn(Motion.HIGHLIGHT),
+        if (lit) 1f else 0f, label = "lit", animationSpec = if (lit) Motion.held() else Motion.fade(Motion.HIGHLIGHT),
     )
     val bring = remember { BringIntoViewRequester() }
     LaunchedEffect(asked) {
@@ -280,6 +280,7 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
                     .selectable(selected = on, interactionSource = null, indication = null, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .focusRing(MaterialTheme.shapes.small)
                     .padding(horizontal = Space.Tight, vertical = Space.Tight)
                     .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,

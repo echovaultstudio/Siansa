@@ -149,8 +149,8 @@ fun ReleaseTypeTabs(
 private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onFill: Color, modifier: Modifier, onClick: () -> Unit) {
     SiansaPill(
         text, onClick,
-        modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
-        selected = active, ink = ink, chosenFill = fill, onChosenFill = onFill,
+        modifier.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
+        selected = active, ink = ink, chosenFill = fill, onChosenFill = onFill, role = Role.Tab,
     )
 }
 

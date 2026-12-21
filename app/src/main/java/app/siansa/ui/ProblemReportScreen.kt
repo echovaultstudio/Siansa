@@ -210,7 +210,8 @@ internal fun ReportBody(
         )
         }
         Row(
-            Modifier.fillMaxWidth().toggleable(value = repeated, enabled = logging, role = Role.Switch, onValueChange = onRepeated).testTag("report-repeated"),
+            Modifier.fillMaxWidth().toggleable(value = repeated, enabled = logging, role = Role.Switch, onValueChange = onRepeated)
+                .focusRing(MaterialTheme.shapes.small).testTag("report-repeated"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail, modifier = Modifier.weight(1f))

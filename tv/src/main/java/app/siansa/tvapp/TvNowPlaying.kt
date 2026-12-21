@@ -253,7 +253,7 @@ internal fun TvBrand(modifier: Modifier = Modifier, spinning: Boolean = false) {
                 turn.animateTo(turn.value + FULL_TURN, app.siansa.ui.Motion.turn(app.siansa.ui.Motion.RECORD_TURN))
             }
         } else {
-            turn.animateTo(restingTurn(turn.value), app.siansa.ui.Motion.enter(app.siansa.ui.Motion.RECORD_STOP))
+            turn.animateTo(restingTurn(turn.value), app.siansa.ui.Motion.settle(app.siansa.ui.Motion.RECORD_STOP))
             turn.snapTo(0f)
         }
     }

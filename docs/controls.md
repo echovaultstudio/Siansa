@@ -1,11 +1,13 @@
 # Controls kit
 
-Each job has one control, and each control is one piece. `ControlsPolicyTest` fails on any other.
+Each job has one control, and each control is one piece. `ControlsPolicyTest` fails on Material's own controls, and
+counts every control in the app, whether made from a piece or by hand with a role (a row with `Role.Switch`,
+`Role.RadioButton` or `Role.Checkbox`), so a new one is never added unnoticed.
 
 | Job | Control | Piece | Never |
 |---|---|---|---|
 | A word on a small rounded button: a filter, a tag, a notice, a chip | **Pill** | `SiansaPill`, or `SiansaChip` when it carries an icon of its own | Material's chips |
-| On or off | **Switch** | `SiansaSwitch`, on a row through `SwitchRow`, `SwitchLine` or `StyleSwitchRow` | Material's switch, a checkbox |
+| On or off | **Switch** | `SiansaSwitch`, on a row through `SwitchRow` or `SwitchLine` | Material's switch, a checkbox |
 | Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Flow | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
 | Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
@@ -34,9 +36,11 @@ The knob stretches as it slides and lands round (docs/motion.md). Its colours ch
 
 ## Adding a control
 
-Every toggle, choice bar, checkbox and pick list is counted, file by file, in the lists in `ControlsPolicyTest`. A new
-one fails the test until its list is brought up to date. That file, the kit's pieces' docs and this page have an owner
-(`.github/CODEOWNERS`), so a control is never added without a review.
+Every toggle, choice bar, checkbox and pick list is counted, file by file, in the lists in `ControlsPolicyTest`, and so
+is every row given a control's role by hand. A new one fails the test until its list is brought up to date. That test
+and this page have an owner (`.github/CODEOWNERS`), so a control is never added without a review. The pieces
+themselves (`SiansaPill`, `PickBar`…) are changed like any other code: a change to how one looks or moves is reviewed
+in its pull request, not through the owner file.
 
 Before adding one, say in the pull request: what it is for, why none there already does that job, and which control
 from the table it is.

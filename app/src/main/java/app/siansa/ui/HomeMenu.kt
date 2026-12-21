@@ -374,7 +374,7 @@ fun HomeMenuButton(
 }
 
 /**
- * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once a second while it
+ * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once in 1.2 s (the kit's busy turn) while it
  * runs (still, with the phone's animations off), or a whole ring in the problem colour once it failed.
  */
 @Composable

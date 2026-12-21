@@ -364,8 +364,8 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
     androidx.compose.animation.AnimatedVisibility(
         visible = label != null,
         modifier = modifier,
-        enter = androidx.compose.animation.fadeIn(Motion.fast()),
-        exit = androidx.compose.animation.fadeOut(Motion.fast()),
+        enter = Motion.showIn(),
+        exit = Motion.showOut(),
     ) {
         val shown = last ?: return@AnimatedVisibility
         val ready = shown.armed && shown.why == null

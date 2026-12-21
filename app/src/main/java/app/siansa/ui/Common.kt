@@ -1441,9 +1441,9 @@ object QueueHaptics {
         val e = effect(kind, Build.VERSION.SDK_INT)
         runCatching {
             if (Build.VERSION.SDK_INT >= 29 && e.predefined != null) {
-                vibrator.vibrate(VibrationEffect.createPredefined(e.predefined))
+                vibrator.vibrate(VibrationEffect.createPredefined(e.predefined)) // motion: exact (the queue swipe's own click, issue #915)
             } else {
-                vibrator.vibrate(VibrationEffect.createOneShot(e.pulseMs, VibrationEffect.DEFAULT_AMPLITUDE))
+                vibrator.vibrate(VibrationEffect.createOneShot(e.pulseMs, VibrationEffect.DEFAULT_AMPLITUDE)) // motion: exact (as above)
             }
         }.onFailure { AppLog.w("Queue", "Vibration failed: ${it.javaClass.simpleName}") }
     }

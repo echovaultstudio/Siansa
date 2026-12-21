@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.semantics.role
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -323,8 +324,10 @@ private val SKELETON_WIDTHS = listOf(IconSize.TapArea * 4, IconSize.TapArea * 3,
  *
  * `ControlsPolicyTest` fails on a pill or chip built any other way.
  *
- * [selected] null: a pill that is only pressed (a notice, a tag that opens a page). [outlined]: the edge alone, a step
- * below the filled ones. [ink]: the colour of its word, for a pill on a picture.
+ * [selected] null: a pill that is only pressed (a notice, a tag that opens a page); otherwise TalkBack reads it as
+ * [role], a checkbox unless the row is tabs. [outlined]: the edge alone, a step below the filled ones. [ink]: the
+ * colour of its word, for a pill on a picture; [fill], its own fill where the Surfaces' one would not read (on a
+ * cover).
  */
 @Composable
 fun SiansaPill(
@@ -339,9 +342,10 @@ fun SiansaPill(
     onChosenFill: Color = OnSelected,
     outlined: Boolean = false,
     enabled: Boolean = true,
-    textTag: String? = null,
+    fill: Color? = null,
+    role: Role = Role.Checkbox,
 ) {
-    PillBody(onClick, modifier, selected, ink, chosenFill, onChosenFill, outlined, enabled) {
+    PillBody(onClick, modifier, selected, ink, chosenFill, onChosenFill, outlined, enabled, fill, role) {
         if (icon != null) Icon(icon, null, Modifier.size(IconSize.Small), tint = if (iconTint == Color.Unspecified) androidx.compose.material3.LocalContentColor.current else iconTint)
         Text(
             text,
@@ -349,7 +353,6 @@ fun SiansaPill(
             maxLines = 1,
             softWrap = false,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = if (textTag != null) Modifier.testTag(textTag) else Modifier,
         )
     }
 }
@@ -368,7 +371,7 @@ fun SiansaChip(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
-    PillBody(onClick, modifier, selected, MaterialTheme.colorScheme.onSurface, Selected, OnSelected, outlined = false, enabled = enabled) {
+    PillBody(onClick, modifier, selected, MaterialTheme.colorScheme.onSurface, Selected, OnSelected, outlined = false, enabled = enabled, ownFill = null, role = Role.Checkbox) {
         leadingIcon?.let { Box(Modifier.size(IconSize.Small), contentAlignment = Alignment.Center) { it() } }
         androidx.compose.material3.ProvideTextStyle(TextStyles.Detail.medium, label)
         trailingIcon?.let { Box(Modifier.size(IconSize.Small), contentAlignment = Alignment.Center) { it() } }
@@ -396,10 +399,12 @@ private fun PillBody(
     onChosenFill: Color,
     outlined: Boolean,
     enabled: Boolean,
+    ownFill: Color?,
+    role: Role,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val chosen = selected == true
-    val fill = if (chosen) chosenFill else if (outlined) Color.Transparent else glassPillFill(ink)
+    val fill = if (chosen) chosenFill else if (outlined) Color.Transparent else ownFill ?: glassPillFill(ink)
     val words = (if (chosen) onChosenFill else ink).let { if (enabled) it else it.copy(alpha = PILL_OFF) }
     // With solid pills an outlined one still has its line: it is all it has.
     val edge = if (chosen) null else glassPillEdge(ink)
@@ -407,7 +412,10 @@ private fun PillBody(
     if (selected == null) {
         androidx.compose.material3.Surface(onClick = onClick, modifier = modifier, enabled = enabled, shape = CircleShape, color = fill, contentColor = words, border = edge) { PillContent(content) }
     } else {
-        androidx.compose.material3.Surface(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled, shape = CircleShape, color = fill, contentColor = words, border = edge) { PillContent(content) }
+        androidx.compose.material3.Surface(
+            selected = selected, onClick = onClick, modifier = modifier.semantics { this.role = role }, enabled = enabled,
+            shape = CircleShape, color = fill, contentColor = words, border = edge,
+        ) { PillContent(content) }
     }
 }
 

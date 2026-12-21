@@ -55,6 +55,10 @@ internal fun BadBlendButton(modifier: Modifier = Modifier) {
             }
         },
         modifier = modifier.testTag("badBlend"),
+        // A dark fill of its own under white words, so it reads on any cover.
         ink = Color.White,
+        fill = Color.Black.copy(alpha = BAD_BLEND_FILL),
     )
 }
+
+private const val BAD_BLEND_FILL = 0.6f

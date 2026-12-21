@@ -15,8 +15,9 @@ import java.io.File
  *   never Material's radio button or segmented button.
  * - Pick many in a list is the checkbox, and only there.
  *
- * Every toggle, choice bar, checkbox and pick list in the app is counted in the lists below. A new one fails this
- * test until it is added here, and this file has an owner (`.github/CODEOWNERS`), so a control is never added
+ * Every toggle, choice bar, checkbox and pick list in the app is counted in the lists below, and so is every row
+ * given a control's role by hand (`Role.Switch`, `Role.RadioButton`, `Role.Checkbox`). A new one fails this test
+ * until it is added here, and this file has an owner (`.github/CODEOWNERS`), so a control is never added
  * without a review.
  */
 class ControlsPolicyTest {
@@ -115,9 +116,32 @@ class ControlsPolicyTest {
 
     @Test fun everyPickListIsOnTheList() = listed("pick list", ControlsPolicy.PICK_MARKS, pickMarks)
 
+    /** Rows given a control's role by hand (a whole row that switches, a cell of a choice bar): counted the same way. */
+    private val roles = mapOf(
+        "ArrangeHome.kt" to 2,
+        "ArtistDiscovery.kt" to 1,
+        "CardScreens.kt" to 1,
+        "CastSheet.kt" to 1,
+        "GlassPieces.kt" to 4,
+        "HomeSources.kt" to 2,
+        "Motion.kt" to 1,
+        "NoticeColours.kt" to 2,
+        "PlaylistEditing.kt" to 1,
+        "ProblemReportScreen.kt" to 1,
+        "RowSettingsParts.kt" to 3,
+        "SettingsKit.kt" to 2,
+        "SettingsPages.kt" to 1,
+        "ThemesScreen.kt" to 3,
+        "TvSetupSheet.kt" to 2,
+        "VibesScreens.kt" to 2,
+        "YourColour.kt" to 1,
+    )
+
+    @Test fun everyRowWithAControlsRoleIsOnTheList() = listed("row with a control's role", ControlsPolicy.ROLES, roles, ControlsPolicy::countRoles)
+
     /** Each file has as many of a control as the list says: a new one is added to the list, with a review. */
-    private fun listed(what: String, names: String, list: Map<String, Int>) {
-        val found = sources().associate { it.name to ControlsPolicy.count(it.readText(), names) }.filterValues { it > 0 }
+    private fun listed(what: String, names: String, list: Map<String, Int>, count: (String, String) -> Int = ControlsPolicy::count) {
+        val found = sources().associate { it.name to count(it.readText(), names) }.filterValues { it > 0 }
         val differs = (found.keys + list.keys).sorted().filter { found[it] != list[it] }.map { "$it: ${found[it] ?: 0} in the code, ${list[it] ?: 0} on the list" }
         if (differs.isNotEmpty()) {
             fail(
@@ -144,6 +168,7 @@ class ControlsPolicyTest {
         """.trimIndent()
         assertEquals(listOf(1, 2, 3, 10, 11), ControlsPolicy.materialsOwn(code).map { it.first })
         assertEquals(2, ControlsPolicy.count(code, ControlsPolicy.TOGGLES))
+        assertEquals(1, ControlsPolicy.countRoles(code, ControlsPolicy.ROLES))
     }
 }
 
@@ -152,6 +177,13 @@ internal object ControlsPolicy {
     const val CHOICE_BARS = "PickBar|GlassPickBar|MoodSegment|PickOne"
     const val CHECKBOXES = "Checkbox"
     const val PICK_MARKS = "PickMark"
+    const val ROLES = "RadioButton|Switch|Checkbox"
+
+    /** How many times [source] gives something one of [roles] by hand. */
+    fun countRoles(source: String, roles: String): Int {
+        val role = Regex("""\bRole\.($roles)\b""")
+        return source.split('\n').sumOf { l -> code(l)?.let { role.findAll(it).count() } ?: 0 }
+    }
 
     private fun code(line: String): String? {
         val t = line.trimStart()

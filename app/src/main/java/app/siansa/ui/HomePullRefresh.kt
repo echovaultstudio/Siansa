@@ -160,7 +160,7 @@ private fun PullLogo(pull: HomePull, modifier: Modifier) {
             held.carried = true
             while (true) turn.animateTo(turn.value + FULL_TURN, Motion.turn(Motion.RECORD_TURN))
         } else if (held.carried) {
-            turn.animateTo(restingTurn(held.angle + turn.value) - held.angle, Motion.enter(Motion.RECORD_STOP))
+            turn.animateTo(restingTurn(held.angle + turn.value) - held.angle, Motion.settle(Motion.RECORD_STOP))
             held.angle = 0f
             held.carried = false
             turn.snapTo(0f)
