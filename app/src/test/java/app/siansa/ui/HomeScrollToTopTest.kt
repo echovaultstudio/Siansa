@@ -43,9 +43,11 @@ class HomeScrollToTopTest {
         assertFalse(tabTapScrollsToTop("album/1", "library"))
         // Search answers the tap its own way.
         assertFalse(tabTapScrollsToTop("search", "search"))
-        val before = TabScrollToTop.requests.value["library"] ?: 0
+        // A tap asks its own tab alone.
+        val library = TabScrollToTop.requests.value["library"] ?: 0
+        val flow = TabScrollToTop.requests.value["dscvr"] ?: 0
         TabScrollToTop.request("library")
-        assertEquals(before + 1, TabScrollToTop.requests.value["library"])
-        assertEquals(null, TabScrollToTop.requests.value["dscvr"]?.takeIf { it > 1000 })
+        assertEquals(library + 1, TabScrollToTop.requests.value["library"])
+        assertEquals(flow, TabScrollToTop.requests.value["dscvr"] ?: 0)
     }
 }

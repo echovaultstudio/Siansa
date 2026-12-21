@@ -37,14 +37,15 @@ object TabScrollToTop {
 
 /**
  * Takes the page of [tab] back to its top when its tab is tapped again: [toTop] is asked once per tap, and not for a
- * tap made before the page was opened.
+ * tap made before the page was last opened.
  */
 @androidx.compose.runtime.Composable
 fun OnTabTappedAgain(tab: String, toTop: suspend () -> Unit) {
     val requests = androidx.compose.runtime.produceState(TabScrollToTop.requests.value[tab] ?: 0) {
         TabScrollToTop.requests.collect { value = it[tab] ?: 0 }
     }.value
-    var handled by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(requests) }
+    // Not kept across a restart of the app: the count starts at 0 again then, and a kept one would swallow the first taps.
+    var handled by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(requests) }
     androidx.compose.runtime.LaunchedEffect(requests) {
         val pending = homeScrollPending(requests, handled)
         handled = requests

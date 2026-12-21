@@ -1354,8 +1354,8 @@ object LyricsShortcut {
 }
 
 /**
- * How the DJ mix bar opens and closes (issue #1035): a quick spring with a touch of give, fluid but snappy; below
- * [DJ_BAR_CLOSED] open it's gone.
+ * The DJ mix bar opens and closes on the kit's sheet spring ([Motion.sheet], issue #1035); below [DJ_BAR_CLOSED]
+ * open it's gone.
  */
 private const val DJ_BAR_CLOSED = 0.01f
 

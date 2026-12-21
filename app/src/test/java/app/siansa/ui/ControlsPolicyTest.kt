@@ -138,9 +138,12 @@ class ControlsPolicyTest {
             .selectable(on, role = Role.RadioButton) {}
             SwitchRow("Shuffle", on) {}
             fun SwitchRow(label: String, checked: Boolean) {}
+            Switch(checked = on, onCheckedChange = null)
+            SingleChoiceSegmentedButtonRow { }
+            SiansaSwitch(checked = on, onCheckedChange = null)
         """.trimIndent()
-        assertEquals(listOf(1, 2, 3), ControlsPolicy.materialsOwn(code).map { it.first })
-        assertEquals(1, ControlsPolicy.count(code, ControlsPolicy.TOGGLES))
+        assertEquals(listOf(1, 2, 3, 10, 11), ControlsPolicy.materialsOwn(code).map { it.first })
+        assertEquals(2, ControlsPolicy.count(code, ControlsPolicy.TOGGLES))
     }
 }
 
@@ -156,7 +159,7 @@ internal object ControlsPolicy {
         return line.substringBefore("//")
     }
 
-    private val materials = Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(RadioButton|AssistChip|SuggestionChip|InputChip|FilterChip|ElevatedAssistChip|ElevatedFilterChip|ElevatedSuggestionChip|TriStateCheckbox)\s*\(""")
+    private val materials = Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(RadioButton|AssistChip|SuggestionChip|InputChip|FilterChip|ElevatedAssistChip|ElevatedFilterChip|ElevatedSuggestionChip|TriStateCheckbox|Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\s*[({]""")
 
     /** Material's own radio buttons and chips: line and text. */
     fun materialsOwn(source: String): List<Pair<Int, String>> =
