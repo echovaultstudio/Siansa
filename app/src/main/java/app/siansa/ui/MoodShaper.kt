@@ -609,7 +609,7 @@ private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (count != null) Text(String.format(Locale.getDefault(), "%,d", count), style = TextStyles.Small, color = scheme.onSurfaceVariant)
+            if (count != null) Text(String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0], "%,d", count), style = TextStyles.Small, color = scheme.onSurfaceVariant)
             Box(
                 Modifier
                     .size(MOOD_MARK)

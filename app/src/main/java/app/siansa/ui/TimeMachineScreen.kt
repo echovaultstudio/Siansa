@@ -408,7 +408,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
                 modifier = Modifier.onPlaced { chips[0] = it.positionInParent().x.toInt() to it.size.width }.testTag("month-0"),
             )
             for (m in available) {
-                val name = Month.of(m).getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.')
+                val name = Month.of(m).getDisplayName(TextStyle.SHORT, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).trimEnd('.')
                 SiansaChip(
                     selected = month == m,
                     onClick = { onMonth(m) },
