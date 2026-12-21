@@ -78,11 +78,11 @@ class SpacingLibraryTest : SpacingCheck() {
         val heading = compose.onNodeWithTag("releaseTypeHeading").getBoundsInRoot()
         val toggle = compose.onNodeWithTag("gridListToggle").getBoundsInRoot()
         assertEven("The switch on the heading's line", (toggle.top + toggle.bottom) / 2, (heading.top + heading.bottom) / 2, 1.dp)
-        compose.onNodeWithTag("releaseTypeShown").performClick()
+        compose.onNodeWithText("All releases").performClick()
         compose.onNodeWithText("22").assertIsDisplayed()
         compose.onNodeWithTag("releaseType-EP").performClick()
         compose.waitForIdle()
-        assertEquals("EPs", compose.onNodeWithTag("releaseTypeShown").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text)
+        assertEquals("EPs", compose.onNodeWithTag("releaseTypeShown", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text)
     }
 
     /** Stations in Your Library (issue #353): a station's row has the same room above and below its picture, with its ⋮ menu. */
