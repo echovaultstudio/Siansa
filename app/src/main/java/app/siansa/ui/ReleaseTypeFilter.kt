@@ -91,6 +91,8 @@ fun ReleaseTypeHeading(
     var open by remember { mutableStateOf(false) }
     Row(
         modifier.fillMaxWidth().padding(start = Space.Small, end = Space.Tight).testTag("releaseTypeHeading"),
+        // The words take what room the switch leaves, and are cut with "…" only past that.
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -113,7 +115,6 @@ fun ReleaseTypeHeading(
             Spacer(Modifier.width(Space.Tight))
             Icon(Icons.Rounded.ExpandMore, null, tint = ink, modifier = Modifier.size(IconSize.Normal))
         }
-        Spacer(Modifier.weight(1f))
         trailing()
     }
     if (open) {
