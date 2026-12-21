@@ -113,7 +113,7 @@ like it do that album's songs come.) Nor does it add another version (live, rema
 
 From a song's menu: **Similar songs** and **Similar albums**. On an artist's page: **Fans also like**.
 
-On an album's page, the buttons under its picture: the **+** and the album's **heart** (a favourite album) on the left,
+On an album's page, the buttons under its name and details: the **+** and the album's **heart** (a favourite album) on the left,
 **Play** in the middle, **Similar albums** (with AudioMuse-AI) and **Shuffle** on the right.
 
 - **Play** carries on where you stopped, when you left the album part way: a ring round it shows how far you got,
@@ -133,11 +133,13 @@ On an artist's page, the picture is at the top with the artist's name and how ma
 on it. Straight under it are the buttons: the **heart** on the left makes the artist a favourite (in your server too);
 **Radio**, **Shuffle** and **Play** on the right.
 
-Under the buttons, the artist's release types are a bar of pills, as in Your Library: **All**, then each type they
-have (**Albums**, **EPs**, **Singles**, **Live**, **DJ-mixes**…). Pick one to see only those releases; **All** (or
-tapping the chosen one again) shows the whole page: popular songs, every release, **Appears on**, **About** and **Fans
-also like**. With more types than fit, the bar scrolls sideways: it fades out at the right, and you swipe it on. As you scroll down, the page slides softly over the artist's picture and the bar stays pinned
-under the title bar. The artist's name, large at the foot of the picture with their releases and songs under it, moves
+With more than one type of release, the releases have a heading that says what shows: **All releases ▾**, with the
+grid / list switch at its end (with one type, its title and the switch are there instead). Tap it
+for a list of the types the artist has (**Albums**, **EPs**, **Singles**, **Live**, **DJ-mixes**…), each with how many
+there are, and pick one to see only those releases. **All releases** shows the whole page: popular songs, every
+release (each type under its own title), **Appears on**, **About** and **Fans also like**. As you scroll down, the
+page slides softly over the artist's picture, the buttons fade out going up into it, and the releases heading stays
+pinned under the title bar once it gets there. The artist's name, large at the foot of the picture with their releases and songs under it, moves
 up with the page (both of them, never behind it); as the name goes under the
 title bar it fades out and the bar comes in, in one step: a flat bar in the picture's colour with a thin line under it,
 the name small in its middle; the page is cut clean at that line. Scroll back and it all goes the other way. The heart and Play stay on the

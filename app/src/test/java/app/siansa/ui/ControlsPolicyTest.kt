@@ -111,6 +111,7 @@ class ControlsPolicyTest {
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "PlaylistEditing.kt" to 1,
+        "ReleaseTypeFilter.kt" to 1,
         "SettingsKit.kt" to 1,
     )
 
@@ -128,6 +129,7 @@ class ControlsPolicyTest {
         "NoticeColours.kt" to 2,
         "PlaylistEditing.kt" to 1,
         "ProblemReportScreen.kt" to 1,
+        "ReleaseTypeFilter.kt" to 1,
         "RowSettingsParts.kt" to 3,
         "SettingsKit.kt" to 2,
         "SettingsPages.kt" to 1,

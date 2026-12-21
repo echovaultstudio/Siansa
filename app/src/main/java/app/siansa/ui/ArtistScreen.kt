@@ -65,6 +65,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
@@ -140,7 +141,6 @@ internal fun aboutArtist(releases: Int, songs: Int, appearsOn: Int?): String = l
 
 /** The release-type tabs' place in the artist page's grid: after the picture's spacer and the buttons (issue #1029). */
 private const val TABS_KEY = "release-type-tabs"
-private const val TABS_INDEX = 2
 /** The item with the artist's buttons (after the picture's room). */
 private const val FOOTER_KEY = "artist-page-end"
 
@@ -232,18 +232,24 @@ private fun ArtistContent(nav: NavController, id: String) {
     val colourOf = pictureId.takeIf { photoLookedUp || CoverToneStore.has(it) }
     val tint = rememberCoverColor(colourOf)
 
-    // Release types as tabs at the top (issue #1029): All, Albums, EPs, Singles, DJ-mixes… one at a time, only while
-    // the page is open. Once scrolled up to the title bar, they stay pinned under it.
+    // The releases heading picks a type (issue #1029): All releases, Albums, EPs, Singles, DJ-mixes… one at a time,
+    // only while the page is open. Once scrolled up to the title bar, it stays pinned under it.
     var typeName by rememberReleaseTypeFilter()
     val types = remember(p) { p?.let { releaseTypeChoices(it.albums) }.orEmpty() }
+    val typeCounts = remember(p) { p?.let { releaseTypeCounts(it.albums) }.orEmpty() }
     val type = chosenReleaseType(typeName, types)
+    // Where the heading is in the grid: after the picture, the buttons and Popular, so it moves with them. Set as the
+    // grid's items are listed.
+    val headingAt = remember { intArrayOf(Int.MAX_VALUE) }
+    // Releases as a grid or a list (issue #289): switched on the releases heading, pinned or not.
+    var releasesGrid by rememberGridMode("artist")
     val density = LocalDensity.current
     val barPx = WindowInsets.statusBars.getTop(density) + with(density) { HERO_TITLE_BAR.toPx() }
     val tabsPinned by remember(types.isNotEmpty(), barPx) {
         derivedStateOf {
             if (types.isEmpty()) return@derivedStateOf false
             val tabs = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TABS_KEY }
-            if (tabs == null) gridState.firstVisibleItemIndex > TABS_INDEX else tabs.offset.y < barPx
+            if (tabs == null) gridState.firstVisibleItemIndex > headingAt[0] else tabs.offset.y < barPx
         }
     }
     val scope = rememberCoroutineScope()
@@ -268,7 +274,7 @@ private fun ArtistContent(nav: NavController, id: String) {
             footerPx = gridState.layoutInfo.viewportSize.height
             scope.launch {
                 withFrameNanos { }
-                gridState.scrollToItem(TABS_INDEX)
+                gridState.scrollToItem(headingAt[0])
                 gridState.scrollBy(-barPx)
             }
         }
@@ -286,7 +292,12 @@ private fun ArtistContent(nav: NavController, id: String) {
         scrolledPx = scrolled,
         onBack = { nav.popBackStack() },
         color = tint,
-        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
+        pinned = if (tabsPinned) ({
+            ReleaseTypeHeading(
+                types, type, typeCounts, Modifier.padding(vertical = Space.Tight), ink = androidx.compose.ui.graphics.Color.White,
+                trailing = { GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }) },
+            ) { choose(it) }
+        }) else null,
         // How many releases and songs, under the name, not in a band of its own.
         about = about,
         footShade = HERO_NAME_SHADE,
@@ -320,7 +331,6 @@ private fun ArtistContent(nav: NavController, id: String) {
         fun albumLine(album: Album) = listOfNotNull(album.year?.toString(), versions[album.id]).joinToString(" · ")
 
         val shownGroups = onlyReleaseType(groups, type)
-        var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
         // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).
@@ -334,8 +344,18 @@ private fun ArtistContent(nav: NavController, id: String) {
             ) {
                 full { HeroSpacer(HERO) }
                 full {
-                    // Straight under the picture, the release types close below.
-                    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
+                    // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
+                    // sliding over it to the top.
+                    Column(
+                        Modifier
+                            .graphicsLayer { 
+                                // At rest the row starts where the picture's room (the first item) ends.
+                                val seen = gridState.layoutInfo.visibleItemsInfo
+                                val rest = seen.firstOrNull { it.index == 0 }?.size?.height
+                                alpha = if (rest == null) 0f else dockFade(seen.firstOrNull { it.index == 1 }?.offset?.y, rest.toFloat(), size.height)
+                            }
+                            .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
+                    ) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
                         // Play in the middle; the +'s sheet has Pin to Home, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
@@ -364,18 +384,6 @@ private fun ArtistContent(nav: NavController, id: String) {
                             playColours = playColours,
                             below = Space.Tight,
                         )
-                    }
-                }
-
-                if (types.isNotEmpty()) {
-                    // Hidden behind the pinned copy under the title bar once scrolled that far.
-                    item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                        // The chosen one in the page's Play colour, so the two match.
-                        ReleaseTypeTabs(
-                            // On the picture's colour, which isn't one colour: the pills fade out at the row's end themselves.
-                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), fade = null,
-                            chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
-                        ) { choose(it) }
                     }
                 }
 
@@ -421,18 +429,37 @@ private fun ArtistContent(nav: NavController, id: String) {
                     }
                 }
 
-                // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes…
+                // The releases heading: which type shows, with the grid / list switch. Hidden behind the pinned copy under
+                // the title bar once scrolled that far. Its place in the grid: the picture and the buttons, then Popular.
+                if (types.isNotEmpty()) {
+                    headingAt[0] = 2 + when {
+                        !everything || theirs.isNotEmpty() -> 0
+                        top == null -> 1 + TOP_ROWS_SHORT
+                        topSongs.isEmpty() -> 0
+                        else -> 1 + topRowsShown(topSongs.size, topExpanded) + if (topSongs.size > TOP_ROWS_SHORT) 1 else 0
+                    }
+                    item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                        ReleaseTypeHeading(
+                            types, type, typeCounts,
+                            Modifier.alpha(if (tabsPinned) 0f else 1f).padding(top = SECTION_GAP, bottom = Space.Small),
+                            trailing = { GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }) },
+                        ) { choose(it) }
+                    }
+                }
+
+                // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes… Under the heading, each
+                // type has its own title on All releases; one type alone needs none (the heading names it).
                 shownGroups.forEachIndexed { i, (category, albums) ->
-                    full {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            SectionTitle(
-                                if (albums.size == 1) category.single else category.plural,
-                                Modifier.weight(1f),
-                                top = if (i == 0 && !everything) TABS_GAP else SECTION_GAP,
-                            )
-                            // The grid / list switch beside the first heading (issue #289).
-                            if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                    if (types.isEmpty()) {
+                        full {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                SectionTitle(if (albums.size == 1) category.single else category.plural, Modifier.weight(1f), top = SECTION_GAP)
+                                // The grid / list switch beside the first heading (issue #289).
+                                if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                            }
                         }
+                    } else if (everything) {
+                        full { SectionTitle(if (albums.size == 1) category.single else category.plural, top = if (i == 0) Space.Small else SECTION_GAP) }
                     }
                     releaseItems(albums, releasesGrid) { album ->
                         if (releasesGrid) {
@@ -680,3 +707,18 @@ internal fun ArtistButtons(
         below = below,
     )
 }
+
+/**
+ * How much of the artist's buttons shows, from where their row's top is ([top], null once scrolled off) and where it
+ * rests, under the picture ([restPx]): all of it at rest, less as it goes up into the picture, gone once it has gone up
+ * [DOCK_FADE_SPAN] times its own [height].
+ */
+internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {
+    if (top == null) return 0f
+    if (height <= 0f) return 1f
+    return (1f - (restPx - top) / (height * DOCK_FADE_SPAN)).coerceIn(0f, 1f)
+}
+
+/** How far, in its own heights, the artist's buttons go up into the picture while fading out. */
+internal const val DOCK_FADE_SPAN = 1.5f
+

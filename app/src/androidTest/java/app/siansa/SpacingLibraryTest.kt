@@ -40,11 +40,9 @@ import app.siansa.data.AlbumCategory
 import app.siansa.ui.CollectionByline
 import app.siansa.ui.FastScrollBar
 import app.siansa.ui.MoreChipsHint
-import app.siansa.ui.ReleaseTypeTabs
 import app.siansa.ui.SectionTitle
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
-import app.siansa.ui.TABS_GAP
 import app.siansa.ui.lastPlayedLine
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -60,26 +58,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SpacingLibraryTest : SpacingCheck() {
     /**
-     * Artist page (issue #1029): the release types are tabs, the chosen one's line inside the row's own room, and with
-     * many types, the chosen one is scrolled into view.
+     * Artist page (issue #1029): the releases heading says what shows, with the grid / list switch at its end; tapped, the
+     * pick list has All releases and each type with its count, and picking one shows it in the heading.
      */
-    @Test fun releaseTypeTabsShowTheChosenOneOfMany() {
+    @Test fun releaseTypeHeadingPicksATypeFromItsList() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
-                    ReleaseTypeTabs(AlbumCategory.entries.toList(), AlbumCategory.OTHER) { }
-                    // Not "Other releases": the chosen tab says that too.
-                    SectionTitle("Releases", top = TABS_GAP)
+                    var type by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<AlbumCategory?>(null) }
+                    app.siansa.ui.ReleaseTypeHeading(
+                        listOf(AlbumCategory.ALBUM, AlbumCategory.EP, AlbumCategory.SINGLE), type,
+                        mapOf(AlbumCategory.ALBUM to 5, AlbumCategory.EP to 8, AlbumCategory.SINGLE to 9),
+                        trailing = { app.siansa.ui.GridListToggle(true, onToggle = {}) },
+                    ) { type = it }
                 }
             }
         }
+        compose.onNodeWithText("All releases").assertIsDisplayed()
+        val heading = compose.onNodeWithTag("releaseTypeHeading").getBoundsInRoot()
+        val toggle = compose.onNodeWithTag("gridListToggle").getBoundsInRoot()
+        assertEven("The switch on the heading's line", (toggle.top + toggle.bottom) / 2, (heading.top + heading.bottom) / 2, 1.dp)
+        compose.onNodeWithText("All releases").performClick()
+        compose.onNodeWithText("22").assertIsDisplayed()
+        compose.onNodeWithTag("releaseType-EP").performClick()
         compose.waitForIdle()
-        val row = compose.onNodeWithTag("releaseTypeTabs").getBoundsInRoot()
-        val chosen = compose.onNodeWithTag("releaseTypeTabChosen").getBoundsInRoot()
-        assertTrue("the chosen tab is in view: $chosen in $row", chosen.left >= row.left && chosen.right <= row.right)
-        assertTrue("the tabs are easy to tap: ${row.bottom - row.top}", row.bottom - row.top >= 44.dp)
-        val title = compose.onNodeWithText("Releases").getBoundsInRoot()
-        assertTrue("the heading comes under the tabs", title.top >= row.bottom)
+        assertEquals("EPs", compose.onNodeWithTag("releaseTypeShown", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text)
     }
 
     /** Stations in Your Library (issue #353): a station's row has the same room above and below its picture, with its ⋮ menu. */
@@ -485,35 +488,6 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Play in the middle", (play.left + play.right) / 2, 180.dp, 1.dp)
         assertTrue("+, the heart, Play, Radio, then Shuffle", plus.right <= heart.left + 0.5.dp && heart.right <= play.left + 0.5.dp &&
             play.right <= radio.left + 0.5.dp && radio.right <= shuffle.left + 0.5.dp)
-    }
-
-    /**
-     * Artist page: the release types are a bar of pills like Your Library's, starting at the page's edge, close under
-     * the buttons; with more than fit the row's end blends out, and there is no arrow to press.
-     */
-    @Test fun releaseTypesStartAtThePagesEdgeWithNoArrow() {
-        compose.setContent {
-            SiansaTheme {
-                Column(Modifier.width(360.dp)) {
-                    Column(Modifier.padding(horizontal = Space.Page)) {
-                        app.siansa.ui.ArtistButtons(
-                            heart = { app.siansa.ui.FavouriteHeart(on = false, iconSize = 28.dp) { } },
-                            onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {}, below = Space.Tight,
-                        )
-                    }
-                    ReleaseTypeTabs(AlbumCategory.entries.toList(), null) { }
-                }
-            }
-        }
-        compose.waitForIdle()
-        // Measured from the dock's bump, which Play sits in the middle of.
-        val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
-        val first = compose.onAllNodesWithTag("releaseTypeTabChosen")[0].getBoundsInRoot()
-        assertTrue("No arrow", compose.onAllNodesWithTag("releaseTypesMore").fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag("releaseTypesFade", useUnmergedTree = true).assertExists()
-        assertEven("The first pill at the page's edge", first.left, Space.Page, 1.dp)
-        // 4 under the buttons, 4 of the bar's, and 6 of the pill's 48 dp touch area round its 36: 14 (the mockup had 12).
-        assertEven("The pills close under the buttons", first.top - dock.bottom, Space.Medium + 2.dp, 1.dp)
     }
 
     /** Album page (issue #367): the last-played line is drawn behind its row, so the title keeps its even room. */
