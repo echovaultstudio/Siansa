@@ -3,48 +3,29 @@ package app.siansa.ui
 import app.siansa.data.carouselSize
 import app.siansa.data.cardNames
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import app.siansa.net.BeatsMixes
@@ -53,21 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import app.siansa.AppGraph
 import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.BeatsUse
@@ -79,15 +50,12 @@ import app.siansa.data.Mix
 import app.siansa.data.Playlist
 import app.siansa.data.RecentPlay
 import app.siansa.data.Selector
-import app.siansa.data.Song
 import app.siansa.data.cover
-import app.siansa.data.normalizeKey
 import app.siansa.log.AppLog
 import app.siansa.mix.ArtistRadioPicks
 import app.siansa.mix.MixException
 import app.siansa.mix.MixGenerator
 import app.siansa.mix.MixRules
-import app.siansa.mix.mixArtistRadios
 import app.siansa.mix.moodRadios
 import app.siansa.mix.resumeStart
 import app.siansa.net.BeatsSound
@@ -788,60 +756,6 @@ private fun HomeContent(nav: NavController) {
     WhatsNewAfterUpdate()
 }
 
-internal suspend fun recentlyPlayedAlbums(graph: AppGraph, limit: Int = 15): List<Album> {
-    if (!graph.library.isSynced) return emptyList()
-    // The full list looks further back in the history than the row on Home.
-    val heard = graph.library.songs(graph.history.recent(if (limit > 15) 2000 else 300).map { it.id }.distinct())
-    // With "Only downloaded music" on, only songs on the phone count.
-    val songs = graph.library.onlyDownloaded()?.songs(heard) ?: heard
-    val heardAlbums = songs.mapNotNull { it.albumId }.distinct()
-    // Only albums the source filter shows (beta #17): not a hidden library's or a hidden user's.
-    val shown = graph.library.shownAlbums(heardAlbums)
-    val albumIds = heardAlbums.filter { shown == null || it in shown }.take(limit)
-    return albumIds.mapNotNull { graph.library.album(it) }.distinctBy { it.id }
-}
-
-internal suspend fun recentlyPlayedArtists(graph: AppGraph, limit: Int = 10): List<Artist> {
-    if (!graph.library.isSynced) return emptyList()
-    // The last few hundred plays first; when they're all a few artists (a long mix), further back (issue #377).
-    for (plays in listOf(300, 2000)) {
-        val played = graph.library.songs(graph.history.recent(plays).map { it.id }.distinct())
-        // Only songs on albums the source filter shows (beta #17).
-        val shown = graph.library.shownAlbums(played.mapNotNull { it.albumId })
-        val heard = played.filter { s -> shown == null || s.albumId == null || s.albumId in shown }
-        val songs = graph.library.onlyDownloaded()?.songs(heard) ?: heard
-        val artists = songs.distinctBy { it.artistId ?: it.artist }.take(limit).mapNotNull { s ->
-            s.artistId?.let { graph.library.artist(it) } ?: graph.library.artistByName(s.artist)
-        }.distinctBy { it.id }
-        if (artists.size >= limit || plays == 2000) return artists
-    }
-    return emptyList()
-}
-
-/**
- * Home's artist radios (issue #377): always [count] when the library has that many artists, mixing artists you
- * played lately with artists like them (the Siansa plugin's "Fans also like"), then the ones you play most.
- */
-internal suspend fun artistRadioArtists(graph: AppGraph, count: Int = ArtistRadioPicks.HOME): List<Artist> {
-    if (!graph.library.isSynced) return emptyList()
-    val recent = recentlyPlayedArtists(graph, count)
-    val similar = recent.take(ArtistRadioPicks.SIMILAR_FROM).map { artist ->
-        runCatching { graph.similar.artists(artist.name) }.getOrDefault(emptyList()).mapNotNull { s ->
-            val id = s.id ?: return@mapNotNull null
-            graph.library.artist(id) ?: Artist(id, s.name, coverArt = s.coverArt)
-        }
-    }
-    val library = graph.library.artists()
-    val byKey = library.associateBy { normalizeKey(it.name) }
-    val mostPlayed = graph.history.all().groupingBy { normalizeKey(it.artist) }.eachCount()
-        .entries.sortedByDescending { it.value }.mapNotNull { byKey[it.key] }
-    val picked = mixArtistRadios(recent, similar, mostPlayed + library.shuffled(), count)
-    // Their photos as the server has them now, once per run (beta report 95a30366); the tiles pick them up at once.
-    graph.scope.launch { graph.artistPhotos.refresh(picked) }
-    AppLog.d("Home", "Artist radios: ${picked.size} (${recent.size} played lately, ${similar.sumOf { it.size }} like them)")
-    return picked
-}
-
 /** Opens a Home row's full list; navigation stays on the main thread (it's called from a tap). */
 private fun NavController.openAll(section: app.siansa.ui.HomeSection): () -> Unit = { navigate(section.route) }
 
@@ -859,301 +773,8 @@ private const val RANDOM_FRESH_MS = 30 * 60_000L
 
 private const val PLAY_ALBUMS = 10
 
-@Composable
-private fun HeroMix(
-    mix: Mix,
-    busy: Boolean,
-    onOpen: () -> Unit,
-    onPlay: () -> Unit,
-    onShuffle: () -> Unit,
-    onRegenerate: () -> Unit,
-    /** The song Play carries on from, when the mix was left part-way (issue #269). */
-    resume: Song? = null,
-) {
-    // Painted in the look chosen for Home's cards, from the mix's own colours or its first cover.
-    val paint = cardPaint(tileColors(mix.selectorId), mix.songs.firstOrNull()?.cover, "heroMix", songIds = mix.songs.map { it.id })
-    val white = paint.text
-    Box(
-        Modifier
-            .fillMaxWidth()
-            // The gap above it is Home's, from Arrange Home's Spacing: it had its own, whatever the slider said.
-            .padding(start = Space.Page, end = Space.Page, top = bareGap())
-            .clip(glassCardShape)
-            .cardFill(paint, glassCardShape)
-            .clickable(onClick = onOpen),
-    ) {
-        GlassBackdrop(mix.songs.firstOrNull()?.cover)
-        Column(Modifier.padding(Space.Page)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CardPicture(app.siansa.data.albumCovers(mix.songs), null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))
-                Spacer(Modifier.width(Space.Page))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (mix.aiNamed) {
-                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(IconSize.Small), tint = white)
-                            Spacer(Modifier.width(Space.Tight))
-                        }
-                        Text("Today's mix", style = TextStyles.Detail.medium, color = paint.faint)
-                    }
-                    WholeWordsText(mix.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
-                    Text(
-                        if (resume != null) "${mix.songs.size} tracks · Play carries on from ${resume.title}" else "${mix.songs.size} tracks",
-                        style = TextStyles.Small,
-                        color = paint.faint,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (mix.description.isNotBlank()) {
-                Spacer(Modifier.height(Space.Medium))
-                Text(mix.description, style = TextStyles.Detail, color = white)
-            }
-            Spacer(Modifier.height(Space.Medium))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(24.dp), color = white, strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = onRegenerate) { Icon(Icons.Rounded.Refresh, "Make a new mix", tint = white) }
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onShuffle) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = white) }
-                // ⏸ while this mix plays: a tap pauses it, or plays on (#562).
-                val graph = LocalGraph.current
-                val card = rememberCardPlay(mix.songs)
-                RoundPlayButton(card.playing, if (card.playing) "Pause" else "Play", 52.dp, 30.dp, Modifier.testTag("heroPlay")) {
-                    if (card.loaded) graph.player.togglePlay() else onPlay()
-                }
-            }
-        }
-    }
-}
-
-/** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
-@Composable
-internal fun MakeTodayCard(onMake: () -> Unit) {
-    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
-        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
-                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(Space.Page))
-            FilledTonalButton(onClick = onMake) { Text("Make it") }
-        }
-    }
-}
-
-@Composable
-private fun BuildingCard() {
-    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
-        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(28.dp))
-            Spacer(Modifier.width(Space.Page))
-            Text("Picking today's mix…", style = TextStyles.Body)
-        }
-    }
-}
-
-@Composable
-fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
-
-/**
- * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
- * look, with the cover Siansa Beats drew where that's the look), else four of its covers as before.
- */
-@Composable
-fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
-    val shown = MixPictures.of(mix.id)
-    if (shown == null) {
-        CoverMosaic(mix, modifier)
-        return
-    }
-    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style.now,
-        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
-}
-
-/**
- * A mix's page colour (issue #1672): the colour of the picture it shows. The cover Siansa Beats drew, when it shows
- * that ([drawn], its colour); else its covers' own, by the rule its picture is painted by ([pictureGround]) with the same
- * covers and the same fallback, so the page and the picture are one colour. Before, the page took a colour made up from
- * the mix's id, whatever its covers. [mix] null (not read yet): the colour made up from [id].
- */
-internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): Color {
-    if (drawn != null) return drawn
-    if (mix == null) return lerp(tileColors(id).first, Color.Black, 0.25f)
-    val covers = mixPageCovers(mix, mosaic)
-    val paint = pictureGround(null, null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
-    return lerp(paint.first, Color.Black, 0.25f)
-}
-
-/**
- * The covers a mix's page picture shows (Gitar's review of #1673): with no look kept from Home ([mosaic]), the four the
- * mosaic draws, or the one it shows with fewer than four ([CoverMosaic]); else the six its card picture is made of
- * ([MixPagePicture]).
- */
-internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
-    if (mosaic) app.siansa.data.albumCovers(mix.songs).distinct().let { if (it.size < 4) it.take(1) else it.take(4) }
-    else app.siansa.data.albumCovers(mix.songs, 6)
-
-/**
- * The cover a mix's page takes its colour from (issue #1597, the page had the wrong colour): the
- * one Siansa Beats drew, when that's the picture the page shows. Null for any other picture: the page keeps the colour
- * of its kind of mix, which is the one its made-up pictures are drawn in.
- */
-internal fun mixPageCover(shown: MixPictures.Shown?): String? = shown?.takeIf { it.style == app.siansa.data.PictureStyle.BEATS }?.own
-
-/** Four of [covers] in a square, two by two (one when there are fewer than four). */
-@Composable
-fun CoverMosaic(covers: List<String?>, modifier: Modifier = Modifier) {
-    @Suppress("NAME_SHADOWING") val covers = covers.filterNotNull().distinct().take(4)
-    if (covers.size < 4) {
-        Cover(covers.firstOrNull(), 300, modifier)
-        return
-    }
-    Column(modifier) {
-        for (row in 0 until 2) {
-            Row(Modifier.weight(1f)) {
-                for (col in 0 until 2) {
-                    val shape = RoundedCornerShape(
-                        topStart = if (row == 0 && col == 0) Corner.Piece else 0.dp,
-                        topEnd = if (row == 0 && col == 1) Corner.Piece else 0.dp,
-                        bottomStart = if (row == 1 && col == 0) Corner.Piece else 0.dp,
-                        bottomEnd = if (row == 1 && col == 1) Corner.Piece else 0.dp,
-                    )
-                    Cover(covers[row * 2 + col], 150, Modifier.weight(1f).fillMaxSize(), shape)
-                }
-            }
-        }
-    }
-}
-
-/** Roll the dice (issue #347): whether it's rolling, how many rolls so far (for the die's tumble) and [roll]. */
-@Stable
-internal class DiceRoller {
-    var rolling by mutableStateOf(false)
-    var rolls by mutableIntStateOf(0)
-    internal var start: () -> Unit = {}
-
-    /** Plays a song from your library you've never played, straight away. Nothing while a roll is under way. */
-    fun roll() = start()
-}
-
-/** [DiceRoller] for Home's menu (issue #872): the die tumbles in the menu button while it rolls. */
-@Composable
-private fun rememberDice(): DiceRoller {
-    val graph = LocalGraph.current
-    val launch = rememberPlayLauncher()
-    val scope = rememberCoroutineScope()
-    val buzz = rememberBuzz()
-    val dice = remember { DiceRoller() }
-    dice.start = start@{
-        if (dice.rolling) return@start
-        if (graph.connection.current.offline) {
-            launch.notify("You're offline: rolling the dice needs the server")
-            return@start
-        }
-        dice.rolling = true
-        dice.rolls++
-        buzz.tick()
-        scope.launch {
-            try {
-                val song = graph.dice.roll()
-                if (song == null) launch.notify("No songs you haven't played turned up")
-                else {
-                    graph.player.play(listOf(song))
-                    launch.notify("Rolled: ${song.title}" + if (song.artist.isNotBlank()) " – ${song.artist}" else "")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AppLog.w("Dice", "Couldn't roll: ${e.message}")
-                launch.notify("Couldn't roll the dice: ${e.message}")
-            } finally {
-                dice.rolling = false
-            }
-        }
-    }
-    return dice
-}
-
-/**
- * The line under a Made for you tile (issue #338): the track count once the mix is made, otherwise what a
- * tap does ([prompt]) or why it can't be made now. Never the mix's description: that's on its own page.
- */
-internal fun madeForYouCaption(trackCount: Int?, aiDown: Boolean, prompt: String): String = when {
-    trackCount != null -> if (trackCount == 1) "1 track" else "$trackCount tracks"
-    aiDown -> "AI backend not available :("
-    else -> prompt
-}
-
-/** The songs of a pinned mix read for its picture: enough for four different covers. */
-private const val PIN_COVERS = 12
-
-/** The most shortcuts on Home, and the fewest (Settings › Home, issue #934). */
-internal const val QUICK_COUNT = 8
-internal const val QUICK_MIN = 2
-
-/** How many rows of shortcut tiles can be chosen. */
-internal val SHORTCUT_ROWS = 1..4
-
-/** The most tiles the rows can hold: four rows of three. */
-internal const val QUICK_MOST = 12
-
 /** The rows [count] shortcuts take two to a row, as the row's cog shows and sets them. */
 internal fun shortcutRows(count: Int): Int = ((count + 1) / 2).coerceIn(SHORTCUT_ROWS.first, SHORTCUT_ROWS.last)
-
-/**
- * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's layout: three a row fills
- * each of its rows, so the rows chosen stay the rows shown; every other layout shows the number itself.
- */
-internal fun shortcutCount(saved: Int, variant: app.siansa.data.LookVariant?): Int =
-    if (variant == app.siansa.data.LookVariant.THREE) shortcutRows(saved) * 3 else saved.coerceIn(QUICK_MIN, QUICK_COUNT)
-
-/** The album a shortcut opens ("album/123"), or null for any other page. */
-internal fun recentAlbumId(route: String): String? =
-    route.takeIf { it.startsWith("album/") }?.removePrefix("album/")?.substringBefore('?')?.takeIf { it.isNotBlank() }
-
-/** Shortcuts without albums the source filter hides; [shownAlbums] null (not synced yet) keeps them all. */
-internal fun shownRecents(played: List<RecentPlay>, shownAlbums: Set<String>?): List<RecentPlay> =
-    if (shownAlbums == null) played else played.filter { r -> recentAlbumId(r.route)?.let { it in shownAlbums } ?: true }
-
-/**
- * Home's shortcuts (issue #934): what was played last first, newest first, then [fill] (today's mixes, playlists,
- * recent albums) until there are [count] (2 to 8), each page once. Nothing is pinned: Liked songs is there only when it
- * was played.
- */
-internal fun quickShortcuts(played: List<RecentPlay>, fill: List<RecentPlay>, count: Int, pinned: List<RecentPlay> = emptyList()): List<RecentPlay> =
-    (pinned + played + fill).distinctBy { it.route }.take(count.coerceIn(QUICK_MIN, QUICK_MOST))
-
-/**
- * Home's shortcuts with what's pinned: [pinned] first, in their order, then what [fill] chooses of
- * [recent] (played last, then the old fill), [mixes] or [playlists], until there are [count]. A mix's page ("mix/<id>")
- * already pinned by its kind ([mixKinds]: its id to its selector) isn't shown twice.
- */
-internal fun pinnedShortcuts(
-    pinned: List<RecentPlay>,
-    fill: app.siansa.data.ShortcutFill,
-    recent: List<RecentPlay>,
-    mixes: List<RecentPlay>,
-    playlists: List<RecentPlay>,
-    count: Int,
-    mixKinds: Map<String, String> = emptyMap(),
-): List<RecentPlay> {
-    val chosen = when (fill) {
-        app.siansa.data.ShortcutFill.RECENT -> recent
-        app.siansa.data.ShortcutFill.MIXES -> mixes
-        app.siansa.data.ShortcutFill.PLAYLISTS -> playlists
-        app.siansa.data.ShortcutFill.NONE -> emptyList()
-    }
-    val pinnedRoutes = pinned.mapTo(HashSet()) { it.route }
-    val rest = chosen.filterNot { r ->
-        val kind = r.route.takeIf { it.startsWith("mix/") }?.let { mixKinds[it.removePrefix("mix/")] }
-        kind != null && app.siansa.data.shortcutRoute(r.route, kind) in pinnedRoutes
-    }
-    return quickShortcuts(rest, emptyList(), count, pinned)
-}
 
 /**
  * A section of Home as one list item, with its title shown or not as set in Arrange Home (issue #961).
@@ -1207,21 +828,6 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.heldItem(
 ) = item(key = key, contentType = key) {
     val scope = this
     Column(Modifier.keepRowHeight(key)) { scope.content() }
-}
-
-/** What a shortcut is, under its name on a big tile: "Mix", "Album", "Your hearts"… */
-internal fun shortcutKind(route: String): String = when {
-    route == "liked" -> "Your hearts"
-    route.startsWith("mix/") || route.startsWith(app.siansa.data.LATEST_MIX) -> "Mix"
-    route.startsWith("book/") -> "Book"
-    route.startsWith("album/") -> "Album"
-    route.startsWith("playlist/") -> "Playlist"
-    route.startsWith("artist/") -> "Artist"
-    route.startsWith("radio/") -> "Radio"
-    route.startsWith("blend/") -> "Blend"
-    route.startsWith("mood/") -> "Mood"
-    route.startsWith("genre") -> "Genre"
-    else -> ""
 }
 
 /** What a card's row height on Home is kept by: the card as it is now, so any change to it starts over. */
