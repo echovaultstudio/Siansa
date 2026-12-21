@@ -155,8 +155,8 @@ fun LikedScreen(nav: NavController) {
         },
         header = {
             CollectionByline(null, null, null, "${songs.valueOrNull()?.size ?: 0} songs")
-            Box(Modifier.fillMaxWidth()) { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } }
         },
+        aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
@@ -259,9 +259,9 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 null,
                 if (d == null) "" else "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}",
             )
-            // The sort is the list's, so it stays at the left, over the songs.
-            Box(Modifier.fillMaxWidth()) { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } }
         },
+        // The sort is the list's: under the dock, at the left, over the songs.
+        aboveList = { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } },
         // A phone playlist's songs download one by one (from their ⋮ menu); Downloads keeps Navidrome's playlists.
         offline = if (onPhone) null else d?.playlist?.offlineItem(),
         actions = {

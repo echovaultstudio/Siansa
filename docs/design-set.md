@@ -123,7 +123,7 @@ Material switch or segmented button, so a new one can't move differently by mist
 ## Page buttons
 
 Every page that plays a list (an artist, album, playlist, mix, radio or card) has the same buttons, the **Play dock**,
-straight under its picture and never over it:
+under its picture and its name and details (an artist's name is on the picture), never over the picture:
 
 | Place | What stands there |
 |---|---|
@@ -138,10 +138,14 @@ Play stays in the middle and + and Shuffle stay where they are on every other pa
 solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
-The page's head is centred on the bar: the name, the line under it (the artist, year and songs, **Continue from 8**), a
-description, and **New picks** beside the details. What belongs to the list below stays at the left edge: the sort,
-the release-type pills (a row that scrolls), the songs and the sections. A genre, with its radio row, keeps its head
-at the left.
+The page's head sits under the picture, centred: the name, the line under it (the artist, year and songs,
+**Continue from 8**), a description, and **New picks** under the details. The bar comes after it, then what belongs
+to the list, at the left edge: the sort, the songs and the sections. A genre, with its radio row, keeps its head at the
+left. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
+behind the page, the bar fades out going up into it.
+
+An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
+the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
 The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
 **Download** (when it has songs), **Add to queue**, **Add to playlist**. What only one page has (an album's Play next, rating and images; a mix's Save as

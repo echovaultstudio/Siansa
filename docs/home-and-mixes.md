@@ -495,7 +495,7 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 
 ## The buttons under the picture
 
-Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture: **Play** in
+Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
 the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
 **heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
 between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Surfaces**

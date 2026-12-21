@@ -1860,18 +1860,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // An artist's release types as a bar of pills at the top of their page: All chosen; Singles
-            // chosen; every type with DJ-mixes chosen, scrolled into view; and pinned under the title bar on its colour, every
-            // type with All chosen, fading out at the right with the › under where Play is.
+            // An artist's releases heading: All releases with the grid / list switch; one type picked (a long name);
+            // and pinned under the title bar, white on the picture's colour.
             Scene("artist_tabs") {
                 val few = listOf(app.siansa.data.AlbumCategory.ALBUM, app.siansa.data.AlbumCategory.EP, app.siansa.data.AlbumCategory.SINGLE)
                 val all = app.siansa.data.AlbumCategory.entries.toList()
-                Column(Modifier.padding(vertical = Space.Page)) {
-                    app.siansa.ui.ReleaseTypeTabs(few, null) {}
-                    app.siansa.ui.ReleaseTypeTabs(few, app.siansa.data.AlbumCategory.SINGLE) {}
-                    app.siansa.ui.ReleaseTypeTabs(all, app.siansa.data.AlbumCategory.DJMIX) {}
+                val counts = all.associateWith { 3 }
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    app.siansa.ui.ReleaseTypeHeading(few, null, counts, trailing = { app.siansa.ui.GridListToggle(true, onToggle = {}) }) {}
+                    app.siansa.ui.ReleaseTypeHeading(all, app.siansa.data.AlbumCategory.COMPILATION, counts, trailing = { app.siansa.ui.GridListToggle(false, onToggle = {}) }) {}
                     Box(Modifier.fillMaxWidth().background(Color(0xFF3A2A20))) {
-                        app.siansa.ui.ReleaseTypeTabs(all, null, fade = Color(0xFF3A2A20), ink = Color.White) {}
+                        app.siansa.ui.ReleaseTypeHeading(all, null, counts, ink = Color.White) {}
                     }
                 }
             },

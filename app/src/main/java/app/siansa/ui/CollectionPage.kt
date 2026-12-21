@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -139,6 +140,8 @@ fun CollectionPage(
     // What the quick-scroll handle says for a song (a letter, a month); by default where it is in the list.
     scrollLabel: ((index: Int, song: Song) -> String?)? = null,
     footer: LazyListScope.() -> Unit = {},
+    // What belongs to the list and sits over it, under the dock: a list's sort.
+    aboveList: @Composable ColumnScope.() -> Unit = {},
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
     // What Pin to Home in the +'s sheet puts in Home's Shortcuts: this page, or a mix by its kind
@@ -296,9 +299,11 @@ fun CollectionPage(
                         .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
                 ) {
                     // The cover stays a little behind the scroll, shrinking and fading as it goes.
+                    // Over what follows it, so the title and the dock go behind the picture as they scroll up.
                     Box(
                         Modifier
                             .fillMaxWidth()
+                            .zIndex(1f)
                             .graphicsLayer {
                                 translationY = scrolled.coerceAtMost(coverPx) * 0.45f
                                 val scale = 1f - progress * 0.22f
@@ -313,11 +318,10 @@ fun CollectionPage(
                             cover(Modifier.size(coverSize))
                         }
                     }
-                    // The dock straight under the picture (style kit › Page buttons), the title under it; never over
-                    // the picture. A genre's radio row stays under its details.
+                    // The title and details under the picture, then the dock (style kit › Page buttons), then what
+                    // belongs to the list (its sort). A genre's radio row stays under its details.
                     Spacer(Modifier.height(Space.Page))
-                    if (playAs == null) pageButtons()
-                    // Under the dock, the head (title, details) is centred on it; a genre's head, beside its radio row, keeps left.
+                    // With the dock, the head (title, details) is centred on it; a genre's head, beside its radio row, keeps left.
                     val centred = playAs == null
                     CompositionLocalProvider(LocalHeadCentred provides centred) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
@@ -340,10 +344,9 @@ fun CollectionPage(
                         header()
                     }
                     }
-                    if (playAs != null) {
-                        Spacer(Modifier.height(Space.Tight))
-                        pageButtons()
-                    }
+                    Spacer(Modifier.height(if (playAs == null) Space.Page else Space.Tight))
+                    pageButtons()
+                    Column(Modifier.fillMaxWidth()) { aboveList() }
                 }
             }
             when {
