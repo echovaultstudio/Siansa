@@ -139,12 +139,12 @@ fun LabNowPlayingScreen(nav: NavController) {
     LabPage("Now playing", nav) { look, save ->
         SettingsGroup("Background", tag = "lab-background") {
             PickOne(
-                "Style", look.playingBackground, app.siansa.data.PlayingBackground.entries, "labBackground", { it.label },
-                hint = "Behind now playing. Blur is the cover, enlarged and soft; Gradient is two of its colours; Glow is its colours as lights that drift; Reflection is the cover over its mirror image." +
+                "Style", look.playingBackground, app.siansa.data.PlayingBackground.offered, "labBackground", { it.label },
+                hint = "Behind now playing. Glow is the cover's colours as lights that drift; Blur is the cover, enlarged and soft; Gradient is its colours at the top, running down into black." +
                     if (canBlur) "" else " This phone's Android can't blur, so Blur shows the cover dimmed.",
                 optionTag = { it.name },
             ) { save(look.copy(playingBackground = it)) }
-            SliderRow("Intensity", look.playingAmount, 0..100, "labBackgroundAmount", step = LAB_STEP, hint = "How much of it there is. 50 is how now playing always looked.", label = ::percent) { save(look.copy(playingAmount = it)) }
+            SliderRow("Intensity", look.playingAmount, 0..100, "labBackgroundAmount", step = LAB_STEP, hint = "How bright and strong it is. At 100 it shines; words are easiest to read up to 50.", label = ::percent) { save(look.copy(playingAmount = it)) }
         }
         SettingsGroup("Play button", tag = "lab-play") {
             PickOne("Style", look.playStyle, app.siansa.data.PlayStyle.entries, "labPlayStyle", { it.label }, hint = "On now playing, album and artist pages, and cards.", optionTag = { it.name }) { save(look.copy(playStyle = it)) }

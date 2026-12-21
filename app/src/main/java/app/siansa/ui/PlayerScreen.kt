@@ -1,6 +1,6 @@
 package app.siansa.ui
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.scaleIn
 import app.siansa.data.OutsideMedia
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -383,16 +383,17 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 .onSizeChanged { playerHeightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .nestedScroll(dismissOnPull),
         ) {
-            // What's behind the player (the Design lab's Background): the cover blurred, as always, or one of the others.
+            // What's behind the player (the Design lab's Background), made of the cover's own colours.
             val look = LocalGlassLook.current
             PlayingBackdrop(song?.cover, tint, look.playingBackground, look.playingShare)
             Box(
                 Modifier.fillMaxSize().background(
+                    // Nothing over the background but its foot: the cover's colour, deep, down to the cards, so it
+                    // is one page from the top to the end. The background sets its own brightness.
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.25f),
-                        0.55f to Color.Black.copy(alpha = 0.45f),
-                        // The cover's colour, deep, down to the cards: one page from the top to the end.
-                        1f to pageBottomColor(tint).copy(alpha = 0.9f),
+                        0f to Color.Transparent,
+                        PLAYER_FOOT_FROM to Color.Transparent,
+                        1f to pageBottomColor(tint).copy(alpha = PLAYER_FOOT_MOST - PLAYER_FOOT_EASE * look.playingShare),
                     )
                 )
             )
@@ -451,9 +452,17 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             topGap = topGap,
                             row = topRow,
                             cover = {
-                                // The lyrics take the cover's place, and the cover theirs, in one soft change:
-                                // nothing else on the page moves.
-                                Crossfade(lyricsOpen, animationSpec = Motion.normal(), label = "coverOrLyrics") { lyrics ->
+                                // The lyrics take the cover's place, and the cover theirs: the one goes first, quickly,
+                                // then the other comes in growing a little, so the two never show through each other
+                                // and the cover's shadow isn't left behind. Nothing else on the page moves.
+                                AnimatedContent(
+                                    lyricsOpen,
+                                    transitionSpec = {
+                                        (fadeIn(tween(Motion.NORMAL, delayMillis = Motion.FAST)) + scaleIn(tween(Motion.NORMAL, delayMillis = Motion.FAST), initialScale = 0.94f))
+                                            .togetherWith(fadeOut(tween(Motion.FAST)))
+                                    },
+                                    label = "coverOrLyrics",
+                                ) { lyrics ->
                                 if (lyrics) LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
                                 else if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
                                 else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
@@ -1403,3 +1412,8 @@ internal fun playingFromLabel(mix: String?): String = if (mix != null) "NOW PLAY
  * a DJ mix runs in it (a DJ radio, or a list's own mix).
  */
 internal fun shapeYourMixShown(flow: Boolean, djRadio: Boolean, listMix: Boolean): Boolean = !flow || djRadio || listMix
+
+/** Where now playing's deep foot starts, and how strong it is: less as the background's Intensity rises. */
+private const val PLAYER_FOOT_FROM = 0.6f
+private const val PLAYER_FOOT_MOST = 0.85f
+private const val PLAYER_FOOT_EASE = 0.35f

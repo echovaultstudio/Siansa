@@ -386,30 +386,37 @@ private const val PAGE_TOP_LIGHT = 0.16f
 private const val PAGE_TOP_HALF = 0.4f
 
 /**
- * What's behind now playing, as the Design lab's Background says, [amount] of it (0 to 1; a half is how it always
- * was): the cover blurred, two of its colours from the top down, its colours as lights that drift, or the cover over
- * its mirror image. [tint] is the cover's colour. The dark layer that keeps the words readable is the caller's.
+ * What's behind now playing, in the Design lab's [style] and [amount] (0 to 1). Every style is made of the cover's own
+ * colours ([tones]: its main one and up to two more), each set to a brightness that [amount] alone decides
+ * ([playingBrightness]), so a dark cover and a bright one give the same light and white words read the same on both.
+ * No style goes to black except Gradient's foot, which is meant to.
  */
 @Composable
-internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.data.PlayingBackground, amount: Float, modifier: Modifier = Modifier) {
-    val bright = playingLight(tint, 0f)
+internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.data.PlayingBackground, amount: Float, modifier: Modifier = Modifier, tones: CoverTones? = rememberCoverTones(coverId)) {
+    val lights = playingLights(tones, tint, amount)
     when (style) {
-        app.siansa.data.PlayingBackground.BLUR -> Cover(
-            coverId, 300,
-            modifier
-                .fillMaxSize()
-                .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = if (canBlur) (0.6f + 0.5f * amount).coerceAtMost(1f) else 0.45f }
-                .then(if (canBlur) Modifier.blur((30f + 80f * amount).dp) else Modifier),
-            RectangleShape,
-        )
+        app.siansa.data.PlayingBackground.BLUR -> Box(modifier.fillMaxSize().background(lights[0])) {
+            // The cover itself: softer at less, sharper and brighter at more.
+            Cover(
+                coverId, 300,
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { scaleX = BLUR_SCALE; scaleY = BLUR_SCALE; alpha = if (canBlur) 1f else 0.45f }
+                    .then(if (canBlur) Modifier.blur((BLUR_SOFT - (BLUR_SOFT - BLUR_SHARP) * amount).dp) else Modifier),
+                RectangleShape,
+            )
+            // As much shade as this cover needs to come down to the brightness asked for, and no more.
+            val average = tones?.average?.takeIf { it != Color.Unspecified }
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (canBlur) blurShade(average, amount) else 0f)))
+        }
         app.siansa.data.PlayingBackground.GRADIENT -> Box(
-            modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to lerp(Color.Black, bright, 0.35f + 0.6f * amount),
-                    0.55f to lerp(Color.Black, tint.copy(alpha = 1f), 0.25f + 0.5f * amount),
-                    1f to pageBottomColor(tint),
-                ),
-            ),
+            modifier.fillMaxSize().drawBehind {
+                // The colours side by side and run together at the top, then down into black.
+                drawRect(Brush.horizontalGradient(listOf(lights[1], lights[0], lights[2])))
+                drawRect(Brush.radialGradient(listOf(lights[0], Color.Transparent), center = Offset(size.width * 0.5f, 0f), radius = size.width * 0.9f))
+                val reach = GRADIENT_REACH_LEAST + (GRADIENT_REACH_MOST - GRADIENT_REACH_LEAST) * amount
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, reach * 0.35f to Color.Transparent, reach to Color.Black.copy(alpha = 0.92f), 1f to Color.Black))
+            },
         )
         app.siansa.data.PlayingBackground.GLOW -> {
             // One slow turn, round and back; still when the phone's animations are off.
@@ -418,46 +425,114 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
                 rememberInfiniteTransition(label = "glow")
                     .animateFloat(0f, 1f, infiniteRepeatable(tween(GLOW_TURN_MS, easing = LinearEasing), RepeatMode.Reverse), label = "glowDrift")
             } else null
-            val lights = listOf(bright, playingLight(tint, GLOW_HUE), playingLight(tint, -GLOW_HUE))
+            val ground = toBrightness(lights[0], playingBrightness(amount) * GLOW_GROUND)
             Box(
-                modifier.fillMaxSize().background(lerp(Color.Black, tint.copy(alpha = 1f), 0.12f)).drawBehind {
+                modifier.fillMaxSize().background(ground).drawBehind {
                     val drift = moving?.value ?: 0.5f
-                    val strength = 0.3f + 0.6f * amount
-                    val reach = size.maxDimension * 0.62f
+                    val reach = size.maxDimension * (GLOW_REACH_LEAST + (GLOW_REACH_MOST - GLOW_REACH_LEAST) * amount)
                     val at = listOf(
-                        Offset(size.width * (0.15f + 0.5f * drift), size.height * (0.18f + 0.1f * drift)),
-                        Offset(size.width * (0.9f - 0.5f * drift), size.height * (0.5f - 0.12f * drift)),
-                        Offset(size.width * (0.3f + 0.3f * drift), size.height * (0.95f - 0.15f * drift)),
+                        Offset(size.width * (0.1f + 0.5f * drift), size.height * (0.12f + 0.1f * drift)),
+                        Offset(size.width * (0.95f - 0.5f * drift), size.height * (0.5f - 0.12f * drift)),
+                        Offset(size.width * (0.25f + 0.3f * drift), size.height * (0.98f - 0.15f * drift)),
                     )
                     lights.forEachIndexed { i, light ->
-                        drawRect(Brush.radialGradient(listOf(light.copy(alpha = strength), Color.Transparent), center = at[i], radius = reach))
+                        drawRect(Brush.radialGradient(0f to light, 0.45f to light.copy(alpha = 0.75f), 1f to Color.Transparent, center = at[i], radius = reach))
                     }
                 },
             )
         }
-        app.siansa.data.PlayingBackground.REFLECTION -> BoxWithConstraints(modifier.fillMaxSize().background(lerp(Color.Black, tint.copy(alpha = 1f), 0.15f))) {
-            val side = maxWidth
-            val shown = 0.35f + 0.6f * amount
-            Cover(coverId, 600, Modifier.size(side).graphicsLayer { alpha = shown }, RectangleShape)
-            // Its mirror image, straight under it, running out.
-            Cover(
-                coverId, 600,
-                Modifier.size(side).graphicsLayer { translationY = side.toPx(); scaleY = -1f; alpha = shown * 0.7f },
-                RectangleShape,
-            )
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.2f), 0.8f to Color.Black.copy(alpha = 0.85f), 1f to Color.Black)))
-        }
     }
 }
 
-/** [tint] as a light: its hue turned by [turn] degrees, strong and bright enough to glow on black. */
-internal fun playingLight(tint: Color, turn: Float): Color {
-    val (hue, saturation, _) = hslOf(tint)
-    return Color.hsl((hue + turn).mod(360f), if (saturation < 0.12f) saturation else saturation.coerceAtLeast(0.55f), 0.5f)
+/**
+ * The three lights of now playing's background at [amount]: the cover's main colour and its two others, each at the
+ * brightness [amount] asks for and stronger in colour as it rises. A cover with fewer colours gets the missing ones
+ * from its main one: turned in hue, or for a grey cover a step lighter and a step darker.
+ */
+internal fun playingLights(tones: CoverTones?, tint: Color, amount: Float): List<Color> {
+    val main = tones?.main?.takeIf { it != Color.Unspecified } ?: tint.copy(alpha = 1f)
+    val others = tones?.others.orEmpty()
+    val (hue, saturation, lightness) = hslOf(main)
+    val grey = saturation < PLAYING_GREY
+    fun made(i: Int): Color =
+        if (grey) Color.hsl(hue, saturation, (lightness + if (i == 0) 0.22f else -0.18f).coerceIn(0.12f, 0.9f))
+        else Color.hsl((hue + if (i == 0) GLOW_HUE else -GLOW_HUE).mod(360f), saturation, lightness)
+    val three = listOf(main, others.getOrNull(0) ?: made(0), others.getOrNull(1) ?: made(1))
+    val bright = playingBrightness(amount)
+    // A grey cover's lights differ in brightness alone, so they keep their order: lighter, middle, darker.
+    val steps = if (grey) listOf(1f, 1.45f, 0.6f) else listOf(1f, 1f, 1f)
+    return three.mapIndexed { i, c -> toBrightness(richer(c, amount), (bright * steps[i]).coerceAtMost(PLAYING_BRIGHT_MOST * 1.3f)) }
 }
 
+/** How bright now playing's background is at [amount], as the eye sees it (0 black, 1 white). */
+internal fun playingBrightness(amount: Float): Float = PLAYING_BRIGHT_LEAST + (PLAYING_BRIGHT_MOST - PLAYING_BRIGHT_LEAST) * amount.coerceIn(0f, 1f)
+
+/** [c] with more colour in it as [amount] rises; a grey stays a grey. */
+internal fun richer(c: Color, amount: Float): Color {
+    val (hue, saturation, lightness) = hslOf(c)
+    if (saturation < PLAYING_GREY) return c
+    return Color.hsl(hue, (saturation * (0.85f + 0.75f * amount)).coerceIn(0f, 1f), lightness)
+}
+
+/**
+ * [c] made as bright as [target] (the eye's brightness, 0 to 1), its hue kept: darkened by scaling, or lightened by
+ * scaling and then, when a channel is full, by mixing in white. Black has no hue to keep and becomes a grey.
+ */
+internal fun toBrightness(c: Color, target: Float): Color {
+    fun lin(v: Float): Float = if (v <= 0.04045f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    fun srgb(v: Float): Float = (if (v <= 0.0031308f) v * 12.92f else 1.055f * Math.pow(v.toDouble(), 1 / 2.4).toFloat() - 0.055f).coerceIn(0f, 1f)
+    val r = lin(c.red); val g = lin(c.green); val b = lin(c.blue)
+    val now = 0.2126f * r + 0.7152f * g + 0.0722f * b
+    val want = target.coerceIn(0f, 1f)
+    if (now < 0.0005f) return srgb(want).let { Color(it, it, it) }
+    val k = want / now
+    var nr = r * k; var ng = g * k; var nb = b * k
+    val top = maxOf(nr, ng, nb)
+    if (top > 1f) {
+        // Full in a channel: the rest of the way is white mixed in.
+        nr /= top; ng /= top; nb /= top
+        val at = 0.2126f * nr + 0.7152f * ng + 0.0722f * nb
+        val white = ((want - at) / (1f - at)).coerceIn(0f, 1f)
+        nr += (1f - nr) * white; ng += (1f - ng) * white; nb += (1f - nb) * white
+    }
+    return Color(srgb(nr), srgb(ng), srgb(nb))
+}
+
+/** A colour's brightness as the eye sees it, 0 to 1, with the screen's curve taken out. */
+internal fun brightnessOf(c: Color): Float {
+    fun lin(v: Float): Float = if (v <= 0.04045f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    return 0.2126f * lin(c.red) + 0.7152f * lin(c.green) + 0.0722f * lin(c.blue)
+}
+
+/**
+ * How much black lies over the blurred cover at [amount]: what brings a cover of [average] colour down to the
+ * brightness asked for, a little at least so words have something to stand on, none more for a dark cover.
+ */
+internal fun blurShade(average: Color?, amount: Float): Float {
+    val least = BLUR_SHADE_LEAST * (1f - amount)
+    val has = average?.let { brightnessOf(it) } ?: return maxOf(least, 0.3f)
+    val want = playingBrightness(amount) * BLUR_HEADROOM
+    if (has <= want) return least
+    return maxOf(least, 1f - Math.pow((want / has).toDouble(), 1 / 2.2).toFloat()).coerceIn(0f, 0.9f)
+}
+
+// The eye's brightness of the background: under 0.183 white words have 4.5 to 1, which the middle (0.18) keeps.
+private const val PLAYING_BRIGHT_LEAST = 0.07f
+private const val PLAYING_BRIGHT_MOST = 0.29f
+private const val PLAYING_GREY = 0.12f
 private const val GLOW_HUE = 38f
 private const val GLOW_TURN_MS = 14_000
+private const val GLOW_GROUND = 0.3f
+private const val GLOW_REACH_LEAST = 0.5f
+private const val GLOW_REACH_MOST = 0.85f
+private const val BLUR_SCALE = 1.4f
+private const val BLUR_SOFT = 90f
+private const val BLUR_SHARP = 28f
+private const val BLUR_SHADE_LEAST = 0.2f
+// A blurred picture has lighter and darker parts: its average may sit this far above the plain styles'.
+private const val BLUR_HEADROOM = 1.25f
+private const val GRADIENT_REACH_LEAST = 0.6f
+private const val GRADIENT_REACH_MOST = 0.98f
 
 
 /**

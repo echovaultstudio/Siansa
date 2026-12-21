@@ -58,7 +58,7 @@ data class GlassLook(
         const val CORNER = 100
         const val EDGE = 10
         const val PLAY = 50
-        /** Now playing's background at the strength it always had. */
+        /** Now playing's background as it comes: readable under white words with any cover. */
         const val PLAYING_AMOUNT = 50
 
         const val BLUR_LEAST = 12f
@@ -113,16 +113,23 @@ enum class PageTop(val label: String) {
     NONE("None"),
 }
 
-/** What's behind now playing. Kept by its place in this list. */
+/**
+ * What's behind now playing. Kept by its place in this list: a fourth, the cover over its mirror image, was taken out,
+ * and a look kept with it shows [BLUR].
+ */
 enum class PlayingBackground(val label: String) {
     /** The cover, enlarged and blurred. */
     BLUR("Blur"),
-    /** Two of the cover's colours, from the top down. */
+    /** The cover's colours mixed at the top, running down into black. */
     GRADIENT("Gradient"),
     /** The cover's colours as soft lights that drift. */
     GLOW("Glow"),
-    /** The cover, and its mirror image under it, fading out. */
-    REFLECTION("Reflection"),
+    ;
+
+    companion object {
+        /** In the order they're offered. */
+        val offered = listOf(GLOW, BLUR, GRADIENT)
+    }
 }
 
 /** How Play is drawn on a card. */

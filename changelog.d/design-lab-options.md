@@ -1,5 +1,5 @@
 ### Added
-- **Four backgrounds for now playing.** Design lab › Now playing: Blur (as before), Gradient, Glow or Reflection, with an Intensity slider.
+- **Three backgrounds for now playing.** Design lab › Now playing: Glow, Blur or Gradient, with an Intensity slider.
 - **A soft colour at the top of Your Library, Search and Settings.** From the cover of what's playing, your theme's colour, or none: Design lab › Glass and text › Page tops.
 - **Glass or solid surfaces.** One choice for every box, tile, pill and chip on every page: Design lab › Glass and text › Surfaces.
 
