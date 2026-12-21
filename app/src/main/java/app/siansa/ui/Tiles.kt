@@ -103,7 +103,8 @@ fun tileColors(seed: String): Pair<Color, Color> {
         0xFF3A9A5B to 0xFF0F3B2A, 0xFF8E44AD to 0xFF2C0F3D, 0xFFC2416B to 0xFF4D0F2A,
         0xFF00897B to 0xFF0B2E3A,
     )
-    val (a, b) = palette[abs(seed.hashCode()) % palette.size]
+    // The remainder first, then its size: abs(Int.MIN_VALUE) is still negative, and a name can hash to it.
+    val (a, b) = palette[abs(seed.hashCode() % palette.size)]
     return Color(a) to Color(b)
 }
 
