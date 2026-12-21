@@ -91,7 +91,7 @@ implements them and opens a pull request. Labels show where each one is: `claude
 - **Changes to recent work go where that work is.** While its pull request is open, push the change to it (a new
   commit on its branch): don't open a second one. A merged pull request can't be reopened, so a change to work merged
   recently goes in one follow-up pull request: its title ends "(follow-up to #N)", its description starts with
-  "Follow-up to #N" and names the original issue, and it holds only the change, so Sonar and Gitar review just that,
+  "Follow-up to #N" and names the original issue, and it holds only the change, so Sonar and the review bots review just that,
   and both are read and dealt with as above.
   Everything that comes up for the same work at once goes in that one follow-up, not one per point.
 - **The emulator tests must run on every pull request that adds or changes anything the user sees or touches**: a
@@ -105,20 +105,22 @@ implements them and opens a pull request. Labels show where each one is: `claude
   private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
   has the fix (`scripts/notify_fixed.py`, issue #433).
 - Describe before and after, and how it was tested.
-- **Read Gitar's review in full before merging, every time.** That is its comment on the pull request (it's updated as commits come) and every inline
-  comment it leaves, each one opened, not only the headline. Its check turning green doesn't mean it approved: the
-  comment says **Approved**, **Approved with suggestions** or **Changes requested**. Fix each finding on the branch,
-  or answer it on the pull request saying why not. A pull request is ready to merge (by the owner, or by you where
-  this file lets you) only when its comment on the latest commit says **Approved**, or every finding is fixed or
-  answered, those under **Approved with suggestions** included. A finding in code already merged gets fixed in a new
-  pull request.
+- **Read every review bot's review in full before merging, every time.** The repository has one or more AI review
+  bots on pull requests (CodeRabbit now, Gemini Code Assist or Gitar at other times; whichever are installed). Each
+  posts a summary or review comment on the pull request (updated as commits come) and inline comments: open and read
+  each one, not only the headline, nitpicks and suggestions included. A green check doesn't mean the bot approved.
+  When a bot hasn't reviewed the latest commit yet, wait for it; for CodeRabbit, ask with a comment
+  `@coderabbitai review`, for Gemini `/gemini review`. Fix each finding on the branch, or answer it on the pull
+  request saying why not; never resolve or dismiss a finding without a fix or an answer. A pull request is ready to
+  merge (by the owner, or by you where this file lets you) only when every bot's findings on the latest commit are fixed or
+  answered. A finding in code already merged gets fixed in a new pull request.
 - **Sonar's quality gate must pass too, every time.** SonarCloud checks each pull request ("SonarCloud Code Analysis"):
   read its result on the latest commit before merging (or calling a pull request ready), and fix what fails it on the
-  branch (duplication, coverage of new code, bugs, code smells, security hotspots), the same as a Gitar finding. A
+  branch (duplication, coverage of new code, bugs, code smells, security hotspots), the same as a review bot's finding. A
   failed or missing quality gate blocks the merge; when a finding is wrong, say why on the pull request.
 - **Say on the pull request what you did about each finding, where it can be seen.** Replies under an inline comment
   fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
-  each Gitar and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
+  each review bot and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
   that comment, or add another, after the next round.
 - Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
   today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,

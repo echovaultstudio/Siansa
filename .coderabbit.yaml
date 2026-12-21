@@ -1,0 +1,8 @@
+# CodeRabbit: review every pull request to dev and main by itself.
+# main is the default branch (always reviewed); dev is listed so its pull requests are too.
+reviews:
+  auto_review:
+    enabled: true
+    base_branches:
+      - "^dev$"
+      - "^main$"
