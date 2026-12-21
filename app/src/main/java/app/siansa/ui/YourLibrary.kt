@@ -121,7 +121,7 @@ import java.util.Locale
  * What an entry is, and the chips above the list. Albums, artists and songs sit under one Music chip (issue #497),
  * so the row of chips fits better; [chip] is false for those three.
  */
-private enum class Kind(val label: String, val chip: Boolean = true) {
+private enum class LibraryKind(val label: String, val chip: Boolean = true) {
     FAVOURITES("Favourites"), PLAYLIST("Playlists"), MIX("Mixes"), MUSIC("Music"),
     ALBUM("Albums", chip = false), ARTIST("Artists", chip = false), SONG("Songs", chip = false),
     LISTENING("Your listening"),
@@ -135,16 +135,16 @@ private enum class Kind(val label: String, val chip: Boolean = true) {
 }
 
 /** Music's parts, its sub-chips (issue #497). */
-private val MUSIC_PARTS = listOf(Kind.ALBUM, Kind.ARTIST, Kind.SONG)
+private val MUSIC_PARTS = listOf(LibraryKind.ALBUM, LibraryKind.ARTIST, LibraryKind.SONG)
 
-private enum class Sort(val label: String) {
+private enum class LibrarySort(val label: String) {
     RECENTS("Recents"), ADDED("Recently added"), ALPHABETICAL("Alphabetical"), CREATOR("Creator"), PLAYS("Most played")
 }
 
 /** One row (or tile) in the library. */
-private data class Entry(
+private data class LibraryEntry(
     val key: String,
-    val kind: Kind?,
+    val kind: LibraryKind?,
     val title: String,
     val subtitle: String,
     val route: String,
@@ -171,7 +171,7 @@ private data class Entry(
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 )
 
-private class LibraryData(val entries: List<Entry>, val subFilters: Map<Kind, List<String>>)
+private class LibraryData(val entries: List<LibraryEntry>, val subFilters: Map<LibraryKind, List<String>>)
 
 /** Switches bottom tab the way the tab bar does. */
 private fun NavController.goToTab(route: String) = navigate(route) {
@@ -230,14 +230,14 @@ fun YourLibraryScreen(nav: NavController) {
         if (refreshFromServer(graph, me)) value = loadLibrary(graph, me)
     }
 
-    val selectedKind = kind?.let { runCatching { Kind.valueOf(it) }.getOrNull() }
+    val selectedKind = kind?.let { runCatching { LibraryKind.valueOf(it) }.getOrNull() }
     val sortKey = LibraryChips.sortKey(selectedKind?.name)
-    val selectedSort = sorts[sortKey]?.let { runCatching { Sort.valueOf(it) }.getOrNull() } ?: Sort.RECENTS
+    val selectedSort = sorts[sortKey]?.let { runCatching { LibrarySort.valueOf(it) }.getOrNull() } ?: LibrarySort.RECENTS
     // Under Music: Albums, Artists or Songs, when one is picked.
-    val musicPart = if (selectedKind == Kind.MUSIC) MUSIC_PARTS.firstOrNull { it.label == sub } else null
+    val musicPart = if (selectedKind == LibraryKind.MUSIC) MUSIC_PARTS.firstOrNull { it.label == sub } else null
     var grid by rememberGridMode(LibraryChips.viewKey(selectedKind?.name, musicPart?.name), default = oldGrid)
     // Every song, only while Music is shown: there can be tens of thousands (issue #497).
-    val showSongs = selectedKind == Kind.MUSIC && (musicPart == null || musicPart == Kind.SONG)
+    val showSongs = selectedKind == LibraryKind.MUSIC && (musicPart == null || musicPart == LibraryKind.SONG)
     val songs by produceState<SongEntries?>(null, showSongs, version) {
         value = if (showSongs) runCatching { songEntries(graph) }.onFailure { AppLog.w("Library", "Songs failed: ${it.message}") }.getOrNull() else null
     }
@@ -247,21 +247,21 @@ fun YourLibraryScreen(nav: NavController) {
             .filter {
                 when {
                     // Songs only under Music.
-                    it.kind == Kind.SONG -> selectedKind == Kind.MUSIC && (musicPart == null || musicPart == Kind.SONG)
+                    it.kind == LibraryKind.SONG -> selectedKind == LibraryKind.MUSIC && (musicPart == null || musicPart == LibraryKind.SONG)
                     selectedKind == null -> true
-                    selectedKind == Kind.MUSIC -> it.kind in MUSIC_PARTS && (musicPart == null || it.kind == musicPart)
-                    else -> it.kind == selectedKind || (it.alwaysPinned && selectedKind == Kind.PLAYLIST && it.heart) ||
-                        (selectedKind == Kind.FAVOURITES && it.favourite)
+                    selectedKind == LibraryKind.MUSIC -> it.kind in MUSIC_PARTS && (musicPart == null || it.kind == musicPart)
+                    else -> it.kind == selectedKind || (it.alwaysPinned && selectedKind == LibraryKind.PLAYLIST && it.heart) ||
+                        (selectedKind == LibraryKind.FAVOURITES && it.favourite)
                 }
             }
-            .filter { e -> (if (selectedKind == Kind.MUSIC) tag else sub).let { it == null || it in e.tags } }
+            .filter { e -> (if (selectedKind == LibraryKind.MUSIC) tag else sub).let { it == null || it in e.tags } }
             .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.contains(query, true) }
         val sorted = when (selectedSort) {
-            Sort.RECENTS -> list.sortedWith(compareByDescending<Entry> { it.recentAt }.thenByDescending { it.addedAt })
-            Sort.ADDED -> list.sortedByDescending { it.addedAt }
-            Sort.ALPHABETICAL -> AlphabetIndex.sort(list, { it.title })
-            Sort.CREATOR -> AlphabetIndex.sort(list, { it.creator }, { it.title })
-            Sort.PLAYS -> list.sortedWith(compareByDescending<Entry> { it.plays }.thenByDescending { it.recentAt })
+            LibrarySort.RECENTS -> list.sortedWith(compareByDescending<LibraryEntry> { it.recentAt }.thenByDescending { it.addedAt })
+            LibrarySort.ADDED -> list.sortedByDescending { it.addedAt }
+            LibrarySort.ALPHABETICAL -> AlphabetIndex.sort(list, { it.title })
+            LibrarySort.CREATOR -> AlphabetIndex.sort(list, { it.creator }, { it.title })
+            LibrarySort.PLAYS -> list.sortedWith(compareByDescending<LibraryEntry> { it.plays }.thenByDescending { it.recentAt })
         }
         // Pinned first (Liked songs and your listening always), then the rest in the chosen order.
         val (top, rest) = sorted.partition { it.alwaysPinned || it.key in pinned }
@@ -270,9 +270,9 @@ fun YourLibraryScreen(nav: NavController) {
     val shown = remember(ordered) { ordered.first + ordered.second }
     // A to Z bar for long lists sorted by name (or creator): where each letter starts in `shown`.
     val letterStarts = remember(ordered, selectedSort) {
-        val name: ((Entry) -> String)? = when (selectedSort) {
-            Sort.ALPHABETICAL -> { e -> e.title }
-            Sort.CREATOR -> { e -> e.creator }
+        val name: ((LibraryEntry) -> String)? = when (selectedSort) {
+            LibrarySort.ALPHABETICAL -> { e -> e.title }
+            LibrarySort.CREATOR -> { e -> e.creator }
             else -> null
         }
         val rest = ordered.second
@@ -284,14 +284,14 @@ fun YourLibraryScreen(nav: NavController) {
     }
     // Long lists in any other order get a handle to drag through them instead, with a label for where
     // you are (issue #374).
-    val scrollLabel: ((Entry) -> String)? = remember(selectedSort, letterStarts, shown.size) {
+    val scrollLabel: ((LibraryEntry) -> String)? = remember(selectedSort, letterStarts, shown.size) {
         if (letterStarts != null || shown.size < AlphabetIndex.MIN_ITEMS) null
         else when (selectedSort) {
-            Sort.RECENTS -> { e -> FastScroll.monthLabel(e.recentAt, "Not played") }
-            Sort.ADDED -> { e -> FastScroll.monthLabel(e.addedAt, "No date") }
-            Sort.PLAYS -> { e -> FastScroll.playsLabel(e.plays) }
-            Sort.ALPHABETICAL -> { e -> AlphabetIndex.letterOf(e.title).toString() }
-            Sort.CREATOR -> { e -> AlphabetIndex.letterOf(e.creator).toString() }
+            LibrarySort.RECENTS -> { e -> FastScroll.monthLabel(e.recentAt, "Not played") }
+            LibrarySort.ADDED -> { e -> FastScroll.monthLabel(e.addedAt, "No date") }
+            LibrarySort.PLAYS -> { e -> FastScroll.playsLabel(e.plays) }
+            LibrarySort.ALPHABETICAL -> { e -> AlphabetIndex.letterOf(e.title).toString() }
+            LibrarySort.CREATOR -> { e -> AlphabetIndex.letterOf(e.creator).toString() }
         }
     }
     val sideBar = letterStarts != null || scrollLabel != null
@@ -304,7 +304,7 @@ fun YourLibraryScreen(nav: NavController) {
     var adding by remember { mutableStateOf<AddKind?>(null) }
     var editing by remember { mutableStateOf<app.siansa.data.Station?>(null) }
 
-    fun togglePin(e: Entry) {
+    fun togglePin(e: LibraryEntry) {
         if (e.alwaysPinned) return
         val set = pinned.toMutableSet()
         if (!set.add(e.key)) set.remove(e.key)
@@ -395,19 +395,19 @@ fun YourLibraryScreen(nav: NavController) {
             )
         }
         FilterRow(
-            chips = LibraryChips.order(chipOrder, Kind.entries.filter { k ->
+            chips = LibraryChips.order(chipOrder, LibraryKind.entries.filter { k ->
                 k.chip && when (k) {
-                    Kind.BOOKS -> booksReady
+                    LibraryKind.BOOKS -> booksReady
                     // Audiobookshelf's podcasts and the feeds added on this phone (issue #353).
-                    Kind.PODCASTS -> booksReady || all?.entries?.any { it.kind == Kind.PODCASTS } == true
+                    LibraryKind.PODCASTS -> booksReady || all?.entries?.any { it.kind == LibraryKind.PODCASTS } == true
                     else -> true
                 }
-            }.map { it.name }).map { Kind.valueOf(it) },
+            }.map { it.name }).map { LibraryKind.valueOf(it) },
             selected = selectedKind,
             sub = sub,
             subFilters = when (selectedKind) {
                 null -> emptyList()
-                Kind.MUSIC -> MUSIC_PARTS.map { it.label }
+                LibraryKind.MUSIC -> MUSIC_PARTS.map { it.label }
                 else -> all?.subFilters?.get(selectedKind).orEmpty()
             },
             tag = tag,
@@ -428,12 +428,12 @@ fun YourLibraryScreen(nav: NavController) {
             all == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> {
                 // While an item is held, a tap anywhere on a row only puts it back.
-                val open = { e: Entry ->
+                val open = { e: LibraryEntry ->
                     when {
                         held != null -> held = null
                         // A song plays, with the songs after it in the list (up to a couple of hundred).
-                        e.kind == Kind.SONG -> {
-                            val list = shown.filter { it.kind == Kind.SONG }
+                        e.kind == LibraryKind.SONG -> {
+                            val list = shown.filter { it.kind == LibraryKind.SONG }
                             val at = list.indexOfFirst { it.key == e.key }.coerceAtLeast(0)
                             val queue = list.drop(at).take(SONG_QUEUE).mapNotNull { songs?.byKey?.get(it.key) }
                             if (queue.isNotEmpty()) graph.player.play(queue, 0)
@@ -492,7 +492,7 @@ fun YourLibraryScreen(nav: NavController) {
                                     Text(
                                         when {
                                             query.isNotBlank() -> "Nothing in your library matches “$query”."
-                                            selectedKind == Kind.STATIONS -> "No radio stations yet. Add one with + › Add station at the top."
+                                            selectedKind == LibraryKind.STATIONS -> "No radio stations yet. Add one with + › Add station at the top."
                                             else -> "Nothing here yet."
                                         },
                                         style = TextStyles.Detail,
@@ -548,8 +548,8 @@ private fun BoxScope.LibraryAlphabetBar(
  */
 @Composable
 private fun BoxScope.LibraryFastScroll(
-    shown: List<Entry>,
-    labelOf: (Entry) -> String,
+    shown: List<LibraryEntry>,
+    labelOf: (LibraryEntry) -> String,
     edge: EdgeScroll,
 ) {
     val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
@@ -640,13 +640,13 @@ private fun LibraryHeader(
  */
 @Composable
 private fun FilterRow(
-    chips: List<Kind>,
-    selected: Kind?,
+    chips: List<LibraryKind>,
+    selected: LibraryKind?,
     sub: String?,
     subFilters: List<String>,
     tag: String?,
     tags: List<String>,
-    onKind: (Kind?) -> Unit,
+    onKind: (LibraryKind?) -> Unit,
     onSub: (String) -> Unit,
     onTag: (String) -> Unit,
 ) {
@@ -710,13 +710,13 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
 }
 
 @Composable
-private fun SortBar(sort: Sort, grid: Boolean, onSort: (Sort) -> Unit, onGrid: () -> Unit) {
+private fun SortBar(sort: LibrarySort, grid: Boolean, onSort: (LibrarySort) -> Unit, onGrid: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = Space.Small, end = Space.Tight, top = Space.Tight, bottom = Space.Tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            SortPicker(sort.label, Sort.entries.map { it to it.label }, sort, onPick = onSort)
+            SortPicker(sort.label, LibrarySort.entries.map { it to it.label }, sort, onPick = onSort)
         }
         IconButton(onClick = onGrid) {
             Icon(if (grid) Icons.Rounded.ViewList else Icons.Rounded.GridView, if (grid) "Show as list" else "Show as grid")
@@ -725,7 +725,7 @@ private fun SortBar(sort: Sort, grid: Boolean, onSort: (Sort) -> Unit, onGrid: (
 }
 
 @Composable
-private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
+private fun EntryCover(e: LibraryEntry, modifier: Modifier, big: Boolean) {
     // A tile has a piece's corner from the look, and its own colours under the glass edge.
     val shape = if (e.round) CircleShape else glassPieceShape
     val g = e.gradient
@@ -742,7 +742,7 @@ private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
                     maxLines = 3,
                     modifier = Modifier.padding(Space.Small),
                 )
-                e.kind == Kind.LISTENING -> Icon(Icons.AutoMirrored.Rounded.ShowChart, null, tint = Color.White)
+                e.kind == LibraryKind.LISTENING -> Icon(Icons.AutoMirrored.Rounded.ShowChart, null, tint = Color.White)
                 e.icon != null -> Icon(e.icon, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
             }
         }
@@ -752,7 +752,7 @@ private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
 }
 
 @Composable
-private fun Subtitle(e: Entry, pinned: Boolean, modifier: Modifier = Modifier) {
+private fun Subtitle(e: LibraryEntry, pinned: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (pinned) {
             Icon(Icons.Rounded.PushPin, "Pinned", tint = Accent, modifier = Modifier.size(IconSize.Small))
@@ -771,7 +771,7 @@ private fun Subtitle(e: Entry, pinned: Boolean, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RowEntry(
-    e: Entry,
+    e: LibraryEntry,
     pinned: Boolean,
     held: Boolean,
     onClick: () -> Unit,
@@ -811,7 +811,7 @@ private fun RowEntry(
  * picture only), Remove for what was added here. Null for every other entry.
  */
 @Composable
-private fun stationMenu(e: Entry, onEdit: (app.siansa.data.Station) -> Unit, onRemoved: (String) -> Unit): (@Composable () -> Unit)? {
+private fun stationMenu(e: LibraryEntry, onEdit: (app.siansa.data.Station) -> Unit, onRemoved: (String) -> Unit): (@Composable () -> Unit)? {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val station = e.station
@@ -839,8 +839,8 @@ private fun stationMenu(e: Entry, onEdit: (app.siansa.data.Station) -> Unit, onR
 /** A station's row in Your Library with its ⋮ menu, for the spacing and screenshot tests (issue #353). */
 @Composable
 internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: String, podcast: Boolean = false) {
-    val e = Entry(
-        key = seed, kind = if (podcast) Kind.PODCASTS else Kind.STATIONS, title = title, subtitle = subtitle, route = "",
+    val e = LibraryEntry(
+        key = seed, kind = if (podcast) LibraryKind.PODCASTS else LibraryKind.STATIONS, title = title, subtitle = subtitle, route = "",
         gradient = tileColors(seed), icon = if (podcast) Icons.Rounded.Podcasts else Icons.Rounded.Radio,
     )
     RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { StationMenu(onEdit = if (podcast) null else { {} }, onRemove = {}) })
@@ -848,7 +848,7 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> Unit, onHold: () -> Unit, onTogglePin: () -> Unit) = LongerHold {
+private fun GridEntry(e: LibraryEntry, pinned: Boolean, held: Boolean, onClick: () -> Unit, onHold: () -> Unit, onTogglePin: () -> Unit) = LongerHold {
     Column(
         Modifier
             .clip(glassPieceShape)
@@ -874,7 +874,7 @@ private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> U
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.holdToReveal(e: Entry, onClick: () -> Unit, onHold: () -> Unit): Modifier {
+private fun Modifier.holdToReveal(e: LibraryEntry, onClick: () -> Unit, onHold: () -> Unit): Modifier {
     return holdClickable(
         onClick = onClick,
         onLongClick = if (e.alwaysPinned) null else onHold,
@@ -922,7 +922,7 @@ private fun parseTime(text: String?): Long =
 @Volatile private var lastRecent: Pair<String, List<Album>>? = null
 
 /** Your Library's songs (issue #497): an entry for each, and the song behind each entry, to play it. */
-private class SongEntries(val entries: List<Entry>, val byKey: Map<String, Song>)
+private class SongEntries(val entries: List<LibraryEntry>, val byKey: Map<String, Song>)
 
 /** Every song shown, as entries: when it was last heard and how often, from Siansa's history. */
 private suspend fun songEntries(graph: app.siansa.AppGraph): SongEntries {
@@ -938,9 +938,9 @@ private suspend fun songEntries(graph: app.siansa.AppGraph): SongEntries {
     val entries = list.map { song ->
         val key = "song-${song.id}"
         byKey[key] = song
-        Entry(
+        LibraryEntry(
             key = key,
-            kind = Kind.SONG,
+            kind = LibraryKind.SONG,
             title = song.title,
             subtitle = "Song · ${song.artist}",
             route = song.albumId?.let { "album/$it" } ?: "liked",
@@ -991,7 +991,7 @@ private suspend fun refreshFromServer(graph: app.siansa.AppGraph, me: String): B
 }
 
 /** A book or podcast as a library row (issue #521): by title, author as the creator, its progress in the subtitle. */
-private fun bookEntry(book: app.siansa.data.Book, progress: app.siansa.data.BookProgress?): Entry {
+private fun bookEntry(book: app.siansa.data.Book, progress: app.siansa.data.BookProgress?): LibraryEntry {
     val state = when {
         progress?.finished == true -> "Finished"
         progress?.started == true -> "Listening"
@@ -1003,9 +1003,9 @@ private fun bookEntry(book: app.siansa.data.Book, progress: app.siansa.data.Book
         progress?.started == true -> book.chapterAt(progress.currentSec)?.let { "chapter ${it.index + 1} of ${book.chapters.size}" } ?: "${(progress.fraction * 100).toInt()} %"
         else -> app.siansa.data.bookLength(book.durationSec.toDouble())
     }
-    return Entry(
+    return LibraryEntry(
         key = "book-${book.id}",
-        kind = if (book.podcast) Kind.PODCASTS else Kind.BOOKS,
+        kind = if (book.podcast) LibraryKind.PODCASTS else LibraryKind.BOOKS,
         title = book.title,
         subtitle = listOfNotNull(book.author.takeIf { it.isNotBlank() }, where).joinToString(" · "),
         route = "book/${book.id}",
@@ -1021,15 +1021,15 @@ private fun bookEntry(book: app.siansa.data.Book, progress: app.siansa.data.Book
  * Your Stations (issue #353): each radio station under the Stations chip (the server's, then those added on this
  * phone), and each podcast feed added on this phone under the Podcasts chip, with Audiobookshelf's.
  */
-private suspend fun stationEntries(graph: app.siansa.AppGraph): List<Entry> {
+private suspend fun stationEntries(graph: app.siansa.AppGraph): List<LibraryEntry> {
     val own = graph.stations.mine()
     val server = graph.stations.knownServerStations()
-    val list = ArrayList<Entry>()
+    val list = ArrayList<LibraryEntry>()
     (server + own.stations).forEach { st ->
         val image = app.siansa.data.OutsideMedia.cover(st.image)
-        list += Entry(
+        list += LibraryEntry(
             key = "station-${st.id}",
-            kind = Kind.STATIONS,
+            kind = LibraryKind.STATIONS,
             title = st.name,
             subtitle = stationLine(st),
             route = "",
@@ -1043,9 +1043,9 @@ private suspend fun stationEntries(graph: app.siansa.AppGraph): List<Entry> {
     }
     own.podcasts.forEach { feed ->
         val image = app.siansa.data.OutsideMedia.cover(feed.image)
-        list += Entry(
+        list += LibraryEntry(
             key = "podcast-${feed.id}",
-            kind = Kind.PODCASTS,
+            kind = LibraryKind.PODCASTS,
             title = feed.title,
             subtitle = podcastLine(feed),
             route = "podcast/${feed.id}",
@@ -1063,7 +1063,7 @@ private suspend fun stationEntries(graph: app.siansa.AppGraph): List<Entry> {
 }
 
 private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): LibraryData {
-    val entries = ArrayList<Entry>()
+    val entries = ArrayList<LibraryEntry>()
     val now = LocalDate.now()
     // Audiobookshelf's books and podcasts (issue #521), live from the server: a server that can't be reached
     // leaves the rest of the library as it is.
@@ -1103,9 +1103,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     }
 
     // Pinned: Liked songs.
-    entries += Entry(
+    entries += LibraryEntry(
         key = "liked",
-        kind = Kind.PLAYLIST,
+        kind = LibraryKind.PLAYLIST,
         title = "Liked songs",
         subtitle = "Playlist · ${me.ifBlank { "You" }}",
         route = "liked",
@@ -1118,9 +1118,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
 
     // Your listening: this month pinned in the full list; all of them under their own filter.
     listeningReports(now).forEach { (id, title, period, tileText) ->
-        entries += Entry(
+        entries += LibraryEntry(
             key = "report-$id",
-            kind = Kind.LISTENING,
+            kind = LibraryKind.LISTENING,
             title = title,
             subtitle = "Your listening · ${period.lowercase().replaceFirstChar { it.uppercase() }}",
             route = "report/$id",
@@ -1134,9 +1134,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     }
 
     // The time machine (issue #186): your most played songs from any month or year.
-    entries += Entry(
+    entries += LibraryEntry(
         key = "time-machine",
-        kind = Kind.LISTENING,
+        kind = LibraryKind.LISTENING,
         title = "Time machine",
         subtitle = "Your listening · Any month or year",
         route = "timemachine",
@@ -1148,9 +1148,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
 
     // Your sonic fingerprint (issue #255, was on Home): what you play most sounds like, with its numbers.
     if (graph.settings.current.soundReady) {
-        entries += Entry(
+        entries += LibraryEntry(
             key = "sonic-fingerprint",
-            kind = Kind.LISTENING,
+            kind = LibraryKind.LISTENING,
             title = "Your sonic fingerprint",
             subtitle = "Your listening · How your music sounds",
             route = "fingerprint",
@@ -1164,9 +1164,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // Playlists kept only on this phone.
     graph.localPlaylists.all().forEach { local ->
         val p = local.toPlaylist()
-        entries += Entry(
+        entries += LibraryEntry(
             key = "playlist-${p.id}",
-            kind = Kind.PLAYLIST,
+            kind = LibraryKind.PLAYLIST,
             title = p.name,
             subtitle = "Playlist · On this phone",
             route = "playlist/${p.id}",
@@ -1182,9 +1182,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val playlists = graph.library.playlists().let(graph.playlists.removed::visible)
     playlists.forEach { p ->
         val mine = me.isNotBlank() && p.owner.equals(me, ignoreCase = true)
-        entries += Entry(
+        entries += LibraryEntry(
             key = "playlist-${p.id}",
-            kind = Kind.PLAYLIST,
+            kind = LibraryKind.PLAYLIST,
             title = p.name,
             subtitle = playlistSubtitle(p, fallbackOwner = ServerWords.name(graph.settings.current.sourceKind)),
             route = "playlist/${p.id}",
@@ -1210,9 +1210,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
     AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
     listed.forEach { m ->
-        entries += Entry(
+        entries += LibraryEntry(
             key = m.key,
-            kind = Kind.MIX,
+            kind = LibraryKind.MIX,
             title = m.title,
             subtitle = m.subtitle,
             route = m.route,
@@ -1229,9 +1229,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     graph.library.albums("name").forEach { a ->
         val recent = a.allIds.maxOfOrNull { albumRecent[it] ?: 0L } ?: 0L
         val category = a.category
-        entries += Entry(
+        entries += LibraryEntry(
             key = "album-${a.id}",
-            kind = Kind.ALBUM,
+            kind = LibraryKind.ALBUM,
             title = a.name,
             subtitle = (if (category == AlbumCategory.ALBUM) "Album" else category.single) + " · " + a.artist,
             route = "album/${a.id}",
@@ -1248,7 +1248,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
     // One card for all favourite albums (issue #289): its page lists them, as a grid or a list.
-    entries += Entry(
+    entries += LibraryEntry(
         key = "favourite-albums",
         kind = null,
         title = "Favourite albums",
@@ -1264,7 +1264,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         favourite = true,
     )
     // One card for all favourite artists (issue #397), next to the albums one.
-    entries += Entry(
+    entries += LibraryEntry(
         key = "favourite-artists",
         kind = null,
         title = "Favourite artists",
@@ -1283,7 +1283,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
 
     // Favourite radios: each its own entry, in its cover's colours, opening its page.
     graph.favouriteRadios.all.value.forEach { r ->
-        entries += Entry(
+        entries += LibraryEntry(
             key = "radio-${r.route}",
             kind = null,
             title = r.title,
@@ -1302,9 +1302,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     graph.library.artists().forEach { ar ->
         val recent = artistRecent[ar.id] ?: artistRecent[ar.name.lowercase()] ?: 0L
         val plays = artistPlays[ar.id] ?: artistPlays[ar.name.lowercase()] ?: 0L
-        entries += Entry(
+        entries += LibraryEntry(
             key = "artist-${ar.id}",
-            kind = Kind.ARTIST,
+            kind = LibraryKind.ARTIST,
             title = ar.name,
             subtitle = "Artist" + if (ar.albumCount > 0) " · ${ar.albumCount} album${if (ar.albumCount == 1) "" else "s"}" else "",
             route = "artist/${ar.id}",
@@ -1318,19 +1318,19 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     }
 
     // Sub-filters per kind, only those that have something in them, in a sensible order.
-    fun present(kind: Kind, order: List<String>): List<String> {
+    fun present(kind: LibraryKind, order: List<String>): List<String> {
         val have = entries.filter { it.kind == kind }.flatMap { it.tags }.toSet()
         return order.filter { it in have } + (have - order.toSet()).sorted()
     }
     val albumOrder = listOf("Played", "Not played yet") + AlbumCategory.entries.map { it.plural }
     val subFilters = mapOf(
-        Kind.PLAYLIST to present(Kind.PLAYLIST, listOf("By you", "By others", "On this phone")),
-        Kind.MIX to present(Kind.MIX, LIBRARY_MIX_TAGS),
-        Kind.ALBUM to present(Kind.ALBUM, albumOrder),
-        Kind.ARTIST to present(Kind.ARTIST, listOf("Played", "Not played yet")),
-        Kind.LISTENING to present(Kind.LISTENING, listOf("This month", "Last month", "This year", "This time last year")),
-        Kind.BOOKS to present(Kind.BOOKS, listOf("Listening", "Not started", "Finished")),
-        Kind.PODCASTS to present(Kind.PODCASTS, listOf("Listening", "New", "All")),
+        LibraryKind.PLAYLIST to present(LibraryKind.PLAYLIST, listOf("By you", "By others", "On this phone")),
+        LibraryKind.MIX to present(LibraryKind.MIX, LIBRARY_MIX_TAGS),
+        LibraryKind.ALBUM to present(LibraryKind.ALBUM, albumOrder),
+        LibraryKind.ARTIST to present(LibraryKind.ARTIST, listOf("Played", "Not played yet")),
+        LibraryKind.LISTENING to present(LibraryKind.LISTENING, listOf("This month", "Last month", "This year", "This time last year")),
+        LibraryKind.BOOKS to present(LibraryKind.BOOKS, listOf("Listening", "Not started", "Finished")),
+        LibraryKind.PODCASTS to present(LibraryKind.PODCASTS, listOf("Listening", "New", "All")),
     )
     return LibraryData(entries, subFilters)
 }
