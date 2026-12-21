@@ -13,8 +13,8 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * The TV app keeps a limited amount of animated covers: it kept every one it had played, 17 to 163 MB each, and the
- * owner's SHIELD ran low on storage.
+ * The TV app keeps a limited amount of animated covers: it kept every one it had played, 17 to 163 MB each, and a
+ * SHIELD ran low on storage.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)

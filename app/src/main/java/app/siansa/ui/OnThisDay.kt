@@ -416,8 +416,8 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
 private val SPOT_CIRCLES = listOf(Place(0, 22.dp, 34.dp, 150.dp), Place(1, 150.dp, 108.dp, 92.dp, edge = true), Place(2, 96.dp, 168.dp, 60.dp, edge = true))
 
 /**
- * Wide: a wide card, the date at the top left, words at its foot and Play beside them (unless the cog hides it: the
- * owner, 29 Nov). As a Photo, the most played fills its right side and fades in; as a Collage, three fanned there.
+ * Wide: a wide card, the date at the top left, words at its foot and Play beside them (unless the cog hides it).
+ * As a Photo, the most played fills its right side and fades in; as a Collage, three fanned there.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

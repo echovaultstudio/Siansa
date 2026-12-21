@@ -18,8 +18,8 @@ class SettingsNamesTest {
     }
 
     /**
-     * Settings › Home has the top of Home, the menu, Arrange Home as a page of its own and a link to Your cards (the
-     * owner, 17 Nov; the cards are under Mixes since 6 Dec); the source filter is only behind Home's own button.
+     * Settings › Home has the top of Home, the menu, Arrange Home as a page of its own and a link to Your cards
+     * (the cards are under Mixes); the source filter is only behind Home's own button.
      */
     @Test fun homeSettingsLeaveTheFilterToHome() {
         val pages = File(ui, "SettingsPages.kt").readText()

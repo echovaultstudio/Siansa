@@ -341,8 +341,8 @@ internal fun SearchBox(
             value = query,
             onValueChange = onQuery,
             modifier = modifier.fillMaxWidth().testTag("searchField"),
-            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is (the
-            // owner: "make sure the text in search bar isn't cut off").
+            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is, so it
+            // is never cut off.
             placeholder = { FittingHint(SEARCH_HINTS) },
             leadingIcon = {
                 if (active) {
