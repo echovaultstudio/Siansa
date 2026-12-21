@@ -36,7 +36,6 @@ class HomePullRefreshTest {
     }
 
     @Test fun theHalfCirclesGoRoundWithTheFinger() {
-        // .
         assertEquals(0f, pulledTurn(0f))
         assertEquals(90f, pulledTurn(0.5f))
         assertEquals(180f, pulledTurn(1f)) // a whole pull: half a turn, which looks as at rest, so nothing jumps

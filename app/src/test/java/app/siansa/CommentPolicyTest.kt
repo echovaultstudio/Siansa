@@ -10,6 +10,14 @@ import java.io.File
  * that needs a source points to an issue number.
  */
 class CommentPolicyTest {
+    private val dated = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?,?\s+\(?\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)""")
+    private val said = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?\s*:\s*"""" + "|" + """(?i)\bthe\s+owner\s+(?:said|asked|wants|wanted)\b""")
+
+    // A comment wraps: a line break and the next line's comment mark count as one space.
+    private val wrap = Regex("""\s*\n\s*(?://+|\*)?\s*""")
+
+    private fun names(text: String): Boolean = text.replace(wrap, " ").let { dated.containsMatchIn(it) || said.containsMatchIn(it) }
+
     private fun sources(): List<File> {
         val roots = listOf("src", "app/src").map(::File).firstOrNull { File(it, "main/java/app/siansa").isDirectory }
             ?: throw AssertionError("Sources not found from ${File(".").absolutePath}")
@@ -19,9 +27,13 @@ class CommentPolicyTest {
     }
 
     @Test fun noCommentNamesWhoAskedAndWhen() {
-        val dated = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?,?\s+\(?\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)""")
-        val said = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?\s*:\s*"""" + "|" + """(?i)\bthe\s+owner\s+(?:said|asked|wants|wanted)\b""")
-        val found = sources().filter { f -> f.readText().let { dated.containsMatchIn(it) || said.containsMatchIn(it) } }.map { it.name }
+        val found = sources().filter { names(it.readText()) }.map { it.name }
         if (found.isNotEmpty()) fail("Say what the code does and why, not who asked for it and when, in: $found")
+    }
+
+    @Test fun theCheckReadsAcrossAWrappedLine() {
+        assertTrue(names("/**\n * A row (the\n * owner, 3 Nov).\n */"))
+        assertTrue(names("// A row (the\n    // owner, 3 Nov)"))
+        assertTrue(!names("// The owner of the mini player is the player started last."))
     }
 }

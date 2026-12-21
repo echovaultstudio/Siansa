@@ -57,7 +57,6 @@ class PlayingAsTest {
         assertEquals("Unknown" to null, PlayingAs.file(null, null, 0))
     }
 
-    /** . */
     @Test fun itSaysWhatThePhoneDoesWithTheSound() {
         fun heard(hz: Int?, untouched: Boolean = false, blended: String? = null, opus: Int = 0, download: Int? = null, device: String? = null) =
             PlayingAs.of(device, download, opus, cached = false, wifi = true, cacheOn = true, fileHz = hz, untouched = untouched, blended = blended)

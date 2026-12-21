@@ -37,7 +37,6 @@ class LookVariantTest {
         assertEquals(emptyMap<HomeSection, LookVariant>(), settings().state.value.homeVariants)
     }
 
-    /** */
     @Test fun shortcutTilesTakeTheirRowsColours() {
         val look = { card: app.siansa.data.CardLook?, colours: PictureColours? -> app.siansa.ui.shortcutLookOf(card, colours) }
         // As they came: plain, with the covers' own colours and no colour of the row's.
@@ -66,7 +65,6 @@ class LookVariantTest {
     }
 
     @Test fun aHeroCanHaveThreeOrFourCardsUnderItWithPicturesOfTheirOwn() {
-        // .
         assertEquals(listOf(0, 0, 3, 4), LookVariant.of(HomeLook.BANNER).map { it.cardsUnder })
         assertEquals(listOf(false, true, true, true), LookVariant.of(HomeLook.BANNER).map { it.hero })
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to LookVariant.HERO_FOUR), LookVariant.parse("made:hero4,quick:hero9"))
@@ -83,7 +81,6 @@ class LookVariantTest {
     }
 
     @Test fun aRowsCardsCanHideTheirLines() {
-        // .
         fun settings() = SettingsRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         assertEquals(emptySet<HomeSection>(), settings().state.value.homeNoLines)
         settings().setHomeLinesShown(HomeSection.MADE_FOR_YOU, false)

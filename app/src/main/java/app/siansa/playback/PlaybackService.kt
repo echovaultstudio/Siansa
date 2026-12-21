@@ -296,7 +296,7 @@ class PlaybackService : MediaLibraryService() {
         setListener(object : Listener {
             override fun onForegroundServiceStartNotAllowedException() {
                 // Sound already playing plays on (the music stopped once a resume from the background
-                // skipped the foreground, 10 Nov): pausing it would stop it for sure, playing on only may.
+                // skipped the foreground): pausing it would stop it for sure, playing on only may.
                 if (session?.player?.isPlaying == true) {
                     AppLog.w("Player", "Android would not put playback back in the foreground; it plays on, but Android may cut its network while the screen is off (turning off battery optimisation for Siansa helps)",
                         event = "playback.foreground_refused", fields = mapOf("action" to "play_on"))
@@ -1111,7 +1111,7 @@ class PlaybackService : MediaLibraryService() {
             resetProgressWatch()
             // Already in the song cache (loaded ahead while the last one played): load the next one now, minutes
             // before it's needed, instead of in the last minute of this one, so a dropped connection has a whole
-            // song to come back in (the DJ radio stopped when the next song had only 45 s to load, 10 Nov).
+            // song to come back in (the DJ radio stopped when the next song had only 45 s to load).
             if (onPhone && player.currentMediaItem?.let(::fullyCached) == true) precacheNext(player)
             // A song that ran straight on from the last (gapless) is playing already: nothing to wait for (issue #813:
             // the timer then ran until the next start, and a seek minutes later logged "started 242386 ms after").

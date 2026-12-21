@@ -96,7 +96,6 @@ class BeatsMixesTest {
         assertEquals("From Siansa Beats: On repeat, Rediscover, New for you", rows[app.siansa.data.HomeSection.MORE_OF_YOU])
     }
 
-    /** . */
     @Test fun arrangeHomeTagsTheRowsSiansaBeatsFills() {
         val rows = app.siansa.ui.beatsRows(true)
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, rows))

@@ -107,7 +107,6 @@ class HomeLookTest {
         assertEquals(0.4f, app.siansa.ui.coverRowOf(artist).progress)
     }
 
-    /** . */
     @Test fun everyRowComesAsACardTypeAndThereIsNoAsItIs() {
         assertTrue(HomeLook.entries.none { it.label == "As it is" || it.id == "as_is" })
         // A look saved as "as it is" by an older version is dropped: the row shows the type it comes in.

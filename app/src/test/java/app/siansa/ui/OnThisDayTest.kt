@@ -39,7 +39,6 @@ class OnThisDayTest {
         assertEquals(false, OnThisDay.isNew(lastMonth))
     }
 
-    /** . */
     @Test fun cardsHiddenInTheCogAreLeftOut() {
         val card = TimeCard("2026-11-27", listOf(month, day, lastMonth, year))
         assertEquals(listOf(day, lastMonth), OnThisDay.lists(card, hidden = setOf("year_ago", "last_year")))

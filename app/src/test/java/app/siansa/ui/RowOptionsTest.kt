@@ -119,7 +119,6 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.COVER_ROWS, null, PictureStyle.AURA).colour)
     }
 
-    /** . */
     @Test fun oneColourListWhateverTheCardType() {
         val mono = RowColour(CardLook.AS_HOME, PictureColours.MOOD)
         val asHome = RowColour(CardLook.AS_HOME, PictureColours.COVERS)

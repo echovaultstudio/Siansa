@@ -24,7 +24,6 @@ class PinnedShortcutsTest {
         assertEquals(list, movedPin(list, "a/9", 1))
     }
 
-    /**. */
     @Test fun aMixIsPinnedByItsKind() {
         assertEquals("latest/beats-rediscover", shortcutRoute("mix/beats-abc123", "beats-rediscover"))
         assertEquals("latest/you-repeat", shortcutRoute("mix/2026-11-30-you-repeat", "you-repeat"))

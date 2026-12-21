@@ -53,7 +53,6 @@ class BeatsCoversTest {
     }
 
     @Test fun siansaBeatsOwnCoverIsALookOfTheRowsItFills() {
-        // .
         val beats = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = true).pictures
         val phone = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = false).pictures
         assertTrue(PictureStyle.BEATS in beats)
@@ -64,7 +63,6 @@ class BeatsCoversTest {
     }
 
     @Test fun aMixesPageIsToldHowItsCardWasShown() {
-        // .
         val cover = BeatsCovers.idOf(path)
         val kept = linkedMapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover), "beats-b" to MixPictures.Shown(PictureStyle.CUTOUTS, null))
         assertEquals(kept, MixPictures.parse(MixPictures.format(kept)))

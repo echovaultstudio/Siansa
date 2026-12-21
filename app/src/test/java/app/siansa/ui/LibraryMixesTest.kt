@@ -60,7 +60,6 @@ class LibraryMixesTest {
         assertEquals("c-sound", got[2].cover)
     }
 
-    /** . */
     @Test fun aMixsCoverIsTheFirstOfItsSongsThatHasOne() {
         assertEquals("c3", firstCover(listOf(null, "", "c3", "c4")))
         assertEquals(null, firstCover(listOf(null, null)))
