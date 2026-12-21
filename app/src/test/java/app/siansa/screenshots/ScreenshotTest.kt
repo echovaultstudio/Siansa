@@ -342,7 +342,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Column(Modifier.fillMaxWidth().height(560.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             app.siansa.ui.PlayerInfoPanes(
                                 app.siansa.ui.ArtistInfo(
-                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
+                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 releases · 112 songs in your library",
                                     biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
                                 ),
                                 app.siansa.ui.SongInfo(
