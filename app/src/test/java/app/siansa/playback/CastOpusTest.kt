@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Songs converted for a Cast TV go as Opus 320 in Ogg (issue #114: Navidrome's Opus plays on the owner's SHIELD), with
+ * Songs converted for a Cast TV go as Opus 320 in Ogg (issue #114: Navidrome's Opus plays on a SHIELD), with
  * MP3 320 after it for TVs that can't play Opus; MP3 320 quality sends only MP3.
  */
 @RunWith(RobolectricTestRunner::class)

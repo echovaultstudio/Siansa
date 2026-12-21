@@ -230,7 +230,7 @@ suspend fun homeRows(graph: AppGraph, onRead: (List<TvRow>) -> Unit = {}): List<
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
     // asking a listen server that doesn't answer, artist radios asking for similar artists) held up the rest.
     // Home's rows as the phone has them (HomeRow.of): its sections, and each of your cards a row of its own wherever
-    // Arrange Home put it (the owner, 1 Dec), each shown or hidden by itself.
+    // Arrange Home put it, each shown or hidden by itself.
     val cards = runCatching { graph.pinnedCards.all() }.getOrDefault(emptyList()).filter { !it.notice }
     val shown = tvRows(settings, cards).filter { row ->
         if (row.card != null) cards.firstOrNull { it.id == row.card }?.shown == true else row.section !in settings.homeHidden
@@ -454,7 +454,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
             val artists = data?.artists.orEmpty().mapNotNull { a -> a.id?.let { graph.library.artist(it) } }.map { TvItem.OfArtist(it) }
             TvRow(Section.TIME_MACHINE.label, listOfNotNull(songs) + artists)
         }
-        // On this day (the owner, 27 Nov): a year ago today, last year this month, last month and last year, as the
+        // On this day: a year ago today, last year this month, last month and last year, as the
         // phone's card has them (OnThisDay), those hidden in its cog left out.
         Section.ON_THIS_DAY -> timeCard?.let { card ->
             val s = settings(graph)
@@ -464,7 +464,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
         Section.REDISCOVER -> TvRow("Rediscover", graph.insights.rediscover().take(ROW_SIZE).map { TvItem.OfAlbum(it.album, rediscoverSubtitle(it)) })
         Section.RADIOS -> if (settings(graph).wordsReady) TvRow("Radios", moodRadios.map { TvItem.OfMood(it) }) else null
         Section.PLAYLISTS -> TvRow("Your playlists", graph.playlists.removed.visible(library.playlists()).take(ROW_SIZE).map { TvItem.OfPlaylist(it) })
-        // Not on the TV (the owner, 14 Nov): Jump back in already has what was played lately, albums included.
+        // Not on the TV: Jump back in already has what was played lately, albums included.
         Section.RECENT -> null
         Section.ARTIST_RADIOS -> TvRow("Artist radios", artistRadioArtists(graph, ROW_SIZE).also { picked ->
             // Their photos as the phone's Home: Navidrome finds an artist's photo when they're looked up (ArtistPhotos).
@@ -523,7 +523,7 @@ fun TvHome() {
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     // What Home is read from (issue #1683): a read started again each time one of these changed, and one that changed
-    // while Home was read threw that read away and started over. The owner's speed log (#1682) had Home read 20 times in
+    // while Home was read threw that read away and started over. The speed log (#1682) had Home read 20 times in
     // 5 seconds and never once to the end, asking Siansa Beats and Navidrome again each time. Now a read always runs to
     // the end, and whatever changed meanwhile makes one more read after it. Siansa Beats' mixes count by what's in them,
     // not by when they were asked, so asking again for the same mixes doesn't read Home again.
@@ -574,7 +574,7 @@ fun TvHome() {
         verticalArrangement = Arrangement.spacedBy(Space.Section),
     ) {
         // One bar of pills (issue #996): Shuffle, Liked songs and Sync, then the notices, side by side in one track
-        // instead of a row of notices over a row of buttons. No Today's mix pill (the owner, 14 Nov): it played the
+        // instead of a row of notices over a row of buttons. No Today's mix pill: it played the
         // hour's mix, which is a card in Today's mixes.
         item("quick") {
             TvPillBar(Modifier.testTag("tvPillBar")) {
@@ -583,11 +583,10 @@ fun TvHome() {
                         onClick = { play.label("your library") { graph.library.randomSongs(SHUFFLE_SONGS) } })
                 }
                 item("liked") {
-                    // Opens the list, as Liked songs does on the phone (the owner, 14 Nov: it started playing instead).
+                    // Opens the list, as Liked songs does on the phone (it started playing instead).
                     TvButton("Liked songs", Icons.Rounded.Favorite, quiet = true, iconTint = app.siansa.ui.HeartRed, onClick = { nav.navigate(TvRoutes.LIKED) })
                 }
-                // Sources, as the phone's Home pill with the same arrows (issue #1709; the owner, 12 Dec: "on phone when pressing
-                // the sync button it shows toggles for users on same server and they can be shown together"): OK opens
+                // Sources, as the phone's Home pill with the same arrows (issue #1709): OK opens
                 // the Sources page, with Sync all, each server's switch, its sync and its libraries. The arrows turn
                 // while a sync runs and go red when it failed.
                 item("sync") { SyncPillButton(sync, onOpen = { nav.navigate(TvRoutes.SOURCES) { launchSingleTop = true } }) }
@@ -671,8 +670,7 @@ fun TvItemRow(row: TvRow) {
 }
 
 /**
- * Covers in a row (Tiles), all at the cover size picked (issue #1687; the owner, 11 Dec: "it should just show smaller
- * covers with more space"): a row of a few leaves the rest empty, and one of more than fit across scrolls. Before, a
+ * Covers in a row (Tiles), all at the cover size picked (issue #1687): a row of a few leaves the rest empty, and one of more than fit across scrolls. Before, a
  * row of up to three showed wide cards and one of four or five covers sharing the width (issue #996).
  */
 @Composable

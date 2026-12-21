@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Home's rows are kept on the phone (the owner, 30 Nov): Home opens with what each row showed last, and what's fetched
+ * Home's rows are kept on the phone: Home opens with what each row showed last, and what's fetched
  * takes its place without the row ever being empty.
  */
 @RunWith(RobolectricTestRunner::class)

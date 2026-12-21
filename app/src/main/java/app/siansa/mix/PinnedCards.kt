@@ -35,14 +35,14 @@ enum class CardLook(val label: String, val hint: String) {
     BUTTON("Play button", "A slim card that plays the songs when tapped"),
     // Issue #782: a cover with who it's by, what it is and how long it is beside it, three to a column.
     COVER_ROWS("Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // The owner, 10 Nov: any card as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
+    // Any card as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
     GRID("Shortcut grid", "Small tiles two to a row, as Shortcuts: tap one to play it"),
-    // A Siansa Beats card's own (the owner, 26 Nov): its mixes as big covers to flick through. A song card shows it as tiles.
+    // A Siansa Beats card's own: its mixes as big covers to flick through. A song card shows it as tiles.
     CAROUSEL("Carousel", "Big covers to flick through, the one in the middle in focus"),
 }
 
 /**
- * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]; the owner, 1 Dec).
+ * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]).
  * [colour] is the cards' colour by its name ("EMBER"), empty for Home's.
  */
 @Serializable
@@ -68,9 +68,9 @@ data class CardRow(
 enum class CardSource(val label: String, val hint: String) {
     LIBRARY("From your library", "Songs whose tags match: a genre, years, an artist, an album, words in the title, your favourites"),
     SOUND("By sound", "Describe a sound, like \"rainy jazz piano\", and AudioMuse-AI finds songs that match"),
-    // The owner, 10 Nov: a radio you hearted, its songs on Home.
+    // A radio you hearted, its songs on Home.
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
-    // The owner, 26 Nov: Siansa Beats' mixes you pick, in a card of your own.
+    // Siansa Beats' mixes you pick, in a card of your own.
     BEATS("Siansa Beats", "Siansa Beats' mixes you pick, new as it makes them"),
 }
 
@@ -119,22 +119,21 @@ data class PinnedCard(
     /** Tiles of a [CardLook.GRID] card: 2 to [GRID_MOST], two to a row. */
     val gridSize: Int = GRID_MOST,
     /**
-     * A notice of your own (issue #1234; the owner, 17 Nov): a pill at the top of Home saying how many songs or albums
+     * A notice of your own (issue #1234): a pill at the top of Home saying how many songs or albums
      * its rules find ("12 new releases"), opening them, instead of a card in Your cards. Shown while it finds any.
      */
     val notice: Boolean = false,
     /**
-     * A notice's icon (the owner, 18 Nov: "allow users choose an icon for a custom notice"), one of [NOTICE_ICONS] by
+     * A notice's icon, one of [NOTICE_ICONS] by
      * its key; empty: by what it shows ([noticeIconKey]).
      */
     val noticeIcon: String = "",
     /** The colour of that icon as it was picked (issue #1733), by its name; empty: Auto, the colour that suits the icon. */
     val noticeColour: String = "",
-    /** Whether a notice says how many it found before its words (the owner, 18 Nov: "so only the title is shown" when off). */
+    /** Whether a notice says how many it found before its words; off, only its words show. */
     val noticeCount: Boolean = true,
     /**
-     * Its row on Home as any row's (the owner, 1 Dec: "custom cards need the same design as normal cards plus the
-     * extras"): its card type and that type's own choices, set under its cog. Null until something there is chosen:
+     * Its row on Home as any row's: its card type and that type's own choices, set under its cog. Null until something there is chosen:
      * the row is then as [look] says ([homeLook]).
      */
     val row: CardRow? = null,
@@ -349,7 +348,7 @@ data class CardContent(
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty()
 
     /**
-     * How many things the card shows, as its page counts them (the owner, 18 Nov: a notice of 2026's albums said 491 for
+     * How many things the card shows, as its page counts them (a notice of 2026's albums said 491 for
      * 103 albums, its albums and the songs of the first ten added together): its albums when it has any (the songs are
      * only what Play plays), else its songs; books and episodes for a card of them.
      */
@@ -397,8 +396,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     }
 
     /**
-     * A copy of card [id] with everything it has, as "<name> (copy)", right under it on Home (the owner, 26 Nov: "it
-     * should also be possible then to duplicate the card"); null when there's no such card.
+     * A copy of card [id] with everything it has, as "<name> (copy)", right under it on Home; null when there's no such card.
      */
     suspend fun duplicate(id: String): PinnedCard? {
         var copy: PinnedCard? = null
@@ -595,7 +593,7 @@ fun keepListening(
     return merged.filterIsInstance<Book>() to merged.filterIsInstance<Pair<*, *>>().map { it as Pair<Book, Episode> }
 }
 
-/** The icons a notice of your own can have, by key, in the order they're offered (the owner, 18 Nov). */
+/** The icons a notice of your own can have, by key, in the order they're offered. */
 val NOTICE_ICONS = listOf(
     "album", "song", "new", "star", "heart", "fire", "bolt", "headphones",
     "mic", "piano", "calendar", "history", "explore", "party", "moon", "list",

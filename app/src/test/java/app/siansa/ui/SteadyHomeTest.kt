@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Home holds still (the owner, 29 Nov): a long name swiped into a row doesn't push the page down ("Make sure no card
+ * Home holds still: a long name swiped into a row doesn't push the page down ("Make sure no card
  * does this ever"), and going back lands on the exact spot it was left at.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -123,7 +123,7 @@ class SteadyHomeTest {
 
     /**
      * Back on Home, and later too, a row that empties while its list is fetched again doesn't let the page slip to the
-     * next card (the owner, 30 Nov: back from a mix landed a card further down).
+     * next card (back from a mix landed a card further down).
      */
     @Test fun aRowThatEmptiesKeepsThePageWhereItIs() {
         HomeRowHeights.clear()

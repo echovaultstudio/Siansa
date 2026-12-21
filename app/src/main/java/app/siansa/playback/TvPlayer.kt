@@ -29,7 +29,7 @@ import org.json.JSONObject
  *
  * Instead of Media3's RemoteCastPlayer, which builds the queue the app sees from the TV's list of item ids: that list
  * arrives late and in parts, so the phone showed "Now playing """, songs of the TV's old queue, a seek applied to that
- * old queue, and no queue at all for seconds (no mini player) while the TV played (0.52.0-dev, the owner's log 21:28);
+ * old queue, and no queue at all for seconds (no mini player) while the TV played (0.52.0-dev, a log 21:28);
  * it also drops the TV's answer to a load, so a load the TV refused went unnoticed.
  *
  * Main thread.

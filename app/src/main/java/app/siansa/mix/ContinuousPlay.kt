@@ -96,7 +96,7 @@ enum class MixShape(val label: String, val hint: String) {
 const val DJ_LONGEST_SEC = 15 * 60
 
 /**
- * Whether a song of [durationSec] can go into a DJ mix (the owner, 12 Nov): not one longer than [DJ_LONGEST_SEC], such
+ * Whether a song of [durationSec] can go into a DJ mix: not one longer than [DJ_LONGEST_SEC], such
  * as a continuous mix of an hour, which is a mix itself and would take the DJ mix over. A length that isn't known
  * (0) passes. The song a mix is started from is the listener's choice and isn't asked.
  */
@@ -134,7 +134,7 @@ data class DjTrack(
 )
 
 /**
- * At most one song in this many in a DJ mix is cut from a mixed album (the owner, 5 Dec: half the songs were, each
+ * At most one song in this many in a DJ mix is cut from a mixed album (half the songs were, each
  * blended in its last two bars, which sounded rushed): one such song, then at least this many others before the next.
  */
 const val MIX_ALBUM_GAP = 5
@@ -201,11 +201,11 @@ fun tempoMatch(a: Double?, b: Double?, halfDouble: Boolean = true): Double {
 }
 
 /**
- * The rails of a Steady vibes mix (the owner, 12 Nov): how far a song may be from where the mix started. Without
+ * The rails of a Steady vibes mix: how far a song may be from where the mix started. Without
  * them a steady mix had no say over energy, compared tempo with the last song only (half and double time counting
  * as the same), and so drifted: from a mellow 133 BPM song to drum and bass at 174 in two songs, and stayed there.
  *
- * Tempo alone wasn't enough (the owner's next mix, the same day): from a melodic house song it played minimal techno
+ * Tempo alone wasn't enough (the next mix, the same day): from a melodic house song it played minimal techno
  * at the same tempo, and of the wider lot of songs it picks from, some of the least alike, as only those fit the
  * tempo. So a song must also sound alike enough, be of the start's kind of music, and near its energy on AudioMuse's
  * own scale (by rank among the songs on offer, nearly every song was "near").
@@ -329,7 +329,7 @@ fun energyOff(a: Double?, b: Double?): Double? {
 /**
  * How far apart two songs' energies are; null when either isn't known, or when they were measured by
  * different services ([DjTrack.levelFrom]): Siansa Beats' own and the ones it took over from AudioMuse-AI aren't on
- * one scale (the owner's library, 12 Nov: alike house songs at about 0.7 and about 0.3), and a steady mix held to
+ * one scale (the library: alike house songs at about 0.7 and about 0.3), and a steady mix held to
  * the start's energy found nothing that fit.
  */
 fun energyOff(a: DjTrack, b: DjTrack): Double? = when {
@@ -342,13 +342,13 @@ fun energyOff(a: DjTrack, b: DjTrack): Double? = when {
 /**
  * How far apart two arousals are for [energyOff] to say 1: two points of its nine. So "no surprises" (energy within
  * 0.25) keeps a steady mix within half a point of the start, "a few" within about one, "some" within a point and a
- * half. In the owner's trial library the songs of one kind spread about 0.65 either way.
+ * half. In a trial library the songs of one kind spread about 0.65 either way.
  */
 const val AROUSAL_STEP = 2.0
 
 /**
  * The kinds of music Siansa Beats' styles fall into, for telling a house song from a techno one in a mix. Electronic
- * music is one genre to Discogs, so its styles are grouped here (the owner's library, 12 Nov: the styles with the
+ * music is one genre to Discogs, so its styles are grouped here (the library: the styles with the
  * most songs); a style not listed counts as no kind, and is never held against a song. Any other genre (Rock, Hip
  * Hop, Jazz…) is its own kind.
  */
@@ -405,7 +405,7 @@ fun onRails(start: DjTrack, pool: List<DjTrack>, count: Int, rails: SteadyRails)
  * The tempo a song counts as in a mix: Siansa Beats' (Beat This!), except for halftime drum and bass. Its drums feel
  * like 87 and are read so, but DJs play it in a 174 set; a song read at [HALFTIME_TEMPOS] that is clearly drum and
  * bass or halftime by its sound (a genre of [HALFTIME_GENRES] at [HALFTIME_SCORE] or more) counts as double. A song
- * with only a trace of them stays as read: it really is that slow (the owner's library, 12 Nov: 86 of 297).
+ * with only a trace of them stays as read: it really is that slow (the library: 86 of 297).
  */
 fun mixTempo(tempo: Double?, genres: List<SongGenre>?): Double? {
     if (tempo == null || tempo !in HALFTIME_TEMPOS || genres == null) return tempo
@@ -447,7 +447,7 @@ fun transition(
     // Half the tempo score is the start's when the rails hold fully to it, none when they don't hold at all.
     val anchored = if (rails != null && start != null) 0.5 * rails.hold else 0.0
     val tempo = (1 - anchored) * step + anchored * tempoMatch(start?.tempo, to.tempo, halfDouble)
-    // Little steps in tempo (the owner, 5 Dec): beat-matching more than a few % is heard as the pitch moving.
+    // Little steps in tempo: beat-matching more than a few % is heard as the pitch moving.
     val leap = from.outTempo?.takeIf { it > 0 }?.let { a -> to.inTempo?.takeIf { it > 0 }?.let { b -> tempoOff(a, b, halfDouble) } }
     // Surprises let it leap, as they let it stray from the start.
     var score = -(1 - s) * (if (leap != null && leap > STEP_TEMPO) STEP_PENALTY * ((leap - STEP_TEMPO) / STEP_TEMPO).coerceAtMost(2.0) else 0.0) +
@@ -533,7 +533,7 @@ fun djOrder(
         val open = left.filter { mixAlbumRoom(listOf(seed) + picked, it) }.ifEmpty { left }
         val next = open.maxBy {
             transition(tail, it, surprise, wild[it.id] ?: 0.0, target, bright = shape == MixShape.EUPHORIC, rails = rails, start = start) -
-                // Not straight back the way it came (the owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM).
+                // Not straight back the way it came (the house mix: 124, 126, 130, 124, 130 BPM).
                 (if (way != 0 && tempoWay(tail.tempo, it.tempo) == -way) (1 - surprise.coerceIn(0.0, 1.0)) * TURN_PENALTY else 0.0)
         }
         tempoWay(tail.tempo, next.tempo).let { if (it != 0) way = it }
@@ -715,7 +715,7 @@ class ContinuousPlay(private val graph: AppGraph) {
         val songs = songs.filter { fitsDjMix(it.durationSec) }.also {
             if (it.size < songs.size) AppLog.i("KeepPlaying", "DJ: left out ${songs.size - it.size} songs longer than ${DJ_LONGEST_SEC / 60} minutes")
         }
-        // No song twice in a mix, not even as a remix (the owner, 5 Dec): "Free" then "Free (Hoax Remix)".
+        // No song twice in a mix, not even as a remix: "Free" then "Free (Hoax Remix)".
         val roots = HashSet<String>().apply { add(SongVersions.root(last.title)); start?.let { add(SongVersions.root(it.title)) } }
         val once = songs.filter { roots.add(SongVersions.root(it.title)) }.also {
             if (it.size < songs.size) AppLog.i("KeepPlaying", "DJ: left out ${songs.size - it.size} other versions or remixes of songs already in the mix")
@@ -738,7 +738,7 @@ class ContinuousPlay(private val graph: AppGraph) {
             AppLog.i("KeepPlaying", "DJ needs Siansa Beats; adding in Steady order")
             return null
         }
-        // From Siansa Beats alone: a DJ mix never goes by AudioMuse's tempo (the owner, 11 Nov).
+        // From Siansa Beats alone: a DJ mix never goes by AudioMuse's tempo.
         val all = (listOfNotNull(start?.id, last.id) + hits.map { it.id }).distinct()
         val features = runCatching { graph.audioMuse.features(all, beatsOnly = true) }
             .onFailure { AppLog.w("KeepPlaying", "DJ couldn't read tempo and key: ${it.message}") }

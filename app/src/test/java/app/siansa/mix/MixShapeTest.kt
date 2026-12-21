@@ -94,7 +94,7 @@ class MixShapeTest {
     }
 
     /**
-     * Issue #786, from the owner's log: a DJ radio from an 89 BPM song in A# minor at energy 0.29, with these seven
+     * Issue #786, from a log from use: a DJ radio from an 89 BPM song in A# minor at energy 0.29, with these seven
      * queued. Whatever the shape, the next song stayed "89 D# e0.71": among the seven it's the only one at a tempo
      * that mixes, so reordering them could never change it. A reshape now also looks at a fresh lot like the song
      * playing; with calm and bright songs near 89 BPM among them, the next song follows the shape.

@@ -3,7 +3,7 @@ package app.siansa.playback
 import app.siansa.data.AppSettings
 
 /**
- * How songs change, from the crossfade setting (Siansa Dev, the owner's rework of 9 Nov):
+ * How songs change, from the crossfade setting (Siansa Dev, the rework of):
  * - **Smart**: the phone decides every change. Nothing to set: fades up to [SMART_MAX_MS], blends of up to
  *   [SMART_BARS] bars (fewer where the songs need it), always with the bass swap.
  * - **Fixed**: every change the same, with the listener's length and, in DJ playback, blend length in bars.
@@ -25,8 +25,7 @@ data class Blending(
         const val SMART_BARS = 16
 
         fun of(s: AppSettings): Blending = when (s.crossfade) {
-            // The bass always swaps; the echo at the end is off (the owner, 0.52.0-dev). Keep the key is gone (the owner,
-            // 30 Nov): a song keeps its matched speed after a blend, so all of it was stretched in time, heard as a
+            // The bass always swaps; the echo at the end is off. Keep the key is gone: a song keeps its matched speed after a blend, so all of it was stretched in time, heard as a
             // stutter on its vocals. The pitch moves with the speed, by a third of a semitone at most where it's held.
             CrossfadeMode.SMART -> Blending(SMART_MAX_MS, SMART_BARS, bassSwap = true, echoTail = false)
             else -> Blending(s.crossfadeSeconds * 1000L, s.blendBars, bassSwap = true, echoTail = false)

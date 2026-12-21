@@ -81,7 +81,7 @@ private fun FingerprintPage(nav: NavController) {
     }
     val list = songs.valueOrNull().orEmpty()
 
-    // The header, as the time machine's (the owner, 12 Nov): the covers of the songs played most, blurred into a mix
+    // The header, as the time machine's: the covers of the songs played most, blurred into a mix
     // of their colours. A few small covers the lists already show, read
     // into memory first, so it costs next to nothing and fades in whole; plain dark until then.
     val covers = remember(list) { list.mapNotNull { it.coverArt }.distinct().take(FINGERPRINT_COVERS) }

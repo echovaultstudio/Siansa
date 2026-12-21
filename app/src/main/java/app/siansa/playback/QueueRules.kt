@@ -16,7 +16,7 @@ object QueueRules {
 
     /**
      * Where a new list of [size] songs starts when [start] was picked: that song, with the whole list queued around
-     * it in order (issue #1238, the owner, 19 Nov: an album started at its fifth song has its first four above it, so
+     * it in order (issue #1238, an album started at its fifth song has its first four above it, so
      * shuffle in the player shuffles the whole album). Shuffled, any song. Before that, the songs before the one
      * picked weren't queued (12 Nov), so shuffle only had the rest of the album to shuffle.
      */

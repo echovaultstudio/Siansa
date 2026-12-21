@@ -213,7 +213,7 @@ class BeatMatchTest {
         val elsewhere = Crossfade.plan(CrossfadeMode.SMART, 16_000, song, next, 310_000, 300_000, a, b, beatMatch = false)!!
         assertTrue(elsewhere.beatNote!!, elsewhere.beatNote!!.endsWith("beat-matching is set for DJ radio only"))
         // Fixed crossfades don't look at beats outside DJ playback; in it, they're beat-matched over the bars set
-        // (the owner, 9 Nov).
+        //.
         assertNull(Crossfade.plan(CrossfadeMode.FIXED, 16_000, song, next, 310_000, 300_000, a, b)!!.beatNote)
         val fixedDj = Crossfade.plan(CrossfadeMode.FIXED, 16_000, song, next, 310_000, 300_000, a, b, beatMatch = true, blendBars = 4)!!
         assertNotNull(fixedDj.beat)
@@ -447,7 +447,7 @@ class BeatMatchTest {
         // A stall (the song buffering for seconds) isn't learned as the phone's usual delay: what was known stays.
         assertEquals(67L, BeatMatch.learnedLag(67, leadMs = 60, errorMs = -2_000))
         assertEquals(67L, BeatMatch.learnedLag(67, leadMs = 0, errorMs = -(BeatMatch.MAX_SEEK_LAG_MS + 1)))
-        // Issue #773 (the owner's log): sent 178 ms ahead, a reading of -94 taken once the song had drifted said
+        // Issue #773 (a log from use): sent 178 ms ahead, a reading of -94 taken once the song had drifted said
         // the jump took 272 ms, and the lead grew blend by blend. A lesson that far from what's known isn't one.
         assertEquals(67L, BeatMatch.learnedLag(67, leadMs = 178, errorMs = -94))
         // A jump that landed early can't make the delay negative.
@@ -506,7 +506,7 @@ class BeatMatchTest {
 
     @Test fun aBlendsSpeedIsAlwaysResampled() {
         // Issue #816: time-stretching (made for speech) stutters on drums; the pitch follows the speed instead. And
-        // there's no Keep the key any more (the owner, 30 Nov: a song held at its matched speed after a blend was
+        // there's no Keep the key any more (a song held at its matched speed after a blend was
         // stretched from start to end, a stutter on its vocals).
         val resampled = BeatMatch.parameters(1.028f, 1f)
         assertEquals(1.028f, resampled.speed, 0f)

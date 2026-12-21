@@ -125,7 +125,7 @@ internal suspend fun artistsNamedBy(graph: AppGraph, id: String, name: String): 
     graph.library.expandArtists(listOf(graph.library.artist(id) ?: Artist(id, name)), serverArtistsNamed(graph))
 
 /**
- * Every artist of [album] (the owner, 14 Nov: an album by "Fred again.. • LATIN MAFIA" opened only Fred again..): the
+ * Every artist of [album] (an album by "Fred again.. • LATIN MAFIA" opened only Fred again..): the
  * server's list of album artists ([serverArtists]) when it has more than one, else the artists in its shown name split
  * where names are joined, else its one artist ([artistsNamedBy]). As artists in the library where possible.
  */

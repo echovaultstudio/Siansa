@@ -2,7 +2,7 @@ package app.siansa.log
 
 /**
  * Counts the pictures asked for while the log is on, and writes one line for them every [EVERY_MS] instead of one
- * each (the owner, 30 Nov: three minutes of the log were 50,000 entries, nearly all covers, and what he was looking
+ * each (three minutes of the log were 50,000 entries, nearly all covers, and what he was looking
  * for had been pushed out). A picture that fails is still written by itself, and Full requests lists every one.
  */
 object RequestTally {

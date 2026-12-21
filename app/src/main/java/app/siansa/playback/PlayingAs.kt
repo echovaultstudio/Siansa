@@ -4,8 +4,7 @@ package app.siansa.playback
  * What About this song says under "Playing" (issue #1038): what really reaches the ears, beside the file's own details.
  * [title] is the format playing ("Opus 256 kbit/s") or "Same as the file"; [detail] says where it comes from; [differs]
  * is true when what plays isn't the file as it is on the server, which lights the box. [sound] says what the phone
- * then does with it (the owner, 23 Nov: "actually show what's being played, whether it's resampled or not. Because even
- * in DJ mix it says playing same as file"): untouched, unchanged through the mixer, resampled, blended at song changes.
+ * then does with it: untouched, unchanged through the mixer, resampled, blended at song changes.
  */
 data class PlayingAs(val title: String, val detail: String, val differs: Boolean, val sound: String? = null, val told: Told? = null) {
     /** What the player knew when this was made, kept so the file's sample rate can be added once the server has said it. */
@@ -34,7 +33,7 @@ data class PlayingAs(val title: String, val detail: String, val differs: Boolean
          * the Opus bitrate a downloaded song was saved at (0 the original, null not downloaded); [transcodeKbps] the
          * Opus bitrate the server converts the stream to (0 the original); [cached] whether the whole original is in
          * the song cache's store; [cacheOn] whether the song cache is on: off, a song is only there because it was
-         * loaded ahead (the owner, 16 Nov: "I have song cache disabled but it says playing from phone cache"); [wifi]
+         * loaded ahead; [wifi]
          * whether the phone counts its connection as Wi-Fi.
          */
         fun of(device: String?, downloadKbps: Int?, transcodeKbps: Int, cached: Boolean, wifi: Boolean, cacheOn: Boolean = true): PlayingAs {
@@ -95,7 +94,7 @@ data class PlayingAs(val title: String, val detail: String, val differs: Boolean
 
         /**
          * "256 kbit/s" that never breaks inside: a no-break space after the number, and word joiners around the slash
-         * (a narrow box at large text broke it into "320 kbit/" and "s", the owner, 16 Nov).
+         * (a narrow box at large text broke it into "320 kbit/" and "s").
          */
         fun kbit(kbps: Int): String = "%,d".format(java.util.Locale.ROOT, kbps) + "\u00A0kbit\u2060/\u2060s"
 

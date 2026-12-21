@@ -383,7 +383,7 @@ class LibraryRepository(context: Context) {
 
     /**
      * The songs [artist] is credited on, on others' albums (a feature, a compilation), of what's shown: what their page
-     * plays when they have no releases of their own (the owner, 14 Nov). Ordered by album and track.
+     * plays when they have no releases of their own. Ordered by album and track.
      */
     suspend fun songsCredited(artist: Artist): List<Song> {
         val own = albumsOf(artist).map { it.id }.toSet()

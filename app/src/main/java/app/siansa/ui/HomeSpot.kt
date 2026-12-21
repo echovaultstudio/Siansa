@@ -30,7 +30,7 @@ sealed interface SpotStep {
  *
  * Home's rows fill in a moment after it comes back (its mixes, its lists). Until then a row is empty or isn't there,
  * and the list can't be scrolled as far into it as it was: Android's own restoring, a row's number and a distance,
- * then lands on another row (the owner, 29 Nov: "Swiping back doesn't always land on exact same spot"). So the spot
+ * then lands on another row. So the spot
  * is asked for again on each frame until its row is at the top, as far in as it was: by its key when it's in view
  * (rows before it may have come or gone), else by its number.
  */

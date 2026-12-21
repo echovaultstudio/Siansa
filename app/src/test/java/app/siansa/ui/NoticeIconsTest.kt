@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-/** The icons a notice of your own can have (the owner, 18 Nov: the Test notice showed the filter icon). */
+/** The icons a notice of your own can have (the Test notice showed the filter icon). */
 class NoticeIconsTest {
     @Test fun everyIconOfferedHasAPictureAndAName() {
         assertEquals(NOTICE_ICONS, NoticeIcons.all.map { it.first })

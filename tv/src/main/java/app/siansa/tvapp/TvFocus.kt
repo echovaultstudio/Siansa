@@ -239,7 +239,7 @@ fun TvChoices(
             Text(title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(bottom = Space.Small))
             choices.forEachIndexed { i, (label, action) ->
-                // Pills, as every button on the TV (the owner, 14 Nov), one under the other.
+                // Pills, as every button on the TV, one under the other.
                 TvChoicePill(label, onClick = { if (label !in keepOpen) onDismiss(); action() }, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier)
             }
         }
@@ -263,7 +263,7 @@ private fun TvChoicePill(text: String, onClick: () -> Unit, modifier: Modifier =
 }
 
 /**
- * A row the remote moves along (the owner, 14 Nov: going right along Today's mixes, the focus jumped to the top of
+ * A row the remote moves along (going right along Today's mixes, the focus jumped to the top of
  * Home). Left and right stay in the row: the remote looks for the next one among the row's own first, and a row that
  * scrolls brings in the next card that isn't on screen yet, where before the nearest thing to the right anywhere on
  * the page was taken (a pill in the bar at the top). At the row's ends, left and right do nothing; up and down leave it.
@@ -286,7 +286,7 @@ fun Modifier.initialFocus(): Modifier {
     val requester = remember { FocusRequester() }
     val page = LocalStartFocus.current
     LaunchedEffect(Unit) {
-        // Once for each time the page is opened (the owner, 14 Nov: going right along Today's mixes, Home jumped to
+        // Once for each time the page is opened (going right along Today's mixes, Home jumped to
         // its top). The button this is on sits in a list that scrolls: when it scrolled out of sight and came back,
         // even by the few pixels a focused card moves the page, it took the focus again, from wherever the remote was.
         if (page != null && page.given) return@LaunchedEffect
@@ -306,8 +306,7 @@ val LocalStartFocus = androidx.compose.runtime.staticCompositionLocalOf<StartFoc
 fun TvPage(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalStartFocus provides remember { StartFocus() },
-        // The page's lists keep still while the remote moves along a row (issue #1716; the owner, 12 Dec: "when moving across in the
-        // list the whole screen shifts ever so slightly up and down quickly"). Rows of covers set their own (WholeTiles).
+        // The page's lists keep still while the remote moves along a row (issue #1716). Rows of covers set their own (WholeTiles).
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SteadyPivot,
         content = content,
     )

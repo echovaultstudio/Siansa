@@ -4,8 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Your cards, each a row of Home of its own (the owner, 1 Dec: "there's no Your Sound card though, which I named it";
- * "I created a card few times but it doesn't actually show").
+ * Your cards, each a row of Home of its own.
  */
 class HomeRowsTest {
     private val order = listOf(HomeSection.NOTICES, HomeSection.QUICK, HomeSection.CARDS, HomeSection.RECENT)

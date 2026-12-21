@@ -560,8 +560,7 @@ internal val STAR_TOUCH_BIG = 40.dp
 internal fun ratingShown(on: Boolean, kept: Boolean, songId: String?): Boolean = on && kept && songId != null && !OutsideMedia.isOutside(songId)
 
 /**
- * File → Playing in About this song (issue #1038): one box (the owner, 16 Nov: "one continuous box for all this info,
- * slightly smaller, tidier"), the file as it is on the server at the left, an arrow, and what is really playing at the
+ * File → Playing in About this song (issue #1038): one box, the file as it is on the server at the left, an arrow, and what is really playing at the
  * right, its first line in the accent colour only when that isn't the file as it is (converted to Opus, or an Opus
  * download).
  */

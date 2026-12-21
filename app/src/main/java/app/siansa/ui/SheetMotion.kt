@@ -57,7 +57,7 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 /** How fast a swipe has to be to decide on its own, in px/s. */
 const val SHEET_FLING_PX_PER_SEC = 1400f
 
-/** A swipe down closes sooner: this fast is enough (the owner, 5 Dec: more sensitive). */
+/** A swipe down closes sooner: this fast is enough (more sensitive). */
 const val SHEET_CLOSE_FLING_PX_PER_SEC = 700f
 
 /** A soft spring, nearly critically damped: quick, no bounce, and it takes the finger's speed. */
@@ -65,7 +65,7 @@ val SheetSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Whether the sheet opens when the finger lets go: a fast swipe decides by its direction; otherwise it goes
- * on past a point: an open sheet closes once dragged down more than 10 % (the owner, 5 Dec: more sensitive), a
+ * on past a point: an open sheet closes once dragged down more than 10 % (more sensitive), a
  * closed one opens once dragged up more than 22 %, so a short pull springs back where it came from.
  */
 fun sheetShouldOpen(wasOpen: Boolean, progress: Float, velocityPxPerSec: Float): Boolean = when {
@@ -83,8 +83,7 @@ internal fun smoothStep(from: Float, to: Float, x: Float): Float {
 
 /**
  * The player card's opacity at [progress]: see-through as it leaves the bottom of the screen, solid by [SHEET_FADE]
- * of the way, so it fades in over the mini player and the bar as it passes them, and out again on its way down (the
- * owner, 5 Dec: a long, smooth fade).
+ * of the way, so it fades in over the mini player and the bar as it passes them, and out again on its way down (a long, smooth fade).
  */
 fun sheetAlpha(progress: Float): Float = smoothStep(0f, SHEET_FADE, progress)
 
@@ -105,6 +104,6 @@ fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playe
 
 /**
  * How far down the screen the player card is at [progress], in px: none when open, the whole [heightPx] when closed.
- * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way (the owner, 5 Dec).
+ * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way.
  */
 fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx

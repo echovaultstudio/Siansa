@@ -237,7 +237,7 @@ internal fun CastSheet(onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Page)) {
-            // The title and one line under it, as the Sources sheet (the owner, 12 Nov).
+            // The title and one line under it, as the Sources sheet.
             Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Small)) {
                 Text("Play on", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                 Text("Where the music comes out", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -405,7 +405,7 @@ internal fun DlnaSettingsContent(device: DlnaDevice) {
 @Composable
 internal fun TargetRow(icon: ImageVector, name: String, detail: String?, selected: Boolean, onSettings: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        // A row as the Sources sheet's (the owner, 12 Nov): a round mark with the icon, the name and its line, the tick
+        // A row as the Sources sheet's: a round mark with the icon, the name and its line, the tick
         // or the cog at the right. The cog's touch area brings its own room on the right, so it lines up with the tick.
         Modifier.fillMaxWidth().clickable(onClick = onClick)
             .padding(start = Space.Page, end = if (onSettings != null) Space.Small else Space.Page, top = Space.Medium, bottom = Space.Medium),

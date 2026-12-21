@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URLEncoder
 
-/** AudioMuse's /api/sync asked in batches short enough for its web server (the owner's log, 8 Nov). */
+/** AudioMuse's /api/sync asked in batches short enough for its web server (a log from use). */
 class SyncBatchesTest {
     private fun sent(batch: List<String>) = batch.joinToString("%2C") { URLEncoder.encode(it, "UTF-8") }
 

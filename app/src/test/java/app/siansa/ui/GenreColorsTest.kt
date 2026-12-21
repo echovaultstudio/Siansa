@@ -3,7 +3,7 @@ package app.siansa.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Genre colours by feel (the owner, 10 Nov): hard and fast red, calm blue or green, the rest warm. */
+/** Genre colours by feel: hard and fast red, calm blue or green, the rest warm. */
 class GenreColorsTest {
     @Test fun hardAndFastIsRed() {
         listOf("Drum And Bass", "Halftime", "Dubstep", "Grime", "Hard Rock", "Metalcore", "Jungle", "Techno", "Psytrance", "Hip Hop / Trap")

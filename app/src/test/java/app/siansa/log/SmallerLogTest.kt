@@ -11,7 +11,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * A log that isn't all requests (the owner, 30 Nov: "these logs are huge even though I just switched them on"):
+ * A log that isn't all requests:
  * pictures are counted, and the cover download doesn't ask each run for the pictures the server has none of.
  */
 class SmallerLogTest {

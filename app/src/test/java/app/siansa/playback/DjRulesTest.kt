@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The owner's bad blends of 9 Nov: a blend never leans on half the data, an end has to sit on its grid, a DJ mix
+ * The bad blends of: a blend never leans on half the data, an end has to sit on its grid, a DJ mix
  * never pauses, and a next song whose beat comes in late is neither echoed into nor beat-matched.
  */
 class DjRulesTest {

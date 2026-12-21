@@ -142,7 +142,7 @@ fun CollectionPage(
     footer: LazyListScope.() -> Unit = {},
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
-    // What the pin in the title bar puts in Home's Shortcuts (the owner, 30 Nov): this page, or a mix by its kind
+    // What the pin in the title bar puts in Home's Shortcuts: this page, or a mix by its kind
     // ([app.siansa.data.shortcutRoute]); "" for no pin.
     pinRoute: String? = null,
     // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
@@ -150,16 +150,15 @@ fun CollectionPage(
     playAs: ((first: Song?) -> Unit)? = null,
     // With [playAs]: the colour of its one button, the radio (a genre's own colour).
     radioColour: Color? = null,
-    // The title under the cover: it rides up with the page and glides into the title bar (as an artist's name, the
-    // owner, 10 Nov). False: no title under the cover (a genre's is on its cover), and the bar shows it as before.
+    // The title under the cover: it rides up with the page and glides into the title bar (as an artist's name). False: no title under the cover (a genre's is on its cover), and the bar shows it as before.
     showTitle: Boolean = true,
     // A page whose cover Siansa draws (a radio, a mix): the cover's own colour, which Play takes with Dynamic colours
-    // (the owner, 10 Nov). Without it, or a [coverId], the page's [color] does.
+    //. Without it, or a [coverId], the page's [color] does.
     coverColour: Color? = null,
     // With [playAs]: what stands left of its radio button, in the same row (a genre's song count, then its heart beside
-    // the radio: the owner, 10 Nov, the radio no longer on the cover).
+    // the radio: the radio no longer on the cover).
     radioRow: @Composable RowScope.() -> Unit = { Spacer(Modifier.weight(1f)) },
-    // An album's bar: what stands beside Download (its heart, the owner, 14 Nov: no longer at the top right).
+    // An album's bar: what stands beside Download (its heart, no longer at the top right).
     rowExtras: @Composable () -> Unit = {},
 ) {
     val graph = LocalGraph.current
@@ -231,7 +230,7 @@ fun CollectionPage(
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
 
     // Dynamic colours: the cover's colour for Play only (BigPlayButton reads it). A page without a picture (a radio, a
-    // mix, a card) takes its own cover's colour, so every Play button follows the switch (the owner, 10 Nov).
+    // mix, a card) takes its own cover's colour, so every Play button follows the switch.
     val backdrop = pageBackdrop(surface, color)
     val fromCover = rememberPageColours(coverId, backdrop, where = "Page \"$title\"", tint = color)
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
@@ -240,7 +239,7 @@ fun CollectionPage(
         if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
     }
     val playColours = fromCover ?: ownColours
-    // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it (the owner, 10 Nov).
+    // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it.
     val pagePlayback = rememberListPlayback(songs.orEmpty())
     fun playPage() {
         val list = songs.orEmpty()
@@ -324,7 +323,7 @@ fun CollectionPage(
                         playAs = playAs,
                         radioColour = radioColour,
                         radioRow = radioRow,
-                        // Shuffle is a plain shuffle: a DJ mix starts only from now playing (the owner, 25 Nov).
+                        // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
                         albumBar = albumBar, resume = resume,
                         rowExtras = rowExtras, onAlbumPlus = onAlbumPlus,
                     )
@@ -378,9 +377,9 @@ fun CollectionPage(
 
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
-        // No Play and no heart up here (the owner, 15 Nov): only what a page gives it (a playlist's menu).
+        // No Play and no heart up here: only what a page gives it (a playlist's menu).
         GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
-            // The pin: this page in Home's Shortcuts (the owner, 30 Nov), then what the page gives the bar.
+            // The pin: this page in Home's Shortcuts, then what the page gives the bar.
             PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
             actions()
         })
@@ -464,7 +463,7 @@ private fun ActionRow(
     onAlbumPlus: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
-    // A list too long to play whole (a genre): one button, its radio, in the page's own colour (the owner, 10 Nov).
+    // A list too long to play whole (a genre): one button, its radio, in the page's own colour.
     if (playAs != null) {
         PlayButtonRow {
             radioRow()
@@ -476,7 +475,7 @@ private fun ActionRow(
     // ⏸ while this page's songs play; it pauses them rather than starting over (issue #644).
     val playback = rememberListPlayback(songs)
     if (saving && saveAs != null) SaveAsPlaylistDialog(saveAs, songs) { saving = false }
-    // An album's plus (the owner's layout): the album into a playlist.
+    // An album's plus (the layout): the album into a playlist.
     var adding by remember { mutableStateOf(false) }
     val snack = LocalSnack.current
     val snackScope = rememberCoroutineScope()
@@ -552,7 +551,7 @@ internal fun ActionButtons(
     }
     val shuffleButton: @Composable () -> Unit = {
         IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.testTag("shuffleAll")) {
-            // Plain, as Radio and Shuffle on an artist's page: only Play takes the page's colour (the owner, 10 Nov).
+            // Plain, as Radio and Shuffle on an artist's page: only Play takes the page's colour.
             Icon(Icons.Rounded.Shuffle, "Shuffle", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
         }
     }
@@ -563,7 +562,7 @@ internal fun ActionButtons(
         }
     }
     if (albumBar) {
-        // The owner's layout (7 Nov): add to a playlist and download on the left, the plus right in line with the details
+        // The layout (7 Nov): add to a playlist and download on the left, the plus right in line with the details
         // above; similar albums, shuffle and Play on the right; nothing under Play, so the first song comes close under.
         PlayButtonRow {
             if (onAddToPlaylist != null) {
@@ -616,7 +615,7 @@ fun PlayButtonRow(
     modifier: Modifier = Modifier,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
-    // The room under the row: the artist page's pills follow closer (the owner, 14 Nov).
+    // The room under the row: the artist page's pills follow closer.
     below: Dp = Space.BelowPlayButton,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -630,8 +629,8 @@ fun PlayButtonRow(
 
 /**
  * A page's details on the left and, on the right, what it can do with them: [extra] (a radio's heart), then New picks
- * when the page can pick again. One row for every page that picks songs (radios, mood playlists, cards: the owner,
- * 10 Nov; they had "New picks", "Again" and an arrow in the title bar).
+ * when the page can pick again. One row for every page that picks songs (radios, mood playlists, cards;
+ * they had "New picks", "Again" and an arrow in the title bar).
  */
 @Composable
 internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Composable RowScope.() -> Unit = {}) {
@@ -648,7 +647,7 @@ internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Compos
     }
 }
 
-/** A genre page's one button (the owner, 10 Nov): its radio, round as Play, in the genre's [colour]. */
+/** A genre page's one button: its radio, round as Play, in the genre's [colour]. */
 @Composable
 fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
     Box(
@@ -678,7 +677,7 @@ fun BigPlayButton(
     onLongPlay: (() -> Unit)? = null,
     onPlay: () -> Unit,
 ) {
-    // With Dynamic colours, only Play takes the cover's colour on a page (the owner, 10 Nov): Shuffle and the rest keep
+    // With Dynamic colours, only Play takes the cover's colour on a page: Shuffle and the rest keep
     // the theme's, so the row doesn't shout.
     val own = LocalPlayColours.current
     WithAccent(own?.controls, own?.onControls) { BigPlayButtonDrawn(enabled, playing, grooves, turning, progress, onLongPlay, onPlay) }
@@ -698,7 +697,7 @@ private fun BigPlayButtonDrawn(
     val ring = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
     val accent = Accent
     // With a ring (an album you stopped part way), the button shrinks inside the same square, so Play stays the size of
-    // the mix pages' (the owner, 7 Nov) and the row doesn't grow.
+    // the mix pages' and the row doesn't grow.
     Box(
         Modifier
             .size(BIG_PLAY_SIZE)
@@ -773,7 +772,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                 Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
             }
         }
-        // [note] after the details in the accent: "Continue from 8" on an album you stopped part way (the owner, 7 Nov).
+        // [note] after the details in the accent: "Continue from 8" on an album you stopped part way.
         val accent = Accent
         Text(
             androidx.compose.ui.text.buildAnnotatedString {

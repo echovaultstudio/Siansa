@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** A shown user's Siansa Beats mixes on Home, beside the user in use's (issue #1624; the owner, 9 Dec: Kids beside Max). */
+/** A shown user's Siansa Beats mixes on Home, beside the user in use's (issue #1624; Kids beside Max). */
 class ShownUsersMixesTest {
     @Test fun theirRowsAndMixesSayWhoseTheyAre() {
         assertEquals("Kids", BeatsMixes.whoseName("kids"))
@@ -61,7 +61,7 @@ class ShownUsersMixesTest {
         assertEquals(HomeSection.SHOWN, shownRows(true).keys)
         assertEquals("Made for Kids", shownNames(listOf("Kids"))[HomeSection.SHOWN_MADE])
         assertEquals("More of Kids and Anna", shownNames(listOf("Kids", "Anna"))[HomeSection.SHOWN_MORE])
-        // Two-tone tags while several are shown: Max's own rows and Kids' (the owner, 9 Dec: "SiansaBeats::Max").
+        // Two-tone tags while several are shown: Max's own rows and Kids'.
         val whose = rowOwners(true, "Max", listOf("Kids"))
         assertEquals("Max", whose[HomeSection.MADE_FOR_YOU])
         assertEquals("Kids", whose[HomeSection.SHOWN_NOW])

@@ -70,8 +70,7 @@ class MixRulesTest {
     }
 
     /**
-     * Issue #1353 (the owner, 24 Nov: "when mixes are made on the phone then they are split up differently than
-     * Siansa Beats. The grouping should be same as beats"): the phone's own mixes stand in the rows Beats' do.
+     * Issue #1353: the phone's own mixes stand in the rows Beats' do.
      */
     @Test fun thePhonesMixesAreGroupedAsSiansaBeatsGroupsItsOwn() {
         val made = MixRules.personalIn(app.siansa.data.HomeSection.MADE_FOR_YOU)

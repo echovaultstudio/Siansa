@@ -192,8 +192,7 @@ internal fun CoverRowsCard(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: () -> Unit) {
     val columns = actions.chunked(CoverRows.PER_COLUMN)
-    // As a list's: the title as far from the first cover as every row's, and no room added under the last (the owner,
-    // 30 Nov). With page dots under it, they end the shelf: their room below is theirs, the same as above them
+    // As a list's: the title as far from the first cover as every row's, and no room added under the last. With page dots under it, they end the shelf: their room below is theirs, the same as above them
     // (issue #782; 1.8.5 took it away, and the dots sat against what followed).
     Column(Modifier.overhang(if (columns.size > 1) 0.dp else Space.Small).testTag("coverRows")) {
         if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(

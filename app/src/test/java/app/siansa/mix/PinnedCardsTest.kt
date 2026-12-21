@@ -104,8 +104,8 @@ class PinnedCardsTest {
     @Test fun homeHasAPlaceForTheCardsAfterMadeForYou() {
         // saved before the section existed; the shown users' rows (issue #1624), there only while another user is shown, left out
         val order = HomeSection.parse("quick,today,made,rediscover").filterNot { it.shown }
-        // After Made for you, Siansa Beats' More of you, which follows it (the owner, 17 Nov), the Time Machine card (#1341)
-        // and On this day (the owner, 27 Nov).
+        // After Made for you, Siansa Beats' More of you, which follows it, the Time Machine card (#1341)
+        // and On this day.
         assertEquals(listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY),
             order.subList(order.indexOf(HomeSection.CARDS) - 4, order.indexOf(HomeSection.CARDS)))
     }
@@ -279,7 +279,7 @@ class PinnedCardsTest {
         assertEquals(listOf("b", "a"), pickRuleSongs(songs, c, Random(1), stats = stats).map { it.id })
     }
 
-    /** A notice of your own counts what its card shows (the owner, 18 Nov: 491 for 103 albums of 2026). */
+    /** A notice of your own counts what its card shows (491 for 103 albums of 2026). */
     @Test fun aNoticeCountsWhatItsCardShows() {
         val albums = (1..103).map { app.siansa.data.Album(id = "al$it", name = "Album $it", year = 2026) }
         val playSongs = (1..388).map { Song(id = "s$it", title = "Song $it") }
@@ -288,7 +288,7 @@ class PinnedCardsTest {
         assertEquals(0, CardContent(emptyList(), emptyList()).shownCount)
     }
 
-    /** A notice's icon (the owner, 18 Nov): the one chosen, else by what it shows; kept with the card. */
+    /** A notice's icon: the one chosen, else by what it shows; kept with the card. */
     @Test fun aNoticeKeepsItsIcon() {
         val songs = PinnedCard.new().copy(notice = true)
         assertEquals("song", songs.noticeIconKey)
@@ -308,7 +308,7 @@ class PinnedCardsTest {
         assertEquals("shown unless switched off", true, PinnedCard.new().noticeCount)
     }
 
-    /** Duplicate (the owner, 26 Nov): everything the card has, a new id, "(copy)", right under it. */
+    /** Duplicate: everything the card has, a new id, "(copy)", right under it. */
     @Test fun aDuplicateIsTheCardUnderItself() {
         val a = PinnedCard("a", "Rainy jazz", look = CardLook.BANNER, source = CardSource.SOUND, sound = "rainy jazz piano", shown = false)
         val b = PinnedCard("b", "Other")

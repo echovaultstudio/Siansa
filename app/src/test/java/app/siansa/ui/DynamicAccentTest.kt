@@ -52,7 +52,7 @@ class DynamicAccentTest {
         }
     }
 
-    // Issue #994: the owner's three covers, as Android's palette reads them (share of the cover, colour).
+    // Issue #994: the three covers, as Android's palette reads them (share of the cover, colour).
     private fun swatches(vararg pairs: Pair<Int, Long>) = pairs.map { (n, c) -> CoverSwatch(Color(c), n) }
 
     @Test
@@ -87,7 +87,7 @@ class DynamicAccentTest {
         assertTrue("red: $seed", seed.red > 0.7f && seed.green < 0.3f)
     }
 
-    // Issue #1027: the owner's two covers, as their palettes read them.
+    // Issue #1027: the two covers, as their palettes read them.
     private val moreData = swatches(
         9119 to 0xFF1E1E1E, 626 to 0xFFA3938E, 621 to 0xFFBFBFBF, 575 to 0xFFDADADA, 560 to 0xFFD6D6D6, 496 to 0xFF24272D,
         428 to 0xFF1D1D1C, 388 to 0xFF536A94, 325 to 0xFF6B3F3B, 283 to 0xFFCBCBCB, 233 to 0xFF8EBC82, 230 to 0xFF191919,
@@ -121,7 +121,7 @@ class DynamicAccentTest {
 
     @Test
     fun aBrightCoverGetsACalmerColourOfItsOwnHue() {
-        // A loud blue cover gives a steel blue that sits with it (the owner, 10 Nov), not the loud blue itself.
+        // A loud blue cover gives a steel blue that sits with it, not the loud blue itself.
         for (backdrop in listOf(DynamicAccent.backdropOf(Color(0xFF1E3A8A)), pageBackdrop(Color(0xFFF7F7F7), Color(0xFF1E3A8A)))) {
             val c = DynamicAccent.of(Color(0xFF1E5BFF), backdrop)!!
             assertTrue("blue: ${c.controls}", c.controls.blue > c.controls.red && c.controls.blue > c.controls.green)
@@ -182,7 +182,7 @@ class DynamicAccentTest {
         assertNull(DynamicAccent.seedOf(emptyList()))
     }
 
-    /** The owner, 13 Nov: an artist page's header in khaki, its Play in steel blue (the picture's sky) — a clash. */
+    /** An artist page's header in khaki, its Play in steel blue (the picture's sky) — a clash. */
     @Test
     fun playKeepsToTheHeadersFamily() {
         val khaki = Color(0xFF8A7B55)

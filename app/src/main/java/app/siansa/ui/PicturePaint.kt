@@ -22,7 +22,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The colours a card's picture is painted in (the owner, 20 Nov: "dull colours with bad fades are my biggest gripe"):
+ * The colours a card's picture is painted in:
  * two bright ones ([first], [second]) for its light, and [deep], a dark shade of the first, for its ground and for the
  * fade under a name, instead of black.
  */
@@ -37,11 +37,11 @@ data class PicturePaint(val first: Color, val second: Color, val deep: Color, va
     }
 }
 
-/** Where the row being drawn takes its picture colours from (the owner, 20 Nov). */
+/** Where the row being drawn takes its picture colours from. */
 val LocalPictureColours = androidx.compose.runtime.compositionLocalOf { PictureColours.COVERS }
 
 /**
- * A colour made bright enough for a card (the owner, 20 Nov: "a brown sleeve becomes amber, not mud"): at least so
+ * A colour made bright enough for a card: at least so
  * colourful and between mid and light. A grey one (a black and white cover) turns a cool silver, never flat grey.
  */
 internal fun lift(c: Color): Color {
@@ -79,7 +79,7 @@ internal fun swatchOf(colours: PictureColours): List<Color> = when (colours) {
 /** One mood a song can have, its colour, and the keys Siansa Beats or AudioMuse-AI give its share under. */
 internal class MoodColour(val label: String, val colour: Color, val keys: List<String>)
 
-/** Each mood's colour (the owner, 20 Nov: "a colour that suits the mood of the playlist"). */
+/** Each mood's colour. */
 internal val MOODS = listOf(
     MoodColour("Happy", Color(0xFFFFC861), listOf("happy")),
     MoodColour("Cheerful", Color(0xFFFF9A5C), listOf("mirex_cheerful")),
@@ -117,7 +117,7 @@ internal fun moodPaint(songs: List<TrackFeatures>): PicturePaint? {
 
 /**
  * The mood a [moodPaint] was painted for: the mood whose colour is nearest its first colour's hue (the paint keeps the
- * mood's hue and only changes how bright it is), for a card that says its mood (On this day, the owner, 29 Nov).
+ * mood's hue and only changes how bright it is), for a card that says its mood (On this day).
  */
 internal fun moodName(paint: PicturePaint): String {
     val hue = hsl(paint.first).first
@@ -186,8 +186,7 @@ object MoodColourStore {
 }
 
 /**
- * By mood for a card with no songs to read (a radio, a genre; the owner, 1 Dec: "radios only have the standard
- * colours"): the mood whose colour is nearest the card's [own], so Chill's teal is Relaxed's and Workout's red
+ * By mood for a card with no songs to read (a radio, a genre): the mood whose colour is nearest the card's [own], so Chill's teal is Relaxed's and Workout's red
  * Intense's, and its second colour a brighter shade of its own second.
  */
 internal fun nearestMoodPaint(own: Pair<Color, Color>): PicturePaint {
@@ -199,7 +198,7 @@ internal fun nearestMoodPaint(own: Pair<Color, Color>): PicturePaint {
 
 /**
  * A picture's colours in a card colour ([look]: Teal, Plum, Ink, Ember, Moss), so a painted picture takes its row's
- * colour as a plain card does (the owner, 1 Dec: "colour selection is not unanimous across different card types").
+ * colour as a plain card does.
  * Null for Vivid and From its cover, which are the picture's own.
  */
 internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
@@ -227,7 +226,7 @@ val LocalMoodReader = staticCompositionLocalOf<(suspend (String, List<String>) -
 
 /**
  * The mood colours of the mix of [songIds], read when not known yet. Held as they were when the card came on screen,
- * so it doesn't change colour while it's seen (the owner, 20 Nov: "the colour cards flicker when moving"); colours read
+ * so it doesn't change colour while it's seen; colours read
  * meanwhile show the next time it comes on screen.
  */
 @Composable

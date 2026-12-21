@@ -16,7 +16,7 @@ class ListenServerTest {
         assertTrue(saved.listenBrainzReady)
     }
 
-    /** The owner, 11 Nov: switched off, then saved, and listens were sent again. */
+    /** Switched off, then saved, and listens were sent again. */
     @Test fun savingLeavesSendingOffOnceItWasSwitchedOff() {
         val off = set.copy(listenBrainzEnabled = false)
         val saved = off.withListenServer("http://koito:4110", "new-k3y")
@@ -26,7 +26,7 @@ class ListenServerTest {
         assertTrue(set.withListenServer("http://other:4110", "k3y").listenBrainzEnabled)  // on stays on
     }
 
-    /** The owner, 11 Nov: emptying the fields answered "HTTP 400" and nothing was removed. */
+    /** Emptying the fields answered "HTTP 400" and nothing was removed. */
     @Test fun anEmptyTokenTakesTheServerAway() {
         for (cleared in listOf(set.withListenServer("", ""), set.withListenServer("http://koito:4110", "  "))) {
             assertEquals("", cleared.listenBrainzUrl)

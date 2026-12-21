@@ -71,7 +71,7 @@ fun nearSeed(likeCurrent: List<String>, likeSeed: Collection<String>, heard: Set
  * anything else ends the radio.
  */
 /**
- * [hits] without songs from the albums of [songs] (the owner, 2 Dec, issue #1512): a radio from a song carries on with
+ * [hits] without songs from the albums of [songs] (issue #1512): a radio from a song carries on with
  * music like it from elsewhere, not the rest of its album. All of [hits] when nothing else is left.
  */
 fun otherAlbums(hits: List<app.siansa.net.ClapHit>, songs: List<Song>): List<app.siansa.net.ClapHit> =
@@ -118,7 +118,7 @@ class SongRadio(private val graph: AppGraph) {
         val picked = if (mode == ContinuousMode.OFF) ContinuousMode.STEADY else mode
         graph.scope.launch {
             val started = System.currentTimeMillis()
-            // A steady DJ mix picks its songs from a wider lot (the owner, 12 Nov): on its rails, only the ones near
+            // A steady DJ mix picks its songs from a wider lot: on its rails, only the ones near
             // the first song in tempo and energy may play, and 30 alike held too few of them.
             val wide = steadyDj(picked)
             val similar = runCatching { arrange(picked, song, find(song, if (wide) START * DJ_WIDER else START, seed = song), count = START, start = song) }

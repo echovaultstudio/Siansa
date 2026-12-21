@@ -139,7 +139,7 @@ fun <T> loadState(key: Any?, block: suspend () -> T): State<Load<T>> =
 /**
  * Like [loadState], for one of Home's rows ([name]): it starts with what the row showed last ([app.siansa.data.HomeStore]),
  * from memory at once or from the phone a moment later, and what [block] fetches takes its place when it's there. The
- * row is never empty in between (the owner, 30 Nov), and a fetch that fails leaves what it showed. A list fetched for
+ * row is never empty in between, and a fetch that fails leaves what it showed. A list fetched for
  * the same [key] less than [freshMs] ago isn't fetched again.
  */
 @android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
@@ -393,7 +393,7 @@ fun coverRequest(context: android.content.Context, graph: app.siansa.AppGraph, i
 /**
  * Album art from the server, shown as the server sends it: a picture it has is kept on the phone; its stand-in for a
  * picture it doesn't have right now is shown but never kept, and asked for again the next time it's needed
- * (`StandIns`, the owner, 11 Nov). size = null would ask for the original file; screens use [LARGE_COVER] instead.
+ * (`StandIns`). size = null would ask for the original file; screens use [LARGE_COVER] instead.
  * The cache key leaves out the per-session login token, so covers are reused from disk across app starts.
  * Always a still picture (the first frame of an animated cover); [BigCover] shows animations.
  *
@@ -413,16 +413,16 @@ fun Cover(
     val graph = LocalGraph.current
     // An artist's picture as looked up this run (ArtistPhotos), wherever it shows: their page, Fans also like, Home,
     // lists. The id a list holds may be from before Navidrome found the photo, and stand for its placeholder star; the
-    // new one shows as soon as it's known, without the page being opened again (the owner, 10 Nov).
+    // new one shows as soon as it's known, without the page being opened again.
     val freshArtists by graph.artistPhotos.covers.collectAsStateWithLifecycle()
     @Suppress("NAME_SHADOWING")
     val coverId = coverId?.let { app.siansa.covers.CoverVersions.current(app.siansa.data.freshArtistCover(it, freshArtists)) }
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
     // A stand-in showing here is asked for again when its time comes (StandIns: soon the first times), without the
-    // cover having to leave the screen and come back (the owner, 12 Nov: a song's row kept the blue disc).
+    // cover having to leave the screen and come back (a song's row kept the blue disc).
     var again by remember(coverId) { androidx.compose.runtime.mutableIntStateOf(0) }
-    // Cleared by hand (hold an album's cover): fetched fresh here at once, wherever it shows (the owner, 21 Nov).
+    // Cleared by hand (hold an album's cover): fetched fresh here at once, wherever it shows.
     val clearedAll by app.siansa.covers.CoverCache.cleared.collectAsStateWithLifecycle()
     val cleared = coverId?.let { clearedAll[app.siansa.covers.CoverVersions.cacheId(it)] } ?: 0
     LaunchedEffect(coverId) {
@@ -516,7 +516,7 @@ fun PrefetchCovers(firstVisible: Int, visibleCount: Int, covers: List<String?>, 
 
 /**
  * A screen with a top bar, optional back arrow and actions. Every page runs on behind and below the bottom bar, its
- * scrolling content ending with [endBehindBars] or [bottomBarPadding] itself (the owner, 5 Dec: Search stopped in a black
+ * scrolling content ending with [endBehindBars] or [bottomBarPadding] itself (Search stopped in a black
  * box above the floating bar; 10 Dec, issue #1674: Settings did too). ScreensEndBehindBarsTest checks each page does.
  */
 @Composable
@@ -603,8 +603,7 @@ fun headingAir(): Dp {
 
 /**
  * The gap above a row with no title over it (a card like Your listening, a row with its title hidden): Home's gap and
- * the air a title has above its letters, so it looks the same as the gap above a title (the owner, 1 Dec: "the top of
- * your listening card doesn't respect the spacing").
+ * the air a title has above its letters, so it looks the same as the gap above a title.
  */
 @Composable
 fun bareGap(): Dp = LocalSectionGap.current + headingAir()
@@ -893,13 +892,12 @@ fun AlbumTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     round: Boolean = false,
-    // Held: an artist's radio opens the artist (the owner, 26 Nov).
+    // Held: an artist's radio opens the artist.
     onLongClick: (() -> Unit)? = null,
 ) {
     @Suppress("NAME_SHADOWING")
     val subtitle = if (LocalCardLines.current) subtitle else ""
-    // An artist's name and line sit centred under its round photo, whole on two lines (the owner, 26 Nov: "perfectly
-    // centred and readable"); an album's stay at the left, one line each.
+    // An artist's name and line sit centred under its round photo, whole on two lines; an album's stay at the left, one line each.
     val align = if (round) androidx.compose.ui.text.style.TextAlign.Center else null
     val lines = if (round) 2 else 1
     val tap = if (onLongClick == null) Modifier.clickable(onClick = onClick)
@@ -916,7 +914,7 @@ fun AlbumTile(
             null,
         )
         Spacer(Modifier.height(Space.Small))
-        // As tall as the row's tallest words (the owner, 29 Nov): a long name swiped in doesn't push the page down.
+        // As tall as the row's tallest words: a long name swiped in doesn't push the page down.
         Column(Modifier.fillMaxWidth().heightIn(min = LocalTileWordsMin.current).testTag("albumTileWords")) {
             Text(name, style = albumTileWords(round).name, maxLines = lines,
                 overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth().testTag("albumTileName"))
@@ -969,12 +967,12 @@ fun GradientTile(
     coverArt: String? = null,
     size: Dp = 160.dp,
     busy: Boolean = false,
-    // Its songs, for a row coloured By mood (the owner, 1 Dec); none for a radio or a genre.
+    // Its songs, for a row coloured By mood; none for a radio or a genre.
     songIds: List<String> = emptyList(),
 ) {
     @Suppress("NAME_SHADOWING")
     val caption = caption.takeIf { LocalCardLines.current }
-    // In the look chosen for Home's cards (the owner, 13 Nov): its own colours, softened, plain, or its cover's.
+    // In the look chosen for Home's cards: its own colours, softened, plain, or its cover's.
     val paint = cardPaint(colors, coverArt, "tile-$title", songIds = songIds)
     Column(modifier.width(size).clickable(onClick = onClick)) {
         Box(
@@ -1025,7 +1023,7 @@ fun GradientTile(
     }
 }
 
-/** A quick access tile's height and corners: Home's menu takes them too, so it lies on the tiles (the owner, 12 Nov). */
+/** A quick access tile's height and corners: Home's menu takes them too, so it lies on the tiles. */
 val QUICK_TILE_HEIGHT = 56.dp
 val QUICK_TILE_CORNER = Corner.Piece
 
@@ -1038,7 +1036,7 @@ fun QuickTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    // The tile's height (the owner, 20 Nov): [QUICK_TILE_SMALL] three a row, [QUICK_TILE_BIG] with [subtitle] under the name.
+    // The tile's height: [QUICK_TILE_SMALL] three a row, [QUICK_TILE_BIG] with [subtitle] under the name.
     tall: Dp = QUICK_TILE_HEIGHT,
     subtitle: String? = null,
     // A mix's songs and their covers, for its row's Colours (By mood) and Pictures.
@@ -1062,7 +1060,7 @@ fun QuickTile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (coverArt != null && style != app.siansa.data.PictureStyle.AUTO) {
-            // Its picture in the row's Pictures (the owner, 23 Nov: every setting for every card), without its name:
+            // Its picture in the row's Pictures (every setting for every card), without its name:
             // the tile says that beside it.
             CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(tall),
                 RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else 150, names = false, style = style, songIds = songIds)
@@ -1080,7 +1078,7 @@ fun QuickTile(
         }
         Column(Modifier.padding(horizontal = if (small) Space.Small else Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             if (small || big) {
-                // Every tile's name the same size (the owner, 20 Nov): a word too long for a narrow tile is hyphenated
+                // Every tile's name the same size: a word too long for a narrow tile is hyphenated
                 // where it may be, and a name too long for two lines ends with "…".
                 Text(
                     title,
@@ -1111,13 +1109,13 @@ fun QuickTile(
     }
 }
 
-/** Shortcut tiles three a row (the owner, 20 Nov): the space of four holds six. */
+/** Shortcut tiles three a row: the space of four holds six. */
 val QUICK_TILE_SMALL = 44.dp
-/** Big shortcut tiles, two a row with what each is under its name (the owner, 20 Nov). */
+/** Big shortcut tiles, two a row with what each is under its name. */
 val QUICK_TILE_BIG = 76.dp
 
 /**
- * A shortcut as a pill (the owner, 20 Nov): a round picture (its cover, else its colours and icon) and its name, as
+ * A shortcut as a pill: a round picture (its cover, else its colours and icon) and its name, as
  * wide as the name; the pills flow on to as many lines as they need.
  */
 @Composable
@@ -1499,7 +1497,7 @@ internal fun radioMore(startedEmpty: Boolean, restEmpty: Boolean, startedAt: Lon
 }
 
 /**
- * How a list is sorted, as one control everywhere (the owner, 10 Nov: playlists had chips, Your Library the arrows):
+ * How a list is sorted, as one control everywhere (playlists had chips, Your Library the arrows):
  * the up-and-down arrows with the order's name, opening a "Sort by" menu with the chosen one ticked.
  */
 @Composable

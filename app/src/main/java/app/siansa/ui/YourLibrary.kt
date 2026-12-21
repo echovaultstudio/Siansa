@@ -1204,7 +1204,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
 
-    // The mixes Home has (the owner, 1 Dec): Siansa Beats' while it makes them, as it has them now, else the phone's
+    // The mixes Home has: Siansa Beats' while it makes them, as it has them now, else the phone's
     // own, the newest of each kind, whatever the source filter showed when they were made (issue #486).
     val s = graph.settings.current
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
@@ -1212,8 +1212,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
         .associate { mix ->
             val here = firstCover(runCatching { graph.library.songs(mix.songIds.take(COVER_LOOK)) }.getOrNull().orEmpty().map { it.cover })
-            // None of its songs in the phone's copy yet (the owner, 1 Dec: "it should at least cache one cover to show
-            // something"): its first song asked of the server, once while the app runs.
+            // None of its songs in the phone's copy yet: its first song asked of the server, once while the app runs.
             mix.id to (here ?: mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } })
         }
     val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
@@ -1290,7 +1289,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         favourite = true,
     )
 
-    // Favourite radios (the owner, 10 Nov): each its own entry, in its cover's colours, opening its page.
+    // Favourite radios: each its own entry, in its cover's colours, opening its page.
     graph.favouriteRadios.all.value.forEach { r ->
         entries += Entry(
             key = "radio-${r.route}",

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** A genre's radio: some of its songs at random, more as they play, never the whole genre (the owner, 10 Nov). */
+/** A genre's radio: some of its songs at random, more as they play, never the whole genre. */
 class GenreRadioTest {
     private val genre = (1..1000).map { Song(id = "s$it", title = "Song $it", artist = "x") }
 
@@ -34,7 +34,7 @@ class GenreRadioTest {
         assertTrue("the last played don't come straight back", next.none { it == "s10" })
     }
 
-    /** The owner, 12 Nov: the picks prefer the songs the sound is sure of; without scores every song is alike. */
+    /** The picks prefer the songs the sound is sure of; without scores every song is alike. */
     @Test fun sureSongsComeUpFarMoreOften() {
         val ids = genre.map { it.id }
         // Half the genre sure (0.6), half faint (0.15): over many radios the sure half is picked about 16 times as often.

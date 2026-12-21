@@ -43,7 +43,7 @@ class ChatApi(
                 reply(provider, response.code, response.isSuccessful, response.body?.string().orEmpty(), quiet)
             }
         }
-        // Models that think first (the owner's Hetzner, 2 Dec: an answer came, the titles didn't): asked not to, again
+        // Models that think first (the Hetzner: an answer came, the titles didn't): asked not to, again
         // without the request where it isn't understood, and once with room when one thought anyway and ran out.
         var quiet = provider.askNotToThink
         var got = ask(ROOM, quiet)

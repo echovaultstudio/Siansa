@@ -57,8 +57,7 @@ import app.siansa.net.BeatsMixSettings.Value
 import kotlinx.coroutines.launch
 
 /**
- * What goes into your mixes from Siansa Beats (Settings › Mixes › Mix settings; the owner, 17 Nov:
- * "make settings or toggles for everything that is currently automatically chosen"). Kept by Siansa Beats, the same as
+ * What goes into your mixes from Siansa Beats (Settings › Mixes › Mix settings). Kept by Siansa Beats, the same as
  * its own Mixes page shows: switches, numbers on a slider, and genres and artists to leave out. A change is saved at
  * once and Home's mixes are made again.
  */
@@ -132,8 +131,7 @@ fun BeatsMixSettingsScreen(nav: NavController) {
 }
 
 /**
- * The settings themselves, as Siansa Beats' own Mix settings page has them (the owner, 22 Nov: "a total revamp…
- * 100% organised and not bloated and easy to understand"): three parts of one line each. A mix's line has its switch
+ * The settings themselves, as Siansa Beats' own Mix settings page has them: three parts of one line each. A mix's line has its switch
  * and says AUTO while it's as it comes, TUNED once something of it is changed; a tap opens its choices under it.
  */
 @OptIn(ExperimentalLayoutApi::class)

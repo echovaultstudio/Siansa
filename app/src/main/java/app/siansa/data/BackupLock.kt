@@ -14,8 +14,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * A backup locked with the backup password (issue #1735; the owner, 14 Dec 2026: "the backup would be protected by a
- * password"), as it leaves the phone for Siansa Beats. Siansa Beats takes only this form and can't read it, which is
+ * A backup locked with the backup password (issue #1735), as it leaves the phone for Siansa Beats. Siansa Beats takes only this form and can't read it, which is
  * why such a backup can hold the passwords, tokens and API keys too.
  *
  * The form, the same as written down in Siansa Beats' `beats/backups.py`:

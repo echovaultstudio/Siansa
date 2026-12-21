@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A page's colour fades into the page on one smooth curve (the owner, 14 Nov: stripes in the album page's fade). */
+/** A page's colour fades into the page on one smooth curve (stripes in the album page's fade). */
 class SoftFadeTest {
     @Test fun allOfTheColourAtTheTopAThirdThreeQuartersDownNoneAtTheBottom() {
         assertEquals(1f, SoftFade.share(0f), 0f)

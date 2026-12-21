@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What Download all covers keeps and says (the owner, 14 Nov: song covers had only their small size). */
+/** What Download all covers keeps and says (song covers had only their small size). */
 class CoverDownloadSummaryTest {
     @Test fun everyCoverIsKeptAtBothSizes() {
         assertEquals(listOf(SMALL_COVER, LARGE_COVER), CoverDownload.SIZES)
@@ -25,7 +25,7 @@ class CoverDownloadSummaryTest {
         assertEquals("14 downloaded (12 of them animations), 9 already here in 300s", CoverDownload.summary(14, 9, 0, 0, 300, animations = 12))
     }
 
-    /** The owner, 15 Nov: with 6000 albums, some animated at over 100 MB, only stills of the big ones were kept. */
+    /** With 6000 albums, some animated at over 100 MB, only stills of the big ones were kept. */
     @Test fun anAlbumsAnimationComesWhenOnlyItsStillIsHere() {
         assertTrue(CoverDownload.bringsAnimation("al-5AGucgFjtno5hRWWydbikV_67822602a9de827d", animations = true, onlyStill = true))
         // Already whole on the phone, or a plain picture: nothing to bring.
@@ -38,7 +38,7 @@ class CoverDownloadSummaryTest {
         }
     }
 
-    /** The owner, 15 Nov: "it should fetch ALL". Big Mountain is on one compilation and has no album of their own. */
+    /** . Big Mountain is on one compilation and has no album of their own. */
     @Test fun artistsOnlyCreditedOnSongsAreFetchedToo() {
         fun song(id: String, artist: String, artistId: String?, vararg credits: Pair<String, String>) = app.siansa.data.Song(
             id = id, title = "T$id", artist = artist, artistId = artistId, artists = credits.map { app.siansa.data.ArtistRef(it.first, it.second) },
@@ -60,7 +60,7 @@ class CoverDownloadSummaryTest {
         assertTrue(app.siansa.data.Credits.everyone(songs, known = setOf("known", "fred", "big", "amy", "ab")).isEmpty())
     }
 
-    /** The owner's server gets photos from Apple Music or Deezer, a few at a time: 251 came, then 104, of 11,549. */
+    /** A server gets photos from Apple Music or Deezer, a few at a time: 251 came, then 104, of 11,549. */
     @Test fun artistsStillBeingFetchedAreAskedForWhilePhotosKeepComing() {
         assertEquals(8_000L, CoverDownload.againAfterMs(0))
         assertEquals(30_000L, CoverDownload.againAfterMs(1))
@@ -84,7 +84,7 @@ class CoverDownloadSummaryTest {
     }
 
     /**
-     * On every server (the owner, 15 Nov): only Navidrome sends a stand-in while it fetches an artist's photo, so only
+     * On every server: only Navidrome sends a stand-in while it fetches an artist's photo, so only
      * there is a photo waited for; Emby and Jellyfin answer a missing picture with 404, which is final. Artists only
      * credited on songs are found by their ids in each server's own style, and their pictures have an address on each.
      */
@@ -110,7 +110,7 @@ class CoverDownloadSummaryTest {
         }
     }
 
-    // ---- after a sync: only what's new (the owner, 2 Dec) ----
+    // ---- after a sync: only what's new ----
 
     @Test fun onlyTheArtistsOnNewMusicAreLookedUp() {
         val all = listOf(app.siansa.data.Artist("a1", "Ana"), app.siansa.data.Artist("a2", "Bo"), app.siansa.data.Artist("a3", "Cy"))

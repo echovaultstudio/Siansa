@@ -239,7 +239,7 @@ private val CARD_COVER_WIDTH = 100.dp
 @Composable
 private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen: () -> Unit) {
     val graph = LocalGraph.current
-    // In the look chosen for Home's cards (the owner, 13 Nov): its own colours, softened, plain, or the cover's.
+    // In the look chosen for Home's cards: its own colours, softened, plain, or the cover's.
     val paint = cardPaint(tileColors("book-${book.id}"), book.cover, "book-${book.id}")
     val chapter = progress?.let { book.chapterAt(it.currentSec) }
     Box(
@@ -354,7 +354,7 @@ fun BookScreen(nav: NavController, id: String) {
                                 .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                 .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
                         ) {
-                            // Dynamic colours: Play in the cover's colour, as an album's (the owner, 10 Nov: books and podcasts too).
+                            // Dynamic colours: Play in the cover's colour, as an album's (books and podcasts too).
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalPlayColours provides rememberPageColours(b.cover, pageBackdrop(surface, color), where = "Book page", tint = color),
                             ) { BookActions(b, progress, position) }
@@ -406,9 +406,9 @@ fun BookScreen(nav: NavController, id: String) {
                 }
             }
         }
-        // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.
+        // No Play up here: the bar is the back arrow and the title.
         GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
-            // The pin (the owner, 30 Nov): the book in Home's Shortcuts.
+            // The pin: the book in Home's Shortcuts.
             book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
         })
     }

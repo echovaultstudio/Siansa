@@ -65,7 +65,7 @@ class DeckFilterTest {
         assertEquals(0.0, f.responseDb(100.0, 48_000), 0.2)
     }
 
-    /** The three-band EQ (the owner, 19 Nov): the mids cut evenly with the lows and highs kept, the highs on their own. */
+    /** The three-band EQ: the mids cut evenly with the lows and highs kept, the highs on their own. */
     @Test fun theMidsAndTheHighsAreCutOnTheirOwn() {
         val deck = DeckFilter()
         deck.midDb = DeckFilter.KILL_DB

@@ -33,7 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.navigation.NavController
 
 /**
- * A setting the search can find (the owner, 13 Nov): its name, the page it's on (as the page is named), the page's
+ * A setting the search can find: its name, the page it's on (as the page is named), the page's
  * route, the group it's in (the group's tag, scrolled to and lit when the result is tapped) and other words
  * that find it ("battery" for Pure black).
  */
@@ -137,7 +137,7 @@ object SettingsIndex {
     }
 
     /**
-     * What the pages were called before they took one word each (the owner, 20 Nov), so the old names still find them:
+     * What the pages were called before they took one word each, so the old names still find them:
      * "feedback" finds Help, "radios" Mixes.
      */
     val FORMERLY = mapOf(
@@ -164,7 +164,7 @@ object SettingsFocus {
     }
 }
 
-/** Settings › Find a setting (the owner, 13 Nov): type, and tap a result to land on its page at its group. */
+/** Settings › Find a setting: type, and tap a result to land on its page at its group. */
 @Composable
 fun SettingsSearchScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }

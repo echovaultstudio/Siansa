@@ -35,7 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The remote's sweep of the TV app's settings pages (the owner, 12 Nov: buttons that didn't register at all, the
+ * The remote's sweep of the TV app's settings pages (buttons that didn't register at all, the
  * Remove button for Koito among them). Each page is opened as the TV shows it (the phone's pages in the TV build,
  * TV_APP true), the remote is pressed down from the top until the focus stops moving, and every button, chip, switch
  * and row on the page must have had the focus on the way: a control the remote can't reach can't be pressed.
@@ -236,8 +236,7 @@ class TvRemoteSweepTest {
     @Test fun listeningReport() = check("Your listening report") { app.siansa.ui.ReportScreen(LocalNav.current, "month") }
 
     /**
-     * The TV's own log page (the owner, 14 Nov: "Buttons on show the log cannot be pressed … impossible to clear
-     * logs"): the remote starts on Clear, OK clears the log, and stepping down through a long log doesn't lose it.
+     * The TV's own log page: the remote starts on Clear, OK clears the log, and stepping down through a long log doesn't lose it.
      */
     @Test fun okOnClearClearsTheLog() {
         app.siansa.log.AppLog.setEnabled(true)
@@ -262,7 +261,7 @@ class TvRemoteSweepTest {
     }
 
     /**
-     * Where the remote starts is set once (the owner, 14 Nov: going right along Today's mixes, Home jumped to its top):
+     * Where the remote starts is set once (going right along Today's mixes, Home jumped to its top):
      * the button it starts on is in a list, and when it scrolled out of sight and back it took the focus again.
      */
     @Test fun aStartButtonScrolledBackIntoSightDoesntTakeTheFocus() {
@@ -286,7 +285,7 @@ class TvRemoteSweepTest {
     }
 
     /**
-     * Home's rows (the owner, 14 Nov: going right along Today's mixes, the focus jumped to the top of Home): right
+     * Home's rows (going right along Today's mixes, the focus jumped to the top of Home): right
      * along a row of wide cards that scrolls stays in that row to its last card, and stops there, with a bar of pills
      * above it and a row of covers below it that reach further right.
      */
@@ -331,8 +330,7 @@ class TvRemoteSweepTest {
     }
 
     /**
-     * Playback's chips and sliders answer the remote at once (issue #1707; the owner, 11 Dec: "I can select them but
-     * need to press on them first to activate"): down lands on a chip itself, not on its row, so right goes to the
+     * Playback's chips and sliders answer the remote at once (issue #1707): down lands on a chip itself, not on its row, so right goes to the
      * next one and OK picks it; and right and left on a slider move it, without OK first.
      */
     @Test fun playbackChipsAndSlidersNeedNoOkFirst() {

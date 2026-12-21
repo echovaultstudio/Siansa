@@ -81,8 +81,7 @@ object TvRoutes {
     val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, BOOK_PLAYER)
 
     /**
-     * The phone's pages the TV leaves out (issue #1670; the owner, 10 Dec: "We only leave the mixes made by beats. No
-     * custom mixes daily mixes on tv or flow"): Flow, and Today's mix and vibes with each vibe's page. And Discover with
+     * The phone's pages the TV leaves out (issue #1670): Flow, and Today's mix and vibes with each vibe's page. And Discover with
      * Settings › Discovery (issue #1684: Search is only search), as [app.siansa.ui.OnTv] has them.
      */
     val leftOut = setOf("dscvr", "vibes", "vibe/{id}") + app.siansa.ui.OnTv.leftOutPages

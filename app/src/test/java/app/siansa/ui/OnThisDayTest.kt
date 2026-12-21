@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
-/** On this day (the owner, 27 Nov: "similar to how photo apps show photos from the year before"). */
+/** On this day. */
 class OnThisDayTest {
     private fun list(kind: TimeListKind, title: String, line: String, songs: Int, month: Int? = null) =
         TimeCardList(kind.id, title, "TAG", line, (1..songs).map { "s$it" }, year = 2025, month = month)
@@ -21,7 +21,7 @@ class OnThisDayTest {
     private val year = list(TimeListKind.LAST_YEAR, "Your 2025", "2025", 50)
 
     /**
-     * The day, this month last year, last month (the owner, 1 Dec: "add a Last Month recap card") and last year, in
+     * The day, this month last year, last month and last year, in
      * that order, whatever order the card keeps them in.
      */
     @Test fun itShowsTheFourInItsOrder() {
@@ -39,7 +39,7 @@ class OnThisDayTest {
         assertEquals(false, OnThisDay.isNew(lastMonth))
     }
 
-    /** The owner, 1 Dec: "allow users what to show/hide from all on this day options". */
+    /** . */
     @Test fun cardsHiddenInTheCogAreLeftOut() {
         val card = TimeCard("2026-11-27", listOf(month, day, lastMonth, year))
         assertEquals(listOf(day, lastMonth), OnThisDay.lists(card, hidden = setOf("year_ago", "last_year")))
@@ -81,8 +81,8 @@ class OnThisDayTest {
         assertEquals(saved.indexOf(HomeSection.TIME_MACHINE) + 1, saved.indexOf(HomeSection.ON_THIS_DAY))
     }
 
-    /** Its three styles from the mockup (the owner, 27 Nov), Stories as it comes; one unknown is Stories. */
-    /** Artists' pictures with the switch on and artists in the library (the owner, 27 Nov), else the covers. */
+    /** Its three styles from the mockup, Stories as it comes; one unknown is Stories. */
+    /** Artists' pictures with the switch on and artists in the library, else the covers. */
     @Test fun itPicturesArtistsOrAlbums() {
         val faces = listOf(app.siansa.mix.CardArtist("One", 9, "ar1"), app.siansa.mix.CardArtist("Not in the library", 5), app.siansa.mix.CardArtist("Two", 3, "ar2", coverArt = "ar-2_x"))
         val withBoth = month.copy(covers = listOf("al-1", "al-2"), artists = faces)
@@ -92,7 +92,7 @@ class OnThisDayTest {
         assertEquals(OnThisDay.Pictures(listOf("al-1"), round = false), OnThisDay.pictures(month.copy(covers = listOf("al-1")), artists = true))
     }
 
-    /** Its pictures' layouts (the owner, 27 Nov: "some options"): Collage as it comes. */
+    /** Its pictures' layouts: Collage as it comes. */
     @Test fun itsPicturesAreAPhotoOrACollage() {
         assertEquals(listOf("Photo", "Collage"), MemoryPicture.entries.map { it.label })
         // The five there were for a day: Top one is Photo, the rest a collage; Photo as it comes.
@@ -105,7 +105,7 @@ class OnThisDayTest {
         assertEquals(MemoryOf.ALBUMS, MemoryOf.of("nope"))
     }
 
-    /** It needs Siansa Beats' history or Koito's (the owner, 29 Nov): hidden with Last.fm or the phone's history alone. */
+    /** It needs Siansa Beats' history or Koito's: hidden with Last.fm or the phone's history alone. */
     @Test fun itNeedsSiansaBeatsOrKoito() {
         val card = TimeCard("2026-11-27", listOf(month, day, year))
         assertEquals(emptyList<TimeCardList>(), OnThisDay.lists(card, history = false))
@@ -118,7 +118,7 @@ class OnThisDayTest {
         assertTrue(OnThisDay.NEEDS.contains("Siansa Beats"))
     }
 
-    /** Albums, artists, or colour alone (the owner, 29 Nov): no pictures then. */
+    /** Albums, artists, or colour alone: no pictures then. */
     @Test fun aCardShowsAlbumsArtistsOrColour() {
         val list = month.copy(covers = listOf("al-1", "al-2"), artists = listOf(app.siansa.mix.CardArtist("One", 9, "ar1")))
         assertEquals(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), OnThisDay.shown(list, MemoryOf.ALBUMS))
@@ -126,7 +126,7 @@ class OnThisDayTest {
         assertEquals(OnThisDay.Pictures(emptyList(), round = false), OnThisDay.shown(list, MemoryOf.COLOUR))
     }
 
-    /** By mood (the owner, 29 Nov): the card says the mood its colour is of. */
+    /** By mood: the card says the mood its colour is of. */
     @Test fun aCardSaysItsMood() {
         assertEquals("1 YEAR AGO · RELAXED", OnThisDay.withMood("1 YEAR AGO", "Relaxed"))
         assertEquals("1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", null))
@@ -139,7 +139,7 @@ class OnThisDayTest {
     }
 
 
-    /** NEW goes once today's card was opened or played (the owner, 27 Nov), and comes back with the next day's card. */
+    /** NEW goes once today's card was opened or played, and comes back with the next day's card. */
     @Test fun newGoesOnceSeen() {
         assertTrue(OnThisDay.isNew(day))
         assertFalse(OnThisDay.isNew(day, seen = true))
@@ -160,7 +160,7 @@ class OnThisDayTest {
         assertEquals(MemoryStyle.WIDE, MemoryStyle.of("wide"))
     }
 
-    /** Spotlight (the owner, 27 Nov): the date huge behind, NEW while new, and who's on it under the title. */
+    /** Spotlight: the date huge behind, NEW while new, and who's on it under the title. */
     @Test fun spotlightSaysWhatAndWho() {
         assertEquals("27", OnThisDay.backdrop(day.copy(tag = "27 NOV")))
         assertEquals("NOV", OnThisDay.backdrop(month.copy(tag = "NOV 2025")))

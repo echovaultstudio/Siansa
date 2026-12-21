@@ -73,10 +73,10 @@ import kotlinx.coroutines.launch
 fun CardEditorScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
-    // "radio:<page>": a new card of that favourite radio, from the radio's page (the owner, 10 Nov).
+    // "radio:<page>": a new card of that favourite radio, from the radio's page.
     val fromRadio = id.removePrefix("radio:").takeIf { id.startsWith("radio:") }?.let { android.net.Uri.decode(it) }
     // "notice": a new notice of your own (issue #1234), the pills at the top of Home.
-    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card (the owner, 30 Nov).
+    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card.
     val isNew = id == "new" || id == "notice" || id == "beats" || fromRadio != null
     var card by remember {
         mutableStateOf<PinnedCard?>(
@@ -105,8 +105,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
         if (problem != null) return
         scope.launch {
             if (isNew) graph.pinnedCards.add(done) else graph.pinnedCards.update(done)
-            // A new card is a row of its own, first on Home (the owner, 1 Dec: "I created a card few times but it doesn't
-            // actually show").
+            // A new card is a row of its own, first on Home.
             if (isNew && !done.notice) {
                 val s = graph.settings.current
                 val others = graph.pinnedCards.all().filter { !it.notice && it.id != done.id }.map { it.id }
@@ -146,10 +145,10 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 modifier = Modifier.fillMaxWidth().testTag("pinnedTitle"))
             if (c.notice) Hint(if (c.noticeCount) "The pill says how many songs or albums the rules find, then these words: \"12 new releases\". It shows while it finds any, and a tap opens them."
                 else "The pill shows only these words: \"New releases\". It shows while the rules find any, and a tap opens them.")
-            // Only the words, without the number (the owner, 18 Nov).
+            // Only the words, without the number.
             if (c.notice) SwitchRow("Show the number", "Off: only the words show on the pill", c.noticeCount, tag = "noticeCount") { change(c.copy(noticeCount = it)) }
             if (c.notice) {
-                // Its icon on the pill (the owner, 18 Nov): Auto is an album for albums and a note for songs.
+                // Its icon on the pill: Auto is an album for albums and a note for songs.
                 EditorHeading("Icon")
                 NoticeIconPicker(c.noticeIcon) { change(c.copy(noticeIcon = it)) }
                 // Its colour (issue #1733): Auto is the colour that suits the icon, a heart red, a star gold.
@@ -201,7 +200,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     change(c.copy(size = v.toIntOrNull()?.coerceIn(0, MAX_SIZE) ?: 0))
                 }
             } else if (c.source == CardSource.RADIO && c.contents == CardContents.SONGS) {
-                // One of the radios hearted on their page (the owner, 10 Nov).
+                // One of the radios hearted on their page.
                 val radios by graph.favouriteRadios.all.collectAsStateWithLifecycle()
                 if (radios.isEmpty()) Hint("No favourite radios yet: tap the heart on a radio's page first.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -219,7 +218,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     change(c.copy(size = v.toIntOrNull()?.coerceIn(0, PinnedCard.SIZE) ?: 0))
                 }
             } else if (c.source == CardSource.BEATS && c.contents == CardContents.SONGS) {
-                // Which of Siansa Beats' mixes, each on or off (the owner, 26 Nov).
+                // Which of Siansa Beats' mixes, each on or off.
                 val beatsOn by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
                 if (!beatsOn || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) Hint("Needs Siansa Beats making Home's mixes, set up in Settings › Services.")
                 EditorHeading("Mixes")
@@ -266,7 +265,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             }
 
             if (!c.notice) {
-                // Its look on Home: the sheet every row has (the owner, 1 Dec), in place of the chips that were here.
+                // Its look on Home: the sheet every row has, in place of the chips that were here.
                 EditorHeading("On Home")
                 val r = c.homeRow
                 ValueLine("Look", rowSummary(r.look, r.variant ?: app.siansa.data.LookVariant.of(r.look).firstOrNull(), r.picture), false, "cardLookLine") { looking = true }
@@ -288,7 +287,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
     }
 }
 
-/** A part of the page, as a row's sheet has them (the owner, 1 Dec: the same design). */
+/** A part of the page, as a row's sheet has them (the same design). */
 @Composable
 private fun EditorHeading(text: String) = SheetPart(text)
 

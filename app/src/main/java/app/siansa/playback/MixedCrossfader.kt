@@ -109,7 +109,7 @@ internal class MixedCrossfader(
     private var easeChanges = 0
     /**
      * The song playing's speed against the listener's own ([baseSpeed]): what a blend matched it at, held after it
-     * ([BeatMatch.held], the owner, 25 Nov); 1 for a song that came in any other way.
+     * ([BeatMatch.held]); 1 for a song that came in any other way.
      */
     private var held = 1f
     /** A beat-matched blend's next song's speed against the listener's own: the old song's [held] times the match. */
@@ -252,7 +252,7 @@ internal class MixedCrossfader(
                 var quickHandover = quickAt?.let { EngineFade.handoverAt(it, position) }
                 var chosen = quick
                 if (quickHandover == null || quickHandover - position < MIN_PREPARE_MS) {
-                    // Not even that fits (the owner's log, 12 Nov: moved to the last half minute, the songs changed with
+                    // Not even that fits (a log from use: moved to the last half minute, the songs changed with
                     // no blend at all): a plain blend of what's left, however short, never none. Also when the quick
                     // one is beat-matched (it can't be laid on the bar any more) or couldn't be planned (siansa-dev
                     // #63, "no silence, ever"); only a cold end, which is meant to have none, stays as it is.
@@ -272,7 +272,7 @@ internal class MixedCrossfader(
                 at = quickAt
                 handover = quickHandover
             }
-            // Moved in the song lately, and the blend picked still fits: it's kept (#63 of the owner's plan, 16 Nov), no
+            // Moved in the song lately, and the blend picked still fits: it's kept (#63 of the plan), no
             // quick swap only because of the move. Said in the log, so a session shows the full blends after a jump.
             if (fade === planned && userSeekIn == current.id && userSeekAt > 0) {
                 val since = SystemClock.elapsedRealtime() - userSeekAt
@@ -404,7 +404,7 @@ internal class MixedCrossfader(
         outKicks.clear()
         inKicks.clear()
         drumsChecked = false
-        // The grid check (the owner's DJ plan, #63): both songs' kicks are listened for while they're laid beat on beat.
+        // The grid check (the DJ plan, #63): both songs' kicks are listened for while they're laid beat on beat.
         if (planned.beat != null) {
             tMix.kicks = app.siansa.playback.engine.KickListener(engine.outRate)
             mainMix.kicks = app.siansa.playback.engine.KickListener(engine.outRate)
@@ -422,7 +422,7 @@ internal class MixedCrossfader(
         incomingFrom = from
         incomingMix = at?.let { ceil(it).toLong() } ?: (engine.writtenMix + MIN_CUE_FRAMES)
         if (beat != null) {
-            // Matched to the old song as it plays: at its held speed (issue: the owner, 25 Nov).
+            // Matched to the old song as it plays: at its held speed (issue).
             blendSpeed = held * beat.speed
             main.playbackParameters = BeatMatch.parameters(baseSpeed * blendSpeed, baseSpeed)
             if (Blending.of(settings()).bassSwap) {
@@ -574,7 +574,7 @@ internal class MixedCrossfader(
     }
 
     /**
-     * The two songs' drums, heard as they play together, before the bass lines swap (the owner, 1 Dec, from
+     * The two songs' drums, heard as they play together, before the bass lines swap (from
      * AudioMuse-AI's smart fade: check the beat lock on the sound). The grids are held together to the frame, but a
      * wrong grid on either side puts the drums tens of ms apart, and the blend sounds like two drummers. When they're
      * more than [GridCheck.APART_MS] apart, the blend is handed over at once ([handOver]) instead of playing on.
@@ -648,7 +648,7 @@ internal class MixedCrossfader(
             if (from.off || to.off) AppLog.w("Crossfade", line, event = "crossfade.grid_off", fields = mapOf("from_off_ms" to from.offMs, "to_off_ms" to to.offMs))
             else AppLog.i("Crossfade", line)
             LastBlend.gridChecked(from, to)
-            // An end heard off its grid goes to Siansa Beats, which fixes it once (0.80, the owner, 5 Dec).
+            // An end heard off its grid goes to Siansa Beats, which fixes it once (0.80).
             GridReports.add(GridReports.of(outgoing, from, beat.outgoing, incomingId, to, beat.incoming))
         }
         tMix?.kicks = null

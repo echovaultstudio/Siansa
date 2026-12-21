@@ -3,7 +3,7 @@ package app.siansa.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The line under an artist's name on their picture (the owner, 14 Nov). */
+/** The line under an artist's name on their picture. */
 class ArtistAboutTest {
     @Test fun releasesAndSongs() {
         assertEquals("22 releases · 262 songs", aboutArtist(22, 262, null))

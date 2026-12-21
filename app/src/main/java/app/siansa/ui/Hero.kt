@@ -56,7 +56,7 @@ import kotlin.math.min
  * slides the page up over the picture, which stays almost still, zooms gently and fades out into [color];
  * the page comes up with a soft edge, so the picture fades into it rather than being cut off (issue #1029).
  * [title] sits large at the foot of the picture and rides up with the page. As it goes under the title bar it fades
- * out and the bar comes in, in one step (the owner, 15 Nov: [GlassBar]): a wash of [color] that the page dissolves
+ * out and the bar comes in, in one step ([GlassBar]): a wash of [color] that the page dissolves
  * into, with the name small in the middle. [pinned] (the release-type tabs) sits under the bar, on the same wash, once
  * the page has scrolled past them.
  *
@@ -77,8 +77,7 @@ fun HeroPage(
     footShade: Float = 0f,
     // Kept under the title bar while it's given (the artist's release-type tabs once scrolled to, issue #1029).
     pinned: (@Composable () -> Unit)? = null,
-    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (the
-    // owner, 15 Nov: it stayed on the picture and went behind the page as that slid up).
+    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
     about: String = "",
     content: @Composable (pageModifier: Modifier) -> Unit,
 ) {

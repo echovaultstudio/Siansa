@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The owner's rework of 9 Nov (Siansa Dev): Smart decides every change, Fixed takes the listener's length and bars,
+ * The rework of (Siansa Dev): Smart decides every change, Fixed takes the listener's length and bars,
  * beat-matched blends only in DJ playback, and Siansa Beats' lock: a blend stays inside where a song's beat locks
  * onto its grid, with a stricter confidence bar, so a mix-CD track no longer trainwrecks.
  */
@@ -151,7 +151,7 @@ class SmartBlendTest {
     }
 
     @Test fun aBlendIsPlannedEarlyEnoughForTheLongestOne() {
-        // The owner's log, 12 Nov: planned for his 16 bars, the 32-bar blend Smart picked was "too close to the end".
+        // A log from use: planned for 16 bars, the 32-bar blend Smart picked was "too close to the end".
         assertEquals(32, TechniquePicker.lookBars(smart = true, blendBars = 16))
         assertEquals(32, TechniquePicker.lookBars(smart = true, blendBars = 4))
         // Fixed uses the listener's bars and nothing longer.

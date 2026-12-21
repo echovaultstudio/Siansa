@@ -26,7 +26,7 @@ fun WholeWordsText(
     maxLines: Int = 2,
     minScale: Float = MIN_TITLE_SCALE,
 ) {
-    // Short words kept with their neighbours and the lines balanced (the owner, 21 Nov: "New for / you" and "Drum n /
+    // Short words kept with their neighbours and the lines balanced (and "Drum n /
     // Bass" looked bad split like that).
     @Suppress("NAME_SHADOWING")
     val text = remember(text) { keepTogether(text) }
@@ -122,7 +122,7 @@ private const val STEP = 0.05f
 /**
  * The pieces a title breaks into: split at plain spaces only. Android's regex counts a no-break space as a space too
  * (\\s is every Unicode space there), so "On repeat" held together by [keepTogether] was measured as two words, fitted
- * at full size, and then broken inside a word ("On re / peat", the owner, 21 Nov).
+ * at full size, and then broken inside a word ("On re / peat").
  */
 internal fun words(text: String): List<String> = text.split(Regex("[ \\t\\n]+")).filter { it.isNotEmpty() }
 

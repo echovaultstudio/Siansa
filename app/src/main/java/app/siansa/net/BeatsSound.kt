@@ -6,14 +6,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * What Siansa Beats answers about how songs sound (Siansa Beats 0.25, the owner, 11 Nov): songs like a song, song
+ * What Siansa Beats answers about how songs sound (Siansa Beats 0.25): songs like a song, song
  * paths, blends, mood radios, "your sound", and each song's tempo, key, moods and energy. Until then only
  * AudioMuse-AI answered them. Siansa Beats' capabilities list which it answers ([answers], by the names
  * AudioMuse-AI's API gives them, which the app's code asks by); the app asks it first for those and AudioMuse-AI
  * otherwise, so AudioMuse-AI needn't be set up in the app when Siansa Beats has the songs' sound.
  *
  * Where each is asked: at Siansa Beats' own paths under `/api/v1/sound/` when its capabilities say them ([where],
- * Siansa Beats 0.44, the owner, 13 Nov), else under [PREFIX], as every Siansa Beats before answered them.
+ * Siansa Beats 0.44), else under [PREFIX], as every Siansa Beats before answered them.
  *
  * The list also says whether it takes listens ([BeatsListens.PATH], 0.29). It is kept from one run to the next ([onChanged], [restore]), so what the app offers doesn't wait for the
  * first answer after a start.
@@ -55,7 +55,7 @@ object BeatsSound {
     /**
      * Whether Siansa Beats has each song's voice and moods (its traits, 0.51), as its capabilities last said. Kept, so
      * Flow offers them at once: asked for when the list was opened, the answer took seconds and the third list came
-     * late (the owner, 17 Nov: "it doesn't show mood until I click on genres").
+     * late.
      */
     private val hasTraits = MutableStateFlow(false)
     val traits: StateFlow<Boolean> = hasTraits.asStateFlow()
@@ -92,7 +92,7 @@ object BeatsSound {
     }
 
     /**
-     * Whether Siansa Beats plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`: the owner, 18 Nov), as
+     * Whether Siansa Beats plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`), as
      * its capabilities last said; kept as [traits] is. While it does, the phone's own AI isn't used ([beatsPlansReady]).
      */
     private val hasPlans = MutableStateFlow(false)
@@ -145,8 +145,7 @@ val AppSettings.wordsReady: Boolean get() = audioMuseReady || (beatsSoundReady &
 
 /**
  * Whether the playlists' plans (the title and sound search of a vibe, Today's mix, Flow's words and the mood radios)
- * come from Siansa Beats' AI (0.57, the owner, 18 Nov: "if beats is selected and configured then AI on the phone can be
- * auto disabled"). While they do, the phone's AI is switched off by itself and not listed.
+ * come from Siansa Beats' AI (0.57). While they do, the phone's AI is switched off by itself and not listed.
  */
 val AppSettings.beatsPlansReady: Boolean get() = beatsReady && BeatsSound.plans.value
 

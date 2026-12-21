@@ -198,7 +198,7 @@ fun ScrobblingScreen(nav: NavController) {
                 Secret("Token / API key", lbToken) { lbToken = it }
                 val testListenBrainz = {
                     result({ lbStatus = it }) {
-                        // An emptied token takes the server away, without asking it anything (the owner, 11 Nov: emptying
+                        // An emptied token takes the server away, without asking it anything (emptying
                         // the fields answered "HTTP 400" and nothing could be removed).
                         if (lbToken.isBlank()) {
                             graph.settings.save(graph.settings.current.withListenServer("", ""))
@@ -227,7 +227,7 @@ fun ScrobblingScreen(nav: NavController) {
             }
 
             // Your listening's Time Machine (issue #780): its option was only on its own page; it stays there too.
-            // The TV has no Time Machine (the owner, 12 Nov), so nothing to set.
+            // The TV has no Time Machine, so nothing to set.
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Time Machine") {
                     SwitchRow(

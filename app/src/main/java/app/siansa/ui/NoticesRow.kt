@@ -94,7 +94,7 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
  * content, so the circle matches at any text size, with or without notices. Chips that don't fit scroll, and blend
  * out under a fade just before the circle, as Your Library's chips do.
  *
- * Home's menu opens in this row (the owner, 12 and 13 Nov): [menuBar] is laid over the chips' room, the chips' exact
+ * Home's menu opens in this row: [menuBar] is laid over the chips' room, the chips' exact
  * height, from the page's left edge to the room before the button, and [menuOpen] (0 to 1) brings it in while each
  * chip shrinks towards its left end and fades, so the chips give way to the menu's pills. Nothing changes height.
  */
@@ -119,8 +119,7 @@ internal fun HomeTopBar(
             NoticePillContent(Icons.Rounded.Album, "Ag")
             Row(
                 Modifier
-                    // A chip the fade has hidden isn't opened by a tap there (the owner, 24 Nov: "the tiles at top
-                    // allow pressing a hidden tile if I click the very edge of the source filter button"): the tap
+                    // A chip the fade has hidden isn't opened by a tap there: the tap
                     // brings the chips along instead, so the hidden one comes into view. A drag there scrolls as ever.
                     .pointerInput(scroll) {
                         awaitEachGesture {
@@ -140,7 +139,7 @@ internal fun HomeTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The same pill as Your Library's chips (issue #794), not Material's outlined assist chip. As the menu
-                // opens each chip shrinks towards its left end and fades (the owner, 13 Nov), the menu's pills taking its place.
+                // opens each chip shrinks towards its left end and fades, the menu's pills taking its place.
                 notices.forEach { notice ->
                     androidx.compose.runtime.key(notice.key) {
                         Box(Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }) {

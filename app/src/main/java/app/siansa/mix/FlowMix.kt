@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The mix Flow is playing (the owner, 15 Nov): Play on Flow makes a vibe and plays it without opening its page, and
+ * The mix Flow is playing: Play on Flow makes a vibe and plays it without opening its page, and
  * while it plays the Flow page stays in charge of it. Moving the pad's dot, a pick or Artists changes what comes
  * next; the song playing carries on. The mix keeps the name it started with. It ends when playback is stopped or
  * something else is played (pausing keeps it). Now playing and the queue name it, and + saves it as a playlist.

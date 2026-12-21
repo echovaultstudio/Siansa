@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The artist page's releases, switched between the list and the grid and then scrolled (the owner, 15 Nov: Siansa
+ * The artist page's releases, switched between the list and the grid and then scrolled (Siansa
  * closed while the page was flung, "Place was called on a node which was placed already"). The grid kept the rows it
  * had worked out for the list, so a release came up in two rows at once.
  */

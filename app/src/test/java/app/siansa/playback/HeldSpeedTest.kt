@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** After a DJ blend the song keeps its matched speed (the owner, 25 Nov: the glide back to its own was heard). */
+/** After a DJ blend the song keeps its matched speed (the glide back to its own was heard). */
 class HeldSpeedTest {
     @Test fun aSmallMatchIsHeldAsItIs() {
         assertEquals(1.016f, BeatMatch.held(1.016f), 0f)
@@ -37,7 +37,7 @@ class HeldSpeedTest {
         assertEquals(1f + BeatMatch.HOLD_MAX, held, 1e-6f)
     }
 
-    /** Siansa Dev crashed at the end of every held blend (the owner's log, 25 Nov: "Flags = ' ,'"). */
+    /** Siansa Dev crashed at the end of every held blend (a log from use: "Flags = ' ,'"). */
     @Test fun theLogSaysTheSpeedWithoutAFormatTemplate() {
         assertEquals("+1.6 %", BeatMatch.percentOff(1.016f))
         assertEquals("-2.0 %", BeatMatch.percentOff(0.98f))

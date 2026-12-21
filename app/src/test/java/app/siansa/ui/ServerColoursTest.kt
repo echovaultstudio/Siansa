@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Each kind of server in its own colour (issue #1678; the owner, 10 Dec: Subsonic's yellow, Emby's green, Jellyfin's
+ * Each kind of server in its own colour (issue #1678; Subsonic's yellow, Emby's green, Jellyfin's
  * purple), readable on the pages it's on: at least 4.5 to 1 against the darkest and lightest card colours, light and
  * dark.
  */

@@ -282,7 +282,7 @@ class Insights(private val graph: AppGraph) {
             return report
         }
 
-        // The history: Siansa Beats' when listens go there (the owner, 12 Nov), else Koito's, else the phone's own.
+        // The history: Siansa Beats' when listens go there, else Koito's, else the phone's own.
         val beatsOn = graph.beatsHistory.on
         val koito = s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl)
         if (!beatsOn && !koito) {
@@ -484,7 +484,7 @@ class Insights(private val graph: AppGraph) {
 
     /**
      * Your most played songs in [window], once, for Home's Time Machine card (issue #1341): from Siansa Beats' history
-     * alone when that's set up (the owner, 23 Nov: "best to get the data from a beats call"), else Koito,
+     * alone when that's set up, else Koito,
      * else Siansa's own history. [period] is the key its plays are kept under; [lasting] false keeps a finished
      * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone).
      */

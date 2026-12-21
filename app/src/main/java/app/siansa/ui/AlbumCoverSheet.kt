@@ -24,8 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
- * What holding an album's cover offers (the owner, 21 Nov: "a card pop with user having to select clear all images";
- * more to come here later). Each choice is a row; nothing happens until one is tapped.
+ * What holding an album's cover offers (more to come here later). Each choice is a row; nothing happens until one is tapped.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

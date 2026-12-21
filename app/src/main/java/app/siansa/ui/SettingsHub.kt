@@ -114,7 +114,7 @@ import java.util.Date
 import kotlin.math.roundToInt
 
 /**
- * Settings start page (the owner, 13 Nov; issue #780 before; regrouped by what they do, the owner, 17 Nov): you and your
+ * Settings start page (issue #780 before; regrouped by what they do): you and your
  * server first, then the services with a dot each, then twelve pages in four groups (four, two, four, two), so the grid
  * is always even. Nothing on the top panel has an arrow:
  * the whole card is the tap. A service switched off under Services isn't shown. A search box finds any setting.
@@ -136,10 +136,10 @@ fun SettingsHub(nav: NavController) {
         ) {
             SearchBox(nav)
             YouCard(settings, users, library, progress, health[ServiceHealth.SERVER]) { nav.navigate("settings/connections") }
-            // A service's tile opens that service's own settings (the owner, 15 Nov: it opened the list of all of them,
+            // A service's tile opens that service's own settings (it opened the list of all of them,
             // at its top); Manage opens the list.
             ServicesCard(settings, health, onService = { nav.navigate(it.settingsRoute) }) { nav.navigate("settings/services") }
-            // Grouped by what they do, each setting in one place (the owner, 17 Nov).
+            // Grouped by what they do, each setting in one place.
             HubGroupLabel(SettingsTiles.AUDIO, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.PLAYBACK, SettingsTiles.MIXES, SettingsTiles.DISCOVERY, SettingsTiles.SCROBBLING)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
@@ -168,8 +168,7 @@ private fun SearchBox(nav: NavController) {
 }
 
 /**
- * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680;
- * the owner, 11 Dec: "I also want the server colour show on the main settings page at the top").
+ * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680).
  */
 internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color?): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
@@ -215,7 +214,7 @@ internal fun YouCard(
             EditablePicture(s, 52.dp, name = name) { picking = true }  // spacing: exact
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    // The kind of server in its own colour, as in Your server (the owner, 11 Dec).
+                    // The kind of server in its own colour, as in Your server.
                     Text(youCardTitle(name, s.sourceKind, serverColour(s.sourceKind)), style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     ServiceDot(if (s.navidromeReady) server?.ok else null)
                 }
@@ -362,7 +361,7 @@ fun HelpScreen(nav: NavController) {
                 Hint("1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.")
                 ActionRow("Report a problem", "Report", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
             }
-            // The log's switch once, and the log (the owner, 17 Nov).
+            // The log's switch once, and the log.
             SettingsGroup("Logs") {
                 SwitchRow(
                     "Debug logs",
@@ -373,7 +372,7 @@ fun HelpScreen(nav: NavController) {
                     AppLog.setEnabled(on)
                     AppLog.i("Help", "Debug logs ${if (on) "on" else "off"}")
                 }
-                // Each request in full is three lines (the owner, 30 Nov: the log was huge minutes after switching it on).
+                // Each request in full is three lines (the log was huge minutes after switching it on).
                 if (settings.logging) {
                     SwitchRow(
                         "Full requests", "Every request with its whole address and headers, and each cover. Only for a network problem: the log fills up fast.",
@@ -435,7 +434,7 @@ internal fun formatBytes(bytes: Long): String = when {
 }
 
 /**
- * Settings › Mixes (the owner, 13 Nov; regrouped 6 Dec: "how mixes are set and what is chosen"): who makes Home's
+ * Settings › Mixes (regrouped 6 Dec): who makes Home's
  * mixes and their settings, your own cards, how far a song radio may wander, and Wind down. What plays when the queue
  * ends is under Playback.
  */
@@ -444,7 +443,7 @@ fun RadiosScreen(nav: NavController) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
-    // Who makes Home's mixes (the owner, 17 Nov): Siansa Beats, when it can, or the phone; never both.
+    // Who makes Home's mixes: Siansa Beats, when it can, or the phone; never both.
     val byBeats = settings.beatsReady && beatsMakes
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
@@ -499,7 +498,7 @@ fun RadiosScreen(nav: NavController) {
 }
 
 /**
- * Home's mixes on the TV's Mixes page (issue #1670; the owner, 10 Dec): the TV's mixes are Siansa Beats' only, so no
+ * Home's mixes on the TV's Mixes page (issue #1670): the TV's mixes are Siansa Beats' only, so no
  * "Made by", no Today's mix and vibes, no Smooth run of the phone's own. [beatsOn]: its switch for mixes is on.
  */
 @Composable
@@ -564,12 +563,12 @@ internal fun PreloadRow(label: String, value: Int, tag: String, choices: IntRang
 
 /**
  * Streaming: the original file or Opus, on Wi-Fi and on mobile data, and how many songs load ahead on each. On the
- * Playback page since the owner found the quality "buried in storage" (22 Nov), next to Untouched playback: what the
+ * Playback page, where it is easier to find than under Storage, next to Untouched playback: what the
  * server sends, then how the phone plays it. Load ahead joined it on 6 Dec (under Storage before).
  */
 @Composable
 internal fun StreamingSection(settings: app.siansa.data.AppSettings, graph: app.siansa.AppGraph) {
-    // A TV has no mobile data (the owner, 12 Nov): only the Wi-Fi quality, without "On Wi-Fi".
+    // A TV has no mobile data: only the Wi-Fi quality, without "On Wi-Fi".
     val tv = app.siansa.BuildConfig.TV_APP
     SettingsGroup("Streaming", tag = "streaming-quality") {
         PickOne(
@@ -604,7 +603,7 @@ private data class StorageUsage(val images: Long, val songs: Long, val downloads
 /** Image and song cache sizes and usage, and what else the app keeps on the phone. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 /**
- * Settings › Storage (the owner, 13 Nov; Data before): the streaming quality, how many songs load ahead,
+ * Settings › Storage (Data before): the streaming quality, how many songs load ahead,
  * the song cache, the downloads with their settings and the covers kept on the phone: what you hear over the
  * network, what it costs in data, and playing on without a connection.
  */
@@ -635,8 +634,8 @@ fun StreamingDataScreen(nav: NavController) {
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
             val u = usage.valueOrNull()
-            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads. Not on the
-            // TV, which has no downloads (the owner, 10 Dec: "Dont include them in tv build not needed").
+            // Everything Downloads had: the music kept on the phone and how it downloads. Not on the
+            // TV, which has no downloads.
             if (!tv) DownloadsGroup(nav)
 
             // The TV sets its own size (StorageBudget, issue #1104): the sizes to pick from did nothing there.
@@ -685,7 +684,7 @@ fun StreamingDataScreen(nav: NavController) {
             // The covers kept on the phone (Download all covers and the image cache).
             CoversGroup()
 
-            // The log is under Help (the owner, 17 Nov).
+            // The log is under Help.
             SettingsGroup("Library", tag = "other-data-on-this-phone") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                     Column(Modifier.weight(1f)) {
@@ -754,7 +753,7 @@ fun LogsScreen(nav: NavController) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    // Its switch is in Help › Debugging, once (the owner, 17 Nov).
+                    // Its switch is in Help › Debugging, once.
                     Hint(
                         if (settings.logging) "Debug logs are on (Help › Debugging). Passwords, tokens and API keys are removed; nothing leaves the phone unless you share it."
                         else "Debug logs are off: turn them on in Help › Debugging. Nothing is recorded while they're off.",

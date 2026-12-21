@@ -8,8 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Your Library's mixes are Home's (the owner, 1 Dec: "I have my settings set to show siansa beats mixes. But when I go to
- * my library mixes it shows the vibes mixes and doesn't show the more of you mixes"; "Hide phone mixes when siansa
+ * Your Library's mixes are Home's ("Hide phone mixes when siansa
  * beats is on").
  */
 class LibraryMixesTest {
@@ -61,7 +60,7 @@ class LibraryMixesTest {
         assertEquals("c-sound", got[2].cover)
     }
 
-    /** The owner, 1 Dec: "Not all mixes show a cover". */
+    /** . */
     @Test fun aMixsCoverIsTheFirstOfItsSongsThatHasOne() {
         assertEquals("c3", firstCover(listOf(null, "", "c3", "c4")))
         assertEquals(null, firstCover(listOf(null, null)))

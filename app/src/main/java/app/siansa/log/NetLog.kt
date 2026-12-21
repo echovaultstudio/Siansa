@@ -7,8 +7,8 @@ import java.io.IOException
 import java.net.InetSocketAddress
 
 /**
- * Every request that goes over the network, in full, while logging and its Full requests switch are on (issue #180,
- * and the owner, 30 Nov: off unless asked for, as it's three lines a request): which server and
+ * Every request that goes over the network, in full, while logging and its Full requests switch are on (issue #180;
+ * off unless asked for, as it's three lines a request): which server and
  * IP address it went to, the whole address with its parameters, the headers sent, and what came back
  * (status, type, size, protocol, time). Covers and song streams included. Passwords, tokens, salts and
  * other secrets are removed ([AppLog.redact]); cookies and login headers are never written.

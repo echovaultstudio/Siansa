@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 data class ServiceCheck(val ok: Boolean?, val words: String, val at: Long = System.currentTimeMillis())
 
 /**
- * The health of the music server and each service (the owner, 13 Nov): the dots on Settings and on Services. Checked
+ * The health of the music server and each service: the dots on Settings and on Services. Checked
  * when either opens, at most once a minute, with the same calls as Connections' Test buttons; a service that's off or
  * not set up isn't asked. Kept in memory for the session.
  */
@@ -68,7 +68,7 @@ object ServiceHealth {
     fun set(id: String, check: ServiceCheck) { _state.value = _state.value + (id to check) }
 
     /**
-     * Checks in the app's own scope, so leaving the page doesn't cut a check short (the owner, 13 Nov: a page left
+     * Checks in the app's own scope, so leaving the page doesn't cut a check short (a page left
      * while Beats was answering showed it red, "The coroutine scope left the composition", until the next minute).
      */
     fun refreshInBackground(graph: AppGraph, force: Boolean = false) {
@@ -170,16 +170,16 @@ internal fun ServiceDot(ok: Boolean?, modifier: Modifier = Modifier) {
     Box(modifier.size(8.dp).background(colour, CircleShape))  // spacing: exact
 }
 
-/** AudioMuse-AI isn't listed while Siansa Beats is on and set up: Beats does everything it did (the owner, 17 Nov). */
+/** AudioMuse-AI isn't listed while Siansa Beats is on and set up: Beats does everything it did. */
 internal fun hiddenByBeats(s: AppSettings, service: Service): Boolean = when (service) {
     Service.AUDIOMUSE -> s.beatsReady && Service.on(s, Service.BEATS)
-    // The phone's AI, while Siansa Beats' plans the playlists (0.57, the owner, 18 Nov): it's off by itself then.
+    // The phone's AI, while Siansa Beats' plans the playlists (0.57): it's off by itself then.
     Service.AI -> s.beatsPlansReady
     else -> false
 }
 
 /**
- * Settings › Services (the owner, 13 Nov; one list, one page per service, the owner, 17 Nov): every service with its dot
+ * Settings › Services (one list, one page per service): every service with its dot
  * and what it's doing, each opening its own page (Last.fm and ListenBrainz: Listening, where they're set). AudioMuse-AI
  * is left out while Siansa Beats is on; "For the best Siansa" says what's not needed and what's broken.
  */
@@ -275,8 +275,7 @@ internal fun SettingsCard(tag: String, modifier: Modifier = Modifier, content: @
 
 /**
  * The services Settings › Services lists in [s]: all but those Siansa Beats does now ([hiddenByBeats]), and on the TV
- * ([tv]) not Siansa Beats itself, which has a card of its own there (issue #1699; the owner, 11 Dec: "remove it from
- * services and let it have its own card on tv app").
+ * ([tv]) not Siansa Beats itself, which has a card of its own there (issue #1699).
  */
 internal fun servicesListed(s: AppSettings, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Service> =
     Service.entries.filter { !hiddenByBeats(s, it) && !(tv && it == Service.BEATS) }

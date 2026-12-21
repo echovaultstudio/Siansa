@@ -52,7 +52,7 @@ class AiProviderTest {
         assertTrue(p.contains("\"role\":\"system\",\"content\":\"sys\""))
     }
 
-    // ---- models that think first (the owner's Hetzner, 2 Dec: an answer came, the titles didn't) ----
+    // ---- models that think first (the Hetzner: an answer came, the titles didn't) ----
 
     @Test fun otherIsAskedNotToThinkBothWaysTheRestNever() {
         assertEquals("https://inference.hetzner.com/v1/chat/completions", aiCompletionsUrl(AiProvider.OTHER, "https://inference.hetzner.com/v1"))
@@ -65,7 +65,7 @@ class AiProviderTest {
     }
 
     @Test fun aModelHetznerDoesntHaveIsSaidPlainly() {
-        // The owner, 2 Dec: the console's "GLM 5.3 Flash" got "inference error: Unauthorized - unauthorized".
+        // The console's "GLM 5.3 Flash" got "inference error: Unauthorized - unauthorized".
         val e = runCatching { ChatApi.answer(AiProvider.OTHER, 401, false, """{"error":{"message":"inference error: Unauthorized - unauthorized"}}""") }.exceptionOrNull()
         assertEquals("Other: the token works, but not this model: use its id, like zai-org/GLM-5.3-Flash", e?.message)
     }

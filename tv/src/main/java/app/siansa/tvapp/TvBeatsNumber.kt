@@ -39,8 +39,7 @@ import app.siansa.ui.TextStyles
 data class TvBeatsNumberWords(val title: String, val number: String?, val line: String, val button: String)
 
 /**
- * The words for [state] (issue #1710; the owner, 12 Dec: "the tv should also show the number first thing as a safety net
- * if beats doesnt get added during scan step"): the six digits Siansa Beats' page shows, when it opened on the phone.
+ * The words for [state] (issue #1710): the six digits Siansa Beats' page shows, when it opened on the phone.
  */
 fun tvBeatsNumberWords(state: TvPhoneSetup.Beats): TvBeatsNumberWords = when (state) {
     is TvPhoneSetup.Beats.Waiting -> TvBeatsNumberWords(

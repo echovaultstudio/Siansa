@@ -20,8 +20,7 @@ import kotlinx.serialization.json.JsonObject
  * Only the songs about to play are asked for, a few at a time, and kept in memory (about 100 bytes each).
  * Songs the plugin hasn't analysed are asked for again after [RETRY_MISSING_MS]; after a failed request,
  * nothing is asked for a while ([backOffMs]: half a minute after the first failure, growing to [BACK_OFF_MS]), so a
- * missing or broken service costs one request now and then, and a restart of Siansa Beats costs half a minute (the
- * owner, 18 Nov: it was down for a moment, five minutes of a Flow mix had no beat grids, and its blends clashed).
+ * missing or broken service costs one request now and then, and a restart of Siansa Beats costs half a minute (it was down for a moment, five minutes of a Flow mix had no beat grids, and its blends clashed).
  *
  * [get] does a GET of the plugin's path and query, answered by Siansa Beats or the plugin
  * ([app.siansa.AppGraph.siansaBeats]); [beats] asks Siansa Beats what it can do, for [check].
@@ -141,7 +140,7 @@ class ProfileStore(
         return try {
             val health = get(HEALTH_PATH) as? JsonObject
             // Either plugin does: Siansa Analysis (the catalog's) is asked when Siansa Beats (dev) isn't installed, and
-            // songs are levelled by it, so the test says it works too (the owner, 15 Nov: it said to install the dev one).
+            // songs are levelled by it, so the test says it works too (it said to install the dev one).
             val name = PLUGIN_TITLES[health?.str("plugin")]
             if (health == null || name == null) {
                 CheckResult(false, "AudioMuse-AI answered, but not as a Siansa plugin: install Siansa Analysis under Plugins in AudioMuse-AI")
@@ -196,8 +195,8 @@ class ProfileStore(
 
         /**
          * How long a profile is kept before it's asked for again. One without Siansa Beats' grid ([TrackProfile.fromBeats])
-         * is asked for again after [RETRY_MISSING_MS], as Siansa Beats may have analysed the song since (the owner's bad
-         * blends, 9 Nov: India in Me was blended on a profile fetched before Siansa Beats had it, kept all morning);
+         * is asked for again after [RETRY_MISSING_MS], as Siansa Beats may have analysed the song since (the bad
+         * blends: India in Me was blended on a profile fetched before Siansa Beats had it, kept all morning);
          * one with it after [REFRESH_MS], in case it was worked out again.
          */
         fun refreshAfter(profile: TrackProfile): Long = if (profile.fromBeats) REFRESH_MS else RETRY_MISSING_MS

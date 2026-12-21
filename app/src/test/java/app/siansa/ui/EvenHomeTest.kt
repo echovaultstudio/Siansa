@@ -31,8 +31,7 @@ import org.robolectric.annotation.Config
 import kotlin.math.abs
 
 /**
- * Home's rows sit evenly whatever their look (the owner, 30 Nov: "I want even spacing for all cards on home screen and
- * also the spacing slider to acknowledge"). The sweep that day found a list and cover rows 4 dp lower under their title
+ * Home's rows sit evenly whatever their look. The sweep that day found a list and cover rows 4 dp lower under their title
  * and 8 dp longer beneath, grids with gaps of 4 and of 8, and tiles 130, 140 and 150 dp wide.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -145,8 +144,7 @@ class EvenHomeTest {
     }
 
     /**
-     * A card with no title over it starts where a title's letters would (the owner, 1 Dec: "the top of your listening
-     * card doesn't respect the spacing"): its gap was to the card, a title's to its line, with some air above the
+     * A card with no title over it starts where a title's letters would: its gap was to the card, a title's to its line, with some air above the
      * letters, so a card stood that air closer to the row above.
      */
     @Test fun aCardWithoutATitleStartsWhereATitlesLettersDo() {

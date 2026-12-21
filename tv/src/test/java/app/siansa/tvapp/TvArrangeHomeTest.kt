@@ -67,7 +67,7 @@ class TvArrangeHomeTest {
     }
 
     @Test fun theTvListsTheRowsItDraws() {
-        // Recently played is left off on purpose (the owner, 14 Nov); Notices are the pills at the top.
+        // Recently played is left off on purpose; Notices are the pills at the top.
         assertFalse(HomeSection.RECENT in TV_SECTIONS)
         assertFalse(HomeSection.NOTICES in TV_SECTIONS)
         assertTrue(TV_SECTIONS.containsAll(listOf(HomeSection.QUICK, HomeSection.GENRES, HomeSection.RANDOM)))

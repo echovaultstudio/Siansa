@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /*
- * The settings pages' controls (the owner, 6 Dec: "defined selectors that remain global"). Every settings page is built
+ * The settings pages' controls. Every settings page is built
  * from these and nothing else, so a kind of choice looks the same wherever it is:
  *
  *  1. SwitchRow        on or off (VibesScreens.kt)
@@ -112,7 +112,7 @@ internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines:
 internal fun settingsTag(title: String): String = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
 /**
- * A group of settings on a page (the owner, 6 Dec; folding sections before, issues #776 and #780): its heading in the
+ * A group of settings on a page (folding sections before, issues #776 and #780): its heading in the
  * accent colour, and its settings in one card, always open. A search result that asks for it ([SettingsFocus]) finds
  * it lit for a moment.
  */
@@ -254,8 +254,7 @@ internal fun <T> PickOne(
 }
 
 /**
- * The one bar to pick from, the same on every page and sheet (the owner, 7 Dec: "make sure the selector boxes have the
- * same design everywhere. In cards they look different and are off set"): every choice in view, the picked one
+ * The one bar to pick from, the same on every page and sheet: every choice in view, the picked one
  * filled, on the darkest surface with a hairline round it. Every choice is as tall as the tallest, so a name on two
  * lines never leaves the picked one shorter than its neighbours. [cellTag] tags each choice; the bar's own tag comes
  * in [modifier], first, so it names the whole bar.

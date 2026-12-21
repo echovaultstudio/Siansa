@@ -6,8 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Every page runs on behind the mini player and the tabs to the screen's edge (issue #1674; the owner, 10 Dec:
- * Settings "don't start at the bottom of the screen", it ended above the mini player in a black band). Screen no
+ * Every page runs on behind the mini player and the tabs to the screen's edge (issue #1674; it ended above the mini player in a black band). Screen no
  * longer ends a page above the bars, so each page's scroll ends with their height itself, and its last row still
  * scrolls clear of them.
  */

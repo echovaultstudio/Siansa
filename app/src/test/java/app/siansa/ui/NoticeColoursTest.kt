@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Notice colours (issue #1731; the owner, 14 Dec 2026: "icon colours for notices etc I want full control over"): four
+ * Notice colours (issue #1731): four
  * kinds, a colour each, set under Settings › Theme.
  */
 class NoticeColoursTest {

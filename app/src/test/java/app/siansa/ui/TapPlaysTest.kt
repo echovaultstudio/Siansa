@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Home's Play on tap (the owner, 27 Nov: "allow instant playback … or open content first"). */
+/** Home's Play on tap. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class TapPlaysTest {

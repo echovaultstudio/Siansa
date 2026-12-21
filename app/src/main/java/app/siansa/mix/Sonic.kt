@@ -16,7 +16,7 @@ enum class SonicRoute { BEATS, NAVIDROME_SONIC, AUDIOMUSE, NAVIDROME_SIMILAR }
  * (issue #113), so with Emby it's AudioMuse directly, or Emby's Instant Mix without AudioMuse.
  */
 fun sonicRoute(navidromeSonic: Boolean, audioMuseReady: Boolean, beatsSound: Boolean = false): SonicRoute = when {
-    // Siansa Beats first once it has the songs' sound (the owner, 11 Nov): the app asks it, and the music server
+    // Siansa Beats first once it has the songs' sound: the app asks it, and the music server
     // only plays. Navidrome's sonic similarity is the AudioMuse-AI plugin's, and is asked when Siansa Beats can't.
     beatsSound -> SonicRoute.BEATS
     navidromeSonic -> SonicRoute.NAVIDROME_SONIC

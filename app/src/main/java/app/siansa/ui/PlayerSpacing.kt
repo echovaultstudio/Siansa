@@ -18,7 +18,7 @@ fun playerCardCornerPx(dragPx: Float, maxPx: Float): Float = dragPx.coerceIn(0f,
 /**
  * Where the top row of now playing ("Playing from album", the arrow and ⋮) goes, in px from the top of the page under
  * the status bar: exactly halfway between there and the cover's top edge, so the gap above it equals the gap below it
- * (the owner, 9 Nov).
+ *.
  */
 fun playerTopRowY(coverTop: Int, rowHeight: Int): Int = ((coverTop - rowHeight) / 2).coerceAtLeast(0)
 

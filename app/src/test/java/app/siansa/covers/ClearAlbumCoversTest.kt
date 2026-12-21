@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Holding an album's cover clears every picture kept of it (the owner, 21 Nov). */
+/** Holding an album's cover clears every picture kept of it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class ClearAlbumCoversTest {
@@ -35,7 +35,7 @@ class ClearAlbumCoversTest {
     }
 
     @Test fun aShortcutsOldAlbumCoverShowsTheNewOne() {
-        // The owner, 21 Nov: the shortcut kept the picture from before it was replaced on the server.
+        // The shortcut kept the picture from before it was replaced on the server.
         val stamps = mapOf("a1" to "new")
         assertEquals("al-a1_new", CoverVersions.currentFor("al-a1_old") { stamps[it] })
         assertEquals("al-a1_new", CoverVersions.currentFor("al-a1_new") { stamps[it] })

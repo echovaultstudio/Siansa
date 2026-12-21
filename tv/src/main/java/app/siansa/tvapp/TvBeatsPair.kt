@@ -44,8 +44,7 @@ import app.siansa.ui.Corner
 import app.siansa.ui.TextStyles
 
 /**
- * Siansa Beats on this TV (issue #1695; the owner, 11 Dec: "ideally users dont need to set it up though because its
- * difficult with a tv keyboard… qr code for all things siansa beats via toggles on tv not just the scrobbling"): a QR
+ * Siansa Beats on this TV (issue #1695): a QR
  * code the phone scans on the home network, which opens Siansa Beats' own page, where Add this TV makes the TV a key of
  * its own, which the TV then picks up ([BeatsPairing]); and a switch for each thing Siansa Beats does on the TV (scrobbling, loudness, DJ blends,
  * genres, similar music, Home's mixes), as on the phone's Siansa Beats card. Without Siansa Beats' address yet (a TV
@@ -95,7 +94,7 @@ fun TvBeatsPair() {
                 TvSettingRow("Siansa Beats' address", AppLog.redact(settings.beatsUrl), onClick = { changing = true },
                     modifier = Modifier.testTag("tvBeatsAddress"))
             }
-            // What Siansa Beats does here, a switch each (the owner: "via toggles on tv").
+            // What Siansa Beats does here, a switch each .
             if (settings.beatsSetUp) {
                 Text("What Siansa Beats does on this TV", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = Space.Small))
@@ -133,8 +132,7 @@ private fun BeatsCode(beatsUrl: String, round: Int, onAdded: (String) -> Unit) {
             problem = "No word from Siansa Beats for ten minutes. Add it again for a new code."
             return@LaunchedEffect
         }
-        // The TV's own key in place of any it had, and its listens sent there (the owner: "the tv app still to
-        // scrobble"); the other switches stay as they are.
+        // The TV's own key in place of any it had, and its listens sent there ; the other switches stay as they are.
         graph.settings.save(graph.settings.current.copy(beatsKey = given.key, scrobbleBeats = true))
         AppLog.i("Beats", "This TV was added to Siansa Beats from its QR code (as ${given.name}, id ${given.id})")
         onAdded(given.name.ifBlank { "this TV" })

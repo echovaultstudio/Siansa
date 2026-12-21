@@ -11,8 +11,7 @@ import org.junit.Test
 
 /**
  * Icon colours (issue #1729): one colour for normal icons, and a colour of its own for a heart, a star and what
- * needs you (the owner, 14 Dec 2026: "a global icon colour for things, hearts always red", "Stars should be gold",
- * "the heart symbol on notices is not red").
+ * needs you (a star is gold, a heart red).
  */
 class IconColoursTest {
     private val text = Color(0xFFF2F2F2)

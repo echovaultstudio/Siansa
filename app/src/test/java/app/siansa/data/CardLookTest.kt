@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** How Home's cards' colours are kept (the owner, 13 Nov; 25 Nov: Your listening's six colours). */
+/** How Home's cards' colours are kept (25 Nov: Your listening's six colours). */
 class CardLookTest {
     @Test fun sectionsOwnLooksAreKeptAndReadBack() {
         val looks = mapOf(HomeSection.TODAY to CardLook.PLUM, HomeSection.RADIOS to CardLook.COVER)

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** What now playing names at the top (the owner, 18 Nov: a mix showed "Playing from album" and the song's album). */
+/** What now playing names at the top (a mix showed "Playing from album" and the song's album). */
 class PlayingFromTest {
     private var generation = 0L
     private val from = PlayingFrom { generation }

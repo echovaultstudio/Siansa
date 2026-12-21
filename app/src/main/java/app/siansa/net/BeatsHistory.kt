@@ -11,7 +11,7 @@ import java.net.URLEncoder
 class BeatsTotals(val totals: HistoryApi.Totals, val hours: List<Int>)
 
 /**
- * The listening history read back from Siansa Beats (the owner, 12 Nov: with listens going to Siansa Beats alone, the
+ * The listening history read back from Siansa Beats (with listens going to Siansa Beats alone, the
  * Time machine was empty and still asked for Koito or Last.fm). Siansa Beats keeps each listener's history
  * ([BeatsListens] sends it there, and it takes in exports of Koito and Last.fm), so everything that read the history
  * from Koito or Last.fm reads it here too: the Time machine, the listening reports, Rediscover and the taste profile.

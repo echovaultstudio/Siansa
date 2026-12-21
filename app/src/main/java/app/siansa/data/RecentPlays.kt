@@ -43,7 +43,7 @@ class RecentPlays(context: Context) {
 
     /**
      * Gives the shortcut to [route] the cover [cover] (the album's own now), returning the cover it had: one kept from
-     * before its picture changed on the server kept showing the old picture (the owner, 21 Nov).
+     * before its picture changed on the server kept showing the old picture.
      */
     suspend fun refreshCover(route: String, cover: String?): List<String> {
         val old = all().filter { it.route == route }.mapNotNull { it.cover }

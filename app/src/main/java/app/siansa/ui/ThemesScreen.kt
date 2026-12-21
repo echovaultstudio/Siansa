@@ -102,7 +102,7 @@ fun ThemesScreen(nav: NavController) {
                 ) { save(mode = it) }
             }
 
-            // One scheme, in parts (the owner, 6 Dec: "a standardised and global theming scheme"): the colour scheme
+            // One scheme, in parts: the colour scheme
             // sets them all; then the background, the boxes, the accent and the text can each be changed, and every
             // page follows.
             SettingsGroup("Colour scheme", tag = "colours") {
@@ -201,7 +201,7 @@ fun ThemesScreen(nav: NavController) {
                     }
                 }
             }
-            // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
+            // The TV has no status bar and never plays animated covers, to save what it has (issue #860).
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Screen", tag = "status-bar") {
                     TopBarChoice(settings.topBar) {

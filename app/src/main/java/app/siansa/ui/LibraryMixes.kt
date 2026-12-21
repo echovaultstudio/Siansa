@@ -26,8 +26,7 @@ internal data class LibraryMix(
 internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More of you", "Vibes", "Earlier")
 
 /**
- * The mixes Your Library lists, the same ones as Home (the owner, 1 Dec: "I have my settings set to show siansa beats
- * mixes. But when I go to my library mixes it shows the vibes mixes and doesn't show the more of you mixes"; "Hide
+ * The mixes Your Library lists, the same ones as Home ("Hide
  * phone mixes when siansa beats is on"):
  * - [beatsOn] (Siansa Beats makes Home's mixes): Siansa Beats' mixes as it has them now ([beats]), opened or not, each
  *   under its row's name, and today's Today's mix, which is still the phone's. The phone's own earlier mixes aren't
@@ -44,7 +43,7 @@ internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: 
     // A shown user's Siansa Beats mixes (issue #1624) are theirs, on Home: not in the user in use's Library.
     val newest = kept.filter { BeatsMixes.madeFor(it.selectorId) == null }.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
-    // Today's mix: the day's vibe's, the phone's own beside Siansa Beats' (the owner, 26 Nov).
+    // Today's mix: the day's vibe's, the phone's own beside Siansa Beats'.
     val todays = newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today }.map { own(it, "Today") }
     if (beats == null) return todays + newest.filter(::ofBeats).map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
     // As Siansa Beats lists them, the first the newest; Forgotten artists is its artists on Home, not a mix there.
@@ -66,8 +65,7 @@ internal fun beatsRow(kind: String): String = when {
 internal const val COVER_LOOK = 12
 
 /**
- * A mix's cover in Your Library: the first of its songs' that has one (the owner, 1 Dec: "Not all mixes show a cover":
- * its first song alone was looked at, and a song without one, or not in the library yet, left the mix without).
+ * A mix's cover in Your Library: the first of its songs' that has one (its first song alone was looked at, and a song without one, or not in the library yet, left the mix without).
  */
 internal fun firstCover(covers: List<String?>): String? = covers.firstOrNull { !it.isNullOrBlank() }
 

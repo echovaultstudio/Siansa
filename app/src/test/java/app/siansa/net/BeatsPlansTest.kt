@@ -24,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The playlists' plans from Siansa Beats' AI (0.57, the owner, 18 Nov): asked of it when its capabilities say so, and
+ * The playlists' plans from Siansa Beats' AI (0.57): asked of it when its capabilities say so, and
  * then the phone's own AI isn't used; without it (AudioMuse-AI and no Siansa Beats, or no AI on Siansa Beats) the
  * phone's AI plans them as before.
  */

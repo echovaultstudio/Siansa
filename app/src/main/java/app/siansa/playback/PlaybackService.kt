@@ -168,7 +168,7 @@ class PlaybackService : MediaLibraryService() {
     })
 
     /**
-     * Whether the change coming up is DJ playback (the owner, 9 Nov): DJ radio, songs Keep playing added in DJ mode,
+     * Whether the change coming up is DJ playback: DJ radio, songs Keep playing added in DJ mode,
      * or a DJ mix of an album or playlist, into or out of. Only then are changes beat-matched; an album or playlist
      * playing on its own never is. Keep playing in DJ mode used to count for every song, its album's too.
      */
@@ -295,7 +295,7 @@ class PlaybackService : MediaLibraryService() {
         // Android may refuse to start the service in the foreground; the player waits instead of the app crashing (issue #602).
         setListener(object : Listener {
             override fun onForegroundServiceStartNotAllowedException() {
-                // Sound already playing plays on (the owner's music stopped once a resume from the background
+                // Sound already playing plays on (the music stopped once a resume from the background
                 // skipped the foreground, 10 Nov): pausing it would stop it for sure, playing on only may.
                 if (session?.player?.isPlaying == true) {
                     AppLog.w("Player", "Android would not put playback back in the foreground; it plays on, but Android may cut its network while the screen is off (turning off battery optimisation for Siansa helps)",
@@ -1053,7 +1053,7 @@ class PlaybackService : MediaLibraryService() {
             playingSince?.let { listenedMs += SystemClock.elapsedRealtime() - it }
             playingSince = null
             graph.scrobbler.finished(song, startedAtMs, listenedMs)
-            // Left for another song before it counted: a skip, for Siansa Beats' mixes (the owner, 22 Nov).
+            // Left for another song before it counted: a skip, for Siansa Beats' mixes.
             if (movedOn) graph.scrobbler.skipped(song, startedAtMs, listenedMs)
             // The player has moved on by now: how long it was heard stands in for where it stopped.
             graph.scrobbler.stopped(song, listenedMs)
@@ -1065,7 +1065,7 @@ class PlaybackService : MediaLibraryService() {
             current = null
         }
 
-        /** Every change of repeat is in the log, whoever made it: it once came on by itself (the owner, 12 Nov). */
+        /** Every change of repeat is in the log, whoever made it: it once came on by itself. */
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = showButtons()
 
         override fun onRepeatModeChanged(repeatMode: Int) {
@@ -1111,7 +1111,7 @@ class PlaybackService : MediaLibraryService() {
             resetProgressWatch()
             // Already in the song cache (loaded ahead while the last one played): load the next one now, minutes
             // before it's needed, instead of in the last minute of this one, so a dropped connection has a whole
-            // song to come back in (the owner's DJ radio stopped when the next song had only 45 s to load, 10 Nov).
+            // song to come back in (the DJ radio stopped when the next song had only 45 s to load, 10 Nov).
             if (onPhone && player.currentMediaItem?.let(::fullyCached) == true) precacheNext(player)
             // A song that ran straight on from the last (gapless) is playing already: nothing to wait for (issue #813:
             // the timer then ran until the next start, and a seek minutes later logged "started 242386 ms after").
@@ -1174,7 +1174,7 @@ class PlaybackService : MediaLibraryService() {
         private var runPreviousSource = Levelling.Source.NONE
 
         /**
-         * What's around [song] in [player]'s queue, for Smart levelling (the owner, 26 Nov): [before] the song played
+         * What's around [song] in [player]'s queue, for Smart levelling: [before] the song played
          * before it at [beforeVolume], the next song in the queue, and whether the queue is one album (and that album's
          * loudness from its measured songs).
          */
