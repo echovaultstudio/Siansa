@@ -22,6 +22,8 @@ class PlayerButtonsTest {
 
     @Test fun shuffleIsNoLongerBesideTheControls() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
-        assertFalse(File(ui, "PlayerScreen.kt").readText().contains("Icons.Rounded.Shuffle"))
+        for (name in listOf("PlayerScreen.kt", "PlayerControls.kt")) {
+            assertFalse(name, File(ui, name).readText().contains("Icons.Rounded.Shuffle"))
+        }
     }
 }
