@@ -191,8 +191,14 @@ The six parts are spaced evenly down the screen, whatever its height.
   Edge. Cards and tiles have a card's corner from the look; the two search boxes keep their own round shape. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
 - **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
   picture scrolls away. The Design lab can turn it off.
-- **Now playing's background** is one of four (`PlayingBackdrop`): Blur, Gradient, Glow or Reflection, with one
-  amount. Half is how it always looked. The dark layer over it that keeps the words readable is the same for all four.
+- **Now playing's background** is one of three (`PlayingBackdrop`): Glow, Blur or Gradient, with one amount. Each is
+  made of the cover's own colours: its main one and up to two more it has a lot of (`CoverTones.others`).
+- **Brightness is set, not mixed down.** Each colour is brought to the brightness the amount asks for
+  (`toBrightness`, `playingBrightness`), so a dark cover and a bright one give the same light. No layer of black lies
+  over the background, and nothing but Gradient's foot goes to black. Up to half, white words keep 4.5 to 1 on it;
+  above that it shines and they keep 3 to 1.
+- **Lyrics and the cover change places** by fading through: the one out first, quickly, then the other in, growing a
+  little. Never both half seen at once.
 
 ## What isn't redrawn
 

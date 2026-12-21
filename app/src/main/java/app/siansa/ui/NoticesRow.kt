@@ -35,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -109,7 +108,6 @@ internal fun HomeTopBar(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val surface = MaterialTheme.colorScheme.surface
     val shown = menuOpen.coerceIn(0f, 1f)
     val chipsAlpha = (1f - shown * CHIPS_GONE_BY).coerceIn(0f, 1f)
     Layout(
@@ -119,6 +117,8 @@ internal fun HomeTopBar(
             NoticePillContent(Icons.Rounded.Album, "Ag")
             Row(
                 Modifier
+                    // The row fades its own end out: no strip of the page's colour over what is behind it.
+                    .fadesOutAtEnd(scroll.canScrollForward, NOTICES_FADE)
                     // A chip the fade has hidden isn't opened by a tap there: the tap
                     // brings the chips along instead, so the hidden one comes into view. A drag there scrolls as ever.
                     .pointerInput(scroll) {
@@ -148,12 +148,6 @@ internal fun HomeTopBar(
                     }
                 }
             }
-            Box(
-                Modifier
-                    .graphicsLayer { alpha = if (scroll.canScrollForward) chipsAlpha else 0f }
-                    .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 0.7f to surface, 1f to surface))
-                    .testTag("noticesFade"),
-            )
             // Passes on the exact size: the button is a chip's height whatever its own default.
             Box(propagateMinConstraints = true) { menuButton() }
             // The menu's pill: there only while the menu is open or on its way, so a closed menu costs nothing.
@@ -166,15 +160,12 @@ internal fun HomeTopBar(
         // The chips' room ends at the circle's left edge; the circle has its own space after it.
         val room = (width - page - chip).coerceAtLeast(0)
         val chips = measurables[1].measure(Constraints(maxWidth = room, minHeight = chip, maxHeight = chip))
-        val fadeWidth = NOTICES_FADE.roundToPx().coerceAtMost(room)
-        val fade = measurables[2].measure(Constraints.fixed(fadeWidth, chip))
-        val button = measurables[3].measure(Constraints.fixed(chip, chip))
+        val button = measurables[2].measure(Constraints.fixed(chip, chip))
         // The pill fills the chips' room less their own margins: the page's edge, and the room before the button.
         val barWidth = (room - page - Space.Small.roundToPx()).coerceAtLeast(0)
-        val bar = measurables[4].measure(Constraints.fixed(barWidth, chip))
+        val bar = measurables[3].measure(Constraints.fixed(barWidth, chip))
         layout(width, chip) {
             chips.place(0, 0)
-            fade.place(room - fadeWidth, 0)
             bar.place(page, 0)
             button.place(width - page - chip, 0)
         }

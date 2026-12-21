@@ -96,6 +96,11 @@ class GlassLookTest {
     @Test fun `the newer choices keep their places`() {
         assertEquals(listOf("GLASS", "SOLID"), PillStyle.entries.map { it.name })
         assertEquals(listOf("SONG", "THEME", "NONE"), PageTop.entries.map { it.name })
-        assertEquals(listOf("BLUR", "GRADIENT", "GLOW", "REFLECTION"), PlayingBackground.entries.map { it.name })
+        assertEquals(listOf("BLUR", "GRADIENT", "GLOW"), PlayingBackground.entries.map { it.name })
+    }
+
+    @Test fun `a look kept with the background that was taken out shows Blur`() {
+        assertEquals(PlayingBackground.BLUR, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,3,50").playingBackground)
+        assertEquals(listOf(PlayingBackground.GLOW, PlayingBackground.BLUR, PlayingBackground.GRADIENT), PlayingBackground.offered)
     }
 }

@@ -2452,7 +2452,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page)) { app.siansa.ui.GlassType { app.siansa.ui.GlassGalleryStates() } }
             },
             // The wash at the top of a page with no picture (the Design lab's Page tops): from a red cover and from the
-            // amber accent, with a title and glass pills on it; and now playing's Gradient background at three strengths.
+            // amber accent, with a title and glass pills on it; and now playing's Glow and Gradient backgrounds at
+            // three strengths, from a cover of three colours and from a grey one.
             Scene("page_top_wash") {
                 val surface = MaterialTheme.colorScheme.surface
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -2468,10 +2469,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        listOf(0f, 0.5f, 1f).forEach { amount ->
-                            Box(Modifier.weight(1f).height(160.dp)) {
-                                app.siansa.ui.PlayingBackdrop(null, Color(0xFF2E6F9A), app.siansa.data.PlayingBackground.GRADIENT, amount)
+                    val colourful = app.siansa.ui.CoverTones(Color(0xFF2F8C96), Color(0xFF6A6078), listOf(Color(0xFFC8506A), Color(0xFFE0A560)))
+                    val grey = app.siansa.ui.CoverTones(Color(0xFF8A8A8A), Color(0xFF8A8A8A), listOf(Color(0xFFD0D0D0), Color(0xFF404040)))
+                    listOf(app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.GRADIENT).forEach { style ->
+                        listOf(colourful, grey).forEach { tones ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                listOf(0f, 0.5f, 1f).forEach { amount ->
+                                    Box(Modifier.weight(1f).height(72.dp), contentAlignment = Alignment.Center) {
+                                        app.siansa.ui.PlayingBackdrop(null, tones.main, style, amount, tones = tones)
+                                        Text("Words on it", color = Color.White, style = app.siansa.ui.TextStyles.Detail)
+                                    }
+                                }
                             }
                         }
                     }

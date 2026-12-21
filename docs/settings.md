@@ -156,7 +156,7 @@ Everything about how Siansa looks is in the Design lab, by where it shows. Each 
 | Section | Rows |
 |---|---|
 | **Whole app** | **Colours** (below) · **Glass and text** (below) |
-| **Now playing** | **Now playing**: the **Background** behind the player (**Blur**, the cover enlarged and soft, at first; **Gradient**, two of its colours; **Glow**, its colours as lights that drift, still when your phone's animations are off; **Reflection**, the cover over its mirror image) with its **Intensity** (50 is how it always looked), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
+| **Now playing** | **Now playing**: the **Background** behind the player (**Glow**, the cover's colours as lights that drift, still when your phone's animations are off; **Blur**, the cover enlarged and soft, at first; **Gradient**, its colours mixed at the top, running down into black) with its **Intensity** (how bright and strong it is: at 100 it shines, and words are easiest to read up to 50), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
 | **Pages** | **Home** opens Arrange Home, where each row's look, pictures and colours are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows |
 | **Advanced** | **Back to Siansa's look** puts the glass, the font and the Play button back; colours are kept. It shows once something is changed |
 

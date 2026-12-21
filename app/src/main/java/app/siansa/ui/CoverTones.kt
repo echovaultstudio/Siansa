@@ -31,9 +31,10 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * What a cover's colours are worked out from: its own colour ([DynamicAccent.pick]) and its average. One reading per
  * cover gives both a page's header colour ([main]) and its Play button's ([DynamicAccent.of]), so they always agree
- * (an artist page's Play in the blue of the photo's eyes under a grey header).
+ * (an artist page's Play in the blue of the photo's eyes under a grey header). [others]: up to two more colours the
+ * cover has a lot of, unlike [main] and each other ([coverOthers]), for now playing's background.
  */
-data class CoverTones(val seed: Color?, val average: Color) {
+data class CoverTones(val seed: Color?, val average: Color, val others: List<Color> = emptyList()) {
     /**
      * The colour a page's header is painted in: the cover's own colour, or for a cover in black, white and grey its
      * average grey. [Color.Unspecified] for a cover that couldn't be read.
@@ -49,19 +50,21 @@ data class CoverTones(val seed: Color?, val average: Color) {
         /** A cover that couldn't be read: no colours of its own. Never kept, so another visit tries again. */
         val UNREADABLE = CoverTones(null, Color.Unspecified)
 
-        /** One line of the kept file: `id`, tab, seed (or `-`), tab, average, as ARGB. */
+        /** One line of the kept file: `id`, seed, average, then each of [others], as ARGB with tabs between. */
         fun line(id: String, t: CoverTones): String? {
             val seed = t.seed ?: return null
-            return "$id\t${seed.toArgb()}\t${t.average.toArgb()}"
+            return (listOf(id, seed.toArgb(), t.average.toArgb()) + t.others.take(OTHERS).map { it.toArgb() }).joinToString("\t")
         }
 
         fun parse(line: String): Pair<String, CoverTones>? {
             val parts = line.split('\t')
-            if (parts.size != 3) return null
-            val seed = parts[1].toIntOrNull() ?: return null
-            val average = parts[2].toIntOrNull() ?: return null
-            return parts[0] to CoverTones(Color(seed), Color(average))
+            if (parts.size !in 3..3 + OTHERS) return null
+            val colours = parts.drop(1).map { it.toIntOrNull() ?: return null }
+            return parts[0] to CoverTones(Color(colours[0]), Color(colours[1]), colours.drop(2).map { Color(it) })
         }
+
+        /** How many more colours are kept beside the main one. */
+        const val OTHERS = 2
     }
 }
 
@@ -75,7 +78,7 @@ data class CoverTones(val seed: Color?, val average: Color) {
  */
 object CoverToneStore {
     /** Raised whenever [DynamicAccent.pick] or [CoverTones.main] change: the colours kept before are read again. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     private val tones = ConcurrentHashMap<String, CoverTones>()
     private val reading = ConcurrentHashMap.newKeySet<String>()
@@ -158,7 +161,9 @@ object CoverToneStore {
             val one = android.graphics.Bitmap.createScaledBitmap(bitmap, 1, 1, true).getPixel(0, 0)
             // The pixels too: a small title's true colour is in them, not in the palette's blend of it (issue #1027).
             val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
-            CoverTones(DynamicAccent.pick(palette.swatches.map { CoverSwatch(Color(it.rgb), it.population) }, pixels), Color(one))
+            val swatches = palette.swatches.map { CoverSwatch(Color(it.rgb), it.population) }
+            val tones = CoverTones(DynamicAccent.pick(swatches, pixels), Color(one))
+            if (tones.seed == null) tones else tones.copy(others = coverOthers(swatches, tones.main))
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
             AppLog.w("Colours", "Couldn't read the colours of cover $coverId: ${it.message}")
@@ -185,3 +190,32 @@ fun rememberCoverTones(coverId: String?): CoverTones? {
     }
     return tones
 }
+
+/**
+ * Up to two more colours a cover has a lot of, for now playing's background: the biggest [swatches] that are unlike
+ * [main] and each other, in hue for colours and in brightness for greys. A cover of one colour gives none.
+ */
+internal fun coverOthers(swatches: List<CoverSwatch>, main: Color): List<Color> {
+    val all = swatches.sumOf { it.population }.coerceAtLeast(1)
+    val picked = mutableListOf(main)
+    for (s in swatches.sortedByDescending { it.population }) {
+        if (picked.size > CoverTones.OTHERS) break
+        if (s.population < all * OTHER_SHARE) break
+        if (picked.all { unlike(it, s.color) }) picked += s.color.copy(alpha = 1f)
+    }
+    return picked.drop(1)
+}
+
+/** Whether two colours read as different lights: far apart in hue, or, when either is a grey, in brightness. */
+internal fun unlike(a: Color, b: Color): Boolean {
+    val (ha, sa, la) = hslOf(a)
+    val (hb, sb, lb) = hslOf(b)
+    if (sa < GREYISH || sb < GREYISH) return kotlin.math.abs(la - lb) >= OTHER_LIGHT || (sa < GREYISH) != (sb < GREYISH) && maxOf(sa, sb) >= 0.3f
+    val turn = kotlin.math.abs(ha - hb).let { minOf(it, 360f - it) }
+    return turn >= OTHER_HUE || kotlin.math.abs(la - lb) >= OTHER_LIGHT * 1.5f
+}
+
+private const val OTHER_SHARE = 0.03f
+private const val OTHER_HUE = 28f
+private const val OTHER_LIGHT = 0.16f
+private const val GREYISH = 0.12f
