@@ -246,14 +246,18 @@ fun ErrorText(message: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Player position, polled twice a second while visible. */
+/**
+ * Player position, polled twice a second while [polling]. Read once at the start whatever [polling] is, so a part made
+ * ready before it shows has the position it opens at; polling starts again (with a fresh read) when [polling] turns on.
+ */
 @Composable
-fun rememberPosition(): State<Long> {
+fun rememberPosition(polling: Boolean = true): State<Long> {
     val graph = LocalGraph.current
-    return produceState(0L) {
-        while (true) {
-            value = graph.player.positionMs()
+    return produceState(graph.player.positionMs(), polling) {
+        value = graph.player.positionMs()
+        while (polling) {
             delay(500)
+            value = graph.player.positionMs()
         }
     }
 }

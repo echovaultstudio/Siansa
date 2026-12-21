@@ -670,7 +670,8 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
     // Made ready before it shows (so its lines are there the moment it opens), it takes Back only while shown.
     BackHandler(enabled = shown, onBack = onClose)
     val graph = LocalGraph.current
-    val position by rememberPosition()
+    // Polled only while shown: made ready behind the cover, the lyrics read the position once and wait.
+    val position by rememberPosition(polling = shown)
     val lyrics by loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
     val colors = LyricsTextColors
     val close by rememberUpdatedState(onClose)
