@@ -111,9 +111,9 @@ implements them and opens a pull request. Labels show where each one is: `claude
   nitpicks and suggestions included. A green check doesn't mean it approved. Fix each finding on the branch, or
   answer it on the pull request saying why not; never resolve or dismiss a finding without a fix or an answer.
 - **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the bot's
-  review of that new commit and deal with it the same way. If it hasn't reviewed the latest commit, ask with a
-  comment (`@cubic-dev-ai review` for a full review, `@cubic-dev-ai incremental review` for the changes since its last
-  one). A pull request is ready to merge (by the owner, or by you where this file lets you) only when the bot's review of the
+  review of that new commit and deal with it the same way. If it hasn't reviewed the latest commit, ask the installed bot with a
+  comment: Cubic `@cubic-dev-ai review` (full) or `@cubic-dev-ai incremental review` (changes since its last review),
+  CodeRabbit `@coderabbitai review`, Gitar the command its own comment gives. A pull request is ready to merge (by the owner, or by you where this file lets you) only when the bot's review of the
   latest commit has no open findings: each one fixed or answered. Findings dealt with on an older commit don't make a
   newer one clean. A finding in code already merged gets fixed in a new pull request.
 - **At most three review rounds for small findings.** When, after three rounds of fixes, the bot still finds only
