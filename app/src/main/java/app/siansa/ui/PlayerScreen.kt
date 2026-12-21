@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.animation.scaleIn
 import app.siansa.data.OutsideMedia
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -14,18 +13,14 @@ import app.siansa.playback.SeekTracker
 import kotlinx.coroutines.delay
 import app.siansa.data.cover
 import android.os.Build
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -452,31 +447,26 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             topGap = topGap,
                             row = topRow,
                             cover = {
-                                // The lyrics take the cover's place, and the cover theirs: the one goes first, quickly,
-                                // then the other comes in growing a little, so the two never show through each other
-                                // and the cover's shadow isn't left behind. Nothing else on the page moves.
-                                AnimatedContent(
+                                // The lyrics take the cover's place in one fade: as one comes in the other goes out, both
+                                // in place, with no gap and nothing growing. The cover's fade carries its shadow with it
+                                // ([CoverOrLyrics]). Nothing else on the page moves.
+                                CoverOrLyrics(
                                     lyricsOpen,
-                                    transitionSpec = {
-                                        (fadeIn(tween(Motion.NORMAL, delayMillis = Motion.FAST)) + scaleIn(tween(Motion.NORMAL, delayMillis = Motion.FAST), initialScale = 0.94f))
-                                            .togetherWith(fadeOut(tween(Motion.FAST)))
-                                    },
-                                    label = "coverOrLyrics",
-                                ) { lyrics ->
-                                if (lyrics) LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
-                                else if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
-                                else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
-                                    PlayerInfo(
-                                        song,
-                                        onPullAtTop = { pages.readingPull = it },
-                                        stars = rating.takeIf { rates && style.stars.showsInAbout },
-                                        playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
-                                        onRate = ::rate,
-                                        onOpenArtist = { openArtist(song) },
-                                        onOpenDetails = ::openDetails,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
+                                    lyrics = { LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize()) },
+                                ) {
+                                    if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
+                                    else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
+                                        PlayerInfo(
+                                            song,
+                                            onPullAtTop = { pages.readingPull = it },
+                                            stars = rating.takeIf { rates && style.stars.showsInAbout },
+                                            playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
+                                            onRate = ::rate,
+                                            onOpenArtist = { openArtist(song) },
+                                            onOpenDetails = ::openDetails,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                 }
                             },
                             // Siansa Dev: marks the last DJ blend as bad.
@@ -1417,3 +1407,39 @@ internal fun shapeYourMixShown(flow: Boolean, djRadio: Boolean, listMix: Boolean
 private const val PLAYER_FOOT_FROM = 0.6f
 private const val PLAYER_FOOT_MOST = 0.85f
 private const val PLAYER_FOOT_EASE = 0.35f
+
+/**
+ * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
+ * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
+ * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover fades by its
+ * alpha alone ([CompositingStrategy.ModulateAlpha]): drawn into no layer of its own, its shadow, outside its square,
+ * fades with it instead of being cut off until the end. Whichever side is more than half shown lies on top and takes
+ * every touch; the other is hidden from TalkBack.
+ */
+@Composable
+internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover: @Composable () -> Unit) {
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.normal(), label = "coverOrLyrics")
+    val lyricsLead = shown >= 0.5f
+    Box {
+        Box(
+            Modifier
+                .zIndex(if (lyricsLead) 0f else 1f)
+                .graphicsLayer {
+                    alpha = 1f - shown
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                }
+                .then(if (lyricsLead) Modifier.clearAndSetSemantics { } else Modifier),
+        ) { cover() }
+        if (shown > 0f) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .zIndex(if (lyricsLead) 1f else 0f)
+                    .graphicsLayer { alpha = shown }
+                    // On top, it takes every touch in its square, so none reaches the cover under it.
+                    .then(if (lyricsLead) Modifier.pointerInput(Unit) { } else Modifier.clearAndSetSemantics { })
+                    .testTag("coverOrLyricsLyrics"),
+            ) { lyrics() }
+        }
+    }
+}
