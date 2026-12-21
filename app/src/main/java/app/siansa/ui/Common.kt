@@ -247,8 +247,9 @@ fun ErrorText(message: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Player position, polled twice a second while [polling]. Read once at the start whatever [polling] is, so a part made
- * ready before it shows has the position it opens at; polling starts again (with a fresh read) when [polling] turns on.
+ * Player position, polled twice a second while [polling]. Read once at the start whatever [polling] is, and again
+ * when [polling] turns on (that read lands a frame later: a part that must be right in its first frame, as the
+ * lyrics opening, reads the player's position itself then).
  */
 @Composable
 fun rememberPosition(polling: Boolean = true): State<Long> {

@@ -169,6 +169,8 @@ class ControlsPolicyTest {
         assertEquals(listOf(1, 2, 3, 10, 11), ControlsPolicy.materialsOwn(code).map { it.first })
         assertEquals(2, ControlsPolicy.count(code, ControlsPolicy.TOGGLES))
         assertEquals(1, ControlsPolicy.countRoles(code, ControlsPolicy.ROLES))
+        // Words in a string or a block comment are not code.
+        assertEquals(0, ControlsPolicy.countRoles("val s = \"Role.Switch\"\n/* a Role.Checkbox here\n   and Role.Switch */", ControlsPolicy.ROLES))
     }
 }
 
@@ -182,7 +184,7 @@ internal object ControlsPolicy {
     /** How many times [source] gives something one of [roles] by hand. */
     fun countRoles(source: String, roles: String): Int {
         val role = Regex("""\bRole\.($roles)\b""")
-        return source.split('\n').sumOf { l -> code(l)?.let { role.findAll(it).count() } ?: 0 }
+        return codeOnly(source).split('\n').sumOf { l -> code(l)?.let { role.findAll(it).count() } ?: 0 }
     }
 
     private fun code(line: String): String? {
@@ -190,6 +192,11 @@ internal object ControlsPolicy {
         if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("import ")) return null
         return line.substringBefore("//")
     }
+
+    /** [source] with its comments and the words inside its strings taken out, so only code is counted. */
+    private fun codeOnly(source: String): String =
+        source.replace(Regex("""/\*[\s\S]*?\*/""")) { m -> m.value.replace(Regex("[^\n]"), " ") }
+            .replace(Regex(""""(?:\\.|[^"\\\n])*""""), "\"\"")
 
     private val materials = Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(RadioButton|AssistChip|SuggestionChip|InputChip|FilterChip|ElevatedAssistChip|ElevatedFilterChip|ElevatedSuggestionChip|TriStateCheckbox|Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\s*[({]""")
 
