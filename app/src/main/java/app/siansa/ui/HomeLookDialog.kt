@@ -557,7 +557,7 @@ private fun RowColourDot(c: RowColour, asHome: CardLook) {
 internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     androidx.compose.foundation.layout.FlowRow(modifier.testTag("gridSize"), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.Small)) {
         HomeLook.GRID_SIZES.forEach { n ->
-            androidx.compose.material3.FilterChip(
+            SiansaChip(
                 selected = size == n,
                 onClick = { onPick(n) },
                 label = { Text("$n tiles") },

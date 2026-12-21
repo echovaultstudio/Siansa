@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -80,7 +79,7 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     // no spinner in between and nothing jumping. The spinner only shows the first time.
     val shownReport = rememberSettled(report)
     val waiting = report is Load.Loading && shownReport !is Load.Loading
-    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, tween(120), label = "report-body")
+    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "report-body")
 
     // The period's top artist behind the header, as on the time machine (one look for all the
     // listening pages). Nothing waits for it: the picture fades in when it's in memory, the last one staying meanwhile.

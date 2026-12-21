@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 
 /**
@@ -21,8 +19,8 @@ import androidx.compose.ui.semantics.Role
  */
 @Composable
 fun rememberHoldBuzz(): () -> Unit {
-    val haptics = LocalHapticFeedback.current
-    return remember(haptics) { { haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
+    val buzz = rememberBuzz()
+    return remember(buzz) { { buzz.hold() } }
 }
 
 /**

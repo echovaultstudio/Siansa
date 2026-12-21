@@ -242,13 +242,6 @@ internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
  */
 val LocalPictureMotion = androidx.compose.runtime.compositionLocalOf { true }
 
-@Composable
-private fun animationsOn(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
-}
 
 /**
  * A slow clock for a moving card, 0 to 1 every [periodMs]: it starts where [seed] says, so cards beside each other
@@ -262,7 +255,7 @@ private fun rememberDrift(periodMs: Int, seed: Int): androidx.compose.runtime.St
     // too much CPU after an hour in the background with drifting cards on Home (a log from use).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val onScreen by lifecycle.currentStateAsState()
-    val moving = LocalPictureMotion.current && animationsOn() && driftsWhen(onScreen)
+    val moving = LocalPictureMotion.current && motionOn() && driftsWhen(onScreen)
     androidx.compose.runtime.LaunchedEffect(moving, periodMs) {
         if (!moving) return@LaunchedEffect
         var last = androidx.compose.animation.core.withInfiniteAnimationFrameNanos { it }

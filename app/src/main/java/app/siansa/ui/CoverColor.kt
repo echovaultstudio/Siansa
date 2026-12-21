@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -39,7 +38,7 @@ internal fun rememberSettledColour(target: Color, known: Boolean): Color {
             fade.snapTo(target)
             if (known) shown = true
         } else {
-            fade.animateTo(target, tween(350))
+            fade.animateTo(target, Motion.slow())
         }
     }
     return if (shown) fade.value else target

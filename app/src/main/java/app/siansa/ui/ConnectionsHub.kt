@@ -378,7 +378,7 @@ internal fun FoldCard(
     logo: SourceKind? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
+    val turn by animateFloatAsState(if (expanded) 180f else 0f, Motion.medium(), label = "fold")
     // The card a service's tile asked for: the page
     // opens with this card at its top, at once and only once, so coming back or turning the phone leaves the page
     // where it was. [jumpTo] is the scroll of the column this card sits in.
@@ -408,7 +408,7 @@ internal fun FoldCard(
                 menu?.invoke()
                 Icon(Icons.Rounded.ExpandMore, if (expanded) "Fold $title" else "Open $title", Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            AnimatedVisibility(expanded) {
+            AnimatedVisibility(expanded, enter = Motion.expandIn(), exit = Motion.expandOut()) {
                 Column(
                     Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, bottom = Space.Page).testTag("$tag-body"),
                     verticalArrangement = Arrangement.spacedBy(Space.Medium),

@@ -91,7 +91,7 @@ internal fun MemoryStyleDialog(
                                 .testTag("memoryStyle-${style.id}"),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            androidx.compose.material3.RadioButton(selected = style == chosen, onClick = null)
+                            PickMark(style == chosen)
                             Column(Modifier.padding(start = Space.Medium)) {
                                 Text(style.label, style = TextStyles.Body, fontWeight = if (style == chosen) FontWeight.Bold else FontWeight.Normal)
                                 Text(style.blurb, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)

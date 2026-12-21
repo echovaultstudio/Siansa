@@ -349,7 +349,7 @@ internal fun RestoringBox(step: RestoreStep) {
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.Page),
         ) {
-            androidx.compose.animation.Crossfade(step == RestoreStep.DONE, label = "restoring") { done ->
+            androidx.compose.animation.Crossfade(step == RestoreStep.DONE, animationSpec = Motion.medium(), label = "restoring") { done ->
                 androidx.compose.foundation.layout.Box(Modifier.size(RESTORE_MARK), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     if (done) Icon(Icons.Rounded.CheckCircle, null, tint = DoneGreen, modifier = Modifier.size(RESTORE_MARK))
                     else androidx.compose.material3.CircularProgressIndicator(Modifier.size(RESTORE_MARK), color = Accent, trackColor = ProgressTrack)

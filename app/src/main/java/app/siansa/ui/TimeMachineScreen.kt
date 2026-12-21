@@ -15,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.draw.blur
@@ -148,7 +147,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     val shownResult = rememberSettled(result)
     val shownReport = rememberSettled(report)
     val waiting = (result is Load.Loading && shownResult !is Load.Loading) || (report is Load.Loading && shownReport !is Load.Loading)
-    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, tween(120), label = "time-machine-body")
+    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "time-machine-body")
     val songs: @Composable () -> Unit = {
         LoadBox(shownResult) { tm ->
             Column {
@@ -243,7 +242,7 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
 internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, content: @Composable ColumnScope.() -> Unit) {
     val page = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxWidth().clipToBounds()) {
-        Crossfade(pictures, Modifier.matchParentSize(), animationSpec = tween(HEADER_FADE), label = "header-pictures") { ids ->
+        Crossfade(pictures, Modifier.matchParentSize(), animationSpec = Motion.medium(), label = "header-pictures") { ids ->
             if (ids.isNotEmpty()) {
                 Box(Modifier.fillMaxSize()) {
                     if (Build.VERSION.SDK_INT >= 31) {
@@ -395,7 +394,7 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
             if (scroll.viewportSize <= 0) return@LaunchedEffect
             val to = chipScrollTarget(left + pad, width, scroll.viewportSize, scroll.maxValue)
             // Straight there when the page opens; a short glide when you pick one.
-            if (shown) scroll.animateScrollTo(to) else scroll.scrollTo(to)
+            if (shown) scroll.animateScrollTo(to, Motion.medium()) else scroll.scrollTo(to)
             shown = true
         }
         Row(

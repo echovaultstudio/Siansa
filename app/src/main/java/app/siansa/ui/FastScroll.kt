@@ -11,9 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import app.siansa.data.ListSort
 import app.siansa.data.Song
 import app.siansa.data.SongDates
@@ -145,8 +143,8 @@ internal fun WhileScrolling(
     }
     androidx.compose.animation.AnimatedVisibility(
         visible = shown && allowed,
-        enter = androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.fadeOut(),
+        enter = Motion.showIn(),
+        exit = Motion.showOut(),
         modifier = modifier,
     ) { content { touching = it } }
 }
@@ -173,7 +171,7 @@ fun FastScrollBar(
     modifier: Modifier = Modifier,
     onTouching: (Boolean) -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val scroll by rememberUpdatedState(onScroll)
     val touched by rememberUpdatedState(onTouching)
     val label by rememberUpdatedState(labelAt)
@@ -191,7 +189,7 @@ fun FastScrollBar(
         val now = label(f)
         if (now != shown) {
             shown = now
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            buzz.tick()
         }
         scroll(f)
     }

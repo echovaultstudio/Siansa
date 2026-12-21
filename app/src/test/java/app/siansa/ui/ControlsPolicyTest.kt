@@ -1,0 +1,213 @@
+package app.siansa.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+
+/**
+ * The controls kit (docs/controls.md): each job has one control, and each control is one piece.
+ *
+ * - A word on a small rounded button is the pill ([SiansaPill], [SiansaChip]): never one of Material's chips.
+ * - On or off is the switch ([SiansaSwitch], on a row of its own through SwitchRow and its kin): never Material's.
+ * - Pick one of a few is the choice bar ([PickBar], [GlassPickBar], [MoodSegment]); of many, a list with [PickMark]:
+ *   never Material's radio button or segmented button.
+ * - Pick many in a list is the checkbox, and only there.
+ *
+ * Every toggle, choice bar, checkbox and pick list in the app is counted in the lists below, and so is every row
+ * given a control's role by hand (`Role.Switch`, `Role.RadioButton`, `Role.Checkbox`). A new one fails this test
+ * until it is added here, and this file has an owner (`.github/CODEOWNERS`), so a control is never added
+ * without a review.
+ */
+class ControlsPolicyTest {
+    private fun sources(): List<File> {
+        val root = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).firstOrNull { it.isDirectory }
+            ?: throw AssertionError("UI sources not found from ${File(".").absolutePath}")
+        val files = root.walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue("found the UI files", files.size > 100)
+        return files
+    }
+
+    @Test fun noControlIsMaterialsOwn() {
+        val problems = sources().flatMap { f -> ControlsPolicy.materialsOwn(f.readText()).map { "${f.name}:${it.first}: ${it.second}" } }
+        if (problems.isNotEmpty()) {
+            fail(
+                "Use the kit's piece (docs/controls.md): SiansaPill or SiansaChip for a pill, SiansaSwitch for on or off, PickBar or a " +
+                    "list with PickMark to pick one. ${problems.size} found:\n" + problems.joinToString("\n"),
+            )
+        }
+    }
+
+    @Test fun pillsAreBuiltInOnePlace() {
+        // The pill's fill and edge are for the pill itself and the few round glass buttons that share its look.
+        val allowed = setOf("Glass.kt", "GlassPieces.kt", "HomeMenu.kt", "HomeSources.kt", "YourLibrary.kt", "ArtistDiscovery.kt")
+        val others = sources().filter { it.name !in allowed && Regex("""glassPill(Fill|Edge)\(""").containsMatchIn(it.readText()) }.map { it.name }
+        if (others.isNotEmpty()) fail("A pill is SiansaPill or SiansaChip (ui/GlassPieces.kt), not built by hand, in: $others")
+    }
+
+    private val toggles = mapOf(
+        "BackupScreen.kt" to 1,
+        "BeatsMixSettingsScreen.kt" to 2,
+        "CardEditor.kt" to 2,
+        "CardScreens.kt" to 1,
+        "CastSheet.kt" to 1,
+        "ConnectionsHub.kt" to 3,
+        "CrossfadeScreen.kt" to 4,
+        "DesignLabScreen.kt" to 1,
+        "DiscoveryScreen.kt" to 8,
+        "DownloadsScreens.kt" to 3,
+        "EqualiserScreen.kt" to 1,
+        "HomeColourDialogs.kt" to 3,
+        "HomeLookDialog.kt" to 3,
+        "HomeSources.kt" to 2,
+        "ProblemReportScreen.kt" to 2,
+        "RowSettingsParts.kt" to 1,
+        "ScrobblingScreen.kt" to 5,
+        "SettingsHub.kt" to 4,
+        "SettingsPages.kt" to 2,
+        "SituationPanel.kt" to 1,
+        "SleepTimerSheet.kt" to 1,
+        "StyleScreens.kt" to 12,
+        "ThemesScreen.kt" to 2,
+        "TimeMachineScreen.kt" to 1,
+        "TvSetupSheet.kt" to 2,
+        "VibesScreens.kt" to 7,
+    )
+
+    @Test fun everyToggleIsOnTheList() = listed("toggle", ControlsPolicy.TOGGLES, toggles)
+
+    private val choiceBars = mapOf(
+        "ArtistDiscovery.kt" to 1,
+        "BackupScreen.kt" to 2,
+        "BeatsMixSettingsScreen.kt" to 1,
+        "ConnectionsHub.kt" to 1,
+        "CrossfadeScreen.kt" to 6,
+        "DesignLabScreen.kt" to 6,
+        "DownloadsScreens.kt" to 2,
+        "EqualiserScreen.kt" to 1,
+        "MoodShaper.kt" to 2,
+        "ProfilePicture.kt" to 1,
+        "RowSettingsParts.kt" to 1,
+        "ScrobblingScreen.kt" to 1,
+        "SettingsHub.kt" to 8,
+        "SettingsKit.kt" to 1,
+        "SettingsPages.kt" to 1,
+        "StyleScreens.kt" to 3,
+        "ThemesScreen.kt" to 5,
+        "VibesScreens.kt" to 1,
+    )
+
+    @Test fun everyChoiceBarIsOnTheList() = listed("choice bar", ControlsPolicy.CHOICE_BARS, choiceBars)
+
+    private val checkboxes = mapOf(
+        "DownloadsScreens.kt" to 3,
+        "SyncScreen.kt" to 1,
+    )
+
+    @Test fun everyCheckboxIsOnTheList() = listed("checkbox", ControlsPolicy.CHECKBOXES, checkboxes)
+
+    private val pickMarks = mapOf(
+        "CardScreens.kt" to 1,
+        "CastSheet.kt" to 1,
+        "HomeColourDialogs.kt" to 1,
+        "PlaylistEditing.kt" to 1,
+        "SettingsKit.kt" to 1,
+    )
+
+    @Test fun everyPickListIsOnTheList() = listed("pick list", ControlsPolicy.PICK_MARKS, pickMarks)
+
+    /** Rows given a control's role by hand (a whole row that switches, a cell of a choice bar): counted the same way. */
+    private val roles = mapOf(
+        "ArtistDiscovery.kt" to 1,
+        "CardScreens.kt" to 1,
+        "CastSheet.kt" to 1,
+        "GlassPieces.kt" to 4,
+        "HomeColourDialogs.kt" to 2,
+        "HomeSources.kt" to 2,
+        "Motion.kt" to 1,
+        "NoticeColours.kt" to 2,
+        "PlaylistEditing.kt" to 1,
+        "ProblemReportScreen.kt" to 1,
+        "RowSettingsParts.kt" to 3,
+        "SettingsKit.kt" to 2,
+        "SettingsPages.kt" to 1,
+        "ThemesScreen.kt" to 3,
+        "TvSetupSheet.kt" to 2,
+        "VibesScreens.kt" to 2,
+        "YourColour.kt" to 1,
+    )
+
+    @Test fun everyRowWithAControlsRoleIsOnTheList() = listed("row with a control's role", ControlsPolicy.ROLES, roles, ControlsPolicy::countRoles)
+
+    /** Each file has as many of a control as the list says: a new one is added to the list, with a review. */
+    private fun listed(what: String, names: String, list: Map<String, Int>, count: (String, String) -> Int = ControlsPolicy::count) {
+        val found = sources().associate { it.name to count(it.readText(), names) }.filterValues { it > 0 }
+        val differs = (found.keys + list.keys).sorted().filter { found[it] != list[it] }.map { "$it: ${found[it] ?: 0} in the code, ${list[it] ?: 0} on the list" }
+        if (differs.isNotEmpty()) {
+            fail(
+                "A $what was added or taken away. Controls are added with a review: follow docs/controls.md, then bring the list in " +
+                    "ControlsPolicyTest up to date.\n" + differs.joinToString("\n"),
+            )
+        }
+    }
+
+    @Test fun theCheckerFindsThem() {
+        val code = """
+            RadioButton(selected = on, onClick = null)
+            androidx.compose.material3.FilterChip(selected = on, onClick = {}, label = {})
+            AssistChip(onClick = {}, label = {})
+            BigRadioButton(colour, enabled = true) {}
+            SiansaChip(selected = on, onClick = {}, label = {})
+            // A RadioButton( in a comment is fine.
+            .selectable(on, role = Role.RadioButton) {}
+            SwitchRow("Shuffle", on) {}
+            fun SwitchRow(label: String, checked: Boolean) {}
+            Switch(checked = on, onCheckedChange = null)
+            SingleChoiceSegmentedButtonRow { }
+            SiansaSwitch(checked = on, onCheckedChange = null)
+        """.trimIndent()
+        assertEquals(listOf(1, 2, 3, 10, 11), ControlsPolicy.materialsOwn(code).map { it.first })
+        assertEquals(2, ControlsPolicy.count(code, ControlsPolicy.TOGGLES))
+        assertEquals(1, ControlsPolicy.countRoles(code, ControlsPolicy.ROLES))
+        // Words in a string or a block comment are not code.
+        assertEquals(0, ControlsPolicy.countRoles("val s = \"Role.Switch\"\n/* a Role.Checkbox here\n   and Role.Switch */", ControlsPolicy.ROLES))
+    }
+}
+
+internal object ControlsPolicy {
+    const val TOGGLES = "SiansaSwitch|SwitchRow|SwitchLine|StyleSwitchRow|BeatsUseSwitch"
+    const val CHOICE_BARS = "PickBar|GlassPickBar|MoodSegment|PickOne"
+    const val CHECKBOXES = "Checkbox"
+    const val PICK_MARKS = "PickMark"
+    const val ROLES = "RadioButton|Switch|Checkbox"
+
+    /** How many times [source] gives something one of [roles] by hand. */
+    fun countRoles(source: String, roles: String): Int {
+        val role = Regex("""\bRole\.($roles)\b""")
+        return codeOnly(source).split('\n').sumOf { l -> code(l)?.let { role.findAll(it).count() } ?: 0 }
+    }
+
+    private fun code(line: String): String? {
+        val t = line.trimStart()
+        if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("import ")) return null
+        return line.substringBefore("//")
+    }
+
+    /** [source] with its comments and the words inside its strings taken out, so only code is counted. */
+    private fun codeOnly(source: String): String =
+        source.replace(Regex("""/\*[\s\S]*?\*/""")) { m -> m.value.replace(Regex("[^\n]"), " ") }
+            .replace(Regex(""""(?:\\.|[^"\\\n])*""""), "\"\"")
+
+    private val materials = Regex("""(?<![A-Za-z0-9_])(?:androidx\.compose\.material3\.)?(RadioButton|AssistChip|SuggestionChip|InputChip|FilterChip|ElevatedAssistChip|ElevatedFilterChip|ElevatedSuggestionChip|TriStateCheckbox|Switch|SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow)\s*[({]""")
+
+    /** Material's own radio buttons and chips: line and text. */
+    fun materialsOwn(source: String): List<Pair<Int, String>> =
+        source.split('\n').mapIndexedNotNull { i, l -> code(l)?.takeIf { materials.containsMatchIn(it) }?.let { i + 1 to l.trim() } }
+
+    /** How many times [names] (a control's pieces) are used in [source], not counting where they are written. */
+    fun count(source: String, names: String): Int {
+        val call = Regex("""(?<![A-Za-z0-9_.])(?:$names)\(""")
+        return source.split('\n').sumOf { l -> code(l)?.takeIf { !Regex("""\bfun\b""").containsMatchIn(it) }?.let { call.findAll(it).count() } ?: 0 }
+    }
+}

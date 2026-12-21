@@ -2,6 +2,8 @@ package app.siansa.ui
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Tapping Home while on the Home page itself goes back to the top of it. From an album or mix opened from Home, or
@@ -18,3 +20,35 @@ object HomeScrollToTop {
 
 /** Whether the Home page should act on request [latest], having handled [handled]. */
 fun homeScrollPending(latest: Int, handled: Int): Boolean = latest > handled
+
+/**
+ * The same for the other tabs: tapping Your Library or Flow while on that page itself goes back to its top. Search has
+ * its own answer to the tap (it clears the search).
+ */
+fun tabTapScrollsToTop(currentRoute: String?, tapped: String): Boolean = tapped == currentRoute && tapped in TabScrollToTop.tabs
+
+/** Asks a tab's page to scroll back to its top ([tabTapScrollsToTop]). */
+object TabScrollToTop {
+    val tabs = setOf("library", "dscvr")
+    private val _requests = MutableStateFlow(emptyMap<String, Int>())
+    val requests: StateFlow<Map<String, Int>> = _requests
+    fun request(tab: String) { _requests.value = _requests.value + (tab to (_requests.value[tab] ?: 0) + 1) }
+}
+
+/**
+ * Takes the page of [tab] back to its top when its tab is tapped again: [toTop] is asked once per tap, and not for a
+ * tap made before the page was last opened.
+ */
+@androidx.compose.runtime.Composable
+fun OnTabTappedAgain(tab: String, toTop: suspend () -> Unit) {
+    val requests = androidx.compose.runtime.produceState(TabScrollToTop.requests.value[tab] ?: 0) {
+        TabScrollToTop.requests.collect { value = it[tab] ?: 0 }
+    }.value
+    // Not kept across a restart of the app: the count starts at 0 again then, and a kept one would swallow the first taps.
+    var handled by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(requests) }
+    androidx.compose.runtime.LaunchedEffect(requests) {
+        val pending = homeScrollPending(requests, handled)
+        handled = requests
+        if (pending) toTop()
+    }
+}
