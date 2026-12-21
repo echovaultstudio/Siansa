@@ -11,7 +11,7 @@ import java.io.File
  */
 class CommentPolicyTest {
     private val dated = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?,?\s+\(?\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)""")
-    private val said = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?\s*:\s*"""" + "|" + """(?i)\bthe\s+owner\s+(?:said|asked|wants|wanted)\b""")
+    private val said = Regex("""(?i)\bthe\s+owner(?:'s\s+\w+)?\s*:""" + "|" + """(?i)\bthe\s+owner\s+(?:said|asked|wants|wanted)\b""")
 
     // A comment wraps: a line break and the next line's comment mark count as one space.
     private val wrap = Regex("""\s*\n\s*(?://+|\*)?\s*""")
@@ -34,6 +34,7 @@ class CommentPolicyTest {
     @Test fun theCheckReadsAcrossAWrappedLine() {
         assertTrue(names("/**\n * A row (the\n * owner, 3 Nov).\n */"))
         assertTrue(names("// A row (the\n    // owner, 3 Nov)"))
+        assertTrue(names("// Tiles (the owner: keep them small)"))
         assertTrue(!names("// The owner of the mini player is the player started last."))
     }
 }
