@@ -1828,7 +1828,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // its bump. Not a favourite, a favourite, and an artist without songs of their own (no bump).
             Scene("artist_bar") {
                 Column(Modifier.padding(Space.Page)) {
-                    androidx.compose.material3.Text("12 releases · 140 songs")
+                    androidx.compose.material3.Text("12 releases · 140 songs", Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     listOf(false, true).forEach { on ->
                         app.siansa.ui.ArtistButtons(
                             heart = { app.siansa.ui.FavouriteHeart(on, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },

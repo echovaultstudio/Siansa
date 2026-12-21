@@ -599,22 +599,31 @@ fun PlayButtonRow(
  */
 @Composable
 internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Composable RowScope.() -> Unit = {}) {
-    // In a centred head the details and New picks sit together in the middle; otherwise the details fill the left.
-    val centred = LocalHeadCentred.current
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f, fill = !centred)) { CollectionByline(null, null, null, details) }
-        extra()
-        if (onNewPicks != null) {
-            TextButton(onClick = onNewPicks, modifier = Modifier.focusRing().testTag("newPicks")) {
-                Icon(Icons.Rounded.Refresh, null)
-                Spacer(Modifier.width(Space.Tight))
-                Text("New picks")
+    // In a centred head the details are in the middle with New picks under them, so a long line keeps the width;
+    // otherwise the details fill the left and New picks is at the right.
+    if (LocalHeadCentred.current) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            CollectionByline(null, null, null, details)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                extra()
+                if (onNewPicks != null) NewPicksButton(onNewPicks)
             }
         }
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { CollectionByline(null, null, null, details) }
+        extra()
+        if (onNewPicks != null) NewPicksButton(onNewPicks)
+    }
+}
+
+@Composable
+private fun NewPicksButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.focusRing().testTag("newPicks")) {
+        Icon(Icons.Rounded.Refresh, null)
+        Spacer(Modifier.width(Space.Tight))
+        Text("New picks")
     }
 }
 
