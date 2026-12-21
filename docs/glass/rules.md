@@ -98,10 +98,10 @@ too.
 - **A tile**: a cover with the Piece corner, the name and one line under it. An artist's is round, its words centred.
 - **A section**: its heading, 12 under it, then its content; 24 between sections.
 - **A page's top**, on an album, playlist, artist, mix, radio, card or book page: the picture large and centred over the
-  page's own soft colour, then the name, the line of details, a description and New picks, centred, then the Play
+  page's own soft colour, then the name, the line of details and a description, centred, then the Play
   bar (Play in its middle). The sort stays at the left, under the bar; an artist's release types are on the releases
-  heading. As the page scrolls, the head and the bar go behind the picture. A book page and a genre keep their own
-  layout.
+  heading. As the page scrolls, the head and the bar go behind the picture. A genre has the same; a book page keeps its
+  own layout.
 
 ## Sheets, dialogs and messages
 

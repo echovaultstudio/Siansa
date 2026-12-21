@@ -2255,8 +2255,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.GridSizeChips(6, Modifier.padding(Space.Page)) {}
                 }
             },
-            // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; and the line under a
-            // drawn cover with its heart and New picks, the same on radios, mood playlists and cards.
+            // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; a radio's details and its
+            // dock, the heart left of Play and New picks right of it (the same on mood playlists and cards); and a genre's
+            // dock, Play in its colour in the middle, the heart beside it.
             Scene("song_sort_and_picks") {
                 Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     // In a page's head under the dock: the details centred, the sort (the list's) at the left.
@@ -2265,8 +2266,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.CollectionByline(null, null, null, "Playlist · 100 songs · 6:41:38")
                             Box(Modifier.fillMaxWidth()) { app.siansa.ui.SongSortPicker(app.siansa.data.ListSort.DEFAULT, "Playlist order") {} }
                         }
-                        app.siansa.ui.PicksRow("Made for you · supercalifragilistic expialidocious sounds · 30 songs", onNewPicks = {})
-                        app.siansa.ui.PicksRow("Your card · 30 songs", onNewPicks = null)
+                        app.siansa.ui.CollectionByline(null, null, null, "Made for you · supercalifragilistic expialidocious sounds · 30 songs")
+                        // A radio's dock: the heart left of Play, New picks right of it.
+                        app.siansa.ui.ActionButtons(
+                            enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
+                        )
+                        app.siansa.ui.PlayDock(
+                            onPlus = {},
+                            heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
+                            play = { app.siansa.ui.BigRadioButton(Color(0xFFB0203A), enabled = true) {} },
+                        )
                     }
                 }
             },

@@ -266,12 +266,10 @@ fun PinnedCardScreen(nav: NavController, id: String) {
         showTitle = false,
         coverColour = colors.first,
         header = {
-            PicksRow(
-                listOfNotNull("Your card", c?.detail, content.valueOrNull()?.songs?.let { "${it.size} songs" }).joinToString(" · "),
-                // A new set only for cards from the library: a sound search gives the same answer again.
-                onNewPicks = if (c?.source == CardSource.LIBRARY) ({ round++ }) else null,
-            )
+            CollectionByline(null, null, null, listOfNotNull("Your card", c?.detail, content.valueOrNull()?.songs?.let { "${it.size} songs" }).joinToString(" · "))
         },
+        // A new set only for cards from the library: a sound search gives the same answer again.
+        onNewPicks = if (c?.source == CardSource.LIBRARY) ({ round++ }) else null,
     )
 }
 

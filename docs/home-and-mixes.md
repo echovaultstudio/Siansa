@@ -175,8 +175,8 @@ draws each tile's small picture that way.
 
 ### Pinning a shortcut
 
-**Pin to Home** in the **+** of an artist, album, playlist, mix, radio or your own card (the pin at the top of a genre
-or a book) puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
+**Pin to Home** in the **+** of an artist, album, playlist, mix, radio, genre or your own card (the pin at the top of a
+book) puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
 remove it in Shortcuts' cog. A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any
 other of Siansa Beats' or this phone's mixes, and its shortcut always opens the newest one. Pinned shortcuts beyond
 the tiles Shortcuts shows are kept, and show when you give it more rows.
@@ -440,9 +440,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Mood radios** are AudioMuse-AI sound searches, kept varied. Their page has the radio's name on its cover, and its
   Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
-- **New picks**, on the right of the line under the cover, picks the songs again, on every page that can: radios,
-  "More like" a playlist, mood playlists and cards.
-- **Favourite radios**: the heart on a radio's page (a mood radio, a genre, "More like" a playlist) keeps it in Your
+- **New picks** (⟳ on the bar, right of Play) picks the songs again, on every page that can: radios, "More like" a
+  playlist, mood playlists and cards.
+- **Favourite radios**: the heart on a radio's page (on the bar, left of Play) (a mood radio, a genre, "More like" a playlist) keeps it in Your
   Library under **Favourites**. Right after you heart one, **Make a Home card** makes a custom card of it, or pick it
   later under **Comes from › A favourite radio** in a card.
 - **On every page with a cover or a picture** (albums, playlists, mixes, radios, genres, liked songs, artists, books
@@ -452,8 +452,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   on the page; the bar has only the back arrow, the title and, on a few pages, their own button (a playlist's menu).
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
-  its Wikipedia article, linked under it. Under that, one line: how many songs it has on the left, and on the right
-  its heart beside its one button, the **radio** (round, in the genre's colour). The radio starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
+  its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (only **Pin to Home**,
+  as the genre is too long to queue or download whole), the heart, and **Play** in the middle, round in the genre's
+  colour. Play starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
   something else or add your own songs after it. A song there plays the list in the page's order from that song, up
   to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
   queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.

@@ -145,7 +145,7 @@ fun CollectionPage(
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
     // What Pin to Home in the +'s sheet puts in Home's Shortcuts: this page, or a mix by its kind
-    // ([app.siansa.data.shortcutRoute]); "" for no pin. A genre, with no +, has the pin in its title bar.
+    // ([app.siansa.data.shortcutRoute]); "" for no pin. A genre's + has only this.
     pinRoute: String? = null,
     // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
     // song (the genre page plays the list in order from it), and there's no Add all to queue or DJ mix.
@@ -157,11 +157,10 @@ fun CollectionPage(
     // A page whose cover Siansa draws (a radio, a mix): the cover's own colour, which Play takes with Dynamic colours
     //. Without it, or a [coverId], the page's [color] does.
     coverColour: Color? = null,
-    // With [playAs]: what stands left of its radio button, in the same row (a genre's song count, then its heart beside
-    // the radio: the radio no longer on the cover).
-    radioRow: @Composable RowScope.() -> Unit = { Spacer(Modifier.weight(1f)) },
-    // The heart beside Play on the dock (an album's); null for none.
+    // The heart beside Play on the dock (an album's, a radio's, a genre's); null for none.
     rowExtras: (@Composable () -> Unit)? = null,
+    // A new set of songs (a radio, a card): its button right of Play on the dock, where an album has Similar albums.
+    onNewPicks: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -279,10 +278,9 @@ fun CollectionPage(
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
                 radioColour = radioColour,
-                radioRow = radioRow,
                 // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
                 resume = resume,
-                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus,
+                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks,
             )
         }
         LazyColumn(
@@ -321,8 +319,8 @@ fun CollectionPage(
                     // The title and details under the picture, then the dock (style kit › Page buttons), then what
                     // belongs to the list (its sort). A genre's radio row stays under its details.
                     Spacer(Modifier.height(Space.Page))
-                    // With the dock, the head (title, details) is centred on it; a genre's head, beside its radio row, keeps left.
-                    val centred = playAs == null
+                    // The head (title, details) is centred on the dock under it.
+                    val centred = true
                     CompositionLocalProvider(LocalHeadCentred provides centred) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
                         if (showTitle) {
@@ -344,7 +342,7 @@ fun CollectionPage(
                         header()
                     }
                     }
-                    Spacer(Modifier.height(if (playAs == null) Space.Page else Space.Tight))
+                    Spacer(Modifier.height(Space.Page))
                     pageButtons()
                     Column(Modifier.fillMaxWidth()) { aboveList() }
                 }
@@ -398,8 +396,6 @@ fun CollectionPage(
         // its first song, which keeps the handle in view while you drag.
         // No Play and no heart up here: only what a page gives it (a playlist's menu).
         GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
-            // A genre's pin (its + has none): this page in Home's Shortcuts. Every other page pins from its +.
-            if (playAs != null) PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
             actions()
         })
     }
@@ -482,17 +478,24 @@ private fun ActionRow(
     resume: PlayResume? = null,
     playAs: ((first: Song?) -> Unit)? = null,
     radioColour: Color? = null,
-    radioRow: @Composable RowScope.() -> Unit = { Spacer(Modifier.weight(1f)) },
     rowExtras: (@Composable () -> Unit)? = null,
     onAlbumPlus: (() -> Unit)? = null,
+    onNewPicks: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
-    // A list too long to play whole (a genre): one button, its radio, in the page's own colour.
+    // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour playing its radio;
+    // its + has only Pin to Home, as the list is too long to queue, download or add whole.
     if (playAs != null) {
-        PlayButtonRow {
-            radioRow()
-            BigRadioButton(radioColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() }
-        }
+        var pinSheet by remember { mutableStateOf(false) }
+        if (pinSheet) PageActionsSheet(
+            title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = songs,
+            onDismiss = { pinSheet = false }, wholeList = false, logTag = "Genre",
+        )
+        PlayDock(
+            onPlus = { pinSheet = true },
+            heart = rowExtras,
+            play = { BigRadioButton(radioColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() } },
+        )
         return
     }
     var saving by remember { mutableStateOf(false) }
@@ -516,6 +519,7 @@ private fun ActionRow(
         enabled = songs.isNotEmpty(),
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
+        onNewPicks = onNewPicks,
         heart = rowExtras,
         onShuffle = { graph.player.play(songs, shuffle = true); onPlayed() },
         // Play continues where you stopped, when you did (issue #965); held, it starts from the top.
@@ -541,6 +545,8 @@ internal fun ActionButtons(
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
     onSimilar: (() -> Unit)? = null,
+    // In Similar's place, with none: a new set of songs (a radio, a card).
+    onNewPicks: (() -> Unit)? = null,
     // The heart beside Play on the left (an album's); null for none (a playlist, a mix).
     heart: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
@@ -559,6 +565,12 @@ internal fun ActionButtons(
                 // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
                 IconButton(onClick = open, modifier = Modifier.testTag("findSimilarAlbums")) {
                     Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+        } ?: onNewPicks?.let { pick ->
+            {
+                IconButton(onClick = pick, modifier = Modifier.testTag("newPicks")) {
+                    Icon(Icons.Rounded.Refresh, "New picks", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
                 }
             }
         },
@@ -595,42 +607,7 @@ fun PlayButtonRow(
     )
 }
 
-/**
- * A page's details on the left and, on the right, what it can do with them: [extra] (a radio's heart), then New picks
- * when the page can pick again. One row for every page that picks songs (radios, mood playlists, cards;
- * they had "New picks", "Again" and an arrow in the title bar).
- */
-@Composable
-internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Composable RowScope.() -> Unit = {}) {
-    // In a centred head the details are in the middle with New picks under them, so a long line keeps the width;
-    // otherwise the details fill the left and New picks is at the right.
-    if (LocalHeadCentred.current) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            CollectionByline(null, null, null, details)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                extra()
-                if (onNewPicks != null) NewPicksButton(onNewPicks)
-            }
-        }
-        return
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { CollectionByline(null, null, null, details) }
-        extra()
-        if (onNewPicks != null) NewPicksButton(onNewPicks)
-    }
-}
-
-@Composable
-private fun NewPicksButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.focusRing().testTag("newPicks")) {
-        Icon(Icons.Rounded.Refresh, null)
-        Spacer(Modifier.width(Space.Tight))
-        Text("New picks")
-    }
-}
-
-/** A genre page's one button: its radio, round as Play, in the genre's [colour]. */
+/** A genre page's Play, in the dock's middle: round, in the genre's [colour]; it plays the genre's radio. */
 @Composable
 fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
     Box(
@@ -642,7 +619,7 @@ fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
             .testTag("genreRadioButton"),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Radio, "Start the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
+        Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
     }
 }
 
