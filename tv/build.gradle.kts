@@ -130,12 +130,12 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.palette:palette-ktx:1.1.0")
 
-    implementation("androidx.media3:media3-exoplayer:1.9.0")
-    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
-    implementation("androidx.media3:media3-session:1.9.0")
-    implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
-    implementation("androidx.media3:media3-database:1.9.0")
-    implementation("androidx.media3:media3-cast:1.9.0")
+    implementation("androidx.media3:media3-exoplayer:1.9.5")
+    implementation("androidx.media3:media3-exoplayer-hls:1.9.5")
+    implementation("androidx.media3:media3-session:1.9.5")
+    implementation("androidx.media3:media3-datasource-okhttp:1.9.5")
+    implementation("androidx.media3:media3-database:1.9.5")
+    implementation("androidx.media3:media3-cast:1.9.5")
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
 
