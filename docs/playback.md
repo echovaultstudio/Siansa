@@ -59,7 +59,7 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 
 ## Downloads
 
-**Settings › Storage › Downloads** (or **Download** in an album's ⊕, or the download button on a playlist): music you download stays on the phone
+**Settings › Storage › Downloads** (or **Download** in the **+** of an artist, album, playlist or mix): music you download stays on the phone
 and plays without a connection. It isn't part of the song cache and is never removed by itself.
 
 - **Download on Wi-Fi only** (on by default).
@@ -377,7 +377,7 @@ on. With Android's animations off they stand still.
 
 Hold a song in any list (the phone buzzes), or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
 **Add to playlist**, **Start a mix**, **Song path** and **Similar songs** and **Similar albums** (with Siansa Beats),
-its download, and the way to its album, artist and details. It looks like an album's **⊕** card. The queue and your
+its download, and the way to its album, artist and details. It looks like an album's **+** card. The queue and your
 playlists add their own lines to it, such as **Remove from queue**.
 
 Pull up from now playing, or tap the queue button, for the queue. Tapping a song in an album, a playlist or any list
@@ -435,7 +435,7 @@ Player › About this song**.
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
 tap the rating again to take it off. The stars show in **About this song**, on now playing's second page, and
 under the title as well if you switch that on. A song's card (hold it, or tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
-Albums can be rated as well, from the **⊕** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
+Albums can be rated as well, from the **+** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 
 Ratings are kept on your server with `setRating`, so other apps see them, and Siansa shows what the server has (a copy
 on the phone shows at once and offline). A rating needs the connection: if the server can't be reached, the stars go

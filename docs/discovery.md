@@ -113,12 +113,13 @@ like it do that album's songs come.) Nor does it add another version (live, rema
 
 From a song's menu: **Similar songs** and **Similar albums**. On an artist's page: **Fans also like**.
 
-On an album's page, the buttons under its details: **add to a playlist** (the plus), **Download** and the album's
-**heart** (a favourite album) on the left, **Similar albums** (with AudioMuse-AI), **Shuffle** and **Play** on the right.
+On an album's page, the buttons under its picture: the **+** and the album's **heart** (a favourite album) on the left,
+**Play** in the middle, **Similar albums** (with AudioMuse-AI) and **Shuffle** on the right.
 
 - **Play** carries on where you stopped, when you left the album part way: a ring round it shows how far you got,
   and the details line says **Continue from 8**. Press and hold Play to start from the first song instead.
-- The **plus** adds the whole album to a playlist you pick.
+- The **+** opens the page's sheet: **Pin to Home**, **Download**, **Add to queue** and **Add to playlist**, then
+  the album's own lines.
 - **Shuffle** plays the album shuffled.
 
 While you slide, the cover says **DJ mix**, as in now playing, and the rest of the page dims. Once your finger is on

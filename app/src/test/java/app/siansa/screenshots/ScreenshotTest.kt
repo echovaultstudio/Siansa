@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.SwapVert
@@ -967,7 +968,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Holding an album's cover: its card, with a long name.
-            // The album's ⊕ (issue #1331): your rating, the queue, playlists, its download and its images, with a long name.
+            // The album's + (issue #1331): Pin to Home, its download, the queue, playlists, then Play next, your rating and its
+            // images, with a long name.
             Scene("album_actions") {
                 Column {
                     val album = app.siansa.data.Album("al1", "Grand Theft Auto VI: The Album (Original Soundtrack, Deluxe Edition)", "Various Artists", year = 2026)
@@ -975,7 +977,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
                     }) {
                         app.siansa.ui.AlbumActions(album, 24, stars = 4, download = app.siansa.ui.AlbumDownload(true, 9, 24),
-                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {})
+                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {}, pinned = false)
                     }
                 }
             },
@@ -1822,20 +1824,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // An album's details with "Continue from 8", and its bar (issue #965, the layout): at rest; continuing (a ring
             // round Play); sliding shuffle onto Play (the rest dims, Play a record); while the album's DJ mix plays; and DJ mix
             // on the cover, on Play and before.
-            // An artist's bar: the heart on the left, in line with the details; Radio, Shuffle and Play
-            // on the right. Not a favourite, a favourite, and an artist without songs of their own.
+            // An artist's dock (style kit › Page buttons): + and the heart on the left, Radio and Shuffle on the right, Play in
+            // its bump. Not a favourite, a favourite, and an artist without songs of their own (no bump).
             Scene("artist_bar") {
                 Column(Modifier.padding(Space.Page)) {
                     androidx.compose.material3.Text("12 releases · 140 songs")
                     listOf(false, true).forEach { on ->
                         app.siansa.ui.ArtistButtons(
-                            heart = { m -> app.siansa.ui.FavouriteHeart(on, m, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
-                            onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
+                            heart = { app.siansa.ui.FavouriteHeart(on, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                            onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                         )
                     }
                     app.siansa.ui.ArtistButtons(
-                        heart = { m -> app.siansa.ui.FavouriteHeart(false, m, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
-                        onRadio = {}, onShuffle = null, playing = false, onPlay = null,
+                        heart = { app.siansa.ui.FavouriteHeart(false, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                        onPlus = {}, onRadio = {}, onShuffle = null, playing = false, onPlay = null,
                     )
                 }
             },
@@ -1850,8 +1852,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Box(Modifier.fillMaxWidth().background(page).padding(horizontal = Space.Page)) {
                             app.siansa.ui.WithAccent(colours.controls, colours.onControls) {
                                 app.siansa.ui.ArtistButtons(
-                                    heart = { m -> app.siansa.ui.FavouriteHeart(false, m, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
-                                    onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
+                                    heart = { app.siansa.ui.FavouriteHeart(false, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                                    onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                                 )
                             }
                         }
@@ -1988,15 +1990,41 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The dock on an album (+, heart | similar, Shuffle), continuing (a ring round Play), on a playlist or mix (+ |
+            // Shuffle), and an album without similar albums (an empty place keeps Play in the middle). Glass, then solid
+            // (the Design lab's Surfaces).
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     app.siansa.ui.CollectionByline("Thornhill", null, null, "Album · 2019", note = "Continue from 8")
-                    val download: @Composable () -> Unit = { androidx.compose.material3.Icon(Icons.Rounded.DownloadForOffline, "Download", Modifier.size(28.dp)) }
-                    // The album's heart beside Download, off and on.
                     val heart: @Composable () -> Unit = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite", Modifier.size(28.dp)) } }
-                    app.siansa.ui.ActionButtons(enabled = true, onQueue = {}, download = download, onSimilar = {}, onShuffle = {}, onPlay = {}, albumBar = true, onAddToPlaylist = {}, rowExtras = heart)
-                    app.siansa.ui.ActionButtons(enabled = true, onQueue = {}, download = download, onSimilar = {}, onShuffle = {}, onPlay = {}, albumBar = true, onAddToPlaylist = {}, rowExtras = heart,
-                        resume = app.siansa.ui.PlayResume(9, "10") to 24)
+                    listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart)
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart,
+                                    resume = app.siansa.ui.PlayResume(9, "10") to 24)
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, heart = heart)
+                            }
+                        }
+                    }
+                }
+            },
+            // The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue, Add to playlist on every page,
+            // here a mix's, pinned, with its own Save as playlist, and a long name.
+            Scene("page_actions") {
+                Column {
+                    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
+                        androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF9B7BF0)))
+                    }) {
+                        app.siansa.ui.PageActions(
+                            "Late Night Drive: Deep Cuts, Slow Burners and Everything In Between", "42 songs", null, false,
+                            pinned = true, download = app.siansa.ui.AlbumDownload(false, 0, 42),
+                            onPin = {}, onDownload = {}, onQueue = {}, onPlaylist = {},
+                        ) {
+                            app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
+                        }
+                    }
                 }
             },
             // Now playing's dynamic colours (issue #970): a seek bar and Play in each cover's colour, on its backdrop; a cool

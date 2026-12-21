@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.offlineItem
 import app.siansa.data.versionLabels
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.WindowInsets
@@ -335,17 +336,26 @@ private fun ArtistContent(nav: NavController, id: String) {
                 full {
                     // Straight under the picture, the release types close below.
                     Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
-                        // The layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
-                        // album's similar albums, shuffle and Play.
+                        // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
+                        // Play in the middle; the +'s sheet has Pin to Home, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
+                        var sheet by remember { mutableStateOf(false) }
+                        if (sheet) PageActionsSheet(
+                            title = p.artist.name,
+                            details = about,
+                            cover = artistCover ?: "ar-${p.artist.id}",
+                            pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
+                            // Their own releases download as the artist, so a refresh brings new ones. Credited songs alone
+                            // download one by one: the artist's item holds only their own releases.
+                            offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
+                            songs = playable,
+                            onDismiss = { sheet = false },
+                            roundCover = true,
+                            logTag = "Artist",
+                        )
                         ArtistButtons(
-                            // The pin beside the heart: the artist in Home's Shortcuts.
-                            heart = { m ->
-                                Row(m, verticalAlignment = Alignment.CenterVertically) {
-                                    FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
-                                    PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
-                                }
-                            },
+                            heart = { FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE) },
+                            onPlus = { sheet = true },
                             // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
                             onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
                             onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
@@ -634,14 +644,15 @@ private fun SimilarRow(similar: List<SimilarArtist>, nav: NavController) {
 }
 
 /**
- * The artist page's button row: the heart to make the artist a favourite (issue #397) on the left, its drawing in line
- * with the text above; Radio, Shuffle and Play on the right, on one line. Without songs, only the heart and Radio.
- * With Dynamic colours, only Play takes the picture's colours ([playColours]); Radio and Shuffle are the page's text
- * colour, and the heart is red only for a favourite.
+ * The artist page's buttons, as every page's ([PlayDock], style kit › Page buttons): + (its sheet) and the heart to make
+ * the artist a favourite (issue #397) on the left, the radio and Shuffle on the right, Play in the middle. Without
+ * songs, no Shuffle and no Play: the bar has no bump. With Dynamic colours, only Play takes the picture's colours
+ * ([playColours]); the rest are the page's text colour, and the heart is red only for a favourite.
  */
 @Composable
 internal fun ArtistButtons(
-    heart: @Composable (Modifier) -> Unit,
+    heart: @Composable () -> Unit,
+    onPlus: () -> Unit,
     onRadio: () -> Unit,
     onShuffle: (() -> Unit)?,
     playing: Boolean,
@@ -650,22 +661,22 @@ internal fun ArtistButtons(
     below: Dp = Space.BelowPlayButton,
 ) {
     val plain = MaterialTheme.colorScheme.onSurface
-    PlayButtonRow(below = below) {
-        heart(Modifier.offset(x = -ICON_INSET))  // spacing: exact (the heart in line with the text above)
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
-            Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
-        }
-        if (onShuffle != null) {
-            IconButton(onClick = onShuffle, modifier = Modifier.testTag("shuffleAll")) {
-                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = plain, modifier = Modifier.size(IconSize.Big))
+    PlayDock(
+        onPlus = onPlus,
+        heart = heart,
+        similar = {
+            IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
+                Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
             }
-        }
-        if (onPlay != null) {
-            Spacer(Modifier.width(Space.Small))
-            WithAccent(playColours?.controls, playColours?.onControls) {
-                BigPlayButton(enabled = true, playing = playing, onPlay = onPlay)
+        },
+        onShuffle = onShuffle,
+        play = onPlay?.let { play ->
+            {
+                WithAccent(playColours?.controls, playColours?.onControls) {
+                    BigPlayButton(enabled = true, playing = playing, onPlay = play)
+                }
             }
-        }
-    }
+        },
+        below = below,
+    )
 }
