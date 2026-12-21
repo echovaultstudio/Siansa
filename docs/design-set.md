@@ -138,7 +138,7 @@ Play stays in the middle and + and Shuffle stay where they are on every other pa
 solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
-The page's head sits under the picture, centred: the name, the line under it (the artist, year and songs,
+On an album, playlist, mix, radio or card page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
 **Continue from 8**), a description, and **New picks** under the details. The bar comes after it, then what belongs
 to the list, at the left edge: the sort, the songs and the sections. A genre, with its radio row, keeps its head at the
 left. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is

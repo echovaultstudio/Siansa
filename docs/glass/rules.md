@@ -175,10 +175,10 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **Surfaces are one choice** (the Design lab's Surfaces, Glass or Solid) for every box, tile, pill and chip: a box is
   `glassBoxFill` with `glassBoxEdge` (or `Modifier.glassBox`), a pill `glassPillFill`, a chip `SiansaChip`.
   `SurfacePolicyTest` fails on one filled by hand. **The font** is set once, at the app's root.
-- **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): an artist's release types, Your Library's
-  filters, Home's notices and source chips. A row with more than fits fades out at its end; there is no arrow.
-- **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
-  Play colour (the picture's, with Dynamic colours), so the two match. "Show more" stays a word.
+- **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): Your Library's filters, Home's notices
+  and source chips. A row with more than fits fades out at its end; there is no arrow.
+- **Release types** are a heading, not pills: what shows (**All releases ▾**) in the heading's own words, with the grid
+  / list switch at its end; tapped, a pick list of the types with their counts. "Show more" stays a word.
 - **A row of pills that goes on off the right edge** fades itself out there (`fadesOutAtEnd`). Never a strip of the
   page's colour laid over it: the page behind is rarely one colour.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them

@@ -241,6 +241,8 @@ private fun ArtistContent(nav: NavController, id: String) {
     // Where the heading is in the grid: after the picture, the buttons and Popular, so it moves with them. Set as the
     // grid's items are listed.
     val headingAt = remember { intArrayOf(Int.MAX_VALUE) }
+    // Releases as a grid or a list (issue #289): switched on the releases heading, pinned or not.
+    var releasesGrid by rememberGridMode("artist")
     val density = LocalDensity.current
     val barPx = WindowInsets.statusBars.getTop(density) + with(density) { HERO_TITLE_BAR.toPx() }
     val tabsPinned by remember(types.isNotEmpty(), barPx) {
@@ -291,7 +293,10 @@ private fun ArtistContent(nav: NavController, id: String) {
         onBack = { nav.popBackStack() },
         color = tint,
         pinned = if (tabsPinned) ({
-            ReleaseTypeHeading(types, type, typeCounts, Modifier.padding(vertical = Space.Tight), ink = androidx.compose.ui.graphics.Color.White) { choose(it) }
+            ReleaseTypeHeading(
+                types, type, typeCounts, Modifier.padding(vertical = Space.Tight), ink = androidx.compose.ui.graphics.Color.White,
+                trailing = { GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }) },
+            ) { choose(it) }
         }) else null,
         // How many releases and songs, under the name, not in a band of its own.
         about = about,
@@ -326,7 +331,6 @@ private fun ArtistContent(nav: NavController, id: String) {
         fun albumLine(album: Album) = listOfNotNull(album.year?.toString(), versions[album.id]).joinToString(" · ")
 
         val shownGroups = onlyReleaseType(groups, type)
-        var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
         // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).

@@ -133,7 +133,8 @@ On an artist's page, the picture is at the top with the artist's name and how ma
 on it. Straight under it are the buttons: the **heart** on the left makes the artist a favourite (in your server too);
 **Radio**, **Shuffle** and **Play** on the right.
 
-The releases have a heading that says what shows: **All releases ▾**, with the grid / list switch at its end. Tap it
+With more than one type of release, the releases have a heading that says what shows: **All releases ▾**, with the
+grid / list switch at its end (with one type, its title and the switch are there instead). Tap it
 for a list of the types the artist has (**Albums**, **EPs**, **Singles**, **Live**, **DJ-mixes**…), each with how many
 there are, and pick one to see only those releases. **All releases** shows the whole page: popular songs, every
 release (each type under its own title), **Appears on**, **About** and **Fans also like**. As you scroll down, the
