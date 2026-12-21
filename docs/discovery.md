@@ -139,7 +139,7 @@ for a list of the types the artist has (**Albums**, **EPs**, **Singles**, **Live
 there are, and pick one to see only those releases. **All releases** shows the whole page: popular songs, every
 release (each type under its own title), **Appears on**, **About** and **Fans also like**. As you scroll down, the
 page slides softly over the artist's picture, the buttons fade out going up into it, and the releases heading stays
-pinned under the title bar once it gets there. The artist's name, large at the foot of the picture with their releases and songs under it, moves
+pinned under the title bar once it gets there (with one type, its title scrolls away with the page). The artist's name, large at the foot of the picture with their releases and songs under it, moves
 up with the page (both of them, never behind it); as the name goes under the
 title bar it fades out and the bar comes in, in one step: a flat bar in the picture's colour with a thin line under it,
 the name small in its middle; the page is cut clean at that line. Scroll back and it all goes the other way. The heart and Play stay on the

@@ -99,7 +99,7 @@ too.
 - **A section**: its heading, 12 under it, then its content; 24 between sections.
 - **A page's top**, on an album, playlist, artist, mix, radio, card or book page: the picture large and centred over the
   page's own soft colour, then the name, the line of details and a description, centred, then the Play
-  bar (Play in its middle). The sort stays at the left, under the bar; an artist's release types are on the releases
+  bar (Play in its middle; on a radio or card, New picks right of it). The sort stays at the left, under the bar; an artist's release types are on the releases
   heading. As the page scrolls, the head and the bar go behind the picture. A genre has the same; a book page keeps its
   own layout.
 

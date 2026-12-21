@@ -488,7 +488,8 @@ private fun ActionRow(
     if (playAs != null) {
         var pinSheet by remember { mutableStateOf(false) }
         if (pinSheet) PageActionsSheet(
-            title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = songs,
+            // No songs: only Pin to Home shows, and a genre's whole list needs no download state worked out.
+            title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = emptyList(),
             onDismiss = { pinSheet = false }, wholeList = false, logTag = "Genre",
         )
         PlayDock(
