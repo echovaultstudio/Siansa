@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The TV's Siansa logo without its half circles (the owner, 14 Nov): the sound bars and their reflection, as in
+<!-- The TV's Siansa logo without its half circles: the sound bars and their reflection, as in
      app/src/main/res/drawable/ic_launcher_foreground.xml. The half circles are drawn by TvBrand, so they can turn round
      the bars like a record while a DJ mix plays. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

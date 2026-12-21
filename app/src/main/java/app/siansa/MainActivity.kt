@@ -1,5 +1,9 @@
 package app.siansa
 
+import androidx.compose.runtime.remember
+import app.siansa.data.cover
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Intent
 import android.graphics.Color
 import app.siansa.pairing.PhonePairing
@@ -68,13 +72,17 @@ class MainActivity : ComponentActivity() {
                     bars.show(WindowInsetsCompat.Type.statusBars())
                 }
             }
+            // Only the cover of what's playing, so the root isn't composed again as a song plays on.
+            val playingCover by remember(graph) { graph.player.state.map { it.current?.cover }.distinctUntilChanged() }.collectAsStateWithLifecycle(null)
             CompositionLocalProvider(
                 LocalGraph provides graph,
-                // Cards coloured by their songs' moods read them through the graph (the owner, 20 Nov).
+                app.siansa.ui.LocalPlayingCover provides playingCover,
+                // Cards coloured by their songs' moods read them through the graph.
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
                 app.siansa.ui.LocalGlassLook provides glassLook,
             ) {
-                SiansaTheme(choice) {
+                // The look's font for every page, sheet and dialog, set once here.
+                SiansaTheme(choice) { app.siansa.ui.GlassType {
                     // Hidden: the pages move up into the bar's space, but stay clear of a camera cut-out there.
                     val root = if (topBar == TopBarStyle.HIDDEN) {
                         Modifier.fillMaxSize().background(ComposeColor.Black).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
@@ -88,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(ComposeColor.Black).testTag("blackTopBar"))
                         }
                     }
-                }
+                } }
             }
         }
     }

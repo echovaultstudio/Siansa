@@ -48,7 +48,7 @@ import kotlin.math.pow
 
 /**
  * The title bar of every page with a cover or a picture at its top: an album, a playlist, a mix, a radio, liked
- * songs, an artist, a book, a podcast (the owner, 15 Nov: the title sliding into a solid bar looked clunky, and Play
+ * songs, an artist, a book, a podcast (the title sliding into a solid bar looked clunky, and Play
  * and the heart shouldn't be up there). Nothing travels. As the page's own title goes under the bar, three things come
  * in together, on one number ([step]):
  *

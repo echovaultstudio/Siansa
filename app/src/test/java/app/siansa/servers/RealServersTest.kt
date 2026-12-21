@@ -166,7 +166,7 @@ class RealServersTest(private val server: String) {
     }
 
     /**
-     * What the phone's cover cache relies on (the owner, 11 Nov). A cover the server has can be told from its stand-in
+     * What the phone's cover cache relies on. A cover the server has can be told from its stand-in
      * for one it hasn't: Navidrome sends its placeholder as a picture marked "don't keep" with no version, which the
      * app shows but never keeps (StandIns); Emby and Jellyfin say 404. And a changed cover can be noticed: Navidrome
      * answers "still this one" (304) to the version it gave, Emby and Jellyfin give each picture a tag.

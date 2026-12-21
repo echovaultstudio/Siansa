@@ -12,9 +12,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**
- * What goes into your mixes from Siansa Beats (0.56; the owner, 17 Nov: "a settings page so the user can adjust what
- * should be contained or left out from the mixes. Make settings or toggles for everything that is currently
- * automatically chosen"). Kept by Siansa Beats for each listener, and changed the same from its own Mixes page. Each
+ * What goes into your mixes from Siansa Beats (0.56). Kept by Siansa Beats for each listener, and changed the same from its own Mixes page. Each
  * setting comes described by Siansa Beats (what kind it is, its limits, its words), so a new one shows here by itself.
  * The settings are drawn in [PARTS], as its Mix settings page draws them (0.63).
  */
@@ -34,8 +32,7 @@ class BeatsMixSettings(
         fun value(name: String): Value? = values[name]
 
         /**
-         * The settings in parts of one line each, as Siansa Beats' Mix settings page has them (0.63; the owner, 22 Nov:
-         * "100% organised and not bloated and easy to understand"): only the lines with a setting Siansa Beats has,
+         * The settings in parts of one line each, as Siansa Beats' Mix settings page has them (0.63): only the lines with a setting Siansa Beats has,
          * and any setting without a line last, under "More".
          */
         fun parts(): List<Part> {
@@ -109,8 +106,7 @@ class BeatsMixSettings(
     }
 
     /**
-     * [user]'s mixes made again now, a new pick from the same songs and settings (Siansa Beats 0.60.4, the owner, 20 Nov:
-     * a button to make them again after changing how they're made): how many times today.
+     * [user]'s mixes made again now, a new pick from the same songs and settings (Siansa Beats 0.60.4, a button to make them again after changing how they're made): how many times today.
      */
     suspend fun again(user: String, zone: String): Int {
         val body = buildJsonObject { put("user", user); put("tz", zone) }
@@ -128,7 +124,7 @@ class BeatsMixSettings(
                 Line("repeat", "On repeat", "repeat", listOf("repeat_days")),
                 Line("rediscover", "Rediscover", "rediscover", listOf("forgotten_days")),
                 Line("new", "New for you", "new", emptyList()),
-                // As Siansa Beats' own page has them (the owner, 1 Dec: "Unity is still an issue"): they were under More.
+                // As Siansa Beats' own page has them: they were under More.
                 Line("sound", "Your sound", "sound", emptyList()),
                 Line("deep", "Deep cuts", "deep", emptyList()),
                 Line("forgotten", "Forgotten artists", "forgotten", listOf("forgotten_days")),

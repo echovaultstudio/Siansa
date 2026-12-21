@@ -127,7 +127,7 @@ internal fun ColorScheme.withSurfaces(surfaces: SurfaceColour, dark: Boolean): C
 }
 
 /**
- * The boxes' colour (the owner, 6 Dec): cards, sheets, menus and bars. [MATCH] keeps the background's own tint;
+ * The boxes' colour: cards, sheets, menus and bars. [MATCH] keeps the background's own tint;
  * the greys tint them as [SurfaceColour] tints the pages; [ACCENT] gives them a touch of the accent.
  */
 enum class BoxColour(val label: String, val hue: Float = 0f, val saturation: Float = 0f) {
@@ -306,8 +306,7 @@ private fun ColorScheme.withSelection(selected: Color): ColorScheme =
     copy(secondaryContainer = selected, onSecondaryContainer = onSelectionColourOf(selected))
 
 /**
- * [this] with everything Material draws as on, focused or pressable in [accent] (issue #1727; the owner, 14 Dec 2026:
- * "activated stuff like search bar takes on theme colour instead of accent"). A text field's line and cursor, a
+ * [this] with everything Material draws as on, focused or pressable in [accent] (issue #1727). A text field's line and cursor, a
  * switch, a slider, a tick box, a loading ring and a text button all take the scheme's `primary`, which was the
  * theme's colour: with the Ocean theme and the Amber accent a page showed blue and amber as "on". The theme now only
  * tints pages and boxes; the theme's own colour is still [ThemeAccent].
@@ -347,7 +346,7 @@ data class ThemeChoice(
     val selection: SelectionColour = SelectionColour.DEFAULT,
     /** The background, and the boxes while they match it (issue #761). */
     val surfaces: SurfaceColour = SurfaceColour.GREY,
-    /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline (the owner, 6 Dec). */
+    /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline. */
     val boxes: BoxColour = BoxColour.MATCH,
     val boxLight: Int = app.siansa.data.DEFAULT_BOX_LIGHT,
     val outline: Boolean = false,
@@ -363,7 +362,7 @@ data class ThemeChoice(
 internal fun ColorScheme.withParts(choice: ThemeChoice, dark: Boolean, accent: Color): ColorScheme =
     withBoxes(choice.boxes, choice.boxLight, dark, accent).withText(choice.text, dark)
 
-/** A thin line around a box, when the theme's Outline is on (Settings › Theme › Boxes). */
+/** A thin line around a box, when the theme's Outline is on (Settings › Design lab › Colours › Boxes). */
 @Composable
 fun Modifier.boxOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
     if (LocalChoice.current.outline) border(BOX_OUTLINE, MaterialTheme.colorScheme.outline.copy(alpha = BOX_OUTLINE_ALPHA), shape) else this

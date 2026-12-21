@@ -16,7 +16,7 @@ class GlassLookTest {
         assertEquals(GlassLook.Default, GlassLook.parse(""))
         assertEquals(GlassLook.Default, GlassLook.parse("50,60,50"))
         assertEquals(GlassLook.Default, GlassLook.parse("50,sixty,50,35,25"))
-        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,7"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,0,0,1,0,50,7"))
     }
 
     @Test fun `Siansa's own look is the one tuned on a phone`() {
@@ -75,4 +75,27 @@ class GlassLookTest {
 
     private fun luminance(grey: Float): Float = if (grey <= 0.04045f) grey / 12.92f else ((grey + 0.055f) / 1.055f).pow(2.4f)
     private fun contrast(lighter: Float, darker: Float): Float = (lighter + 0.05f) / (darker + 0.05f)
+
+    @Test fun `a look kept before the newer choices takes Siansa's own for them`() {
+        val old = GlassLook.parse("10,20,30,40,50,1,2")
+        assertEquals(PillStyle.GLASS, old.pills)
+        assertEquals(PageTop.SONG, old.pageTop)
+        assertEquals(true, old.artistCarry)
+        assertEquals(PlayingBackground.BLUR, old.playingBackground)
+        assertEquals(GlassLook.PLAYING_AMOUNT, old.playingAmount)
+    }
+
+    @Test fun `the newer choices are kept and read back`() {
+        val look = GlassLook(pills = PillStyle.SOLID, pageTop = PageTop.NONE, artistCarry = false, playingBackground = PlayingBackground.GLOW, playingAmount = 80)
+        assertEquals(look, GlassLook.parse(look.format()))
+        assertEquals(PlayingBackground.BLUR, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,9,50").playingBackground)
+        assertEquals(100, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,0,400").playingAmount)
+    }
+
+    // Each is kept by its place in its list: one that moved would change every kept look.
+    @Test fun `the newer choices keep their places`() {
+        assertEquals(listOf("GLASS", "SOLID"), PillStyle.entries.map { it.name })
+        assertEquals(listOf("SONG", "THEME", "NONE"), PageTop.entries.map { it.name })
+        assertEquals(listOf("BLUR", "GRADIENT", "GLOW", "REFLECTION"), PlayingBackground.entries.map { it.name })
+    }
 }

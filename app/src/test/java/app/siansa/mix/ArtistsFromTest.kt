@@ -3,7 +3,7 @@ package app.siansa.mix
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Whose artists Home's Artist radios are (the owner, 26 Nov: "replace artists radios with ones beats suggest?"). */
+/** Whose artists Home's Artist radios are. */
 class ArtistsFromTest {
     private val mine = (1..10).map { "m$it" }
     private val beats = listOf("b1", "b2", "b3", "m2")

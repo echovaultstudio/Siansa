@@ -170,7 +170,7 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
         }
     }
 
-    // Dynamic colours (the owner, 10 Nov: books and podcasts too): the seek bar, Play and the rest in the cover's colour,
+    // Dynamic colours (books and podcasts too): the seek bar, Play and the rest in the cover's colour,
     // standing out from the blurred cover behind them, as the music's now playing.
     val dynamic = rememberDynamicColours(book?.cover, settings.dynamicColours, where = "Book player")
     WithAccent(dynamic?.controls, dynamic?.onControls) {
@@ -555,7 +555,7 @@ private val SIDE_WIDTH = 72.dp
 @Composable
 internal fun BookMiniPlayer(
     state: BookPlayerState,
-    /** With the floating bar: a glass pill like the music one (the owner, 5 Dec), not the classic card. */
+    /** With the floating bar: a glass pill like the music one, not the classic card. */
     floating: FloatingMini? = null,
     onOpen: () -> Unit,
 ) {

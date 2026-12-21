@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Flow's mood pad (the owner's pick, 15 Nov): its names, colours and the sounds and genres picked with +. */
+/** Flow's mood pad (the pick): its names, colours and the sounds and genres picked with +. */
 class FlowMoodTest {
     private fun at(energy: Int, tempo: Int) = FlowMood.name(FlowMood.at(energy), FlowMood.at(tempo))
 
@@ -123,7 +123,7 @@ class FlowMoodTest {
         assertEquals("Easy groove with jazz and piano", FlowMood.title(VibeTuning(energy = -1, tempo = 1, sounds = listOf(SoundDial("Jazz", 3, genre = true), SoundDial("vocals", -3), SoundDial("piano", 3), SoundDial("guitar", 3)))))
     }
 
-    /** The owner, 15 Nov: "more progressive metal" on a calm search got a downtempo song. A picked genre comes first. */
+    /** on a calm search got a downtempo song. A picked genre comes first. */
     @Test fun aPickedGenreComesFirstAndALessOneIsLeftOut() {
         val hits = listOf("a", "b", "c", "d").map { ClapHit(it, "T$it", "A$it", null, 0.5) }
         val fill = listOf("x", "b", "y", "z").map { ClapHit(it, "T$it", "A$it", null, 0.0) }

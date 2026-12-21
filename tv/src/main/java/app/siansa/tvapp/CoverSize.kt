@@ -6,8 +6,7 @@ import androidx.compose.ui.unit.dp
 import app.siansa.ui.Space
 
 /**
- * How big covers are on the TV (issue #1687; the owner, 11 Dec: "on many screens the album cover is way to big or way too
- * small… everything is globally sized"): by how many fit across the screen, the one size of every cover and card in
+ * How big covers are on the TV (issue #1687): by how many fit across the screen, the one size of every cover and card in
  * Home's rows, the Library, Search and an artist's releases. A row of a few keeps that size and leaves the rest empty.
  * Medium is the six across the TV always had.
  */

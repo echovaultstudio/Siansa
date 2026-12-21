@@ -67,7 +67,7 @@ internal object DlnaFormats {
     /**
      * Whether a song that has to be converted goes to the device as Opus in Ogg rather than MP3 320 (issue #114): only
      * when it lists Opus by name. Ogg alone often means Vorbis only: the JBL Bar 800 lists Ogg, says it's playing an Opus
-     * song and gives no sound (the owner, 21 Nov), so a device that lists Ogg and not Opus gets MP3, which every DLNA
+     * song and gives no sound, so a device that lists Ogg and not Opus gets MP3, which every DLNA
      * device plays. One that lists Opus and still fails to start gets MP3 for the rest of the app's run
      * ([Dlna.opusFailed]).
      */

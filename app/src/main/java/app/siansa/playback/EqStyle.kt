@@ -8,8 +8,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * How a beat-matched blend rides the three-band EQ (the owner, 19 Nov: "build a few different blend types… so the
- * crossover is not so predictable each time"). Each blend picks one, never the same twice in a row where another
+ * How a beat-matched blend rides the three-band EQ. Each blend picks one, never the same twice in a row where another
  * fits, as a DJ would mix it a little differently each time.
  *
  * All but [GLIDE] are laid on the bars and booked on the mixer to the frame ([DeckFilter.book]): a swap "on the bar"

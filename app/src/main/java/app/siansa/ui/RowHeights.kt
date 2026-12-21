@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Home's rows load a moment after the page opens, and again when a list behind one is fetched anew; until then a row
  * is empty. An empty row at the top of the screen can't be scrolled into as far as it was, so the page slipped to the
- * next card (the owner, 30 Nov: back from a mix landed a card further down, "still present, at least on some
+ * next card (back from a mix landed a card further down, "still present, at least on some
  * cards"). A row now keeps the height it had while it has less to show ([keepRowHeight]), so the page is laid out
  * as it was left from the first frame, whatever loads when.
  */

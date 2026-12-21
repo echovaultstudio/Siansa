@@ -55,7 +55,7 @@ import app.siansa.mix.PinnedCard
  */
 @Composable
 fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
-    // Siansa Beats' mixes you picked (the owner, 26 Nov).
+    // Siansa Beats' mixes you picked.
     if (card.source == CardSource.BEATS) {
         BeatsCardRow(nav, card)
         return
@@ -64,7 +64,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
     val version by graph.library.version.collectAsStateWithLifecycle()
     // A card by sound needs AudioMuse; while it can't be reached the card says so instead of trying.
     val blocked = if (card.source == CardSource.SOUND) aiDown else null
-    // Starts with what the card showed last (the owner, 30 Nov): back on Home it's there at once.
+    // Starts with what the card showed last: back on Home it's there at once.
     val content by seenLoadState("pinned-${card.id}", "pinned-${card.id}-${card.contentKey}-$version-$blocked") {
         if (blocked != null) throw IllegalStateException(blocked) else graph.pinnedCards.content(card)
     }
@@ -108,7 +108,7 @@ private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> U
         CoverRowsCard(nav, card, content, open)
         return
     }
-    // As any row of Home in that card type (the owner, 1 Dec: "custom cards need the same design as normal cards"):
+    // As any row of Home in that card type:
     // its songs or albums as the row's cards, with every choice the row's cog has. It had its own, older drawing.
     val songs = content.songs
     val items = pinnedItems(card, content, { i -> play(songs, i, false) }) { nav.navigate("album/$it") }
@@ -262,7 +262,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
         error = (card as? Load.Err)?.message ?: (content as? Load.Err)?.message,
         saveAsPlaylist = true,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {

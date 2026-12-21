@@ -111,12 +111,14 @@ private suspend fun appearsOnOf(graph: app.siansa.AppGraph, page: ArtistPage): L
         .filterNot { album -> page.albums.any { it.id == album.id } }
         .sortedWith(compareByDescending<Album> { it.year ?: 0 }.thenBy { app.siansa.data.normalizeKey(it.name) })
 
-// Shorter than it first was (the owner, 14 Nov: too much empty space above the songs), then a little taller again
+// Shorter than it first was (too much empty space above the songs), then a little taller again
 // (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
 private val HERO = 308.dp
 
 /** The dark band at the foot of the artist's picture, behind the name at rest. */
 private val HERO_NAME_BAND = 120.dp
+/** How dark that band is at the picture's foot. */
+private const val HERO_NAME_SHADE = 0.55f
 
 
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
@@ -185,7 +187,7 @@ private fun ArtistContent(nav: NavController, id: String) {
             if (value == null) value = emptyList()
         }
     }
-    // An artist with no releases of their own (the owner, 14 Nov): the songs they're credited on, on others' albums, to
+    // An artist with no releases of their own: the songs they're credited on, on others' albums, to
     // list and play. Only Radio could be pressed on their page.
     val credited by loadState("credited-$id") {
         val loaded = snapshotFlow { page.valueOrNull() }.filterNotNull().first()
@@ -206,11 +208,11 @@ private fun ArtistContent(nav: NavController, id: String) {
     // The artist's picture, or their newest release's cover: the page's colour, and its buttons' with Dynamic colours on
     // pages (issue #1028).
     // Navidrome fetches an artist's photo when they're looked up, and gives it a new picture id; the library keeps the
-    // id from its last sync, which may still stand for the placeholder star (the owner, 10 Nov: Rezident). Looked up
+    // id from its last sync, which may still stand for the placeholder star (Rezident). Looked up
     // once a run, as Home's artist radios are (ArtistPhotos), and the new id kept.
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
     // Whether the photo has been looked up: until then the page's colours wait, so they're taken from the picture the
-    // page ends up with, not from the one before it (the owner, 14 Nov: colours changing while the page is open).
+    // page ends up with, not from the one before it (colours changing while the page is open).
     var photoLookedUp by remember(id) { mutableStateOf(graph.artistPhotos.lookedUp(id)) }
     LaunchedEffect(p?.artist?.id) {
         val artist = p?.artist ?: return@LaunchedEffect
@@ -245,7 +247,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     }
     val scope = rememberCoroutineScope()
     // Room at the end of the page, so the tabs can always be scrolled up under the title bar, however few releases
-    // the chosen type has (the owner, 10 Nov: choosing Albums, one album, while pinned threw the page back to the top,
+    // the chosen type has (choosing Albums, one album, while pinned threw the page back to the top,
     // as it had too little left to scroll). Just enough: the page's end stays where it is for a long list.
     var footerPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(gridState, barPx) {
@@ -271,7 +273,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         }
     }
 
-    // With Dynamic colours, only Play takes the picture's colour (the owner, 10 Nov): Radio, Shuffle and the heart stay
+    // With Dynamic colours, only Play takes the picture's colour: Radio, Shuffle and the heart stay
     // as they are, so the row doesn't shout.
     val playColours = rememberPageColours(
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
@@ -284,15 +286,16 @@ private fun ArtistContent(nav: NavController, id: String) {
         onBack = { nav.popBackStack() },
         color = tint,
         pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, ink = androidx.compose.ui.graphics.Color.White, chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected) { choose(it) } }) else null,
-        // How many releases and songs, under the name (the owner, 14 Nov), not in a band of its own.
+        // How many releases and songs, under the name, not in a band of its own.
         about = about,
+        footShade = HERO_NAME_SHADE,
         overlay = {
             // A soft dark band at the foot of the picture, where the name sits at first (HeroPage draws the name, which
             // rides up with the page into the title bar), so it reads on any photo and on a pale placeholder.
             Box(
                 Modifier.fillMaxWidth().height(HERO_NAME_BAND).background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = HERO_NAME_SHADE)),
                     ),
                 ),
             )
@@ -330,13 +333,13 @@ private fun ArtistContent(nav: NavController, id: String) {
             ) {
                 full { HeroSpacer(HERO) }
                 full {
-                    // Straight under the picture (the owner, 14 Nov), the release types close below.
+                    // Straight under the picture, the release types close below.
                     Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
-                        // The owner's layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
+                        // The layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
                         // album's similar albums, shuffle and Play.
                         val playback = rememberListPlayback(playable)
                         ArtistButtons(
-                            // The pin beside the heart (the owner, 30 Nov): the artist in Home's Shortcuts.
+                            // The pin beside the heart: the artist in Home's Shortcuts.
                             heart = { m ->
                                 Row(m, verticalAlignment = Alignment.CenterVertically) {
                                     FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
@@ -359,13 +362,14 @@ private fun ArtistContent(nav: NavController, id: String) {
                     item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
                         // The chosen one in the page's Play colour, so the two match.
                         ReleaseTypeTabs(
-                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f),
+                            // On the picture's colour, which isn't one colour: the pills fade out at the row's end themselves.
+                            types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), fade = null,
                             chosenFill = playColours?.controls ?: Selected, onChosenFill = playColours?.onControls ?: OnSelected,
                         ) { choose(it) }
                     }
                 }
 
-                // No releases of their own (the owner, 14 Nov): the songs they're on, in place of Popular.
+                // No releases of their own: the songs they're on, in place of Popular.
                 val theirs = if (p.albums.isEmpty()) playable else emptyList()
                 if (theirs.isNotEmpty()) {
                     full {
@@ -526,7 +530,7 @@ private fun LazyGridScope.full(content: @Composable () -> Unit) {
  *
  * [grid] is a plain value, read while the page's rows are listed, never the switch's state read inside `span`: the
  * grid remembers which releases start its rows, and only works that out again when the rows are listed again.
- * Switched while it still held the list's rows (the owner, 15 Nov), it put one release in two rows at once on the
+ * Switched while it still held the list's rows, it put one release in two rows at once on the
  * way back up the page and Siansa closed ("Place was called on a node which was placed already").
  */
 internal fun LazyGridScope.releaseItems(albums: List<Album>, grid: Boolean, content: @Composable (Album) -> Unit) {

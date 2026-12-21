@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -140,7 +139,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                         horizontalArrangement = Arrangement.spacedBy(Space.Small),
                     ) {
                         songPathLengths.forEach { n ->
-                            FilterChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
+                            SiansaChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
                         }
                     }
                 }
@@ -230,7 +229,7 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
         songs = songs,
         error = (result as? Load.Err)?.message,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {

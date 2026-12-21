@@ -88,7 +88,7 @@ fun ThemesScreen(nav: NavController) {
         )
     }
 
-    Screen(title = "Theme", nav = nav) { padding ->
+    Screen(title = "Colours", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
@@ -102,7 +102,7 @@ fun ThemesScreen(nav: NavController) {
                 ) { save(mode = it) }
             }
 
-            // One scheme, in parts (the owner, 6 Dec: "a standardised and global theming scheme"): the colour scheme
+            // One scheme, in parts: the colour scheme
             // sets them all; then the background, the boxes, the accent and the text can each be changed, and every
             // page follows.
             SettingsGroup("Colour scheme", tag = "colours") {
@@ -201,31 +201,13 @@ fun ThemesScreen(nav: NavController) {
                     }
                 }
             }
-            // The TV has no status bar and never plays animated covers, to save what it has (issue #860; the owner, 14 Nov).
+            // The TV has no status bar and never plays animated covers, to save what it has (issue #860).
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Screen", tag = "status-bar") {
                     TopBarChoice(settings.topBar) {
                         AppLog.i("Style", "Status bar: ${it.name.lowercase()}")
                         graph.settings.setTopBar(it)
                     }
-                }
-                SettingsGroup("Covers", tag = "animated-covers") {
-                    SwitchRow(
-                        "Animated covers",
-                        "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
-                        settings.animatedCovers, tag = "animatedCovers",
-                    ) { on -> graph.settings.setAnimatedCovers(on) }
-                }
-                SettingsGroup("Design lab", tag = "design-lab") {
-                    SwitchRow(
-                        "Design lab",
-                        "Sliders for how Siansa's glass looks: blur, strength, corners, edges and the Play button.",
-                        settings.designLab, tag = "designLab",
-                    ) { on ->
-                        AppLog.i("Style", "Design lab: ${if (on) "shown" else "hidden"}")
-                        graph.settings.setDesignLab(on)
-                    }
-                    if (settings.designLab) PageLink("Open the Design lab", null, "designLabOpen") { nav.navigate("settings/design-lab") }
                 }
             }
         }

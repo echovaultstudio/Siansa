@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -54,7 +56,7 @@ import kotlin.math.min
  * slides the page up over the picture, which stays almost still, zooms gently and fades out into [color];
  * the page comes up with a soft edge, so the picture fades into it rather than being cut off (issue #1029).
  * [title] sits large at the foot of the picture and rides up with the page. As it goes under the title bar it fades
- * out and the bar comes in, in one step (the owner, 15 Nov: [GlassBar]): a wash of [color] that the page dissolves
+ * out and the bar comes in, in one step ([GlassBar]): a wash of [color] that the page dissolves
  * into, with the name small in the middle. [pinned] (the release-type tabs) sits under the bar, on the same wash, once
  * the page has scrolled past them.
  *
@@ -70,10 +72,12 @@ fun HeroPage(
     color: Color,
     image: @Composable BoxScope.(Modifier) -> Unit,
     overlay: @Composable BoxScope.() -> Unit = {},
+    // How dark [overlay] makes the picture's foot, 0 to 1 (the band the name sits on): the page under the picture
+    // starts as dark, so the colour runs on with no line where the picture ends.
+    footShade: Float = 0f,
     // Kept under the title bar while it's given (the artist's release-type tabs once scrolled to, issue #1029).
     pinned: (@Composable () -> Unit)? = null,
-    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (the
-    // owner, 15 Nov: it stayed on the picture and went behind the page as that slid up).
+    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
     about: String = "",
     content: @Composable (pageModifier: Modifier) -> Unit,
 ) {
@@ -82,6 +86,14 @@ fun HeroPage(
     val softPx = with(density) { SOFT_EDGE.toPx() }
     val progress = (scrolledPx / heroPx).coerceIn(0f, 1f)
     val surface = MaterialTheme.colorScheme.surface
+    // The picture's colour carries on down the page under it (the buttons, the release types, the first rows) and runs
+    // out into the page; it goes as the picture does, so the page is its own colour once the picture has scrolled away.
+    // Off in the Design lab (Pages › Artist), the page is its own colour from the picture's foot, as it was.
+    val carries = LocalGlassLook.current.artistCarry
+    val foot = remember(color, surface, carries) { if (carries) heroFoot(color, surface) else surface }
+    // The same colour as it shows at the picture's foot, under the caller's dark band.
+    val shown = remember(foot, footShade, carries) { if (carries) lerp(foot, Color.Black, footShade.coerceIn(0f, 1f)) else foot }
+    val carryPx = with(density) { HERO_CARRY.toPx() }
 
     Box(Modifier.fillMaxSize().background(surface)) {
         Box(
@@ -107,7 +119,7 @@ fun HeroPage(
                         0f to Color.Black.copy(alpha = 0.25f),
                         0.35f to Color.Transparent,
                         0.65f to color.copy(alpha = 0.35f),
-                        1f to surface,
+                        1f to foot,
                     )
                 )
             )
@@ -134,12 +146,14 @@ fun HeroPage(
         val pageModifier = Modifier.cutUnderBar({ washPx }, { barStep }).drawBehind {
             val top = (heroPx - scrolledPx).coerceAtLeast(0f)
             val soft = (scrolledPx / softPx).coerceIn(0f, 1f)
+            // How much of the colour is left: all at rest, none once the picture is gone, as the picture fades.
+            val head = lerp(surface, shown, 1f - smooth(progress))
             if (soft > 0f && top > 0f) {
                 drawRect(
                     Brush.verticalGradient(
-                        0f to surface.copy(alpha = 0f),
-                        0.6f to surface.copy(alpha = 0.55f * soft),
-                        1f to surface.copy(alpha = soft),
+                        0f to head.copy(alpha = 0f),
+                        0.6f to head.copy(alpha = 0.55f * soft),
+                        1f to head.copy(alpha = soft),
                         startY = top - softPx,
                         endY = top,
                     ),
@@ -148,6 +162,14 @@ fun HeroPage(
                 )
             }
             drawRect(surface, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
+            // Three colours only, each solid: the colour, a third of it half way, the page.
+            val room = minOf(carryPx, size.height - top)
+            if (carries && progress < 1f && room > 0f) {
+                drawRect(
+                    Brush.verticalGradient(0f to head, 0.5f to lerp(surface, head, CARRY_HALF), 1f to surface, startY = top, endY = top + carryPx),
+                    topLeft = Offset(0f, top), size = Size(size.width, room),
+                )
+            }
         }
         content(pageModifier)
 
@@ -221,6 +243,20 @@ private const val MIN_NAME_FIT = 0.6f
 
 /** How fast the picture drifts up as the page slides over it: slowly, so it seems to stay put. */
 private const val HERO_DRIFT = 0.3f
+
+/** How far down the page the picture's colour runs before it is the page's own. */
+private val HERO_CARRY = 420.dp
+
+/** How much of the colour is left half way down its run. */
+private const val CARRY_HALF = 0.38f
+
+/** How much of the picture's colour the page under it starts with: less on a light page, where the words are dark. */
+private const val CARRY_DARK = 0.8f
+private const val CARRY_LIGHT = 0.22f
+
+/** The colour the picture ends in and the page under it starts with: [color] laid part way over the page's own. */
+internal fun heroFoot(color: Color, surface: Color): Color =
+    lerp(surface, color.copy(alpha = 1f), if (surface.luminance() > 0.5f) CARRY_LIGHT else CARRY_DARK)
 
 /** How tall the soft edge at the top of the page is, where the picture fades into it. */
 private val SOFT_EDGE = 140.dp

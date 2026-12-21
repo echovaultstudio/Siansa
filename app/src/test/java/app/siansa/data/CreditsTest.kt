@@ -48,7 +48,7 @@ class CreditsTest {
     }
 
     @Test fun theSongCalledWhatWasTypedComesFirst() {
-        // The owner's searches, 12 Nov.
+        // The searches
         fun song(title: String, artist: String, album: String = "") = Song(id = title, title = title, artist = artist, album = album)
         val gita = listOf(
             song("Digital Bath (acoustic)", "Deftones"), song("bLeePs and NoiSes", "The Digital Kid"),

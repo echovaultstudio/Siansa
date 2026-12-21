@@ -3,7 +3,7 @@ package app.siansa.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A cover grid with one featured: every gap the same (the owner, 22 Nov). */
+/** A cover grid with one featured: every gap the same. */
 class FeaturedGridTest {
     @Test fun theFeaturedSquareIsAsTallAsTheTwoBesideItAndTheirGap() {
         for ((width, gap) in listOf(1096 to 12, 1080 to 11, 700 to 8, 1001 to 13)) {

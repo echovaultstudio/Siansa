@@ -9,7 +9,7 @@ import coil3.network.NetworkResponse
 import coil3.request.Options
 
 /**
- * Where a cover is kept on the phone, said in one place (the owner, 11 Nov): every screen, the mini player, Now
+ * Where a cover is kept on the phone, said in one place: every screen, the mini player, Now
  * playing, the notification, the car and the colours taken from a cover use the same entries, so a cover fetched for
  * one shows in all of them.
  *
@@ -47,7 +47,7 @@ object CoverCache {
     val cleared: kotlinx.coroutines.flow.StateFlow<Map<String, Int>> get() = _cleared
 
     /**
-     * Drops everything kept of covers [ids] (the owner, 21 Nov: hold an album's cover to clear its pictures): on disk,
+     * Drops everything kept of covers [ids] (hold an album's cover to clear its pictures): on disk,
      * in memory at every size and shape (lists, shortcuts, the mini player, now playing, the notification), the server's
      * version of it and its animated original. Every place showing one fetches it fresh. Returns how many covers.
      */

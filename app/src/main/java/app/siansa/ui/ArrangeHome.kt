@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -95,7 +94,7 @@ import app.siansa.data.movesFirstVisible
  */
 @Composable
 fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Boolean, asPage: Boolean = false, onDismiss: () -> Unit) {
-    // Sources is a sheet of its own (the owner, 12 Nov): Arrange isn't part of it.
+    // Sources is a sheet of its own: Arrange isn't part of it.
     if (startOnSources) {
         SourcesSheet(onDismiss)
         return
@@ -117,7 +116,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     // More of you is listed whoever makes Home's mixes (issue #1353): Siansa Beats', or this phone's On repeat and
     // Discover for you.
     val offered = setOf(HomeSection.NOTICES)
-    // Your cards, each a row of its own (the owner, 1 Dec); a notice of your own is a pill at the top, not a row.
+    // Your cards, each a row of its own; a notice of your own is a pill at the top, not a row.
     val cardsAll by graph.pinnedCards.state.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedCards.all() }
     val cards = cardsAll?.filter { !it.notice }
@@ -143,7 +142,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             AppLog.i("Home", "Card \"${card.title}\": ${if (shown) "shown" else "hidden"}")
             scope.launch { graph.pinnedCards.update(card.copy(shown = shown)) }
         },
-        // A card's cog: the same sheet as any row's, with the card's own lines (the owner, 1 Dec).
+        // A card's cog: the same sheet as any row's, with the card's own lines.
         onOpenCard = { id -> cardCog = id },
         listenColour = app.siansa.data.ListenColour.of(s.listenColour), onListenColour = { graph.settings.setListenColour(it.id) },
         memoryStyle = MemoryStyle.of(s.onThisDayStyle),
@@ -177,7 +176,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             AppLog.i("Home", "${section.label}: reset to how it came")
             graph.settings.resetHomeRow(section)
         },
-        // Artist radios' artists: yours, Siansa Beats', or both, while Siansa Beats makes Home's mixes (the owner, 26 Nov).
+        // Artist radios' artists: yours, Siansa Beats', or both, while Siansa Beats makes Home's mixes.
         artistsFrom = app.siansa.mix.ArtistsFrom.of(s.artistRadiosFrom).takeIf { beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES) },
         onArtistsFrom = {
             AppLog.i("Home", "Artist radios from: ${it.label}")
@@ -188,7 +187,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             AppLog.i("Home", "Shortcuts: $rows ${if (rows == 1) "row" else "rows"}")
             graph.settings.setHomeShortcuts(rows * 2)
         },
-        // What's pinned to Shortcuts, and what fills the rest (the owner, 30 Nov).
+        // What's pinned to Shortcuts, and what fills the rest.
         pinnedShortcuts = graph.pinnedShortcuts.state.collectAsStateWithLifecycle().value.orEmpty(),
         onMovePin = { route, by -> graph.scope.launch { graph.pinnedShortcuts.move(route, by) } },
         onUnpin = { route ->
@@ -296,7 +295,7 @@ fun ArrangeHomeSheet(
     onDismiss: () -> Unit,
     // Drawn as a page of its own (Settings › Home › Arrange Home) rather than a sheet.
     asPage: Boolean = false,
-    // What another service puts in a row instead of its own (Siansa Beats' mixes, the owner, 17 Nov), said under it.
+    // What another service puts in a row instead of its own (Siansa Beats' mixes), said under it.
     holds: Map<HomeSection, String> = emptyMap(),
     // A row's name in place of its section's (the shown users' rows: "Made for Kids", issue #1624).
     names: Map<HomeSection, String> = emptyMap(),
@@ -310,7 +309,7 @@ fun ArrangeHomeSheet(
     looks: Map<HomeSection, HomeLook> = emptyMap(),
     // Each row's title shown or hidden (issue #961), in the same dialog as its look.
     onResetRow: (HomeSection) -> Unit = {},
-    // How many rows of tiles Shortcuts shows (the owner, 23 Nov), set in its cog.
+    // How many rows of tiles Shortcuts shows, set in its cog.
     shortcutRows: Int = SHORTCUT_ROWS.last,
     onShortcutRows: (Int) -> Unit = {},
     // Create a card: opens a new card of the kind picked ([NewCard.id]); null shows no button.
@@ -335,7 +334,7 @@ fun ArrangeHomeSheet(
     onTitleShownChange: (HomeSection, Boolean) -> Unit = { _, _ -> },
     onLookChange: (HomeSection, HomeLook) -> Unit = { _, _ -> },
     onResetLooks: () -> Unit = {},
-    // Tiles of a row shown as the shortcut grid (the owner, 10 Nov), picked in its look's dialog.
+    // Tiles of a row shown as the shortcut grid, picked in its look's dialog.
     gridSizes: Map<HomeSection, Int> = emptyMap(),
     cardNames: Map<HomeSection, app.siansa.data.CardNames> = emptyMap(),
     onCardNamesChange: (HomeSection, app.siansa.data.CardNames) -> Unit = { _, _ -> },
@@ -347,9 +346,9 @@ fun ArrangeHomeSheet(
     onCoverGridChange: (HomeSection, app.siansa.data.CoverGridSize) -> Unit = { _, _ -> },
     variants: Map<HomeSection, app.siansa.data.LookVariant> = emptyMap(),
     onVariantChange: (HomeSection, app.siansa.data.LookVariant) -> Unit = { _, _ -> },
-    // How each row's card pictures show (the owner, 20 Nov).
+    // How each row's card pictures show.
     pictures: Map<HomeSection, app.siansa.data.PictureStyle> = emptyMap(),
-    // How the cards at a hero's foot show theirs (the owner, 22 Nov).
+    // How the cards at a hero's foot show theirs.
     heroCardPictures: Map<HomeSection, app.siansa.data.PictureStyle> = emptyMap(),
     onHeroCardPictureChange: (HomeSection, app.siansa.data.PictureStyle) -> Unit = { _, _ -> },
     onPictureChange: (HomeSection, app.siansa.data.PictureStyle) -> Unit = { _, _ -> },
@@ -359,12 +358,12 @@ fun ArrangeHomeSheet(
     // The rows listed here, in Reset's order: all but the notices, which are the top of Home (issue #872), your cards
     // where Your cards was.
     sections: List<HomeRow> = (HomeSection.default - HomeSection.NOTICES - HomeSection.CARDS).map(HomeRow::of),
-    // Your cards, each a row (the owner, 1 Dec): their names, the hidden ones, and their cogs (the card's own page).
+    // Your cards, each a row: their names, the hidden ones, and their cogs (the card's own page).
     cardTitles: Map<String, String> = emptyMap(),
     hiddenCards: Set<String> = emptySet(),
     onCardShown: (String, Boolean) -> Unit = { _, _ -> },
     onOpenCard: (String) -> Unit = {},
-    // How Home's coloured cards are painted (the owner, 13 Nov), and the sections with a look of their own.
+    // How Home's coloured cards are painted, and the sections with a look of their own.
     cardLook: CardLook = CardLook.DEFAULT,
     cardLooks: Map<HomeSection, CardLook> = emptyMap(),
     onCardLookChange: (CardLook) -> Unit = {},
@@ -444,15 +443,15 @@ fun ArrangeHomeSheet(
         val info = list.layoutInfo
         val visible = info.visibleItemsInfo
         val current = visible.firstOrNull { it.key == section.key } ?: return
-        // Kept inside the list's box (the owner, 27 Nov: dragged too far up it vanished, cut off by the box's edge);
+        // Kept inside the list's box (dragged too far up it vanished, cut off by the box's edge);
         // at an edge the list scrolls under it instead.
         offset = clampDrag(offset + dy, current.offset, current.size, info.viewportStartOffset, info.viewportEndOffset)
         // Only past the next row's middle, that row being the one beside it in the way it's going: rows of different
-        // heights (a Siansa Beats tag makes one taller) no longer swap back and forth on one spot (the owner, 27 Nov).
+        // heights (a Siansa Beats tag makes one taller) no longer swap back and forth on one spot.
         val down = offset > 0f
         val target = visible.firstOrNull { it.index == current.index + if (down) 1 else -1 } ?: return
         if (!passesMiddle(current.offset + offset, current.size, target.offset, target.size, down)) return
-        // Within its own group: the rows on Home, or the hidden ones under them (the owner, 26 Nov); not onto the heading.
+        // Within its own group: the rows on Home, or the hidden ones under them; not onto the heading.
         val over = items.firstOrNull { it.key == target.key } ?: return
         if ((over.key in hiddenItems) != (section.key in hiddenItems)) return
         // Moving to or from the top row: stay at the same position, not with the row that was first, or the moved
@@ -498,7 +497,7 @@ fun ArrangeHomeSheet(
         Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small)) {
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    // As a page, its title is the page's (the owner, 17 Nov: Arrange Home has its own page in Home page).
+                    // As a page, its title is the page's (Arrange Home has its own page in Home page).
                     if (!asPage) Text("Arrange Home", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                     Text(
                         "What's on Home, in what order, and how its cards look.",
@@ -529,7 +528,7 @@ fun ArrangeHomeSheet(
             }
             // Every card on Home takes its colour from its own picture: there is no colour to choose for them all.
             if (onCreateCard != null) SheetLabel("Cards")
-            // A card of your own (the owner, 30 Nov: "in arrange home I want a button also to create a card").
+            // A card of your own.
             if (onCreateCard != null) {
                 var creating by remember { mutableStateOf(false) }
                 OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
@@ -543,11 +542,11 @@ fun ArrangeHomeSheet(
             @Composable
             fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
                     val section = row.section
-                    // One of your cards: its own name (the owner, 1 Dec: "there's no Your Sound card though, which I named it").
+                    // One of your cards: its own name.
                     val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: names[section] ?: section.label
                     val lifted = row == dragging
                     val isHidden = row.key in hiddenItems
-                    // Plain rows (the owner, 12 Nov): only the one being held is a lifted card.
+                    // Plain rows: only the one being held is a lifted card.
                     Surface(
                         color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent,
                         shape = RoundedCornerShape(Corner.Card),
@@ -569,7 +568,7 @@ fun ArrangeHomeSheet(
                                 )
                             },
                     ) {
-                        // At least a row's height, taller when the line under the name wraps (the owner, 19 Nov: it was cut off).
+                        // At least a row's height, taller when the line under the name wraps (it was cut off).
                         Row(Modifier.heightIn(min = 52.dp).padding(start = Space.Small).then(if (!lifted && !first) Modifier.hairlineAbove() else Modifier), verticalAlignment = Alignment.CenterVertically) {
                             // The handle moves straight away, without the hold.
                             Icon(
@@ -595,7 +594,7 @@ fun ArrangeHomeSheet(
                                     style = TextStyles.Body,
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
-                                // Rows Siansa Beats fills carry a small tag (the owner, 26 Nov), and Today's mix, empty then, says so.
+                                // Rows Siansa Beats fills carry a small tag, and Today's mix, empty then, says so.
                                 val who = whose[section]
                                 if (row.card == null && who != null && section in holds) WhoseRowTag(arrangeTag(section, holds) ?: "Siansa Beats", who)
                                 else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
@@ -634,17 +633,16 @@ fun ArrangeHomeSheet(
                     }
             }
             SheetLabel("Sections", "hold to move")
-            // One grouped list (the owner, 13 Nov): the rows on a raised surface, a hairline between them.
+            // One grouped list: the rows on a raised surface, a hairline between them.
             LazyColumn(
                 state = list, userScrollEnabled = dragging == null,
-                modifier = Modifier.padding(horizontal = Space.Page).clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("arrangeSections"),
+                modifier = Modifier.padding(horizontal = Space.Page).glassBox(glassCardShape).testTag("arrangeSections"),
                 // As a page, it runs on behind the mini player and the tabs, its last row scrolling clear of them (issue
                 // #1674); as a sheet, it's above them already and stays as it was.
                 contentPadding = if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)
                 else androidx.compose.foundation.layout.PaddingValues(),
             ) {
-                // The rows on Home in their order, then the hidden ones under their own heading (the owner, 26 Nov: "the
-                // visible ones reflect actually whats seen on home screen"). Each keeps its place in the order, so one
+                // The rows on Home in their order, then the hidden ones under their own heading. Each keeps its place in the order, so one
                 // shown again goes back where it was.
                 val onHome = items.filter { it.key !in hiddenItems }
                 val off = items.filter { it.key in hiddenItems }
@@ -673,7 +671,7 @@ internal fun HomeLookDialog(
     current: HomeLook,
     titleShown: Boolean,
     onTitleShown: (Boolean) -> Unit,
-    // Whether its cards show their lines (the owner, 22 Nov).
+    // Whether its cards show their lines.
     linesShown: Boolean = true,
     onLinesShown: (Boolean) -> Unit = {},
     onPick: (HomeLook) -> Unit,
@@ -682,22 +680,22 @@ internal fun HomeLookDialog(
     onGridSize: (Int) -> Unit = {},
     coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
     onCoverGrid: (app.siansa.data.CoverGridSize) -> Unit = {},
-    // Its look's own layout (the owner, 20 Nov): shortcut tiles, a featured cover grid, a hero banner.
+    // Its look's own layout: shortcut tiles, a featured cover grid, a hero banner.
     variant: app.siansa.data.LookVariant? = null,
     onVariant: (app.siansa.data.LookVariant) -> Unit = {},
-    // How its cards' pictures show (the owner, 20 Nov).
+    // How its cards' pictures show.
     picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     onPicture: (app.siansa.data.PictureStyle) -> Unit = {},
-    // And the cards at its hero's foot theirs, chosen apart (the owner, 22 Nov).
+    // And the cards at its hero's foot theirs, chosen apart.
     heroCardPicture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     onHeroCardPicture: (app.siansa.data.PictureStyle) -> Unit = {},
-    // Where its pictures' colours come from (the owner, 20 Nov).
+    // Where its pictures' colours come from.
     pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
     onPictureColours: (app.siansa.data.PictureColours) -> Unit = {},
-    // Shortcuts alone: how many rows of tiles it shows (the owner, 23 Nov); null for every other row.
+    // Shortcuts alone: how many rows of tiles it shows; null for every other row.
     shortcutRows: Int? = null,
     onShortcutRows: (Int) -> Unit = {},
-    // Shortcuts alone: what's pinned to it, and what fills the rest (the owner, 30 Nov); null for every other row.
+    // Shortcuts alone: what's pinned to it, and what fills the rest; null for every other row.
     pinnedShortcuts: List<app.siansa.data.RecentPlay>? = null,
     onMovePin: (String, Int) -> Unit = { _, _ -> },
     onUnpin: (String) -> Unit = {},
@@ -706,20 +704,20 @@ internal fun HomeLookDialog(
     // Artist radios: whose artists (null: not offered).
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
-    // Its cards' colour (the owner, 13 Nov): its own, or [CardLook.AS_HOME], which is [homeCardLook].
+    // Its cards' colour: its own, or [CardLook.AS_HOME], which is [homeCardLook].
     cardLook: CardLook = CardLook.AS_HOME,
     homeCardLook: CardLook = CardLook.DEFAULT,
     onCardLook: (CardLook) -> Unit = {},
     // Your cards: each card's look is its own, chosen in Settings; this opens it (null: the row's looks are listed).
     onOpenSettings: (() -> Unit)? = null,
-    // As a carousel, each name and its details on the cover or under the row (the owner, 19 Nov).
-    // Where its cards show their names (the owner, 21 Nov): the same choice for every look with pictures.
+    // As a carousel, each name and its details on the cover or under the row.
+    // Where its cards show their names: the same choice for every look with pictures.
     names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,
     onNames: (app.siansa.data.CardNames) -> Unit = {},
-    // As a carousel, big, compact or small (the owner, 20 Nov).
+    // As a carousel, big, compact or small.
     crateSize: app.siansa.data.CrateSize = app.siansa.data.CrateSize.BIG,
     onCrateSize: (app.siansa.data.CrateSize) -> Unit = {},
-    // Whether the row is on Home at all, and back to how it came (the owner, 22 Nov).
+    // Whether the row is on Home at all, and back to how it came.
     onHome: Boolean = true,
     onOnHome: (Boolean) -> Unit = {},
     // Siansa Beats fills this row: its mixes are drawn as the carousel, which decides what its cog offers ([rowOptions]).
@@ -728,7 +726,7 @@ internal fun HomeLookDialog(
     // As a sheet over the page; false draws its contents alone, with [opened] of its lines open, for the screenshot test.
     sheet: Boolean = true,
     opened: Set<String> = emptySet(),
-    // One of your cards (the owner, 1 Dec: "custom cards need the same design as normal cards plus the extras"): its
+    // One of your cards: its
     // name in place of the section's, what its choices are kept by, what it's made of, the card types it can be, the
     // one it came in, and its own lines, drawn as a part under Show ([extras]: the open lines, and how one is opened).
     label: String = section.label,
@@ -755,7 +753,7 @@ internal fun HomeLookDialog(
     var size by remember(stateKey) { mutableStateOf(crateSize) }
     var colour by remember(stateKey) { mutableStateOf(cardLook) }
     var from by remember(stateKey) { mutableStateOf(artistsFrom ?: app.siansa.mix.ArtistsFrom.BOTH) }
-    // One sheet in three parts (the owner, 22 Nov, from the mockup): switches for what shows, then the look, then the
+    // One sheet in three parts (from the mockup): switches for what shows, then the look, then the
     // cards. Each choice is one line with what's chosen on it; a tap opens its options under it. Only what the chosen
     // look has is listed.
     var open by remember(stateKey) { mutableStateOf(opened) }
@@ -764,7 +762,7 @@ internal fun HomeLookDialog(
     val variants = app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
-    // Only the choices that do something for this row as it's set (the owner, 30 Nov). Your cards' row has its own few.
+    // Only the choices that do something for this row as it's set. Your cards' row has its own few.
     val options = rowOptions(section, look, style, pictureStyle, beats, kind)
     val ownCards = onOpenSettings != null
     val contents: @Composable () -> Unit = {
@@ -791,7 +789,7 @@ internal fun HomeLookDialog(
             }
             if (!ownCards && options.descriptions) {
                 SheetRule()
-                // Its cards' lines (the owner, 22 Nov): what's in a mix, an album's artist, on the card or under it.
+                // Its cards' lines: what's in a mix, an album's artist, on the card or under it.
                 SwitchLine("Descriptions", "The small line on or under each card", lines, "homeCardLines") { lines = it; onLinesShown(it) }
             }
             if (artistsFrom != null) {
@@ -810,13 +808,12 @@ internal fun HomeLookDialog(
                 Text("Each of your cards has its own look, set with the card.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onOpenSettings, modifier = Modifier.testTag("homeLookCardsSettings")) { Text("Your cards in Settings") }
             } else {
-                // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is" (the owner,
-                // 30 Nov): the row's own is one of them.
+                // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is": the row's own is one of them.
                 ValueLine("Card type", look.label, "look" in open, "rowLook") { toggle("look") }
                 if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), looks) { look = it; onPick(it) }
                 if (variants.size > 1 && style != null) {
                     SheetRule()
-                    // Shortcuts' four shapes on a slider (the owner, 23 Nov): a bar of four broke their names. Open, the
+                    // Shortcuts' four shapes on a slider: a bar of four broke their names. Open, the
                     // chosen one's name stands under its stop only, so the line above doesn't say it twice.
                     val onSlider = look == HomeLook.GRID && section == HomeSection.QUICK
                     ValueLine(variantTitle(look), if (onSlider && "style" in open) "" else style.label, "style" in open, "rowStyle") { toggle("style") }
@@ -828,8 +825,7 @@ internal fun HomeLookDialog(
                         }
                     }
                 }
-                // How many rows of shortcuts (the owner, 23 Nov: "no way to set number of shortcuts vertically… minimum
-                // 1 maximum 4"), for Shortcuts as its grid; any other row as a Shortcut grid has Tiles, below.
+                // How many rows of shortcuts, for Shortcuts as its grid; any other row as a Shortcut grid has Tiles, below.
                 if (shortcutRows != null && look == HomeLook.GRID) {
                     SheetRule()
                     ValueLine("Rows", "$rows", "rows" in open, "rowRows") { toggle("rows") }
@@ -837,7 +833,7 @@ internal fun HomeLookDialog(
                         StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, Modifier.padding(bottom = Space.Medium), sliderTag = "rowRowsSlider") { rows = it; onShortcutRows(it) }
                     }
                 }
-                // Shortcuts: what's pinned, in its order, and what fills the rest (the owner, 30 Nov), whatever its type.
+                // Shortcuts: what's pinned, in its order, and what fills the rest, whatever its type.
                 if (pinnedShortcuts != null) {
                     SheetRule()
                     ValueLine("Pinned", if (pinnedShortcuts.isEmpty()) "None" else "${pinnedShortcuts.size}", "pinned" in open, "rowPinned") { toggle("pinned") }
@@ -851,7 +847,7 @@ internal fun HomeLookDialog(
                             horizontalArrangement = Arrangement.spacedBy(Space.Small),
                         ) {
                             app.siansa.data.ShortcutFill.entries.forEach { f ->
-                                FilterChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
+                                SiansaChip(selected = f == fill, onClick = { fill = f; onShortcutFill(f) }, label = { Text(f.short) }, modifier = Modifier.testTag("shortcutFill-${f.id}"))
                             }
                         }
                     }
@@ -881,7 +877,7 @@ internal fun HomeLookDialog(
             // A rule between the lines that are there.
             var lined = false
             if (!ownCards) {
-                // A hero with cards under it: the hero's picture, and the cards' own (the owner, 22 Nov).
+                // A hero with cards under it: the hero's picture, and the cards' own.
                 if (options.pictures.isNotEmpty()) {
                     lined = true
                     ValueLine(if (heroCards) "Picture of the big card" else "Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
@@ -902,8 +898,7 @@ internal fun HomeLookDialog(
                     }
                 }
             }
-            // One Colour for the row (the owner, 25 Nov: "x2 colour selectors and its impossible to know what does
-            // what"): the card's colour and its pictures' in one choice, Your listening's swatches, As Home first and
+            // One Colour for the row: the card's colour and its pictures' in one choice, Your listening's swatches, As Home first and
             // the sets of colours last. Every row has one (#1261); Shortcuts' tiles stay plain until it has its own.
             val chosenColour = RowColour.of(colour, pictureColour)
             val colourOptions = rowColours(options.takeIf { !ownCards }, chosenColour)
@@ -979,7 +974,7 @@ private fun PictureChips(
     Column(Modifier.padding(bottom = Space.Medium).testTag(tag), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             for (option in styles) {
-                FilterChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
+                SiansaChip(selected = style == option, onClick = { onPick(option) }, label = { Text(option.label) }, modifier = Modifier.testTag("$tag-${option.id}"))
             }
         }
         Text(style.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1019,9 +1014,8 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
 }
 
 /**
- * The cards Arrange Home's Create a card makes (the owner, 30 Nov); [id] is what the card editor starts from. A
- * Shortcuts card of your own (a second grid of pins) was one of them and is left out for the time being (the owner,
- * 30 Nov).
+ * The cards Arrange Home's Create a card makes; [id] is what the card editor starts from. A
+ * Shortcuts card of your own (a second grid of pins) was one of them and is left out for the time being.
  */
 enum class NewCard(val id: String, val label: String, val hint: String) {
     SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
@@ -1159,7 +1153,7 @@ private fun ColoursSwatch(colours: app.siansa.data.PictureColours) {
 private val SWATCH = 18.dp
 
 /**
- * A row's one Colour (the owner, 25 Nov): a card colour ([look], with pictures from the covers), or a set of colours
+ * A row's one Colour: a card colour ([look], with pictures from the covers), or a set of colours
  * ([set]: By mood, Siansa, Mono) each card takes its own from, card and picture, with no card colour of its own.
  */
 internal data class RowColour(val look: CardLook, val set: app.siansa.data.PictureColours) {
@@ -1199,8 +1193,7 @@ internal fun rowColours(options: RowOptions?, chosen: RowColour): List<RowColour
     when {
         c == chosen || (!set && c.look == CardLook.AS_HOME) -> true
         options == null -> !set
-        // One list whatever the card type (the owner, 1 Dec: "colour selection is not unanimous across different card
-        // types"): every card that shows a colour takes every one of them ([cardPaint], [CardPicture]).
+        // One list whatever the card type: every card that shows a colour takes every one of them ([cardPaint], [CardPicture]).
         else -> options.colour
     }
 }
@@ -1213,7 +1206,7 @@ private fun RowColourDot(c: RowColour, asHome: CardLook) {
     Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
 }
 
-/** How many tiles a shortcut grid has (the owner, 10 Nov): 2, 4, 6 or 8, two to a row. */
+/** How many tiles a shortcut grid has: 2, 4, 6 or 8, two to a row. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
@@ -1230,12 +1223,12 @@ internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (In
 }
 
 /**
- * The rows of Arrange Home that show Siansa Beats' mixes while they're on (the owner, 17 Nov: their look is the row's),
+ * The rows of Arrange Home that show Siansa Beats' mixes while they're on (their look is the row's),
  * and which of them: said under each row, so it's clear which cog changes them.
  */
 /**
  * The look a row of Siansa Beats' mixes shows for [saved]: the carousel as its own look, else the one chosen. Every look
- * (#1261, the owner, 19 Nov: every row gets every option; it was the carousel and Tiles only, 17 Nov).
+ * (#1261, every row gets every option; it was the carousel and Tiles only, 17 Nov).
  */
 internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
@@ -1244,12 +1237,12 @@ internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardL
     if (section == HomeSection.QUICK) CardLook.AS_HOME else homeCardLook.resolved
 
 /**
- * The small tag on a row in Arrange Home's list (the owner, 26 Nov: "the mixes made by siansa could have a small tag"):
- * the rows Siansa Beats fills ([holds]); null for the others, Today's mix too (made on the phone, the owner, 26 Nov).
+ * The small tag on a row in Arrange Home's list:
+ * the rows Siansa Beats fills ([holds]); null for the others, Today's mix too (made on the phone).
  */
 internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): String? = when {
     section in holds -> "Siansa Beats"
-    // Today's mix is the phone's own, whoever makes the others (the owner, 26 Nov).
+    // Today's mix is the phone's own, whoever makes the others.
     else -> null
 }
 
@@ -1265,7 +1258,7 @@ private fun RowTag(text: String) {
 }
 
 /**
- * A row tag in two tones (the owner, 9 Dec: "Github 2 tone style label SiansaBeats::Max"): where the mixes come from,
+ * A row tag in two tones: where the mixes come from,
  * then whose they are, for Siansa Beats' rows while several users are shown (issue #1624).
  */
 @Composable
@@ -1305,7 +1298,7 @@ internal fun rowOwners(on: Boolean, me: String, others: List<String>): Map<HomeS
 
 internal fun beatsRows(on: Boolean): Map<HomeSection, String> =
     if (!on) emptyMap() else mapOf(
-        // The rows are named as on Siansa Beats' Mixes page (the owner, 20 Nov), so this only says where they come from.
+        // The rows are named as on Siansa Beats' Mixes page, so this only says where they come from.
         HomeSection.CAROUSEL to "From Siansa Beats",
         HomeSection.MADE_FOR_YOU to "From Siansa Beats",
         HomeSection.MORE_OF_YOU to "From Siansa Beats: On repeat, Rediscover, New for you",
@@ -1334,7 +1327,7 @@ private fun SheetOrPage(asPage: Boolean, onDismiss: () -> Unit, content: @Compos
 }
 
 /**
- * Settings › Home › Arrange Home (the owner, 17 Nov: a page of its own in Home settings, not a link): the same as
+ * Settings › Home › Arrange Home (a page of its own in Home settings, not a link): the same as
  * the sheet behind Home's button, the order, what shows, each row's look and title, the cards' colours and the spacing.
  */
 @Composable
@@ -1367,14 +1360,14 @@ data class MemoryChoices(
     val moodKnown: Boolean = true,
     /** There's a history to look back on ([OnThisDay.hasHistory]): without one the row is hidden, and the cog says why. */
     val history: Boolean = true,
-    /** The row's title on Home, "On this day" (the owner, 30 Nov: "On this day has no option to hide its title"). */
+    /** The row's title on Home, "On this day". */
     val title: Boolean = true,
-    /** The cards hidden, by kind (the owner, 1 Dec: "allow users what to show/hide from all on this day options"). */
+    /** The cards hidden, by kind. */
     val hidden: Set<String> = emptySet(),
 )
 
 /**
- * On this day's cog (the owner, 27 and 29 Nov): its three styles, each with a line on what it is; its pictures, a
+ * On this day's cog: its three styles, each with a line on what it is; its pictures, a
  * photo or a collage, of its albums, its artists or both; its colour by mood; and Wide's Play button.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -1411,19 +1404,19 @@ internal fun MemoryStyleDialog(
                         }
                     }
                 }
-                // Which cards it has (the owner, 1 Dec): each on or off; the last one on stays.
+                // Which cards it has: each on or off; the last one on stays.
                 Text("Cards", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryCards"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     OnThisDay.KINDS.forEach { kind ->
                         val shown = kind.id !in look.hidden
-                        FilterChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
+                        SiansaChip(selected = shown, onClick = { onLook(look.copy(hidden = OnThisDay.withShown(look.hidden, kind, !shown))) },
                             label = { Text(OnThisDay.label(kind)) }, modifier = Modifier.testTag("memoryCard-${kind.id}"))
                     }
                 }
                 Text("Shows", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryOf"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     MemoryOf.entries.forEach { o ->
-                        FilterChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
+                        SiansaChip(selected = o == look.of, onClick = { onLook(look.copy(of = o)) }, label = { Text(o.label) }, modifier = Modifier.testTag("memoryOf-${o.id}"))
                     }
                 }
                 // A card of colour alone has no pictures to lay out.
@@ -1431,7 +1424,7 @@ internal fun MemoryStyleDialog(
                     Text("Pictures", style = TextStyles.Body, modifier = Modifier.padding(top = Space.Small))
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = Space.Small).testTag("memoryPictures"), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                         MemoryPicture.entries.forEach { p ->
-                            FilterChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
+                            SiansaChip(selected = p == look.picture, onClick = { onLook(look.copy(picture = p)) }, label = { Text(p.label) }, modifier = Modifier.testTag("memoryPicture-${p.id}"))
                         }
                     }
                 }
@@ -1460,7 +1453,7 @@ internal fun ListenColourSwatches(chosen: app.siansa.data.ListenColour, onPick: 
 }
 
 /**
- * Colours to pick by eye (issue #1347; the owner, 25 Nov: every card's colours as Your listening's): each a round swatch
+ * Colours to pick by eye (issue #1347; every card's colours as Your listening's): each a round swatch
  * of its [fade], top to foot, named under it; [chosen] ringed and named in bold. Three to a row, evenly spread; a row
  * that isn't full keeps the others' widths. [title] above them, when given.
  */

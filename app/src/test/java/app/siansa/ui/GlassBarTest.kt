@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The glass title bar (the owner, 15 Nov): it comes in as the page's title goes under it, in one step; the colour runs
+ * The glass title bar: it comes in as the page's title goes under it, in one step; the colour runs
  * out below it with no edge; what scrolls dissolves into it.
  */
 class GlassBarTest {

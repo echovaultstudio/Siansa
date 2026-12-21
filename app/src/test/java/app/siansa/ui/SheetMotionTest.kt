@@ -14,7 +14,7 @@ class SheetMotionTest {
     }
 
     @Test fun aGentleReleaseGoesOnPastAPoint() {
-        // Open, dragged down a little: back up. Dragged down past 10 % (the owner, 5 Dec): closes.
+        // Open, dragged down a little: back up. Dragged down past 10 %: closes.
         assertTrue(sheetShouldOpen(wasOpen = true, progress = 0.95f, velocityPxPerSec = 100f))
         assertFalse(sheetShouldOpen(wasOpen = true, progress = 0.85f, velocityPxPerSec = 100f))
         // Closed, the mini player pulled up a little: back down. Past 22 %: opens.

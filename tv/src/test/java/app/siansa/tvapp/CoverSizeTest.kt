@@ -36,7 +36,7 @@ class CoverSizeTest {
     }
 
     @Test fun cardsGrowAndShrinkWithTheCovers() {
-        // "Everything is globally sized" (the owner, 11 Dec): the cards beside a name too, as they were at Medium.
+        // Everything takes the global size: the cards beside a name too, as they were at Medium.
         assertEquals(112.dp, CoverSize.MEDIUM.cardHeight)
         assertEquals(280.dp, CoverSize.MEDIUM.landscapeWidth)
         assertEquals(CoverSize.LARGEST.tileWidth / CoverSize.MEDIUM.tileWidth, CoverSize.LARGEST.cardHeight / CoverSize.MEDIUM.cardHeight, 0.001f)

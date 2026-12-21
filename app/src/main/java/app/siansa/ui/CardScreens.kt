@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,7 +86,7 @@ fun CardScreen(nav: NavController, id: String) {
         error = (card as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
@@ -157,7 +156,7 @@ fun CardsSettingsScreen(nav: NavController) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = { nav.navigate("settings/cards/edit/${card.id}") }) { Icon(Icons.Rounded.Edit, "Change ${card.title}") }
-                    // A copy under it with everything it has, opened to change (the owner, 26 Nov).
+                    // A copy under it with everything it has, opened to change.
                     IconButton(onClick = {
                         scope.launch {
                             val copy = graph.pinnedCards.duplicate(card.id) ?: return@launch
@@ -236,13 +235,13 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                         val names = genres.valueOrNull().orEmpty()
                         if (names.isEmpty()) Hint("Sync your library first to pick a genre.")
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            names.forEach { g -> FilterChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
+                            names.forEach { g -> SiansaChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
                         }
                     }
                     CardKind.YEARS -> {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             listOf(1960, 1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                FilterChip(
+                                SiansaChip(
                                     selected = from == "$d" && to == "${d + 9}",
                                     onClick = { from = "$d"; to = "${d + 9}" },
                                     label = { Text("${d % 100}s".padStart(3, '0')) },

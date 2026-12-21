@@ -16,7 +16,7 @@ class MiniSwipeTest {
         assertEquals(MiniSwipe.NONE, miniSwipe(0f, 1000))
     }
 
-    /** The owner, 11 Nov: one rolled song, swiped left, and the music stopped with the mini player left empty. */
+    /** One rolled song, swiped left, and the music stopped with the mini player left empty. */
     @Test fun withNoSongAfterASwipeLeftSpringsBack() {
         assertEquals(MiniSwipe.NONE, miniSwipe(-600f, 1000, hasNext = false, hasPrevious = false))
         assertEquals(MiniSwipe.NONE, miniSwipe(-600f, 1000, hasNext = false, hasPrevious = true))

@@ -23,7 +23,7 @@ class AutoScrollTest {
         assertTrue(autoScrollSpeed(top = 20f, bottom = 120f, viewportStart = 0f, viewportEnd = 1000f, edge = edge) < 0f)
     }
 
-    /** Dragged too far up or down, a held row stays in the list's box (the owner, 27 Nov: it vanished past the top). */
+    /** Dragged too far up or down, a held row stays in the list's box (it vanished past the top). */
     @Test fun aHeldRowStaysInTheBox() {
         // A row laid out at 100, 50 tall, in a box from 0 to 300.
         assertEquals(-100f, clampDrag(-400f, itemOffset = 100, itemSize = 50, viewStart = 0, viewEnd = 300), 0f)
@@ -34,7 +34,7 @@ class AutoScrollTest {
     }
 
     /**
-     * Rows of different heights (the owner, 27 Nov: a short row glitched on one spot over a taller one): it swaps only
+     * Rows of different heights (a short row glitched on one spot over a taller one): it swaps only
      * past the other's middle, and after the swap it's not past it again the other way.
      */
     @Test fun rowsOfDifferentHeightsSwapOnce() {

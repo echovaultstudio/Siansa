@@ -7,8 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Settings, regrouped (the owner, 13 Nov; issue #780 before; by what they do, each setting in one place, the owner,
- * 17 Nov): you and your services first, then twelve pages in four groups, each setting where you'd look for it.
+ * Settings, regrouped (issue #780 before; by what they do, each setting in one place): you and your services first, then twelve pages in four groups, each setting where you'd look for it.
  */
 class SettingsLayoutTest {
     private val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
@@ -19,19 +18,19 @@ class SettingsLayoutTest {
         // The names live in SettingsTiles, shared with the TV's Settings (issue #895); the hub lists them in order.
         val groups = Regex("""HubGroupLabel\(SettingsTiles\.(\w+)""").findAll(hub).map { it.groupValues[1] }.toList()
         assertEquals(listOf("AUDIO", "PHONE", "LOOK", "SUPPORT"), groups)
-        // One word each, no "&" (the owner, 20 Nov). Audio since 6 Dec (Music before).
+        // One word each, no "&". Audio since 6 Dec (Music before).
         assertEquals(listOf("Audio", "Phone", "Look", "Support"), listOf(SettingsTiles.AUDIO, SettingsTiles.PHONE, SettingsTiles.LOOK, SettingsTiles.SUPPORT))
         val tiles = Regex("""HubTiles\(listOf\(([^)]*)\)\)""").findAll(hub)
             .flatMap { list -> Regex("""SettingsTiles\.(\w+)""").findAll(list.groupValues[1]).map { it.groupValues[1] } }.toList()
-        assertEquals(listOf("PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "STORAGE", "BACKUP", "HOME", "THEME", "PLAYER", "NAVIGATION", "HELP", "ABOUT"), tiles)
+        assertEquals(listOf("PLAYBACK", "MIXES", "DISCOVERY", "SCROBBLING", "STORAGE", "BACKUP", "DESIGN_LAB", "HOME", "PLAYER", "NAVIGATION", "HELP", "ABOUT"), tiles)
         assertEquals(
             listOf(
                 "Playback" to "settings/sound", "Mixes" to "settings/radios", "Discovery" to "settings/discovery", "Scrobbling" to "settings/scrobbling",
                 "Storage" to "settings/streaming", "Backup" to "settings/backup",
-                "Home" to "settings/home", "Theme" to "settings/themes", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
+                "Design lab" to "settings/design-lab", "Home" to "settings/home", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
                 "Help" to "settings/help", "About" to "settings/about",
             ),
-            with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, HOME, THEME, PLAYER, NAVIGATION, HELP, ABOUT) }.map { it.title to it.route },
+            with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, DESIGN_LAB, HOME, PLAYER, NAVIGATION, HELP, ABOUT) }.map { it.title to it.route },
         )
         // Above the groups: the search, you and your server, and the services with Manage.
         for (part in listOf("SearchBox(nav)", "YouCard(", "ServicesCard(")) assertTrue("The start page has no $part", hub.contains(part))
@@ -46,7 +45,8 @@ class SettingsLayoutTest {
         assertTrue(source("SettingsHub.kt").contains("Screen(title = \"Storage\""))
         assertFalse("Audiobooks & podcasts is gone: its skips are in Playback", source("SettingsHub.kt").contains("Screen(title = \"Audiobooks & podcasts\""))
         assertTrue(source("SettingsPages.kt").contains("Screen(title = \"Home\""))
-        assertTrue(source("ThemesScreen.kt").contains("Screen(title = \"Theme\""))
+        assertTrue(source("DesignLabScreen.kt").contains("LabPage(\"Design lab\""))
+        assertTrue("Colours is the Design lab's page of them", source("ThemesScreen.kt").contains("Screen(title = \"Colours\""))
         assertTrue(source("StyleScreens.kt").contains("Screen(title = \"Player\""))
         assertTrue(source("StyleScreens.kt").contains("title = \"Navigation\""))
         assertTrue(source("ScrobblingScreen.kt").contains("Screen(title = \"Scrobbling\""))
@@ -71,7 +71,7 @@ class SettingsLayoutTest {
     private fun groups(file: String, from: String, to: String): List<String> =
         Regex("""SettingsGroup\("([^"]+)"""").findAll(source(file).substringAfter(from).substringBefore(to)).map { it.groupValues[1] }.toList()
 
-    /** Each setting on the page it's about, in a named group (the owner, 6 Dec: "every setting categorised"). */
+    /** Each setting on the page it's about, in a named group. */
     @Test fun settingsLiveWhereTheirEffectIs() {
         // Playback: everything around playback.
         assertEquals(
@@ -107,12 +107,18 @@ class SettingsLayoutTest {
         }
         // Home: the top of Home, the notices, the rows and the menu's order.
         assertEquals(listOf("Top of Home", "Kinds of notice", "Your own notices", "Rows", "Home menu", "Related"), groups("SettingsPages.kt", "fun HomeSettingsScreen(", "fun NoticeKinds("))
-        // Theme: light or dark, the colours with dynamic colours, the icons, the status bar and animated covers.
-        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen", "Covers", "Design lab"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        // Colours (the Design lab's page of them): light or dark, the colours, the icons and the status bar.
+        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
         // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
         // all under Navigation since 6 Dec.
-        assertEquals(listOf("Play button", "DJ mix bar", "About this song", "Star ratings", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
-        assertEquals(listOf("Bar", "Tabs", "Mini player"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
+        assertEquals(listOf("Play button", "DJ mix bar", "About this song", "Star ratings", "Covers", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
+        // The Design lab: the whole app, now playing, the pages, then Start again; each row opens a page.
+        assertEquals(listOf("Whole app", "Now playing", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "fun LabGlassScreen("))
+        val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("fun LabGlassScreen(")
+        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/design-lab/artist")) {
+            assertTrue("The Design lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
+        }
+        assertEquals(listOf("Bar", "Tabs", "Mini player", "Taps and holds"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
         // Siansa Beats on this TV is the TV's only (issue #1695), before where plays are sent.
@@ -128,7 +134,7 @@ class SettingsLayoutTest {
     }
 
     /**
-     * One look for each kind of choice (the owner, 6 Dec: "defined selectors that remain global"): the settings pages
+     * One look for each kind of choice: the settings pages
      * build their choices from SettingsKit.kt, so none has chips, a segmented row or a drop-down of its own, and no
      * section folds.
      */
@@ -157,14 +163,16 @@ class SettingsLayoutTest {
         assertEquals("Pure black", SettingsIndex.find("battery").first().name)
         assertTrue(SettingsIndex.find("loud").take(3).any { it.name == "Levelling" })
         assertTrue(SettingsIndex.find("crossfade").first().let { it.route == "settings/sound" && it.section == "crossfade-dj-blends" })
-        assertTrue(SettingsIndex.find("Theme").all { it.page == "Theme" })
+        // The old page name finds the Design lab, where its settings went.
+        assertTrue(SettingsIndex.find("Theme").any { it.page == "Design lab" })
+        assertEquals("Player", SettingsIndex.find("Animated covers").first().page)
         // What moved on 6 Dec is found on its new page.
         assertEquals("Playback", SettingsIndex.find("Bad blend button").first().page)
         assertEquals("Playback", SettingsIndex.find("Load songs ahead").first().page)
         assertEquals("Playback", SettingsIndex.find("When the queue ends").first().page)
         assertEquals("Navigation", SettingsIndex.find("Mini player").first().page)
         assertEquals("Mixes", SettingsIndex.find("Your cards").first().page)
-        // The pages' old names still find them (one word each since the owner, 20 Nov).
+        // The pages' old names still find them (one word each now).
         assertTrue(SettingsIndex.find("feedback").any { it.page == "Help" })
         assertTrue(SettingsIndex.find("radios").any { it.page == "Mixes" })
         assertTrue(SettingsIndex.find("bottom bar").any { it.page == "Navigation" })
@@ -186,7 +194,7 @@ class SettingsLayoutTest {
     }
 
     @Test fun eachSettingLivesInOnePlace() {
-        // The owner, 17 Nov: no switch shown in two places. The Siansa Beats page only connects and links.
+        // No switch shown in two places. The Siansa Beats page only connects and links.
         val hub = source("ConnectionsHub.kt")
         assertFalse("The Beats card still has its own switches", hub.contains("BeatsUses(graph"))
         assertFalse("Use Siansa Beats for is still on its page", hub.contains("\"Use Siansa Beats for\""))

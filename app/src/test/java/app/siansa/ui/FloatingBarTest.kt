@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The floating bar (the owner, 4 Dec): its fold on scrolling, Up next and the cover's glide. */
+/** The floating bar: its fold on scrolling, Up next and the cover's glide. */
 class FloatingBarTest {
     @Test fun theBarFoldsAfterAScrollDownAndComesBackAfterOneUp() {
         // Down is negative: the page moves up as the reader goes down.
@@ -45,7 +45,7 @@ class FloatingBarTest {
     }
 
     @Test fun theGlassGoesFromFullySolidToAThinTint() {
-        // Solid is truly solid (the owner, 5 Dec: it wasn't).
+        // Solid is truly solid (it wasn't).
         assertEquals(1f, glassSurfaceAlpha(0f), 0f)
         assertEquals(GLASS_CLEAREST, glassSurfaceAlpha(1f), 1e-6f)
         assertTrue(glassSurfaceAlpha(0.3f) < 1f && glassSurfaceAlpha(0.3f) > GLASS_CLEAREST)

@@ -37,7 +37,7 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Year to months", months.top - year.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
     }
 
-    /** Your listening: the page's name, the period and the range chips are one even gap apart, as on the time machine (the owner, 12 Nov). */
+    /** Your listening: the page's name, the period and the range chips are one even gap apart, as on the time machine. */
     @Test fun reportHeaderIsEvenlySpaced() {
         compose.setContent {
             SiansaTheme {

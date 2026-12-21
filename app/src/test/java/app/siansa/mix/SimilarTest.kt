@@ -53,7 +53,7 @@ class SimilarTest {
         assertEquals(2, SimilarPlugin.mergeArtists("Zed", plugin, navidrome, limit = 2).size)
     }
 
-    /** Similar albums and artists are asked of AudioMuse-AI itself; Siansa Beats only passes them on (the owner, 11 Nov). */
+    /** Similar albums and artists are asked of AudioMuse-AI itself; Siansa Beats only passes them on. */
     @Test fun audioMuseIsAskedFirstAndSiansaBeatsOnlyWhenItCant() {
         assertEquals(listOf(Similar.AskFrom.AUDIOMUSE, Similar.AskFrom.BEATS), Similar.askOrder(audioMuseReady = true, beatsReady = true))
         assertEquals(listOf(Similar.AskFrom.AUDIOMUSE), Similar.askOrder(audioMuseReady = true, beatsReady = false))

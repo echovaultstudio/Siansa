@@ -58,7 +58,7 @@ data class ConnectionState(
     /**
      * Why what's found from how songs sound (song radio, similar songs, Song path, Keep playing) can't be used, or
      * null when it can: Siansa Beats answers those once it has the songs' sound ([BeatsSound]), so AudioMuse needn't
-     * be set up or answering; without Siansa Beats, as [aiProblem] (the owner, 11 Nov).
+     * be set up or answering; without Siansa Beats, as [aiProblem].
      */
     fun soundProblem(settings: AppSettings): String? = when {
         settings.beatsReady && BeatsSound.available -> when {

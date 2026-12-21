@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.toArgb
 import kotlin.math.pow
 
 /**
- * A page's colour running down into the page without stripes (the owner, 14 Nov: the album page's fade showed bands
+ * A page's colour running down into the page without stripes (the album page's fade showed bands
  * all over, beside the album's name). Three things made them: a dark colour has few shades to fade through, the fade
  * had a bend three quarters down, and it was laid over the page half see-through. Here the fade is one smooth curve
  * of solid colours, dithered, under a grain too fine to see that breaks up what stripes are left.

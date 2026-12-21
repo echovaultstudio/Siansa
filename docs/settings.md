@@ -7,7 +7,7 @@ each (green when it answers, red when it doesn't), then twelve pages in four gro
 |---|---|
 | Audio | [Playback](#playback) · [Mixes](#mixes) · [Discovery](#discovery) · [Scrobbling](#scrobbling) |
 | Phone | [Storage](#storage) · [Backup](#backup) |
-| Look | [Home](#home) · [Theme](#theme) · [Player](#player) · [Navigation](#navigation) |
+| Look | [Design lab](#design-lab) · [Home](#home) · [Player](#player) · [Navigation](#navigation) |
 | Support | [Help](#help) · [About](#about) |
 
 Above the groups: tap your name to open [Your server](#your-server) (your servers and logins), tap a service to go
@@ -147,10 +147,20 @@ top of Home.
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
   on…, Sources, Arrange Home): hold a row and drag it.
-- **Play on tap**: whether a tap on a card on Home plays it (hold to open) or opens it (hold to play).
 - **Related**: **Your cards** and **Home's mixes** are under [Mixes](#mixes).
 
-## Theme
+## Design lab
+
+Everything about how Siansa looks is in the Design lab, by where it shows. Each row opens its own page.
+
+| Section | Rows |
+|---|---|
+| **Whole app** | **Colours** (below) · **Glass and text** (below) |
+| **Now playing** | **Now playing**: the **Background** behind the player (**Blur**, the cover enlarged and soft, at first; **Gradient**, two of its colours; **Glow**, its colours as lights that drift, still when your phone's animations are off; **Reflection**, the cover over its mirror image) with its **Intensity** (50 is how it always looked), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
+| **Pages** | **Home** opens Arrange Home, where each row's look, pictures and colours are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows |
+| **Advanced** | **Back to Siansa's look** puts the glass, the font and the Play button back; colours are kept. It shows once something is changed |
+
+### Colours
 
 The theme is one scheme in parts, and every page follows it. These are Android's own colour jobs (Material 3),
 each with one plain choice:
@@ -182,18 +192,21 @@ each with one plain choice:
   it needs to be to stand out from what's behind it, in the light theme too.
 - **Status bar** (the clock and battery): **See-through** (the app shows behind it), **Black**, or **Hidden** for
   full screen. When it's hidden, swipe down from the top of the screen to see it for a moment; on phones with a camera hole at the top, pages stay just below it.
-- **Animated covers**: when an album folder has an animated cover (cover.gif or cover.webp), it moves on the album
-  page and in now playing. Lists and the Library show its first frame, read from the start of the file, so a big
-  animation is only downloaded where it plays.
-- **Design lab** (off at first): turn it on and **Open the Design lab** appears under it. The lab shows one card in
-  Siansa's glass look and five sliders that shape it. **Behind the card** picks what the glass is tried on: **This
-  song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
-  picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
-  behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
-  round), **Edge** (the thin line around a card, down to none) and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and **Size** on cards. **Font** picks the letters of every page in the glass look: **Original** (the phone's own font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. Each slider
-  stops where words on a card would get hard to read, and Play stays as easy to press at any size. **Back to Siansa's
-  look** puts every slider back. What's set is kept with this login's settings, so a backup brings it back. For now the
-  sliders shape the lab's own card; the rest of the app follows as its pages move to the glass look.
+
+### Glass and text
+
+One card in Siansa's glass look and the sliders that shape it. **Behind the card** picks what the glass is tried on:
+**This song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
+picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
+behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
+round; covers follow it too) and **Edge** (the thin line around a card, down to none). Each stops where words on a
+card would get hard to read. **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
+theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Your Library, Search
+and Settings, from the **Playing song**'s cover (at first; the theme's colour when nothing plays), always the **Theme
+colour**, or **None**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
+font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek
+in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. What's set is kept with this login's
+settings, so a backup brings it back.
 
 ## Player
 
@@ -208,9 +221,14 @@ each with one plain choice:
 - **DJ mix bar**: the order of the places on the bar that opens over the seek bar when you slide up from the play
   button (Steady vibes, Steady build, Start or stop the mix, Euphoric, Wind down to start with): hold a row and drag it;
   top to bottom is left to right on the bar. See [Playback](playback.md).
+- **Animated covers**: when an album folder has an animated cover (cover.gif or cover.webp), it moves on the album
+  page and in now playing. Lists and the Library show its first frame, read from the start of the file, so a big
+  animation is only downloaded where it plays.
 - **Related**: the mini player, with its buttons, is under [Navigation](#navigation).
 
 ## Navigation
+
+- **Taps and holds**: **Play on tap** sets whether a tap on a card on Home plays it (hold to open) or opens it (hold to play).
 
 <p>
 <img src="screenshots/home.png" alt="Home with the Classic bar, fixed along the bottom" width="220">

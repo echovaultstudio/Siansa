@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A card's picture colours (the owner, 20 Nov: "dull colours with bad fades are my biggest gripe"). */
+/** A card's picture colours. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class PicturePaintTest {

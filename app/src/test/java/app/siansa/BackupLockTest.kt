@@ -19,7 +19,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * A backup for Siansa Beats (issue #1735; the owner, 14 Dec 2026: "the backup would be protected by a password", "What
+ * A backup for Siansa Beats (issue #1735, "What
  * about baking up the keys", "backup can be restored on any phone"): locked with the backup password, with the
  * passwords and keys in it.
  */

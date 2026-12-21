@@ -154,7 +154,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * A group on a settings page (the owner, 6 Dec; folding sections before, issue #776): its heading a small step over
+     * A group on a settings page (folding sections before, issue #776): its heading a small step over
      * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.
      */
     @Test fun settingsGroupsAreEvenlySpaced() {
@@ -181,7 +181,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Group: to the next group", next.top - card.bottom, Space.Section, 1.dp)
     }
 
-    /** The shared controls in one card (the owner, 6 Dec): every row starts at the same left edge and ends at the same right edge. */
+    /** The shared controls in one card: every row starts at the same left edge and ends at the same right edge. */
     @Test fun settingsControlsShareTheirEdges() {
         compose.setContent {
             SiansaTheme {
@@ -212,7 +212,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("A slider", "kitSlider")
     }
 
-    /** Settings › Storage › Covers (the owner, 13 Nov: a slider): the image cache's size ends with its slider, Clear a step under it. */
+    /** Settings › Storage › Covers (a slider): the image cache's size ends with its slider, Clear a step under it. */
     @Test fun imageCacheSliderIsEvenlySpaced() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         compose.setContent {
@@ -430,7 +430,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * Settings and every Screen page (issue #1674; the owner, 10 Dec: they stopped above the mini player in a black band):
+     * Settings and every Screen page (issue #1674; they stopped above the mini player in a black band):
      * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above
      * them.
      */
@@ -462,7 +462,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Room under the last row, above the bars", screen.bottom - bars - last.bottom, Space.Page, 2.dp)
     }
 
-    /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */
+    /** Settings: every tile is one height, the two in a row a small step apart, the rows the same. */
     @Test fun settingsTilesAreOneHeightAndEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -487,7 +487,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * Settings' services (the owner, 13 Nov): the tiles are one height and a small step apart, a lone last one spans
+     * Settings' services: the tiles are one height and a small step apart, a lone last one spans
      * the row, and the card's margin above its label is the margin below its tiles (Manage is no taller than the label).
      */
     @Test fun settingsServiceTilesAreEven() {
@@ -624,7 +624,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("Shortcuts", "homeShortcuts")
     }
 
-    /** Mix settings (the owner, 22 Nov): the mixes' lines one height, each with the same margin left and right of its part. */
+    /** Mix settings: the mixes' lines one height, each with the same margin left and right of its part. */
     @Test fun mixSettingsLinesAreEven() {
         fun on(name: String) = app.siansa.net.BeatsMixSettings.Setting(name, app.siansa.net.BeatsMixSettings.Kind.ON, name, 0, 0, app.siansa.net.BeatsMixSettings.Value(on = true))
         val settings = listOf("now", "daily", "repeat", "rediscover", "new").map(::on)
@@ -644,7 +644,7 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
-    /** Playback's Sound quality part (the owner, 22 Nov): Untouched playback's switch row starts where its heading does and spans the page. */
+    /** Playback's Sound quality part: Untouched playback's switch row starts where its heading does and spans the page. */
     @Test fun untouchedPlaybackSitsInThePagesMargins() {
         compose.setContent {
             SiansaTheme {
@@ -660,7 +660,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Untouched playback: the page's margin", row.left - screen.left, Space.Page, 1.dp)
     }
 
-    /** Playback's Fades (issue #1368; sliders, the owner, 25 Nov): both rows alike, each name on one line, the sliders ending together, each value at the right. */
+    /** Playback's Fades (issue #1368; sliders): both rows alike, each name on one line, the sliders ending together, each value at the right. */
     @Test fun fadeSlidersLineUp() {
         compose.setContent {
             SiansaTheme {
@@ -686,7 +686,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Fades: both values end alike", inValue.right, outValue.right, 1.dp)
     }
 
-    /** The floating bar's mini player (the owner, 4 Dec; its own group since 6 Dec): size, opacity and swipes sit one even step apart. */
+    /** The floating bar's mini player (its own group since 6 Dec): size, opacity and swipes sit one even step apart. */
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {

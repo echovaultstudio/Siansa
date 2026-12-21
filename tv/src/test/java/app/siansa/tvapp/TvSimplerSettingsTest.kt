@@ -14,7 +14,7 @@ class TvSimplerSettingsTest {
     private val hub = source(File(tv, "TvSettings.kt")).substringAfter("fun TvSettingsHub(").substringBefore("\n}\n")
 
     @Test fun onlyTheRowsTheOwnerKept() {
-        // Kept (the owner, 11 Dec): servers and users, Library sync, Playback, Services, Home (Arrange Home), Help,
+        // Kept: servers and users, Library sync, Playback, Services, Home (Arrange Home), Help,
         // What's new, About, Storage, Open Now playing when a song starts and Sign out; and Cover size (issue #1687) and
         // Scrobbling (issue #1695: "I want the tv app still to scrobble").
         val rows = Regex("""TvSettingRow\("([^"]+)"|TvSwitchRow\("([^"]+)"|TvPageRow\(SettingsTiles\.(\w+)""").findAll(hub)

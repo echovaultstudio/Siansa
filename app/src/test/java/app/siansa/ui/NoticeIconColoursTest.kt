@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A colour for each notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the icons", "theme
+ * A colour for each notice's icon (issue #1733, "theme
  * but notices has an individual picker"): picked per kind under Settings › Home, and per notice of your own.
  */
 class NoticeIconColoursTest {

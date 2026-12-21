@@ -99,7 +99,7 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** What's new after an update (the owner, 16 Nov): the title and the headlines start a page margin in, the two buttons end the same room from the edges. */
+    /** What's new after an update: the title and the headlines start a page margin in, the two buttons end the same room from the edges. */
     @Test fun whatsNewSheetIsEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -120,7 +120,7 @@ class SpacingHomeTest : SpacingCheck() {
     }
 
     /**
-     * On this day (the owner, 27 Nov): its cards the same size and an even gap apart, each title the same room in
+     * On this day: its cards the same size and an even gap apart, each title the same room in
      * from its card's left edge, at a larger text size too.
      */
     @Test fun onThisDayCardsAreEvenlySpaced() {
@@ -153,7 +153,7 @@ class SpacingHomeTest : SpacingCheck() {
     }
 
     /**
-     * On this day's Spotlight (the owner, 27 Nov): its cards the same size and an even gap apart, the first at the
+     * On this day's Spotlight: its cards the same size and an even gap apart, the first at the
      * page's edge, and its words the same room in from each card's left, at a larger text size too.
      */
     @Test fun onThisDaysSpotlightCardsSitEvenly() {
@@ -273,7 +273,7 @@ class SpacingHomeTest : SpacingCheck() {
     }
 
     /**
-     * Home's menu (the owner, 12 Nov): a pill in the top row, exactly the chips' and the button's height, the four places
+     * Home's menu: a pill in the top row, exactly the chips' and the button's height, the four places
      * along it an even distance apart and centred on the row.
      */
     @Test fun homeMenuPillIsTheRowsHeightWithEvenPlaces() {
@@ -300,7 +300,7 @@ class SpacingHomeTest : SpacingCheck() {
             assertEven("Menu: place $i as wide as the first", p.right - p.left, width, 0.5.dp)
             assertEven("Menu: place $i the pill's height", p.bottom - p.top, pill.bottom - pill.top, 0.5.dp)
         }
-        // A pill each (the owner, 13 Nov): a small step between them, the four filling the chips' room.
+        // A pill each: a small step between them, the four filling the chips' room.
         for (i in 1 until places.size) assertEven("Menu: the gap after place ${i - 1}", places[i].left - places[i - 1].right, Space.Small, 0.5.dp)
         assertEven("Menu: the pills fill the room", places.last().right - places.first().left, pill.right - pill.left, 0.5.dp)
     }
@@ -317,7 +317,7 @@ class SpacingHomeTest : SpacingCheck() {
     }
 
     /**
-     * The shortcut grid look (the owner, 10 Nov): two tiles a row a page margin from both edges, the same small gap
+     * The shortcut grid look: two tiles a row a page margin from both edges, the same small gap
      * between the two of a row as between rows.
      */
     @Test fun tileGridHasEvenMarginsAndGaps() {
@@ -334,7 +334,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("The gap is a small step", dp(boxes[1].left - boxes[0].right), Space.Small, 1.dp)
     }
 
-    /** A hero with cards at its foot (the owner, 22 Nov: "spacing needs to be 100% correct"). */
+    /** A hero with cards at its foot. */
     @Test fun heroCardsSitEvenlyAtItsFoot() {
         val items = (1..5).map { i -> app.siansa.ui.HomeItem(key = "h$i", title = "Mix $i with a long name", subtitle = "Calm music", open = {}) }
         compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeHero("For now", items.first(), play = {}, rowSongs = emptyList(), under = items.drop(1)) { _, _ -> } } } }
@@ -344,7 +344,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEquals(4, cards.size)
         val d = compose.density
         fun dp(px: Float) = with(d) { px.toDp() }
-        // The hero is a card with the page's margins beside it (the owner, 22 Nov), and its cards a page margin inside it.
+        // The hero is a card with the page's margins beside it, and its cards a page margin inside it.
         val hero = compose.onNodeWithTag("homeHero").fetchSemanticsNode().boundsInRoot
         assertEven("The hero's left margin is the page margin", dp(hero.left) - screen.left, Space.Page, 1.dp)
         assertEven("The hero's margins left and right", dp(hero.left) - screen.left, screen.right - dp(hero.right), 1.dp)
@@ -371,7 +371,7 @@ class SpacingHomeTest : SpacingCheck() {
         val whole = compose.onNodeWithTag("listeningCard").fetchSemanticsNode().boundsInRoot
         assertEven("Your listening: its left margin is the page margin", dp(whole.left) - screen.left, Space.Page, 1.dp)
         assertEven("Your listening: margins left and right", dp(whole.left) - screen.left, screen.right - dp(whole.right), 1.dp)
-        // Its top where a title's letters would be (the owner, 1 Dec): Home's gap and the air above a title's letters.
+        // Its top where a title's letters would be: Home's gap and the air above a title's letters.
         // The tag is inside the card's own room at its top (Space.Section): its edge is that much above.
         assertEven("Your listening: the gap above it", dp(whole.top - compose.onNodeWithTag("top").fetchSemanticsNode().boundsInRoot.top) - Space.Section, app.siansa.ui.SECTION_GAP + air, 1.dp)
         val squares = compose.onAllNodesWithTag("listeningBack").fetchSemanticsNodes().map { it.boundsInRoot }
@@ -414,7 +414,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Listen colours: all as wide", b[4].right - b[4].left, b[1].right - b[1].left, 1.dp)
     }
 
-    /** A cover grid with one featured (the owner, 22 Nov): the gap under the big square is the gap between all of them. */
+    /** A cover grid with one featured: the gap under the big square is the gap between all of them. */
     @Test fun featuredCoverGridHasEvenGaps() {
         val items = (1..6).map { i -> app.siansa.ui.HomeItem(key = "f$i", title = "Mix $i with a long name", subtitle = "Calm music", open = {}) }
         compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeFeaturedGrid("Made for you", items) } } }
@@ -487,7 +487,7 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** Arrange Home's Cards (the owner, 25 Nov: Your listening's swatches): three a row, each as wide, an even gap, page margins. */
+    /** Arrange Home's Cards (Your listening's swatches): three a row, each as wide, an even gap, page margins. */
     @Test fun cardLookChooserIsEvenSwatches() {
         compose.setContent {
             SiansaTheme {
@@ -506,7 +506,7 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** A row's Card colour (the owner, 25 Nov): As Home and the six, in one grid of even columns; the lone last one keeps the width. */
+    /** A row's Card colour: As Home and the six, in one grid of even columns; the lone last one keeps the width. */
     @Test fun rowCardColoursAreEvenSwatches() {
         compose.setContent {
             SiansaTheme {
@@ -523,7 +523,7 @@ class SpacingHomeTest : SpacingCheck() {
         cells.chunked(3).forEach { row -> row.forEachIndexed { i, c -> assertEven("Row colours: in column $i", c.left, cells[i].left, 1.dp) } }
     }
 
-    /** A slider of choices (the owner, 23 Nov: "perfect text spacing"): each name centred under its stop, the outer two inside the edges. */
+    /** A slider of choices: each name centred under its stop, the outer two inside the edges. */
     @Test fun stopSliderNamesSitUnderTheirStops() {
         val shapes = listOf("Two a row", "Three a row", "Big tiles", "Pill chips")
         compose.setContent {
@@ -542,7 +542,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Stop slider: the third name is centred on its stop", (names[2].left + names[2].right) / 2 - row.left, width * 2 / 3, 1.dp)
     }
 
-    /** With only the chosen name shown (the owner, 23 Nov: "only show the selected text so it fits neatly"): it alone, centred under its stop. */
+    /** With only the chosen name shown: it alone, centred under its stop. */
     @Test fun stopSliderShowsOnlyTheChosenNameUnderItsStop() {
         val shapes = listOf("Two a row", "Three a row", "Big tiles", "Pill chips")
         compose.setContent {
@@ -558,7 +558,7 @@ class SpacingHomeTest : SpacingCheck() {
         listOf(0, 1, 3).forEach { compose.onNodeWithTag("stop-$it").assertDoesNotExist() }
     }
 
-    /** A row's settings sheet (the owner, 22 Nov): its switch lines one height, one after the other, with the same margin on both sides. */
+    /** A row's settings sheet: its switch lines one height, one after the other, with the same margin on both sides. */
     @Test fun rowSettingsLinesAreEven() {
         compose.setContent {
             SiansaTheme {
@@ -600,7 +600,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Rule chips", chip.top - name.bottom, value.top - chip.bottom, 12.dp)
     }
 
-    /** Sources: a user's libraries sit their gap below the name, and start under it, past the round mark (the owner, 12 Nov). */
+    /** Sources: a user's libraries sit their gap below the name, and start under it, past the round mark. */
     @Test fun sourceRowLibrariesSitUnderTheName() {
         compose.setContent { SiansaTheme { app.siansa.ui.SourceCardForTest() } }
         val name = compose.onNodeWithText("anna on music.example.com").getBoundsInRoot()
@@ -664,7 +664,7 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Between the picks, and before Add", chips[1].getBoundsInRoot().left - chips[0].getBoundsInRoot().right, add.left - chips[1].getBoundsInRoot().right, 1.dp)
     }
 
-    /** Flow's line under the pad (the owner, 15 Nov): right under it, in the middle, and the mood's name as far below it as below the pad without it. */
+    /** Flow's line under the pad: right under it, in the middle, and the mood's name as far below it as below the pad without it. */
     @Test fun thePadsNoteIsCentredRightUnderIt() {
         compose.setContent {
             SiansaTheme {
@@ -773,13 +773,13 @@ class SpacingHomeTest : SpacingCheck() {
         compose.waitForIdle()
         val untitled = compose.onAllNodesWithTag("tile").onFirst().getBoundsInRoot().top - compose.onNodeWithTag("top").getBoundsInRoot().top
         assertTrue("the title takes no room once hidden", untitled < titled)
-        // To where the title's letters were (the owner, 1 Dec: a row with no title over it looked closer).
+        // To where the title's letters were (a row with no title over it looked closer).
         assertEven("Gap above the row, hidden title", untitled, app.siansa.ui.SECTION_GAP + air, 1.dp)
         assertTrue("no title text", compose.onAllNodes(hasText("Your evening")).fetchSemanticsNodes().isEmpty())
     }
 
     /**
-     * The floating bar (the owner, 4 Dec): every tab the same width, and the lit tab's pill with the same room above
+     * The floating bar: every tab the same width, and the lit tab's pill with the same room above
      * and below it inside the bar, with names and without.
      */
     @Test fun floatingTabsAreEvenlySpaced() {

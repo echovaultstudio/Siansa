@@ -58,7 +58,7 @@ class AppearsOnTest {
         assertEquals(listOf("feature", "comp"), appearsOnAlbumIds(songs, "guest", "Guest") { it == "own" })
     }
 
-    // An artist with no releases of their own plays the songs they're on (the owner, 14 Nov).
+    // An artist with no releases of their own plays the songs they're on.
     @Test fun theSongsAnArtistIsCreditedOnLeaveOutTheirOwnAlbumsAndOthersSongs() {
         val songs = listOf(
             song("Guest", "own"),

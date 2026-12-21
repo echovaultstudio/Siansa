@@ -67,7 +67,7 @@ data class CrateRecord(
     val round: Boolean = false,
     /** The cover Siansa Beats drew for it (a mix of its own, 0.85): the Siansa Beats look shows it. */
     val own: String? = null,
-    /** Plays it straight away, when it can be (a mix): a tap does it with Play on tap on (the owner, 27 Nov). */
+    /** Plays it straight away, when it can be (a mix): a tap does it with Play on tap on. */
     val onPlay: (() -> Unit)? = null,
     /** Held: with Play on tap on, what a tap would otherwise do, open it. */
     val onHold: (() -> Unit)? = null,
@@ -77,19 +77,18 @@ data class CrateRecord(
 }
 
 /**
- * Mixes as sleeves to flick through (the owner, 17 Nov: "a beautiful carousel card for them on Home that resembles
- * flicking through records"; then no record peeking out and smooth swiping; then, from a video of it: the ones not in
+ * Mixes as sleeves to flick through (then no record peeking out and smooth swiping; then, from a video of it: the ones not in
  * front more blurred, no dots, and no sleeves sliding over each other as they pass). A flat row with a gap between
  * the sleeves, so none ever overlaps another: the one in front is sharp and full size; the ones beside it are a little
  * smaller, blurred and dimmed, all three following the finger on one eased curve. A flick passes a few sleeves at most
  * and settles on a soft spring without bouncing. Tap the front one to open it.
  *
- * Its name and a short line on what's in it show in one place, never twice (the owner, 19 Nov, a choice under the
+ * Its name and a short line on what's in it show in one place, never twice (a choice under the
  * row's cog): under the row, fading out as a sleeve leaves the front and in as the next arrives, or [namesOnCover]
  * on each sleeve, over a soft fade at its foot, so the neighbours carry theirs too. Long names keep whole words, a
  * size smaller before a word would be cut; a line that still doesn't fit ends with "…".
  *
- * [compact] (the owner, 20 Nov, beside the big one, chosen under the row's cog): the same carousel with smaller
+ * [compact] (beside the big one, chosen under the row's cog): the same carousel with smaller
  * sleeves, three whole in view and the next ones peeking, so a row of mixes takes about half the height. All else is
  * the same: the curve, the spring, the dimming and blur (a little lighter, as the neighbours are whole), and the name
  * and details under the row or on each cover, a size smaller to fit.
@@ -98,13 +97,13 @@ data class CrateRecord(
 fun RecordCrate(
     records: List<CrateRecord>,
     modifier: Modifier = Modifier,
-    // Where it opens: the second, so there's one on each side (the owner, 17 Nov), unless there are only two.
+    // Where it opens: the second, so there's one on each side, unless there are only two.
     startAt: Int = if (records.size >= 3) 1 else 0,
     namesOnCover: Boolean = LocalCrateNamesOnCover.current,
     size: app.siansa.data.CrateSize = LocalCrateSize.current,
 ) {
-    // Without their lines when the row hides them (the owner, 22 Nov).
-    // Play on tap (the owner, 27 Nov): a tap plays a mix, held it opens.
+    // Without their lines when the row hides them.
+    // Play on tap: a tap plays a mix, held it opens.
     val lines = LocalCardLines.current
     val tapPlays = LocalTapPlays.current
     @Suppress("NAME_SHADOWING")
@@ -119,7 +118,7 @@ fun RecordCrate(
     val compact = size == app.siansa.data.CrateSize.COMPACT
     val look = if (compact) CrateLook.COMPACT else CrateLook.BIG
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // Endless (the owner, 7 Dec: "infinite scroll, so it scrolls all the way to the end then right back to the start"):
+    // Endless:
     // past the last sleeve comes the first again, either way.
     val pager = rememberPagerState(initialPage = crateStart(records.size, startAt.coerceIn(0, records.lastIndex))) { cratePages(records.size) }
     Column(modifier.fillMaxWidth().testTag("recordCrate"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -202,11 +201,11 @@ internal fun crateStart(count: Int, startAt: Int): Int = if (count >= 3) count *
 /** Which sleeve page [page] shows. */
 internal fun crateRecord(page: Int, count: Int): Int = if (count <= 0) 0 else page.mod(count)
 
-/** The size of the carousel of the row being drawn (Arrange Home, the owner 20 Nov). */
+/** The size of the carousel of the row being drawn (Arrange Home). */
 val LocalCrateSize = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CrateSize.BIG }
 
 /**
- * The small carousel (the owner, 20 Nov): a strip of squares flicked like any row of covers, settling on a square's
+ * The small carousel: a strip of squares flicked like any row of covers, settling on a square's
  * edge, every one in full and each with its own name and line, under it or on it ([namesOnCover]). No front one,
  * so nothing is dimmed; the same sleeves, fade and words as the big carousel, a size smaller.
  */
@@ -253,7 +252,7 @@ private enum class CrateLook(val sleeve: Float, val most: Float, val shrink: Flo
     COMPACT(sleeve = 0.34f, most = 170f, shrink = 0.14f, dim = 0.2f, blur = 1.5.dp),
 }
 
-/** Whether the carousel of the row being drawn puts each name on its cover (Arrange Home, the owner 19 Nov). */
+/** Whether the carousel of the row being drawn puts each name on its cover (Arrange Home). */
 val LocalCrateNamesOnCover = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
@@ -273,7 +272,7 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
     ) {
         val ids = remember(record.songs) { record.songs.map { it.id } }
         CardPicture(record.covers, null, colors, record.name, Modifier.fillMaxSize(), RectangleShape, 600, nameOver = nameOnIt, songIds = ids,
-            // Names under the row, as the row's Names says: none on the sleeve then (the owner, 21 Nov).
+            // Names under the row, as the row's Names says: none on the sleeve then.
             names = if (LocalCardNames.current == app.siansa.data.CardNames.UNDER) false else null,
             artists = remember(record.songs) { artistLine(record.songs) }, round = record.round, own = record.own) { paint ->
             if (!nameOnIt) return@CardPicture
@@ -281,7 +280,7 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    // Its own deep shade, easing in (the owner, 20 Nov: not a grey-black fade with a line).
+                    // Its own deep shade, easing in (not a grey-black fade with a line).
                     .background(nameFade(paint.deep))
                     .padding(
                         start = if (compact) Space.Small else Space.Medium, end = if (compact) Space.Small else Space.Medium,

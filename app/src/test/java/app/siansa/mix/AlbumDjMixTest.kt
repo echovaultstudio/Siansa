@@ -42,7 +42,7 @@ class AlbumDjMixTest {
     fun theMixStartsFromDifferentSongs() {
         val album = listOf(t("a", 90.0, "C"), t("b", 128.0, "G"), t("c", 92.0, "D"), t("d", 126.0, "A"), t("e", 91.0, "E"), t("f", 124.0, "B"))
         val starts = (1..60).map { seed -> pickAlbumOrder(album, kotlin.random.Random(seed)).first().id }.toSet()
-        // Not always the same first song (the owner): at least three to pick from.
+        // Not always the same first song: at least three to pick from.
         assertTrue("$starts", starts.size >= 3)
         // Every pick is the whole album, each song once.
         (1..20).forEach { seed -> assertEquals(album.map { it.id }.sorted(), pickAlbumOrder(album, kotlin.random.Random(seed)).map { it.id }.sorted()) }

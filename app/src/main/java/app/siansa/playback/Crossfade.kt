@@ -52,7 +52,7 @@ data class FadePlan(
     /** An echo out: the old song's last bar echoes away, a beat ([echoBeatMs]) apart; null for none. */
     val echoBeatMs: Double? = null,
     /**
-     * After a quiet ending (the owner, 9 Nov): the next song builds up slowly over [fadeInMs], to its first change, rather
+     * After a quiet ending: the next song builds up slowly over [fadeInMs], to its first change, rather
      * than coming in at full level over the old song's quiet end ([Crossfade.buildIn]).
      */
     val buildUp: Boolean = false,
@@ -82,7 +82,7 @@ object Crossfade {
     /** The level (dB below the song's own loudness) that counts as "quiet" for the ramps. */
     const val QUIET_DB = -18
     /**
-     * A soft end (the owner, 12 Nov: "quiet ends to fade into one another"): the song's last stretch stays under
+     * A soft end: the song's last stretch stays under
      * [SOFT_DB] (relative to its loudness: wound down, not silent) for at least [SOFT_END_MS]. It then fades into the
      * next song over that stretch, at most [SOFT_BLEND_MAX_MS], also where the two beats can't be laid on each
      * other: at that level a beat out of step is hardly heard, and a blend of a second and a half sounds cut off.
@@ -162,7 +162,7 @@ object Crossfade {
      */
     fun coldEnd(tailMs: Long, headMs: Long, cutMs: Long, outBpm: Double?, inBpm: Double?, bothBeat: Boolean = false, dj: Boolean = false): FadePlan? {
         if (tailMs >= COLD_TAIL_MS || headMs >= COLD_HEAD_MS) return null
-        // In DJ playback, never a pause (the owner's bad blends, 9 Nov: a pause in a mix sounds like a dropout).
+        // In DJ playback, never a pause (the bad blends: a pause in a mix sounds like a dropout).
         val gap = if (bothBeat || dj) 0L else coldGap(outBpm, inBpm)
         val then = when {
             bothBeat -> "then the next song straight on (both keep a beat, so no pause)"
@@ -274,7 +274,7 @@ object Crossfade {
             (if (!windsDown) " that stays loud (${seconds(quiet)} quiet at its end), so only its last ${seconds(overlap)}"
             else if (overlap < tail) ", its last ${seconds(overlap)}" else "") +
             (if (cut > 0) " · left out the last ${seconds(cut)} of silence" else "")
-        // A winding-down outro: the next song builds up under it to its first change (the owner, 9 Nov), not 2 s.
+        // A winding-down outro: the next song builds up under it to its first change, not 2 s.
         if (windsDown) {
             val build = buildMs(next, overlap)
             return FadePlan(overlap, build, why + " · ${buildWhy(next, build)}", cut, beatNote = "the beat stops at ${clockOf(lastBeat)}, so no beat-matching is needed", buildUp = true)
@@ -343,7 +343,7 @@ object Crossfade {
         meet: BeatMatch.MeetPoint? = null,
     ): FadePlan? {
         if (mode == CrossfadeMode.OFF || maxMs <= 0) return null
-        // An album playing in order stays gapless, Smart or Fixed (the owner, 9 Nov).
+        // An album playing in order stays gapless, Smart or Fixed.
         if (runsStraightOn(current, next)) return null
 
         // Smart: the dead air and the long fade-out at the end are left out first (issue #628); the blend is planned
@@ -369,20 +369,20 @@ object Crossfade {
         // a quiet, steady intro with clear bars is laid on the beat too (issue #759), but doesn't count as a clash.
         // A track of a continuous mix already blends into its neighbours (issue #807): a third song laid over it clashes.
         // Siansa Dev: a track Siansa Beats found cut from a mixed CD counts too; with its lock known, a DJ blend is laid
-        // inside it, kept short (the owner, 9 Nov), rather than never beat-matched.
+        // inside it, kept short, rather than never beat-matched.
         val currentMix = continuousMix(current) || currentProfile?.mixTrack == true
         val nextMix = continuousMix(next) || nextProfile?.mixTrack == true
         val insideLock = (!currentMix || outro?.lockMs != null) && (!nextMix || intro?.lockMs != null)
-        // Fixed beat-matches too, in DJ playback, with the listener's bars (the owner, 9 Nov).
+        // Fixed beat-matches too, in DJ playback, with the listener's bars.
         val beatMode = mode == CrossfadeMode.SMART || (mode == CrossfadeMode.FIXED && beatMatch)
         val mixed = beatMode && (currentMix || nextMix) && !(beatMatch && insideLock)
-        // Siansa Beats' grid at one end and not the other: never beat-matched (the owner's bad blends, 9 Nov).
+        // Siansa Beats' grid at one end and not the other: never beat-matched (the bad blends).
         val matchable = beatMode && !mixed && !lateStart && !BeatMatch.halfKnown(outro, intro) &&
             outro?.matchable == true && intro?.matchableAsIntro == true
         // The song going out is let go where its lock ends, when that's before its end (the DJ's next record follows).
         val songEnd = currentDurationMs - cut
         val endMs = outro?.lockEndMs?.toLong()?.takeIf { it in 1 until songEnd } ?: songEnd
-        // Smart picks how to blend (the owner, 9 Nov); Fixed always swaps the bass over the bars set.
+        // Smart picks how to blend; Fixed always swaps the bass over the bars set.
         val speed = if (outro != null && intro != null) BeatMatch.speed(outro, intro) else null
         // Only with Siansa Beats' readings at both ends (their lock, bass, drops): the Siansa plugin's have none of it.
         val fromBeats = outro?.lockMs != null && intro?.lockMs != null
@@ -393,7 +393,7 @@ object Crossfade {
         } else null
         val matched = if (matchable && beatMatch && currentDurationMs > 0 && currentMix) {
             // The song going out is a mixed CD's track: its end holds the CD's own blend, so a short swap at its very end,
-            // downbeat on downbeat (the owner, 20 Nov). A CD's track coming in after a normal song is blended from its lock.
+            // downbeat on downbeat. A CD's track coming in after a normal song is blended from its lock.
             BeatMatch.mixSwap(outro!!, intro!!, endMs, outBarFound = currentProfile?.outro?.barMs != null,
                 inBarFound = nextProfile?.intro?.barMs != null, incomingMix = nextMix)
         } else if (matchable && beatMatch && currentDurationMs > 0) {
@@ -415,14 +415,14 @@ object Crossfade {
             choice.technique == Technique.DROP_SWAP -> Technique.BASS_SWAP  // the drop didn't fit: the usual
             else -> choice.technique
         }
-        // A soft end fades into the next song (the owner, 12 Nov) where both ends keep a beat that can't be laid on
+        // A soft end fades into the next song where both ends keep a beat that can't be laid on
         // the other's: before the cold end and the short "beats would clash" blend are looked at. Not for a
         // continuous mix's tracks; an end without a beat has its own, longer blends below.
         val soft = if (mode == CrossfadeMode.SMART && matched == null && rhythmic && !mixed && !currentMix && !nextMix &&
             currentProfile != null && nextProfile != null
         ) softFade(currentProfile, nextProfile, cut, maxMs, TechniquePicker.keys(currentProfile, nextProfile)) else null
-        // In DJ playback, two ends that keep a beat and can't be laid on each other get an echo out (the owner's bad
-        // blends, 12 Nov: the dry 1.5 s blend and the cold end sounded like a dropout; 7 of his 11 marks were one of
+        // In DJ playback, two ends that keep a beat and can't be laid on each other get an echo out (the bad
+        // blends: the dry 1.5 s blend and the cold end sounded like a dropout; 7 of his 11 marks were one of
         // those): the old song's last bar echoes away on its own beat and the next drops in on its downbeat, as a DJ
         // does it. Needs Siansa Beats' grid at the end going out; a soft end fades instead.
         val echo = if (soft == null && mode == CrossfadeMode.SMART && beatMatch && matched == null && rhythmic && !lateStart &&
@@ -459,7 +459,7 @@ object Crossfade {
             val lockCut = songEnd - endMs
             val how = if (choice != null) "smart: ${technique!!.label} (${if (technique == choice.technique) choice.why else "the drop didn't fit"}) · " else ""
             val (swapFrom, swapTo) = swapSpan(technique!!)
-            // The three-band EQ (the owner, 19 Nov): never two voices at once, from where Siansa Beats heard them.
+            // The three-band EQ: never two voices at once, from where Siansa Beats heard them.
             val eq = VocalRule.eq(currentProfile?.vocals, nextProfile?.vocals, matched.startMs, matched.incomingStartMs, matched.overlapMs, matched.speed, matched.bars)
             FadePlan(matched.overlapMs, matched.overlapMs, how + matched.why + (if (lockCut > 0) ", let go where its beat stops locking (%.1f s before its end)".format(java.util.Locale.ROOT, (lockCut + cut) / 1000.0) else "") +
                 " · EQ: " + eq.describe(),
@@ -518,7 +518,7 @@ object Crossfade {
                 overlap = BeatMatch.CLASH_MS
                 why += " · DJ: both ends have some beat, so a short blend"
             }
-            // The old song ends quietly (the owner, 9 Nov): the next one builds up to its first change, not at once.
+            // The old song ends quietly: the next one builds up to its first change, not at once.
             if (tail >= QUIET_BUILD_MS && overlap > BeatMatch.CLASH_MS) {
                 val build = buildMs(nextProfile, overlap)
                 return@run FadePlan(overlap, build, why + " · " + buildWhy(nextProfile, build), cut, buildUp = true)
@@ -530,7 +530,7 @@ object Crossfade {
             val overlap = min(maxMs, BeatMatch.CLASH_MS)
             FadePlan(overlap, overlap, "smart: the next song's beat isn't known, so a short blend", cut)
         } else if (mode == CrossfadeMode.SMART && profilesUsed && unknownBeatClashes(currentProfile != null, BeatMatch.beatless(outro), nextProfile != null, BeatMatch.beatless(intro))) {
-            // A song's beat isn't known (Siansa Beats hasn't analysed it, or couldn't be asked: the owner, 18 Nov, a Flow
+            // A song's beat isn't known (Siansa Beats hasn't analysed it, or couldn't be asked: a Flow
             // mix of drum and bass blended blind for 20 s and clashed): it can't be laid on the other's, so a short blend,
             // unless the one that is known has no beat to clash with.
             val overlap = min(maxMs, BeatMatch.CLASH_MS)
@@ -585,7 +585,7 @@ object Crossfade {
      * beat-matched: a third song laid over that clashes whatever the timing. Within its album it runs straight on.
      */
     /**
-     * An echo out (the owner, 9 Nov), as a DJ does it when the tempos are too far apart to match: no overlap at all.
+     * An echo out, as a DJ does it when the tempos are too far apart to match: no overlap at all.
      * The old song plays its last whole bar at full level, more and more of it going to a short, thin echo, and stops
      * dead on the bar line; the next song drops in at full level on its first downbeat, as the old one stops, while
      * the echo's last repeats die away under it. Null when the old song has no bar to end on.
@@ -756,7 +756,7 @@ object Levelling {
     enum class Source { NONE, PLUGIN, REPLAYGAIN }
 
     /**
-     * What Smart levelling looks at around [song] (the owner, 26 Nov: a DJ mix album's tracks each levelled on their own
+     * What Smart levelling looks at around [song] (a DJ mix album's tracks each levelled on their own
      * dipped and rose at every change): the song before it and the level it played at, the song after it, whether the
      * whole queue is one album, and that album's loudness from the measured songs of it in the queue.
      */
@@ -818,7 +818,7 @@ object Levelling {
     fun songVolume(song: Song?, settings: AppSettings, profile: TrackProfile?, around: Around = Around()): Float = decide(song, settings, profile, around).volume
 
     /**
-     * Smart (the owner, 26 Nov): it decides.
+     * Smart: it decides.
      * - An album playing in order (the song runs straight on from the one before, or into the next): one level for the
      *   run, so a DJ mix or a live album never jumps between tracks. The album's ReplayGain tags when it has them;
      *   else the level the run started at, carried on.

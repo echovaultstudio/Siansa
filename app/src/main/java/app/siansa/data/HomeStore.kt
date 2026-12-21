@@ -8,8 +8,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * What each of Home's rows showed last, kept in memory and on the phone (the owner, 30 Nov: "better caching … of data
- * like cards and listening on the phone").
+ * What each of Home's rows showed last, kept in memory and on the phone.
  *
  * Home used to open with its rows empty and fill them in as each list was fetched, every time it came back. Now a row
  * shows what it showed last from the first frame, also after the app was closed, and what's fetched takes its place

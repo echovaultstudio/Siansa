@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Adding the phone to Siansa Beats with one button (issue #1701; the owner, 11 Dec: "let users add the phone the same way
- * as tv but just by clicking a button to open siansa beats"): the button opens Siansa Beats' Add page in the phone's
+ * Adding the phone to Siansa Beats with one button (issue #1701): the button opens Siansa Beats' Add page in the phone's
  * browser ([BeatsPairing.phonePageUrl]); while you're there, the app asks Siansa Beats for the key in the background
  * ([BeatsPairing.waitForKey]) and keeps it once it comes, so coming back to the app it's set.
  */
@@ -20,7 +19,7 @@ object BeatsJoin {
 
         /**
          * Ready to open Siansa Beats' page ([page]), which will show [check]: shown on the phone first, so it can be
-         * compared there (issue #1703; the owner: "I didnt actually get any number on siansa").
+         * compared there (issue #1703.
          */
         data class Ready(val check: String, val page: String) : State
 

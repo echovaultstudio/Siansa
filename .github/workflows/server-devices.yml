@@ -1,6 +1,6 @@
 name: Server devices
 
-# The app itself on an emulator against Navidrome, Emby and Jellyfin with the same test library (the owner, 10 Nov):
+# The app itself on an emulator against Navidrome, Emby and Jellyfin with the same test library:
 # app/src/androidTest/java/app/siansa/EveryServerDeviceTest.kt signs in to each in turn, syncs, opens an artist, reads the
 # genres, searches and plays a song in each format. The Servers workflow checks Siansa's server code on the JVM; this
 # checks the app on a phone. On a pull request labelled "server devices", and on demand.

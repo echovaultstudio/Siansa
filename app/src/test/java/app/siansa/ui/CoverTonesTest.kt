@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** One reading of a cover gives its page's header and its Play, kept on the phone (the owner, 14 Nov). */
+/** One reading of a cover gives its page's header and its Play, kept on the phone. */
 class CoverTonesTest {
     @Test fun aColourfulCoversHeaderIsItsOwnColour() {
         val red = Color(0.7f, 0.2f, 0.2f)

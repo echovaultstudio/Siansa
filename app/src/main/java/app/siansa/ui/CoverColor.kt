@@ -27,8 +27,7 @@ fun rememberCoverColor(coverId: String?): Color {
 
 /**
  * [target] as a page shows it. Until a [known] colour has been shown, it's taken at once: a page whose cover was still
- * loading (or unknown in its first frame) never fades in from the grey it started with (issue #1622; the owner, 9 Dec:
- * "play button and background colours flash and change colours when switching pages"). After that, one colour fades
+ * loading (or unknown in its first frame) never fades in from the grey it started with (issue #1622). After that, one colour fades
  * into the next (now playing's next song).
  */
 @Composable

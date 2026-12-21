@@ -168,7 +168,7 @@ class NoticesTest {
     }
 
     @Test fun aNoticeOfYourOwnSaysHowManyItFoundAndOpensThem() {
-        // Issue #1234 (the owner, 17 Nov): a pill from rules on the songs' or albums' details.
+        // Issue #1234: a pill from rules on the songs' or albums' details.
         assertEquals(null, Notices.custom("pin-1", "new releases", 0))
         val n = Notices.custom("pin-1", " new releases ", 12)!!
         assertEquals("12 new releases", n.text)
@@ -187,7 +187,7 @@ class NoticesTest {
         assertEquals("", Notices.custom("pin-1", "new releases", 3)!!.icon)
     }
 
-    /** Only the words, without the number (the owner, 18 Nov): still shown only while it finds any. */
+    /** Only the words, without the number: still shown only while it finds any. */
     @Test fun aNoticeCanHideItsNumber() {
         assertEquals("12 new releases", Notices.custom("pin-1", "new releases", 12)!!.text)
         assertEquals("New releases", Notices.custom("pin-1", " new releases ", 12, showCount = false)!!.text)

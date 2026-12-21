@@ -70,7 +70,7 @@ import app.siansa.ui.medium
 import app.siansa.ui.IconSize
 
 /**
- * The big now playing (issue #860), as simple as Siansa's Chromecast screen (issue #974, the owner's choice): the cover,
+ * The big now playing (issue #860), as simple as Siansa's Chromecast screen (issue #974, the choice): the cover,
  * the song, its artist and album as plain words, a thin line for the time, and Siansa's logo in the corner. No buttons:
  * OK plays and pauses, left and right go to the previous and next song, and down opens the menu with the rest ([menu]).
  * The remote's media keys work everywhere through the media session; rewind and fast forward skip 10 seconds.
@@ -143,7 +143,7 @@ fun TvNowPlaying() {
             horizontalArrangement = Arrangement.spacedBy(Space.Large * 2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Animated covers move here as on the phone (Settings › Theme there: Animated covers), and a song's own
+            // Animated covers move here as on the phone (Settings › Player there: Animated covers), and a song's own
             // picture shows when it has one. Paused, the cover darkens under a pause sign, as on the Chromecast screen.
             if (!queue) {
                 Box(Modifier.size(COVER_SIZE), contentAlignment = Alignment.Center) {
@@ -164,7 +164,7 @@ fun TvNowPlaying() {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    // The artist and the album as plain words (the owner: no bubbles); the menu goes to them.
+                    // The artist and the album as plain words (no bubbles); the menu goes to them.
                     if (song != null) {
                         Text(song.artist, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (song.album.isNotBlank()) {
@@ -179,9 +179,9 @@ fun TvNowPlaying() {
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("tvNowLine"))
                 }
                 ProgressBlock(progress, details(state.codec, state.transcodeKbps), windTo, windForward)
-                // What the remote does here, on one line centred under the bar (the owner, 12 Nov; was under the
+                // What the remote does here, on one line centred under the bar (was under the
                 // cover, #1077): the keys bold, the words soft, the three an even gap apart. Not with the lyrics open,
-                // where it was in their way (the owner, 14 Nov).
+                // where it was in their way.
                 if (showsGuide(panel)) RemoteGuide(Modifier.fillMaxWidth().testTag("tvRemoteHint"))
             }
             when (panel) {
@@ -201,7 +201,7 @@ fun TvNowPlaying() {
             )
         }
         // Siansa's logo, except with the lyrics open: it sat over their last lines.
-        // Its half circles turn round the bars like a record while a DJ mix plays (the owner, 14 Nov), at 33⅓.
+        // Its half circles turn round the bars like a record while a DJ mix plays, at 33⅓.
         val djMix = radioSeed != null && graph.songRadio.mode == app.siansa.mix.ContinuousMode.DJ
         if (showsGuide(panel)) TvBrand(spinning = djMix && state.isPlaying, modifier = Modifier.align(Alignment.BottomEnd).padding(end = TV_EDGE * 2, bottom = Space.Section))
     }
@@ -352,7 +352,7 @@ private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
         following = true
     }
     LaunchedEffect(current, following) { if (following && current >= 0) list.animateScrollToItem((current - LINES_ABOVE).coerceAtLeast(0)) }
-    // A soft frosted box just around the lyrics (the owner, 14 Nov): the page behind is the cover blurred, darkened
+    // A soft frosted box just around the lyrics: the page behind is the cover blurred, darkened
     // under the words so they read over any cover.
     Column(
         Modifier.width(QUEUE_WIDTH).fillMaxHeight()

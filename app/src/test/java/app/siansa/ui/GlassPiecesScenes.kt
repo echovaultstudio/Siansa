@@ -2,12 +2,7 @@ package app.siansa.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -16,59 +11,18 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.navigation.NavController
-
-/** Whether this build shows the gallery: the test builds do, the app people install doesn't. */
-internal val glassGalleryShown: Boolean get() = app.siansa.BuildConfig.BUILD_TYPE != "release"
-
-/**
- * Every piece of the glass look on one page (docs/glass/rules.md), for looking them over on a phone as the Design
- * lab's sliders move. Only in test builds ([glassGalleryShown]), opened from the Design lab.
- */
-@Composable
-fun GlassGalleryScreen(nav: NavController) {
-    var sheet by rememberSaveable { mutableStateOf(false) }
-    var dialog by rememberSaveable { mutableStateOf(false) }
-    Screen(title = "Glass gallery", nav = nav) { padding ->
-        Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Section),
-        ) {
-            GlassType {
-                GlassGalleryControls(onSheet = { sheet = true }, onDialog = { dialog = true })
-                GlassGalleryStates()
-            }
-        }
-    }
-    if (sheet) GlassType {
-        GlassSheet(onDismiss = { sheet = false }) {
-            Column(Modifier.padding(horizontal = Space.Page)) {
-                GlassRow("Play next", null, onClick = { sheet = false })
-                GlassRow("Add to playlist", null, onClick = { sheet = false })
-                GlassRow("Download", "For listening without a connection", onClick = { sheet = false })
-            }
-        }
-    }
-    if (dialog) GlassType {
-        GlassDialog("Remove download?", GALLERY_DIALOG, "Remove", onConfirm = { dialog = false }, onDismiss = { dialog = false }, removes = true)
-    }
-}
 
 private val GALLERY_SORTS = listOf("Name", "Recently added", "Most played")
 private const val GALLERY_DIALOG = "It stays in your library. It just won't play without a connection."
 
-/** The pieces you press and read, each under its name, with long words where they could be cut off. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Every piece of the glass look, drawn together for the picture tests (docs/glass/rules.md). Not a page of the app.
+ */
 @Composable
 internal fun GlassGalleryControls(onSheet: () -> Unit = {}, onDialog: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }

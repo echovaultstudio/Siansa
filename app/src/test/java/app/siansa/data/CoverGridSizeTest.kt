@@ -20,7 +20,7 @@ class CoverGridSizeTest {
     }
 
     @Test fun howManyItShowsAndWhenNamesFit() {
-        // The owner's examples: 2×2, 3×3, 2×4, 3×6; and 5 columns by 3 rows.
+        // The examples: 2×2, 3×3, 2×4, 3×6; and 5 columns by 3 rows.
         assertEquals(listOf(4, 9, 8, 18, 15), listOf(CoverGridSize(2, 2), CoverGridSize(3, 3), CoverGridSize(2, 4), CoverGridSize(3, 6), CoverGridSize(5, 3)).map { it.count })
         assertTrue(CoverGridSize(3, 6).named)
         assertFalse(CoverGridSize(4, 2).named)

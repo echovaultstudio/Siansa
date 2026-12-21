@@ -11,13 +11,13 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /**
- * A genre's radio (the owner, 10 Nov): never the whole genre in the queue (some have thousands of songs), but
+ * A genre's radio: never the whole genre in the queue (some have thousands of songs), but
  * [PICKS] songs picked at random from it, and [PICKS] more of the same genre added as the queue comes to its end,
  * for as long as the queue is still the radio's: once you play something else, or add your own songs after it, it
  * stops adding. A song chosen on the genre's page plays first.
  *
  * The genre's songs are the ones Siansa Beats hears in it when it's there, the songs' genre tags otherwise ([songsOf]).
- * The picks prefer the songs the sound is sure of (the owner, 12 Nov: a country album had crept into Electro House
+ * The picks prefer the songs the sound is sure of (a country album had crept into Electro House
  * on a faint score): each song's chance is its score squared ([weightedPicks]), so a sure song comes up many times
  * as often as a faint one, and by the tags (no scores) every song is as likely.
  */

@@ -9,8 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The server's stand-in for a cover it doesn't have right now is shown but never kept, and asked for again (the owner,
- * 11 Nov: the Kids library showed Navidrome's blue disc in lists while Now playing had the cover). The answers below
+ * The server's stand-in for a cover it doesn't have right now is shown but never kept, and asked for again (the Kids library showed Navidrome's blue disc in lists while Now playing had the cover). The answers below
  * are what a real Navidrome 0.64.2 sent.
  */
 class StandInsTest {
@@ -45,7 +44,7 @@ class StandInsTest {
     }
 
     @Test fun aStandInIsAskedForAgainSoonThenAfterAWhile() {
-        // The first time: after 5 s (the owner, 12 Nov: a song's picture the server has, sent as a stand-in under load).
+        // The first time: after 5 s (a song's picture the server has, sent as a stand-in under load).
         StandIns.shown("al-1", now = 1_000)
         assertEquals(StandIns.SOON_MS[0], StandIns.dueIn("al-1", now = 1_000))
         assertFalse("still fresh", StandIns.askAgain("al-1", now = 1_000 + StandIns.SOON_MS[0] - 1))
@@ -141,7 +140,7 @@ class StandInsTest {
     }
 
     /**
-     * The owner, 15 Nov: Big Mountain's page asked for the artist's picture seven times in a second and a half, each
+     * Big Mountain's page asked for the artist's picture seven times in a second and a half, each
      * answered with Navidrome's star, and then not again for two minutes, though the photo was there by then.
      */
     @Test fun aPictureAskedForSeveralTimesAtOnceIsOneShowing() {

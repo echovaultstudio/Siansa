@@ -59,7 +59,6 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
@@ -153,7 +152,7 @@ fun LikedScreen(nav: NavController) {
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
-            Box(m.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
+            Box(m.clip(glassPieceShape).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))  // icon: exact
             }
         },
@@ -251,7 +250,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         coverId = d?.playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(Corner.Piece)) },
+        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, glassPieceShape) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -339,7 +338,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     LaunchedEffect(fromServer?.album?.id, fromServer?.album?.userRating) {
         fromServer?.album?.let { graph.ratings.learn(it.id, it.userRating) }
     }
-    // Clear all images (the owner, 21 Nov): every picture kept of the album, its songs' own and its shortcut's included,
+    // Clear all images: every picture kept of the album, its songs' own and its shortcut's included,
     // cleared and fetched fresh, here, in Shortcuts, recent plays and the mini player. From the cover held, or ⊕.
     val coverLoader = coil3.SingletonImageLoader.get(LocalContext.current)
     val pageSnack = LocalSnack.current
@@ -381,7 +380,7 @@ fun AlbumScreen(nav: NavController, id: String) {
         cover = { m ->
             // The album's id stands in for a missing cover only where that works (issue #792).
             val standIn = d?.album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
-            // Held: a card with what can be done with the cover (the owner, 21 Nov: "a card pop"; 25 Nov: it stays, beside
+            // Held: a card with what can be done with the cover (25 Nov: it stays, beside
             // the same in the album's ⊕).
             val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
             var coverCard by remember { mutableStateOf(false) }
@@ -395,7 +394,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(Corner.Piece))
+            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), glassPieceShape)
         },
         header = {
             if (d != null) {
@@ -406,7 +405,7 @@ fun AlbumScreen(nav: NavController, id: String) {
                         { openArtists { albumArtistsOf(graph, d.album, fromServer?.album?.artists.orEmpty().ifEmpty { d.album.artists }, artistId) } }
                     },
                     albumHeadline(d.album, fromServer?.info ?: d.info),
-                    // Where Play carries on, in the details line (the owner, 7 Nov), and the download's state since
+                    // Where Play carries on, in the details line, and the download's state since
                     // Download went into the ⊕ (issue #1331).
                     note = listOfNotNull(
                         pick?.let { "Continue from ${PickUps.trackLabel(d.songs, it.continueIndex)}" },
@@ -421,7 +420,7 @@ fun AlbumScreen(nav: NavController, id: String) {
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
         offline = d?.album?.offlineItem(),
         // A heart for favourite albums, starred in Navidrome (issue #275): beside Download, and in the title bar before
-        // Play once the buttons have scrolled away, as on an artist's page (the owner, 14 Nov; it was at the top right).
+        // Play once the buttons have scrolled away, as on an artist's page (it was at the top right).
         rowExtras = { d?.album?.let { FavouriteAlbumButton(it) } },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
@@ -520,8 +519,7 @@ fun MixScreen(nav: NavController, id: String) {
             version++
         }
     }
-    // The mix as last shown while it loads again (issue #1622; the owner, 9 Dec: "play button and background colours
-    // flash and change colours when switching pages"): the page has its colours in its first frame, coming back to it.
+    // The mix as last shown while it loads again (issue #1622): the page has its colours in its first frame, coming back to it.
     // Only while it loads: a mix that's gone shows its error alone, with nothing to play or pin.
     val m = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
     if (mix is Load.Err) SideEffect { ShownMixes.forget(id) }
@@ -538,7 +536,7 @@ fun MixScreen(nav: NavController, id: String) {
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
         saveAsPlaylist = true,
-        // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one (the owner, 30 Nov).
+        // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one.
         pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",
         actions = { if (checking) CheckingCog() },
         header = {
@@ -580,8 +578,7 @@ private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> {
 }
 
 /**
- * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (the owner,
- * 10 Nov; chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.
+ * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.
  */
 @Composable
 internal fun SongSortPicker(selected: ListSort, defaultLabel: String, onPick: (ListSort) -> Unit) {

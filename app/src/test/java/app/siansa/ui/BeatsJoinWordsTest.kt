@@ -9,7 +9,7 @@ import org.junit.Test
 class BeatsJoinWordsTest {
     @Test fun eachState() {
         assertNull(beatsJoinWords(BeatsJoin.State.Idle))
-        // The number shows on the phone before the browser opens (the owner: "no number was given").
+        // The number shows on the phone before the browser opens .
         assertEquals(
             "Siansa Beats' page will show 482 913. Check it's the same there, then tap Add this phone.",
             beatsJoinWords(BeatsJoin.State.Ready("482 913", "http://beats/add-tv")),

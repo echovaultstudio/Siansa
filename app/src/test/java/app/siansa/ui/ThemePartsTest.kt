@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The theme in parts (the owner, 6 Dec: "a standardised and global theming scheme"): the boxes' colour, how far they
+ * The theme in parts: the boxes' colour, how far they
  * stand out and their outline, and the text's strength, each set apart from the colour scheme.
  */
 class ThemePartsTest {

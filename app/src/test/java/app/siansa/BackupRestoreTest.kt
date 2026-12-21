@@ -15,8 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * A backup with its passwords and keys, restored on another phone (issue #1735; the owner, 14 Dec 2026: "What about
- * baking up the keys", "backup can be restored on any phone"). Each phone seals what it keeps with a key of its own,
+ * A backup with its passwords and keys, restored on another phone (issue #1735). Each phone seals what it keeps with a key of its own,
  * which never leaves it: here phone A's seal is "A:" and phone B's "B:".
  */
 @RunWith(RobolectricTestRunner::class)

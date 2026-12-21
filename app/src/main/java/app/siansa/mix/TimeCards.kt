@@ -12,9 +12,8 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * Home's Time Machine card, kept on the phone (issue #1341; the owner, 23 Nov: "make sure its properly cached on the
- * card. This day last year can be refetched once a day in the background"): Home draws it from its file at once, and
- * it's made again every two hours ([CARD_FRESH_MS]; the owner, 30 Nov) and for each new day, when Home opens or by the
+ * Home's Time Machine card, kept on the phone (issue #1341): Home draws it from its file at once, and
+ * it's made again every two hours ([CARD_FRESH_MS]) and for each new day, when Home opens or by the
  * background work that prepares the day's mixes; the card there is stays until the new one is made. Its plays come
  * from Siansa Beats' history when that's set up, else Koito, else Siansa's own history ([Insights.topOnce]).
  */
@@ -28,7 +27,7 @@ class TimeCards(private val graph: AppGraph) {
 
     /**
      * The card as last read, at once: what Home draws first when it comes back, so Your listening and On this day are
-     * there from its first frame and Home lands where it was (the owner, 27 Nov: going back "randomly goes back to some
+     * there from its first frame and Home lands where it was (going back "randomly goes back to some
      * other spot").
      */
     val current: TimeCard? get() = file.state.value?.card

@@ -40,7 +40,7 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
 }
 
 /**
- * On the TV app, a row of chips or buttons the remote can't miss (the owner, 12 Nov: the Remove button for Koito and
+ * On the TV app, a row of chips or buttons the remote can't miss (the Remove button for Koito and
  * others didn't register at all). The remote moves by distance, weighted 13:1 towards the direction it moves in but
  * measured from the middle of each control: on a wide page a narrow button or chip at the left counts as further away
  * than a full-width row below it, so down went past it. Here the row itself is a focusable the page's width, so the

@@ -5,8 +5,7 @@ import android.content.SharedPreferences
 import app.siansa.data.PictureStyle
 
 /**
- * How a mix's card was shown on Home when it was last opened or played, so its own page shows the same picture (the
- * owner, 7 Dec: "whatever is selected needs to be the image on the actual list page… it defaults to four covers").
+ * How a mix's card was shown on Home when it was last opened or played, so its own page shows the same picture.
  *
  * Kept by the mix's id: its row's Pictures look, and the cover Siansa Beats drew for it when it has one. A few dozen
  * are kept on the phone, the oldest let go; a mix never opened from a card has none, and its page shows four covers

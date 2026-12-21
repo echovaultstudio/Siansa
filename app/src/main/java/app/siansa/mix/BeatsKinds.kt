@@ -3,8 +3,7 @@ package app.siansa.mix
 import app.siansa.net.BeatsMixes
 
 /**
- * The kinds of mix Siansa Beats makes, by their ids, for a Siansa Beats card (the owner, 26 Nov: "a siansa beats card
- * where you can toggle them on and off"). Forgotten artists isn't one: its artists are in Artist radios.
+ * The kinds of mix Siansa Beats makes, by their ids, for a Siansa Beats card. Forgotten artists isn't one: its artists are in Artist radios.
  */
 enum class BeatsKind(val id: String, val label: String, val hint: String, private val ids: (String) -> Boolean) {
     NOW("now", "For now", "Mixes for this part of the day", { it.startsWith("now-") }),
@@ -12,7 +11,7 @@ enum class BeatsKind(val id: String, val label: String, val hint: String, privat
     REPEAT("repeat", "On repeat", "Your most played lately", { it == "repeat" }),
     REDISCOVER("rediscover", "Rediscover", "Old favourites you haven't played for a while", { it == "rediscover" }),
     NEW("new", "New for you", "Songs you've never played, near your taste", { it == "new" }),
-    // Siansa Beats 0.68 (the owner, 1 Dec).
+    // Siansa Beats 0.68.
     SOUND("sound", "Your sound", "The sound of what you play most", { it == "sound" }),
     DEEP("deep", "Deep cuts", "Unplayed songs from albums you love", { it == "deep" });
 

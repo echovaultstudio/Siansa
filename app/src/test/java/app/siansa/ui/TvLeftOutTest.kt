@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * What the owner left off the TV (10 Dec 2026, issue #895: "Dont include them in tv build not needed"): downloads,
+ * What is left off the TV (issue #895): downloads,
  * backups and the sleep timer. The TV's Storage is the phone's page, so its Downloads group is left out there. Issue
  * #1670: the TV's mixes are Siansa Beats' only, so it makes none of its own and its Mixes and Discovery pages say so.
  */

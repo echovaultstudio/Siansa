@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Siansa Beats' card lists what the app asks it for, a switch each (the owner, 17 Nov), and each switch is the
+ * Siansa Beats' card lists what the app asks it for, a switch each, and each switch is the
  * setting its own page shows (Scrobbling & history's switch, Crossfade's loudness source, the rest in beatsOff):
  * switched on the card, it's switched there, and the other way round.
  */

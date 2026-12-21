@@ -52,7 +52,7 @@ object RadioChooser {
             say(app.siansa.mix.DjReady.explain(problem))
             return
         }
-        // A DJ mix blends its songs, which Untouched playback can't: asked first, then started (the owner, 23 Nov).
+        // A DJ mix blends its songs, which Untouched playback can't: asked first, then started.
         val start = {
             AppLog.i("SongRadio", "Chose ${mode.label} for a radio from \"${song.title}\"")
             say("Starting ${mixName(mode)} from ${song.title}… more songs are added as it plays")
@@ -63,8 +63,7 @@ object RadioChooser {
 }
 
 /**
- * A DJ mix asked for while Untouched playback is on (the owner, 23 Nov: "still allows starting DJ mix from now playing
- * screen. But in settings it says untouched playback disables DJ and fades"): the mix can't blend on the phone's own
+ * A DJ mix asked for while Untouched playback is on: the mix can't blend on the phone's own
  * output, so the start waits here on a yes, shown by [DjNeedsBlendsHost] in the root. Nothing is switched unasked.
  */
 object DjNeedsBlends {

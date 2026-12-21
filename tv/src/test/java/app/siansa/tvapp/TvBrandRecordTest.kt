@@ -10,7 +10,7 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /**
- * The TV logo's half circles turn round the bars like a record while a DJ mix plays (the owner, 14 Nov). They're drawn
+ * The TV logo's half circles turn round the bars like a record while a DJ mix plays. They're drawn
  * in code (LOGO_RINGS), so they must match the launcher icon's own arcs, and the bars' drawing has none of them.
  */
 class TvBrandRecordTest {

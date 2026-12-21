@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Whether a DJ mix can run (the owner, 10 Nov: "only ever possible if the minimum requirements are met"). It needs
- * Siansa Beats, and nothing else (the owner, 11 Nov: "DJ radio is only possible with Beats"):
+ * Whether a DJ mix can run. It needs
+ * Siansa Beats, and nothing else:
  * - set up in Settings › Connections and answering with beat grids: the beat grids and fades the blends need;
  * - with the songs' sound (Siansa Beats 0.25): each song's tempo, key and energy put the mix in order, and the tempo
  *   is Beat This!'s. AudioMuse-AI's tempo is never used for a DJ mix (it gave drum and bass as 89 or 110 BPM), and

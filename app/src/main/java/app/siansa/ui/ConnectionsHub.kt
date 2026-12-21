@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -240,7 +239,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 .testTag("connections"),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            // One page per service (the owner, 17 Nov): opened from Settings › Services, its settings alone.
+            // One page per service: opened from Settings › Services, its settings alone.
             val service = only?.let(::serviceOf)
             if (service != null) {
                 ServicePage(graph, service, draft, { draft = it; problem = null }, ::save, nav)
@@ -380,7 +379,7 @@ internal fun FoldCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "fold")
-    // The card a service's tile asked for (the owner, 15 Nov: "I still need to scroll to each field"): the page
+    // The card a service's tile asked for: the page
     // opens with this card at its top, at once and only once, so coming back or turning the phone leaves the page
     // where it was. [jumpTo] is the scroll of the column this card sits in.
     var jumped by rememberSaveable { mutableStateOf(false) }
@@ -389,7 +388,7 @@ internal fun FoldCard(
         if (!jumped && top >= 0) { jumpTo.scrollTo(top); jumped = true }
     }
     val place = if (jumpTo != null && !jumped) Modifier.onGloballyPositioned { top = it.positionInParent().y.toInt() } else Modifier
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(Corner.Card), modifier = Modifier.fillMaxWidth().testTag(tag).then(place)) {
+    Surface(color = glassBoxFill, shape = glassCardShape, modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape).testTag(tag).then(place)) {
         Column {
             Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = if (expanded) "Fold" else "Open", onClick = onToggle)
@@ -658,8 +657,7 @@ internal fun beatsCardLine(): String {
 }
 
 /**
- * One thing the app can ask Siansa Beats for, as its card lists it (the owner, 17 Nov: "toggles for everything it
- * should talk to Beats about"): [offered] when this Siansa Beats has it (else [needs] says which one does); [on]
+ * One thing the app can ask Siansa Beats for, as its card lists it: [offered] when this Siansa Beats has it (else [needs] says which one does); [on]
  * reads, and [set] writes, the setting its own page uses too, so the two always agree.
  */
 internal class BeatsUseRow(
@@ -688,8 +686,7 @@ internal fun SettingsRepository.beatsUseStore(): BeatsUseStore = object : BeatsU
 }
 
 /**
- * The TV's switches for Siansa Beats (issue #1695; the owner, 11 Dec: "qr code for all things siansa beats via toggles on
- * tv not just the scrobbling"): what [beatsUses] has, less Moods in Flow (the TV has no Flow, issue #1670).
+ * The TV's switches for Siansa Beats (issue #1695): what [beatsUses] has, less Moods in Flow (the TV has no Flow, issue #1670).
  */
 internal fun tvBeatsUses(s: AppSettings): List<BeatsUseRow> = beatsUses(s).filter { it.tag != "beatsUse-${BeatsUse.MOODS}" }
 
@@ -731,7 +728,7 @@ internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
 }
 
 /**
- * Siansa Beats (Siansa Dev, the owner, 10 Nov): its address and API key, and Test. Once set, the app asks it for each
+ * Siansa Beats (Siansa Dev): its address and API key, and Test. Once set, the app asks it for each
  * song's loudness, fades, key and beat grid and for the genres, instead of the plugin on AudioMuse.
  */
 @Composable
@@ -748,8 +745,7 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
 }
 
 /**
- * Adding this phone to Siansa Beats (issue #1701; the owner, 11 Dec: "let users add the phone the same way as tv but
- * just by clicking a button to open siansa beats"): Add shows the number Siansa Beats' page will show (issue #1703),
+ * Adding this phone to Siansa Beats (issue #1701): Add shows the number Siansa Beats' page will show (issue #1703),
  * Open opens that page in the browser, Add this phone there gives the phone a key of its own, and the app picks it up
  * ([app.siansa.pairing.BeatsJoin]) and puts it in the box above. Needs an address in the box, which Add keeps by itself
  * (issue #1737): it used to wait for a Save.
@@ -879,7 +875,7 @@ internal fun NewServerButtons(onSave: () -> Unit, onCancel: () -> Unit) {
 }
 
 /**
- * One thing the app asks Siansa Beats for, as a switch on the page that owns it (the owner, 17 Nov: every setting in
+ * One thing the app asks Siansa Beats for, as a switch on the page that owns it (every setting in
  * one place; the Beats page only connects and links here). Shown only once Siansa Beats is set up; greyed with what it
  * needs when this Siansa Beats can't do it yet.
  */
@@ -906,7 +902,7 @@ internal fun serviceOf(key: String): Service? = when (key) {
 }
 
 /**
- * What a service is used for, each line opening the page where that job is set (the owner, 17 Nov); on the TV, only the
+ * What a service is used for, each line opening the page where that job is set; on the TV, only the
  * pages it shows ([OnTv], issues #1684 and #1686).
  */
 internal fun usedFor(service: Service, tv: Boolean = app.siansa.BuildConfig.TV_APP): List<Triple<String, String, String>> =
@@ -927,7 +923,7 @@ private fun usedForEverywhere(service: Service): List<Triple<String, String, Str
 }
 
 /**
- * One service's page (the owner, 17 Nov: one page per service, which only connects): on or off, how to reach it and
+ * One service's page (one page per service, which only connects): on or off, how to reach it and
  * its Test, and what it's used for, each line opening the page that sets it.
  */
 @Composable

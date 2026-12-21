@@ -48,13 +48,13 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("welcome") { SourcePickerScreen(nav) }
     page("welcome/extras/{source}") { SmartExtrasScreen(nav, it.arguments?.getString("source").orEmpty()) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }
-    // One page per service (the owner, 17 Nov): its card alone; "server" stays the servers page.
+    // One page per service: its card alone; "server" stays the servers page.
     page("settings/connections/{open}") {
         val open = it.arguments?.getString("open")
         ConnectionsHub(nav, open = open, only = open?.takeIf { o -> o in SERVICE_PAGES })
     }
     page("settings/beats/mixes") { BeatsMixSettingsScreen(nav) }
-    // Settings regrouped (the owner, 13 Nov): Services, a search, and twelve pages. Old addresses still lead somewhere.
+    // Settings regrouped: Services, a search, and twelve pages. Old addresses still lead somewhere.
     page("settings/services") { ServicesScreen(nav) }
     page("settings/find") { SettingsSearchScreen(nav) }
     page("settings/sound") { CrossfadeScreen(nav) }
@@ -63,7 +63,9 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/radios") { RadiosScreen(nav) }
     page("settings/themes") { ThemesScreen(nav) }
     page("settings/design-lab") { DesignLabScreen(nav) }
-    if (glassGalleryShown) page("settings/glass-gallery") { GlassGalleryScreen(nav) }
+    page("settings/design-lab/glass") { LabGlassScreen(nav) }
+    page("settings/design-lab/now-playing") { LabNowPlayingScreen(nav) }
+    page("settings/design-lab/artist") { LabArtistScreen(nav) }
     page("settings/style") { ThemesScreen(nav) }
     page("settings/now-playing") { NowPlayingStyleScreen(nav) }
     page("settings/style/now-playing") { NowPlayingStyleScreen(nav) }
@@ -76,7 +78,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/equaliser") { EqualiserScreen(nav) }
     page("settings/storage") { StreamingDataScreen(nav) }
     page("settings/streaming") { StreamingDataScreen(nav) }
-    // Book skips are in Playback now (the owner, 17 Nov).
+    // Book skips are in Playback now.
     page("settings/books") { CrossfadeScreen(nav) }
     page("settings/discovery") { DiscoveryScreen(nav) }
     page("settings/home/arrange") { ArrangeHomePage(nav) }
@@ -159,7 +161,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("artist/{id}/appears-on") { AppearsOnScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("playlist/{id}") { PlaylistScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("mix/{id}") { MixScreen(nav, it.arguments?.getString("id").orEmpty()) }
-    // A pinned shortcut to a kind of mix (the owner, 30 Nov): its newest one.
+    // A pinned shortcut to a kind of mix: its newest one.
     page("${app.siansa.data.LATEST_MIX}{selector}") { LatestMixScreen(nav, it.arguments?.getString("selector").orEmpty()) }
     page("selector/{id}") { SelectorEditor(nav, it.arguments?.getString("id").orEmpty()) }
     page("carousel/{id}") { CarouselEditor(nav, it.arguments?.getString("id").orEmpty()) }

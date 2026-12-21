@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A look's own layout per row (the owner, 20 Nov): shortcut tiles, a cover grid with one featured, a hero banner. */
+/** A look's own layout per row: shortcut tiles, a cover grid with one featured, a hero banner. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class LookVariantTest {
@@ -37,7 +37,6 @@ class LookVariantTest {
         assertEquals(emptyMap<HomeSection, LookVariant>(), settings().state.value.homeVariants)
     }
 
-    /** The owner, 23 Nov: "shortcuts don't get their colour changes at all. All changes and settings must be possible for all cards." */
     @Test fun shortcutTilesTakeTheirRowsColours() {
         val look = { card: app.siansa.data.CardLook?, colours: PictureColours? -> app.siansa.ui.shortcutLookOf(card, colours) }
         // As they came: plain, with the covers' own colours and no colour of the row's.
@@ -66,8 +65,6 @@ class LookVariantTest {
     }
 
     @Test fun aHeroCanHaveThreeOrFourCardsUnderItWithPicturesOfTheirOwn() {
-        // The owner, 22 Nov: "Extended hero looks awesome. Let users choose different pictures for main top card and
-        // the bottom ones also".
         assertEquals(listOf(0, 0, 3, 4), LookVariant.of(HomeLook.BANNER).map { it.cardsUnder })
         assertEquals(listOf(false, true, true, true), LookVariant.of(HomeLook.BANNER).map { it.hero })
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to LookVariant.HERO_FOUR), LookVariant.parse("made:hero4,quick:hero9"))
@@ -84,7 +81,6 @@ class LookVariantTest {
     }
 
     @Test fun aRowsCardsCanHideTheirLines() {
-        // The owner, 22 Nov: "make it possible to hide the descriptions on any card if they are present".
         fun settings() = SettingsRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         assertEquals(emptySet<HomeSection>(), settings().state.value.homeNoLines)
         settings().setHomeLinesShown(HomeSection.MADE_FOR_YOU, false)
@@ -97,7 +93,7 @@ class LookVariantTest {
     }
 
     @Test fun aRowsSettingsSayWhatItIsAndGoBackToHowItCame() {
-        // The owner, 22 Nov: a tidier cog, each choice a line with what's chosen, and "Reset this row".
+        // A tidier cog, each choice a line with what's chosen, and "Reset this row".
         assertEquals("Hero and 3 cards · Stickers", app.siansa.ui.rowSummary(HomeLook.BANNER, LookVariant.HERO_THREE, PictureStyle.PILE))
         assertEquals("Carousel", app.siansa.ui.rowSummary(HomeLook.CAROUSEL, null, PictureStyle.AUTO))
         assertEquals("Cover grid · Aura", app.siansa.ui.rowSummary(HomeLook.COVER_GRID, LookVariant.FEATURED, PictureStyle.AURA))

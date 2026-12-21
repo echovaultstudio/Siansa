@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** On this day's title can be hidden from its cog, like every other row's (the owner, 30 Nov). */
+/** On this day's title can be hidden from its cog, like every other row's. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class OnThisDayTitleTest {

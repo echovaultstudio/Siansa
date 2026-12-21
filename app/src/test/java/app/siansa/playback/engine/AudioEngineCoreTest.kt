@@ -290,7 +290,7 @@ class AudioEngineCoreTest {
     }
 
     @Test fun aSongPlayedOutToItsEndLeavesTheMix() {
-        // The owner's log, 17 Nov: after two songs played back to back, the first stayed in its deck for good (playing
+        // A log from use: after two songs played back to back, the first stayed in its deck for good (playing
         // false, its fade still up), so the mix never counted as quiet and the output never rested.
         val core = MixCore(44_100)
         val deck = core.deck("main")

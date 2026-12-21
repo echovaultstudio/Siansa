@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A Siansa Beats mix's own cover (Siansa Beats 0.85; the owner, 7 Dec: "allow Siansa Dev to show the new AI images").
+ * A Siansa Beats mix's own cover (Siansa Beats 0.85).
  */
 class BeatsCoversTest {
     private val path = "api/mixes/cover/2026-12-07-flow-1?user=max&v=ab12cd34ef"
@@ -53,7 +53,6 @@ class BeatsCoversTest {
     }
 
     @Test fun siansaBeatsOwnCoverIsALookOfTheRowsItFills() {
-        // The owner, 7 Dec: "a separate toggle for picture from beats… selecting cut outs shows generated ones".
         val beats = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = true).pictures
         val phone = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = false).pictures
         assertTrue(PictureStyle.BEATS in beats)
@@ -64,7 +63,6 @@ class BeatsCoversTest {
     }
 
     @Test fun aMixesPageIsToldHowItsCardWasShown() {
-        // The owner, 7 Dec: "whatever is selected needs to be the image on the actual list page".
         val cover = BeatsCovers.idOf(path)
         val kept = linkedMapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover), "beats-b" to MixPictures.Shown(PictureStyle.CUTOUTS, null))
         assertEquals(kept, MixPictures.parse(MixPictures.format(kept)))
@@ -80,7 +78,7 @@ class BeatsCoversTest {
     }
 
     @Test fun aMixesPageTakesItsColourFromTheCoverSiansaBeatsDrew() {
-        // Issue #1597 (the owner, 7 Dec: the page's colour "seems totally off"): from the cover when that's the picture
+        // Issue #1597 (the page had the wrong colour): from the cover when that's the picture
         // the page shows; any other picture, or no cover, keeps the colour of its kind of mix.
         val cover = BeatsCovers.idOf(path)
         assertEquals(cover, app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.BEATS, cover)))

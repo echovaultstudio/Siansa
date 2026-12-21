@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Thirty seconds of a song you don't have, from Discover (issue #1603; the owner, 8 Dec: "a 30-second play button on
- * each suggested artist, so you can hear them without leaving the app"). Apart from the player: a preview is never in
+ * Thirty seconds of a song you don't have, from Discover (issue #1603). Apart from the player: a preview is never in
  * the queue, the history or a scrobble. Your music is paused for it ([pauseMusic]) and isn't started again after.
  */
 class PreviewPlayer(private val pauseMusic: () -> Unit) {

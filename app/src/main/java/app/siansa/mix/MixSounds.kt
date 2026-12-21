@@ -41,13 +41,13 @@ object MixSounds {
     /** and AudioMuse's energy from [CALM] to [LIVELY] (the range it scales a song's energy to). */
     const val CALM = 0.01
     const val LIVELY = 0.15
-    /** A song's arousal (Siansa Beats 0.35), from the calmest to the most driving the owner's trial library held. */
+    /** A song's arousal (Siansa Beats 0.35), from the calmest to the most driving a trial library held. */
     const val SETTLED = 3.0
     const val DRIVING = 7.5
 }
 
 /**
- * The sounds a mix has to offer (the owner, 11 Nov: an ambient mix needs no dial for more rock): the genres its songs
+ * The sounds a mix has to offer (an ambient mix needs no dial for more rock): the genres its songs
  * are in ([genres]: each song's, by its id), keeping only those where the songs differ, the ones that split the mix
  * most evenly first. A genre every song is in, or hardly any, is left out.
  */

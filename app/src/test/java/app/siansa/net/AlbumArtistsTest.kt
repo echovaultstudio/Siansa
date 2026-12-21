@@ -15,7 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Every album artist, as each server lists them (the owner, 14 Nov: "9 months & 50 hours" by Fred again.. and LATIN
+ * Every album artist, as each server lists them (by Fred again.. and LATIN
  * MAFIA opened only Fred again..). Navidrome, Emby and Jellyfin.
  */
 class AlbumArtistsTest {

@@ -27,7 +27,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Audiobookshelf's own API (issue #521): login, libraries, the home shelves, books with chapters, progress.
- * One login for the whole app (the owner's decision), kept with AudioMuse's in the shared connections store.
+ * One login for the whole app (the decision), kept with AudioMuse's in the shared connections store.
  * Signs in with the API token when one is set, else the username and password; a session that expires is
  * renewed once and the call retried. Paths from the server's source (its API docs are out of date).
  */

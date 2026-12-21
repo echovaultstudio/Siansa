@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * What a cover's colours are worked out from: its own colour ([DynamicAccent.pick]) and its average. One reading per
  * cover gives both a page's header colour ([main]) and its Play button's ([DynamicAccent.of]), so they always agree
- * (the owner, 14 Nov: an artist page's Play in the blue of the photo's eyes under a grey header).
+ * (an artist page's Play in the blue of the photo's eyes under a grey header).
  */
 data class CoverTones(val seed: Color?, val average: Color) {
     /**
@@ -66,7 +66,7 @@ data class CoverTones(val seed: Color?, val average: Color) {
 }
 
 /**
- * Every cover's [CoverTones], kept on the phone (the owner, 14 Nov: "it should show the correct colour from the get go"):
+ * Every cover's [CoverTones], kept on the phone:
  * a page opened again, in this run or another, has its colours in its first frame, so nothing on it changes colour while
  * it's open. Covers are read ahead too: as they show in lists ([warm], from [Cover]) and by Download all covers, so a
  * page opened for the first time usually has them as well.

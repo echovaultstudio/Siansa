@@ -1,8 +1,8 @@
 package app.siansa.mix
 
 /**
- * What a song is like by Siansa Beats' trained models (0.51): sung or not, whose voice, its moods, danceable. The owner
- * (16 Nov): vibes and the search by words should find vocal songs, a woman's or a man's voice and the feeling behind
+ * What a song is like by Siansa Beats' trained models (0.51): sung or not, whose voice, its moods, danceable. Vibes
+ * and the search by words should find vocal songs, a woman's or a man's voice and the feeling behind
  * them. Each trait is a share from 0 to 1 that Siansa Beats gives every song it has heard (`traits` in its sound
  * answers, [app.siansa.net.TrackFeatures.traits]); none from AudioMuse-AI or an older Siansa Beats.
  */
@@ -18,7 +18,7 @@ object SongTraits {
         val group: String,
         val share: (Map<String, Double>) -> Double?,
         /**
-         * AudioMuse-AI's words for it among a song's five strongest tags (MusiCNN's, `mood_vector`: the owner, 18 Nov),
+         * AudioMuse-AI's words for it among a song's five strongest tags (MusiCNN's, `mood_vector`),
          * from whichever service answers about songs' sound: Siansa Beats when it's on, else AudioMuse-AI, never both.
          */
         val tags: List<String> = emptyList(),
@@ -41,9 +41,9 @@ object SongTraits {
     /** The picker's headings, in its order. */
     const val VOICE = "Voice"
     const val MOOD = "Mood"
-    // "Style", not "Sound": the picker has a Sounds tab of its own (the owner, 17 Nov).
+    // "Style", not "Sound": the picker has a Sounds tab of its own.
     const val STYLE = "Style"
-    /** AudioMuse-AI's own mood words, from its tags (the owner, 18 Nov). */
+    /** AudioMuse-AI's own mood words, from its tags. */
     const val TAGS = "Tags"
 
     private fun of(key: String): (Map<String, Double>) -> Double? = { it[key] }
@@ -103,7 +103,7 @@ object SongTraits {
     )
 
     /**
-     * The traits a typed description asks for by name (the owner: the search by words should find vocal songs and a
+     * The traits a typed description asks for by name (the search by words should find vocal songs and a
      * woman's or a man's voice): "chill female vocals" asks for Female vocals, "sad instrumental piano" for
      * Instrumental and Sad. Each once, in the order found.
      */

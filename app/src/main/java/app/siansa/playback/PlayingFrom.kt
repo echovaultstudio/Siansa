@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * What the queue was played from, for now playing's top (the owner, 18 Nov: playing a mix, of Siansa Beats or of the
+ * What the queue was played from, for now playing's top (playing a mix, of Siansa Beats or of the
  * phone, showed "Playing from album" and the song's album): a mix, a playlist, an artist, a genre, with its name and
  * the page it opens. Noted when something is played from its page or from Home, with the player's list it started
  * ([PlayerConnection.queueGeneration]); a new list played from anywhere else ends it, and the song's album shows again.

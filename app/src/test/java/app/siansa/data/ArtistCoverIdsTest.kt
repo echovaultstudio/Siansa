@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * Artists' pictures (the owner, 10 Nov): Navidrome sends a placeholder star for an artist until it has found their
+ * Artists' pictures: Navidrome sends a placeholder star for an artist until it has found their
  * photo when they're looked up, then a new, versioned picture id. Lists kept showing the star.
  */
 class ArtistCoverIdsTest {

@@ -49,16 +49,15 @@ import app.siansa.data.PictureStyle
 import kotlin.math.max
 import kotlin.math.min
 
-/** How the card pictures of the row being drawn show (the owner, 20 Nov), from its cog in Arrange Home. */
+/** How the card pictures of the row being drawn show, from its cog in Arrange Home. */
 val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
 
 /**
- * Whether the row's cards show their line (what's in a mix, an album's artist), on the card or under it (the owner,
- * 22 Nov: "make it possible to hide the descriptions on any card if they are present"). Names always show.
+ * Whether the row's cards show their line (what's in a mix, an album's artist), on the card or under it. Names always show.
  */
 val LocalCardLines = compositionLocalOf { true }
 
-/** How the cards at the foot of the row's hero show their pictures (the owner, 22 Nov): chosen apart from the hero's. */
+/** How the cards at the foot of the row's hero show their pictures: chosen apart from the hero's. */
 val LocalHeroCardPictures = compositionLocalOf { PictureStyle.AUTO }
 
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
@@ -68,7 +67,7 @@ typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) 
 val LocalCoverDraw = staticCompositionLocalOf<CoverDraw> { { id, px, modifier, shape, filter -> Cover(id, px, modifier, shape, filter) } }
 
 /**
- * A card's picture in its row's [PictureStyle] (the owner, 20 Nov: "some do not look good with the cover mosaic"):
+ * A card's picture in its row's [PictureStyle]:
  * four covers, its top album, its colours and name, one cover on its own light, its cover in two tones, three covers
  * fanned out, or its covers as stickers. [AUTO][PictureStyle.AUTO] shows a mix's mosaic only when its covers sit well
  * together ([mosaicSitsWell]), and Glow when they don't; an album keeps its cover.
@@ -90,7 +89,7 @@ fun CardPicture(
     showName: Boolean = false,
     // The card draws its name over the picture itself ([content]): Ink, Frost and Line then leave theirs out.
     nameOver: Boolean = false,
-    // Where its name goes (the owner, 21 Nov: the Names choice): true on it (each picture its own way, a name on a
+    // Where its name goes (the Names choice): true on it (each picture its own way, a name on a
     // fade where the picture has none), false nowhere on it (the card puts it under), null as the picture does.
     names: Boolean? = null,
     // Its line under its name, where its name is on it.
@@ -99,7 +98,7 @@ fun CardPicture(
     songIds: List<String> = emptyList(),
     // Its main artists, for Frost's glass and the Poster ("Sleep Token, Deftones, Loathe"): [artistLine].
     artists: String = "",
-    // An artist's picture (issue #1355; the owner, 24 Nov: "artist images always round"): its photo round, centred on
+    // An artist's picture (issue #1355): its photo round, centred on
     // the card's own colours, whatever the row's Pictures say.
     round: Boolean = false,
     // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
@@ -156,7 +155,7 @@ fun CardPicture(
         // A picture with no name of its own gets one on a fade of its own colour, when names go on the picture.
         if (names == true && !nameOver && shown in UNNAMED) NameOnPicture(title, line, paint)
         content(paint)
-        // Whose it is, on a shown user's mixes (issue #1624; the owner's mockup, 9 Dec: "Kids" in the corner).
+        // Whose it is, on a shown user's mixes (issue #1624; the mockup: "Kids" in the corner).
         LocalWhose.current?.let { WhoseTag(it) }
     }
 }
@@ -181,7 +180,7 @@ private const val WHOSE_SCRIM = 0.72f
 
 /**
  * Whether a card's picture in [style] puts its name on itself (Aura, Frost, Poster), with the row's Names on Auto: its
- * card then shows just its line under it, not the name a second time (the owner, 21 Nov: names under were cut off and
+ * card then shows just its line under it, not the name a second time (names under were cut off and
  * said twice).
  */
 internal fun pictureNamesItself(style: PictureStyle, covers: List<String?>, cover: String?): Boolean {
@@ -211,7 +210,7 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
     }
 }
 
-/** Where the cards of the row being drawn show their names (the owner, 21 Nov). */
+/** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }
 
 /** Its colours as soft light: the first from the top left, the second from the foot, on its deep shade. */
@@ -229,7 +228,7 @@ private fun Modifier.glowFill(paint: PicturePaint): Modifier = drawBehind {
 }
 
 /**
- * The fade under a name over a picture (the owner, 20 Nov: "bad fades"): to [shade], its own deep colour, not black,
+ * The fade under a name over a picture: to [shade], its own deep colour, not black,
  * easing in over seven steps so there's no line where it starts.
  */
 internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
@@ -260,7 +259,7 @@ private fun animationsOn(): Boolean {
 private fun rememberDrift(periodMs: Int, seed: Int): androidx.compose.runtime.State<Float> {
     val phase = remember { androidx.compose.runtime.mutableFloatStateOf(Math.floorMod(seed, 1000) / 1000f) }
     // Only while Siansa is on screen: a frame clock keeps ticking behind it, and Android stopped Siansa for using
-    // too much CPU after an hour in the background with drifting cards on Home (the owner's log, 25 Nov).
+    // too much CPU after an hour in the background with drifting cards on Home (a log from use).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val onScreen by lifecycle.currentStateAsState()
     val moving = LocalPictureMotion.current && animationsOn() && driftsWhen(onScreen)
@@ -299,7 +298,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
 }
 
 /**
- * Aura (the owner, 21 Nov, after Apple Music's moving mixes): layers of its colours drifting like light through water,
+ * Aura (after Apple Music's moving mixes): layers of its colours drifting like light through water,
  * slow for a calm mix and quicker for a loud one ([PicturePaint.energy]), fine grain over them, its name big and tight
  * at the foot.
  */
@@ -323,7 +322,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
     ) {
         val roomy = maxWidth >= COLOUR_MEDIUM
         val inset = if (roomy) Space.Medium else Space.Small
-        // No "SIANSA" over it (the owner, 22 Nov: "we don't need to ever show that"): the name alone.
+        // No "SIANSA" over it: the name alone.
         if (named && maxWidth >= COLOUR_SMALLEST) {
             val type = if (maxWidth >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Title else TextStyles.Detail.medium
             WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
@@ -333,7 +332,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
 }
 
 /**
- * Frost (the owner, 21 Nov): its cover blurred to fill the card and slowly breathing, the sleeve floating on it with a
+ * Frost: its cover blurred to fill the card and slowly breathing, the sleeve floating on it with a
  * slight tilt, its name and main artists on a pane of glass.
  */
 @Composable
@@ -370,7 +369,7 @@ private fun FrostPicture(paint: PicturePaint, top: String?, title: String, artis
 }
 
 /**
- * Poster (the owner, 21 Nov, after Tidal's mixes): three of its covers washed in one bold colour of it, its name in
+ * Poster (after Tidal's mixes): three of its covers washed in one bold colour of it, its name in
  * heavy type on that colour below, and its main artists.
  */
 @Composable
@@ -416,7 +415,7 @@ internal fun wash(dark: Color, light: Color): ColorFilter {
 internal class StickerSpot(val x: Float, val y: Float, val w: Float, val h: Float, val angle: Float, val round: Boolean = false)
 
 /**
- * The stickers of [kind] for a card (the owner, 20 Nov: "several covers to create a sort of plastered sticker image"):
+ * The stickers of [kind] for a card:
  * where each sits and its angle come from the card itself ([seed]), so no two cards look the same and one always looks
  * the same.
  */
@@ -497,7 +496,7 @@ private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePai
  * What [style] draws for a card with [distinct] different covers: a style it hasn't the covers for falls back to one
  * cover, and to its colours when it has none. [AUTO][PictureStyle.AUTO] gives an album ([mix] false) its cover, and a
  * mix its mosaic only when [tones] (the first four covers' main colours, null where not known yet) sit well together,
- * else Glow (the owner, 20 Nov: one flat cover looked poor).
+ * else Glow (one flat cover looked poor).
  */
 internal fun pictureShown(
     style: PictureStyle, distinct: Int, hasCover: Boolean, mix: Boolean = true,
@@ -553,8 +552,7 @@ internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<
 }
 
 /**
- * The one rule for what a card's picture is painted in (issue #1672; the owner, 10 Dec: "make a defined rule where the
- * colour picker for background comes from so it always suits with whatever cover picture is shown"):
+ * The one rule for what a card's picture is painted in (issue #1672):
  * 1. a set or its songs' moods, when the row's Colour picks one ([chosen]);
  * 2. else, a picture made of covers ([top], [distinct]): those covers' own colours ([pictureColors]);
  * 3. the row's card colour ([look], Moss and the others) only for a picture with no covers;

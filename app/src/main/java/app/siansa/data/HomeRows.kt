@@ -1,8 +1,7 @@
 package app.siansa.data
 
 /**
- * One row of Home, as Arrange Home lists it: one of Home's own sections, or one of your cards (the owner, 1 Dec: "there's
- * no Your Sound card though, which I named it"). A card is a row of its own, with its own name, eye and cog, moved
+ * One row of Home, as Arrange Home lists it: one of Home's own sections, or one of your cards. A card is a row of its own, with its own name, eye and cog, moved
  * anywhere; Your cards, which held them all, is no row any more ([HomeSection.CARDS] stays, for the saved order).
  */
 data class HomeRow(val section: HomeSection, val card: String? = null) {
@@ -38,7 +37,7 @@ data class HomeRow(val section: HomeSection, val card: String? = null) {
             return withFirst(rows, cards.filter { it !in placed }.map(::card))
         }
 
-        /** [rows] with [first] at the top, after the notices (a card just made: the owner, 1 Dec). */
+        /** [rows] with [first] at the top, after the notices (a card just made). */
         fun withFirst(rows: List<HomeRow>, first: List<HomeRow>): List<HomeRow> {
             if (first.isEmpty()) return rows
             val rest = rows - first.toSet()

@@ -59,8 +59,7 @@ private sealed interface TvSending {
 }
 
 /**
- * Set up your TV (issue #1710; the owner, 12 Dec: "scan qr code on tv and be able to toggle libraries, services on phone
- * on/off and they get added to the tv automatically with their passwords and addresses from the phone"): every server
+ * Set up your TV (issue #1710): every server
  * and user on this phone with a switch and its libraries to tick, then each service it has with a switch. Set up TV
  * sends what's on, sealed with the TV's code, and with Siansa Beats on opens Siansa Beats' Add this TV page for it.
  */

@@ -45,7 +45,7 @@ class CoverVersionsTest {
         assertEquals("ar-6mWOWUK18NNBIh4Nk9xNvC", CoverVersions.cacheId("ar-6mWOWUK18NNBIh4Nk9xNvC"))
     }
 
-    // ---- Emby and Jellyfin: a picture's tag (the owner, 11 Nov) ----
+    // ---- Emby and Jellyfin: a picture's tag ----
 
     @Test fun anItemSeenWithANewTagHasItsCoversFetchedFresh() {
         CoverVersions.forgetTags()

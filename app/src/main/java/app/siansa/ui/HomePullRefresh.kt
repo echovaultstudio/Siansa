@@ -56,12 +56,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Pull Home down to load it again (the owner, 22 Nov: "a pull down to refresh on home page, with an animated Siansa
- * logo and the header"): the page follows the finger, the Siansa logo grows into the space above it, and on letting go
+ * Pull Home down to load it again: the page follows the finger, the Siansa logo grows into the space above it, and on letting go
  * the page stays down with the logo's half circles turning in that space for a moment, then goes back up.
  *
- * The turn is its own length, not the loading's (the owner, 24 Nov: "needs to be smoother and never hang. Let stuff
- * work in background but always show the animation"): [onRefresh] starts the loading and nothing here waits for it.
+ * The turn is its own length, not the loading's: [onRefresh] starts the loading and nothing here waits for it.
  * The pull is Siansa's own, not Material's, which took no pull while its mark was on the way back up ("sometimes I
  * swipe but it doesn't show the icon until I swipe a few times"): here a new pull takes the page over wherever it is,
  * and a quick flick down loads Home as a whole pull does.
@@ -156,14 +154,12 @@ internal fun pullLoads(fraction: Float, velocity: Float, flick: Float): Boolean 
 @Composable
 private fun PullLogo(pull: HomePull, modifier: Modifier) {
     val refreshing = pull.turning
-    // The half circles go round the bars with the finger while pulling (the owner, 22 Nov: "when pulling down the echo
-    // waves should move around also in same speed as the swipe"), carry on from exactly where the finger left them, turning
+    // The half circles go round the bars with the finger while pulling, carry on from exactly where the finger left them, turning
     // like a record while Home loads (as the TV's logo does while a DJ mix plays, at 33⅓), then wind on to the next half
     // turn, where they look as at rest.
     val turn = remember { Animatable(0f) }
     // Where the finger left the half circles, kept as the layer is placed each frame, so the loading turn carries on
-    // from exactly there in the very frame Home starts loading (the owner, 22 Nov: "the echo bars jump back instead
-    // of continuing exactly from where user slid to": the turn used to start a frame late, from where the pull had
+    // from exactly there in the very frame Home starts loading (the turn used to start a frame late, from where the pull had
     // sprung back to by then).
     val held = remember { HeldTurn() }
     LaunchedEffect(refreshing) {
@@ -177,8 +173,7 @@ private fun PullLogo(pull: HomePull, modifier: Modifier) {
             turn.snapTo(0f)
         }
     }
-    // The pull locks where it's far enough to load Home again (the owner, 22 Nov: "you can over extend the swipe. I
-    // would rather it lock in place with a short vibrate"): one short buzz as it gets there, each time it does.
+    // The pull locks where it's far enough to load Home again: one short buzz as it gets there, each time it does.
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(pull) {
         snapshotFlow { pullLocked(pull.fraction) }.distinctUntilChanged().collect { locked ->
@@ -186,8 +181,7 @@ private fun PullLogo(pull: HomePull, modifier: Modifier) {
         }
     }
     // Nothing here is read while composing: the pull and the turn are read where the layers are placed, so a pull or a
-    // turning logo moves two layers on the GPU and nothing is composed, measured or drawn again (the owner: "no lag or
-    // heaviness for the app"). The half circles are drawn once and their layer turned.
+    // turning logo moves two layers on the GPU and nothing is composed, measured or drawn again . The half circles are drawn once and their layer turned.
     Box(
         modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = Space.Small).size(PULL_HEADER)
             .semantics { contentDescription = if (refreshing) "Loading Home again" else "Pull to load Home again" }
@@ -196,8 +190,7 @@ private fun PullLogo(pull: HomePull, modifier: Modifier) {
     ) {
         Box(
             Modifier.size(PULL_LOGO).graphicsLayer {
-                // Only ever in the room the page has given it (the owner, 22 Nov: "the logo appears in the notice
-                // pills"): as big as that room, in its middle, and seen once there's enough of it.
+                // Only ever in the room the page has given it: as big as that room, in its middle, and seen once there's enough of it.
                 val fraction = pull.fraction
                 val grow = logoSize(fraction)
                 scaleX = grow
@@ -227,8 +220,7 @@ private class HeldTurn(var angle: Float = 0f, var carried: Boolean = false)
 
 /**
  * How far the half circles have gone round for a pull of [fraction] of the way: half a turn for a whole pull, about
- * what a wheel their size would roll under the finger, and no further however far the finger goes on (the owner,
- * 22 Nov: they lock there, so the loading turn always carries on from the same place). Half a turn looks as none does
+ * what a wheel their size would roll under the finger, and no further however far the finger goes on (they lock there, so the loading turn always carries on from the same place). Half a turn looks as none does
  * (both sides are alike), so nothing jumps when the loading turn takes over or hands back.
  */
 internal fun pulledTurn(fraction: Float): Float = HALF_TURN * fraction.coerceIn(0f, 1f)

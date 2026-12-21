@@ -138,7 +138,7 @@ class CrossfadePlanTest {
 
 
     /**
-     * The owner, 18 Nov: a Flow mix of drum and bass, its songs not known to Siansa Beats at that moment, blended blind
+     * A Flow mix of drum and bass, its songs not known to Siansa Beats at that moment, blended blind
      * for 20 s and clashed. With profiles in use, a song without one blends short; with song tags, as before.
      */
     @Test fun smartBlendsShortWhenABeatIsntKnown() {
@@ -158,7 +158,7 @@ class CrossfadePlanTest {
         val plan = Crossfade.plan(CrossfadeMode.FIXED, 6_000, a1, b1, minutes4, minutes4)!!
         assertEquals(6_000L, plan.overlapMs)
         assertEquals(6_000L, plan.fadeInMs)
-        // An album playing in order stays gapless with Fixed too (the owner, 9 Nov).
+        // An album playing in order stays gapless with Fixed too.
         assertNull(Crossfade.plan(CrossfadeMode.FIXED, 6_000, a1, a2, minutes4, minutes4))
     }
 
@@ -174,7 +174,7 @@ class CrossfadePlanTest {
     @Test fun smartFollowsTheQuietTailAndTheIntro() {
         val plan = Crossfade.plan(CrossfadeMode.SMART, 12_000, a1, b1, minutes4, minutes4, profile("a1", 0, 5_000), profile("b1", 2_000, 0))!!
         assertEquals(7_000L, plan.overlapMs)
-        // The old song ends quietly (5 s): the next one builds up over the whole of it (the owner, 9 Nov), no longer
+        // The old song ends quietly (5 s): the next one builds up over the whole of it, no longer
         // coming in over 2 s and then playing at full level over the quiet end.
         assertEquals(7_000L, plan.fadeInMs)
         assertTrue(plan.buildUp)
@@ -223,15 +223,15 @@ class CrossfadePlanTest {
         assertEquals(Crossfade.COLD_OUT_MS, plan.overlapMs)
         assertTrue(plan.why, plan.why.contains("no pause"))
         // One side without a beat (Yor Zarad's 0.15 into a beat): outside DJ playback the pause, as before; in it, never
-        // a pause (the owner's bad blends, 9 Nov).
+        // a pause (the bad blends).
         val beatless = out.copy(outro = house.copy(rhythm = 0.15f, steady = 0.0f))
         assertTrue(Crossfade.plan(CrossfadeMode.SMART, 24_000, a1, b1, minutes4, minutes4, beatless, inn, beatMatch = false)!!.gapMs > 0)
         assertEquals(0L, Crossfade.plan(CrossfadeMode.SMART, 24_000, a1, b1, minutes4, minutes4, beatless, inn, beatMatch = true)!!.gapMs)
     }
 
     @Test fun aSoftEndFadesIntoTheNextSong() {
-        // The owner's DJ mix, 12 Nov: "Everything U" (132 BPM, its end not steady enough to lay on a beat) into a
-        // 128 BPM song got 1.5 s, "beats would clash". He hears that end as quiet, and wants quiet ends to fade.
+        // The DJ mix: "Everything U" (132 BPM, its end not steady enough to lay on a beat) into a
+        // 128 BPM song got 1.5 s, "beats would clash". That end sounds quiet, and quiet ends fade.
         val end = BeatEnd(bpm = 132.0, beatMs = 203_800.0, barMs = 203_800.0, rhythm = 1.0f, steady = 0.74f, lockMs = 203_800.0)
         val start = BeatEnd(bpm = 128.0, beatMs = 1_100.0, barMs = 1_100.0, rhythm = 1.0f, steady = 0.92f, lockMs = 1_100.0)
         fun out(softMs: Long, key: String? = "A", scale: String? = "minor") = TrackProfile(
@@ -253,7 +253,7 @@ class CrossfadePlanTest {
         // Keys that aren't known don't stop it.
         assertEquals(Crossfade.SOFT_BLEND_MAX_MS, plan(out(14_000, key = null, scale = null), inn()).overlapMs)
         // Keys that clash (A minor into D# minor), or an end soft for a moment only: in DJ playback an echo out of
-        // the last bar (the owner's bad blends, 12 Nov: the dry short blend and the cold end sounded like a dropout).
+        // the last bar (the bad blends: the dry short blend and the cold end sounded like a dropout).
         val clash = plan(out(14_000), inn("D#", "minor"))
         assertEquals(clash.why, Technique.ECHO_OUT, clash.technique)
         assertTrue(clash.why, clash.why.contains("can't be laid beat on beat"))
@@ -267,7 +267,7 @@ class CrossfadePlanTest {
     }
 
     @Test fun aHardEndInDjPlaybackEchoesOutInsteadOfACut() {
-        // The owner's mix, 12 Nov: "Memento" (172 BPM, its end not steady enough to match) into "In My Mind" at 175
+        // The mix: "Memento" (172 BPM, its end not steady enough to match) into "In My Mind" at 175
         // got a cold end: 0.8 s faded away, then the next song straight on. He marked it a bad blend.
         val end = BeatEnd(bpm = 172.0, beatMs = 220_500.0, barMs = 220_500.0, rhythm = 0.86f, steady = 0.75f, lockMs = 220_500.0)
         val start = BeatEnd(bpm = 175.0, beatMs = 0.0, barMs = 0.0, rhythm = 0.83f, steady = 0.97f, lockMs = 0.0)
@@ -571,7 +571,7 @@ class ProfileStoreTest {
     }
 
     @Test fun aProfileWithoutSiansaBeatsIsFetchedAgainLater() = runBlocking {
-        // The owner's bad blend #1: a profile fetched before Siansa Beats had the song was kept all morning.
+        // The bad blend #1: a profile fetched before Siansa Beats had the song was kept all morning.
         store.fetch(listOf("a"))
         store.fetch(listOf("a"))
         assertEquals(1, asked.size)
@@ -592,7 +592,7 @@ class ProfileStoreTest {
         assertEquals(2, asked.size)
     }
 
-    /** The owner, 18 Nov: Siansa Beats restarted, and five minutes of a Flow mix had no beat grids. Half a minute first. */
+    /** Siansa Beats restarted, and five minutes of a Flow mix had no beat grids. Half a minute first. */
     @Test fun aFailureWaitsBrieflyFirstThenLonger() = runBlocking {
         reply = { throw java.net.ConnectException("Failed to connect to /192.168.1.106:8090") }
         store.fetch(listOf("a"))
@@ -646,7 +646,7 @@ class ProfileStoreTest {
         assertFalse(down.ok)
         assertTrue(down.message, "Nothing answers at beats:8090" in down.message)
 
-        // Siansa Analysis, the catalog's plugin, answers the same and is said to work (the owner, 15 Nov: with only
+        // Siansa Analysis, the catalog's plugin, answers the same and is said to work (with only
         // it installed songs were levelled by it, yet the test said to install Siansa Beats (dev)).
         reply = { JsonObject(mapOf("plugin" to JsonPrimitive("siansa_analysis"), "plugin_version" to JsonPrimitive("0.5.7"), "status" to JsonPrimitive("ok"))) }
         val analysis = store.check()

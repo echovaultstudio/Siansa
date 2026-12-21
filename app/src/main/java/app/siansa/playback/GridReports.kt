@@ -10,8 +10,7 @@ import kotlinx.serialization.json.put
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * Song ends whose kicks the grid check heard off their grid ([GridCheck.Side.off]) go to Siansa Beats (0.80, the
- * owner, 5 Dec), which fixes each end once: after blends with two songs it moves the grid or analyses the song again,
+ * Song ends whose kicks the grid check heard off their grid ([GridCheck.Side.off]) go to Siansa Beats (0.80), which fixes each end once: after blends with two songs it moves the grid or analyses the song again,
  * and if it's still off after that, sends that end as not steady so it isn't beat-matched. Never more, so no loop.
  * Sent as the blend ends, in the background; one that can't be sent is let go (the log has it).
  */

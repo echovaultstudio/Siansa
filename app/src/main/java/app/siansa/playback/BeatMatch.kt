@@ -16,16 +16,15 @@ import kotlin.math.roundToLong
 object BeatMatch {
     /** An end is beat-driven enough to match to at this [BeatEnd.rhythm]… */
     const val MIN_RHYTHM = 0.5f
-    /** With Siansa Beats' lock, the rhythm is measured inside it and has to reach this (the owner, 9 Nov). */
+    /** With Siansa Beats' lock, the rhythm is measured inside it and has to reach this. */
     const val MIN_LOCKED_RHYTHM = 0.8f
     /**
-     * With Siansa Beats' lock, the share of the end's beats on its grid has to reach this too (the owner's bad blends,
-     * 9 Nov: Nomansland's outro, 74 % on its grid, flammed in a 4-bar swap).
+     * With Siansa Beats' lock, the share of the end's beats on its grid has to reach this too (the bad blends: Nomansland's outro, 74 % on its grid, flammed in a 4-bar swap).
      */
     const val MIN_LOCKED_STEADY = 0.8f
     /**
      * A next song whose beat locks in further than this into it starts without its beat (an ambient intro): nothing
-     * to drop in on, nothing to clash with until then (the owner's bad blends: an echo out "dropped" Snowflake, whose
+     * to drop in on, nothing to clash with until then (the bad blends: an echo out "dropped" Snowflake, whose
      * beat comes in at 1:37).
      */
     const val LATE_LOCK_MS = 8_000.0
@@ -71,7 +70,7 @@ object BeatMatch {
     /** After the blend, the next song eases to the speed it's held at over this long. */
     const val EASE_MS = 25_000L
     /**
-     * After a blend the next song keeps the speed it was matched at (the owner, 25 Nov: the glide back to its own speed
+     * After a blend the next song keeps the speed it was matched at (the glide back to its own speed
      * was heard as the pitch moving), within this of its own speed: a bigger match eases only that far back, so the next
      * blend never needs more than [MAX_SHIFT] and this together, and a long mix doesn't wander off.
      */
@@ -82,7 +81,7 @@ object BeatMatch {
 
     /**
      * A speed against a song's own as the log says it, "+1.6 %". Its own format, never a template's: a template with
-     * " %," in it crashed Siansa Dev ("Flags = ' ,'", the owner's log, 25 Nov).
+     * " %," in it crashed Siansa Dev ("Flags = ' ,'", a log from use).
      */
     fun percentOff(speed: Float): String = String.format(java.util.Locale.ROOT, "%+.1f", (speed - 1) * 100) + " %"
 
@@ -166,7 +165,7 @@ object BeatMatch {
 
     /** Both ends are beat-driven and steady: a blend between them either keeps the beats in step or clashes. */
     /**
-     * Siansa Beats has a grid for one song but not the other (the owner's bad blends, 9 Nov): the other's beat is the
+     * Siansa Beats has a grid for one song but not the other (the bad blends): the other's beat is the
      * plugin's own older reading, or a song Siansa Beats found isn't at one tempo, and laid against a Siansa Beats grid
      * it drifted (Palermo at 123 against 125 BPM, 32 s). Such a pair is never beat-matched.
      */
@@ -307,7 +306,7 @@ object BeatMatch {
     }
 
     /**
-     * A track cut from a mixed CD (the owner, 20 Nov: "Giro" into "System (Mixed)" was a mess): its end already holds
+     * A track cut from a mixed CD (into "System (Mixed)" was a mess): its end already holds
      * the CD's own blend into its next record, and its start the tail of the one before, so a 15-bar blend laid four
      * records on each other. Instead the swap is at the very end of the song going out, [MIX_SWAP_BARS] bars long, the
      * next song coming in on its first downbeat on a downbeat of the old one: beat 1 on beat 1, never beat 3.
@@ -355,7 +354,7 @@ object BeatMatch {
 
     /**
      * A blend into a track cut from a mixed CD (the song going out a normal one) is kept to at most this many bars, from
-     * the new song's lock: fewer when there isn't room. 8 until 16 Nov, when the owner chose to try 16.
+     * the new song's lock: fewer when there isn't room. It was 8 before.
      */
     const val MIX_TRACK_BARS = 16
 
@@ -370,7 +369,7 @@ object BeatMatch {
     data class MeetPoint(val outMs: Long, val inMs: Long, val score: Double)
 
     /**
-     * Where the blend happens, by the fingerprints ([MeetPoint], the owner, 5 Dec: until now they only chose which song
+     * Where the blend happens, by the fingerprints ([MeetPoint], until now they only chose which song
      * comes next): the two places that sound most alike are laid on each other, each snapped to its song's nearest
      * phrase start (bar, when either has no phrases), so they play together. The blend then starts that many whole
      * phrases (bars) earlier, as many as fit [maxMs], and runs to the old song's end, let go at the end of a phrase as
@@ -576,7 +575,7 @@ object BeatMatch {
     const val NUDGE_STEP = 0.0015f
     /**
      * How a player plays at [speed] during and after a blend (issue #816): resampled, so the pitch follows the
-     * speed like a DJ's pitch fader. Never time-stretched to keep the key (the owner, 30 Nov: a song held at its
+     * speed like a DJ's pitch fader. Never time-stretched to keep the key (a song held at its
      * matched speed was stretched from start to end, a stutter on its vocals; and it stuttered on drums). The
      * player's own speed ([baseSpeed], 1 for music) stays stretched: only the blend's shift moves the pitch, by at
      * most 0.7 of a semitone at 4 %.

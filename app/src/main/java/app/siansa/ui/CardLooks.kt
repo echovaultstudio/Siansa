@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.Shape
 import app.siansa.data.CardLook
 
 /*
- * How Home's coloured cards are painted (the owner, 13 Nov: some were too dominant). Each section of Home provides
+ * How Home's coloured cards are painted (some were too dominant). Each section of Home provides
  * its [CardLook] here; the cards in it (Today's mix, the book card, the generated tiles) ask [cardPaint] for their
  * fill and text colours, so one choice under Arrange Home repaints them all, and a card's own choice just its own.
  * The shortcut grid never takes part: its tiles are plain already.
@@ -154,8 +154,7 @@ internal const val RICH_CONTRAST = 3f
 internal val VIVID_SAMPLE = Color(0xFFD6338A) to Color(0xFF4A1470)
 
 /**
- * The colour a row's shortcut tiles take (the owner, 23 Nov: "shortcuts don't get their colour changes at all. All
- * changes and settings must be possible for all cards"): the row's own Card colour when it has one; else Vivid once its
+ * The colour a row's shortcut tiles take: the row's own Card colour when it has one; else Vivid once its
  * Colours are a choice that isn't the covers' own (By mood, Siansa, Mono), so that choice shows; else none, and the
  * tiles stay plain as they came (#1261).
  */
@@ -205,7 +204,7 @@ fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
 private val SAMPLE_COLOURS = Color(0xFFD6338A) to Color(0xFF4A1470)
 
 /**
- * A small card in [look], for choosing one by eye (the owner, 13 Nov): an artwork square, two lines and the play
+ * A small card in [look], for choosing one by eye: an artwork square, two lines and the play
  * circle, as Today's mix. [big] is the one card shown in a cog's dialog; the small ones stand in a row of four.
  */
 @Composable
@@ -253,7 +252,7 @@ private fun Line(colour: Color, fraction: Float, height: Dp) {
     )
 }
 
-/** Home's card colours to pick from (the owner, 25 Nov): Your listening's swatches, [chosen] ringed and in bold. */
+/** Home's card colours to pick from: Your listening's swatches, [chosen] ringed and in bold. */
 @Composable
 fun CardLookChooser(chosen: CardLook, options: List<CardLook>, modifier: Modifier = Modifier, onPick: (CardLook) -> Unit) {
     ColourSwatches(options, chosen, { cardSwatchFade(it, chosen) }, { it.label }, { "cardLook-${it.id}" }, modifier.testTag("homeCardColours"), onPick = onPick)

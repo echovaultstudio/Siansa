@@ -40,7 +40,7 @@ import app.siansa.mix.MixGenerator
 import kotlinx.coroutines.launch
 
 /**
- * The pin on a page's title bar (the owner, 30 Nov): puts the page in Home's Shortcuts, or takes it out. [route] is what
+ * The pin on a page's title bar: puts the page in Home's Shortcuts, or takes it out. [route] is what
  * it's pinned as ([app.siansa.data.shortcutRoute]: a mix by its kind), [title] and [cover] what the tile shows.
  */
 @Composable

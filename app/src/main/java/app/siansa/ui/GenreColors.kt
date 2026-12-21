@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
 
 /**
- * How a genre feels, for its colours (the owner, 10 Nov): hard and fast music red, calm music blue or green, the rest
+ * How a genre feels, for its colours: hard and fast music red, calm music blue or green, the rest
  * warm in between. Read from the genre's name: the first word list it matches decides, calm ones first, so "Liquid
  * Funk" and "Deep House" are calm though their family isn't.
  */

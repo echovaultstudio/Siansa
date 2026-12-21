@@ -20,7 +20,7 @@ data class Played(val artist: String, val title: String? = null, val count: Long
 
 /**
  * Reads what you've been listening to most from the services Siansa scrobbles to: Koito (its web API,
- * with the same API key used for scrobbling) or ListenBrainz. Read-only. Last.fm gives its top artists and tracks for the taste alone (the owner, 29 Nov).
+ * with the same API key used for scrobbling) or ListenBrainz. Read-only. Last.fm gives its top artists and tracks for the taste alone.
  */
 class HistoryApi(private val http: OkHttpClient) {
     companion object {
@@ -143,7 +143,7 @@ class HistoryApi(private val http: OkHttpClient) {
 
     /**
      * Top artists and tracks on Last.fm for the last month (public data, only the API key is needed): for the taste
-     * the mixes are made from, the one thing still read back from Last.fm (the owner, 29 Nov).
+     * the mixes are made from, the one thing still read back from Last.fm.
      */
     suspend fun lastFmTop(apiKey: String, user: String): Pair<List<Played>, List<Played>> {
         fun url(method: String) = "https://ws.audioscrobbler.com/2.0/".toHttpUrl().newBuilder()

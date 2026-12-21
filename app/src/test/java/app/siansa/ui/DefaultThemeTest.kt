@@ -6,7 +6,7 @@ import app.siansa.mix.MixShape
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A fresh install's look (the owner, 0.52.0-dev): Siansa's colours, grey pages and cards, the accent matching the theme. */
+/** A fresh install's look: Siansa's colours, grey pages and cards, the accent matching the theme. */
 class DefaultThemeTest {
     @Test fun aFreshInstallIsSiansaWithGreyAndMatchTheme() {
         val choice = themeChoiceOf(AppSettings())

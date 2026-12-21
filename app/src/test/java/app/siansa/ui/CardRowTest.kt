@@ -18,8 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * One of your cards is a row of Home like any other (the owner, 1 Dec: "custom cards need the same design as normal
- * cards plus the extras. Also cards need to have proper design in case they only contain 1 item").
+ * One of your cards is a row of Home like any other.
  */
 class CardRowTest {
     private val card = PinnedCard("c1", "Your Sound")
@@ -76,7 +75,7 @@ class CardRowTest {
         assertEquals("al1", opened)
     }
 
-    /** The owner, 1 Dec (a video): a card set to a smaller look kept its old height, a big gap under it, for a while. */
+    /** A card set to a smaller look kept its old height, a big gap under it, for a while. */
     @Test fun aChangedCardsHeightStartsOver() {
         assertEquals(cardHeightKey(card), cardHeightKey(card.copy()))
         assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(row = CardRow(HomeLook.COVER_ROWS))))

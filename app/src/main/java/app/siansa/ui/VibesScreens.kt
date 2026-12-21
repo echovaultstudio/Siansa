@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.horizontalScroll
 
-import androidx.compose.material3.FilterChip
 
 import app.siansa.data.daysLabel
 
@@ -437,7 +436,7 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         if (onAllWeek != null) {
-            FilterChip(
+            SiansaChip(
                 selected = days.isEmpty() || days.size == 7,
                 onClick = onAllWeek,
                 label = { Text("All week") },
@@ -445,7 +444,7 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
             )
         }
         DAY_SHORT.forEachIndexed { i, label ->
-            FilterChip(
+            SiansaChip(
                 selected = (i + 1) in days,
                 onClick = { onToggle(i + 1) },
                 label = { Text(label) },

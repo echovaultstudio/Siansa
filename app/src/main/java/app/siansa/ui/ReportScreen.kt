@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -83,7 +82,7 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     val waiting = report is Load.Loading && shownReport !is Load.Loading
     val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, tween(120), label = "report-body")
 
-    // The period's top artist behind the header, as on the time machine (the owner, 12 Nov: one look for all the
+    // The period's top artist behind the header, as on the time machine (one look for all the
     // listening pages). Nothing waits for it: the picture fades in when it's in memory, the last one staying meanwhile.
     val r = shownReport.valueOrNull()
     val picture = rememberHeaderPicture(r?.topArtists?.firstOrNull()?.artist?.picture, report is Load.Loading)
@@ -102,7 +101,7 @@ private fun ReportPage(nav: NavController, rangeId: String) {
                             ReportRange.YEAR_AGO to "This time last year",
                         )
                             .forEach { (value, label) ->
-                                FilterChip(selected = range == value, onClick = { range = value }, label = { Text(label) })
+                                SiansaChip(selected = range == value, onClick = { range = value }, label = { Text(label) })
                             }
                     }
                 }
@@ -297,7 +296,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
 }
 
 /**
- * The four big numbers, all in the listening pages' one faint tile (the owner, 12 Nov: one faded colour for them, only the
+ * The four big numbers, all in the listening pages' one faint tile (one faded colour for them, only the
  * header dynamic); the first number in the accent, so the eye has somewhere to start.
  */
 @Composable

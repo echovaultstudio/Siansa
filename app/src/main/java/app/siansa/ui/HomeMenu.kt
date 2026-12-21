@@ -83,8 +83,7 @@ import app.siansa.playback.dlna.Dlna
 
 /*
  * Home's menu (the round button at the end of the notices, at the top of Home): Roll the dice, Play on…, Sources and
- * Arrange Home ([HomeMenuItem], in the order set in Settings › Home › Home menu). It opens in the top row itself (the
- * owner, 12 Nov): the notice chips fade and blur away as one pill of glass takes their place, the chips' exact height,
+ * Arrange Home ([HomeMenuItem], in the order set in Settings › Home › Home menu). It opens in the top row itself: the notice chips fade and blur away as one pill of glass takes their place, the chips' exact height,
  * with the four as circles along it, as the DJ mix bar's places; nothing on the page is covered. A tap opens it;
  * pressing the button and sliding along the pill picks a place as the finger lets go (a glide), with a light tick as
  * the finger passes from one to the next.
@@ -448,7 +447,7 @@ internal val MENU_CIRCLE = 36.dp
 private val MENU_ICON = IconSize.Normal
 
 /**
- * The menu in the top row (the owner, 13 Nov: a pill each): the places in [order] as four pills of the notice chips'
+ * The menu in the top row (a pill each): the places in [order] as four pills of the notice chips'
  * own shape and colour, the chips' height, equal widths a small step apart, filling the chips' room. [open] (0 to 1,
  * [rememberHomeMenuOpen]) brings them in: each grows in a little after the one before, while the chips shrink away
  * ([HomeTopBar]). A pill lit under a gliding finger, Play on…'s while something is cast, and Sources' while the source
@@ -480,7 +479,7 @@ fun HomeMenuBar(
                     if (info.playOn.active) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                     "Play on… " + (if (info.playOn.active) info.playOn.title else "TV or speaker"), info.playOn.active,
                 )
-                // The circle of arrows Sync all uses (the owner, 13 Nov): Sources is where the servers are synced from.
+                // The circle of arrows Sync all uses: Sources is where the servers are synced from.
                 HomeMenuItem.SOURCES -> Triple(Icons.Rounded.Sync, "Sources: ${info.sources}", info.filterActive)
                 HomeMenuItem.ARRANGE -> Triple(Icons.Rounded.Reorder, "Arrange Home", false)
             }
@@ -519,7 +518,7 @@ private fun MenuPill(
     modifier: Modifier = Modifier,
 ) {
     val accent = Accent
-    val fill by animateColorAsState(if (chosen || lit) accent else MaterialTheme.colorScheme.surfaceContainerHigh, label = "menuPillFill")
+    val fill by animateColorAsState(if (chosen || lit) accent else glassPillFill(MaterialTheme.colorScheme.onSurface), label = "menuPillFill")
     val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, label = "menuPillInk")
     val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, label = "menuPillGrow")
     Box(

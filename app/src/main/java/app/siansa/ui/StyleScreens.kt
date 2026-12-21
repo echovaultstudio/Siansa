@@ -98,7 +98,7 @@ internal fun TopBarChoice(selected: app.siansa.data.TopBarStyle, onPick: (app.si
 }
 
 /**
- * Settings › Player (the owner, 13 Nov; Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
+ * Settings › Player (Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
  * buttons under the controls, the play button's slides and grooves, the order of the DJ mix bar's places, what About
  * this song shows, and star ratings. The mini player's buttons are under Navigation since 6 Dec.
  */
@@ -156,6 +156,16 @@ fun NowPlayingStyleScreen(nav: NavController) {
                     }
                 }
             }
+            // The TV never plays animated covers, to save what it has (issue #860).
+            if (!app.siansa.BuildConfig.TV_APP) {
+                SettingsGroup("Covers", tag = "animated-covers") {
+                    SwitchRow(
+                        "Animated covers",
+                        "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
+                        settings.animatedCovers, tag = "animatedCovers",
+                    ) { on -> graph.settings.setAnimatedCovers(on) }
+                }
+            }
             SettingsGroup("Related") {
                 RelatedLink("Mini player", "Navigation", "relatedMiniPlayer", nav, "settings/bottom-bar", "mini-player")
                 RelatedLink("Bad blend button", "Playback", "relatedBadBlendPlayer", nav, "settings/sound", "crossfade-dj-blends")
@@ -202,7 +212,7 @@ private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String
 }
 
 /**
- * Settings › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
+ * Settings › Design lab › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
  * grab its 6-dot handle to move it; the eye shows or hides it, up to [NavTab.MAX]; Settings always stays, so these
  * choices can be found), and the mini player: its buttons, and with the floating bar its size, opacity and swipes.
  */
@@ -278,12 +288,26 @@ fun NavBarStyleScreen(nav: NavController) {
                     Hint("With the Floating bar, the mini player also has a size, an opacity and swipes for songs.")
                 }
             }
+            // How a tap and a hold move you about: here with the rest of getting around the app.
+            SettingsGroup("Taps and holds", tag = "taps-and-holds") {
+                // One setting for every card on Home: play at once, or open first.
+                SwitchRow(
+                    "Play on tap",
+                    if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
+                    settings.homeTapPlays,
+                    tag = "homeTapPlays",
+                ) { on ->
+                    AppLog.i("Settings", "Home cards play on tap: $on")
+                    graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
+                }
+                Hint("Wherever you press and hold, a short buzz tells you it took. On now playing, swipe up for the queue, and hold the cover for the song's menu.")
+            }
         }
     }
 }
 
 /**
- * The bottom bar's look (the owner, 4 Dec): Classic, fixed along the bottom, or Floating, a rounded bar over the page
+ * The bottom bar's look: Classic, fixed along the bottom, or Floating, a rounded bar over the page
  * with the mini player above it; the floating bar's own settings show under it.
  */
 @Composable
@@ -349,7 +373,7 @@ internal fun NavBarChoice(
 }
 
 /**
- * The floating bar's opacity (the owner, 5 Dec: named Opacity, not Glass): from 100 %, solid black, down to the
+ * The floating bar's opacity (named Opacity, not Glass): from 100 %, solid black, down to the
  * clearest glass, the page behind it blurred. Kept as how see-through it is ([glass], 0 solid … 100 clearest), shown
  * the other way round. Saved when the slider is let go.
  */

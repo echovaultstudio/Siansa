@@ -4,10 +4,10 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
- * Whether each song's beat grid holds during a DJ blend (the owner's DJ plan, siansa-dev #63): the kicks heard in its
+ * Whether each song's beat grid holds during a DJ blend (the DJ plan, siansa-dev #63): the kicks heard in its
  * sound ([app.siansa.playback.engine.KickListener]), at their time in the song, against the beats its grid says. A grid
  * whose kicks land more than [OFF_MS] off it, over at least [MIN_KICKS] kicks, is off: the blend was laid on a wrong
- * grid, and the beats were heard out though the engine kept the two grids together. Only logged (the owner, 16 Nov):
+ * grid, and the beats were heard out though the engine kept the two grids together. Only logged:
  * the blend can be marked as bad, and the song analysed again in Siansa Beats.
  */
 object GridCheck {

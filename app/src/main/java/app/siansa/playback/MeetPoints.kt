@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Where each song's end and the next song's start sound most alike, by Siansa Beats' fingerprints (0.78,
- * `POST /api/v1/meet`), kept for each pair so a DJ blend is laid there ([BeatMatch.fingerprinted]; the owner, 5 Dec).
+ * `POST /api/v1/meet`), kept for each pair so a DJ blend is laid there ([BeatMatch.fingerprinted]).
  *
  * The DJ mixes already ask for the pairs they choose from ([remember]); a pair that wasn't asked (the queue changed, a
  * playlist's DJ mix of more songs than are asked at once) is asked of Siansa Beats well ahead of its blend ([ahead]),

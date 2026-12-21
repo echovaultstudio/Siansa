@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.animation.Crossfade
 import app.siansa.data.OutsideMedia
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -382,16 +383,9 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 .onSizeChanged { playerHeightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .nestedScroll(dismissOnPull),
         ) {
-            // The cover, enlarged and blurred, as the background (a darker plain version before Android 12).
-            Cover(
-                song?.cover,
-                300,
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = if (Build.VERSION.SDK_INT >= 31) 0.85f else 0.45f }
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
-                RectangleShape,
-            )
+            // What's behind the player (the Design lab's Background): the cover blurred, as always, or one of the others.
+            val look = LocalGlassLook.current
+            PlayingBackdrop(song?.cover, tint, look.playingBackground, look.playingShare)
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
@@ -457,7 +451,11 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             topGap = topGap,
                             row = topRow,
                             cover = {
-                                if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
+                                // The lyrics take the cover's place, and the cover theirs, in one soft change:
+                                // nothing else on the page moves.
+                                Crossfade(lyricsOpen, animationSpec = Motion.normal(), label = "coverOrLyrics") { lyrics ->
+                                if (lyrics) LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                                else if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
                                 else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
                                     PlayerInfo(
                                         song,
@@ -469,6 +467,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                         onOpenDetails = ::openDetails,
                                         modifier = Modifier.fillMaxSize(),
                                     )
+                                }
                                 }
                             },
                             // Siansa Dev: marks the last DJ blend as bad.
@@ -536,42 +535,14 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(top = Space.Medium, bottom = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                             // The device name gets all the room between the two buttons (issue #311).
                             Box(Modifier.width(SIDE_BUTTON_WIDTH).alpha(slideDim), contentAlignment = Alignment.Center) {
-                                LyricsButton(enabled = hasLyrics(songLyrics)) { lyricsOpen = true }
+                                // Open, it always closes them, also on a song that has none.
+                                LyricsButton(enabled = hasLyrics(songLyrics) || lyricsOpen, open = lyricsOpen) { lyricsOpen = !lyricsOpen }
                             }
                             Box(Modifier.weight(1f).alpha(castAlpha), contentAlignment = Alignment.Center) {
                                 WithAccent(dynamic?.text, dynamic?.onControls) { CastDeviceButton(tint = Color.White.copy(alpha = 0.8f)) }
                             }
                             Box(Modifier.width(SIDE_BUTTON_WIDTH).alpha(slideDim), contentAlignment = Alignment.Center) {
                                 queueButton()
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Lyrics, opened from the card or the menu, over the whole player.
-            AnimatedVisibility(
-                visible = lyricsOpen,
-                enter = slideInVertically(tween(230, easing = FastOutSlowInEasing)) { it },
-                exit = slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { it },
-            ) {
-                LyricsScreen(song, tint, onClose = { lyricsOpen = false }, menu = { menuOpen = true }) {
-                    WithAccent(dynamic?.controls, dynamic?.onControls) {
-                        Column {
-                            if (OutsideMedia.isLive(song?.id)) LiveBar() else SeekBar(state)
-                            Controls(state, onSlide = ::slide)
-                            // The same row as under the player's controls, the lyrics button lit bottom left: one
-                            // tap there closes the lyrics again (the owner, 9 Nov).
-                            Row(Modifier.fillMaxWidth().padding(top = Space.Medium).testTag("lyricsBottomRow"), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(SIDE_BUTTON_WIDTH), contentAlignment = Alignment.Center) {
-                                    LyricsButton(enabled = true, open = true) { lyricsOpen = false }
-                                }
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    WithAccent(dynamic?.text, dynamic?.onControls) { CastDeviceButton(tint = Color.White.copy(alpha = 0.8f)) }
-                                }
-                                Box(Modifier.width(SIDE_BUTTON_WIDTH), contentAlignment = Alignment.Center) {
-                                    RoundIcon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue") { queueOpen = true }
-                                }
                             }
                         }
                     }
@@ -1043,7 +1014,7 @@ internal fun Controls(
             Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(IconSize.Big))
         }
         var picking by remember { mutableStateOf(false) }
-        // A Flow mix is saved whole, under its own name (the owner, 15 Nov); any other music adds the song.
+        // A Flow mix is saved whole, under its own name; any other music adds the song.
         val mix = graph.flow.live(state)
         Box(Modifier.alpha(others)) { StateButton(icon = Icons.Rounded.AddCircleOutline, label = if (mix != null) "Save this mix as a playlist" else "Add to playlist", on = false, tag = "addToPlaylistButton") {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1117,7 +1088,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
         return
     }
     var saving by remember { mutableStateOf(false) }
-    // A Flow mix is named here too, and saved under its name (the owner, 15 Nov).
+    // A Flow mix is named here too, and saved under its name.
     val flowMix = graph.flow.live(state)
     if (saving) SaveAsPlaylistDialog(flowMix?.name ?: "Queue · ${java.time.LocalDate.now()}", state.queue) { saving = false }
     Column(Modifier.fillMaxSize()) {
@@ -1137,7 +1108,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
                 Icon(Icons.Rounded.AddCircle, "Save queue as playlist", tint = Color.White)
             }
         }
-        // Shape your mix (issue #649; the owner, 10 Nov): the glide bar of now playing, folded under its heading, with
+        // Shape your mix (issue #649): the glide bar of now playing, folded under its heading, with
         // the Surprises bar under it while a DJ radio plays. Its places as the glide bar's: a radio's shapes and Stop,
         // a list's own mix only Stop, or the shapes and Start when a DJ mix can start from this song.
         val radioSeed by graph.songRadio.seed.collectAsStateWithLifecycle()
@@ -1150,7 +1121,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
         val connection by graph.connection.state.collectAsStateWithLifecycle()
         val canStart = song != null && !OutsideMedia.isOutside(song.id) &&
             app.siansa.mix.DjReady.problem(settings, connection, djBeats) == null
-        // Not for a Flow mix, which is shaped on the Flow page, unless a DJ mix runs in it (the owner, 15 Nov).
+        // Not for a Flow mix, which is shaped on the Flow page, unless a DJ mix runs in it.
         djBarPlaces(settings.djBarOrder, djRadio, listMix, canStart)?.takeIf { shapeYourMixShown(flowMix != null, djRadio, listMix) }?.let { places ->
             var open by rememberSaveable { mutableStateOf(false) }
             MixShapePanel(
@@ -1206,7 +1177,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
 
 
 /**
- * Shape your mix (issue #649; the owner, 10 Nov), in the queue: a heading that folds open on the glide bar of now
+ * Shape your mix (issue #649), in the queue: a heading that folds open on the glide bar of now
  * playing, tapped instead of slid to ([places]: start, stop or shape the mix), and, while a DJ radio plays ([surprise]
  * not null), the Surprises bar in the same design: how far the mix may stray. Folded, the heading says what's set.
  * [shape]: the mix's shape now (a DJ radio's), ringed on the bar.

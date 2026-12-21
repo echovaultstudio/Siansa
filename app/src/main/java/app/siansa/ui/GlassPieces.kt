@@ -1,5 +1,8 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -149,12 +152,19 @@ private const val GLASS_CHIP_EDGE = 0.22f
 
 /**
  * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
- * source chips): glass in [ink], the colour of the words on it, with a thin edge. The chosen one is filled instead.
+ * source chips): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
+ * the Design lab's Surfaces says. The chosen one is filled instead.
  */
-internal fun glassPillFill(ink: Color): Color = ink.copy(alpha = GLASS_CHIP_FILL)
+@Composable
+@ReadOnlyComposable
+internal fun glassPillFill(ink: Color): Color =
+    if (surfacesSolid) MaterialTheme.colorScheme.surfaceContainerHigh else ink.copy(alpha = GLASS_CHIP_FILL)
 
-/** The thin edge of a glass pill ([glassPillFill]). */
-internal fun glassPillEdge(ink: Color): BorderStroke = BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
+/** The thin edge of a glass pill ([glassPillFill]); none on a solid one (the Design lab's Surfaces). */
+@Composable
+@ReadOnlyComposable
+internal fun glassPillEdge(ink: Color): BorderStroke? =
+    if (surfacesSolid) null else BorderStroke(GLASS_PILL_EDGE, ink.copy(alpha = GLASS_CHIP_EDGE))
 
 private val GLASS_PILL_EDGE = 1.dp
 
@@ -304,3 +314,52 @@ fun GlassLoadingRows(count: Int, modifier: Modifier = Modifier) {
 }
 
 private val SKELETON_WIDTHS = listOf(IconSize.TapArea * 4, IconSize.TapArea * 3, IconSize.TapArea * 5)
+
+
+/**
+ * A chip to pick with, the same on every page: Material's filter chip filled and edged as the Design lab's Surfaces
+ * says (glass, or the theme's solid colour), and with the theme's chosen colour when it is picked. Every chip is this
+ * one: `SurfacePolicyTest` fails on a `FilterChip` written by itself.
+ */
+@Composable
+fun SiansaChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    androidx.compose.material3.FilterChip(
+        selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
+        leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+        shape = Corner.Round,
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = glassPillFill(ink), labelColor = ink, iconColor = ink,
+            selectedContainerColor = Selected, selectedLabelColor = OnSelected,
+            selectedLeadingIconColor = OnSelected, selectedTrailingIconColor = OnSelected,
+        ),
+        border = if (selected) null else glassPillEdge(ink),
+    )
+}
+
+/**
+ * The end of a row that goes on off the right edge: its last [width] fades out, the row itself and not a colour laid
+ * over it, so it is right on any page behind (a picture, the page top's colour, glass). Before the row's scroll.
+ */
+fun Modifier.fadesOutAtEnd(on: Boolean, width: androidx.compose.ui.unit.Dp = ROW_END_FADE): Modifier =
+    if (!on) this
+    else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val w = width.toPx()
+            drawRect(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - w, endX = size.width),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+
+/** How wide the fade at the end of a row of pills is. */
+val ROW_END_FADE = 64.dp

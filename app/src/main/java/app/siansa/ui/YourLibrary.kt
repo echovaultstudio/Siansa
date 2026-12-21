@@ -313,6 +313,9 @@ fun YourLibraryScreen(nav: NavController) {
         held = null
     }
 
+    // The wash at the page's top (the Design lab's Page tops), behind everything.
+    Box(Modifier.fillMaxSize()) {
+    PageTopWash()
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
             settings = settings,
@@ -380,12 +383,15 @@ fun YourLibraryScreen(nav: NavController) {
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = RoundedCornerShape(Corner.Piece),
+                // Round and filled as every search box is (the Design lab's Surfaces).
+                shape = CircleShape,
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = glassBoxFill,
+                    unfocusedContainerColor = glassBoxFill,
                 ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight).glassBoxEdge(CircleShape),
             )
         }
         FilterRow(
@@ -503,6 +509,7 @@ fun YourLibraryScreen(nav: NavController) {
                 }
             }
         }
+    }
     }
 }
 
@@ -649,7 +656,7 @@ private fun FilterRow(
     // blends its last chip out under the fade, with the › button in its own space after it.
     Box(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryChips"),
+            Modifier.fillMaxWidth().fadesOutAtEnd(scroll.canScrollForward).horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryChips"),
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -659,7 +666,8 @@ private fun FilterRow(
                 Surface(
                     onClick = { onKind(null) },
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = glassPillFill(MaterialTheme.colorScheme.onSurface),
+                    border = glassPillEdge(MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.size(36.dp),
                 ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Clear filter", Modifier.size(IconSize.Normal)) } }
                 LibraryPill(selected.label, active = true) { onKind(null) }
@@ -672,23 +680,17 @@ private fun FilterRow(
 }
 
 /**
- * A row of chips with more hidden off its right edge (issue #497): the row's end blends into the page. Nothing to
- * press: the row is swiped. Gone once the row is at its end. Goes in the Box around the row.
+ * Where a row of chips with more hidden off its right edge fades out (issue #497). It paints nothing: the row fades
+ * itself ([fadesOutAtEnd]), so no block of the page's colour sits on what is behind. Gone once the row is at its end.
+ * Goes in the Box around the row.
  */
 @Composable
 internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
     if (!scroll.canScrollForward) return
-    val surface = MaterialTheme.colorScheme.surface
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-        Box(
-            Modifier.fillMaxHeight().width(MORE_FADE).testTag("chipsMoreFade")
-                .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 1f to surface)),
-        )
+        Box(Modifier.fillMaxHeight().width(ROW_END_FADE).testTag("chipsMoreFade"))
     }
 }
-
-/** How wide the blend at the end of the chip row is. */
-private val MORE_FADE = 64.dp
 
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
@@ -701,7 +703,9 @@ internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = fals
         // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
         color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
         contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface),
+        // With solid pills a tag still has its line: it is all a tag has.
+        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface)
+            ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
     ) {
         Text(
             text,
@@ -730,13 +734,14 @@ private fun SortBar(sort: Sort, grid: Boolean, onSort: (Sort) -> Unit, onGrid: (
 
 @Composable
 private fun EntryCover(e: Entry, modifier: Modifier, big: Boolean) {
-    val shape = if (e.round) CircleShape else RoundedCornerShape(Corner.Piece)
+    // A tile has a piece's corner from the look, and its own colours under the glass edge.
+    val shape = if (e.round) CircleShape else glassPieceShape
     val g = e.gradient
     if (g != null) {
-        Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))), contentAlignment = Alignment.Center) {
+        Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))).glassEdge(shape), contentAlignment = Alignment.Center) {
             when {
                 e.heart -> Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
-                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), RoundedCornerShape(Corner.Piece))
+                e.coverArt != null -> Cover(e.coverArt, if (big) 300 else 150, Modifier.fillMaxSize(0.62f), glassPieceShape)
                 e.badge != null -> Text(
                     e.badge,
                     color = Color.White,
@@ -854,7 +859,7 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
 private fun GridEntry(e: Entry, pinned: Boolean, held: Boolean, onClick: () -> Unit, onHold: () -> Unit, onTogglePin: () -> Unit) = LongerHold {
     Column(
         Modifier
-            .clip(RoundedCornerShape(Corner.Piece))
+            .clip(glassPieceShape)
             .background(if (held) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .holdToReveal(e, onClick, onHold)
             .padding(Space.Small),
@@ -1199,7 +1204,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
 
-    // The mixes Home has (the owner, 1 Dec): Siansa Beats' while it makes them, as it has them now, else the phone's
+    // The mixes Home has: Siansa Beats' while it makes them, as it has them now, else the phone's
     // own, the newest of each kind, whatever the source filter showed when they were made (issue #486).
     val s = graph.settings.current
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
@@ -1207,8 +1212,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
         .associate { mix ->
             val here = firstCover(runCatching { graph.library.songs(mix.songIds.take(COVER_LOOK)) }.getOrNull().orEmpty().map { it.cover })
-            // None of its songs in the phone's copy yet (the owner, 1 Dec: "it should at least cache one cover to show
-            // something"): its first song asked of the server, once while the app runs.
+            // None of its songs in the phone's copy yet: its first song asked of the server, once while the app runs.
             mix.id to (here ?: mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } })
         }
     val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
@@ -1285,7 +1289,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         favourite = true,
     )
 
-    // Favourite radios (the owner, 10 Nov): each its own entry, in its cover's colours, opening its page.
+    // Favourite radios: each its own entry, in its cover's colours, opening its page.
     graph.favouriteRadios.all.value.forEach { r ->
         entries += Entry(
             key = "radio-${r.route}",

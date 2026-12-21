@@ -7,7 +7,7 @@ import app.siansa.data.Song
 import org.junit.Test
 
 /**
- * Tracks cut from a mixed CD (the owner, 20 Nov: "Giro (Exium remix)" into "System (Mixed)", a 15-bar blend over the
+ * Tracks cut from a mixed CD (into "System (Mixed)", a 15-bar blend over the
  * CDs' own blends): swapped at the very end, a bar or two, beat 1 on beat 1, and never a gap.
  */
 class MixSwapTest {

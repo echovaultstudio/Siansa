@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -62,7 +61,7 @@ internal val CROSSFADE_GAP = Space.Medium
 internal const val TV_PASSTHROUGH = "tv/passthrough"
 
 /**
- * Settings › Playback (the owner, 13 Nov; regrouped 6 Dec: "everything around playback"): what the server sends and
+ * Settings › Playback (regrouped 6 Dec): what the server sends and
  * how far ahead it's loaded, how the phone plays it (untouched, the equaliser), loudness (levelling, its target and
  * where it's measured, with what levels the song playing now), fades, crossfades and DJ blends, what plays when the
  * queue ends, and the book player's skips.
@@ -82,7 +81,7 @@ fun CrossfadeScreen(nav: NavController) {
         ) {
             // What the server sends, and how much of it ahead (load ahead was under Storage until 6 Dec).
             StreamingSection(settings, graph)
-            // How the phone plays it (the owner, 22 Nov: next to the quality).
+            // How the phone plays it (next to the quality).
             SettingsGroup("Sound") {
                 SwitchRow("Untouched playback", untouchedHint(settings), settings.untouchedPlayback, tag = "untouchedPlayback") { graph.settings.setUntouchedPlayback(it) }
                 PageLink("Equaliser", "Ten bands, presets and a pre-amp", "soundEqualiser", value = equaliserSummary(settings, eq.enabled, eq.preset.label)) { nav.navigate("settings/equaliser") }
@@ -116,8 +115,7 @@ fun CrossfadeScreen(nav: NavController) {
                 }
                 LevellingNow(settings)
             }
-            // Audio passthrough, here on the TV (issue #1686; the owner, 11 Dec: "passthrough mode needs to move into
-            // playback"; a row of Settings before): the TV's own page, which asks what the receiver takes. Dolby songs go
+            // Audio passthrough, here on the TV (issue #1686; a row of Settings before): the TV's own page, which asks what the receiver takes. Dolby songs go
             // to the receiver unchanged, so levelling can't reach them: how much louder they're sent (issue #930).
             if (tv) {
                 SettingsGroup("Audio passthrough", tag = "audio-passthrough") {
@@ -133,24 +131,24 @@ fun CrossfadeScreen(nav: NavController) {
             }
             SettingsGroup("Crossfade & DJ blends") {
                 // Untouched, a song goes straight to the phone's output and isn't blended, but a DJ mix pauses it and
-                // blends with these settings, so they can still be set (the owner, 5 Dec).
+                // blends with these settings, so they can still be set.
                 untouchedBlendsHint(settings)?.let { Hint(it) }
                 CrossfadeModeRow(settings.crossfade, crossfadeHint(settings)) { graph.settings.setCrossfade(mode = it) }
-                // Smart decides every change; only Fixed has a length and bars to set (the owner, 9 Nov).
+                // Smart decides every change; only Fixed has a length and bars to set.
                 if (settings.crossfade == CrossfadeMode.FIXED) {
                     CrossfadeLengthRow(settings.crossfadeSeconds) { graph.settings.setCrossfade(seconds = it) }
                     if (settings.loudnessSource == LoudnessSource.PLUGIN) {
                         FixedBlendBars(settings.blendBars, graph.settings::setBlendBars)
                     }
                 }
-                // DJ blends on Siansa Beats' beat grids: here with the fades (the owner, 17 Nov), not on Beats' page.
+                // DJ blends on Siansa Beats' beat grids: here with the fades, not on Beats' page.
                 BeatsUseSwitch(graph, app.siansa.data.BeatsUse.DJ)
                 // The AI's pick for close blends (issue #1522): Smart only, with Siansa Beats' AI.
                 if (settings.crossfade == CrossfadeMode.SMART) {
                     val aiThere by app.siansa.net.BeatsSound.blendPicks.collectAsStateWithLifecycle()
                     AiBlendPicksRow(settings.aiBlendPicks, aiThere, graph.settings::setAiBlendPicks)
                 }
-                // Marking a DJ blend that sounded wrong (the owner, 12 Nov): here with the blends it's about since
+                // Marking a DJ blend that sounded wrong: here with the blends it's about since
                 // 6 Dec (under Help before).
                 SwitchRow("Bad blend button", BAD_BLEND_HINT, settings.badBlendButton, tag = "helpBadBlend") { on ->
                     graph.settings.setBadBlendButton(on)
@@ -169,7 +167,7 @@ fun CrossfadeScreen(nav: NavController) {
             SettingsGroup("When the queue ends") {
                 ContinuousChips(settings.continuousPlay, continuousHint(settings.continuousPlay, settings.soundReady, graph.djProblem())) { graph.settings.setContinuousPlay(it) }
             }
-            // The book player's skips (the owner, 17 Nov: "move these into playback"); on the TV, left and right in its
+            // The book player's skips; on the TV, left and right in its
             // book player (issue #895).
             SettingsGroup("Books", tag = "book-skips") {
                 Hint(if (tv) "How far left and right jump in the book player." else "How far the book player's skip buttons jump.")
@@ -225,7 +223,7 @@ internal fun FadesBody(settings: AppSettings, save: (Int, Int) -> Unit) {
 }
 
 /**
- * A fade's length on a slider (the owner, 25 Nov: "a sliding bar instead of the buttons"): Off at the left, up to
+ * A fade's length on a slider: Off at the left, up to
  * 600 ms in steps of 25, its length at the right. Saved when the finger lets go.
  */
 @Composable
@@ -241,7 +239,7 @@ internal const val FADE_STEP_MS = 25
 
 private fun levellingHint(s: AppSettings): String = when {
     s.replayGain == ReplayGainMode.OFF -> "Off: songs play at their own loudness."
-    // The owner, 26 Nov: it decides.
+    // It decides.
     s.replayGain == ReplayGainMode.SMART ->
         "Smart decides: an album playing in order keeps one level, so a DJ mix or live album never jumps between tracks; one album shuffled gets the album's level; songs from different albums each get their own."
     s.loudnessSource == LoudnessSource.PLUGIN && s.replayGain == ReplayGainMode.ALBUM ->
@@ -252,7 +250,7 @@ private fun levellingHint(s: AppSettings): String = when {
 }
 
 /**
- * What the length means with Smart on: a ceiling, not the length of every fade (the owner, 0.52.0-dev: "do we still
+ * What the length means with Smart on: a ceiling, not the length of every fade ("do we still
  * need the fade length?"). Null when the mode's own hint already says it.
  */
 internal fun crossfadeLengthHint(s: AppSettings): String? =
@@ -270,7 +268,7 @@ internal const val UNTOUCHED_HINT = "Plays each song at its own sample rate and 
     "Crossfade & DJ blends. Switching it pauses the song for a moment."
 
 /**
- * At the top of Crossfade & DJ blends while Untouched playback is on: when its settings are used (the owner, 5 Dec: they
+ * At the top of Crossfade & DJ blends while Untouched playback is on: when its settings are used (they
  * couldn't be changed, though a DJ mix pauses Untouched playback and blends with them). Null when it's off.
  */
 internal fun untouchedBlendsHint(s: AppSettings): String? = when {
@@ -307,7 +305,7 @@ internal fun crossfadeHint(s: AppSettings): String = when (s.crossfade) {
     }
 }
 
-/** Fixed's blend length in DJ playback (the owner, 9 Nov). */
+/** Fixed's blend length in DJ playback. */
 @Composable
 internal fun FixedBlendBars(bars: Int, onBars: (Int) -> Unit) {
     PickOne(

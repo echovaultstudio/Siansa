@@ -33,8 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What an update brought, in short (the owner, 16 Nov: "flashes a summary changelog on home screen after the user
- * updates the app, only major changes and fixes and pointing to full changelog link"). [lines] are the headlines of
+ * What an update brought, in short. [lines] are the headlines of
  * the biggest changes, new things first; [more] is how many other changes the full list has.
  */
 data class UpdateSummary(val version: String, val lines: List<String>, val more: Int)

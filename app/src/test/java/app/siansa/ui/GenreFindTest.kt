@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The page of all genres (the owner, 15 Nov): finding one by name, and A to Z down its side. */
+/** The page of all genres: finding one by name, and A to Z down its side. */
 class GenreFindTest {
     private val genres = listOf("Acid Jazz", "Ambient", "Bossa Nova", "Hip-Hop", "Jazz", "Néo-Soul", "R&B", "Rock", "UK Garage")
     private fun find(text: String) = foundByName(genres, text) { it }

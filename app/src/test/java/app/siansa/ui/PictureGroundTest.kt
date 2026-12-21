@@ -9,7 +9,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * The one rule for what a picture is painted in, and its page (issue #1672; the owner, 10 Dec: a Made for Kids mix of
+ * The one rule for what a picture is painted in, and its page (issue #1672; a Made for Kids mix of
  * cut-outs painted in Moss green, on a maroon page made up from the mix's id).
  */
 class PictureGroundTest {

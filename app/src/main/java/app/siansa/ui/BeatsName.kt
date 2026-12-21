@@ -12,8 +12,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 private const val BEATS_NAME = "Siansa Beats"
 
 /**
- * [text] with the S of each "Siansa Beats" in it in [amber], as in Siansa Beats' logo (the owner, 11 Dec: "the coloured
- * S brand orange accent in all heading settings that mentions it"). Found whatever the case, so an uppercase group
+ * [text] with the S of each "Siansa Beats" in it in [amber], as in Siansa Beats' logo. Found whatever the case, so an uppercase group
  * heading ("SIANSA BEATS") has it too; the rest of the text is left as it is.
  */
 internal fun beatsNamed(text: String, amber: Color): AnnotatedString {

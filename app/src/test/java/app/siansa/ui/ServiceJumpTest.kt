@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * A service's tile on Settings opens Connections at that service (the owner, 15 Nov: its card was opened, but the
+ * A service's tile on Settings opens Connections at that service (its card was opened, but the
  * page stayed at its top and "I still need to scroll to each field").
  */
 @RunWith(RobolectricTestRunner::class)

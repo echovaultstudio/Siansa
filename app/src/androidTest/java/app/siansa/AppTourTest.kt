@@ -94,7 +94,7 @@ class AppTourTest {
             }
             step("source filter") {
                 tab("Home")
-                // Home's menu (issue #872), then its place in the top row (the owner, 12 Nov: icons, named for TalkBack).
+                // Home's menu (issue #872), then its place in the top row (icons, named for TalkBack).
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
                 // The menu's panel takes a few frames to show after the tap, on the test's clock.
                 compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
@@ -105,7 +105,7 @@ class AppTourTest {
                 waitText("Only downloaded music")
                 shot("01b-source-filter", popups = true)
                 // Issue #220: Sync here shows the sync running and its result (artists, albums, songs).
-                // The sync button beside the server in use (the owner, 12 Nov: an icon with "Sync <name>").
+                // The sync button beside the server in use (an icon with "Sync <name>").
                 compose.onAllNodesWithTag("source-sync").fetchSemanticsNodes().firstOrNull()?.let {
                     compose.onAllNodesWithTag("source-sync").onFirst().performClick()
                     val until = SystemClock.elapsedRealtime() + 30_000
@@ -119,7 +119,7 @@ class AppTourTest {
                     if (compose.onAllNodesWithTag("source-sync-done", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) problems += "source filter: no tick after Sync"
                     if (compose.onAllNodesWithText("artists", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) problems += "source filter: no artists, albums and songs after Sync"
                 } ?: run { problems += "source filter: no Sync button" }
-                // Arrange Home, a sheet of its own from the menu (the owner, 12 Nov).
+                // Arrange Home, a sheet of its own from the menu.
                 closeSheet()
                 idle(400)
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
@@ -237,7 +237,7 @@ class AppTourTest {
                 click("Lyrics")
                 idle(1500)
                 shot("10c-lyrics")
-                // A hard pull down on the lyrics closes the lyrics only: now playing stays (the owner, 16 Nov).
+                // A hard pull down on the lyrics closes the lyrics only: now playing stays.
                 compose.onAllNodesWithTag("lyricsScreen").onFirst().performTouchInput { swipeDown(startY = top + height * 0.3f, endY = bottom, durationMillis = 120) }
                 idle(1200)
                 check(compose.onAllNodesWithTag("lyricsScreen").fetchSemanticsNodes().isEmpty()) { "a pull down left the lyrics open" }
@@ -313,7 +313,7 @@ class AppTourTest {
                 // The pill again goes back to Search (issue #1620: the bar stays, the pill shrinks back).
                 compose.onNodeWithTag("searchTab-discover").performClick()
                 idle(1500)
-                // The same by a swipe (the owner, 8 Dec: "one fluid motion"): left to Discover, right back.
+                // The same by a swipe: left to Discover, right back.
                 compose.onNodeWithTag("searchPager").performTouchInput { swipeLeft() }
                 idle(1500)
                 compose.onNodeWithTag("discoverPage").assertExists()
@@ -365,8 +365,8 @@ class AppTourTest {
                 tab("Settings")
                 idle(800)
                 shot("18-settings")
-                // Regrouped (the owner, 13 Nov): you and the services first, then twelve tiles.
-                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Home", "Theme", "Player", "Navigation", "Help").forEachIndexed { i, page ->
+                // You and the services first, then the tiles; every look setting is behind Design lab.
+                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Design lab", "Home", "Player", "Navigation", "Help").forEachIndexed { i, page ->
                     settingsRow(page)
                     idle(1200)
                     shot("19-settings-${i + 1}-" + page.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
@@ -393,7 +393,7 @@ class AppTourTest {
                 if (!exists("Pure black")) problems += "Finding \"battery\" doesn't offer Pure black"
                 compose.onAllNodesWithTag("find-result").onFirst().performClick()
                 idle(1000)
-                if (!exists("Theme")) problems += "A search result didn't open its page"
+                if (!exists("Colours")) problems += "A search result didn't open its page"
                 back()
                 back()
                 idle(400)
@@ -417,7 +417,8 @@ class AppTourTest {
                     graph.settings.setTheme("DARK", "SUNSET", true)
                     idle(1200)
                     shot("19d-home-sunset-pure-black")
-                    settingsRow("Theme")
+                    settingsRow("Design lab")
+                    click("Colours")
                     waitText("Pure black")
                     idle(800)
                     shot("19e-themes-sunset-dark")
