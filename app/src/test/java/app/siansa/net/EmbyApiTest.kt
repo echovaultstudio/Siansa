@@ -264,7 +264,7 @@ class EmbyApiTest {
         assertEquals("a1", cover("""{"Id":"s1","AlbumId":"a1"}"""))
     }
 
-    /** A cover replaced on Emby or Jellyfin keeps its address: its tag is what tells (the owner, 11 Nov). */
+    /** A cover replaced on Emby or Jellyfin keeps its address: its tag is what tells. */
     @Test fun aReplacedAlbumCoverIsNoticedByItsTagOnEmbyAndJellyfin() {
         for (jellyfin in listOf(false, true)) {
             val covers = app.siansa.covers.CoverVersions

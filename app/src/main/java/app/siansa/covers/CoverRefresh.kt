@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Sync all also refreshes the covers kept on the phone (the owner, 11 Nov), so a cover that was missing or has
+ * Sync all also refreshes the covers kept on the phone, so a cover that was missing or has
  * changed on the server shows without clearing the whole picture cache:
  *
  * 1. **Missing**: every kept picture that is the server's stand-in ([StandIns]: Navidrome's blue disc and artist's

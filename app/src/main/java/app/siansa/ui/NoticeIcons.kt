@@ -20,7 +20,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.siansa.mix.NOTICE_ICONS
 
-/** The icons a notice of your own can have (the owner, 18 Nov), by the keys kept on the card ([NOTICE_ICONS]), with a name for TalkBack. */
+/** The icons a notice of your own can have, by the keys kept on the card ([NOTICE_ICONS]), with a name for TalkBack. */
 internal object NoticeIcons {
     private val icons: Map<String, Pair<ImageVector, String>> = mapOf(
         "album" to (Icons.Rounded.Album to "Album"),

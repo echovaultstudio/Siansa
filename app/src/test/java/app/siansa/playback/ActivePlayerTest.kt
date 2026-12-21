@@ -83,7 +83,7 @@ class ActivePlayerTest {
     // ---- whose notification shows (the lock screen), with one notification for the two players ----
 
     @Test fun aPlayingSongKeepsTheLockScreenFromAPausedPodcast() {
-        // The owner's morning, 2 Dec: a podcast paused at 07:20, songs from 08:31; the lock screen showed the podcast.
+        // The morning: a podcast paused at 07:20, songs from 08:31; the lock screen showed the podcast.
         val now = Players(musicLoaded = true, musicPlaying = true, bookLoaded = true, bookPlaying = false)
         assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.MUSIC, now))
         assertEquals(MiniFor.MUSIC, notificationFor(MiniFor.BOOK, now)) // whatever the bar thinks: the sound decides
@@ -107,7 +107,7 @@ class ActivePlayerTest {
         assertEquals(MiniFor.NONE, notificationFor(MiniFor.MUSIC, Players(false, false, false, false)))
     }
 
-    /** One player in the mini player's place (the owner, 9 Dec): a preview takes it from the song or the book. */
+    /** One player in the mini player's place: a preview takes it from the song or the book. */
     @Test fun aPreviewTakesTheMiniPlayersPlace() {
         assertEquals(MiniSlot.PREVIEW, miniSlot(MiniFor.MUSIC, previewing = true))
         assertEquals(MiniSlot.PREVIEW, miniSlot(MiniFor.BOOK, previewing = true))

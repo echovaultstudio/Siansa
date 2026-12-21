@@ -49,7 +49,7 @@ class BeatsGenresTest {
     @Test fun aGenresSongsAreSiansaBeatsOwnHoweverFew() = runBlocking {
         val tagged = (1..40).map { Song(id = "t$it", title = "t$it", artist = "x") }
         val heard = (1..12).map { Song(id = "v$it", title = "v$it", artist = "x") }
-        // Straight from Siansa Beats (the owner, 11 Nov): never swapped for the tags because the tags have more.
+        // Straight from Siansa Beats: never swapped for the tags because the tags have more.
         assertEquals(heard, BeatsGenres.pick("Trance", heard) { tagged })
         assertEquals(heard.take(1), BeatsGenres.pick("Surf", heard.take(1)) { tagged })
         assertEquals(heard, BeatsGenres.pick("Yé-Yé", heard) { emptyList() })
@@ -78,7 +78,7 @@ class BeatsGenresTest {
     }
 
     @Test fun genresOnlyInHiddenLibrariesAreLeftOut() = runBlocking {
-        // The owner, 10 Nov: Kayōkyoku showed, with 0 songs, as all of it is in a library hidden on the phone.
+        // Kayōkyoku showed, with 0 songs, as all of it is in a library hidden on the phone.
         fun g(name: String, songs: Int, libraries: Map<String, Int>?) = JsonObject(buildMap {
             put("name", JsonPrimitive(name)); put("songs", JsonPrimitive(songs))
             libraries?.let { by -> put("libraries", JsonObject(by.mapValues { JsonPrimitive(it.value) })) }
@@ -158,7 +158,7 @@ class BeatsGenresTest {
     }
 
     @Test fun descriptionsAreKeptOnThePhone() = runBlocking {
-        // The owner, 10 Nov: genre descriptions weren't kept at all; each visit asked again.
+        // Genre descriptions weren't kept at all; each visit asked again.
         var kept: String? = null
         var asks = 0
         fun fresh() = BeatsGenres({ path ->

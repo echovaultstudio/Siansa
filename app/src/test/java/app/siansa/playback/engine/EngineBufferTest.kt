@@ -16,7 +16,7 @@ class EngineBufferTest {
     }
 
     /**
-     * After the last sound, silence follows it out (the owner, 24 Nov: a skip's old song played in front of the next
+     * After the last sound, silence follows it out (a skip's old song played in front of the next
      * one): until all the output held has gone, the limiter's frames and a margin with it. Then it may pause.
      */
     @Test

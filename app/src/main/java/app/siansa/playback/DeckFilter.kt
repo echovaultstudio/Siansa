@@ -14,7 +14,7 @@ import kotlin.math.sqrt
  * [SHELF_START_DB] to nothing). Two kick drums a few ms apart are what a blend out of step is heard as; one at a
  * time, the join is a mix and not a flam.
  *
- * A DJ's three-band EQ on top (the owner, 19 Nov: "make the 3 way eq change over blend"): [shelfDb] is the low band,
+ * A DJ's three-band EQ on top: [shelfDb] is the low band,
  * [midDb] the mids (where a voice is) and [highDb] the highs, each from [KILL_DB] (as good as gone) to 0. The mids
  * are cut the way an isolator does it with two shelves: the whole deck turned down by the mids' cut, the lows and
  * highs lifted back by as much (a low shelf below [SHELF_HZ], a high shelf above [HIGH_HZ]), so everything between is

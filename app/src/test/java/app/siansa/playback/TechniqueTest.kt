@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Smart picks how each DJ blend is made (the owner, 9 Nov), from Siansa Beats' readings of both ends. */
+/** Smart picks how each DJ blend is made, from Siansa Beats' readings of both ends. */
 class TechniqueTest {
     // 128 BPM: a beat 468.75 ms, a bar 1875 ms. Both ends locked, sure of their beat.
     private val outro = BeatEnd(bpm = 128.0, beatMs = 300_000.0, barMs = 300_000.0, rhythm = 0.98f, steady = 0.9f, lockMs = 300_000.0)
@@ -60,7 +60,7 @@ class TechniqueTest {
     }
 
     /**
-     * The owner's sessions, 12 Nov: a jump into the last minute forced a 4-bar quick swap whatever room there was, so
+     * The sessions: a jump into the last minute forced a 4-bar quick swap whatever room there was, so
      * every blend was one. Now the blend picked is kept: a long blend stays a long blend, a drop swap a drop swap.
      */
     @Test fun movingInTheSongKeepsTheBlendPicked() {
@@ -190,7 +190,7 @@ class TechniqueTest {
         assertEquals(0.0, DeckFilter.filterAt(0.7, 0.0), 0.0)
     }
 
-    // ---- After a quiet ending, the next song builds up (the owner, 9 Nov) ----
+    // ---- After a quiet ending, the next song builds up ----
 
     @Test fun theFirstChangeIsTheEarliestOfPhraseBassAndDrop() {
         val bar = 60_000.0 / 127 * 4

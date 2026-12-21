@@ -61,8 +61,7 @@ object ThemeTones {
             outline = nv(60), outlineVariant = nv(30), inverseSurface = n(90), inverseOnSurface = n(20), inversePrimary = p(40),
         )
         if (!ink) return roles
-        // A white, a black or a grey picked (the owner, 17 Nov: "possible to get whites or blacks but not possible to
-        // make a colour that buttons can no longer be seen"): the buttons take the picked lightness, as near to it as
+        // A white, a black or a grey picked: the buttons take the picked lightness, as near to it as
         // keeps them standing out from the page (3:1, what buttons need), and their text whichever of black or white
         // reads on them.
         val button = inkTone(lch(seed).first, roles.surface, roles.containerHighest)

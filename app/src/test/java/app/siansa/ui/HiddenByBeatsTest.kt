@@ -7,7 +7,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Which services Settings › Services leaves out while Siansa Beats does their jobs (the owner, 17 and 18 Nov). */
+/** Which services Settings › Services leaves out while Siansa Beats does their jobs. */
 class HiddenByBeatsTest {
     @After fun forget() = BeatsSound.restorePlans(false)
 

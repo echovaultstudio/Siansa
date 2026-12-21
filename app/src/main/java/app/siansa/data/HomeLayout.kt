@@ -9,17 +9,17 @@ enum class HomeSection(val id: String, val label: String) {
     NOTICES("notices", "Notices"),
     QUICK("quick", "Shortcuts"),
     TODAY("today", "Today's mix"),
-    // "For now", as Siansa Beats' Mixes page calls its mixes for this part of the day (the owner, 20 Nov: the same
+    // "For now", as Siansa Beats' Mixes page calls its mixes for this part of the day (the same
     // names in both). Its id stays "carousel", so saved orders and looks keep it.
     CAROUSEL("carousel", "For now"),
     /** Audiobookshelf's books and podcasts (issue #521); only with a server set up. */
     BOOKS("books", "Your books"),
     PODCASTS("podcasts", "Your podcasts"),
     MADE_FOR_YOU("made", "Made for you"),
-    /** Siansa Beats' On repeat, Rediscover and New for you (the owner, 17 Nov: its own row); empty without them. */
+    /** Siansa Beats' On repeat, Rediscover and New for you (its own row); empty without them. */
     MORE_OF_YOU("more_of_you", "More of you"),
     /**
-     * The Siansa Beats mixes of the users shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * The Siansa Beats mixes of the users shown with the one in use (issue #1624; Kids' mixes beside
      * Max's): their For now, Made for and More of, rows of their own, named with whose they are. Empty unless another
      * user is shown and Siansa Beats makes Home's mixes.
      */
@@ -33,7 +33,7 @@ enum class HomeSection(val id: String, val label: String) {
      */
     TIME_MACHINE("time_machine", "Your listening"),
     /**
-     * On this day (the owner, 27 Nov: "similar to how photo apps show photos from the year before"): this day, this
+     * On this day: this day, this
      * month and last year as memory cards, from Your listening's look back lists. Its cog has its own three styles.
      */
     ON_THIS_DAY("on_this_day", "On this day"),
@@ -110,22 +110,21 @@ enum class HomeSection(val id: String, val label: String) {
  * (issue #622), or Big cards. Song tiles and Album row are both a row of covers for Home's rows (their items are
  * albums, mixes, radios…), so they're one choice here: Tiles.
  *
- * There's no "As it is" (the owner, 30 Nov: "remove the as it is option on everything and just have a card type
- * selector"): each row comes in one of these ([default]), and a row with nothing saved shows that.
+ * There's no "As it is": each row comes in one of these ([default]), and a row with nothing saved shows that.
  */
 enum class HomeLook(val id: String, val label: String, val hint: String) {
-    // Home's own big cards (the owner, 30 Nov): Today's mix with its buttons, For now's mixes, a book, a podcast.
+    // Home's own big cards: Today's mix with its buttons, For now's mixes, a book, a podcast.
     BIG("big", "Big cards", "One big card at a time, to swipe through"),
     TILES("tiles", "Tiles", "A row of covers to swipe through"),
     BANNER("banner", "Banner", "One wide card with the first covers and a button"),
     LIST("list", "List", "The first five listed, the rest a tap away"),
     BUTTON("button", "Play button", "A slim card: one tap plays it, or opens it"),
     COVER_ROWS("cover_rows", "Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // The owner, 10 Nov: any row as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
+    // Any row as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
     GRID("grid", "Shortcut grid", "Small tiles two to a row, as Shortcuts: 2 to 8 of them"),
-    // The owner, 17 Nov: Siansa Beats' row of mixes for any row ("ideally every card always available").
+    // Siansa Beats' row of mixes, for any row.
     CAROUSEL("carousel", "Carousel", "Big covers to flick through, the one in the middle in focus"),
-    // The owner, 19 Nov (#1263): the cards in a grid across the screen, each with its own picture, as many columns and
+    // Issue #1263: the cards in a grid across the screen, each with its own picture, as many columns and
     // rows as chosen, the squares as big as the width allows.
     COVER_GRID("cover_grid", "Cover grid", "Covers in a grid across the screen: choose its columns and rows");
 
@@ -152,7 +151,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         fun of(section: HomeSection, saved: HomeLook?, beats: Boolean = false): HomeLook =
             saved?.takeIf { it in offered(section, beats) } ?: default(section, beats)
 
-        /** The looks with a Size choice under the row's cog (the owner, 21 Nov: tiles too, not only the carousel). */
+        /** The looks with a Size choice under the row's cog (tiles too, not only the carousel). */
         val SIZED = setOf(CAROUSEL, TILES)
 
         /** Reads the saved looks ("recent:list,added:banner"); unknown sections and looks are dropped. */
@@ -203,11 +202,11 @@ fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 }
 
 /**
- * The colour of Home's coloured cards (the owner, 13 Nov: some were too dominant; 25 Nov: the same choices, names and
+ * The colour of Home's coloured cards (some were too dominant; 25 Nov: the same choices, names and
  * swatches as Your listening's card, [ListenColour]): Today's mix, the book and podcast cards, Made for you, Radios and
  * the other generated tiles. One choice for the whole of Home under Arrange Home, and a row's own under its cog
  * ([AS_HOME] follows Home's). Each is [colour]'s fade, top to foot; [COVER] takes it from the card's own picture.
- * [VIVID] (the owner, 26 Nov: "missing the vivid option") has no colour of its own: each card in its own full colours.
+ * [VIVID] has no colour of its own: each card in its own full colours.
  */
 enum class CardLook(val id: String, val colour: ListenColour?) {
     AS_HOME("as_home", null),
@@ -301,7 +300,7 @@ data class CoverGridSize(val columns: Int, val rows: Int) {
 }
 
 /**
- * A look's own way of laying its row out (the owner, 20 Nov, from the mockups), one per row and kept with it: the
+ * A look's own way of laying its row out (from the mockups), one per row and kept with it: the
  * shortcut tiles ([HomeLook.GRID], and Shortcuts in its own look) three a row, big or as pill chips; a cover grid
  * with one featured; a banner as a hero. A row whose look isn't the variant's [look] draws as it otherwise would.
  */
@@ -314,7 +313,7 @@ enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
     FEATURED("featured", "One featured", HomeLook.COVER_GRID),
     CARD("card", "Card", HomeLook.BANNER),
     HERO("hero", "Hero", HomeLook.BANNER),
-    // The hero with the row's next cards at its foot, on the same gradient (the owner, 22 Nov, from the mockup).
+    // The hero with the row's next cards at its foot, on the same gradient (from the mockup).
     HERO_THREE("hero3", "Hero and 3 cards", HomeLook.BANNER),
     HERO_FOUR("hero4", "Hero and 4 cards", HomeLook.BANNER);
 
@@ -345,16 +344,16 @@ enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
 }
 
 /**
- * How a card's picture shows (the owner, 20 Nov: "some do not look good with the cover mosaic"), per row, under its cog
+ * How a card's picture shows, per row, under its cog
  * in Arrange Home. [AUTO] is how it was: four covers two by two, now only when they sit well together.
  */
 enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     AUTO("auto", "Auto", "Mosaic when its covers sit well together, else one cover"),
     MOSAIC("mosaic", "Mosaic", "Four covers"),
     COVER("cover", "One cover", "Its top album"),
-    // The sleek ones (the owner, 20 Nov: the loud colour cards "don't suit the sleek style of the app"): black first,
+    // The sleek ones (the loud colour cards didn't suit the app): black first,
     // its colour as a hint. Ink keeps Colour's id, so a row set to Colour shows Ink.
-    // Round three (the owner, 21 Nov: "more outstanding and dynamic", after Apple Music and Tidal). Aura keeps
+    // Round three (after Apple Music and Tidal). Aura keeps
     // Colour's id, so a row set to Colour or Ink shows Aura; a row set to Line goes back to Auto.
     AURA("colour", "Aura", "Its colours drifting, slow for a calm mix, quicker for a loud one"),
     FROST("frost", "Frost", "Its cover blurred and breathing, its name on glass"),
@@ -362,10 +361,9 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     GLOW("glow", "Glow", "One cover on its own light"),
     PILE("pile", "Stickers", "Its covers stuck on at angles"),
     TAPED("taped", "Taped", "Its covers taped on paper"),
-    // Shape (issue #153) was taken out on 27 Nov (the owner): a row set to it shows Auto.
+    // Shape (issue #153) was taken out on 27 Nov: a row set to it shows Auto.
     CUTOUTS("cutouts", "Cut-outs", "Circles and squares, like a scrapbook"),
-    // A choice of its own (the owner, 7 Dec: "a separate toggle for picture from beats… selecting cut outs shows
-    // generated ones"): only this look shows the cover Siansa Beats drew; every other is made of the albums' covers.
+    // A choice of its own: only this look shows the cover Siansa Beats drew; every other is made of the albums' covers.
     // Offered on the rows Siansa Beats fills. A card that has none (an older Siansa Beats) shows Auto.
     BEATS("beats", "Siansa Beats", "The cover Siansa Beats drew for the mix");
 
@@ -396,7 +394,7 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 }
 
 /**
- * Where a row's picture colours come from (the owner, 20 Nov: "it doesn't always need to come from the covers"): its
+ * Where a row's picture colours come from: its
  * covers' own, made brighter; the moods of its songs; or a set of colours. Each card of a set takes one of its pairs.
  */
 enum class PictureColours(val id: String, val label: String) {
@@ -429,7 +427,7 @@ enum class PictureColours(val id: String, val label: String) {
 }
 
 /**
- * Where a row's cards show their names (the owner, 21 Nov: the same choice for every kind of card): [AUTO] as each look
+ * Where a row's cards show their names (the same choice for every kind of card): [AUTO] as each look
  * does by itself, under the picture, or on it.
  */
 enum class CardNames(val id: String, val label: String) {
@@ -454,8 +452,7 @@ enum class CardNames(val id: String, val label: String) {
 }
 
 /**
- * The colour of Your listening's card on Home (issue #1347; the owner, 23 Nov: "allow choosing the colours for this
- * card"), chosen under its cog in Arrange Home: [top] at its top fading to [foot], with a soft [glow] in a corner.
+ * The colour of Your listening's card on Home (issue #1347), chosen under its cog in Arrange Home: [top] at its top fading to [foot], with a soft [glow] in a corner.
  * [COVER] takes them from the top song's cover instead (its own are what shows until the cover is read).
  */
 enum class ListenColour(val id: String, val label: String, val top: Long, val foot: Long, val glow: Long) {

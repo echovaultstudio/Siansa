@@ -16,8 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * A row's title opens a list of what's in it (the owner, 30 Nov: "title tap should open a list of whatever items it
- * is"). It used to open the row's first item where the row had no page of its own, and did nothing as a carousel.
+ * A row's title opens a list of what's in it. It used to open the row's first item where the row had no page of its own, and did nothing as a carousel.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
@@ -82,8 +81,7 @@ class RowTitleOpensTest {
     }
 
     /**
-     * Home's own cards (For now, Your books, Your podcasts) too (the owner, 30 Nov: "when a card is set as it is the
-     * title does not show the list. At least not for books and podcasts").
+     * Home's own cards (For now, Your books, Your podcasts) too.
      */
     @Test fun homesOwnCardsTitleOpensThem() {
         compose.setContent {

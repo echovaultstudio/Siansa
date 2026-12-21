@@ -6,8 +6,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 
 /**
- * Shortcuts the listener put at the top of Home themselves (the owner, 30 Nov: "the shortcut cards doesn't actually allow
- * adding a shortcut"): pinned from a page's pin, first in Shortcuts in the order set in its cog, the rest filled as
+ * Shortcuts the listener put at the top of Home themselves: pinned from a page's pin, first in Shortcuts in the order set in its cog, the rest filled as
  * [ShortcutFill] says. A mix is pinned by its kind ([shortcutRoute]): Rediscover, On repeat, New for you… open the
  * newest one.
  */
@@ -46,8 +45,7 @@ fun movedPin(list: List<RecentPlay>, route: String, by: Int): List<RecentPlay> {
 
 /**
  * What a page is pinned as: its own route, but a mix by its kind (`latest/<selector>`), as mixes are made again each
- * day and a day's one is gone after a while (the owner, 30 Nov: "pin the Siansa mixes as shortcuts, for example
- * Rediscover or New for you, On repeat"). [mixSelector] is the mix's kind, "" for none.
+ * day and a day's one is gone after a while. [mixSelector] is the mix's kind, "" for none.
  */
 fun shortcutRoute(route: String, mixSelector: String?): String =
     if (route.startsWith("mix/") && !mixSelector.isNullOrBlank()) "$LATEST_MIX${mixSelector}" else route
@@ -55,7 +53,7 @@ fun shortcutRoute(route: String, mixSelector: String?): String =
 /** A shortcut to the newest mix of a kind: `latest/beats-rediscover`, `latest/you-repeat`. */
 const val LATEST_MIX = "latest/"
 
-/** What fills Shortcuts after what's pinned (the owner, 30 Nov). */
+/** What fills Shortcuts after what's pinned. */
 enum class ShortcutFill(val id: String, val label: String, val short: String) {
     /** What you played last, then today's mixes, playlists and recent albums: as Shortcuts always was. */
     RECENT("recent", "Recently played", "Played"),

@@ -66,7 +66,7 @@ object CoverDownload {
 
     /**
      * Takes away the background runs an older version scheduled (after each sync and once a day): each looked every
-     * artist up again, tens of thousands of requests to the server at every start of the app (the owner's log, 2 Dec).
+     * artist up again, tens of thousands of requests to the server at every start of the app (a log from use).
      * Covers are kept as they're shown; every cover at once only when asked for in Settings ([startNow]).
      */
     fun noBackgroundRuns(context: Context) {
@@ -77,7 +77,7 @@ object CoverDownload {
 
     /**
      * After a sync found new albums ([albums]): their covers, their songs' covers and the photos of the artists on
-     * them, so new music has its pictures without anyone opening it (the owner, 2 Dec). Only those: nothing is
+     * them, so new music has its pictures without anyone opening it. Only those: nothing is
      * looked up for the rest of the library. Where covers may not be downloaded now (Wi-Fi only, away from home) it
      * says so in the log and they come when they're seen.
      */
@@ -277,10 +277,10 @@ object CoverDownload {
             return@withContext
         }
         val disk = SingletonImageLoader.get(context).diskCache ?: return@withContext
-        // Artist photos first (the owner, 10 Nov): Navidrome only fetches an artist's photo when they're looked up, and
+        // Artist photos first: Navidrome only fetches an artist's photo when they're looked up, and
         // gives it a new picture id then; the library's id from its sync may still stand for the placeholder star. Each
         // artist is looked up once a run (ArtistPhotos), so the photos themselves are what's downloaded below.
-        // Every artist, also those with no album of their own (the owner, 15 Nov: "it should fetch ALL"): an artist only
+        // Every artist, also those with no album of their own: an artist only
         // on a compilation or featured on a song has a page, and shows under Fans also like, but isn't in the library's
         // list of artists, so their photo was never fetched here.
         // Of new albums ([only], after a sync): those albums, their songs, and the artists on them. Nothing else.
@@ -303,7 +303,7 @@ object CoverDownload {
         val main = (albums + photos + playlists).distinctBy { CoverStore.canonical(it) }
         val songCovers = songCoversToFetch(if (only == null) graph.library.songCoverIds() else songs.mapNotNull { it.coverArt }.distinct(), main)
         val ids = main + songCovers
-        // Albums' animations come too, where they're shown (the owner, 15 Nov: only stills of the big ones were kept).
+        // Albums' animations come too, where they're shown (only stills of the big ones were kept).
         // Not where only so many are kept (the TV app): the oldest would go as the newest came, run after run.
         val animations = settings.animatedCovers && CoverStore.maxOriginalBytes == Long.MAX_VALUE
         AppLog.i(
@@ -322,7 +322,7 @@ object CoverDownload {
         val animated = AtomicInteger()
         val done = AtomicInteger()
         val permits = Semaphore(4)
-        // The server had no picture for these lately: not asked for again on every run (the owner, 30 Nov).
+        // The server had no picture for these lately: not asked for again on every run.
         val missing = CoversMissing(CoversMissing.file(context))
         val notAsked = AtomicInteger()
         val lastShown = java.util.concurrent.atomic.AtomicLong(0)
@@ -375,8 +375,8 @@ object CoverDownload {
             }
         }
         // Artists' photos the server was still fetching are asked for again, so a run ends with every photo the server
-        // has by then (the owner, 15 Nov), not with its star kept as "no picture". Navidrome gets them from Apple Music or
-        // Deezer, a few at a time: the owner's first run with every artist had 11,549 waiting, and 251 then 104 came in
+        // has by then, not with its star kept as "no picture". Navidrome gets them from Apple Music or
+        // Deezer, a few at a time: the first run with every artist had 11,549 waiting, and 251 then 104 came in
         // two askings. So it goes on asking, every half minute while photos keep coming, for ten minutes at most.
         var pass = 0
         var came = 0
@@ -466,8 +466,7 @@ object CoverDownload {
             (if (failed > 0) ", $failed failed" else "") + " in ${seconds}s"
 
     /**
-     * The sizes kept of every cover: song and disc covers at the big size too, as now playing shows them (the owner,
-     * 14 Nov: with only the small one, now playing fetched each song's big cover from the server, and it wasn't there
+     * The sizes kept of every cover: song and disc covers at the big size too, as now playing shows them (with only the small one, now playing fetched each song's big cover from the server, and it wasn't there
      * offline).
      */
     internal val SIZES = listOf(SMALL_COVER, LARGE_COVER)
@@ -487,7 +486,7 @@ object CoverDownload {
      * Whether Download all covers brings this cover's animation: an album's ([id] `al-…`), while animated covers are
      * shown ([animations]) and only a still of it is on the phone ([onlyStill]). A big animated cover is answered with a
      * still made from the start of its file, so lists don't download 100 MB to show one frame ([CoverStore]); until
-     * the owner's report of 15 Nov the rest of it came only once its album was opened, so it wasn't there offline.
+     * the report of the rest of it came only once its album was opened, so it wasn't there offline.
      * Songs' and discs' covers stay stills: what moves is the album's.
      */
     internal fun bringsAnimation(id: String, animations: Boolean, onlyStill: Boolean): Boolean =

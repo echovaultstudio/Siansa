@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Arrange Home's Create a card, and its card colours folded to one line until opened (the owner, 30 Nov).
+ * Arrange Home's Create a card, and its card colours folded to one line until opened.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
@@ -33,7 +33,7 @@ class CreateCardTest {
         for (kind in NewCard.entries) compose.onNodeWithTag("createCard-${kind.id}").assertExists()
         compose.onNodeWithTag("createCard-beats").performClick()
         assertEquals(listOf("beats"), made)
-        // A second Shortcuts card is left out for the time being (the owner, 30 Nov).
+        // A second Shortcuts card is left out for the time being.
         assertEquals(listOf("new", "beats"), NewCard.entries.map { it.id })
         compose.onNodeWithTag("createCardKinds").assertDoesNotExist()
     }

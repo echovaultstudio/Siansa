@@ -22,7 +22,7 @@ import app.siansa.data.AppSettings
 import app.siansa.data.BeatsUse
 
 /**
- * Settings › Discovery (the owner, 17 Nov; they were only switches on Siansa Beats' card before): how genres are told,
+ * Settings › Discovery (they were only switches on Siansa Beats' card before): how genres are told,
  * where similar music and the search by words come from, and Flow's moods. Each is Siansa Beats' when it's set up; the
  * Siansa Beats page lists them and links here.
  */
@@ -35,7 +35,7 @@ fun DiscoveryScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page).testTag("discovery"),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            // The Discover page (issue #1600; the owner, 8 Dec: "a toggleable feature on / off… also individually").
+            // The Discover page (issue #1600).
             SettingsGroup("Discover page", tag = "discover-page") {
                 SwitchRow("Discover", if (settings.beatsReady) "On Search, beside the search box. Siansa Beats finds it each night" else "On Search, beside the search box. Needs Siansa Beats", settings.discoverOn, tag = "discoverOn") { graph.settings.save(settings.copy(discoverOn = it)) }
                 if (settings.discoverOn) {

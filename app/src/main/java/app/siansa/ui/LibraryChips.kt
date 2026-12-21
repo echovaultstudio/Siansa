@@ -12,7 +12,7 @@ internal object LibraryChips {
     fun sortKey(chip: String?): String = chip ?: "ALL"
 
     /**
-     * The key list-or-grid is kept under for the view shown (the owner, 0.52.0-dev: each view its own, kept until
+     * The key list-or-grid is kept under for the view shown (each view its own, kept until
      * changed): a chip's name, under Music also the part shown (Albums, Artists, Songs), or "ALL" with no chip.
      */
     fun viewKey(chip: String?, part: String? = null): String = "library:" + (chip ?: "ALL") + (part?.let { ":$it" } ?: "")

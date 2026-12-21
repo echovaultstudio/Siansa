@@ -15,8 +15,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import java.nio.ByteBuffer
 
 /**
- * A music player's sink with two ways out (the owner, 22 Nov: "Normal playback of any song gets played in its original
- * quality, frequency and bit depth" against "no quiet, stuttering or stops" in a DJ mix): the [mixed] one, through
+ * A music player's sink with two ways out (so a DJ mix has no quiet, stutter or stop): the [mixed] one, through
  * Siansa's mixer at its one rate, where crossfades and DJ blends happen, and the [direct] one, an output of the
  * player's own at each song's own rate and precision (Untouched playback).
  *

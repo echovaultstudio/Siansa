@@ -4,7 +4,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The server's own stand-in pictures (the owner, 11 Nov): shown as the server sends them, never kept on the phone.
+ * The server's own stand-in pictures: shown as the server sends them, never kept on the phone.
  *
  * Navidrome answers a cover it can't find **right now** (the library is still being scanned, the artist's photo isn't
  * fetched yet, the song has no picture) with its placeholder (a blue disc, an artist's star) as an ordinary picture:
@@ -28,7 +28,7 @@ object StandIns {
     const val AGAIN_MS = 2 * 60_000L
 
     /**
-     * The first askings come sooner (the owner, 12 Nov: Navidrome sent its stand-in for a song whose picture it has,
+     * The first askings come sooner (Navidrome sent its stand-in for a song whose picture it has,
      * while many covers were asked for at once, and the row showed the blue disc for two minutes though the player
      * had the real picture a moment later): after 5 s, then 30 s, then every [AGAIN_MS].
      */
@@ -122,7 +122,7 @@ object StandIns {
      * The cover kept under [cacheId] just showed the server's stand-in (the [times]th time running). The same stand-in
      * arriving again while it's showing is the same showing: a page asks for one picture several times at once (its
      * header, its colours, the list it came from, at two sizes). Counting each used up the early askings in the first
-     * second, and the picture then waited [AGAIN_MS] (the owner, 15 Nov: artists under Fans also like, and an artist's
+     * second, and the picture then waited [AGAIN_MS] (artists under Fans also like, and an artist's
      * own page, kept the star though Navidrome had the photo a moment after it was looked up).
      */
     fun shown(cacheId: String, now: Long = System.currentTimeMillis()) {

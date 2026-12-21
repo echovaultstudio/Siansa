@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Who gives Flow's moods (the owner, 18 Nov: "from either beats or audiomuse from what's available but not mixed"):
+ * Who gives Flow's moods:
  * Siansa Beats when it answers about songs' sound, else AudioMuse-AI.
  */
 class FlowMoodsFromTest {

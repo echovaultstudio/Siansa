@@ -177,7 +177,7 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /**
-     * Shape your mix (the owner, 10 Nov): open, the glide bar sits as far under the heading as the hint under it, and
+     * Shape your mix: open, the glide bar sits as far under the heading as the hint under it, and
      * the Surprises bar is the glide bar's height, under its label.
      */
     @Test fun mixShapePanelIsEvenlySpaced() {
@@ -378,7 +378,7 @@ class SpacingPlayerTest : SpacingCheck() {
         assertEven("Up choice above the button's centre", gap, expected, 1.dp)
     }
 
-    /** Now playing (the owner, 9 Nov): the top row sits exactly halfway between the top and the cover's top edge. */
+    /** Now playing: the top row sits exactly halfway between the top and the cover's top edge. */
     @Test fun topRowSitsHalfwayToTheCover() {
         compose.setContent {
             SiansaTheme {
@@ -419,7 +419,7 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /**
-     * A preview in the mini player's place (the owner, 9 Dec): as high as the floating mini player at its size, with
+     * A preview in the mini player's place: as high as the floating mini player at its size, with
      * Stop in the middle, the same room above and below it.
      */
     @Test fun aPreviewInTheMiniPlayersPlaceIsEven() {

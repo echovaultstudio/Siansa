@@ -144,7 +144,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         }
     }
     // Going to another month keeps the last one on the page, dimmed, until the new one is there: no spinner in
-    // between and nothing jumping (the owner, 12 Nov). The spinner only shows the first time.
+    // between and nothing jumping. The spinner only shows the first time.
     val shownResult = rememberSettled(result)
     val shownReport = rememberSettled(report)
     val waiting = (result is Load.Loading && shownResult !is Load.Loading) || (report is Load.Loading && shownReport !is Load.Loading)
@@ -338,7 +338,7 @@ internal fun chipScrollTarget(left: Int, width: Int, viewport: Int, max: Int): I
 @Composable
 internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) -> Unit, onMonth: (Int?) -> Unit, under: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().testTag("timePicker"), verticalArrangement = Arrangement.spacedBy(TIME_MACHINE_GAP)) {
-        // The title opens the years (the owner, 12 Nov: no arrows). The list scrolls, newest first, and opens at the
+        // The title opens the years (no arrows). The list scrolls, newest first, and opens at the
         // year that's showing.
         var years by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("year")) {

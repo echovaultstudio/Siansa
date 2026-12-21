@@ -73,8 +73,7 @@ val TABS_GAP = Space.Small
 fun rememberReleaseTypeFilter(): MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) }
 
 /**
- * The artist's release types at the top of their page (issue #1029), as one bar of pills like Your Library's (the owner,
- * 14 Nov): **All**, then each type they have (Albums, EPs, Singles, Live, DJ-mixes…). The chosen one is filled, the
+ * The artist's release types at the top of their page (issue #1029), as one bar of pills like Your Library's: **All**, then each type they have (Albums, EPs, Singles, Live, DJ-mixes…). The chosen one is filled, the
  * others are glass. The first pill starts at the page's edge; with more than fit, the row scrolls sideways, and while some
  * are hidden off the right, it fades out there into [fade] (the page's colour; with none, the pills themselves fade). There is no
  * arrow: the row is swiped. The chosen one is

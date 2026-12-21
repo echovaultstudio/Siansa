@@ -81,7 +81,7 @@ class TimeCardTest {
         assertEquals(3, buildTimeCard(today, plans) { if (it.kind == TimeListKind.DAY) songs(3) else emptyList() }!!.lists.single().songIds.size)
     }
 
-    /** Each list keeps its top artists, for On this day's pictures (the owner, 27 Nov); without them it keeps none. */
+    /** Each list keeps its top artists, for On this day's pictures; without them it keeps none. */
     @Test fun eachListKeepsItsArtists() = runBlocking {
         val faces = (1..6).map { CardArtist("Artist $it", 10 - it, "ar$it") }
         val card = buildTimeCard(today, plans, artistsOf = { if (it.kind == TimeListKind.DAY) null else faces }) { songs(10) }!!
@@ -89,7 +89,7 @@ class TimeCardTest {
         assertTrue(card.lists.first { it.kind == TimeListKind.DAY.id }.artists.isEmpty())
     }
 
-    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only (the owner, 29 Nov). */
+    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only. */
     @Test fun theCardKnowsItsHistory() {
         assertEquals("beats", cardHistory(beats = true, koito = true))
         assertEquals("koito", cardHistory(beats = false, koito = true))
@@ -113,13 +113,13 @@ class TimeCardTest {
         assertTrue(timeCardStale(card.copy(make = 0), today))
         assertFalse(timeCardStale(card, today))
         assertTrue(timeCardStale(card, today.plusDays(1)))
-        // Made from another history: made again (the owner, 28 Nov), but not when no history is given.
+        // Made from another history: made again, but not when no history is given.
         val fromBeats = card.copy(from = "beats")
         assertFalse(timeCardStale(fromBeats, today, "beats"))
         assertTrue(timeCardStale(fromBeats, today, "phone"))
         assertTrue(timeCardStale(card, today, "beats"))
         assertFalse(timeCardStale(fromBeats, today))
-        // Made again after two hours, so today's plays are counted (the owner, 30 Nov: "different numbers on dev and main").
+        // Made again after two hours, so today's plays are counted.
         val made = card.copy(madeAt = 1_000_000)
         assertFalse(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS - 1))
         assertTrue(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS))

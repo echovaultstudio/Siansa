@@ -131,7 +131,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Album page (the owner's layout, 7 Nov): the plus right in line with the details above, download beside it; similar
+     * Album page (the layout): the plus right in line with the details above, download beside it; similar
      * albums, shuffle and Play to the right, Play at the row's end; all on one line; nothing under Play.
      */
     @Test fun albumBarLinesUp() {
@@ -159,7 +159,7 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("The plus in line with the details", (plus.left + plus.right) / 2 - app.siansa.ui.ICON_SIZE / 2 + app.siansa.ui.ICON_SIZE * 2 / 24, details.left, 1.dp)
         val line = (play.top + play.bottom) / 2
         listOf(plus, similar, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
-        // The album's heart beside Download (the owner, 14 Nov): as far from it as Download is from the plus.
+        // The album's heart beside Download: as far from it as Download is from the plus.
         val download = compose.onNodeWithTag("download").getBoundsInRoot()
         val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
         assertEven("The heart on Play's middle line", (heart.top + heart.bottom) / 2, line, 1.dp)
@@ -250,7 +250,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Liked songs and playlists (issue #257; the owner, 10 Nov: the arrows and menu of Your Library, not chips): the
+     * Liked songs and playlists (issue #257; the arrows and menu of Your Library, not chips): the
      * sort's arrows start at the page margin, in line with the text above, and its menu lists every order.
      */
     @Test fun aListsSortStartsAtThePageMargin() {
@@ -419,7 +419,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Artist page (the owner's layout, 9 Nov): the heart on the left, its drawing in line with the text above; Radio,
+     * Artist page (the layout): the heart on the left, its drawing in line with the text above; Radio,
      * Shuffle and Play on the right, side by side; all on Play's middle line.
      */
     @Test fun artistBarLinesUp() {
@@ -819,8 +819,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(2)
         compose.waitForIdle()
         val bar = compose.onNodeWithTag("fadingTitleBar").getBoundsInRoot()
-        // The page's own title has gone up under the title bar, whose title is in its middle (the glass bar, the
-        // owner, 15 Nov), and what was under it comes up under the bar, with no empty band where the cover was.
+        // The page's own title has gone up under the title bar, whose title is in its middle (the glass bar), and what was under it comes up under the bar, with no empty band where the cover was.
         val inBar = compose.onNodeWithTag("barTitle", useUnmergedTree = true).getBoundsInRoot()
         assertTrue("The bar's title is inside the bar: $inBar in $bar", inBar.top >= bar.top && inBar.bottom <= bar.bottom)
         val screen = compose.onRoot().getBoundsInRoot()
@@ -837,9 +836,9 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A genre's page (the owner, 10 Nov): nothing on its cover; under it one row with the song count at the page
+     * A genre's page: nothing on its cover; under it one row with the song count at the page
      * margin and the heart beside the radio at the right margin, the heart level with the radio; and once that row has
-     * scrolled under the title bar, the bar has neither (the owner, 15 Nov: no Play and no heart up there), only the
+     * scrolled under the title bar, the bar has neither (no Play and no heart up there), only the
      * genre's name in its middle.
      */
     @Test fun aGenresRadioSitsBesideItsHeartAndNeitherGoesToTheBar() {

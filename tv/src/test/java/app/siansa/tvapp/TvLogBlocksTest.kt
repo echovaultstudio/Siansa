@@ -4,7 +4,7 @@ import app.siansa.log.logEntries
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The log as the TV's own page shows it (the owner, 14 Nov): newest first, in blocks the remote steps through. */
+/** The log as the TV's own page shows it: newest first, in blocks the remote steps through. */
 class TvLogBlocksTest {
     private val log = logEntries(
         listOf(

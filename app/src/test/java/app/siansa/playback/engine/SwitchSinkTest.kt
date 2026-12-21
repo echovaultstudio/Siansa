@@ -14,8 +14,7 @@ import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
 
 /**
- * Untouched playback (the owner, 22 Nov: "Normal playback of any song gets played in its original quality, frequency
- * and bit depth… no quiet, stuttering or stops" in a DJ mix): a player's sink with two ways out, changed only when the
+ * Untouched playback (in a DJ mix): a player's sink with two ways out, changed only when the
  * player lets go of it.
  */
 class SwitchSinkTest {
@@ -72,7 +71,7 @@ class SwitchSinkTest {
         assertTrue(SwitchSink(sink(mutableListOf()), sink(mutableListOf())) { true }.isDirect)
     }
 
-    /** The owner, 23 Nov: Untouched playback on "still allows starting DJ mix from now playing screen". */
+    /** With Untouched playback on, a DJ mix started from now playing asks first. */
     @Test fun aDjMixAsksFirstWhileUntouchedPlaybackIsOn() {
         var started = 0
         app.siansa.ui.DjNeedsBlends.then(untouched = false) { started++ }
@@ -87,7 +86,7 @@ class SwitchSinkTest {
         app.siansa.ui.DjNeedsBlends.waiting.value = null
     }
 
-    /** Issue #1345 (the owner, 23 Nov: "temporary… goes back off if new session without those is started"). */
+    /** Issue #1345. */
     @Test fun untouchedPlaybackIsOnlySetAsideForADjMix() {
         val on = AppSettings(untouchedPlayback = true)
         assertTrue(on.untouchedNow)
@@ -115,7 +114,7 @@ class SwitchSinkTest {
     @Test fun thePlaybackPageSaysWhatItSwitchesOff() {
         assertFalse(AppSettings().untouchedPlayback)  // off as it comes: crossfades and DJ blends work as before
         val on = AppSettings(untouchedPlayback = true, crossfade = CrossfadeMode.SMART)
-        // Crossfade & DJ blends can still be set: a DJ mix pauses Untouched playback and blends with them (the owner, 5 Dec).
+        // Crossfade & DJ blends can still be set: a DJ mix pauses Untouched playback and blends with them.
         assertEquals("Smart · DJ mixes only, while Untouched playback is on", crossfadeFoldSummary(on))
         assertEquals("Smart", crossfadeFoldSummary(on.copy(untouchedPaused = true)))
         assertEquals("Off", crossfadeFoldSummary(on.copy(crossfade = CrossfadeMode.OFF)))

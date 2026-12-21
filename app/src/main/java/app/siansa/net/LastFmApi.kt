@@ -57,7 +57,7 @@ class LastFmApi(private val http: OkHttpClient) {
 
     /**
      * [albumArtist] too, when known: Last.fm finds the album, and its cover, by it when the song's artist is a
-     * collaboration ("A • B", as Navidrome joins them) or the album a compilation (the owner, 12 Nov).
+     * collaboration ("A • B", as Navidrome joins them) or the album a compilation.
      */
     internal fun trackParams(song: Song, albumArtist: String? = null): Map<String, String> = buildMap {
         put("artist", song.artist)

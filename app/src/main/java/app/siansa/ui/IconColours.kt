@@ -14,8 +14,7 @@ import app.siansa.mix.Notice
 
 /*
  * Icon colours (issue #1729, step 2 of the design set #1726). Every icon belongs to a group, and the group sets its
- * colour (the owner, 14 Dec 2026: "a global icon colour for things, hearts always red", "Stars should be gold",
- * "Done green", the AI sparkle "siansa orange", "some icons have dynamci colours and that should remain"):
+ * colour (a star is gold, a done tick green, the AI sparkle Siansa's orange; icons that take a cover's colour keep it):
  *
  * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Design lab › Colours.
  *   These are the icons written with no colour of their own, drawn by [Icon] below.
@@ -141,7 +140,7 @@ val NOTICE_ICON_CHOICES: List<NoticeIconChoice> =
 fun noticeIconChoice(key: String?): NoticeIconChoice = NOTICE_ICON_CHOICES.firstOrNull { it.key == key?.trim() } ?: NOTICE_ICON_CHOICES.first()
 
 /**
- * The colour of a notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the icons"): the one
+ * The colour of a notice's icon (issue #1733): the one
  * picked for it under Settings › Home, or, on Auto, the one that suits its icon. The colours themselves are the
  * theme's: change the accent, the Icon colour or what Blue is there, and every notice that wears it follows.
  */
@@ -159,7 +158,7 @@ fun noticeIconColour(picked: String?, auto: Color): Color = when (val key = noti
     else -> NoticeColour.valueOf(key).on(iconPage)
 }
 
-/** Auto: the colour that suits a notice's icon (the owner, 14 Dec 2026: "the heart symbol on notices is not red"). */
+/** Auto: the colour that suits a notice's icon. */
 @Composable
 @ReadOnlyComposable
 fun autoNoticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice)) {

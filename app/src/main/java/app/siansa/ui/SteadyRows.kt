@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * A row of cards that's swiped sideways keeps one height (the owner, 29 Nov: Artist radios with a long name made "the
+ * A row of cards that's swiped sideways keeps one height (Artist radios with a long name made "the
  * card below jump to make space. Make sure no card does this ever"). A lazy row is only as tall as the cards in view,
  * so a taller one swiped in pushed everything under it down, and back up when it left.
  *

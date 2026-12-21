@@ -52,9 +52,8 @@ import app.siansa.ui.TextStyles
 /**
  * The TV app's settings (issue #860): the phone's settings that matter on a TV, each opening the phone's own page for it
  * by the phone's own name ([SettingsTiles], issue #895), so the two never drift apart; and the TV's own (Open Now
- * playing). Left out by the owner (10 Dec): downloads, backups and the sleep timer; a TV has no mobile data, Android
- * Auto, mini player or nav bar. Kept simple (issue #1686; the owner, 11 Dec: "a simpler app thats easy to navigate and
- * use"): no Mixes, Discovery or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Scrobbling stays
+ * playing). Left out (issue #895): downloads, backups and the sleep timer; a TV has no mobile data, Android
+ * Auto, mini player or nav bar. Kept simple (issue #1686): no Mixes, Discovery or Theme ([app.siansa.ui.OnTv]), and Audio passthrough on Playback. Scrobbling stays
  * (issue #1695), with Siansa Beats added from a QR code.
  */
 @Composable
@@ -101,8 +100,7 @@ fun TvSettingsHub() {
             // Siansa Beats isn't among them on the TV: it has its card below (issue #1699).
             TvPageRow(SettingsTiles.SERVICES, "AudioMuse, Last.fm, ListenBrainz, Audiobookshelf and more")
         }
-        // Siansa Beats, a card of its own (issue #1699; the owner, 11 Dec: "remove it from services and let it have its own
-        // card on tv app"): added from a QR code, with a switch for each thing it does here (issue #1695).
+        // Siansa Beats, a card of its own (issue #1699): added from a QR code, with a switch for each thing it does here (issue #1695).
         Group("Siansa Beats") {
             TvSettingRow("Siansa Beats", tvBeatsLine(settings.beatsSetUp, settings.beatsKey.isNotBlank()),
                 onClick = { nav.navigate(TvRoutes.BEATS_PAIR) }, icon = Icons.Rounded.GraphicEq, modifier = Modifier.testTag("tvBeats"))
@@ -112,7 +110,7 @@ fun TvSettingsHub() {
             TvSettingRow("Library sync", syncSummary(progress, library), onClick = { nav.navigate("sync") }, icon = Icons.Rounded.Sync)
             // Audio passthrough is on Playback (issue #1686), with the rest of how songs play.
             TvPageRow(SettingsTiles.PLAYBACK, "Audio passthrough, levelling, crossfades and the equaliser")
-            // Back on the TV (issue #1695; the owner, 11 Dec: "I want the tv app still to scrobble"): Siansa Beats from a
+            // Back on the TV (issue #1695): Siansa Beats from a
             // QR code, Last.fm and ListenBrainz / Koito as boxes to fill in.
             TvPageRow(SettingsTiles.SCROBBLING, "Siansa Beats from a QR code, Last.fm and ListenBrainz / Koito")
         }
@@ -141,7 +139,7 @@ fun TvSettingsHub() {
             TvPageRow(SettingsTiles.ABOUT, null)
         }
         Group("This TV") {
-            // Streaming quality is on the Storage page (the owner, 13 Nov), as on the phone.
+            // Streaming quality is on the Storage page, as on the phone.
             TvPageRow(SettingsTiles.STORAGE, "Streaming quality: " + if (settings.transcodeWifiKbps > 0) "Opus ${settings.transcodeWifiKbps} kbit/s" else "original files")
             var opens by remember { mutableStateOf(TvPrefs.opensPlayer(context)) }
             TvSwitchRow("Open Now playing when a song starts", "Picking a song, an album or a radio goes straight to the player.", on = opens, onChange = { on ->
@@ -238,7 +236,7 @@ fun TvPassthrough() {
 }
 
 /**
- * The log on the TV (the owner, 14 Nov: on the phone's page here the remote couldn't press Clear, and each press froze
+ * The log on the TV (on the phone's page here the remote couldn't press Clear, and each press froze
  * the TV while it looked through hundreds of lines for something to land on). The TV's own page: Clear, what to show
  * and Refresh as the TV's buttons in one row, and the log in blocks the remote steps through, newest first. Nothing to
  * copy or save: a TV has no clipboard to paste from, and its log goes in a report (Settings › Report a problem).

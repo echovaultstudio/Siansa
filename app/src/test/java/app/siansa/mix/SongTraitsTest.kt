@@ -115,7 +115,7 @@ class SongTraitsTest {
     private fun song(id: String, traits: Map<String, Double> = emptyMap(), tags: Map<String, Double> = emptyMap()) =
         app.siansa.net.TrackFeatures(id = id, artist = "A", tempo = null, key = null, scale = null, moods = emptyMap(), genres = tags, traits = traits)
 
-    /** AudioMuse-AI's mood words (the owner, 18 Nov): from a song's five strongest tags, the trained model where it has one. */
+    /** AudioMuse-AI's mood words: from a song's five strongest tags, the trained model where it has one. */
     @Test fun moodsFromTagsOrTheTrainedModels() {
         val chill = SongTraits.named("Chill")!!
         assertEquals(1.0, chill.shareOf(song("a", tags = mapOf("chillout" to 0.71, "electronic" to 0.69)))!!, 0.0)

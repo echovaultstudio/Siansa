@@ -3,7 +3,7 @@ package app.siansa.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Pulling Home down to load it again (the owner, 22 Nov). */
+/** Pulling Home down to load it again. */
 class HomePullRefreshTest {
     @Test fun thePageFollowsTheFingerBetweenRestAndTheLock() {
         assertEquals(0.5f, pulledBy(0f, dy = 60f, lock = 120f))
@@ -21,14 +21,14 @@ class HomePullRefreshTest {
     }
 
     @Test fun theHalfCirclesComeToRestOnAHalfTurn() {
-        // They turn as the TV's do while a DJ mix plays, and stop where they look as at rest (the owner, 22 Nov).
+        // They turn as the TV's do while a DJ mix plays, and stop where they look as at rest.
         assertEquals(180f, restingTurn(10f))
         assertEquals(360f, restingTurn(200f))
         assertEquals(0f, restingTurn(0f))
     }
 
     @Test fun theLogoStaysInTheRoomThePageGivesIt() {
-        // The owner, 22 Nov: "the logo appears in the notice pills". Nothing of it until there's room, never taller than it.
+        // . Nothing of it until there's room, never taller than it.
         assertEquals(0f, logoShown(0.1f))
         assertEquals(1f, logoShown(1f))
         assertEquals(0.5f, logoSize(0.5f))
@@ -36,7 +36,6 @@ class HomePullRefreshTest {
     }
 
     @Test fun theHalfCirclesGoRoundWithTheFinger() {
-        // The owner, 22 Nov: "when pulling down the echo waves should move around also in same speed as the swipe".
         assertEquals(0f, pulledTurn(0f))
         assertEquals(90f, pulledTurn(0.5f))
         assertEquals(180f, pulledTurn(1f)) // a whole pull: half a turn, which looks as at rest, so nothing jumps

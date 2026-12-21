@@ -124,7 +124,7 @@ class ServerSeekQueueTest {
 
     /**
      * Issue #1238: an album started at its fifth song, with songs Keep playing added after it. Shuffle turned on in the
-     * player reorders the queue itself (the owner: the queue showed the album in order): the song playing first and
+     * player reorders the queue itself (the queue showed the album in order): the song playing first and
      * still playing, the album's other nine in some order, then the added songs in theirs; songs added later come after.
      * Turned off, the album is back in its order. A new list while shuffle is on is shuffled at once.
      */

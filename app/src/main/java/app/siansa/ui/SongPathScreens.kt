@@ -229,7 +229,7 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
         songs = songs,
         error = (result as? Load.Err)?.message,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {

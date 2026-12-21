@@ -7,8 +7,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Home's Time Machine card (issue #1341; the owner, 23 Nov: "a pinnable card from time machine, showing playlists like
- * this time last year, this day last year, your previous month"): which lists it can hold, in the order they're tried.
+ * Home's Time Machine card (issue #1341): which lists it can hold, in the order they're tried.
  */
 enum class TimeListKind(val id: String) {
     YEAR_AGO("year_ago"),
@@ -23,8 +22,7 @@ enum class TimeListKind(val id: String) {
 }
 
 /**
- * The times Your listening's card can be set to (issue #1347; the owner, 23 Nov: "past 30 days or last month, last
- * week, last year, all time"): the days back from today it covers, today among them, or everything.
+ * The times Your listening's card can be set to (issue #1347): the days back from today it covers, today among them, or everything.
  */
 enum class ListenRange(val id: String, val label: String, val days: Int?) {
     WEEK("week", "Last 7 days", 7),
@@ -161,7 +159,7 @@ data class TimeCardList(
     val covers: List<String> = emptyList(),
     val year: Int,
     val month: Int? = null,
-    /** Its most played artists, for On this day's pictures when it shows artists (the owner, 27 Nov). */
+    /** Its most played artists, for On this day's pictures when it shows artists. */
     val artists: List<CardArtist> = emptyList(),
 )
 
@@ -192,8 +190,8 @@ data class TimeCard(
 
 /**
  * The make of card this version keeps: 2 had Your listening's pages and each song's plays, 3 has them for each time,
- * 4 has five artists and five genres (the owner, 23 Nov: "only shows top 4 and not top 5… the same for genres and songs"),
- * 5 has each look back list's artists, for On this day (the owner, 27 Nov).
+ * 4 has five artists and five genres,
+ * 5 has each look back list's artists, for On this day.
  */
 const val TIME_CARD_MAKE = 5
 
@@ -210,7 +208,7 @@ data class TimeCardKept(val card: TimeCard? = null)
 
 /**
  * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on),
- * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
+ * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (with Siansa Beats off for a night, the card was made from the
  * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again), or while other
  * music was shown than [shown] ([cardShown], issue #1788).
  */
@@ -220,8 +218,7 @@ fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null, now: 
 
 /**
  * How long Your listening's card counts as up to date. It was made once a day, so what was played since didn't show
- * until the next day, and two installs made at different hours disagreed (the owner, 30 Nov: "different numbers on dev
- * and main app"). Made again when Home opens after this long; the card there is stays until the new one is made.
+ * until the next day, and two installs made at different hours disagreed. Made again when Home opens after this long; the card there is stays until the new one is made.
  */
 const val CARD_FRESH_MS = 2 * 3_600_000L
 

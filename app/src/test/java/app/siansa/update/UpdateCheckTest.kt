@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Whether a newer Siansa is out, from the F-Droid repo's list (the owner, 14 Nov). */
+/** Whether a newer Siansa is out, from the F-Droid repo's list. */
 class UpdateCheckTest {
     private val index = """
         {"repo": {"name": "Siansa"}, "apps": [],

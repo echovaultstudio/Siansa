@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A DJ mix only when its needs are met (the owner, 10 Nov), and those are Siansa Beats alone (11 Nov): set up,
+ * A DJ mix only when its needs are met, and those are Siansa Beats alone (11 Nov): set up,
  * answering, and with the songs' sound, so the tempos are Beat This!'s. AudioMuse-AI neither makes one possible nor
  * is needed for one.
  */

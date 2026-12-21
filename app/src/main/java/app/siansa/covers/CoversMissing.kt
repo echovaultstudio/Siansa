@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
  * The pictures the server had none of, and the day it said so, kept on the phone: the cover download asks for those
  * again after [AGAIN_DAYS], not on every run.
  *
- * Each run used to ask for every one of them anew (the owner's log, 30 Nov: about 900 requests in half a minute for
+ * Each run used to ask for every one of them anew (a log from use: about 900 requests in half a minute for
  * artists' photos and disc covers, none of them new; his library has thousands the server has no picture for). They
  * still come once the server has them: within a week by the download, and at once wherever one is shown, as pages
  * ask the server themselves. Download covers now in Settings asks for all of them again.

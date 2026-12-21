@@ -5,7 +5,7 @@ import app.siansa.mix.keyMatch
 import kotlin.math.abs
 
 /**
- * How a DJ blend is made (the owner, 9 Nov: "smart crossfades need to be smarter", not the same bass swap every time).
+ * How a DJ blend is made (not the same bass swap every time).
  * Smart picks one for each change in DJ playback ([pick]); Fixed always uses [BASS_SWAP].
  */
 enum class Technique(val label: String) {
@@ -34,7 +34,7 @@ object TechniquePicker {
      * The bars to look ahead for when planning a blend out of a song: Smart may pick a long blend whatever the
      * listener's own number of bars, so it's planned early enough for the longest. Planned for the listener's bars
      * only (16 by default), a 32-bar blend was always found "too close to the end" and the songs changed with no
-     * blend at all (the owner's log, 12 Nov).
+     * blend at all (a log from use).
      */
     fun lookBars(smart: Boolean, blendBars: Int): Int = if (smart) maxOf(blendBars, LONGEST_BARS) else blendBars
 
@@ -64,7 +64,7 @@ object TechniquePicker {
      * room left for a longer blend before the song ends ([noRoom]: the listener moved near its end), and the technique
      * used last ([last]: the next best is taken rather than the same twice running, when one fits).
      *
-     * Moving in the song doesn't force a quick swap by itself any more (the owner's sessions, 12 Nov: with the plan made
+     * Moving in the song doesn't force a quick swap by itself any more (the sessions: with the plan made
      * a minute before the end, every jump into the last minute landed on it and every blend was a 4-bar swap): the
      * blend picked is kept whenever it still fits, and [noRoom] is only set when it doesn't.
      */

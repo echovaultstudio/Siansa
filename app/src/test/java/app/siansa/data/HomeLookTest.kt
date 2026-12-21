@@ -27,7 +27,7 @@ class HomeLookTest {
         assertFalse(HomeSection.NOTICES.lookable)
         // The Time Machine card's look is fixed (issue #1341).
         assertFalse(HomeSection.TIME_MACHINE.lookable)
-        // On this day's too (the owner, 27 Nov).
+        // On this day's too.
         assertFalse(HomeSection.ON_THIS_DAY.lookable)
         val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY)
         assertTrue(HomeSection.entries.filter { it !in fixed }.all { it.lookable })
@@ -40,7 +40,7 @@ class HomeLookTest {
     }
 
     @Test fun moreOfYouIsARowOfItsOwnAfterMadeForYou() {
-        // The owner, 17 Nov: Made for you and More of you apart. A saved order from before gets it after Made for you.
+        // Made for you and More of you apart. A saved order from before gets it after Made for you.
         val order = HomeSection.parse("quick,made,radios")
         assertEquals(order.indexOf(HomeSection.MADE_FOR_YOU) + 1, order.indexOf(HomeSection.MORE_OF_YOU))
         assertTrue(HomeSection.MORE_OF_YOU.lookable)
@@ -51,7 +51,7 @@ class HomeLookTest {
     }
 
     @Test fun siansaBeatsRowsTakeEveryLookTheCarouselBeingTheirOwn() {
-        // #1261 (the owner, 19 Nov: every row gets every option): it was the carousel and Tiles only.
+        // #1261 (every row gets every option): it was the carousel and Tiles only.
         listOf(null, HomeLook.BIG, HomeLook.CAROUSEL).forEach { assertEquals("$it", HomeLook.CAROUSEL, app.siansa.ui.beatsLook(it)) }
         (HomeLook.entries - HomeLook.BIG).forEach { assertEquals("$it", it, app.siansa.ui.beatsLook(it)) }
         assertEquals(setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU), app.siansa.ui.beatsRows(true).keys)
@@ -65,7 +65,7 @@ class HomeLookTest {
     }
 
     @Test fun anyRowCanBeACarousel() {
-        // The owner, 17 Nov: every look for every row, the carousel too.
+        // Every look for every row, the carousel too.
         val looks = mapOf(HomeSection.RECENT to HomeLook.CAROUSEL, HomeSection.CAROUSEL to HomeLook.CAROUSEL)
         assertEquals("carousel:carousel,recent:carousel", HomeLook.format(looks))
         assertEquals(looks, HomeLook.parse(HomeLook.format(looks)))
@@ -107,7 +107,6 @@ class HomeLookTest {
         assertEquals(0.4f, app.siansa.ui.coverRowOf(artist).progress)
     }
 
-    /** The owner, 30 Nov: "remove the as it is option on everything and just have a card type selector". */
     @Test fun everyRowComesAsACardTypeAndThereIsNoAsItIs() {
         assertTrue(HomeLook.entries.none { it.label == "As it is" || it.id == "as_is" })
         // A look saved as "as it is" by an older version is dropped: the row shows the type it comes in.

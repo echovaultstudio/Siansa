@@ -14,7 +14,7 @@ import kotlin.random.Random
  * A DJ mix of one album's own songs (issue #965): all of them, in the order that blends best (tempo, key and energy, as
  * a DJ mix orders), played with DJ blends. Nothing else is added: the mix ends with the album. While a song of it plays,
  * blends are made as in a DJ mix, and the play buttons (now playing's and the album page's) have their grooves. No
- * message pops up when it starts (the owner): the grooves say it.
+ * message pops up when it starts: the grooves say it.
  */
 object AlbumDjMix {
     private val songs = MutableStateFlow<List<String>>(emptyList())
@@ -54,7 +54,7 @@ object AlbumDjMix {
         val ordered = withContext(Dispatchers.Default) { arrange(graph, album) }
         songs.value = ordered.map { it.id }
         // The player takes commands on the main thread only: started from the background it refused, and nothing played
-        // (the owner's log, 7 Nov).
+        // (a log from use).
         withContext(Dispatchers.Main) { graph.player.play(ordered) }
         val sorted = ordered.map { it.id } != album.map { it.id }
         AppLog.d("AlbumMix", "Starts with \"${ordered.first().title}\"")
@@ -71,11 +71,11 @@ object AlbumDjMix {
     private var lastArrangedByFlow = true
 
     private suspend fun arrange(graph: AppGraph, album: List<Song>): List<Song> {
-        // Never the same start twice running for one album (the owner): last time's first song, if it was this album.
+        // Never the same start twice running for one album: last time's first song, if it was this album.
         val lastFirst = songs.value.firstOrNull()?.takeIf { first -> album.any { it.id == first } }
         lastArrangedByFlow = false
         if (album.size < 3 || !graph.settings.current.soundReady) return album.shuffled()
-        // From Siansa Beats alone: a DJ mix never goes by AudioMuse's tempo (the owner, 11 Nov).
+        // From Siansa Beats alone: a DJ mix never goes by AudioMuse's tempo.
         val features = runCatching { graph.audioMuse.features(album.map { it.id }, beatsOnly = true) }
             .onFailure { AppLog.w("AlbumMix", "Couldn't read tempo and key: ${it.message}; shuffled instead") }
             .getOrNull()?.associateBy { it.id } ?: return album.shuffled()
@@ -152,7 +152,7 @@ const val MAX_MIX_SONGS = 300
 
 /**
  * The order an album's DJ mix plays (issue #965): one of the orders that blend best, picked at random, so the mix
- * doesn't always start from the same song (the owner). The pick is among the orders whose changes are, on average,
+ * doesn't always start from the same song. The pick is among the orders whose changes are, on average,
  * nearly as good as the best ([ORDER_SLACK] a change) and always among at least [ORDER_CHOICES] when the album has
  * them; never the one starting with [avoidFirst] (last time's first song) when there's another.
  */

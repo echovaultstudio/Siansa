@@ -27,8 +27,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Siansa Beats, or one that doesn't read this server, is asked as before.
  *
  * Users shown together are logins of their own to Siansa Beats: a question about a shown user's songs names that
- * user's server ([whoseSongs]: the settings of the user the songs asked about belong to), not the one in use (the
- * owner, 14 Nov: a Kids album's similar albums were the main login's).
+ * user's server ([whoseSongs]: the settings of the user the songs asked about belong to), not the one in use (a Kids album's similar albums were the main login's).
  */
 class BeatsApi(
     private val http: OkHttpClient,

@@ -52,7 +52,7 @@ import app.siansa.playback.PreviewPlayer
 import coil3.compose.AsyncImage
 
 /**
- * The mini player's place at the foot of the screen, holding one player at a time (the owner, 9 Dec: a preview stacked
+ * The mini player's place at the foot of the screen, holding one player at a time (a preview stacked
  * over the mini player, with a gap that grew as the bar folded): what's in it changes with a short slide and fade, and
  * it grows or shrinks to fit. [content] draws [slot]; nothing for [MiniSlot.NONE].
  */
@@ -71,8 +71,7 @@ internal fun MiniSlotBox(slot: MiniSlot, modifier: Modifier = Modifier, content:
 }
 
 /**
- * A Deezer preview in the mini player's place, instead of the song (the owner, 9 Dec: "show the preview in the actual
- * mini player with a light accent colour"): its picture, what it is, how far it's got, and Stop. Never both: the song
+ * A Deezer preview in the mini player's place, instead of the song: its picture, what it is, how far it's got, and Stop. Never both: the song
  * waits, paused, and comes back when the preview ends.
  */
 @Composable

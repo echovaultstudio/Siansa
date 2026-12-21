@@ -131,7 +131,7 @@ internal fun rememberMoodLook(tuning: VibeTuning, hold: MoodHold): MoodLook {
 }
 
 /**
- * Shaping a vibe (the owner's pick, 15 Nov: the mood pad): the pad with the mood's name under it, the sounds and
+ * Shaping a vibe (the pick: the mood pad): the pad with the mood's name under it, the sounds and
  * genres picked (each one "more" or "less", tapped through more, less, gone) with + to pick from a list, and whose
  * music it is. [dots] are a mix's songs on the pad, [inMix] the sounds a mix has of its own (a vibe's page).
  * [onSettled] runs when a finger is lifted or a pick changes, after [onChange] has given the new tuning. [padNote]:
@@ -154,7 +154,7 @@ internal fun MoodShaper(
     picker: @Composable (onDone: () -> Unit) -> Unit = { done -> MoodPickerSheet(tuning, look, inMix, { onChange(it); onSettled() }, done) },
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    // Touching the pad, a pick or Artists puts the keyboard away (the owner, 15 Nov: after words were typed it stayed
+    // Touching the pad, a pick or Artists puts the keyboard away (after words were typed it stayed
     // open over the page, and came back when the list of sounds was closed): the words box lets go of the typing.
     val focus = LocalFocusManager.current
     fun set(next: VibeTuning) {
@@ -455,8 +455,7 @@ internal fun MoodPickerSheet(tuning: VibeTuning, look: MoodLook, inMix: List<Mix
 }
 
 /**
- * The moods Flow offers, and who gives them (the owner, 18 Nov: "from either beats or audiomuse from what's available
- * but not mixed"): Siansa Beats when it answers about songs' sound (its trained moods and AudioMuse-AI's tags, both
+ * The moods Flow offers, and who gives them: Siansa Beats when it answers about songs' sound (its trained moods and AudioMuse-AI's tags, both
  * made there; Moods in Flow switched on under Discovery), else AudioMuse-AI (its tags only). Empty: no Moods tab.
  */
 @Composable

@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** How a row's card pictures show (the owner, 20 Nov: "some do not look good with the cover mosaic"). */
+/** How a row's card pictures show. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class PictureStyleTest {
@@ -46,7 +46,7 @@ class PictureStyleTest {
         assertEquals(PictureStyle.AURA, pictureShown(PictureStyle.POSTER, 0, false, tones = none))
         assertEquals(PictureStyle.POSTER, pictureShown(PictureStyle.POSTER, 1, true, tones = none))
         assertEquals(PictureStyle.AURA, pictureShown(PictureStyle.AURA, 0, false, tones = none))
-        // A row set to Colour, or to the styles that went, shows Ink, or Auto (the owner, 20 Nov).
+        // A row set to Colour, or to the styles that went, shows Ink, or Auto.
         assertEquals(mapOf(HomeSection.QUICK to PictureStyle.AURA), PictureStyle.parse("quick:colour,made_for_you:duotone,on_repeat:line"))
         assertEquals(PictureStyle.PILE, pictureShown(PictureStyle.PILE, 2, true, tones = none))
         assertEquals(PictureStyle.COVER, pictureShown(PictureStyle.CUTOUTS, 1, true, tones = none))
@@ -56,13 +56,13 @@ class PictureStyleTest {
         val blues = { listOf<Color?>(Color(0xFF1F4F78), Color(0xFF2A6F9A), Color(0xFF1F6F78), Color(0xFF203A60)) }
         val clash = { listOf<Color?>(Color(0xFFE8D44D), Color(0xFF1F6F78), Color(0xFFF2F2F3), Color(0xFFC2185B)) }
         assertEquals(PictureStyle.MOSAIC, pictureShown(PictureStyle.AUTO, 4, true, tones = blues))
-        // Clashing covers, or all one album: Glow, not one flat cover (the owner, 20 Nov).
+        // Clashing covers, or all one album: Glow, not one flat cover.
         assertEquals(PictureStyle.GLOW, pictureShown(PictureStyle.AUTO, 4, true, tones = clash))
         assertEquals(PictureStyle.GLOW, pictureShown(PictureStyle.AUTO, 1, true, tones = blues))
         // An album keeps its cover.
         assertEquals(PictureStyle.COVER, pictureShown(PictureStyle.AUTO, 1, true, mix = false, tones = blues))
         assertEquals(PictureStyle.AURA, pictureShown(PictureStyle.AUTO, 0, false, tones = blues))
-        // Shape was taken out (the owner, 27 Nov): a row saved with it is Auto.
+        // Shape was taken out: a row saved with it is Auto.
         assertEquals(emptyMap<HomeSection, PictureStyle>(), PictureStyle.parse("made_for_you:shape"))
     }
 
@@ -94,7 +94,7 @@ class PictureStyleTest {
     }
 
     @Test fun aPictureWithItsNameOnItIsntNamedAgainUnderIt() {
-        // The owner, 21 Nov: Aura tiles said their name twice, and the one under was cut off.
+        // Aura tiles said their name twice, and the one under was cut off.
         val four = listOf("a", "b", "c", "d")
         assertTrue(pictureNamesItself(PictureStyle.AURA, four, null))
         assertTrue(pictureNamesItself(PictureStyle.FROST, four, null))

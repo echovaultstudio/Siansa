@@ -30,7 +30,7 @@ class ThemeTonesTest {
     }
 
     @Test fun whiteAndBlackButtonsAreAlwaysSeen() {
-        // The owner, 17 Nov: whites and blacks possible, never a button that can't be seen.
+        // Whites and blacks possible, never a button that can't be seen.
         val white = 0xFFFFFFFF.toInt()
         val black = 0xFF000000.toInt()
         for (seed in listOf(white, black, 0xFF808080.toInt(), 0xFFF2F2F2.toInt(), 0xFF111111.toInt())) {

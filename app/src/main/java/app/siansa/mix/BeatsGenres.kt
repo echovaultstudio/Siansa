@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The genres Siansa Beats hears in the library, and each one's songs (the owner, 11 Nov: straight from its analysis,
+ * The genres Siansa Beats hears in the library, and each one's songs (straight from its analysis,
  * no vote with the tags): a song is in every genre its sound scores enough for, and a genre gives all its songs.
  * Search's genres, Home's "Your genres", a genre's page and its radio go by this. The songs' own genre tags are what
  * an album's or an artist's page shows, and what all of these fall back to without Siansa Beats or its style model
@@ -32,7 +32,7 @@ class BeatsGenres(
     /** Where the list is saved: read it (null: none yet) and write it. */
     private val load: () -> String? = { null },
     private val save: (String) -> Unit = {},
-    /** Where the genres' descriptions are kept on the phone (the owner, 10 Nov: they weren't kept at all). */
+    /** Where the genres' descriptions are kept on the phone (they weren't kept at all). */
     private val loadAbouts: () -> String? = { null },
     private val saveAbouts: (String) -> Unit = {},
 ) {
@@ -196,7 +196,7 @@ class BeatsGenres(
         abouts[name.lowercase()]?.takeIf { it.fresh(now()) }?.let { return it.about }
         if (!ready() || now() < backOffUntil) return null
         // Siansa Beats 0.22 answers at once with a kept one; a genre it hasn't looked up yet comes back "pending" after a
-        // few seconds, and is there when asked again shortly (the owner, 10 Nov: some genre pages never showed theirs).
+        // few seconds, and is there when asked again shortly (some genre pages never showed theirs).
         var answer: JsonObject? = null
         for (attempt in 1..ABOUT_TRIES) {
             answer = try {

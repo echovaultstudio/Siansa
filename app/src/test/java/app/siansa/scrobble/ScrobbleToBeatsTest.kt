@@ -21,7 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Scrobble to Siansa Beats" (the owner, 11 Nov): offered when Siansa Beats takes listens, sent from every server. */
+/** "Scrobble to Siansa Beats": offered when Siansa Beats takes listens, sent from every server. */
 class ScrobbleToBeatsTest {
     @After fun forget() = BeatsSound.heard(emptySet())
 
@@ -56,10 +56,10 @@ class ScrobbleToBeatsTest {
         assertEquals(emptySet<String>(), scrobbleTargets(AppSettings(scrobbleNavidrome = false)))
     }
 
-    /** The owner, 11 Nov: Siansa Beats gets a listen by "When a song counts", as every other place does. */
+    /** Siansa Beats gets a listen by "When a song counts", as every other place does. */
     @Test fun aListenCountsByTheAppsSettingWhereverItGoes() {
         val song = 200_000L  // 3 min 20 s
-        assertFalse(listenCounts(song, 4_000, 50))  // the owner's log: 4 s of it
+        assertFalse(listenCounts(song, 4_000, 50))  // a log from use: 4 s of it
         assertFalse(listenCounts(song, 99_000, 50))
         assertTrue(listenCounts(song, 100_000, 50))
         assertFalse(listenCounts(song, 100_000, 75))  // the setting is followed
@@ -91,7 +91,6 @@ class ScrobbleToBeatsTest {
         }
     }
 
-    /** The owner, 22 Nov: "skips need to be registered by Beats". */
     @Test fun aSkipIsASongLeftBeforeItCountedAndGoesToASiansaBeatsThatTakesThem() {
         val song = 200_000L
         assertTrue(skipCounts(song, 12_000, 50))
@@ -122,7 +121,7 @@ class ScrobbleToBeatsTest {
     }
 
     @Test fun theAlbumsArtistGoesWithAListenWhenKnown() {
-        // Last.fm finds a collaboration's or a compilation's album, and its cover, by the album artist (the owner, 12 Nov).
+        // Last.fm finds a collaboration's or a compilation's album, and its cover, by the album artist.
         val song = Song(id = "s1", title = "Honey", artist = "Moby • Sinéad O'Connor", album = "Play", durationSec = 200)
         val listen = ((AppJson.parseToJsonElement(BeatsListens.listen("max", song, 1_762_862_400, "Moby")) as JsonObject)["listens"] as JsonArray).single() as JsonObject
         assertEquals(JsonPrimitive("Moby"), listen["album_artist"])
@@ -155,7 +154,7 @@ class ScrobbleToBeatsTest {
         assertNull(listen["duration"])
     }
 
-    /** The owner's log, 11 Nov: "The sound of none of those songs is known yet" was shown as "too old". */
+    /** A log from use: "The sound of none of those songs is known yet" was shown as "too old". */
     @Test fun siansaBeatsOwnReasonIsSaidAndOnlyAMissingPathIsTooOld() {
         assertEquals("Siansa Beats: The sound of none of those songs is known yet",
             BeatsApi.message(404, "The sound of none of those songs is known yet"))

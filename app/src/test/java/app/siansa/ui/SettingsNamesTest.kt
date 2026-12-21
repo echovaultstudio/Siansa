@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Settings' start page: nothing on its top panel has an arrow, and the tiles are just their names (issue #375; the owner, 13 Nov). */
+/** Settings' start page: nothing on its top panel has an arrow, and the tiles are just their names (issue #375). */
 class SettingsNamesTest {
     private val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
 
@@ -18,8 +18,8 @@ class SettingsNamesTest {
     }
 
     /**
-     * Settings › Home has the top of Home, the menu, Arrange Home as a page of its own and a link to Your cards (the
-     * owner, 17 Nov; the cards are under Mixes since 6 Dec); the source filter is only behind Home's own button.
+     * Settings › Home has the top of Home, the menu, Arrange Home as a page of its own and a link to Your cards
+     * (the cards are under Mixes); the source filter is only behind Home's own button.
      */
     @Test fun homeSettingsLeaveTheFilterToHome() {
         val pages = File(ui, "SettingsPages.kt").readText()
@@ -36,7 +36,7 @@ class SettingsNamesTest {
         }
     }
 
-    /** Your server has the servers and logins; Services lists every service, each opening its own page (the owner, 17 Nov). */
+    /** Your server has the servers and logins; Services lists every service, each opening its own page. */
     @Test fun connectionsKeepsServersAndServices() {
         val page = File(ui, "ConnectionsHub.kt").readText()
         assertTrue("The page isn't called Your server", page.contains("?: \"Your server\""))

@@ -93,8 +93,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * What the Discover page shows (issue #1600; the owner, 8 Dec: "the spider map should be remade… easy and logical
- * navigation on mobile devices"): one of your artists at a time, picked from a row, in the middle of the artists like
+ * What the Discover page shows (issue #1600): one of your artists at a time, picked from a row, in the middle of the artists like
  * it. Before, every one of your artists and every suggestion shared one map, and their names sat on each other.
  * Pure, so it's tested; the screen draws it.
  */
@@ -192,8 +191,7 @@ internal fun DiscoverRedirect(nav: NavController) {
 }
 
 /**
- * Discover itself, on Search beside the search box (issues #1605, #1612, #1616; the owner, 8 Dec: "Discover is now
- * part of search"), with a link to its settings at the foot.
+ * Discover itself, on Search beside the search box (issues #1605, #1612, #1616), with a link to its settings at the foot.
  */
 @Composable
 fun DiscoverBody(nav: NavController) {
@@ -246,7 +244,7 @@ fun DiscoverBody(nav: NavController) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }
                 return@LazyColumn
             }
-            // Only with Siansa Beats (the owner, 8 Dec: "keeping Siansa lightweight").
+            // Only with Siansa Beats.
             if (!settings.beatsReady) {
                 item { DiscoverNeedsBeats { nav.navigate("settings/services") } }
                 return@LazyColumn

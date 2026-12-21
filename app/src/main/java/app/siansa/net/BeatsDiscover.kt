@@ -42,8 +42,7 @@ data class DiscoverSeed(val name: String, val weight: Double, val month: Int, va
 data class DiscoverMissing(val artist: String, val have: Int, val total: Int, val servers: List<String>, val albums: List<DeezerAlbum>)
 
 /**
- * Discover as Siansa Beats worked it out last night (Siansa Beats 0.91; the owner, 8 Dec: "with the goal of keeping
- * Siansa lightweight, the compute for discovery should happen on Beats"). [made]: when, in seconds; null before the
+ * Discover as Siansa Beats worked it out last night (Siansa Beats 0.91). [made]: when, in seconds; null before the
  * first time. [working]: it's being worked out now.
  */
 data class BeatsDiscovery(

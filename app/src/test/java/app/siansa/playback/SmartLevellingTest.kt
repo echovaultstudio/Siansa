@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Smart levelling (the owner, 26 Nov: a DJ mix album's tracks, each levelled on its own, dipped and rose at every
+ * Smart levelling (a DJ mix album's tracks, each levelled on its own, dipped and rose at every
  * change; "If same cd back to back one level. If shuffle album, album level. If different album tracks, tracks").
  */
 class SmartLevellingTest {

@@ -86,7 +86,7 @@ class Radios(private val graph: AppGraph) {
     }
 
     /**
-     * The songs of the radio whose page is [route] (a favourite radio's, for its card on Home, the owner, 10 Nov): a
+     * The songs of the radio whose page is [route] (a favourite radio's, for its card on Home): a
      * sound or mood radio, a genre's radio (some of its songs, as its radio starts), or "More like" a playlist. Throws
      * with a readable reason for a radio that can't be made now.
      */

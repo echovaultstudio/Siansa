@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Shortcuts' cog has what's pinned and what fills the rest (the owner, 30 Nov); no other row's has. */
+/** Shortcuts' cog has what's pinned and what fills the rest; no other row's has. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class ShortcutsCogTest {

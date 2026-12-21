@@ -40,8 +40,7 @@ import androidx.compose.ui.unit.dp
 import app.siansa.data.HomeLook
 
 /*
- * The parts of a row's settings sheet (the owner, 22 Nov: "make the arrange home cog settings in all cards more clear,
- * tidier, and easy to navigate… simple toggles", then of the mockup: "build it exactly like you showed me"): a few
+ * The parts of a row's settings sheet (as in the mockup): a few
  * named parts, a switch for what's on or off, and one line for each choice with what's chosen on it, which opens its
  * options under it.
  */
@@ -114,7 +113,7 @@ internal fun SheetRule() = HorizontalDivider(color = MaterialTheme.colorScheme.o
 
 /**
  * A few options in one bar, the chosen one filled: Card, Hero, Hero + 3, Hero + 4. The settings' own bar ([PickBar]),
- * so a row's sheet and a settings page pick the same way (the owner, 7 Dec).
+ * so a row's sheet and a settings page pick the same way.
  */
 @Composable
 internal fun <T> SegmentBar(options: List<T>, chosen: T, label: (T) -> String, tag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
@@ -199,12 +198,11 @@ private val LOOK_ROW = 8.dp
 private val LOOK_LINE = 4.dp
 
 /**
- * One of a few choices on a slider (the owner, 23 Nov: "can we also use sliders for tiles shapes with perfect text
- * spacing"; a bar of four broke "Three a row" over two lines): a stop for each of [options], and under the slider each
+ * One of a few choices on a slider (a bar of four broke "Three a row" over two lines): a stop for each of [options], and under the slider each
  * one's [label], centred on its own stop (the first and last kept inside the edges), the chosen one in the accent
  * colour. A tap on a label picks it too. [onPick] is told as the thumb comes to a stop.
  *
- * With [onlyChosen], only the chosen one's name is shown, under its own stop (the owner, 23 Nov: four names in a row
+ * With [onlyChosen], only the chosen one's name is shown, under its own stop (four names in a row
  * "looks messy, maybe only show the selected text so it fits neatly"): for choices with names longer than a number.
  */
 @Composable

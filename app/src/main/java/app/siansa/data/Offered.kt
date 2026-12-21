@@ -2,8 +2,8 @@ package app.siansa.data
 
 /**
  * What this build offers, so a message can't send someone to set up a service they have no page for. Siansa Beats
- * showed in Siansa Dev and test builds only at first (the owner, 10 Nov); it's in the app everyone has from the
- * release that brings it (the owner, 14 Nov).
+ * showed in Siansa Dev and test builds only at first; it's in the app everyone has from the
+ * release that brings it.
  */
 object Offered {
     val beats: Boolean = true

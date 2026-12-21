@@ -80,7 +80,7 @@ fun <T> rankByName(query: String, items: List<T>, name: (T) -> String): List<T> 
 }
 
 /**
- * How well [name] answers a search for [query], 0 the best (the owner, 12 Nov: "Gita" listed "Digital Bath" above the
+ * How well [name] answers a search for [query], 0 the best (listed "Digital Bath" above the
  * song called Gita, and "The right" listed "Why the Bright Stars Glow" above "The Right"):
  *
  * 0. the name is exactly what was typed;

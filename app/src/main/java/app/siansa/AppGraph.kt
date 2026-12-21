@@ -221,7 +221,7 @@ class AppGraph(val app: Application) {
                 val ms = (System.nanoTime() - started) / 1_000_000
                 // Answered by Siansa itself (an animated cover kept on the phone) rather than the server.
                 val local = if (response.networkResponse == null && response.cacheResponse == null) " (from the phone)" else ""
-                // Covers are counted, not listed (the owner, 30 Nov): a page of them, or the cover download, was all the log held.
+                // Covers are counted, not listed: a page of them, or the cover download, was all the log held.
                 if (response.isSuccessful && !AppLog.fullRequests && RequestTally.isPicture(request.url.encodedPath)) RequestTally.add(ms, local.isNotEmpty())
                 else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local$id")
                 else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local$id")
@@ -364,9 +364,9 @@ class AppGraph(val app: Application) {
     val bookPlayer: BookPlayer by lazy { BookPlayer(this) }
     /** Which mini player shows: the player started last (beta #45). */
     val activePlayer: ActivePlayer by lazy { ActivePlayer(scope, player.state, bookPlayer.state) }
-    /** Siansa Beats, asked directly when it's set up (Siansa Dev, the owner, 10 Nov). */
+    /** Siansa Beats, asked directly when it's set up (Siansa Dev). */
     // Users shown together are logins of their own to Siansa Beats, as to AudioMuse-AI above: a shown user's songs
-    // are asked about under that user's login (the owner, 14 Nov).
+    // are asked about under that user's login.
     val beats = BeatsApi(
         http,
         whoseSongs = { ids ->
@@ -398,7 +398,7 @@ class AppGraph(val app: Application) {
         ask = { options, facts -> beats.blendPick(options, facts) },
     )
 
-    /** Where DJ blends are laid, by Siansa Beats' fingerprints (the owner, 5 Dec): asked ahead of each blend. */
+    /** Where DJ blends are laid, by Siansa Beats' fingerprints: asked ahead of each blend. */
     val meetPoints = MeetPoints(
         scope,
         on = { settings.current.beatsReady && settings.current.beatsFor(BeatsUse.DJ) && BeatsSound.meets.value },
@@ -439,9 +439,9 @@ class AppGraph(val app: Application) {
     val history = HistoryStore(app)
     /** What was last played as a whole, for Home's shortcuts (issue #271). */
     val recentPlays = RecentPlays(app)
-    /** Shortcuts pinned to Home (the owner, 30 Nov). */
+    /** Shortcuts pinned to Home. */
     val pinnedShortcuts = PinnedShortcuts(app)
-    /** What the queue was played from, for now playing's top (the owner, 18 Nov). */
+    /** What the queue was played from, for now playing's top. */
     val playingFrom = PlayingFrom { player.queueGeneration }
     /** How Liked songs and playlists are sorted (issue #257). */
     val listSort = ListSortStore(app)
@@ -482,7 +482,7 @@ class AppGraph(val app: Application) {
     /** Favourite artists, starred in Navidrome (issue #397). */
     val favouriteArtists = FavouriteArtists(app, source, scope)
     val ratings = Ratings(app, source, scope)
-    /** Radios hearted on their page (the owner, 10 Nov): in Your Library › Favourites, and as custom cards. */
+    /** Radios hearted on their page: in Your Library › Favourites, and as custom cards. */
     val favouriteRadios = FavouriteRadios(app, scope)
 
     /**
@@ -524,7 +524,7 @@ class AppGraph(val app: Application) {
     // music hidden it was asked on the shown user's).
     val beatsHistory = BeatsHistory({ path -> beats.getAs(settings.current, path) }, { settings.current })
     /** Home's mixes made by Siansa Beats from your listening (0.53), when they're switched on under its card. */
-    // The last mixes kept on the phone, so Home shows them at once after a restart (the owner, 17 Nov).
+    // The last mixes kept on the phone, so Home shows them at once after a restart.
     private val beatsMixesFile get() = java.io.File(app.filesDir, Users.scoped("beats_mixes.json"))
     val beatsMixes = BeatsMixes(
         { path -> beats.get(path) }, { settings.current },
@@ -535,7 +535,7 @@ class AppGraph(val app: Application) {
     private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
 
     /**
-     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; Kids' mixes beside
      * Max's): asked under their own login, kept on the phone apart, and asked while the user in use's are.
      */
     fun beatsMixesOf(user: Int): BeatsMixes = if (user == Users.active) beatsMixes else othersMixes.getOrPut(user) {
@@ -552,7 +552,7 @@ class AppGraph(val app: Application) {
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)
-    /** The mix Flow is playing, and what's set on the Flow page (the owner, 15 Nov). */
+    /** The mix Flow is playing, and what's set on the Flow page. */
     val flow: FlowMix by lazy { FlowMix(this) }
     val insights = Insights(this)
     /** Home's Time Machine card, kept on the phone and made again once a day (issue #1341). */
@@ -660,7 +660,7 @@ class AppGraph(val app: Application) {
     /** Fresh photos for Home's artist radios (beta report 95a30366). */
     val artistPhotos = ArtistPhotos(source, library)
 
-    // ---- What Siansa Beats answers about how songs sound (BeatsSound; the owner, 11 Nov) ----
+    // ---- What Siansa Beats answers about how songs sound (BeatsSound) ----
 
     init {
         val prefs = app.getSharedPreferences("beats_sound", android.content.Context.MODE_PRIVATE)
@@ -694,7 +694,7 @@ class AppGraph(val app: Application) {
         }
     }
 
-    // ---- Covers kept on the phone: the server's stand-ins never, changed ones fetched fresh (the owner, 11 Nov) ----
+    // ---- Covers kept on the phone: the server's stand-ins never, changed ones fetched fresh ----
 
     private val coverPrefs = app.getSharedPreferences("cover_refresh", android.content.Context.MODE_PRIVATE)
 
@@ -778,7 +778,7 @@ class AppGraph(val app: Application) {
     val sleepTimer = SleepTimer()
     val windDown = WindDown(this)
     /** Keep playing: songs added when the queue is about to end (issue #337). */
-    /** A genre's radio: 30 random songs of it, more as the queue ends (the owner, 10 Nov). Before Keep playing, which asks it. */
+    /** A genre's radio: 30 random songs of it, more as the queue ends. Before Keep playing, which asks it. */
     val genreRadio = GenreRadio(this)
     val continuousPlay = ContinuousPlay(this)
 }

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What's new after an update (the owner, 16 Nov): when it shows, and what the summary holds. */
+/** What's new after an update: when it shows, and what the summary holds. */
 class UpdateNewsTest {
     private val changelog = parseChangelog(
         """

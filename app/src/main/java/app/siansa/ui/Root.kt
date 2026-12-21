@@ -167,7 +167,7 @@ fun bottomBarStops(surface: Color): Array<Pair<Float, Color>> = arrayOf(
 fun bottomBarPadding(extra: Dp = Space.Section): Dp = LocalBottomBarPadding.current + extra
 
 /**
- * The end of a page's scroll (issue #1674; the owner, 10 Dec: Settings "don't start at the bottom of the screen"): padded
+ * The end of a page's scroll (issue #1674): padded
  * by the bars' height, so the page runs on to the screen's bottom edge behind the mini player and the tabs, and its last
  * row still scrolls up clear of them. On the scrolling column, after verticalScroll.
  */
@@ -246,13 +246,13 @@ fun SiansaRoot() {
 
     AskForNotifications()
 
-    // The floating bar (Settings › Design lab › Navigation; the owner, 4 Dec): folded into the mini player while a page scrolls
+    // The floating bar (Settings › Design lab › Navigation): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
     val floating = appSettings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
     var folded by remember { mutableStateOf(false) }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
-    // The floating bar's frosted glass (the owner, 4 Dec): the page behind it, blurred.
+    // The floating bar's frosted glass: the page behind it, blurred.
     val glass = if (floating) appSettings.floatingGlass / 100f else 0f
     val miniGlass = if (floating) appSettings.floatingMiniGlass / 100f else 0f
     val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
@@ -329,7 +329,7 @@ fun SiansaRoot() {
                                         glass = miniGlass,
                                         backdrop = backdrop.takeIf { miniGlass > 0f && canBlur },
                                         onHold = { upNextOpen = !upNextOpen },
-                                        // The mini player looks the same folded or not (the owner, 6 Dec): only the tabs hide.
+                                        // The mini player looks the same folded or not: only the tabs hide.
                                         leading = {},
                                     ))
                                 }
@@ -359,7 +359,7 @@ fun SiansaRoot() {
                         // none, so the other never shows from behind. The choice is the app's, not this screen's.
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                         val active by graph.activePlayer.state.collectAsStateWithLifecycle()
-                        // A Discover preview takes the mini player's place while it plays (the owner, 9 Dec).
+                        // A Discover preview takes the mini player's place while it plays.
                         val previewing = rememberLastPreview()
                         MiniSlotBox(app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)) { kind ->
                             when (kind) {
@@ -420,7 +420,7 @@ fun SiansaRoot() {
         val bookLoaded by graph.bookPlayer.state.collectAsStateWithLifecycle()
         LaunchedEffect(bookLoaded.book) { if (bookLoaded.book == null) bookSheet.close() }
         BackHandler(enabled = bookSheet.isOpen) { bookSheet.close() }
-        // Each player is one card that comes from, and goes to, the bottom of the screen (the owner, 5 Dec, chose
+        // Each player is one card that comes from, and goes to, the bottom of the screen (chose
         // this from two video mockups): its top edge follows the finger, its top corners round while it's on its way,
         // and it fades from see-through to solid over the first 60 % of the way, so it fades in over the mini player
         // and the bar as it passes them. The page behind dims. The mini player and the bar stay where they are.
@@ -485,7 +485,7 @@ fun NavHostController.backToTabTop(route: String) {
 }
 
 /**
- * The floating bar's bottom (the owner, 4 Dec): the [mini] player floating above the rounded [tabs], over a soft fade
+ * The floating bar's bottom: the [mini] player floating above the rounded [tabs], over a soft fade
  * of the page. [folded], the tabs fade away and the mini player slides down into their place; the bar keeps its
  * height, so pages don't move.
  */
@@ -507,14 +507,14 @@ private fun FloatingBottomBar(
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
     Column(
         Modifier
-            // No fade band behind it (the owner, 5 Dec): the page runs on behind and below the floating bar and its
+            // No fade band behind it: the page runs on behind and below the floating bar and its
             // mini player, which carry their own surfaces.
             .onGloballyPositioned { onTop(it.positionInRoot().y) }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
     ) {
-        // One player in the mini player's place, swapped with a short slide (the owner, 9 Dec); its gap goes with it.
+        // One player in the mini player's place, swapped with a short slide; its gap goes with it.
         MiniSlotBox(slot, Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (shiftPx * fold).roundToInt()) }) { kind ->
             Column {
                 mini(kind, Modifier)
@@ -544,7 +544,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
         // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Design lab › Navigation ›
-        // Mini player size; the owner, 4 Dec), its buttons without the extra touch margin, and the progress line inside
+        // Mini player size), its buttons without the extra touch margin, and the progress line inside
         // it along its bottom. It can be see-through, over the page blurred like the bar's glass.
         val slim = floating != null
         val dims = miniSize(floating?.size ?: 1f)
@@ -612,7 +612,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                         } else Modifier.clickable(onClick = onOpen),
                     )
                     .then(
-                        // The cover sits further in from the pill's round end, with room around it (the owner, 4 Dec).
+                        // The cover sits further in from the pill's round end, with room around it.
                         if (slim) Modifier.heightIn(min = dims.height).padding(start = if (dims.big) Space.Page else Space.Medium, end = Space.Small)
                         else Modifier.padding(Space.Small),
                     ),
@@ -649,7 +649,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
 /**
  * The mini player's song: its cover, and beside it the title and artist. Swiped for the next or the last song
  * ([dragged] px of a bar [barWidth] px wide), the cover stays where it is and only the words follow the finger, fading
- * as they go and never over the cover; the cover changes when the song does (the owner, 14 Nov: the whole line slid
+ * as they go and never over the cover; the cover changes when the song does (the whole line slid
  * away and the bar looked empty).
  */
 @Composable
@@ -716,7 +716,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
         MiniButton.ADD -> {
             val launch = rememberPlayLauncher()
             var picking by remember { mutableStateOf(false) }
-            // A Flow mix is saved whole, under its own name (the owner, 15 Nov); any other music adds the song.
+            // A Flow mix is saved whole, under its own name; any other music adds the song.
             val mix = graph.flow.live(state)
             IconButton(onClick = { picking = true }) { Icon(Icons.Rounded.AddCircleOutline, if (mix != null) "Save this mix as a playlist" else "Add to playlist") }
             if (picking && mix != null) {
@@ -760,7 +760,7 @@ private fun AskForNotifications() {
 }
 
 /**
- * Keeps the page as it's drawn for the floating bar's glass (the owner, 4 Dec): the whole page into [Backdrop.page],
+ * Keeps the page as it's drawn for the floating bar's glass: the whole page into [Backdrop.page],
  * and the strip at its bottom the bar floats over ([stripPx] tall) into [Backdrop.glass], blurred by [blurPx] on the
  * graphics chip. The page itself is drawn as always.
  */
@@ -771,7 +771,7 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
             drawLayer(backdrop.page)
             // The strip runs from just above the bar's top (where it was measured; the blur's reach above it, so its
             // top edge is blurred too) to the page's bottom: every page, whatever its bar or mini player's size, has
-            // the whole bar over blurred page (the owner, 5 Dec: the glass wasn't the same on every page).
+            // the whole bar over blurred page (the glass wasn't the same on every page).
             val measured = if (backdrop.barTop.isNaN()) Float.NaN else size.height - (backdrop.barTop - backdrop.pageY) + blurPx * 2f
             val strip = (if (measured.isNaN()) stripPx() else maxOf(measured, stripPx())).coerceIn(1f, size.height)
             val top = size.height - strip
@@ -815,7 +815,7 @@ enum class MiniSwipe { NEXT, PREVIOUS, RESTART, NONE }
 
 /**
  * A swipe of [moved] px on a bar [width] px wide: past a quarter left is the next song, right the one before. With no
- * song after this one ([hasNext]), a swipe left springs back, as Now playing's cover does: the owner, 11 Nov, rolled the
+ * song after this one ([hasNext]), a swipe left springs back, as Now playing's cover does: rolled the
  * dice (one song), swiped, and the music stopped with the bar left empty. With none before ([hasPrevious]), a swipe
  * right starts this song again and springs back.
  */

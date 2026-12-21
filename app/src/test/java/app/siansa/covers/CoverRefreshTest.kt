@@ -6,7 +6,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Sync all also refreshes the covers kept on the phone: stand-ins are removed, changed covers replaced (the owner, 11 Nov). */
+/** Sync all also refreshes the covers kept on the phone: stand-ins are removed, changed covers replaced. */
 class CoverRefreshTest {
     private val disc = "273a4dbd61dfbb0a12d5d8ffe780eb7a3d4d000bc9771c5411cc70ae4dfa8a1f"
 

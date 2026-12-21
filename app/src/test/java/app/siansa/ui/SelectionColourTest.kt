@@ -22,7 +22,7 @@ class SelectionColourTest {
     }
 
     /**
-     * Issue #1727 (the owner, 14 Dec 2026: "activated stuff like search bar takes on theme colour instead of accent"):
+     * Issue #1727:
      * what Material draws as on or focused (a field's line, a switch, a loading ring, a text button) is the accent.
      */
     @Test fun controlsTakeTheAccentNotTheThemesColour() {

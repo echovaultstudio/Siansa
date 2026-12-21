@@ -22,7 +22,6 @@ class QuickShortcutsTest {
         assertEquals(listOf("album/1", "album/2"), quickShortcuts(listOf(p("album/1"), p("album/2")), emptyList(), 8).map { it.route })
     }
 
-    /** The owner, 23 Nov: "no way to set number of shortcuts vertically. Its always 8… Minimum 1 maximum 4 should be doable." */
     @Test fun shortcutsAreSetInRowsFromOneToFour() {
         assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4), (1..8).map { shortcutRows(it) })
         assertEquals(4, shortcutRows(20))
@@ -34,7 +33,6 @@ class QuickShortcutsTest {
         assertEquals(QUICK_MOST, shortcutCount(8, app.siansa.data.LookVariant.THREE))
     }
 
-    /** The owner, 23 Nov: "sliders for tiles shapes with perfect text spacing". */
     @Test fun aStopSlidersLabelsSitUnderTheirStops() {
         assertEquals(listOf(0, 0, 1, 2, 3, 3), listOf(-1f, 0.4f, 0.6f, 2.2f, 2.9f, 9f).map { stopFor(it, 4) })
         // Four stops across 900: at 0, 300, 600 and 900. The middle labels are centred on theirs, the outer two kept inside.

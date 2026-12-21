@@ -1014,7 +1014,7 @@ internal fun Controls(
             Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(IconSize.Big))
         }
         var picking by remember { mutableStateOf(false) }
-        // A Flow mix is saved whole, under its own name (the owner, 15 Nov); any other music adds the song.
+        // A Flow mix is saved whole, under its own name; any other music adds the song.
         val mix = graph.flow.live(state)
         Box(Modifier.alpha(others)) { StateButton(icon = Icons.Rounded.AddCircleOutline, label = if (mix != null) "Save this mix as a playlist" else "Add to playlist", on = false, tag = "addToPlaylistButton") {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1088,7 +1088,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
         return
     }
     var saving by remember { mutableStateOf(false) }
-    // A Flow mix is named here too, and saved under its name (the owner, 15 Nov).
+    // A Flow mix is named here too, and saved under its name.
     val flowMix = graph.flow.live(state)
     if (saving) SaveAsPlaylistDialog(flowMix?.name ?: "Queue · ${java.time.LocalDate.now()}", state.queue) { saving = false }
     Column(Modifier.fillMaxSize()) {
@@ -1108,7 +1108,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
                 Icon(Icons.Rounded.AddCircle, "Save queue as playlist", tint = Color.White)
             }
         }
-        // Shape your mix (issue #649; the owner, 10 Nov): the glide bar of now playing, folded under its heading, with
+        // Shape your mix (issue #649): the glide bar of now playing, folded under its heading, with
         // the Surprises bar under it while a DJ radio plays. Its places as the glide bar's: a radio's shapes and Stop,
         // a list's own mix only Stop, or the shapes and Start when a DJ mix can start from this song.
         val radioSeed by graph.songRadio.seed.collectAsStateWithLifecycle()
@@ -1121,7 +1121,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
         val connection by graph.connection.state.collectAsStateWithLifecycle()
         val canStart = song != null && !OutsideMedia.isOutside(song.id) &&
             app.siansa.mix.DjReady.problem(settings, connection, djBeats) == null
-        // Not for a Flow mix, which is shaped on the Flow page, unless a DJ mix runs in it (the owner, 15 Nov).
+        // Not for a Flow mix, which is shaped on the Flow page, unless a DJ mix runs in it.
         djBarPlaces(settings.djBarOrder, djRadio, listMix, canStart)?.takeIf { shapeYourMixShown(flowMix != null, djRadio, listMix) }?.let { places ->
             var open by rememberSaveable { mutableStateOf(false) }
             MixShapePanel(
@@ -1177,7 +1177,7 @@ private fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit)
 
 
 /**
- * Shape your mix (issue #649; the owner, 10 Nov), in the queue: a heading that folds open on the glide bar of now
+ * Shape your mix (issue #649), in the queue: a heading that folds open on the glide bar of now
  * playing, tapped instead of slid to ([places]: start, stop or shape the mix), and, while a DJ radio plays ([surprise]
  * not null), the Surprises bar in the same design: how far the mix may stray. Folded, the heading says what's set.
  * [shape]: the mix's shape now (a DJ radio's), ringed on the bar.

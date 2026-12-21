@@ -48,7 +48,7 @@ class Scrobbler(
     private val albumArtistOf: suspend (Song) -> String? = { null },
     /**
      * The listener Siansa Beats keeps a listen under, for a song of [user]'s library ([sourceOf]): a shown user's song is
-     * their listen, not the user in use's (issue #1624; the owner, 9 Dec: Kids' plays make Kids' mixes).
+     * their listen, not the user in use's (issue #1624; Kids' plays make Kids' mixes).
      */
     private val listenerOf: (user: Int) -> String = { BeatsListens.listener(settings.current) },
 ) {
@@ -120,7 +120,7 @@ class Scrobbler(
 
     /**
      * The listener went on to another song by hand, [listenedMs] into [song], before it counted as a listen: a skip,
-     * which Siansa Beats' mixes go by (0.64; the owner, 22 Nov). Sent with the listens, and kept like them while it
+     * which Siansa Beats' mixes go by (0.64). Sent with the listens, and kept like them while it
      * can't be reached. A song that ended by itself, or one given up within a second, is no skip.
      */
     fun skipped(song: Song, startedAtMs: Long, listenedMs: Long) {
@@ -221,7 +221,7 @@ fun scrobbleTargets(s: app.siansa.data.AppSettings): Set<String> = buildSet {
 /**
  * These settings with the listen server (ListenBrainz or Koito) set to [url] and [token], as "Test and save" keeps
  * them. An empty token takes the server away and switches sending off. A new one switches sending on the first time
- * only: changing the address or token later leaves "Send listens" as it was set (the owner, 11 Nov: saving switched it
+ * only: changing the address or token later leaves "Send listens" as it was set (saving switched it
  * back on, and an emptied token couldn't be saved at all).
  */
 fun app.siansa.data.AppSettings.withListenServer(url: String, token: String): app.siansa.data.AppSettings =

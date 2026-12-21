@@ -120,8 +120,7 @@ fun SearchScreen(nav: NavController) {
     val history by graph.searchHistory.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.searchHistory.all() }
     val recent = oneSearchList(history.orEmpty())
-    // Search and Discover share one bar while Discover is on (issue #1612; the owner, 8 Dec: "just have one bar saying
-    // search and discover separately"; "swiping left should switch to discover and right back to search"). Search
+    // Search and Discover share one bar while Discover is on (issue #1612: a swipe left goes to Discover, right back to Search). Search
     // opens on Search from the bottom bar ([SearchReset.open]); Back from a page opened on Discover comes back to it.
     val discoverOn = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
     var discover by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +146,7 @@ fun SearchScreen(nav: NavController) {
         }
     }
     val onDiscover = discover && discoverOn
-    // Search and Discover side by side (issue #1618; the owner, 8 Dec: "one fluid motion… swipe fully through the animation"): the
+    // Search and Discover side by side (issue #1618): the
     // page follows the finger and settles on whichever is nearer, as any swipe between pages does.
     // Opened straight on Discover when that's what was asked for (Home's "artists for you"), with no slide.
     val pager = rememberPagerState(initialPage = if (discoverOn && (onDiscover || toDiscover)) 1 else 0) { if (discoverOn) 2 else 1 }
@@ -246,8 +245,7 @@ fun SearchScreen(nav: NavController) {
 
     Screen(title = "Search", nav = null) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
-            // The bar stays where it is while the pages slide under it (issue #1620; the owner, 9 Dec: "the search bar
-            // should be static, and the discover chip should expand within the search bar upon swiping"): its Discover
+            // The bar stays where it is while the pages slide under it (issue #1620): its Discover
             // pill grows and fills with how far the swipe has come.
             SearchBox(
                 query, { query = it }, active,
@@ -343,8 +341,8 @@ internal fun SearchBox(
             value = query,
             onValueChange = onQuery,
             modifier = modifier.fillMaxWidth().testTag("searchField"),
-            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is (the
-            // owner: "make sure the text in search bar isn't cut off").
+            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is, so it
+            // is never cut off.
             placeholder = { FittingHint(SEARCH_HINTS) },
             leadingIcon = {
                 if (active) {

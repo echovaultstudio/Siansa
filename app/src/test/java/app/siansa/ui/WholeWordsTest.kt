@@ -48,7 +48,7 @@ class WholeWordsTest {
     }
 
     @Test fun shortWordsStayWithTheirNeighbours() {
-        // The owner, 21 Nov: "New for / you" and "Drum n / Bass" on the pictures.
+        // and "Drum n / Bass" on the pictures.
         val nb = '\u00A0'
         assertEquals("Easy Drum${nb}n${nb}Bass", keepTogether("Easy Drum n Bass"))
         assertEquals("New for${nb}you", keepTogether("New for you"))
@@ -60,7 +60,7 @@ class WholeWordsTest {
 
     @Test fun piecesHeldTogetherAreMeasuredWhole() {
         // On a phone \s matched the no-break space, so "On repeat" was measured as "On" and "repeat" and broke inside
-        // a word ("On re / peat", the owner, 21 Nov).
+        // a word ("On re / peat").
         assertEquals(listOf("On\u00A0repeat"), words(keepTogether("On repeat")))
         assertEquals(listOf("Easy", "Drum\u00A0n\u00A0Bass"), words(keepTogether("Easy Drum n Bass")))
     }

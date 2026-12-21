@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What the TV app keeps on the TV: the owner's SHIELD warned that its storage was low. The TV app had the phone's
+ * What the TV app keeps on the TV: a SHIELD warned that its storage was low. The TV app had the phone's
  * 2 GB of songs and 500 MB of covers, and every animated cover it had played, for good.
  */
 class StorageBudgetTest {

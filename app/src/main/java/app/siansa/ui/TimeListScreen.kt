@@ -31,8 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * One of Your listening's lists as a page of songs (issue #1343; the owner, 23 Nov: "clicking on them should open a
- * playlist page with songs for that day or year"): its name and when it's from, Play and Create memory, and its songs,
+ * One of Your listening's lists as a page of songs (issue #1343): its name and when it's from, Play and Create memory, and its songs,
  * most played first. From the card kept on the phone, so it opens at once and holds exactly what the card showed.
  */
 @Composable

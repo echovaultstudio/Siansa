@@ -25,8 +25,7 @@ enum class RowKind {
 }
 
 /**
- * Which of a row's cog choices do something for the row as it's set (the owner, 30 Nov: "clickable values not leading
- * to the expected results"). The cog used to offer Title, Descriptions, Pictures and Colour for every look, though a
+ * Which of a row's cog choices do something for the row as it's set. The cog used to offer Title, Descriptions, Pictures and Colour for every look, though a
  * Play button shows none of them and an album has no mosaic to choose. Each was measured on 30 Nov by drawing every
  * look with every choice and comparing the pictures; the rows Home draws its own way were read. A choice is left out
  * only where it's known to change nothing: in doubt it stays.
@@ -54,7 +53,7 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
 /**
  * [section]'s choices as [look] in [variant] (the look's own layout, the first when null), with [picture] chosen;
  * [beats] when Siansa Beats fills the row. [look] is the row's card type as shown ([HomeLook.of]): there's no "As it
- * is" (the owner, 30 Nov), so a row that comes as Tiles has what Tiles has.
+ * is", so a row that comes as Tiles has what Tiles has.
  */
 fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
     // What it's made of, when the section doesn't say: one of your cards is songs or albums (a cover each), or mixes.

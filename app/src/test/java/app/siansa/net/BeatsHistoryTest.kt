@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The listening history read back from Siansa Beats (the owner, 12 Nov): with listens going to Siansa Beats alone,
+ * The listening history read back from Siansa Beats: with listens going to Siansa Beats alone,
  * the Time machine, the reports, Rediscover and the taste profile read it there.
  */
 class BeatsHistoryTest {

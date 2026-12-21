@@ -8,8 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The TV's mixes are Siansa Beats' only (issue #1670; the owner, 10 Dec: "We only leave the mixes made by beats. No
- * custom mixes daily mixes on tv or flow").
+ * The TV's mixes are Siansa Beats' only (issue #1670).
  */
 class TvBeatsMixesOnlyTest {
     private fun source(name: String) =

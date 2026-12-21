@@ -1,7 +1,7 @@
 package app.siansa.net
 
 /**
- * A Siansa Beats mix's own cover (Siansa Beats 0.85; the owner, 7 Dec: "allow Siansa Dev to show the new AI images"):
+ * A Siansa Beats mix's own cover (Siansa Beats 0.85):
  * a picture Siansa Beats draws for the mix, from a design its AI service made or one it made itself.
  *
  * A mix says where its cover is as a path at Siansa Beats ("api/mixes/cover/<key>?user=&v="). Here that's a cover id

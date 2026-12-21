@@ -12,7 +12,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 
 /**
- * A radio kept as a favourite (the owner, 10 Nov): a sound, mood or genre radio, or "More like" a playlist, by the page
+ * A radio kept as a favourite: a sound, mood or genre radio, or "More like" a playlist, by the page
  * that opens it ([route], "radio/mood/happy"), with its name and its cover's two colours (ARGB) for Your Library and
  * Home.
  */

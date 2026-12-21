@@ -48,8 +48,7 @@ import app.siansa.offline.offlineItem
 import kotlinx.coroutines.launch
 
 /**
- * Where an album's download is, for its line in [AlbumActions] and under the album page's title (issue #1331, the
- * owner, 25 Nov: Download moved into the album's ⊕): not chosen, on its way ([done] of [total]), or all on the phone.
+ * Where an album's download is, for its line in [AlbumActions] and under the album page's title (issue #1331, Download moved into the album's ⊕): not chosen, on its way ([done] of [total]), or all on the phone.
  */
 internal data class AlbumDownload(val chosen: Boolean, val done: Int, val total: Int) {
     val all: Boolean get() = chosen && total > 0 && done >= total
@@ -101,7 +100,7 @@ internal fun AlbumActions(
         Spacer(Modifier.height(Space.Medium))
         if (stars != null) {
             HorizontalDivider()
-            // Your rating right in the sheet (the owner's list, 25 Nov): a tap gives that many stars, a tap on the rating
+            // Your rating right in the sheet (the list): a tap gives that many stars, a tap on the rating
             // it has takes it off, as for songs.
             Row(
                 Modifier.fillMaxWidth().padding(start = Space.Section, end = Space.Page, top = Space.Small, bottom = Space.Small).testTag("albumRating"),

@@ -34,7 +34,7 @@ class PlayingAsTest {
         assertEquals(PlayingAs("Same as the file", "From the song cache on this phone", differs = false), of(cached = true, wifi = false))
     }
 
-    /** The owner, 16 Nov: the song cache off, a song loaded ahead said "From the song cache". */
+    /** The song cache off, a song loaded ahead said "From the song cache". */
     @Test fun withTheSongCacheOffASongLoadedAheadSaysSo() {
         assertEquals(PlayingAs("Same as the file", "Loaded ahead · plays from this phone", differs = false),
             PlayingAs.of(null, null, 0, cached = true, wifi = true, cacheOn = false))
@@ -57,7 +57,6 @@ class PlayingAsTest {
         assertEquals("Unknown" to null, PlayingAs.file(null, null, 0))
     }
 
-    /** The owner, 23 Nov: "actually show what's being played, whether it's resampled or not. Because even in DJ mix it says playing same as file". */
     @Test fun itSaysWhatThePhoneDoesWithTheSound() {
         fun heard(hz: Int?, untouched: Boolean = false, blended: String? = null, opus: Int = 0, download: Int? = null, device: String? = null) =
             PlayingAs.of(device, download, opus, cached = false, wifi = true, cacheOn = true, fileHz = hz, untouched = untouched, blended = blended)

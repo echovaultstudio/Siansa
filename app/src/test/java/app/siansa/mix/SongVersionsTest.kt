@@ -27,7 +27,7 @@ class SongVersionsTest {
     }
 
     @Test fun inADjMixARemixIsTheSameSongAgain() {
-        // The owner, 5 Dec: "Free" then "Free (Hoax Remix)" in one mix.
+        // then "Free (Hoax Remix)" in one mix.
         assertEquals("free", SongVersions.root("Free"))
         assertEquals("free", SongVersions.root("Free (Hoax Remix)"))
         assertEquals("free", SongVersions.root("Free - VIP"))
@@ -37,7 +37,7 @@ class SongVersionsTest {
     }
 
     /**
-     * Who's featured is the same song on another release (the owner, 6 Dec: "Badders", then "BADDERS feat. G-REX"
+     * Who's featured is the same song on another release (then "BADDERS feat. G-REX"
      * straight after it in a DJ mix).
      */
     @Test fun featuringIsTheSameSong() {

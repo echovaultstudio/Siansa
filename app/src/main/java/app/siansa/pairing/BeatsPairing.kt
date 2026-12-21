@@ -6,8 +6,7 @@ import java.net.URLEncoder
 import java.security.SecureRandom
 
 /**
- * Adding a TV or a phone to Siansa Beats (issues #1695, #1701; the owner, 11 Dec: "make sure adding the devices over
- * network is 100% secure"). The device makes a key pair for one code ([newKeys], EC P-256; the private half never
+ * Adding a TV or a phone to Siansa Beats (issues #1695, #1701). The device makes a key pair for one code ([newKeys], EC P-256; the private half never
  * leaves it) and opens or shows Siansa Beats' own page, `<beats>/add-tv?code=<claim code>&pk=<public key>&name=<name>`.
  * Signed in there, Add has Siansa Beats (0.97) make the device a key of its own, encrypted to that public key (an
  * ephemeral ECDH key, HKDF-SHA256, AES-GCM), and keep it for the device, which asks for it at [claimPath] and opens it

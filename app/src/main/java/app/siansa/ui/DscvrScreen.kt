@@ -169,7 +169,7 @@ internal fun makeVibe(
 internal fun vibeMakingBusy(): Boolean = VibeMaking.busy.collectAsStateWithLifecycle().value
 
 /**
- * Flow (issue #339, renamed in #369; the mood pad, the owner's pick of 15 Nov): say what you want to hear, or shape
+ * Flow (issue #339, renamed in #369; the mood pad): say what you want to hear, or shape
  * it: drag the pad's dot for the mood, pick sounds and genres with +, choose whose music. The page takes the mood's
  * colour, and the arrow beside the words makes the vibe and plays it. Recent vibes below (the last five, plus
  * pinned ones), each one tap from playing again, and each can be renamed or deleted.
@@ -192,7 +192,7 @@ fun DscvrScreen(nav: NavController) {
     LaunchedEffect(Unit) { graph.savedVibes.all() }
     var renaming by remember { mutableStateOf<SavedVibe?>(null) }
 
-    // One player (the owner, 15 Nov): nothing of Flow's own stands in the mini player's place. The arrow beside the
+    // One player: nothing of Flow's own stands in the mini player's place. The arrow beside the
     // words starts the mix, with or without words, and puts the keyboard away.
     val focus = LocalFocusManager.current
 
@@ -251,7 +251,7 @@ fun DscvrScreen(nav: NavController) {
                         tuning, look, hold,
                         onChange = { flow.set(it, settled = false) },
                         onSettled = { flow.set(flow.tuning.value, settled = true) },
-                        // The owner, 15 Nov: say right under the pad that it also steers a vibe that's playing.
+                        // Says right under the pad that it also steers a vibe that's playing.
                         padNote = FLOW_PAD_NOTE,
                         modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium),
                     )
@@ -287,7 +287,7 @@ internal fun flowLiveLine(name: String, steering: Boolean): String =
 /**
  * The mood's colour glowing down from the top of the page, behind everything: all of it at the top, none at its end,
  * on [GlassBar.colour]'s curve in many dithered steps under the same grain as the title bar's wash, so it shows no
- * lines (the owner, 15 Nov: a plain radial fade did).
+ * lines (a plain radial fade did).
  */
 @Composable
 private fun MoodGlow(look: MoodLook) {
@@ -301,7 +301,7 @@ private val MOOD_GLOW = 320.dp
 
 /**
  * "Or say it" (issue #369): the words for a vibe in one pill, and the round arrow at its end that plays the vibe, as
- * does the keyboard's Go. The arrow is how a vibe starts, with words or with only the mood and picks (the owner, 15 Nov).
+ * does the keyboard's Go. The arrow is how a vibe starts, with words or with only the mood and picks.
  */
 @Composable
 private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy: Boolean, onGo: () -> Unit, modifier: Modifier = Modifier) {
@@ -432,7 +432,7 @@ fun VibeScreen(nav: NavController, id: String) {
     var retuning by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var savedAs by rememberSaveable { mutableStateOf<String?>(null) }
-    // What's picked: the AI's own sounds and mine, never a fixed list (the owner, 11 Nov; picked with +, 15 Nov).
+    // What's picked: the AI's own sounds and mine, never a fixed list (picked with +, 15 Nov).
     val shown = tuning ?: vibe?.tuning ?: VibeTuning()
     val hold = remember { MoodHold() }
     val look = rememberMoodLook(shown, hold)
@@ -473,7 +473,7 @@ fun VibeScreen(nav: NavController, id: String) {
         songs = if (vibes == null) null else vibe?.songs.orEmpty(),
         error = if (vibes != null && vibe == null) "This vibe is no longer kept" else null,
         cover = { m -> GeneratedCover(vibe?.shownTitle ?: "", colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         // Rename or delete the vibe (issue #369).

@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Flow's mood pad in words and colour (the owner's pick, 15 Nov: "Mood pad" with the many-coloured palette). One
+ * Flow's mood pad in words and colour (the pick: "Mood pad" with the many-coloured palette). One
  * finger sets energy (up) and speed (right); the pad, the picks and Play take the colour of where it is, and a name
  * says what that mood is. Sounds and genres are picked from a list with +, never suggested: each pick is "more" or
  * "less" of it. Everything here is plain numbers and words, so it's tested without a screen.

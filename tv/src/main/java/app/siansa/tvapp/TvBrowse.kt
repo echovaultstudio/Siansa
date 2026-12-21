@@ -149,7 +149,7 @@ fun TvLibrary() {
             // (issue #949): laying it out froze a SHIELD for seconds.
             if (settings.soundReady) {
                 item { TvPillDivider() }
-                // Named as on the phone (the owner, 14 Nov): "Your sound" is Home's mix; this page is about your library's sound.
+                // Named as on the phone: "Your sound" is Home's mix; this page is about your library's sound.
                 item { TvButton("Sonic fingerprint", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
             }
             // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
@@ -358,7 +358,7 @@ internal fun removeQuestion(name: String, onPhone: Boolean): String =
     if (onPhone) "Delete “$name”? It's only kept here, so it's gone for good. The songs stay in your library."
     else "Remove “$name” from Siansa? It stays on your server."
 
-/** Your liked songs as a page (the owner, 14 Nov): Play, Shuffle and the songs, as on the phone. */
+/** Your liked songs as a page: Play, Shuffle and the songs, as on the phone. */
 @Composable
 fun TvLiked() {
     val graph = LocalGraph.current
@@ -397,7 +397,7 @@ fun TvMix(id: String) {
 
 /**
  * An artist: their picture and buttons, then a row for each kind of release and similar artists, one under the other.
- * No top songs (issue #1685; the owner, 11 Dec: "showing it involves to much scrolling getting to the albums"): down
+ * No top songs (issue #1685): down
  * from the buttons goes straight to the releases.
  */
 @Composable
@@ -512,7 +512,7 @@ private fun CollectionPage(
                 horizontalArrangement = Arrangement.spacedBy(Space.Large),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Always the still cover: the TV doesn't play animated covers (the owner, 14 Nov: they cost it too much).
+                // Always the still cover: the TV doesn't play animated covers (they cost it too much).
                 Cover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text(title, style = TextStyles.Headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
@@ -591,7 +591,7 @@ fun SongList(songs: List<Song>, shortcut: Shortcut? = null, header: (@Composable
 }
 
 /**
- * Songs that sound like one song (the owner, 14 Nov): the list itself, under a small band in the colour of the song's
+ * Songs that sound like one song: the list itself, under a small band in the colour of the song's
  * cover with the cover small at its side, and Play and Shuffle as pills. The phone's page opened here had the cover as
  * large as an album's.
  */

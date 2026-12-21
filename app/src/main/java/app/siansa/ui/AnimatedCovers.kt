@@ -432,7 +432,7 @@ fun BigCover(coverId: String?, albumId: String?, modifier: Modifier, shape: Shap
     }
     val small = @Composable { Cover(coverId, SMALL_COVER, Modifier.fillMaxSize(), shape) }
     val key = picked?.first
-    // Cleared by hand (hold an album's cover, the owner, 21 Nov): an animation is started again from the server.
+    // Cleared by hand (hold an album's cover): an animation is started again from the server.
     val clearedAll by app.siansa.covers.CoverCache.cleared.collectAsStateWithLifecycle()
     val cleared = own?.let { clearedAll[app.siansa.covers.CoverVersions.cacheId(it)] } ?: 0
     androidx.compose.runtime.key(cleared) { when (val k = if (own == null) AnimatedCovers.Kind.Still else picked?.second) {

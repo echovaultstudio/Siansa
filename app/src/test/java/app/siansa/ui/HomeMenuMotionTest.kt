@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * How Home's menu comes into the top row (the owner, 12 Nov): one spring, the chips shrinking away and the pills growing in
+ * How Home's menu comes into the top row: one spring, the chips shrinking away and the pills growing in
  * one after another, nothing taller than the chips.
  */
 class HomeMenuMotionTest {

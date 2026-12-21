@@ -34,7 +34,7 @@ data class CoverSwatch(val color: Color, val population: Int)
  * controls and text.
  *
  * The colour is the one that fills most of the cover, as much as its liveliest (issue #994): a sepia cover with a red
- * light in it is tan, not red, and a muted colour stays muted. It's calmed rather than livened (the owner, 10 Nov):
+ * light in it is tan, not red, and a muted colour stays muted. It's calmed rather than livened:
  * never more than [MOST_SATURATION], and a little less than the cover's own ([CALM]), so a bright blue cover gives a
  * steel blue that sits with it rather than a loud one. A cover in black, white and grey gets silver, from its
  * own greys: the theme's amber came from nowhere on it. Only a cover that couldn't be read keeps the theme's colour.
@@ -51,7 +51,7 @@ object DynamicAccent {
     const val MOST_SATURATION = 0.45f
 
     /**
-     * A colour is never more saturated than this many times its chroma (the owner, 14 Nov: a grey photo with a blue tint
+     * A colour is never more saturated than this many times its chroma (a grey photo with a blue tint
      * gave a steel blue Play). The saturation of a near grey, dark or light, is high on paper though it hardly has a
      * colour; its chroma says how much colour it really has.
      */
@@ -182,7 +182,7 @@ object DynamicAccent {
     private const val OTHER_FAMILY = 1f / 6f
 
     /**
-     * The seed for a page whose header is painted in [tint] (the owner, 13 Nov: an artist page in khaki with a steel
+     * The seed for a page whose header is painted in [tint] (an artist page in khaki with a steel
      * blue Play, the picture's sky): [seed] when it's of the header's family or either is grey, else the header's own
      * colour, so Play never clashes with the header above it.
      */
@@ -349,7 +349,7 @@ fun rememberPageColours(
     if (on && pending && coverId == null) return silver
     if (tint == null) return rememberDynamicColours(coverId, on && coverId != null, backdrop, where)
     // A page with a painted header: its colours are worked out once, from the header's colour as it will be, not from
-    // each shade it fades through (the owner, 14 Nov: Play was blue while the header was still grey, then turned to
+    // each shade it fades through (Play was blue while the header was still grey, then turned to
     // the header's family). Until the cover has been looked at, Play is the silver a page without a colour has, and
     // fades to its colour once, with the header.
     val main = rememberCoverTarget(coverId)

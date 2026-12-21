@@ -86,7 +86,7 @@ fun CardScreen(nav: NavController, id: String) {
         error = (card as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
@@ -156,7 +156,7 @@ fun CardsSettingsScreen(nav: NavController) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = { nav.navigate("settings/cards/edit/${card.id}") }) { Icon(Icons.Rounded.Edit, "Change ${card.title}") }
-                    // A copy under it with everything it has, opened to change (the owner, 26 Nov).
+                    // A copy under it with everything it has, opened to change.
                     IconButton(onClick = {
                         scope.launch {
                             val copy = graph.pinnedCards.duplicate(card.id) ?: return@launch

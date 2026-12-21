@@ -346,7 +346,7 @@ class MixGenerator(private val graph: AppGraph) {
     }
 
     /**
-     * A plan for [user] (the brief): from Siansa Beats' AI when it plans them (0.57, the owner, 18 Nov), so the phone
+     * A plan for [user] (the brief): from Siansa Beats' AI when it plans them (0.57), so the phone
      * needs no AI of its own; otherwise from the phone's AI. Both answer `{"title", "query", "description", "steer"}`.
      */
     private suspend fun askPlan(user: String): kotlinx.serialization.json.JsonObject {
@@ -372,7 +372,7 @@ class MixGenerator(private val graph: AppGraph) {
         SOUND("you-sound", "Your sound", true),
         REPEAT("you-repeat", "On repeat", false),
         DISCOVER("you-discover", "Discover for you", true),
-        // Issue #1389 (the owner, 26 Nov): the sound of what you play most, ordered by key and tempo.
+        // Issue #1389: the sound of what you play most, ordered by key and tempo.
         SMOOTH("you-smooth", "Smooth run", true),
     }
 
@@ -443,7 +443,7 @@ class MixGenerator(private val graph: AppGraph) {
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
             .filter { it.id !in skipped && it.id !in recent }
         val picked = capPerArtist(hits.map { it to it.similarity * (0.85 + Random.nextDouble() * 0.15) }, 3, 40)
-        // Named by who found it (the owner, 1 Dec: it said AudioMuse-AI with Siansa Beats in use).
+        // Named by who found it (it said AudioMuse-AI with Siansa Beats in use).
         return spreadArtists(resolveHits(picked)) to "The sound of what you play most, found by ${if (s.beatsSoundReady && app.siansa.net.BeatsSound.answers("/api/sonic_fingerprint/generate")) "Siansa Beats" else "AudioMuse-AI"}"
     }
 
@@ -552,7 +552,7 @@ class MixGenerator(private val graph: AppGraph) {
         if (!graph.settings.current.wordsReady) throw MixException("Set up AudioMuse-AI in Settings first")
         val words = text.trim()
         if (words.isEmpty()) {
-            // With nothing set either, Flow plays the middle: a mix of everything (the owner, 15 Nov: Play always plays).
+            // With nothing set either, Flow plays the middle: a mix of everything (Play always plays).
             val query = sliderQuery(tuning) ?: "music"
             return VibePlan(FlowMood.title(tuning), "Made on Flow: " + FlowMood.summary(tuning), query, emptyList(), ai = false)
         }
@@ -568,8 +568,7 @@ class MixGenerator(private val graph: AppGraph) {
     }
 
     /**
-     * The sounds to pick from on Flow: the words the sound search understands, without its genre words (the owner, 15
-     * Nov: genres were listed under Sounds too; they have their own list, from the music itself). Empty when it can't say.
+     * The sounds to pick from on Flow: the words the sound search understands, without its genre words (genres were listed under Sounds too; they have their own list, from the music itself). Empty when it can't say.
      */
     suspend fun soundsToPick(): List<String> = runCatching { soundsOf(graph.audioMuse.conceptCatalogue()) }
         .onFailure { AppLog.w("Vibe", "Couldn't load the sounds to pick from: ${it.message}") }
@@ -607,15 +606,14 @@ class MixGenerator(private val graph: AppGraph) {
      * concepts while no dial is set), re-ranked by the energy, tempo and familiar sliders (issue #339).
      */
     suspend fun vibeSongs(words: String, aiSteering: List<Steer>, set: VibeTuning, size: Int = 50): List<Song> {
-        // The traits the words ask for by name ("female vocals", "instrumental", "sad"), as if picked (Siansa Beats 0.51,
-        // the owner, 16 Nov), unless they're picked already; and the words of the traits picked, added to the search.
+        // The traits the words ask for by name ("female vocals", "instrumental", "sad"), as if picked (Siansa Beats 0.51), unless they're picked already; and the words of the traits picked, added to the search.
         // Typed words ask for moods only while Siansa Beats gives them and they're switched on under its card.
         val tuning = if (BeatsSound.traits.value && graph.settings.current.beatsFor(BeatsUse.MOODS)) withAskedTraits(set, words) else set
         val query = withTraitWords(words, tuning)
         val dials = tuning.steering()
         // The dials start at the AI's concepts, so once any is shown they say everything; before that, the AI's.
         val steering = if (set.sounds.isNotEmpty()) dials else aiSteering
-        // A genre picked comes first (the owner, 15 Nov: "more progressive metal" on a calm search got a downtempo song,
+        // A genre picked comes first (on a calm search got a downtempo song,
         // as the genre only re-ordered what the search had found): the mix is drawn from that genre's songs, the ones
         // the search likes best first, and a genre picked as "less" is left out altogether.
         val more = tuning.sounds.filter { it.genre && it.value > 0 }.map { it.term }

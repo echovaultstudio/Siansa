@@ -48,7 +48,7 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
         val todo = artists.filter { done.add(it.id) }
         val finished = java.util.concurrent.atomic.AtomicInteger()
         // New ids are handed to the screens together: one at a time, a run over the whole library copied the map and
-        // woke every screen that shows an artist 12,000 times (the owner's log, 2 Dec). A few artists (a row of Home)
+        // woke every screen that shows an artist 12,000 times (a log from use). A few artists (a row of Home)
         // still show at once.
         val found = ConcurrentHashMap<String, String>()
         val together = if (todo.size <= AT_ONCE) 1 else TOGETHER

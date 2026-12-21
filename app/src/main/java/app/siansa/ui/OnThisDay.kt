@@ -58,19 +58,19 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Home's On this day (the owner, 27 Nov: "similar to how photo apps show photos from the year before"): a row of tall
+ * Home's On this day: a row of tall
  * memory cards, each a collage of its covers, from the look back lists Your listening's card already keeps. A tap
- * opens its list, as Your listening's Look back does (the owner, 27 Nov); held, it plays. The day's card is new each
+ * opens its list, as Your listening's Look back does; held, it plays. The day's card is new each
  * morning: it has a ring.
  */
 object OnThisDay {
     /**
      * The kinds it shows, in its order: the day first, as it's the one that's new every morning; then this month a
-     * year ago, last month's recap (the owner, 1 Dec: "add a Last Month recap card") and last year.
+     * year ago, last month's recap and last year.
      */
     val KINDS = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_MONTH, TimeListKind.LAST_YEAR)
 
-    /** What each card is called in the cog, where it's shown or hidden (the owner, 1 Dec). */
+    /** What each card is called in the cog, where it's shown or hidden. */
     fun label(kind: TimeListKind): String = when (kind) {
         TimeListKind.DAY -> "A year ago today"
         TimeListKind.YEAR_AGO -> "This month last year"
@@ -88,8 +88,7 @@ object OnThisDay {
     }
 
     /**
-     * Whether there's a history On this day looks back on: Siansa Beats' or Koito's (the owner, 29 Nov: "On this day
-     * requires Siansa Beats"). Last.fm's and the phone's own are too slow or too short for a year back.
+     * Whether there's a history On this day looks back on: Siansa Beats' or Koito's. Last.fm's and the phone's own are too slow or too short for a year back.
      */
     fun hasHistory(s: app.siansa.data.AppSettings): Boolean =
         s.beatsScrobbleReady || (s.listenBrainzReady && !app.siansa.net.ListenBrainzApi.apiRoot(s.listenBrainzUrl).contains("api.listenbrainz.org"))
@@ -117,14 +116,13 @@ object OnThisDay {
             list.month?.let { "${Month.of(it).getDisplayName(TextStyle.FULL, locale)}, last year" } ?: list.title,
             songCount(list.songIds.size), "1 YEAR AGO",
         )
-        // Last month's recap (the owner, 1 Dec): its month under it, short so it fits a tall card in large text ("Nov 2026").
+        // Last month's recap: its month under it, short so it fits a tall card in large text ("Nov 2026").
         TimeListKind.LAST_MONTH.id -> Words("Last month", list.line.split(' ').let { p -> if (p.size == 2) "${p[0].take(3)} ${p[1]}" else list.line }, "LAST MONTH")
         else -> Words(list.title, songCount(list.songIds.size), "LAST YEAR")
     }
 
     /**
-     * What [list]'s card pictures: its artists' pictures when [artists] (the owner, 27 Nov: "allow choosing via toggle
-     * to show artist or album images") and it has artists in the library, else its album covers.
+     * What [list]'s card pictures: its artists' pictures when [artists] and it has artists in the library, else its album covers.
      */
     fun pictures(list: TimeCardList, artists: Boolean): Pictures {
         val faces = if (artists) list.artists.filter { it.id != null || it.coverArt != null }
@@ -158,7 +156,7 @@ object OnThisDay {
 
     /**
      * What [list]'s card shows for [of]: its covers, its artists when it has them in the library (else its covers),
-     * or with Colour no pictures at all (the owner, 29 Nov: "albums or artists or new one, colour").
+     * or with Colour no pictures at all.
      */
     fun shown(list: TimeCardList, of: MemoryOf): Pictures =
         if (of == MemoryOf.COLOUR) Pictures(emptyList(), round = false) else pictures(list, artists = of == MemoryOf.ARTISTS)
@@ -175,8 +173,7 @@ object OnThisDay {
     fun isNew(list: TimeCardList, seen: Boolean = false): Boolean = list.kind == TimeListKind.DAY.id && !seen
 
     /**
-     * Whether the day's card was opened or played today (the owner, 27 Nov: "new label should disappear once it has been
-     * clicked on once"): [seenDay] is the day of the card last opened, [cardDay] the card's own; a new card is new again.
+     * Whether the day's card was opened or played today: [seenDay] is the day of the card last opened, [cardDay] the card's own; a new card is new again.
      */
     fun seen(seenDay: String?, cardDay: String?): Boolean = cardDay != null && seenDay == cardDay
 }
@@ -198,7 +195,7 @@ fun OnThisDayRow(
     seen: Boolean = false,
     mood: Boolean = false,
     playButton: Boolean = true,
-    // Its title, "On this day": off leaves only the gap above the row, as every other row's (the owner, 30 Nov).
+    // Its title, "On this day": off leaves only the gap above the row, as every other row's.
     title: Boolean = true,
 ) {
     if (lists.isEmpty()) return
@@ -235,7 +232,7 @@ private val LocalMemoryLook = androidx.compose.runtime.staticCompositionLocalOf 
 val LocalMemoryMoodPaint = androidx.compose.runtime.staticCompositionLocalOf<@Composable (TimeCardList) -> PicturePaint?> { { rememberMoodPaint(it.songIds) } }
 
 /**
- * A card's colours and its mood's name. By mood (the owner, 29 Nov: "show gradient colour according to mood") from how
+ * A card's colours and its mood's name. By mood from how
  * its songs sound, when that's known; else the colours of its kind, and no name. [glow] is a second bright colour, for
  * a card that's colour alone.
  */
@@ -256,7 +253,7 @@ private fun memoryPaint(list: TimeCardList): MemoryColours {
 private const val GLOW_TURN = 38f
 
 /**
- * Colour alone (the owner, 29 Nov: "for colour use a nice gradient to either match mood or default"): over the card's
+ * Colour alone: over the card's
  * own gradient, a soft light of its colour from the top left and of its second colour from the right.
  */
 @Composable
@@ -274,7 +271,7 @@ private fun pictureShape(round: Boolean): androidx.compose.ui.graphics.Shape =
     if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(MEMORY_COVER_CORNER)
 
 /**
- * On this day's styles (the owner, 27 Nov: "the 3 types from the mockup"), picked under its cog: Stories, tall cards;
+ * On this day's styles, picked under its cog: Stories, tall cards;
  * Spotlight, big cards; Wide, one wide card at a time.
  */
 enum class MemoryStyle(val id: String, val label: String, val blurb: String) {
@@ -283,14 +280,13 @@ enum class MemoryStyle(val id: String, val label: String, val blurb: String) {
     WIDE("wide", "Wide", "Wide cards, one at a time");
 
     companion object {
-        // Prints, which Spotlight took the place of (the owner, 27 Nov: "the prints look terrible"), is Spotlight.
+        // Prints, which Spotlight took the place of, is Spotlight.
         fun of(id: String?): MemoryStyle = if (id == "prints") SPOTLIGHT else entries.firstOrNull { it.id == id } ?: STORIES
     }
 }
 
 /**
- * How a card's pictures sit (the owner, 29 Nov: "I like this sort of gradient colour look. Any way to simplify the
- * pictures… 2 options maybe"): [PHOTO], the most played alone, fading into the card; [COLLAGE], several, each style
+ * How a card's pictures sit: [PHOTO], the most played alone, fading into the card; [COLLAGE], several, each style
  * its own way (Stories scattered, Spotlight as bubbles, Wide fanned).
  */
 enum class MemoryPicture(val id: String, val label: String) {
@@ -369,9 +365,8 @@ private val WIDE_PHOTO = 210.dp
 private const val WIDE_PHOTO_SOLID = 0.6f
 
 /**
- * Spotlight (the owner, 27 Nov, in place of Prints: "sleek"): a big card at a time, the next peeking in. As a Photo,
- * the most played fills its top and fades into it (the owner, 29 Nov: "the largest spotlight card doesn't look good",
- * of the giant circle); as a Collage, bubbles of three sizes with its date huge and faint behind them. At its foot
+ * Spotlight: a big card at a time, the next peeking in. As a Photo,
+ * the most played fills its top and fades into it (of the giant circle); as a Collage, bubbles of three sizes with its date huge and faint behind them. At its foot
  * what it is, its name, and who's on it.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -421,8 +416,8 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
 private val SPOT_CIRCLES = listOf(Place(0, 22.dp, 34.dp, 150.dp), Place(1, 150.dp, 108.dp, 92.dp, edge = true), Place(2, 96.dp, 168.dp, 60.dp, edge = true))
 
 /**
- * Wide: a wide card, the date at the top left, words at its foot and Play beside them (unless the cog hides it: the
- * owner, 29 Nov). As a Photo, the most played fills its right side and fades in; as a Collage, three fanned there.
+ * Wide: a wide card, the date at the top left, words at its foot and Play beside them (unless the cog hides it).
+ * As a Photo, the most played fills its right side and fades in; as a Collage, three fanned there.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -529,7 +524,7 @@ private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Uni
 }
 
 /**
- * A memory's tap: it opens its list and plays when held, or the other way round with Play on tap on (the owner, 27 Nov).
+ * A memory's tap: it opens its list and plays when held, or the other way round with Play on tap on.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

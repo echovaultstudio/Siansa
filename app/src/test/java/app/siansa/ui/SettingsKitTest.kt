@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The settings pages' shared controls (the owner, 6 Dec: "defined selectors that remain global"): a choice of a few
+ * The settings pages' shared controls: a choice of a few
  * is a bar when its names fit on a line and a list from the bottom when they don't, several are chips, and a group
  * is a heading over one card.
  */

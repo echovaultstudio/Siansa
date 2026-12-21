@@ -9,13 +9,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Song ends heard off their grid go to Siansa Beats to be fixed once (0.80, the owner, 5 Dec). */
+/** Song ends heard off their grid go to Siansa Beats to be fixed once (0.80). */
 class GridReportsTest {
     private val outro = BeatEnd(bpm = 125.7, beatMs = 351_900.0, barMs = 351_900.0, rhythm = 1f, steady = 1f)
     private val intro = BeatEnd(bpm = 125.7, beatMs = 500.0, barMs = 500.0, rhythm = 1f, steady = 1f)
 
     @Test fun onlyAnEndHeardOffItsGridIsReported() {
-        // The owner's mix, 5 Dec: Music People's kicks +33 ms over 68, Skyfall's +0 over 17.
+        // The mix: Music People's kicks +33 ms over 68, Skyfall's +0 over 17.
         val reports = GridReports.of("music-people", GridCheck.Side(68, 33), outro, "skyfall", GridCheck.Side(17, 0), intro)
         assertEquals(listOf(GridReports.Report("music-people", "skyfall", "outro", 33, 68, 351_900.0)), reports)
         // Both off: each at its own end, the other as its partner.

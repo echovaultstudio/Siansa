@@ -5,7 +5,7 @@ import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The speed log (issue #1676; the owner, 10 Dec: "Switching screens and navigation felt laggy" on the TV): what each
+ * The speed log (issue #1676 on the TV): what each
  * screen switch and each press of the remote costs, written to the log while it's on, so a report says where the time
  * goes instead of that it's slow.
  *

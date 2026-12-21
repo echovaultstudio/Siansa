@@ -75,7 +75,7 @@ data class BeatEnd(
 
     /**
      * How beat-driven an end has to be to blend beat on beat: with Siansa Beats' lock ([lockMs]) the rhythm is
-     * measured inside it, and a stricter bar holds (the owner, 9 Nov: a mix-CD track at 56 % trainwrecked).
+     * measured inside it, and a stricter bar holds (a mix-CD track at 56 % trainwrecked).
      */
     val minRhythm: Float get() = if (lockMs != null) BeatMatch.MIN_LOCKED_RHYTHM else BeatMatch.MIN_RHYTHM
 

@@ -185,7 +185,7 @@ object Streaming {
 
     /**
      * The Opus 320 conversion for a TV or speaker (issue #114): Navidrome's "opus audio" profile, Opus in Ogg, which
-     * Chromecast and Google TV play (the owner's SHIELD plays it) and many DLNA devices that list Ogg.
+     * Chromecast and Google TV play (a SHIELD plays it) and many DLNA devices that list Ogg.
      * Without an estimated length: Opus is variable, so an estimate would leave the device waiting at the end for data
      * that never comes.
      */

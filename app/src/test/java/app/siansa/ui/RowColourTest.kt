@@ -5,7 +5,7 @@ import app.siansa.data.PictureColours
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A row's one Colour (the owner, 25 Nov: "There is x2 colour selectors and its impossible to know what does what"). */
+/** A row's one Colour. */
 class RowColourTest {
     @Test fun asHomeFromItsCoverThenByMood() {
         assertEquals(

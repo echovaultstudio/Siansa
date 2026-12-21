@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * Smooth run (issue #1389; the owner, 26 Nov): songs in an order that flows, key to key and tempo to tempo, as a DJ
+ * Smooth run (issue #1389): songs in an order that flows, key to key and tempo to tempo, as a DJ
  * would play them. The same rules as Siansa Beats' own (its `smooth_chain`), for the phone's mix.
  */
 object SmoothRun {

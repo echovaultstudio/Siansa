@@ -98,7 +98,7 @@ internal fun TopBarChoice(selected: app.siansa.data.TopBarStyle, onPick: (app.si
 }
 
 /**
- * Settings › Player (the owner, 13 Nov; Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
+ * Settings › Player (Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
  * buttons under the controls, the play button's slides and grooves, the order of the DJ mix bar's places, what About
  * this song shows, and star ratings. The mini player's buttons are under Navigation since 6 Dec.
  */
@@ -290,7 +290,7 @@ fun NavBarStyleScreen(nav: NavController) {
             }
             // How a tap and a hold move you about: here with the rest of getting around the app.
             SettingsGroup("Taps and holds", tag = "taps-and-holds") {
-                // One setting for every card on Home (the owner, 27 Nov): play at once, or open first.
+                // One setting for every card on Home: play at once, or open first.
                 SwitchRow(
                     "Play on tap",
                     if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
@@ -307,7 +307,7 @@ fun NavBarStyleScreen(nav: NavController) {
 }
 
 /**
- * The bottom bar's look (the owner, 4 Dec): Classic, fixed along the bottom, or Floating, a rounded bar over the page
+ * The bottom bar's look: Classic, fixed along the bottom, or Floating, a rounded bar over the page
  * with the mini player above it; the floating bar's own settings show under it.
  */
 @Composable
@@ -373,7 +373,7 @@ internal fun NavBarChoice(
 }
 
 /**
- * The floating bar's opacity (the owner, 5 Dec: named Opacity, not Glass): from 100 %, solid black, down to the
+ * The floating bar's opacity (named Opacity, not Glass): from 100 %, solid black, down to the
  * clearest glass, the page behind it blurred. Kept as how see-through it is ([glass], 0 solid … 100 clearest), shown
  * the other way round. Saved when the slider is let go.
  */

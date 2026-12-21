@@ -9,7 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** Siansa Dev's old "How it plays" setting, still saved on the owner's phone, is ignored (issue #114). */
+/** Siansa Dev's old "How it plays" setting, still saved on a phone, is ignored (issue #114). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class CastSettingsTest {

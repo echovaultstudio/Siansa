@@ -1,7 +1,6 @@
 name: Main into dev
 
-# Every fix released on main reaches dev by itself (the owner, 15 Nov 2026: "in future main fixes also go into dev",
-# "build it guaranteed"). One way only: dev's own work never goes to main from here.
+# Every fix released on main reaches dev by itself. One way only: dev's own work never goes to main from here.
 #
 # After each CI run on main (the release's own commits are on main by then), nightly as a safety net, and by hand:
 # main is merged into dev with a merge commit and pushed with the release's deploy key, which dev's ruleset lets

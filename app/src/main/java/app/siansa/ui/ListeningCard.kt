@@ -98,8 +98,7 @@ class ListeningActions(
 )
 
 /**
- * Home's Your listening card (issues #1343, #1347; the owner, 23 Nov: "the listening card needs to have filters… Make
- * it look totally beautiful", as a drop-down where the card said "Last 30 days"): the hero card's shape in a [colour]
+ * Home's Your listening card (issues #1343, #1347, as a drop-down where the card said "Last 30 days"): the hero card's shape in a [colour]
  * of your choice with a soft glow in its corner, and a page each for your songs, artists and genres of the time picked
  * ([range]), and the look back lists. Swipe sideways or tap a name at its top. Nothing on it moves when tapped: a list
  * opens its own page of songs. Nothing when [card] has no page.
@@ -174,7 +173,7 @@ private fun listenPaint(colour: ListenColour, cover: String?): ListenPaint {
 }
 
 /**
- * A page's first line: the time it shows as a drop-down (the owner, 23 Nov: "a drop down where I circled", the line
+ * A page's first line: the time it shows as a drop-down (the line
  * that said "Last 30 days"), and where the rest is ("See all") at its right.
  */
 @Composable
@@ -395,7 +394,7 @@ private val LISTEN_MARK = 24.dp
 private val LISTEN_RING = 104.dp
 private val LISTEN_RING_WIDTH = 18.dp
 private val LISTEN_DOT = 10.dp
-// The top song big and four under it: five in all (the owner, 23 Nov).
+// The top song big and four under it: five in all.
 private const val LISTEN_SONGS = 4
 
 /** A colour for each kind of list, the same every day. */

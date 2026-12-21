@@ -20,8 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * A row's cog offers only what does something for it (the owner, 30 Nov: "clickable values not leading to the expected
- * results"). The cases are what was measured that day: every look drawn with every choice, and the pictures compared.
+ * A row's cog offers only what does something for it. The cases are what was measured that day: every look drawn with every choice, and the pictures compared.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
@@ -120,11 +119,10 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.COVER_ROWS, null, PictureStyle.AURA).colour)
     }
 
-    /** The owner, 1 Dec: "colour selection is not unanimous across different card types". */
     @Test fun oneColourListWhateverTheCardType() {
         val mono = RowColour(CardLook.AS_HOME, PictureColours.MOOD)
         val asHome = RowColour(CardLook.AS_HOME, PictureColours.COVERS)
-        // Radios as a carousel and as tiles (the owner's two screenshots: four colours and nine): the same list, all of them.
+        // Radios as a carousel and as tiles (the two screenshots: four colours and nine): the same list, all of them.
         val carousel = rowColours(rowOptions(coloured, HomeLook.CAROUSEL, null), asHome)
         val tiles = rowColours(rowOptions(coloured, HomeLook.TILES, null), asHome)
         assertEquals(RowColour.all, carousel)

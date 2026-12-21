@@ -13,8 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The accent is what Material's own controls are drawn in (issue #1727; the owner, 14 Dec 2026: "activated stuff
- * like search bar takes on theme colour instead of accent"), in the theme as the app really builds it: every
+ * The accent is what Material's own controls are drawn in (issue #1727), in the theme as the app really builds it: every
  * colour scheme, accent, background and light or dark, on that theme's own page (Gitar's review of #1728: the
  * first test used two made-up pages and never went through `SiansaTheme`).
  */

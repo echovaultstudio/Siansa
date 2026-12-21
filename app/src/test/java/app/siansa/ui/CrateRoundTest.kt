@@ -4,8 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The carousel goes round (issue #1593; the owner, 7 Dec: "infinite scroll, so it scrolls all the way to the end then
- * right back to the start").
+ * The carousel goes round (issue #1593).
  */
 class CrateRoundTest {
     @Test fun afterTheLastSleeveComesTheFirstEitherWay() {

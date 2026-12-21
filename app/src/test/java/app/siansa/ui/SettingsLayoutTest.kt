@@ -7,8 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Settings, regrouped (the owner, 13 Nov; issue #780 before; by what they do, each setting in one place, the owner,
- * 17 Nov): you and your services first, then twelve pages in four groups, each setting where you'd look for it.
+ * Settings, regrouped (issue #780 before; by what they do, each setting in one place): you and your services first, then twelve pages in four groups, each setting where you'd look for it.
  */
 class SettingsLayoutTest {
     private val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
@@ -19,7 +18,7 @@ class SettingsLayoutTest {
         // The names live in SettingsTiles, shared with the TV's Settings (issue #895); the hub lists them in order.
         val groups = Regex("""HubGroupLabel\(SettingsTiles\.(\w+)""").findAll(hub).map { it.groupValues[1] }.toList()
         assertEquals(listOf("AUDIO", "PHONE", "LOOK", "SUPPORT"), groups)
-        // One word each, no "&" (the owner, 20 Nov). Audio since 6 Dec (Music before).
+        // One word each, no "&". Audio since 6 Dec (Music before).
         assertEquals(listOf("Audio", "Phone", "Look", "Support"), listOf(SettingsTiles.AUDIO, SettingsTiles.PHONE, SettingsTiles.LOOK, SettingsTiles.SUPPORT))
         val tiles = Regex("""HubTiles\(listOf\(([^)]*)\)\)""").findAll(hub)
             .flatMap { list -> Regex("""SettingsTiles\.(\w+)""").findAll(list.groupValues[1]).map { it.groupValues[1] } }.toList()
@@ -72,7 +71,7 @@ class SettingsLayoutTest {
     private fun groups(file: String, from: String, to: String): List<String> =
         Regex("""SettingsGroup\("([^"]+)"""").findAll(source(file).substringAfter(from).substringBefore(to)).map { it.groupValues[1] }.toList()
 
-    /** Each setting on the page it's about, in a named group (the owner, 6 Dec: "every setting categorised"). */
+    /** Each setting on the page it's about, in a named group. */
     @Test fun settingsLiveWhereTheirEffectIs() {
         // Playback: everything around playback.
         assertEquals(
@@ -135,7 +134,7 @@ class SettingsLayoutTest {
     }
 
     /**
-     * One look for each kind of choice (the owner, 6 Dec: "defined selectors that remain global"): the settings pages
+     * One look for each kind of choice: the settings pages
      * build their choices from SettingsKit.kt, so none has chips, a segmented row or a drop-down of its own, and no
      * section folds.
      */
@@ -173,7 +172,7 @@ class SettingsLayoutTest {
         assertEquals("Playback", SettingsIndex.find("When the queue ends").first().page)
         assertEquals("Navigation", SettingsIndex.find("Mini player").first().page)
         assertEquals("Mixes", SettingsIndex.find("Your cards").first().page)
-        // The pages' old names still find them (one word each since the owner, 20 Nov).
+        // The pages' old names still find them (one word each now).
         assertTrue(SettingsIndex.find("feedback").any { it.page == "Help" })
         assertTrue(SettingsIndex.find("radios").any { it.page == "Mixes" })
         assertTrue(SettingsIndex.find("bottom bar").any { it.page == "Navigation" })
@@ -195,7 +194,7 @@ class SettingsLayoutTest {
     }
 
     @Test fun eachSettingLivesInOnePlace() {
-        // The owner, 17 Nov: no switch shown in two places. The Siansa Beats page only connects and links.
+        // No switch shown in two places. The Siansa Beats page only connects and links.
         val hub = source("ConnectionsHub.kt")
         assertFalse("The Beats card still has its own switches", hub.contains("BeatsUses(graph"))
         assertFalse("Use Siansa Beats for is still on its page", hub.contains("\"Use Siansa Beats for\""))

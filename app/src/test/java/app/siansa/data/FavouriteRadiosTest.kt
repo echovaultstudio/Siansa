@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Favourite radios and cards of them, and the shortcut grid look (the owner, 10 Nov). */
+/** Favourite radios and cards of them, and the shortcut grid look. */
 class FavouriteRadiosTest {
     private fun radio(route: String, at: Long = 1) = FavouriteRadio(route, route.substringAfterLast('/'), 0xFF112233, 0xFF445566, at)
 

@@ -29,7 +29,7 @@ internal fun cardLooks(card: PinnedCard): List<HomeLook> =
 internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource.BEATS) RowKind.MIXES else RowKind.ALBUMS
 
 /**
- * One of your cards' cog (the owner, 1 Dec: "custom cards need the same design as normal cards plus the extras"): the
+ * One of your cards' cog: the
  * sheet every row of Home has (Show, Look, Cards), and a part of its own, Card: its name, and its contents, which
  * opens the card's page ([onContents]; without it, on that page itself, the part is left out). Each choice is given to
  * [onChange] at once, as a row's is; a name when its line is closed or the sheet is.
