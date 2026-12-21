@@ -1410,24 +1410,36 @@ private const val PLAYER_FOOT_EASE = 0.35f
 
 /**
  * The cover's place on now playing: the [cover] or the [lyrics], changing in one fade. Both stay where they are and
- * cross: the one comes in as the other goes, with no moment where neither shows. The cover's side fades by its alpha
- * alone ([CompositingStrategy.ModulateAlpha]): drawn into no layer of its own, its shadow, outside its square, fades with
- * it instead of being cut off until the end. Each side is only there while it shows, so the hidden one takes no touch.
+ * cross: the one comes in as the other goes, with no moment where neither shows. The cover is always there and keeps
+ * the slot its own size (a square, centred as before); the lyrics lie over it at that size. The cover fades by its
+ * alpha alone ([CompositingStrategy.ModulateAlpha]): drawn into no layer of its own, its shadow, outside its square,
+ * fades with it instead of being cut off until the end. Whichever side is more than half shown lies on top and takes
+ * every touch; the other is hidden from TalkBack.
  */
 @Composable
 internal fun CoverOrLyrics(open: Boolean, lyrics: @Composable () -> Unit, cover: @Composable () -> Unit) {
     val shown by androidx.compose.animation.core.animateFloatAsState(if (open) 1f else 0f, Motion.normal(), label = "coverOrLyrics")
-    Box(Modifier.fillMaxSize()) {
-        if (shown < 1f) {
-            Box(
-                Modifier.fillMaxSize().graphicsLayer {
+    val lyricsLead = shown >= 0.5f
+    Box {
+        Box(
+            Modifier
+                .zIndex(if (lyricsLead) 0f else 1f)
+                .graphicsLayer {
                     alpha = 1f - shown
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                },
-            ) { cover() }
-        }
+                }
+                .then(if (lyricsLead) Modifier.clearAndSetSemantics { } else Modifier),
+        ) { cover() }
         if (shown > 0f) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }.testTag("coverOrLyricsLyrics")) { lyrics() }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .zIndex(if (lyricsLead) 1f else 0f)
+                    .graphicsLayer { alpha = shown }
+                    // On top, it takes every touch in its square, so none reaches the cover under it.
+                    .then(if (lyricsLead) Modifier.pointerInput(Unit) { } else Modifier.clearAndSetSemantics { })
+                    .testTag("coverOrLyricsLyrics"),
+            ) { lyrics() }
         }
     }
 }
