@@ -131,6 +131,12 @@ android {
     }
 }
 
+// Material 3 stays on 1.3.1 for now, in every configuration: 1.4 (which the Compose BOM would bring) changes how
+// buttons, the nav bar and swipes look and behave, and is a step of its own (echovaultstudio/siansa-dev#110).
+configurations.all {
+    resolutionStrategy.force("androidx.compose.material3:material3:1.3.1", "androidx.compose.material3:material3-android:1.3.1")
+}
+
 dependencies {
     // Compose, core, navigation and Coil stay here until the move to Android SDK 37 and Android Gradle
     // Plugin 9: their newer releases need both (see the GitHub issue on that migration).

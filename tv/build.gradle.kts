@@ -113,6 +113,12 @@ android {
     }
 }
 
+// Material 3 stays on 1.3.1 for now, in every configuration: 1.4 (which the Compose BOM would bring) changes how
+// buttons, the nav bar and swipes look and behave, and is a step of its own (echovaultstudio/siansa-dev#110).
+configurations.all {
+    resolutionStrategy.force("androidx.compose.material3:material3:1.3.1", "androidx.compose.material3:material3-android:1.3.1")
+}
+
 dependencies {
     // The phone app's dependencies, at the same versions (see app/build.gradle.kts and issue #23).
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
