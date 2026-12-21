@@ -73,10 +73,18 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   the pull request `record screenshots` (CI records the pictures on GitHub's runner and commits them; pictures made on
   another machine can differ by a pixel), then check the pictures in the comment it posts (each one that differs from main, before and after) in light and dark
   before asking for review. The owner approves them by merging.
-- Motion (`ui/Motion.kt`, docs/design-set.md › Motion): every toggle is `SiansaSwitch` (the knob stretches as it slides,
-  then lands round) and every pill selector glides, front edge first, then the back catches up (`PickBar`,
-  `MoodSegment`, or `rememberPillGlide` with `drawPill` for a new one). Never a Material `Switch` or segmented button:
-  `DesignSetPolicyTest` fails on them.
+- Motion kit (`ui/Motion.kt`, docs/motion.md): every animation takes its length, curve or spring from `Motion`
+  (`fast` 150 ms, `medium` 300, `slow` 500; `enter`, `exit`; the springs `drag`, `sheet`, `snappy`, `gentle`) and every
+  buzz is `rememberBuzz()`'s `tick`, `hold` or `confirm`. Never a `tween(…)`, a `spring(…)`, an easing or an animation
+  with no spec of the kit's: `MotionPolicyTest` fails on them. What the kit lacks is added to it first, in a pull
+  request of its own.
+- Controls kit (docs/controls.md): a pill is `SiansaPill` or `SiansaChip`; on or off is `SiansaSwitch` (the knob
+  stretches as it slides, then lands round); pick one is `PickBar`, or a list with `PickMark`; a checkbox only ticks
+  rows in a list. Never Material's chips, switch, radio or segmented buttons: `ControlsPolicyTest` and
+  `DesignSetPolicyTest` fail on them.
+- **A new toggle, choice bar, checkbox or pick list is added only with a review.** Each is counted in the lists in
+  `ControlsPolicyTest`: say in the pull request what it is for and why none there does that job, bring the list up
+  to date in the same pull request, and never merge it yourself. The kit's files have an owner (`.github/CODEOWNERS`).
 - Navigate and change screen state only on the main thread.
 
 ## Automatic issues

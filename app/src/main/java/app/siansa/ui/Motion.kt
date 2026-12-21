@@ -190,14 +190,20 @@ fun rememberBuzz(): Buzz {
     return remember(haptics) { Buzz(haptics) }
 }
 
-/** Whether Android's animations are on (Settings › Accessibility › Remove animations turns them off). */
+/**
+ * Whether Android's animations are on (Settings › Accessibility › Remove animations turns them off). The one place
+ * that asks: what loops or plays stands still when this is false, and Compose ends everything else at once by itself.
+ */
 @Composable
 internal fun motionOn(): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
     return remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        !animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
     }
 }
+
+/** Whether the phone's animations are off: only at an animator duration scale of 0. */
+internal fun animationsOff(animatorScale: Float): Boolean = animatorScale == 0f
 
 /** How far the knob is stretched at [progress] (0 off, 1 on) of the way across: none at the ends, most halfway. */
 internal fun knobStretch(progress: Float, most: Float): Float {

@@ -255,7 +255,9 @@ internal fun <T> PickOne(
 /**
  * The one bar to pick from, the same on every page and sheet: every choice in view, the picked one
  * filled, on the darkest surface with a hairline round it. Every choice is as tall as the tallest, so a name on two
- * lines never leaves the picked one shorter than its neighbours. [cellTag] tags each choice; the bar's own tag comes
+ * lines never leaves the picked one shorter than its neighbours, and a bar with long names is simply taller. A name
+ * that wraps breaks into lines of even length ([PickWords]). A press shows nothing of its own on a choice: the pill
+ * gliding there is the answer, in one colour from edge to edge. [cellTag] tags each choice; the bar's own tag comes
  * in [modifier], first, so it names the whole bar.
  */
 @Composable
@@ -277,20 +279,47 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
             )
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
-                    .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
-                    .padding(horizontal = Space.Tight)
+                    .selectable(selected = on, interactionSource = null, indication = null, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .padding(horizontal = Space.Tight, vertical = Space.Tight)
                     .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = words,
-                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                PickWords(label(c), words, if (on) FontWeight.Bold else FontWeight.Medium)
             }
         }
     }
 }
+
+/**
+ * The mark of a row in a list to pick one from: a ring, filled in the middle on the picked row. Every such list uses
+ * it (never Material's radio button: `ControlsPolicyTest`); the row itself is what's pressed. [roomy]: in a tap
+ * area's room, where the mark stood in a radio button's place.
+ */
+@Composable
+internal fun PickMark(on: Boolean, modifier: Modifier = Modifier, roomy: Boolean = false) {
+    Box(if (roomy) modifier.size(IconSize.TapArea) else modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+    }
+}
+
+/**
+ * A choice's name on a choice bar: in the middle, and when it takes two lines, broken so the lines are of even length
+ * (never one long line and a word left over). The bar grows to fit it.
+ */
+@Composable
+internal fun PickWords(text: String, colour: Color, weight: FontWeight) {
+    Text(
+        text,
+        style = TextStyles.Detail.medium.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading, hyphens = androidx.compose.ui.text.style.Hyphens.None),
+        fontWeight = weight, color = colour, textAlign = TextAlign.Center, maxLines = PICK_LINES, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** How many lines a choice's name may take. */
+private const val PICK_LINES = 3
 
 /** [PickOne] as a row saying what's picked; tapped, the choices come up from the bottom, the picked one marked. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,10 +358,7 @@ private fun <T> PickFromList(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
                         ) {
-                            Box(
-                                Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+                            PickMark(on)
                             Text(label(c), style = TextStyles.Body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                         }
                     }

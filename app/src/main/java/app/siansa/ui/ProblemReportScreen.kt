@@ -210,12 +210,12 @@ internal fun ReportBody(
         )
         }
         Row(
-            Modifier.fillMaxWidth().toggleable(value = repeated, enabled = logging, role = Role.Checkbox, onValueChange = onRepeated).testTag("report-repeated"),
+            Modifier.fillMaxWidth().toggleable(value = repeated, enabled = logging, role = Role.Switch, onValueChange = onRepeated).testTag("report-repeated"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(checked = repeated, onCheckedChange = null, enabled = logging)
+            Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(Space.Small))
-            Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail)
+            SiansaSwitch(checked = repeated, onCheckedChange = null, enabled = logging)
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {

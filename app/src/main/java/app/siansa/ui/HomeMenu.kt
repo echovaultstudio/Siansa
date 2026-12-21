@@ -379,8 +379,7 @@ fun HomeMenuButton(
  */
 @Composable
 private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val still = remember { animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    val still = !motionOn()
     // Read while drawing, so a turn redraws the ring and nothing else.
     val turn = if (sync == MenuSyncRing.SYNCING && !still) {
         rememberInfiniteTransition(label = "homeMenuSync")

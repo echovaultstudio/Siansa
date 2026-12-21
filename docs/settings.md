@@ -251,6 +251,9 @@ with a one-line mini player (the progress line along its bottom) floating just a
 **Tabs**: the tabs, in their order on the bar: hold a row and drag it; tap the eye to show or hide it. Settings
 always stays. **Reset** puts them back.
 
+Tapping the tab of the page you're on takes it back to its top: Home, Your Library and Flow. On Search it clears
+the search.
+
 **Mini player**: its buttons, in order: hold a row and drag it; tap the eye to show or hide it. It starts with
 **Play or pause**, **Next song** and **Add to playlist**. With the Floating bar it also has:
 

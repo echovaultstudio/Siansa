@@ -144,26 +144,14 @@ fun ReleaseTypeTabs(
     }
 }
 
-/** One pill: filled with [fill] while chosen, glass otherwise (it sits on the picture's colour). */
+/** One release type: the pill ([SiansaPill]), filled with [fill] while chosen (it sits on the picture's colour). */
 @Composable
 private fun TypePill(text: String, active: Boolean, ink: Color, fill: Color, onFill: Color, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        selected = active,
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (active) fill else glassPillFill(ink),
-        contentColor = if (active) onFill else ink,
-        border = if (active) null else glassPillEdge(ink),
-        modifier = modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
-    ) {
-        Text(
-            text,
-            style = TextStyles.Detail.medium,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
-        )
-    }
+    SiansaPill(
+        text, onClick,
+        modifier.semantics { role = Role.Tab }.testTag(if (active) "releaseTypeTabChosen" else "releaseTypeTab"),
+        selected = active, ink = ink, chosenFill = fill, onChosenFill = onFill,
+    )
 }
 
 /** How far the pills blend out at the row's end. */

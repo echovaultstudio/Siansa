@@ -697,26 +697,10 @@ internal fun BoxScope.MoreChipsHint(scroll: ScrollState) {
 /** Songs played at once from Your Library's Songs: the tapped one and those after it. */
 private const val SONG_QUEUE = 200
 
+/** Your Library's filters and an album's tags: the pill ([SiansaPill]). A tag has the edge alone, a step below the filters. */
 @Composable
 internal fun LibraryPill(text: String, active: Boolean, outlined: Boolean = false, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        // Glass until it's chosen. A tag under Music's Albums or Artists has the edge alone, a step below the sub-chips.
-        color = if (active) Selected else if (outlined) Color.Transparent else glassPillFill(MaterialTheme.colorScheme.onSurface),
-        contentColor = if (active) OnSelected else MaterialTheme.colorScheme.onSurface,
-        // With solid pills a tag still has its line: it is all a tag has.
-        border = if (active) null else glassPillEdge(MaterialTheme.colorScheme.onSurface)
-            ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-    ) {
-        Text(
-            text,
-            style = TextStyles.Detail.medium,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small).testTag("libraryPill"),
-        )
-    }
+    SiansaPill(text, onClick, outlined = outlined, chosenFill = Selected, onChosenFill = OnSelected, selected = if (active) true else null, textTag = "libraryPill")
 }
 
 @Composable

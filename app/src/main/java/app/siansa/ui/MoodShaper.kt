@@ -298,7 +298,8 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
                     .weight(1f)
                     .height(MOOD_CHIP)
                     .clip(CircleShape)
-                    .clickable { onChoose(i) }
+                    // Nothing shows on the choice pressed: the pill gliding there is the answer.
+                    .clickable(interactionSource = null, indication = null) { onChoose(i) }
                     .semantics { role = Role.Tab; selected = on }
                     .testTag("$tag-$i"),
                 contentAlignment = Alignment.Center,

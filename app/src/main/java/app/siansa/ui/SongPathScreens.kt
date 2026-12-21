@@ -278,7 +278,7 @@ internal fun PathMoodPicker(toHere: Boolean, onMood: (PathMood) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
         PathMood.entries.forEach { mood ->
-            AssistChip(onClick = { onMood(mood) }, label = { Text(mood.label) })
+            SiansaPill(mood.label, onClick = { onMood(mood) })
         }
     }
 }

@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.ReadOnlyComposable
@@ -189,16 +191,13 @@ fun <T> GlassPickBar(value: T, choices: List<T>, label: (T) -> String, modifier:
             val words by animateColorAsState(if (on) OnAccent else ink, Motion.fast(), label = "glassPickWords")
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = CHIP_HEIGHT).clip(Corner.Round)
-                    .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .selectable(selected = on, interactionSource = null, indication = null, role = Role.RadioButton) { if (!on) onPick(c) }
                     .focusRing(Corner.Round)
-                    .padding(horizontal = Space.Small)
+                    .padding(horizontal = Space.Small, vertical = Space.Tight)
                     .then(cellTag(c).let { if (it.isEmpty()) Modifier else Modifier.testTag(it) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    color = words, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                PickWords(label(c), words, if (on) FontWeight.SemiBold else FontWeight.Medium)
             }
         }
     }
@@ -317,9 +316,47 @@ private val SKELETON_WIDTHS = listOf(IconSize.TapArea * 4, IconSize.TapArea * 3,
 
 
 /**
- * A chip to pick with, the same on every page: Material's filter chip filled and edged as the Design lab's Surfaces
- * says (glass, or the theme's solid colour), and with the theme's chosen colour when it is picked. Every chip is this
- * one: `SurfacePolicyTest` fails on a `FilterChip` written by itself.
+ * The pill: Siansa's one small rounded control with a word on it, the same size and shape on every page (Home's
+ * notices, Your Library's filters, an artist's release types, an album's genres, every chip in Settings). One line of
+ * [TextStyles.Detail] in the middle weight, [Space.Page] at its sides and [Space.Small] above and below, fully round.
+ * Not chosen, it is filled and edged as the Design lab's Surfaces says; chosen, with [chosenFill].
+ *
+ * `ControlsPolicyTest` fails on a pill or chip built any other way.
+ *
+ * [selected] null: a pill that is only pressed (a notice, a tag that opens a page). [outlined]: the edge alone, a step
+ * below the filled ones. [ink]: the colour of its word, for a pill on a picture.
+ */
+@Composable
+fun SiansaPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    iconTint: Color = Color.Unspecified,
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    chosenFill: Color = Selected,
+    onChosenFill: Color = OnSelected,
+    outlined: Boolean = false,
+    enabled: Boolean = true,
+    textTag: String? = null,
+) {
+    PillBody(onClick, modifier, selected, ink, chosenFill, onChosenFill, outlined, enabled) {
+        if (icon != null) Icon(icon, null, Modifier.size(IconSize.Small), tint = if (iconTint == Color.Unspecified) androidx.compose.material3.LocalContentColor.current else iconTint)
+        Text(
+            text,
+            style = TextStyles.Detail.medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = if (textTag != null) Modifier.testTag(textTag) else Modifier,
+        )
+    }
+}
+
+/**
+ * The pill with what a caller puts in it: a chip to pick with, which may carry an icon before or after its word. The
+ * same body, size and shape as [SiansaPill].
  */
 @Composable
 fun SiansaChip(
@@ -331,19 +368,50 @@ fun SiansaChip(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    androidx.compose.material3.FilterChip(
-        selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
-        leadingIcon = leadingIcon, trailingIcon = trailingIcon,
-        shape = Corner.Round,
-        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            containerColor = glassPillFill(ink), labelColor = ink, iconColor = ink,
-            selectedContainerColor = Selected, selectedLabelColor = OnSelected,
-            selectedLeadingIconColor = OnSelected, selectedTrailingIconColor = OnSelected,
-        ),
-        border = if (selected) null else glassPillEdge(ink),
+    PillBody(onClick, modifier, selected, MaterialTheme.colorScheme.onSurface, Selected, OnSelected, outlined = false, enabled = enabled) {
+        leadingIcon?.let { Box(Modifier.size(IconSize.Small), contentAlignment = Alignment.Center) { it() } }
+        androidx.compose.material3.ProvideTextStyle(TextStyles.Detail.medium, label)
+        trailingIcon?.let { Box(Modifier.size(IconSize.Small), contentAlignment = Alignment.Center) { it() } }
+    }
+}
+
+/** What's inside every pill: its content in a row, with the pill's own padding. Also measured for a row's height. */
+@Composable
+internal fun PillContent(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.Small),
+        content = content,
     )
 }
+
+@Composable
+private fun PillBody(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    selected: Boolean?,
+    ink: Color,
+    chosenFill: Color,
+    onChosenFill: Color,
+    outlined: Boolean,
+    enabled: Boolean,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val chosen = selected == true
+    val fill = if (chosen) chosenFill else if (outlined) Color.Transparent else glassPillFill(ink)
+    val words = (if (chosen) onChosenFill else ink).let { if (enabled) it else it.copy(alpha = PILL_OFF) }
+    // With solid pills an outlined one still has its line: it is all it has.
+    val edge = if (chosen) null else glassPillEdge(ink)
+        ?: if (outlined) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+    if (selected == null) {
+        androidx.compose.material3.Surface(onClick = onClick, modifier = modifier, enabled = enabled, shape = CircleShape, color = fill, contentColor = words, border = edge) { PillContent(content) }
+    } else {
+        androidx.compose.material3.Surface(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled, shape = CircleShape, color = fill, contentColor = words, border = edge) { PillContent(content) }
+    }
+}
+
+private const val PILL_OFF = 0.38f
 
 /**
  * The end of a row that goes on off the right edge: its last [width] fades out, the row itself and not a colour laid

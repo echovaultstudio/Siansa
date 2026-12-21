@@ -42,7 +42,9 @@ internal fun BadBlendButton(modifier: Modifier = Modifier) {
     }
     val blend = report
     if (blend == null || !LastBlend.showing(blend, now)) return
-    AssistChip(
+    // On the player, over the cover's colours: the pill with white words.
+    SiansaPill(
+        said ?: "Bad blend",
         onClick = {
             if (said == null) {
                 said = "Sending…"
@@ -52,8 +54,7 @@ internal fun BadBlendButton(modifier: Modifier = Modifier) {
                 }
             }
         },
-        label = { Text(said ?: "Bad blend") },
-        colors = AssistChipDefaults.assistChipColors(containerColor = Color.Black.copy(alpha = 0.6f), labelColor = Color.White),
         modifier = modifier.testTag("badBlend"),
+        ink = Color.White,
     )
 }

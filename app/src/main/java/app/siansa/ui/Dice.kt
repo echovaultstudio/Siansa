@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -21,7 +20,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -66,8 +64,6 @@ internal fun nextFace(current: Int, random: Random = Random): Int {
 /** The next angle at or after [degrees] where the die lies flat again (a multiple of [step]). */
 internal fun landingAngle(degrees: Float, step: Float): Float = ceil(degrees / step) * step
 
-/** Whether the phone's animations are off (animator duration scale 0): then the dice only fades. */
-internal fun animationsOff(animatorScale: Float): Boolean = animatorScale == 0f
 
 /** How long the quick tumble after a tap takes. */
 private const val QUICK_MS = 500L
@@ -78,9 +74,8 @@ private const val QUICK_MS = 500L
  */
 @Composable
 internal fun RollingDie(rolls: Int, rolling: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val buzz = rememberBuzz()
-    val reduced = remember { animationsOff(Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    val reduced = !motionOn()
     val stillRolling by rememberUpdatedState(rolling)
     var face by remember { mutableIntStateOf(5) }
     val rx = remember { Animatable(0f) }

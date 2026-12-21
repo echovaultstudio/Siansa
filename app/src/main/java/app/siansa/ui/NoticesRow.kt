@@ -198,26 +198,17 @@ internal val NOTICE_MAX_WIDTH = 280.dp
 /** One notice as a pill in Your Library's style: an icon and the text. */
 @Composable
 private fun NoticePill(notice: Notice, onOpen: () -> Unit) {
-    androidx.compose.material3.Surface(
-        onClick = onOpen,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = glassPillFill(MaterialTheme.colorScheme.onSurface),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = glassPillEdge(MaterialTheme.colorScheme.onSurface),
-        modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
-    ) {
-        NoticePillContent(noticeIcon(notice), notice.text, noticeIconColour(notice))
-    }
+    SiansaPill(
+        notice.text, onOpen,
+        Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
+        icon = noticeIcon(notice), iconTint = noticeIconColour(notice),
+    )
 }
 
 /** What's inside a notice pill; also measured, never shown, for the height of Home's menu button. */
 @Composable
 internal fun NoticePillContent(icon: ImageVector, text: String, tint: Color = Accent) {
-    Row(
-        Modifier.padding(horizontal = Space.Medium, vertical = Space.Small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-    ) {
+    PillContent {
         Icon(icon, null, Modifier.size(IconSize.Small), tint = tint)
         Text(text, style = TextStyles.Detail.medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
