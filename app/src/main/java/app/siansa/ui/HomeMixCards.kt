@@ -1,23 +1,18 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -35,88 +30,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.siansa.data.Mix
-import app.siansa.data.Song
 import app.siansa.data.cover
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+/** Makes a new Today's mix, beside its hero's Play; turning while one is being made. */
 @Composable
-internal fun HeroMix(
-    mix: Mix,
-    busy: Boolean,
-    onOpen: () -> Unit,
-    onPlay: () -> Unit,
-    onShuffle: () -> Unit,
-    onRegenerate: () -> Unit,
-    /** The song Play carries on from, when the mix was left part-way (issue #269). */
-    resume: Song? = null,
-) {
-    // Painted in the look chosen for Home's cards, from the mix's own colours or its first cover.
-    val paint = cardPaint(tileColors(mix.selectorId), mix.songs.firstOrNull()?.cover, "heroMix", songIds = mix.songs.map { it.id })
-    val white = paint.text
-    Box(
-        Modifier
-            .fillMaxWidth()
-            // The gap above it is Home's, from Arrange Home's Spacing: it had its own, whatever the slider said.
-            .padding(start = Space.Page, end = Space.Page, top = bareGap())
-            .clip(glassCardShape)
-            .cardFill(paint, glassCardShape)
-            .clickable(onClick = onOpen),
-    ) {
-        if (paint.glass) GlassBackdrop(mix.songs.firstOrNull()?.cover)
-        Column(Modifier.padding(Space.Page)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CardPicture(app.siansa.data.albumCovers(mix.songs), null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))
-                Spacer(Modifier.width(Space.Page))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (mix.aiNamed) {
-                            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(IconSize.Small), tint = white)
-                            Spacer(Modifier.width(Space.Tight))
-                        }
-                        Text("Today's mix", style = TextStyles.Detail.medium, color = paint.faint)
-                    }
-                    WholeWordsText(mix.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = white, maxLines = 3)
-                    Text(
-                        if (resume != null) "${mix.songs.size} tracks · Play carries on from ${resume.title}" else "${mix.songs.size} tracks",
-                        style = TextStyles.Small,
-                        color = paint.faint,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (mix.description.isNotBlank()) {
-                Spacer(Modifier.height(Space.Medium))
-                Text(mix.description, style = TextStyles.Detail, color = white)
-            }
-            Spacer(Modifier.height(Space.Medium))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(24.dp), color = white, strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = onRegenerate) { Icon(Icons.Rounded.Refresh, "Make a new mix", tint = white) }
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onShuffle) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = white) }
-                // ⏸ while this mix plays: a tap pauses it, or plays on (#562).
-                val graph = LocalGraph.current
-                val card = rememberCardPlay(mix.songs)
-                RoundPlayButton(card.playing, if (card.playing) "Pause" else "Play", 52.dp, 30.dp, Modifier.testTag("heroPlay")) {
-                    if (card.loaded) graph.player.togglePlay() else onPlay()
-                }
-            }
-        }
-    }
+internal fun NewMixButton(busy: Boolean, onClick: () -> Unit) {
+    val ink = androidx.compose.material3.LocalContentColor.current
+    if (busy) Box(Modifier.size(IconSize.TapArea), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(IconSize.Normal), color = ink, strokeWidth = 2.dp) }
+    else IconButton(onClick = onClick, modifier = Modifier.testTag("newMix")) { Icon(Icons.Rounded.Refresh, "Make a new mix", tint = ink) }
 }
 
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */

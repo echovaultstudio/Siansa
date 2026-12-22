@@ -58,9 +58,6 @@ val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
  */
 val LocalCardLines = compositionLocalOf { true }
 
-/** How the cards at the foot of the row's hero show their pictures: chosen apart from the hero's. */
-val LocalHeroCardPictures = compositionLocalOf { PictureStyle.AUTO }
-
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
 typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) -> Unit
 

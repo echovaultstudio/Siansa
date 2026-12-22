@@ -98,10 +98,10 @@ class BeatsCoversTest {
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
         assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
-        // Cover rows too: an album's cover, or the mix's own.
-        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.BEATS), rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, beats = true).pictures)
-        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, PictureStyle.BEATS, beats = true).colour)
-        assertFalse(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, beats = true).colour)
+        // Every type shows it, so every type offers it.
+        for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in rowOptions(HomeSection.MADE_FOR_YOU, look, null, beats = true).pictures)
+        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, PictureStyle.BEATS, beats = true).colour)
+        assertFalse(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, beats = true).colour)
         // Kept and read back as any look is.
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS), PictureStyle.parse(PictureStyle.format(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS))))
     }

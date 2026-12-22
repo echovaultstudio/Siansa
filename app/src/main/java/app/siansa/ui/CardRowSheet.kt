@@ -21,9 +21,9 @@ import app.siansa.mix.CardRow
 import app.siansa.mix.CardSource
 import app.siansa.mix.PinnedCard
 
-/** The card types one of your cards can be: every one a row has; a book card is Cover rows. */
+/** The card types one of your cards can be: every one a row has; a book card is a List. */
 internal fun cardLooks(card: PinnedCard): List<HomeLook> =
-    if (card.contents.fromBooks) listOf(HomeLook.COVER_ROWS) else HomeLook.offered(HomeSection.CARDS)
+    if (card.contents.fromBooks) listOf(HomeLook.LIST) else HomeLook.OFFERED
 
 /** What a card's row is made of, for the choices its cog has: mixes (several covers each), or a cover each. */
 internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource.BEATS) RowKind.MIXES else RowKind.ALBUMS
@@ -54,13 +54,12 @@ internal fun CardRowSheet(
         HomeSection.CARDS, r.look,
         titleShown = r.title, onTitleShown = { on -> row { it.copy(title = on) } },
         linesShown = r.lines, onLinesShown = { on -> row { it.copy(lines = on) } },
-        onPick = { look -> row { it.copy(look = look) } },
+        onPick = { look -> row { it.withLook(look) } },
         onDismiss = { named(); onDismiss() },
         gridSize = r.gridSize, onGridSize = { n -> row { it.copy(gridSize = n) } },
         coverGrid = r.coverGrid, onCoverGrid = { g -> row { it.copy(columns = g.columns, rows = g.rows) } },
         variant = r.variant, onVariant = { v -> row { it.copy(variant = v) } },
         picture = r.picture, onPicture = { p -> row { it.copy(picture = p) } },
-        heroCardPicture = r.heroCardPicture, onHeroCardPicture = { p -> row { it.copy(heroCardPicture = p) } },
         pictureColours = r.pictureColours, onPictureColours = { p -> row { it.copy(pictureColours = p) } },
         cardLook = CardLook.entries.firstOrNull { it.name == r.colour } ?: CardLook.AS_HOME, homeCardLook = homeCardLook,
         onCardLook = { look -> row { it.copy(colour = if (look == CardLook.AS_HOME) "" else look.name) } },

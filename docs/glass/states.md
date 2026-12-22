@@ -32,17 +32,17 @@ its choices go: which, under [Pictures and colours](#pictures-and-colours-what-s
 | Notices: shown or not; each Pinned, Automatic or Off; icon colours; Your own notices | The chips at the top | Kept. None, one, or more than fit (they scroll under a fade) |
 | Home menu: order of Roll the dice, Play on…, Sources, Arrange Home | The pill the round button opens | Kept |
 | The round button | Ring while the source filter hides music, dot while casting, spinning while syncing, red when a sync failed, the dice while rolling | Kept, drawn around the login's picture (a photo, or letters on a colour) |
-| Shortcuts: 2 to 8; Rows 1 to 4; Tiles: Two a row, Three a row, Big tiles, Pill chips | The Shortcuts grid | Kept: every one a glass piece |
+| Shortcuts: 2 to 8; Rows 1 to 4; Layout: Two a row, Wide with Play | Shortcuts | Each tile a glass piece, a wide card glass over its picture |
 | Play on tap | Tap plays or opens | Kept (no look) |
 | Arrange › Spacing: Tight to Airy | The gap between sections | Kept |
 | Arrange › Sections: order, hidden, Title on or off, Descriptions on or off | Each row | Kept. A card with no line under its name keeps its height |
-| Card type: Big cards, Tiles, Banner, List, Play button, Cover rows, Shortcut grid, Carousel, Cover grid | Each row's shape | Kept: all nine in the frame |
-| Per type: Style or Layout (Card, Hero, Hero and 3 or 4 cards), Size (Big, Compact, Small), Tiles (2, 4, 6, 8), Columns 2 to 6, Rows 1 to 6, One featured | The row's layout | Kept |
-| Names: Auto, Under the picture, On the picture | Tiles, Carousel, Cover grid | Kept. On the picture: on a glass strip at its foot |
+| Card type: Hero, Carousel, Tiles, Grid, List, Shortcuts | Each row's shape | Six, each for a job of its own (there were nine); a hero, a list and a wide card are the panes |
+| Per type: Layout (a hero on its own or with the next three, a grid even or with one featured), Size (Big, Small), Tiles (2, 4, 6, 8), Columns 2 or 3, Rows 1 to 6 | The row's layout | Kept |
+| Names: Auto, Under the picture, On the picture | Tiles, Carousel, Grid | Kept. On the picture: on a glass strip at its foot |
 | Pictures | What a card's picture is | Fewer: see below |
 | Picture colours | A picture's colours | Fewer: see below |
 | Colour (Home's and each row's) | A card's fill | Fewer: see below |
-| A row with one thing in it | One big card | Kept |
+| A row with one thing in it | A hero | Kept |
 | Your listening: four pages, time drop-down, its colour | The card | Kept in the frame; its colour choices follow Colour, below |
 | On this day | Its cards | Not redrawn |
 | Home's mixes: Siansa Beats or This phone | Which rows there are, the small Siansa Beats tag | Kept |

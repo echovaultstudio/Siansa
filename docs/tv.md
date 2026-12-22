@@ -95,9 +95,9 @@ answers at once: left and right move along the choices (OK picks one) or move th
   Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
   beside the name.
 - **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
-  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
-  **Cover grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
-  **Shortcut grid** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
+  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **List** (cards with the details beside the cover),
+  **Grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
+  **Shortcuts** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
   covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
@@ -206,7 +206,7 @@ the same name:
 - **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
   kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
   artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
-  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a cover grid from
+  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a grid from
   Arrange Home has at most as many columns as fit across.
 - **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:

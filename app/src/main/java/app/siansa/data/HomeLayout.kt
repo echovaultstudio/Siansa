@@ -149,53 +149,62 @@ enum class HomeSection(val id: String, val label: String) {
 }
 
 /**
- * How one of Home's rows looks (issue #655), picked with the cog under Arrange Home: one of the custom cards' looks
- * (issue #622), or Big cards. Song tiles and Album row are both a row of covers for Home's rows (their items are
- * albums, mixes, radios…), so they're one choice here: Tiles.
+ * How one of Home's rows looks (issue #655), picked with the cog under Arrange Home. Six types, each for a job of its
+ * own (docs/home-and-mixes.md): play one thing now ([BANNER], the Hero), take your time ([CAROUSEL]), look through many
+ * ([TILES]), see them all at once ([COVER_GRID], the Grid), read before you choose ([LIST]), and go back to something
+ * you know ([GRID], the Shortcuts). The TV draws four of them.
+ *
+ * There were nine: the three that did the same job as another are [kept] no more, and what's saved with one is read as
+ * the type that does that job ([now], [HomeCard]). The names and ids stay as they were, as saved rows and cards have them.
  *
  * There's no "As it is": each row comes in one of these ([default]), and a row with nothing saved shows that.
  */
 enum class HomeLook(val id: String, val label: String, val hint: String) {
-    // Home's own big cards: Today's mix with its buttons, For now's mixes, a book, a podcast.
+    /** Retired: one big card at a time. A Hero now. */
     BIG("big", "Big cards", "One big card at a time, to swipe through"),
     TILES("tiles", "Tiles", "A row of covers to swipe through"),
-    BANNER("banner", "Banner", "One wide card with the first covers and a button"),
-    LIST("list", "List", "The first five listed, the rest a tap away"),
+    BANNER("banner", "Hero", "One thing big, ready to play, and the next three under it"),
+    LIST("list", "List", "Names and lines in full, to swipe through"),
+    /** Retired: a slim card that plays the row. Shortcuts' wide card now ([LookVariant.WIDE]). */
     BUTTON("button", "Play button", "A slim card: one tap plays it, or opens it"),
+    /** Retired: covers with their details beside them. A List now. */
     COVER_ROWS("cover_rows", "Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // Any row as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
-    GRID("grid", "Shortcut grid", "Small tiles two to a row, as Shortcuts: 2 to 8 of them"),
+    GRID("grid", "Shortcuts", "Small tiles two to a row, or one wide card with Play"),
     // Siansa Beats' row of mixes, for any row.
     CAROUSEL("carousel", "Carousel", "Big covers to flick through, the one in the middle in focus"),
     // Issue #1263: the cards in a grid across the screen, each with its own picture, as many columns and
     // rows as chosen, the squares as big as the width allows.
-    COVER_GRID("cover_grid", "Cover grid", "Covers in a grid across the screen: choose its columns and rows");
+    COVER_GRID("cover_grid", "Grid", "Every cover at once, with no swiping");
+
+    /** This type, or the one that does a retired one's job. */
+    val now: HomeLook get() = when (this) { BIG -> BANNER; BUTTON -> GRID; COVER_ROWS -> LIST; else -> this }
+
+    /** Whether a row can still be this type. */
+    val kept: Boolean get() = now == this
 
     companion object {
-        /** The rows with [BIG] cards of their own: nothing else has one drawn for it. */
-        private val BIG_ROWS = setOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)
+        /** The rows that come as a Hero: one of their things is the one to play now. */
+        private val HERO_ROWS = setOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)
 
-        /** The rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
-        private val BEATS_ROWS = setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
+        /** The other rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
+        private val BEATS_ROWS = setOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
+
+        /** The types a row can be, from the biggest picture to the smallest, as its cog lists them. */
+        val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, COVER_GRID, LIST, GRID)
 
         /** The look [section] comes in; [beats] while Siansa Beats fills it. */
         fun default(section: HomeSection, beats: Boolean = false): HomeLook = when {
+            section in HERO_ROWS -> BANNER
             beats && section in BEATS_ROWS -> CAROUSEL
-            section in BIG_ROWS -> BIG
             section == HomeSection.QUICK -> GRID
             else -> TILES
         }
 
-        /** The looks [section]'s cog offers: every one, and Big cards where the row has them. */
-        fun offered(section: HomeSection, beats: Boolean = false): List<HomeLook> =
-            entries.filter { it != BIG || (section in BIG_ROWS && !(beats && section in BEATS_ROWS)) }
+        /** The look [section] shows for what's [saved]; the one it comes in with nothing saved. */
+        fun of(section: HomeSection, saved: HomeLook?, beats: Boolean = false): HomeLook = saved?.now ?: default(section, beats)
 
-        /** The look [section] shows for what's [saved]: that, when the row can show it; else the one it comes in. */
-        fun of(section: HomeSection, saved: HomeLook?, beats: Boolean = false): HomeLook =
-            saved?.takeIf { it in offered(section, beats) } ?: default(section, beats)
-
-        /** The looks with a Size choice under the row's cog (tiles too, not only the carousel). */
-        val SIZED = setOf(CAROUSEL, TILES)
+        /** Whether [section] came as a carousel when nothing was chosen, before For now came as a Hero. */
+        internal fun cameAsCarousel(section: HomeSection): Boolean = section == HomeSection.CAROUSEL || section in BEATS_ROWS
 
         /** Reads the saved looks ("recent:list,added:banner"); unknown sections and looks are dropped. */
         fun parse(saved: String?): Map<HomeSection, HomeLook> {
@@ -320,10 +329,19 @@ data class CoverGridSize(val columns: Int, val rows: Int) {
 
     val label: String get() = "$columns×$rows"
 
+    /**
+     * This size on a phone, which has room for [NAMED_COLUMNS] columns with their names: one of more keeps about as
+     * many covers, in more rows. The TV has them all.
+     */
+    val onPhone: CoverGridSize get() = if (columns <= NAMED_COLUMNS) this
+        else CoverGridSize(NAMED_COLUMNS, ((count + NAMED_COLUMNS - 1) / NAMED_COLUMNS).coerceIn(ROWS))
+
     companion object {
         val COLUMNS = 2..6
         val ROWS = 1..6
         const val NAMED_COLUMNS = 3
+        /** The columns to choose from on a phone. */
+        val PHONE_COLUMNS = 2..NAMED_COLUMNS
         val DEFAULT = CoverGridSize(3, 2)
 
         /** Reads the saved sizes ("recent:3x2,radios:5x3", columns by rows); unknown sections and sizes are dropped. */
@@ -343,32 +361,45 @@ data class CoverGridSize(val columns: Int, val rows: Int) {
 }
 
 /**
- * A look's own way of laying its row out (from the mockups), one per row and kept with it: the
- * shortcut tiles ([HomeLook.GRID], and Shortcuts in its own look) three a row, big or as pill chips; a cover grid
- * with one featured; a banner as a hero. A row whose look isn't the variant's [look] draws as it otherwise would.
+ * A look's own way of laying its row out, one per row and kept with it: Shortcuts as tiles or one wide card
+ * ([HomeLook.GRID]), a grid with one featured, a hero alone or with the row's next three under it. A row whose look
+ * isn't the variant's [look] draws as it otherwise would. As with the looks, a layout that's [kept] no more is read as
+ * the nearest one ([now]).
  */
 enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
     TWO("two", "Two a row", HomeLook.GRID),
+    /** Retired: too small to show a cover well. */
     THREE("three", "Three a row", HomeLook.GRID),
     BIG("big", "Big tiles", HomeLook.GRID),
     CHIPS("chips", "Pill chips", HomeLook.GRID),
+    /** One slim card as wide as the page, with Play at its end. */
+    WIDE("wide", "Wide, with Play", HomeLook.GRID),
     EVEN("even", "Even", HomeLook.COVER_GRID),
     FEATURED("featured", "One featured", HomeLook.COVER_GRID),
+    /** Retired: a card with the first covers fanned. */
     CARD("card", "Card", HomeLook.BANNER),
-    HERO("hero", "Hero", HomeLook.BANNER),
-    // The hero with the row's next cards at its foot, on the same gradient (from the mockup).
-    HERO_THREE("hero3", "Hero and 3 cards", HomeLook.BANNER),
+    HERO("hero", "On its own", HomeLook.BANNER),
+    HERO_THREE("hero3", "With the next three", HomeLook.BANNER),
+    /** Retired: four cards' names were too small to read. */
     HERO_FOUR("hero4", "Hero and 4 cards", HomeLook.BANNER);
 
-    /** How many of the row's next cards sit at a hero's foot; 0 for a look without. */
-    val cardsUnder: Int get() = when (this) { HERO_THREE -> 3; HERO_FOUR -> 4; else -> 0 }
+    /** This layout, or the nearest one to a retired one. */
+    val now: LookVariant get() = when (this) { THREE, BIG, CHIPS -> TWO; CARD, HERO_FOUR -> HERO_THREE; else -> this }
 
-    /** Whether the row is drawn as a hero, alone or with cards under it. */
-    val hero: Boolean get() = this == HERO || cardsUnder > 0
+    val kept: Boolean get() = now == this
+
+    /** How many of the row's next things a hero lists under it; 0 for a look without. */
+    val rowsUnder: Int get() = if (now == HERO_THREE) 3 else 0
 
     companion object {
-        /** The variants of [look]: the first is how it looked before there were any. */
-        fun of(look: HomeLook): List<LookVariant> = entries.filter { it.look == look }
+        /** The variants of [look] a row can have. */
+        fun of(look: HomeLook): List<LookVariant> = entries.filter { it.look == look && it.kept }
+
+        /** The variant [look] comes in, null for a look without any: a hero has the next three under it. */
+        fun default(look: HomeLook): LookVariant? = if (look == HomeLook.BANNER) HERO_THREE else of(look).firstOrNull()
+
+        /** The variant [look] shows for what's [saved]: that, when it's one of the look's; else the one it comes in. */
+        fun shown(look: HomeLook, saved: LookVariant?): LookVariant? = saved?.now?.takeIf { it.look == look } ?: default(look)
 
         /** Reads the saved variants ("quick:chips,made_for_you:featured"); unknown sections and variants are dropped. */
         fun parse(saved: String?): Map<HomeSection, LookVariant> {
@@ -383,6 +414,27 @@ enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
 
         fun format(variants: Map<HomeSection, LookVariant>): String =
             HomeSection.entries.mapNotNull { s -> variants[s]?.let { "${s.id}:${it.id}" } }.joinToString(",")
+    }
+}
+
+/**
+ * A row's card type with the layout and the size saved beside it, as Home has them now. What was saved before there were
+ * six types comes back as the nearest of them ([of]), so an older backup's Home still looks like itself. A row saved
+ * since then is left as it is.
+ */
+data class HomeCard(val look: HomeLook?, val variant: LookVariant?, val size: CrateSize) {
+    companion object {
+        /**
+         * What [look], [variant] and [size] are now. The smaller carousels were tiles in all but name, so they are:
+         * the compact one's covers were as big as a big tile, the small one's as a small one. A carousel has one size,
+         * so one saved with another is from before. [carousel]: with no [look] saved, the row came as a carousel.
+         */
+        fun of(look: HomeLook?, variant: LookVariant?, size: CrateSize, carousel: Boolean = false): HomeCard = when {
+            look == HomeLook.BUTTON -> HomeCard(HomeLook.GRID, LookVariant.WIDE, size.now)
+            size != CrateSize.BIG && (look == HomeLook.CAROUSEL || (look == null && carousel)) ->
+                HomeCard(HomeLook.TILES, variant?.now, if (size == CrateSize.SMALL) CrateSize.SMALL else CrateSize.BIG)
+            else -> HomeCard(look?.now, variant?.now, size.now)
+        }
     }
 }
 

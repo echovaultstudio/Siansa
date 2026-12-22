@@ -19,10 +19,10 @@ Navidrome or Emby users.
 
 ## On Home
 
-With Audiobookshelf set up, Home gets a **Your books** carousel: a started book says **Continue**, with the
-chapter and the time left, and ▶ on its cover carries on where you were. Books you haven't started say
-**Up next** (the next in a series you're reading) or **New**. **Your podcasts** is a second carousel, with
-**Pick up** on an episode you haven't finished. Each carousel has at most five cards; the rest are in Your Library.
+With Audiobookshelf set up, Home gets **Your books**: what you're in the middle of, big, with the time left and Play to
+carry on where you were, and the next three under it. A started book says **Continue**; books you haven't started say
+**Up next** (the next in a series you're reading) or **New**. **Your podcasts** is the same, with
+**Pick up** on an episode you haven't finished. Each has at most five; the rest are in Your Library.
 Both are panels in **Arrange Home**.
 
 ## In Your Library

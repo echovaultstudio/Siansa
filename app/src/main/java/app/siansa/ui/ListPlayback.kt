@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.Song
 
@@ -48,4 +49,31 @@ fun PlayPauseLabel(playing: Boolean) {
     Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
     Spacer(Modifier.width(Space.Tight))
     Text(if (playing) "Pause" else "Play")
+}
+
+/**
+ * What the Play of each of a row's things shows and does, from one look at the player: ⏸ on the one whose songs are
+ * playing, which its press pauses or plays on; any other starts by its own [HomeItem.play].
+ */
+class RowPlayback(private val loaded: Set<String>, private val running: Boolean, private val toggle: () -> Unit) {
+    fun playing(item: HomeItem): Boolean = item.playing || (running && item.key in loaded)
+
+    fun press(item: HomeItem, start: (() -> Unit)? = item.play) { if (item.key in loaded) toggle() else start?.invoke() }
+
+    companion object {
+        /** None of them is playing. */
+        val IDLE = RowPlayback(emptySet(), false) {}
+    }
+}
+
+/** [RowPlayback] for [items], following the player as it plays and pauses. Things with no songs of their own are left out. */
+@Composable
+fun rememberRowPlayback(items: List<HomeItem>): RowPlayback {
+    if (items.none { it.songs.isNotEmpty() }) return RowPlayback.IDLE
+    val graph = LocalGraph.current
+    val state by graph.player.state.collectAsStateWithLifecycle()
+    val loaded = remember(items, state.queue, state.auto, state.hasMedia) {
+        if (!state.hasMedia) emptySet() else items.filter { queueIsList(state.queue, state.auto, it.songs) }.mapTo(HashSet()) { it.key }
+    }
+    return RowPlayback(loaded, state.isPlaying) { graph.player.togglePlay() }
 }

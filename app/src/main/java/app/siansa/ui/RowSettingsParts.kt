@@ -112,7 +112,7 @@ private const val VALUE_LINE_TITLE = 0.6f
 internal fun SheetRule() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
 /**
- * A few options in one bar, the chosen one filled: Card, Hero, Hero + 3, Hero + 4. The settings' own bar ([PickBar]),
+ * A few options in one bar, the chosen one filled: On its own, With the next three. The settings' own bar ([PickBar]),
  * so a row's sheet and a settings page pick the same way.
  */
 @Composable
@@ -122,7 +122,7 @@ internal fun <T> SegmentBar(options: List<T>, chosen: T, label: (T) -> String, t
 
 /** Every look as a small card with a picture of it, three across; the chosen one ringed. */
 @Composable
-internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: List<HomeLook> = HomeLook.entries, onPick: (HomeLook) -> Unit) {
+internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: List<HomeLook> = HomeLook.OFFERED, onPick: (HomeLook) -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         for (row in looks.chunked(LOOKS_ACROSS)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -154,10 +154,10 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
     val block = RoundedCornerShape(Corner.Piece)
     Box(modifier.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(soft, Color.Transparent))).padding(Space.Tight), contentAlignment = Alignment.Center) {
         when (look) {
-            // One big card, the next one's edge beside it.
-            HomeLook.BIG -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(5f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
-                Box(Modifier.weight(1f).height(LOOK_BLOCK_BIG).clip(block).background(soft))
+            // One big card with the next things' lines under it.
+            HomeLook.BANNER -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                Box(Modifier.fillMaxWidth().height(LOOK_BLOCK).clip(block).background(ink))
+                Box(Modifier.fillMaxWidth().height(LOOK_LINE).clip(block).background(soft))
             }
             HomeLook.TILES -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(3) { Box(Modifier.weight(1f).height(LOOK_BLOCK).clip(block).background(ink)) }
@@ -167,15 +167,14 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                 Box(Modifier.weight(1.6f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
                 Box(Modifier.weight(1f).height(LOOK_BLOCK_SMALL).clip(block).background(soft))
             }
-            HomeLook.GRID, HomeLook.COVER_GRID -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            HomeLook.COVER_GRID -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                        repeat(if (look == HomeLook.GRID) 2 else 3) { Box(Modifier.weight(1f).height(LOOK_BLOCK_SMALL).clip(block).background(ink)) }
+                        repeat(3) { Box(Modifier.weight(1f).height(LOOK_BLOCK_SMALL).clip(block).background(ink)) }
                     }
                 }
             }
-            HomeLook.BANNER -> Box(Modifier.fillMaxWidth().height(LOOK_BLOCK_BIG).clip(block).background(ink))
-            HomeLook.LIST, HomeLook.COVER_ROWS -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            HomeLook.LIST -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(3) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.width(LOOK_ROW).height(LOOK_ROW).clip(block).background(ink))
@@ -183,7 +182,16 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                     }
                 }
             }
-            HomeLook.BUTTON -> Box(Modifier.fillMaxWidth().height(LOOK_BLOCK_SMALL).clip(Corner.Round).background(ink))
+            // Small tiles two a row, each with its picture at its start.
+            else -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                repeat(2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                        repeat(2) {
+                            Row(Modifier.weight(1f).height(LOOK_BLOCK_SMALL).clip(block).background(soft)) { Box(Modifier.width(LOOK_BLOCK_SMALL).height(LOOK_BLOCK_SMALL).background(ink)) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

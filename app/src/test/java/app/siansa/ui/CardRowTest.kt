@@ -33,12 +33,12 @@ class CardRowTest {
         assertEquals(HomeLook.TILES, card.copy(look = CardLook.CAROUSEL).homeLook)
     }
 
-    @Test fun theOneChosenUnderItsCogWinsAndABookCardIsCoverRows() {
+    @Test fun theOneChosenUnderItsCogWinsAndABookCardIsAList() {
         val chosen = card.copy(look = CardLook.BANNER, row = CardRow(HomeLook.COVER_GRID))
         assertEquals(HomeLook.COVER_GRID, chosen.homeLook)
-        assertEquals(HomeLook.COVER_ROWS, chosen.copy(contents = CardContents.BOOKS).homeLook)
-        assertEquals(listOf(HomeLook.COVER_ROWS), cardLooks(chosen.copy(contents = CardContents.BOOKS)))
-        assertTrue(HomeLook.CAROUSEL in cardLooks(card) && HomeLook.BIG !in cardLooks(card))
+        assertEquals(HomeLook.LIST, chosen.copy(contents = CardContents.BOOKS).homeLook)
+        assertEquals(listOf(HomeLook.LIST), cardLooks(chosen.copy(contents = CardContents.BOOKS)))
+        assertEquals(HomeLook.OFFERED, cardLooks(card))
         assertEquals(RowKind.MIXES, cardKind(card.copy(source = CardSource.BEATS)))
         assertEquals(RowKind.ALBUMS, cardKind(card))
     }
@@ -78,16 +78,17 @@ class CardRowTest {
     /** A card set to a smaller look kept its old height, a big gap under it, for a while. */
     @Test fun aChangedCardsHeightStartsOver() {
         assertEquals(cardHeightKey(card), cardHeightKey(card.copy()))
-        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(row = CardRow(HomeLook.COVER_ROWS))))
+        assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(row = CardRow(HomeLook.LIST))))
         assertNotEquals(cardHeightKey(card), cardHeightKey(card.copy(beats = listOf("sound"))))
     }
 
-    @Test fun oneThingAloneIsOneBigCard() {
-        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID, HomeLook.GRID, HomeLook.BIG)) {
+    @Test fun oneThingAloneIsAHero() {
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID, HomeLook.GRID)) {
             assertTrue("$look", standsAlone(look, 1))
             assertFalse("$look", standsAlone(look, 2))
         }
-        // A list, cover rows, a banner and a play button are whole with one.
-        for (look in listOf(HomeLook.LIST, HomeLook.COVER_ROWS, HomeLook.BANNER, HomeLook.BUTTON)) assertFalse("$look", standsAlone(look, 1))
+        // A list, a hero and a wide card are whole with one.
+        for (look in listOf(HomeLook.LIST, HomeLook.BANNER)) assertFalse("$look", standsAlone(look, 1))
+        assertFalse(standsAlone(HomeLook.GRID, 1, wide = true))
     }
 }

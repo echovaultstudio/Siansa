@@ -58,6 +58,15 @@ fun WholeWordsText(
 }
 
 /**
+ * A line of parts ("Andy Weir · 16 h 10 min · 6 h left") with each short part held together by no-break spaces, so it
+ * breaks between two parts and never inside one ("6 / h left").
+ */
+internal fun keepParts(line: String): String =
+    line.split(" · ").joinToString(" · ") { if (it.length <= SHORT_PART) it.replace(' ', '\u00A0') else it }
+
+private const val SHORT_PART = 14
+
+/**
  * [text] with its short words held to their neighbours by no-break spaces, so a line never starts or ends on one: a
  * word of one or two letters ("n", "&", "of") to the words on both sides ("Drum n Bass" stays one piece), and a last
  * word of three letters or fewer to the one before it ("New for you" breaks as "New / for you", never "New for / you").

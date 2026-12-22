@@ -1,26 +1,10 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,23 +13,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.data.Song
 import app.siansa.data.cover
 import app.siansa.mix.CardContent
 import app.siansa.mix.CardContents
-import app.siansa.mix.CardLook
 import app.siansa.mix.CardSource
 import app.siansa.mix.PinnedCard
 
@@ -102,19 +79,29 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
 @Composable
 private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> Unit, play: (List<Song>, Int, Boolean) -> Unit, nav: NavController) {
     val look = card.homeLook
-    // Cover rows (issue #782): albums, songs, books or episodes, a cover with its details beside it and ⋮ for more.
+    // Albums, songs, books or episodes with their details beside them, and more to do with each when held (issue #782).
     // Books and episodes only come in this look.
-    if (look == app.siansa.data.HomeLook.COVER_ROWS || card.contents.fromBooks) {
-        CoverRowsCard(nav, card, content, open)
+    if (look == app.siansa.data.HomeLook.LIST) {
+        ListCard(nav, card, content, open)
         return
     }
     // As any row of Home in that card type:
     // its songs or albums as the row's cards, with every choice the row's cog has. It had its own, older drawing.
     val songs = content.songs
     val items = pinnedItems(card, content, { i -> play(songs, i, false) }) { nav.navigate("album/$it") }
-    // The banner and the play button stay the card's own: its name and how many songs, Play and Shuffle for all of them.
-    if (look == app.siansa.data.HomeLook.BUTTON) return PinnedPlayButton(card, songs, open, play, rememberListPlayback(songs))
-    if (look == app.siansa.data.HomeLook.BANNER && LocalLookVariant.current?.hero != true) return PinnedBanner(card, songs, open, play, rememberListPlayback(songs))
+    val variant = variantOf(look)
+    val wide = variant == app.siansa.data.LookVariant.WIDE
+    // A hero and a wide card are the card's own: its name and how many songs, with a Play for all of them.
+    if (look == app.siansa.data.HomeLook.BANNER || wide) {
+        val itself = HomeItem("pinned-${card.id}", card.title, listOfNotNull(countText(card, songs), card.detail).joinToString(" · ").takeIf { LocalCardLines.current }.orEmpty(),
+            items.firstOrNull()?.coverArt, tileColors(card.id), open = open, songs = songs)
+        val under = items.take(variant?.rowsUnder ?: 0)
+        val playback = rememberRowPlayback(listOf(itself) + under)
+        val start = if (songs.isEmpty()) null else ({ playback.press(itself) { play(songs, 0, false) } })
+        if (wide) WideCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
+        else HomeHero("Your card", itself, start, playback.playing(itself), under, playback, open)
+        return
+    }
     HomeLookRow(look, "pinned-${card.id}", card.title, items, openAll = open, play = { play(songs, 0, false) }, songs = songs, gridSize = card.homeRow.gridSize)
 }
 
@@ -128,86 +115,6 @@ internal fun pinnedItems(card: PinnedCard, content: CardContent, playFrom: (Int)
     } else {
         content.songs.mapIndexed { i, song -> HomeItem("$i-${song.id}", song.title, song.artist, song.cover, open = { playFrom(i) }, songIdList = listOf(song.id)) }
     }
-
-/** One wide card: the title, a few covers fanned at the right, and Play and Shuffle. Tapping it opens the page. */
-@Composable
-internal fun PinnedBanner(
-    card: PinnedCard,
-    songs: List<Song>,
-    open: () -> Unit,
-    play: (List<Song>, Int, Boolean) -> Unit,
-    // Whether the card's songs are playing (issue #644); passed in, so the card draws without the player too.
-    playback: ListPlayback = ListPlayback.IDLE,
-) {
-    val colors = tileColors(card.id)
-    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap())) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Corner.Card))
-                .background(Brush.linearGradient(listOf(colors.first, lerp(colors.second, Color.Black, 0.2f))))
-                .clickable(onClick = open)
-                .testTag("pinnedBanner"),
-        ) {
-            // The first three covers, each a little over the one before, like a fanned stack.
-            val covers = app.siansa.data.albumCovers(songs, 3)
-            Box(Modifier.align(Alignment.TopEnd).padding(Space.Medium)) {
-                covers.forEachIndexed { i, c ->
-                    Cover(c, 300, Modifier.offset(x = (-(covers.size - 1 - i) * 36).dp, y = (i * 8).dp).size(80.dp), RoundedCornerShape(Corner.Piece))  // spacing: exact (the fan)
-                }
-            }
-            Column(Modifier.padding(Space.Page).fillMaxWidth(0.55f)) {
-                WholeWordsText(card.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
-                Spacer(Modifier.height(Space.Tight))
-                Text(listOfNotNull(countText(card, songs), card.detail).joinToString(" · "), style = TextStyles.Small, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(Space.Page))
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = { playback.press { play(songs, 0, false) } }, modifier = Modifier.testTag("pinnedPlay")) {
-                        Icon(if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
-                        Text(if (playback.playing) "Pause" else "Play", Modifier.padding(start = Space.Tight))
-                    }
-                    IconButton(onClick = { play(songs, 0, true) }) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = Color.White) }
-                }
-            }
-        }
-    }
-}
-
-/** A slim card: a play badge, the title and the song count. The ▶ plays the songs; the rest of the card opens the page (issue #730). */
-@Composable
-internal fun PinnedPlayButton(
-    card: PinnedCard,
-    songs: List<Song>,
-    open: () -> Unit,
-    play: (List<Song>, Int, Boolean) -> Unit,
-    // ⏸ while this card's songs play: a tap pauses them (issue #644). Passed in, so the card draws without the player.
-    playback: ListPlayback = ListPlayback.IDLE,
-) {
-    val colors = tileColors(card.id)
-    Row(
-        Modifier
-            .padding(start = Space.Page, end = Space.Page, top = bareGap())
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(glassPieceShape)
-            .glassPlain(glassPieceShape)
-            .clickable(onClickLabel = "Open ${card.title}", onClick = open)
-            .testTag("pinnedButton"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlayBadge(colors, playing = playback.playing, title = card.title, onPlay = { playback.press { play(songs, 0, true) } }, tag = "pinnedButtonPlay")
-        Column(Modifier.weight(1f).padding(horizontal = Space.Medium)) {
-            Text(card.title, style = TextStyles.Body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(pinnedButtonCaption(playback.playing, countText(card, songs)), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-/** What a custom play button card says under its title: "Playing", else its song count or "Tap to open". */
-internal fun pinnedButtonCaption(playing: Boolean, count: String?): String = when {
-    playing -> "Playing" + (count?.let { " · $it" } ?: "")
-    else -> count ?: "Tap to open"
-}
 
 /** "24 songs"; nothing for an album card, whose details already say Albums. */
 private fun countText(card: PinnedCard, songs: List<Song>): String? = if (card.contents == CardContents.ALBUMS) null else "${songs.size} songs"
@@ -273,7 +180,3 @@ fun PinnedCardScreen(nav: NavController, id: String) {
     )
 }
 
-/** Songs shown as tiles on a card; the page has them all. */
-private const val TILES = 20
-/** Songs listed on a card; the page has them all. */
-internal const val LIST = 5

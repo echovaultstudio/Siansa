@@ -1,0 +1,158 @@
+package app.siansa.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.siansa.data.HomeLook
+
+/**
+ * A row as a hero ([HomeLook.BANNER]): play this one now. [item]'s picture fills the top of the card and fades into it,
+ * and on the fade stand [title] (the row's name) in small capitals, the item's name and line, and Play. [under] are the
+ * row's next things, each on a line of its own with its name and line in full and a quiet Play.
+ *
+ * The card is glass over the picture, or in the row's Colour. Its name stands on the card, so no picture here has one
+ * written on it. [title] opens the whole row when [openAll] does; [extra] is one more button beside Play (Today's
+ * mix's Make a new mix).
+ */
+@Composable
+internal fun HomeHero(
+    title: String,
+    item: HomeItem,
+    onPlay: (() -> Unit)?,
+    playing: Boolean = false,
+    under: List<HomeItem> = emptyList(),
+    playback: RowPlayback = RowPlayback.IDLE,
+    openAll: (() -> Unit)? = null,
+    extra: (@Composable () -> Unit)? = null,
+) {
+    val cover = beatsCover(item.own, item.songIds) ?: topCover(item.mosaic, item.coverArt)
+    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
+    val shape = glassCardShape
+    val words = paint.text
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = Space.Page, end = Space.Page, top = bareGap())
+            .clip(shape)
+            .cardFill(paint, shape)
+            .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
+            .testTag("homeHero"),
+    ) {
+        if (paint.glass) GlassBackdrop(cover)
+        if (cover != null) HeroPicture(item)
+        CompositionLocalProvider(LocalContentColor provides words) {
+            Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            title.uppercase(), style = TextStyles.Small.copy(letterSpacing = HERO_KICKER, fontWeight = FontWeight.Bold), color = words.copy(alpha = 0.9f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.then(if (openAll != null) Modifier.clickable(onClickLabel = "Show all", onClick = openAll) else Modifier)
+                                .padding(vertical = Space.Small).testTag("homeHeroTitle"),
+                        )
+                        WholeWordsText(item.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = words, maxLines = 3)
+                        val line = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
+                        if (line.isNotBlank()) Text(keepParts(line), style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.Tight))
+                        item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth().padding(top = Space.Small), track = words.copy(alpha = 0.2f)) }
+                    }
+                    extra?.invoke()
+                    if (onPlay != null) GlassPlay(playing, if (playing) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("homeHeroPlay"), onClick = onPlay)
+                }
+                if (under.isNotEmpty()) Column(Modifier.padding(top = Space.Page).testTag("homeHeroRows")) {
+                    for (next in under) {
+                        HorizontalDivider(color = words.copy(alpha = HERO_RULE))
+                        HeroRow(next, paint, playback)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The picture over a hero's top, going out as it comes down to the words: a little darker first, so white words read on
+ * a pale cover too, then clear, leaving the card itself.
+ */
+@Composable
+private fun HeroPicture(item: HomeItem) {
+    CardPicture(
+        item.mosaic, item.coverArt, item.colors, item.title,
+        Modifier.fillMaxWidth().height(HERO_PICTURE).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            drawRect(HERO_SHADE)
+            drawRect(HERO_FADE, blendMode = BlendMode.DstIn)
+        }.testTag("homeHeroPicture"),
+        RectangleShape, LARGE_COVER, names = false,
+        style = plainStyle(item.own),
+        songIds = item.songIds, artists = item.artists, own = item.own,
+    )
+}
+
+/** One of the next things under a hero: a small picture, its name and line, and Play where it can be played from here. */
+@Composable
+private fun HeroRow(item: HomeItem, paint: CardPaint, playback: RowPlayback) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = HERO_ROW).holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
+            .padding(vertical = Space.Small).testTag("homeHeroRow"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ItemArt(item, Modifier.size(HERO_ROW_COVER))
+        Column(Modifier.weight(1f).padding(start = Space.Medium)) {
+            Text(item.title, style = TextStyles.Detail.copy(fontWeight = FontWeight.SemiBold), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val line = item.subtitle.ifBlank { item.meta }
+            if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (item.play != null) QuietPlay(playback.playing(item), item.title, Modifier.testTag("homeHeroRowPlay"), disc = false) { playback.press(item) }
+    }
+}
+
+/** How far through something is, as a hairline bar. */
+@Composable
+internal fun ProgressLine(fraction: Float, modifier: Modifier = Modifier, track: Color) {
+    Box(modifier.height(PROGRESS_LINE).clip(Corner.Round).background(track)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(PROGRESS_LINE).background(Accent).testTag("progressLine"))
+    }
+}
+
+/** How tall a hero's picture is, and where the words on its fade start. */
+private val HERO_PICTURE = 214.dp
+private val HERO_WORDS_AT = 136.dp // spacing: exact (on the picture's fade)
+private val HERO_ROW = 60.dp
+private val HERO_ROW_COVER = 44.dp
+private val HERO_KICKER = 1.3.sp // text: exact (letters set apart)
+private const val HERO_RULE = 0.14f
+private val PROGRESS_LINE = 4.dp
+
+private val HERO_SHADE = Brush.verticalGradient(0.3f to Color.Transparent, 0.72f to Color.Black.copy(alpha = 0.42f), 1f to Color.Black.copy(alpha = 0.42f))
+private val HERO_FADE = Brush.verticalGradient(
+    0f to Color.Black, 0.36f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.72f), 0.64f to Color.Black.copy(alpha = 0.34f),
+    0.78f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black.copy(alpha = 0.03f), 1f to Color.Transparent,
+)

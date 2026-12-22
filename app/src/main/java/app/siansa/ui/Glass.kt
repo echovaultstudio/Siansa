@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import androidx.compose.runtime.State
 import app.siansa.data.cover
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.lerp
@@ -10,7 +9,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateColorAsState
@@ -182,7 +180,7 @@ fun Modifier.glassPlain(shape: Shape): Modifier = background(MaterialTheme.color
 fun BoxScope.GlassBackdrop(coverId: String?) {
     if (coverId == null || !canBlur) return
     val look = LocalGlassLook.current
-    Cover(coverId, GLASS_COVER_PX, Modifier.matchParentSize().graphicsLayer { scaleX = BEHIND_SCALE; scaleY = BEHIND_SCALE }.blur(look.blurDp.dp), RectangleShape)
+    LocalCoverDraw.current(coverId, GLASS_COVER_PX, Modifier.matchParentSize().graphicsLayer { scaleX = BEHIND_SCALE; scaleY = BEHIND_SCALE }.blur(look.blurDp.dp), RectangleShape, null)
     // Dimmed dark on a light page too: a card's words are white on both.
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = look.dim)))
 }
@@ -233,6 +231,25 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
         }
     }
 }
+
+/**
+ * Play on a line of a list: a small mark, on a faint [disc] or on nothing, so a list of them doesn't shout over the one
+ * big Play above. It takes the press over 48 dp.
+ */
+@Composable
+fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, disc: Boolean = true, onClick: () -> Unit) {
+    val said = if (playing) "Pause $name" else "Play $name"
+    Box(
+        modifier.size(IconSize.TapArea).clip(CircleShape).clickable(role = Role.Button, onClickLabel = said, onClick = onClick).focusRing(CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = LocalContentColor.current
+        if (disc) Box(Modifier.size(QUIET_PLAY).clip(CircleShape).background(ink.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_FILL)), CircleShape))
+        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(if (disc) IconSize.Small else IconSize.Normal), tint = if (disc) Accent else ink)
+    }
+}
+
+private val QUIET_PLAY = 32.dp
 
 /**
  * The disc of a Play drawn elsewhere (now playing's, which is slid from) in the look's style: its fill and edge here,
