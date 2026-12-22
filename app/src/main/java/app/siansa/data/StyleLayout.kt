@@ -41,9 +41,9 @@ enum class NavTab(val route: String, val label: String) {
     HOME("home", "Home"),
     SEARCH("search", "Search"),
     LIBRARY("library", "Your Library"),
-    // Between Your Library and Settings by default (issue #339); called Flow since #369. The route stays
-    // "dscvr" so saved nav bar orders keep it.
-    DSCVR("dscvr", "Flow"),
+    // Between Your Library and Settings by default (issue #339); called Flow from #369, and the Portal now (Your Sound,
+    // Create a Vibe, which Flow was, and the Time Machine). The route stays "dscvr" so saved nav bar orders keep it.
+    DSCVR("dscvr", "Portal"),
     SETTINGS("settings", "Settings");
 
     companion object {

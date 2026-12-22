@@ -1133,18 +1133,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
 
-    // The time machine (issue #186): your most played songs from any month or year.
-    entries += Entry(
-        key = "time-machine",
-        kind = Kind.LISTENING,
-        title = "Time machine",
-        subtitle = "Your listening · Any month or year",
-        route = "timemachine",
-        gradient = Color(0xFF2B6AA8) to Color(0xFFB86A00),
-        badge = "${now.year - 1}",
-        recentAt = System.currentTimeMillis() - 2,
-        tags = setOf("Time machine"),
-    )
+    // The Time Machine is a part of the Portal (the bottom bar), not an entry here.
 
     // Your sonic fingerprint (issue #255, was on Home): what you play most sounds like, with its numbers.
     if (graph.settings.current.soundReady) {

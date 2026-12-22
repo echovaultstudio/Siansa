@@ -35,6 +35,11 @@ object UserFiles {
     /** Files in the app's files folder kept per user. */
     val FILES = listOf("history.json", "mixes.json", "selectors.json", "pending_scrobbles.json")
 
+    /**
+     * What Siansa Beats made of a user's listening, kept on the phone: as the user in use, and as one shown beside another.
+     */
+    fun portalFiles(id: Int): List<String> = listOf("90", "year", "all").flatMap { listOf(scoped("beats_portal_$it.json", id), "beats_portal_${it}__shown$id.json") }
+
     /** Files in the app's cache folder kept per user. */
     val CACHE_FILES = listOf("top_songs.json")
 
@@ -360,6 +365,7 @@ object Users {
         if (id !in ids) return
         UserFiles.PREFS.forEach { context.deleteSharedPreferences(UserFiles.scoped(it, id)) }
         UserFiles.FILES.forEach { File(context.filesDir, UserFiles.scoped(it, id)).delete() }
+        UserFiles.portalFiles(id).forEach { File(context.filesDir, it).delete() }
         UserFiles.CACHE_FILES.forEach { File(context.cacheDir, UserFiles.scoped(it, id)).delete() }
         context.deleteDatabase(UserFiles.scoped(UserFiles.DATABASE, id))
         prefs(context).edit().putString(KEY_IDS, (ids - id).joinToString(","))

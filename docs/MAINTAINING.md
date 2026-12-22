@@ -24,7 +24,7 @@ one pull request against `main` (pictures and docs only, so it makes no release)
 | Siansa Beats | [Siansa Beats](siansa-beats.md), [API](api.md) |
 | AudioMuse-AI or the plugin | [AudioMuse-AI](audiomuse.md), [API](api.md) |
 | Home, mixes, vibes, radios | [Home and your mixes](home-and-mixes.md) |
-| Song radio, similar, Song path, Flow, dice | [Discovery](discovery.md) |
+| Song radio, similar, Song path, Portal (Your Sound, Create a Vibe), dice | [Discovery](discovery.md) |
 | Playing, quality, cache, downloads, fades, EQ, lyrics, casting | [Playback](playback.md) |
 | Reports, Time Machine, scrobbling | [Your listening](your-listening.md) |
 | AI, the moment | [AI features](ai.md) |
