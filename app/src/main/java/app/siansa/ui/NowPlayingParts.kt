@@ -140,11 +140,14 @@ fun lyricsPreview(lyrics: Lyrics, positionMs: Long, count: Int = 4): List<String
 /** Whether there are lyrics to show: at least one line with words (#294). */
 fun hasLyrics(lyrics: Lyrics?): Boolean = lyrics?.lines?.any { it.text.isNotBlank() } == true
 
-/** "12 albums · 148 songs in your library", or null when the artist isn't in the library. */
-fun artistLibraryLine(albums: Int, songs: Int): String? {
-    if (albums <= 0 && songs <= 0) return null
+/**
+ * "12 releases · 148 songs in your library", or null when the artist isn't in the library. Releases, as on the artist's
+ * page: albums, EPs, singles and the rest are counted together (issue #1839).
+ */
+fun artistLibraryLine(releases: Int, songs: Int): String? {
+    if (releases <= 0 && songs <= 0) return null
     val parts = listOfNotNull(
-        albums.takeIf { it > 0 }?.let { if (it == 1) "1 album" else "$it albums" },
+        releases.takeIf { it > 0 }?.let { if (it == 1) "1 release" else "$it releases" },
         songs.takeIf { it > 0 }?.let { if (it == 1) "1 song" else "$it songs" },
     )
     return parts.joinToString(" · ") + " in your library"
@@ -369,7 +372,7 @@ internal fun PlayerInfo(
                 name = artist?.first?.name ?: song.artists.firstOrNull()?.name ?: song.artist,
                 // Navidrome's artist image through its cover endpoint (issue #206).
                 picture = artist?.first?.coverArt ?: "ar-$it",
-                library = artist?.let { (_, albums, songs) -> artistLibraryLine(albums, songs) },
+                library = artist?.let { (_, releases, songs) -> artistLibraryLine(releases, songs) },
                 biography = info.valueOrNull()?.biography,
             )
         },

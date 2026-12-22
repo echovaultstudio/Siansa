@@ -161,10 +161,53 @@ compilation) shows **Their songs**, the songs they're credited on, in place of p
 From a song's menu: **Song path…**. Pick a second song (or a mood) and Siansa builds a queue that moves smoothly
 from the sound of one to the other. Choose how many songs. Play it, or save it as a playlist.
 
-## Flow
+## Portal
 
-The **Flow** tab is for vibes on the spot. Shape one, say one, or both, then press the round arrow beside the words
-box: the mix starts playing and you stay on Flow.
+The **Portal** tab holds what's yours to play, in three parts picked from the bar at its top: **Your Sound**,
+**Create a Vibe** (below, called Flow before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)).
+
+### Your Sound
+
+Your listening as mixes, read by Siansa Beats (1.3 or newer, with its mixes switched on). Pick what it's made from:
+the last **90 days**, the last **Year** or **All time**.
+
+- **Daily mixes**: Siansa Beats' Made for you.
+- **Where you're heading**: how the last 30 days differ from the time before them (tempo, energy, mood), and **Next
+  steps**, a mix one step further that way, mostly songs you've played little.
+- **Your sides**: the few kinds of music you play most, each a mix, with its share of your plays, its tempo and when
+  you mostly play it.
+- **Your sound map**: your most played songs as dots, songs that sound alike together, each in its side's colour. A
+  ring marks where all of it sits, a filled dot where the last 30 days do. Tap a side under the map to open its mix.
+- **Then and now**: this month beside the same month a year ago.
+- **Forgotten favourites and your times**: songs you played a lot and then left alone, and the parts of the week you
+  listen in most.
+- **Play from your charts**: your most played genres, each as a mix of it nearest your own sound.
+
+Each one opens as a mix page, with the same buttons as every mix: **+** has **Pin to Home**, Download, Add to queue
+and Add to playlist. They're new each day and aren't saved to your music server.
+
+**The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily
+mixes, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, and From
+your charts. A filled pin means it's on Home. It's the same as the row's eye under **Arrange Home**, where the row can
+be moved, and a row of mixes given any look (Where you're heading and the sound map show as they do here). These
+are made from the stretch picked here; the daily mixes are the day's, whatever the stretch.
+
+Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: the **Made for you** row
+leaves Home once, when Siansa Beats 1.3 is first connected. **For now** and **More of you** stay on Home.
+
+**With other users shown** beside yours ([Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), a bar under the Portal's parts picks whose Your Sound
+you see. Each part of theirs can be pinned to Home too, as a row named with whose it is ("Kids' sides"). With several
+users shown, a pinned part shows each of theirs in turn.
+
+**Without Siansa Beats** this part has the mixes this phone makes as they can be made with your
+setup: On repeat always; Your sound and Discover for you when AudioMuse-AI is connected, and Smooth run when it also has the
+Siansa plugin (for the songs' keys and tempos) and isn't switched off. Tap one to make it. A line says what Siansa Beats would add. A Siansa Beats from
+before 1.3 has its daily mixes here, with these.
+
+### Create a Vibe
+
+**Create a Vibe** is for vibes on the spot (the pages and settings still call it Flow in places). Shape one, say one,
+or both, then press the round arrow beside the words box: the mix starts playing and you stay on the page.
 
 - **The mood pad**: drag its dot. Up is more energy, down is calmer; right is faster, left is slower. The pad, your
   picks and the arrow take the colour of the mood you're in, and its name is under the pad ("Easy groove",

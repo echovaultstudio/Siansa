@@ -80,7 +80,7 @@ class LongListFastScrollTest {
         // Issue #1775: each page whose list is music (songs, albums, artists, books, stations) puts the handle on it.
         val ui = listOf(java.io.File("src/main/java/app/siansa/ui"), java.io.File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
         val pages = listOf(
-            "ArtistScreen.kt", "SearchScreen.kt", "PlayerScreen.kt", "DownloadsScreens.kt", "ReportScreen.kt",
+            "ArtistScreen.kt", "SearchScreen.kt", "PlayerQueue.kt", "DownloadsScreens.kt", "ReportScreen.kt",
             "TimeMachineScreen.kt", "TimeListScreen.kt", "StationsScreens.kt", "BooksScreens.kt", "FingerprintScreen.kt",
             "DscvrScreen.kt", "ArtistDiscovery.kt", "SongPathScreens.kt",
         )
