@@ -74,6 +74,22 @@ class RowTitleOpensTest {
         assertEquals(listOf("list Shortcuts 4"), did)
     }
 
+    /** A row of mixes shows its first, and has no title of its own: the card still opens all of them. */
+    @Test fun aWideCardOfMixesOpensThemAll() {
+        val mixes = items(4).map { it.copy(mosaic = listOf("cover")) }
+        compose.setContent {
+            SiansaTheme {
+                CompositionLocalProvider(LocalOpenRow provides { title, items -> did += "list $title ${items.size}" }, LocalLookVariant provides app.siansa.data.LookVariant.WIDE,
+                    LocalCoverDraw provides { _, _, _, _, _ -> }) {
+                    Column { HomeLookRow(HomeLook.GRID, "made", "Made for you", mixes) }
+                }
+            }
+        }
+        compose.onNodeWithText("Mix 1").assertExists()
+        compose.onNodeWithTag("wideCard").performClick()
+        assertEquals(listOf("list Made for you 4"), did)
+    }
+
     @Test fun aRowWithItsOwnPageOpensThat() {
         row(HomeLook.LIST, openAll = { did += "its page" })
         compose.onNodeWithText("Shortcuts").performClick()

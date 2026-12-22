@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,12 +20,14 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.Album
 import app.siansa.data.Song
 import app.siansa.data.cover
 import app.siansa.mix.CardContent
 import app.siansa.mix.CardContents
 import app.siansa.mix.CardSource
 import app.siansa.mix.PinnedCard
+import kotlinx.coroutines.launch
 
 /**
  * A custom card on Home (issue #622), in the card type its row has ([PinnedCard.homeRow]). Its title opens the card's
@@ -78,6 +81,8 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
 
 @Composable
 private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> Unit, play: (List<Song>, Int, Boolean) -> Unit, nav: NavController) {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
     val look = card.homeLook
     // Albums, songs, books or episodes with their details beside them, and more to do with each when held (issue #782).
     // Books and episodes only come in this look.
@@ -95,7 +100,9 @@ private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> U
     if (look == app.siansa.data.HomeLook.BANNER || wide) {
         val itself = HomeItem("pinned-${card.id}", card.title, listOfNotNull(countText(card, songs), card.detail).joinToString(" · ").takeIf { LocalCardLines.current }.orEmpty(),
             items.firstOrNull()?.coverArt, tileColors(card.id), open = open, songs = songs)
-        val under = items.take(variant?.rowsUnder ?: 0)
+        val player by graph.player.state.collectAsStateWithLifecycle()
+        val under = heroLines(card, content, items.take(variant?.rowsUnder ?: 0), player.current, player.isPlaying, graph.player::togglePlay,
+            { album -> scope.launch { graph.player.play(graph.library.songsOf(album)) } }) { i -> play(songs, i, false) }
         val playback = rememberRowPlayback(listOf(itself) + under)
         val start = if (songs.isEmpty()) null else ({ playback.press(itself) { play(songs, 0, false) } })
         if (wide) WideCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
@@ -115,6 +122,19 @@ internal fun pinnedItems(card: PinnedCard, content: CardContent, playFrom: (Int)
     } else {
         content.songs.mapIndexed { i, song -> HomeItem("$i-${song.id}", song.title, song.artist, song.cover, open = { playFrom(i) }, songIdList = listOf(song.id)) }
     }
+
+/**
+ * [lines] of a card's hero with what ▶ on each does, as the card's List has it: an album or a song starts, and the one
+ * that's playing pauses ([toggle]) and plays on.
+ */
+internal fun heroLines(
+    card: PinnedCard, content: CardContent, lines: List<HomeItem>, current: Song?, isPlaying: Boolean,
+    toggle: () -> Unit, playAlbum: (Album) -> Unit, playFrom: (Int) -> Unit,
+): List<HomeItem> = lines.mapIndexed { i, line ->
+    val album = if (card.showsAlbums) content.albums[i] else null
+    val here = current != null && if (album != null) current.albumId in album.allIds else current.id == content.songs[i].id
+    line.copy(playing = here && isPlaying, play = { if (here) toggle() else if (album != null) playAlbum(album) else playFrom(i) })
+}
 
 /** "24 songs"; nothing for an album card, whose details already say Albums. */
 private fun countText(card: PinnedCard, songs: List<Song>): String? = if (card.contents == CardContents.ALBUMS) null else "${songs.size} songs"

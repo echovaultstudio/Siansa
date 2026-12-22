@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
@@ -116,7 +115,7 @@ private fun HeroPicture(item: HomeItem) {
     )
 }
 
-/** One of the next things under a hero: a small picture, its name and line, and Play where it can be played from here. */
+/** One of the next things under a hero: a small picture, its name and line, how far along it is, and Play where it can be played from here. */
 @Composable
 private fun HeroRow(item: HomeItem, paint: CardPaint, playback: RowPlayback) {
     Row(
@@ -127,8 +126,10 @@ private fun HeroRow(item: HomeItem, paint: CardPaint, playback: RowPlayback) {
         ItemArt(item, Modifier.size(HERO_ROW_COVER))
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
             Text(item.title, style = TextStyles.Detail.copy(fontWeight = FontWeight.SemiBold), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val line = item.subtitle.ifBlank { item.meta }
-            if (line.isNotBlank()) Text(line, style = TextStyles.Small, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val line = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
+            // Something part way through has more to say (a book's shelf, its author, the time left).
+            if (line.isNotBlank()) Text(keepParts(line), style = TextStyles.Small, color = paint.faint, maxLines = if (item.progress != null) 2 else 1, overflow = TextOverflow.Ellipsis)
+            item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth().padding(top = Space.Tight), track = paint.text.copy(alpha = 0.2f)) }
         }
         if (item.play != null) QuietPlay(playback.playing(item), item.title, Modifier.testTag("homeHeroRowPlay"), disc = false) { playback.press(item) }
     }
@@ -151,8 +152,5 @@ private val HERO_KICKER = 1.3.sp // text: exact (letters set apart)
 private const val HERO_RULE = 0.14f
 private val PROGRESS_LINE = 4.dp
 
-private val HERO_SHADE = Brush.verticalGradient(0.3f to Color.Transparent, 0.72f to Color.Black.copy(alpha = 0.42f), 1f to Color.Black.copy(alpha = 0.42f))
-private val HERO_FADE = Brush.verticalGradient(
-    0f to Color.Black, 0.36f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.72f), 0.64f to Color.Black.copy(alpha = 0.34f),
-    0.78f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black.copy(alpha = 0.03f), 1f to Color.Transparent,
-)
+private val HERO_SHADE = PictureFade(Color.Black, listOf(0f to 0f, 0.3f to 0f, 0.72f to 0.42f, 1f to 0.42f))
+private val HERO_FADE = PictureFade(Color.Black, listOf(0f to 1f, 0.36f to 1f, 0.5f to 0.72f, 0.64f to 0.34f, 0.78f to 0.12f, 0.92f to 0.03f, 1f to 0f))

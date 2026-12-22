@@ -57,7 +57,7 @@ internal fun CardRowSheet(
         onPick = { look -> row { it.withLook(look) } },
         onDismiss = { named(); onDismiss() },
         gridSize = r.gridSize, onGridSize = { n -> row { it.copy(gridSize = n) } },
-        coverGrid = r.coverGrid, onCoverGrid = { g -> row { it.copy(columns = g.columns, rows = g.rows) } },
+        coverGrid = r.coverGrid.onPhone, onCoverGrid = { g -> row { it.copy(columns = g.columns, rows = g.rows) } },
         variant = r.variant, onVariant = { v -> row { it.copy(variant = v) } },
         picture = r.picture, onPicture = { p -> row { it.copy(picture = p) } },
         pictureColours = r.pictureColours, onPictureColours = { p -> row { it.copy(pictureColours = p) } },

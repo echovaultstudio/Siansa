@@ -75,6 +75,30 @@ class CardRowTest {
         assertEquals("al1", opened)
     }
 
+    /** The next things under a card's hero each have a ▶, which pauses the one that's playing. */
+    @Test fun aHerosLinesPlayAndPause() {
+        val songs = listOf(Song("s1", "One", albumId = "al1"), Song("s2", "Two", albumId = "al2"))
+        val content = CardContent(songs, listOf(Album("al1", "First", "A"), Album("al2", "Second", "A")))
+        val did = mutableListOf<String>()
+        fun lines(of: PinnedCard, current: Song?, running: Boolean = true) = heroLines(of, content, pinnedItems(of, content, {}) {}, current, running,
+            { did += "toggle" }, { did += "album ${it.name}" }) { did += "song $it" }
+
+        val albums = lines(card.copy(contents = CardContents.ALBUMS), songs[1])
+        assertEquals(listOf(false, true), albums.map { it.playing })
+        albums.forEach { it.play!!() }
+        assertEquals(listOf("album First", "toggle"), did)
+
+        did.clear()
+        val tracks = lines(card, songs[0], running = false)
+        assertEquals("paused, so ▶", listOf(false, false), tracks.map { it.playing })
+        tracks.forEach { it.play!!() }
+        assertEquals(listOf("toggle", "song 1"), did)
+
+        did.clear()
+        lines(card, null).forEach { it.play!!() }
+        assertEquals(listOf("song 0", "song 1"), did)
+    }
+
     /** A card set to a smaller look kept its old height, a big gap under it, for a while. */
     @Test fun aChangedCardsHeightStartsOver() {
         assertEquals(cardHeightKey(card), cardHeightKey(card.copy()))

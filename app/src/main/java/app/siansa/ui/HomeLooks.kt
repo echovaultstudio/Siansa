@@ -499,17 +499,17 @@ fun HomeRowListScreen(nav: androidx.navigation.NavController) {
 
 /**
  * A row as one wide card ([LookVariant.WIDE]): the mix it's about to play, or for a row of albums the row itself, with
- * the first of them named. The card opens it; only its ▶ plays (issue #730).
+ * the first of them named. The card has no title over it, so a tap on it opens the whole row; only its ▶ plays (issue #730).
  */
 @Composable
 private fun HomeWide(id: String, title: String, items: List<HomeItem>, open: () -> Unit, play: (() -> Unit)?, songs: List<Song>) {
     val first = items.first()
     val mix = first.own != null || first.mosaic.isNotEmpty()
-    val shown = if (mix) first else HomeItem(id, title, items.take(3).joinToString(" · ") { it.title }.takeIf { LocalCardLines.current }.orEmpty(),
+    val shown = if (mix) first.copy(open = open) else HomeItem(id, title, items.take(3).joinToString(" · ") { it.title }.takeIf { LocalCardLines.current }.orEmpty(),
         first.coverArt, first.colors, first.round, open, songs = songs)
     val start = if (mix) first.play ?: play else play
     val playback = rememberRowPlayback(listOf(shown))
-    WideCard(shown, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start?.let { { playback.press(shown, it) } }, playback.playing(shown))
+    WideCard(shown, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start?.let { { playback.press(shown, it) } }, playback.playing(shown), opens = title)
 }
 
 /**
@@ -517,12 +517,15 @@ private fun HomeWide(id: String, title: String, items: List<HomeItem>, open: () 
  * one, only a tap, which opens it. Glass over its picture, or in the row's Colour, as a hero is.
  */
 @Composable
-internal fun WideCard(item: HomeItem, modifier: Modifier = Modifier, onPlay: (() -> Unit)? = null, playing: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+internal fun WideCard(
+    item: HomeItem, modifier: Modifier = Modifier, onPlay: (() -> Unit)? = null, playing: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null, opens: String = item.title,
+) {
     val cover = beatsCover(item.own, item.songIds, tiny = true) ?: topCover(item.mosaic, item.coverArt)
     val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
     Box(
         modifier.fillMaxWidth().clip(glassPieceShape).cardFill(paint, glassPieceShape)
-            .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open).testTag("wideCard"),
+            .holdClickable(onClickLabel = "Open $opens", onLongClick = item.hold, onClick = item.open).testTag("wideCard"),
     ) {
         if (paint.glass) GlassBackdrop(cover)
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides paint.text) {
@@ -567,10 +570,20 @@ data class GridTile(
     val own: String? = null,
     /** Plays it straight away, from a wide card's ▶; without one it only opens. */
     val play: (() -> Unit)? = null,
+    /** Its songs, when known: while they play, a wide card's ▶ is ⏸. */
+    val songs: List<Song> = emptyList(),
 )
 
 /** The layout chosen for the row being drawn ([app.siansa.data.LookVariant], Arrange Home): null as before. */
 val LocalLookVariant = androidx.compose.runtime.compositionLocalOf<app.siansa.data.LookVariant?> { null }
+
+/** A wide card for each of [items], one under the other: its ▶ is ⏸ while its songs play, and then pauses them. */
+@Composable
+internal fun WideShortcuts(items: List<HomeItem>, icons: List<androidx.compose.ui.graphics.vector.ImageVector?>, playback: RowPlayback) {
+    items.forEachIndexed { i, item ->
+        WideCard(item, onPlay = item.play?.let { { playback.press(item) } }, playing = playback.playing(item), icon = icons[i])
+    }
+}
 
 /** Shortcuts in the row's layout: small tiles two a row, or a wide card for each with its Play. */
 @Composable
@@ -578,10 +591,11 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifi
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         if (LookVariant.shown(HomeLook.GRID, variant) == LookVariant.WIDE) {
             val lines = LocalCardLines.current
-            tiles.forEach { t ->
-                WideCard(HomeItem(t.key, t.title, if (lines) t.subtitle else "", t.coverArt, t.colors ?: tileColors(t.title), open = t.onClick, mosaic = t.covers, own = t.own, songIdList = t.songIds),
-                    onPlay = t.play, icon = t.icon)
+            val items = tiles.map { t ->
+                HomeItem(t.key, t.title, if (lines) t.subtitle else "", t.coverArt, t.colors ?: tileColors(t.title), open = t.onClick, play = t.play,
+                    mosaic = t.covers, own = t.own, songs = t.songs, songIdList = t.songIds)
             }
+            WideShortcuts(items, tiles.map { it.icon }, rememberRowPlayback(items))
             return@Column
         }
         tiles.chunked(2).forEach { row ->

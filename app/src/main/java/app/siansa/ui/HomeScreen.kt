@@ -526,8 +526,8 @@ private fun HomeContent(nav: NavController) {
                             val id = r.route.substringAfter('/').substringBefore('?')
                             return when {
                                 mix != null -> ({ graph.mixResume.play(mix) })
-                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.source.album(id).songs } })
-                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.source.playlist(id).songs } })
+                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.source.album(id).songs.also { StartedShortcut.started(r.route, it) } } })
+                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.source.playlist(id).songs.also { StartedShortcut.started(r.route, it) } } })
                                 else -> null
                             }
                         }
@@ -543,7 +543,8 @@ private fun HomeContent(nav: NavController) {
                                     // A mix's songs, for the row's Colours (Mood) and Pictures.
                                     val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
-                                        songIds = songs.map { it.id }, covers = app.siansa.data.albumCovers(songs).ifEmpty { pinMosaic(r) }, play = playOf(r))
+                                        songIds = songs.map { it.id }, covers = app.siansa.data.albumCovers(songs).ifEmpty { pinMosaic(r) }, play = playOf(r),
+                                        songs = songs.ifEmpty { StartedShortcut.songsOf(r.route) })
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row.

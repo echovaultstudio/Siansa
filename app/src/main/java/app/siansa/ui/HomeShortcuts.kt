@@ -3,6 +3,7 @@ package app.siansa.ui
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import app.siansa.data.picture
 import androidx.compose.runtime.setValue
 import app.siansa.data.Album
@@ -10,6 +11,7 @@ import app.siansa.data.Artist
 import app.siansa.data.Mix
 import app.siansa.data.Playlist
 import app.siansa.data.RecentPlay
+import app.siansa.data.Song
 
 /** The songs of a pinned mix read for its picture: enough for four different covers. */
 internal const val PIN_COVERS = 12
@@ -85,4 +87,17 @@ internal fun shortcutKind(route: String): String = when {
     route.startsWith("mood/") -> "Mood"
     route.startsWith("genre") -> "Genre"
     else -> ""
+}
+
+/**
+ * The album or playlist a wide shortcut's ▶ started last, with its songs, which are only read then: its card can show ⏸
+ * while they play. One is enough, as only one can be the queue.
+ */
+internal object StartedShortcut {
+    private var last by mutableStateOf<Pair<String, List<Song>>?>(null)
+
+    fun started(route: String, songs: List<Song>) { last = route to songs }
+
+    /** [route]'s songs when it's the one started last, else none. */
+    fun songsOf(route: String): List<Song> = last?.takeIf { it.first == route }?.second.orEmpty()
 }
