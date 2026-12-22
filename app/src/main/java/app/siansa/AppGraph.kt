@@ -86,6 +86,7 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
+import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
 import app.siansa.net.BeatsCoverSource
 import app.siansa.ui.MixPictures
@@ -532,6 +533,30 @@ class AppGraph(val app: Application) {
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
     )
+    /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
+    private val portalPrefs by lazy { app.getSharedPreferences("portal", android.content.Context.MODE_PRIVATE) }
+    val beatsPortal = BeatsPortal(
+        { path -> beats.get(path) }, { settings.current },
+        loadKept = { stretch -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).takeIf { it.exists() }?.readText() },
+        saveKept = { stretch, text -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).writeText(text) },
+        loadPicked = { portalPrefs.getString("stretch", null) },
+        savePicked = { key -> portalPrefs.edit().putString("stretch", key).apply() },
+    )
+    private val othersPortals = java.util.concurrent.ConcurrentHashMap<Int, BeatsPortal>()
+
+    /**
+     * Portal › Your Sound of [user], a user shown with the one in use (Kids' beside Max's): asked under their own
+     * login and kept on the phone apart, as their mixes are ([beatsMixesOf]). It shows the stretch the Portal has picked.
+     */
+    fun beatsPortalOf(user: Int): BeatsPortal = if (user == Users.active) beatsPortal else othersPortals.getOrPut(user) {
+        BeatsPortal(
+            { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
+            loadKept = { stretch -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").takeIf { it.exists() }?.readText() },
+            saveKept = { stretch, text -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").writeText(text) },
+            whoseIs = { BeatsMixes.whoseName(guests.settingsOf(user).current.navidromeUser) },
+            isOn = { beatsPortal.on },
+        )
+    }
     private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
 
     /**
@@ -671,6 +696,8 @@ class AppGraph(val app: Application) {
         BeatsSound.onTraits = { has -> QuietWrites.save(prefs) { putBoolean("traits", has) } }
         BeatsSound.restoreMixes(prefs.getBoolean("mixes", false))
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
+        BeatsSound.restorePortal(prefs.getBoolean("portal", false))
+        BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
         BeatsSound.restorePlans(prefs.getBoolean("plans", false))
         BeatsSound.onPlans = { has ->
             AppLog.i("Beats", if (has) "Siansa Beats plans the playlists with its AI: the phone's AI is off" else "Siansa Beats doesn't plan the playlists: the phone's AI is used, if set up")
@@ -685,7 +712,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")

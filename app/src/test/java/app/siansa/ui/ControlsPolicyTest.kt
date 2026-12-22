@@ -41,13 +41,12 @@ class ControlsPolicyTest {
 
     @Test fun pillsAreBuiltInOnePlace() {
         // The pill's fill and edge are for the pill itself and the few round glass buttons that share its look.
-        val allowed = setOf("Glass.kt", "GlassPieces.kt", "HomeMenu.kt", "HomeSources.kt", "YourLibrary.kt", "ArtistDiscovery.kt")
+        val allowed = setOf("Glass.kt", "GlassPieces.kt", "HomeMenu.kt", "HomeSources.kt", "LibraryEntries.kt", "ArtistDiscovery.kt")
         val others = sources().filter { it.name !in allowed && Regex("""glassPill(Fill|Edge)\(""").containsMatchIn(it.readText()) }.map { it.name }
         if (others.isNotEmpty()) fail("A pill is SiansaPill or SiansaChip (ui/GlassPieces.kt), not built by hand, in: $others")
     }
 
     private val toggles = mapOf(
-        "ArrangeHome.kt" to 6,
         "BackupScreen.kt" to 1,
         "BeatsMixSettingsScreen.kt" to 2,
         "CardEditor.kt" to 2,
@@ -59,6 +58,8 @@ class ControlsPolicyTest {
         "DiscoveryScreen.kt" to 8,
         "DownloadsScreens.kt" to 3,
         "EqualiserScreen.kt" to 1,
+        "HomeColourDialogs.kt" to 3,
+        "HomeLookDialog.kt" to 3,
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
@@ -86,6 +87,9 @@ class ControlsPolicyTest {
         "DownloadsScreens.kt" to 2,
         "EqualiserScreen.kt" to 1,
         "MoodShaper.kt" to 2,
+        // The Portal: its three parts, whose Your Sound it is (with other users shown), and the stretch of listening
+        // it's made of (once more in the sample the screenshot tests draw).
+        "PortalScreen.kt" to 4,
         "ProfilePicture.kt" to 1,
         "RowSettingsParts.kt" to 1,
         "ScrobblingScreen.kt" to 1,
@@ -107,9 +111,9 @@ class ControlsPolicyTest {
     @Test fun everyCheckboxIsOnTheList() = listed("checkbox", ControlsPolicy.CHECKBOXES, checkboxes)
 
     private val pickMarks = mapOf(
-        "ArrangeHome.kt" to 1,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
+        "HomeColourDialogs.kt" to 1,
         "PlaylistEditing.kt" to 1,
         "ReleaseTypeFilter.kt" to 1,
         "SettingsKit.kt" to 1,
@@ -119,11 +123,11 @@ class ControlsPolicyTest {
 
     /** Rows given a control's role by hand (a whole row that switches, a cell of a choice bar): counted the same way. */
     private val roles = mapOf(
-        "ArrangeHome.kt" to 2,
         "ArtistDiscovery.kt" to 1,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "GlassPieces.kt" to 4,
+        "HomeColourDialogs.kt" to 2,
         "HomeSources.kt" to 2,
         "Motion.kt" to 1,
         "NoticeColours.kt" to 2,

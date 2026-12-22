@@ -58,7 +58,7 @@ class ShownUsersMixesTest {
 
     @Test fun arrangeHomeNamesAndTagsThem() {
         assertEquals(emptyMap<HomeSection, String>(), shownRows(false))
-        assertEquals(HomeSection.SHOWN, shownRows(true).keys)
+        assertEquals(HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values, shownRows(true).keys)
         assertEquals("Made for Kids", shownNames(listOf("Kids"))[HomeSection.SHOWN_MADE])
         assertEquals("More of Kids and Anna", shownNames(listOf("Kids", "Anna"))[HomeSection.SHOWN_MORE])
         // Two-tone tags while several are shown: Max's own rows and Kids'.
