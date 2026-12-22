@@ -24,7 +24,11 @@ import app.siansa.covers.StandIns
 import app.siansa.log.AppLog
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
+import coil3.network.HttpException
+import coil3.request.ErrorResult
+import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import kotlinx.coroutines.delay
 
 /** What fills the top of an artist's page. */
 internal sealed interface ArtistPicture {
@@ -59,6 +63,31 @@ internal fun pickArtistPicture(photo: String?, releases: List<String>, photoFina
     return ArtistPicture.None
 }
 
+/** How asking for a picture went: it came, the server has none (its answer said so), or the asking itself failed. */
+internal enum class Asked { CAME, NONE, FAILED }
+
+/**
+ * How [ask] went, asked once more after a [pause] when it failed on the way (no connection, the server's own error):
+ * that says nothing about the picture. Failing again it's left at that, so the page shows something rather than wait on.
+ */
+internal suspend fun askedTwice(pause: suspend () -> Unit, ask: suspend () -> Asked): Asked {
+    val first = ask()
+    if (first != Asked.FAILED) return first
+    pause()
+    return ask()
+}
+
+/** What an answer of Coil's says: only the server's "not found" means there's no picture. */
+internal fun askedOf(result: ImageResult): Asked = when (result) {
+    is SuccessResult -> Asked.CAME
+    is ErrorResult -> if ((result.throwable as? HttpException)?.response?.code in NOT_FOUND) Asked.NONE else Asked.FAILED
+}
+
+private val NOT_FOUND = setOf(404, 410)
+
+/** How long an artist's page waits before it asks for the photo a second time. */
+private const val ASK_AGAIN_MS = 1_500L
+
 /** How many of an artist's releases are looked at for a cover when there's no photo. */
 internal const val RELEASES_TRIED = 3
 
@@ -84,7 +113,9 @@ internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, r
         val seen = HashMap<String, CoverIs>()
         for (cover in listOfNotNull(photo) + releases) {
             // The same request the page then shows it with, so it's drawn from memory.
-            val got = loader.execute(coverRequest(context, graph, cover, LARGE_COVER)) is SuccessResult
+            val ask = suspend { askedOf(loader.execute(coverRequest(context, graph, cover, LARGE_COVER))) }
+            // The photo is worth a second try; without a connection only what's on the phone counts, so no waiting.
+            val got = (if (cover == photo && !graph.connection.state.value.offline) askedTwice({ delay(ASK_AGAIN_MS) }, ask) else ask()) == Asked.CAME
             val standIn = StandIns.dueIn(CoverVersions.cacheId(cover)) != null
             seen[cover] = when {
                 got && !standIn -> CoverIs.REAL
