@@ -19,6 +19,14 @@ class ArtistPictureTest {
         assertEquals(ArtistPicture.Release("al-2"), pick(null, listOf("al-2"), *known))
     }
 
+    @Test fun nothingWhileThePhotoIsStillAskedFor() {
+        val real = { _: String -> CoverIs.REAL }
+        assertNull(pickArtistPicture(null, listOf("al-1"), photoFinal = false, look = real))
+        assertNull(pickArtistPicture(null, emptyList(), photoFinal = false, look = real))
+        assertEquals(ArtistPicture.Release("al-1"), pickArtistPicture(null, listOf("al-1"), photoFinal = true, look = real))
+        assertEquals(ArtistPicture.Photo, pickArtistPicture("ar-1", listOf("al-1"), photoFinal = false, look = real))  // found meanwhile
+    }
+
     @Test fun theThemesColourWithNeither() {
         assertEquals(ArtistPicture.None, pick("ar-1", listOf("al-1"), "ar-1" to CoverIs.MISSING, "al-1" to CoverIs.MISSING))
         assertEquals(ArtistPicture.None, pick(null, emptyList()))

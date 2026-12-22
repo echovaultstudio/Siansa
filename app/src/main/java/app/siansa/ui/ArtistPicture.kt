@@ -41,9 +41,11 @@ internal enum class CoverIs { REAL, MISSING, UNKNOWN }
 
 /**
  * The first of [photo] and [releases] (cover ids, best first) that is a real picture; null while one before it isn't
- * known yet, so nothing is shown that is taken away again.
+ * known yet, so nothing is shown that is taken away again. No [photo] while the server is still being asked for one
+ * ([photoFinal] false) isn't known yet either: it may turn out to have one.
  */
-internal fun pickArtistPicture(photo: String?, releases: List<String>, look: (String) -> CoverIs): ArtistPicture? {
+internal fun pickArtistPicture(photo: String?, releases: List<String>, photoFinal: Boolean = true, look: (String) -> CoverIs): ArtistPicture? {
+    if (photo == null && !photoFinal) return null
     if (photo != null) when (look(photo)) {
         CoverIs.REAL -> return ArtistPicture.Photo
         CoverIs.UNKNOWN -> return null
@@ -76,9 +78,9 @@ internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, r
         else -> CoverIs.UNKNOWN
     }
     // Known in the first frame when the pictures are in memory (coming back to the page).
-    var settled by remember(id) { mutableStateOf(if (ready) pickArtistPicture(photo, releases, ::inMemory) else null) }
+    var settled by remember(id) { mutableStateOf(if (ready) pickArtistPicture(photo, releases, photoFinal, ::inMemory) else null) }
     LaunchedEffect(id, ready, photo, releases, photoFinal) {
-        if (!ready || settled != null) return@LaunchedEffect
+        if (!ready || settled != null || (photo == null && !photoFinal)) return@LaunchedEffect
         val seen = HashMap<String, CoverIs>()
         for (cover in listOfNotNull(photo) + releases) {
             // The same request the page then shows it with, so it's drawn from memory.
@@ -92,7 +94,7 @@ internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, r
             if (standIn) CoverToneStore.forget(cover)
             if (seen[cover] != CoverIs.MISSING) break
         }
-        settled = pickArtistPicture(photo, releases) { seen[it] ?: CoverIs.UNKNOWN }?.also {
+        settled = pickArtistPicture(photo, releases, photoFinal) { seen[it] ?: CoverIs.UNKNOWN }?.also {
             if (it != ArtistPicture.Photo) AppLog.d("Artist", "No photo of artist $id: ${if (it is ArtistPicture.Release) "cover ${it.id}, blurred" else "the theme's colour"}")
         }
     }
