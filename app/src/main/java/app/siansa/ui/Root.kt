@@ -424,12 +424,7 @@ fun SiansaRoot() {
         // and the bar as it passes them. The page behind dims. The mini player and the bar stay where they are.
         val cornerMaxPx = with(LocalDensity.current) { SHEET_CORNER.toPx() }
         fun Modifier.playerCard(progress: () -> Float): Modifier = graphicsLayer {
-            val p = progress()
-            translationY = sheetSlidePx(p, size.height)
-            alpha = sheetAlpha(p)
-            val corner = sheetCornerPx(p, size.height, cornerMaxPx)
-            shape = RoundedCornerShape(topStart = corner, topEnd = corner)
-            clip = true
+            sheetCard(progress(), cornerMaxPx)
         }
         if (bookSheet.isVisible) {
             SheetBack(bookSheet)
