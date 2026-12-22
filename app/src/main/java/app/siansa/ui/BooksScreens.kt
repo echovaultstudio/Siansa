@@ -251,7 +251,7 @@ private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen:
             .clickable(onClick = onOpen)
             .testTag("bookCard"),
     ) {
-        GlassBackdrop(book.cover)
+        if (paint.glass) GlassBackdrop(book.cover)
         Box(Modifier.align(Alignment.CenterStart).padding(Space.Page)) {
             Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(Corner.Piece))
             if (progress?.started == true && !progress.finished) {

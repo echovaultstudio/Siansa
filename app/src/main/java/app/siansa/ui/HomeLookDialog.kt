@@ -146,7 +146,7 @@ internal fun HomeLookDialog(
     // look has is listed.
     var open by remember(stateKey) { mutableStateOf(opened) }
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
-    val asHome = asHomeCardLook(section, homeCardLook)
+    val asHome = homeCardLook.resolved
     val variants = app.siansa.data.LookVariant.of(look)
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
@@ -260,8 +260,8 @@ internal fun HomeLookDialog(
                 }
             }
 
-            val anyColour = ownCards || options.colour
-            if (ownCards || options.pictures.isNotEmpty() || heroCards || options.names || anyColour) SheetPart("Cards")
+            val anyColour = !ownCards && options.colour
+            if (options.pictures.isNotEmpty() || heroCards || options.names || anyColour) SheetPart("Cards")
             // A rule between the lines that are there.
             var lined = false
             if (!ownCards) {
@@ -275,28 +275,34 @@ internal fun HomeLookDialog(
                     if (lined) SheetRule()
                     lined = true
                     ValueLine("Pictures of the cards under it", heroCardStyle.label, "cards" in open, "rowHeroCardPicture") { toggle("cards") }
-                    if ("cards" in open) PictureChips(heroCardStyle, "heroCardPictureStyle") { heroCardStyle = it; onHeroCardPicture(it) }
+                    // Siansa Beats' own covers too, on a row it fills.
+                    val under = app.siansa.data.PictureStyle.entries.filter { it.kept && (beats || it != app.siansa.data.PictureStyle.BEATS) }
+                    if ("cards" in open) PictureChips(heroCardStyle, "heroCardPictureStyle", under) { heroCardStyle = it; onHeroCardPicture(it) }
                 }
                 if (options.names) {
                     if (lined) SheetRule()
                     lined = true
-                    ValueLine("Names", cardNames.label, "names" in open, "rowNames") { toggle("names") }
+                    // On a cover Siansa Beats drew: on it or under it ([CardNames.forPicture]).
+                    val places = app.siansa.data.CardNames.forPicture(pictureStyle)
+                    val place = cardNames.shown(pictureStyle)
+                    ValueLine("Names", place.label, "names" in open, "rowNames") { toggle("names") }
                     if ("names" in open) {
-                        SegmentBar(app.siansa.data.CardNames.entries, cardNames, { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { cardNames = it; onNames(it) }
+                        SegmentBar(places, place, { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { cardNames = it; onNames(it) }
                     }
                 }
             }
-            // One Colour for the row: the card's colour and its pictures' in one choice, Your listening's swatches, As Home first and
-            // the sets of colours last. Every row has one (#1261); Shortcuts' tiles stay plain until it has its own.
-            val chosenColour = RowColour.of(colour, pictureColour)
-            val colourOptions = rowColours(options.takeIf { !ownCards }, chosenColour)
+            // One Colour for the row, its cards' and their pictures': From the cover, Glow or Mood. Shortcut tiles are plain
+            // until they have one, so they have Plain too.
+            val plain = look == HomeLook.GRID
+            val chosenColour = RowColour.of(colour, pictureColour, plain)
+            val colourOptions = rowColours(options, chosenColour, plain)
             if (anyColour) {
                 if (lined) SheetRule()
-                ValueLine("Colour", chosenColour.label(asHome), "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour, asHome) }) { toggle("colour") }
+                ValueLine("Colour", chosenColour.label, "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour) }) { toggle("colour") }
             }
             if (anyColour && "colour" in open) {
                 ColourSwatches(
-                    colourOptions, chosenColour, { it.fade(asHome) }, { it.label(asHome) },
+                    colourOptions, chosenColour, { it.fade }, { it.label },
                     { "rowColour-${it.id}" }, Modifier.padding(bottom = Space.Medium).testTag("rowColours"),
                 ) {
                     colour = it.look; pictureColour = it.set
@@ -498,56 +504,49 @@ private fun ColoursSwatch(colours: app.siansa.data.PictureColours) {
 private val SWATCH = 18.dp
 
 /**
- * A row's one Colour: a card colour ([look], with pictures from the covers), or a set of colours
- * ([set]: By mood, Siansa, Mono) each card takes its own from, card and picture, with no card colour of its own.
+ * A row's one Colour, for its cards and their pictures: From the cover, Glow (all of the cover's colours as soft
+ * lights) or Mood (its songs'); and Plain, for shortcut tiles alone. Kept as a card colour ([look]) and where its
+ * pictures' colours come from ([set]), as they were when they were two choices.
  */
-internal data class RowColour(val look: CardLook, val set: app.siansa.data.PictureColours) {
-    val id: String get() = if (set != app.siansa.data.PictureColours.COVERS) set.id else look.id
+internal enum class RowColour(val id: String, val label: String, val look: CardLook, val set: app.siansa.data.PictureColours) {
+    PLAIN("plain", "Plain", CardLook.AS_HOME, app.siansa.data.PictureColours.COVERS),
+    COVER("cover", "From the cover", CardLook.COVER, app.siansa.data.PictureColours.COVERS),
+    GLOW("glow", "Glow", CardLook.AS_HOME, app.siansa.data.PictureColours.GLOW),
+    MOOD("mood", "Mood", CardLook.AS_HOME, app.siansa.data.PictureColours.MOOD);
 
-    fun label(asHome: CardLook): String = when {
-        set != app.siansa.data.PictureColours.COVERS -> set.label
-        // Shortcuts' tiles are plain as Home: there is no colour to name.
-        look == CardLook.AS_HOME -> if (asHome == CardLook.AS_HOME) "As Home" else "As Home (${asHome.label})"
-        else -> look.label
-    }
-
-    /** Its swatch: the colour's fade, or a set's first two colours. */
-    fun fade(asHome: CardLook): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> =
-        if (set == app.siansa.data.PictureColours.COVERS) cardSwatchFade(look, asHome)
-        else swatchOf(set).let { it.first() to it.getOrElse(1) { _ -> it.first() } }
+    /** Its swatch: grey for Plain, else the first two of its colours. */
+    val fade: Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>
+        get() = if (this == PLAIN) PLAIN_SWATCH else swatchOf(set).let { it[0] to it[1] }
 
     companion object {
-        /** The choices the glass look keeps (docs/glass/states.md): As Home, From its cover, then By mood. */
-        val all: List<RowColour> = CardLook.entries.filter { it.kept }.map { RowColour(it, app.siansa.data.PictureColours.COVERS) } +
-            app.siansa.data.PictureColours.entries.filter { it.kept && it != app.siansa.data.PictureColours.COVERS }.map { RowColour(CardLook.AS_HOME, it) }
-
-        /** What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. */
-        fun of(look: CardLook, set: app.siansa.data.PictureColours): RowColour =
-            // A retired colour or set chosen before is read as the kept one it's drawn as, so the row says what it shows.
-            if (look.now != CardLook.AS_HOME) RowColour(look.now, app.siansa.data.PictureColours.COVERS) else RowColour(CardLook.AS_HOME, set.now)
+        /**
+         * What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. A
+         * retired colour or set is read as the kept one it's drawn as. With neither, the cover's own, or Plain for a
+         * row of shortcut tiles ([plain]).
+         */
+        fun of(look: CardLook, set: app.siansa.data.PictureColours, plain: Boolean = false): RowColour = when {
+            look.now == CardLook.COVER -> COVER
+            set.now == app.siansa.data.PictureColours.GLOW -> GLOW
+            set.now == app.siansa.data.PictureColours.MOOD -> MOOD
+            else -> if (plain) PLAIN else COVER
+        }
     }
 }
+
+private val PLAIN_SWATCH = androidx.compose.ui.graphics.Color(0xFF55555B) to androidx.compose.ui.graphics.Color(0xFF37373B)
 
 /**
- * The colours a row's cog offers: all of them, the card colours and the sets, for a row whose cards show a colour
- * ([options]; null for Your cards' row, which has the card colours alone), As Home always, and the one [chosen] so
- * it can be seen and changed.
+ * The colours a row's cog offers: the same three whatever its card type, and [plain] first for shortcut tiles. A row
+ * whose cards show no colour ([options]) has only the one [chosen].
  */
-internal fun rowColours(options: RowOptions?, chosen: RowColour): List<RowColour> = RowColour.all.filter { c ->
-    val set = c.set != app.siansa.data.PictureColours.COVERS
-    when {
-        c == chosen || (!set && c.look == CardLook.AS_HOME) -> true
-        options == null -> !set
-        // One list whatever the card type: every card that shows a colour takes every one of them ([cardPaint], [CardPicture]).
-        else -> options.colour
-    }
-}
+internal fun rowColours(options: RowOptions, chosen: RowColour, plain: Boolean = false): List<RowColour> =
+    if (options.colour) RowColour.entries.filter { it != RowColour.PLAIN || plain } else listOf(chosen)
 
 /** The small dot on a row's Colour line. */
 @Composable
-private fun RowColourDot(c: RowColour, asHome: CardLook) {
-    if (c.set != app.siansa.data.PictureColours.COVERS) return ColoursSwatch(c.set)
-    val (top, foot) = c.fade(asHome)
+private fun RowColourDot(c: RowColour) {
+    if (c == RowColour.GLOW || c == RowColour.MOOD) return ColoursSwatch(c.set)
+    val (top, foot) = c.fade
     Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
 }
 

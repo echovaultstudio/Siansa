@@ -36,7 +36,7 @@ class CardLookTest {
     @Test fun retiredPicturesAndColourSetsAreReadAsTheFirstKept() {
         assertEquals(listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), PictureStyle.entries.filter { it.kept })
         for (style in PictureStyle.entries) assertEquals("$style", if (style.kept) style else PictureStyle.AUTO, style.now)
-        assertEquals(listOf(PictureColours.COVERS, PictureColours.MOOD), PictureColours.entries.filter { it.kept })
+        assertEquals(listOf(PictureColours.COVERS, PictureColours.GLOW, PictureColours.MOOD), PictureColours.entries.filter { it.kept })
         for (set in PictureColours.entries) assertEquals("$set", if (set.kept) set else PictureColours.COVERS, set.now)
     }
 

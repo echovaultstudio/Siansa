@@ -1789,7 +1789,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
                     onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), cardLook = app.siansa.data.CardLook.AS_HOME, homeCardLook = app.siansa.data.CardLook.EMBER)
             },
-            // And every card type takes every colour: Radios' tiles By mood (each the mood nearest its own colour) and in
+            // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
+            // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last
+            // tile's name has letters Siansa Beats can't write: the app writes it, on its fade.
+            Scene("beats_covers") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_LARGE) },
+            Scene("beats_covers_small") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_SMALL) },
+            Scene("beats_covers_names_under") { BeatsCoversScene(app.siansa.data.CardNames.UNDER, app.siansa.data.PictureColours.GLOW, listOf(app.siansa.data.HomeLook.CAROUSEL, app.siansa.data.HomeLook.COVER_GRID)) },
+            // Its cog: Names has the two places, Colour the three.
+            Scene("row_settings_beats_covers") {
+                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
+                    onPick = {}, onDismiss = {}, picture = app.siansa.data.PictureStyle.BEATS, pictureColours = app.siansa.data.PictureColours.GLOW, beats = true,
+                    sheet = false, opened = setOf("names", "colour"))
+            },
+            // Glow on cards: a hero and a radio's tiles in their own colours as soft lights, and shortcut tiles.
+            Scene("glow_cards") {
+                val radios = app.siansa.mix.moodRadios.take(3).map { r -> app.siansa.ui.HomeItem(r.id, r.name, "Always playing", colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
+                CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW,
+                    app.siansa.ui.LocalShortcutLook provides app.siansa.ui.shortcutLookOf(null, app.siansa.data.PictureColours.GLOW)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                        app.siansa.ui.HomeHero("Radios", radios[0], play = {}, rowSongs = emptyList()) { _, _ -> }
+                        app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "glow-tiles", "As tiles", radios)
+                        app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "glow-grid", "As shortcut tiles", radios)
+                    }
+                }
+            },
+            // And every card type takes every colour: Radios' tiles in Mood (each the mood nearest its own colour) and in
             // Siansa's; and painted pictures in a card colour, Ember and Teal.
             Scene("colours_on_every_card") {
                 val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
@@ -2609,4 +2633,39 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
         "leave_genres" to app.siansa.net.BeatsMixSettings.Value(words = listOf("Christmas", "Neo-Classical Downtempo With Field Recordings")),
     )
     return app.siansa.net.BeatsMixSettings.Settings("max", settings, values, 7)
+}
+
+private val BEATS_LARGE = listOf(app.siansa.data.HomeLook.BANNER, app.siansa.data.HomeLook.CAROUSEL)
+private val BEATS_SMALL = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.GRID, app.siansa.data.HomeLook.LIST)
+
+/** Siansa Beats' covers for made-up mixes in the card types that show them, names where [names] says, in [colours]. */
+@androidx.compose.runtime.Composable
+private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.siansa.data.PictureColours, looks: List<app.siansa.data.HomeLook>) {
+    val mixes = listOf(
+        Triple("Monday Darkroom Rollers", "Rolling breaks and weighty sub bass", Color(0xFF006B87)), Triple("On repeat", "Your last 30 days", Color(0xFFC21400)),
+        Triple("Kickdrum Freeway Relay", "Relentless bass", Color(0xFF8C5040)), Triple("夜の音楽", "Hushed and late", Color(0xFF4C5AA8)),
+    )
+    val items = mixes.mapIndexed { i, (name, line, _) ->
+        app.siansa.ui.HomeItem("m$i", name, line, open = {}, mosaic = listOf("c$i"), own = app.siansa.net.BeatsCovers.idOf("api/mixes/cover/$i?user=max&v=1", named = i < 3))
+    }
+    // What Siansa Beats would send: the mix's colour, a disc, and the name in large letters when it's asked for.
+    val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, _ ->
+        val i = id.orEmpty().substringAfter("cover/").take(1).toIntOrNull()
+        androidx.compose.foundation.layout.BoxWithConstraints(modifier.clip(shape).background(i?.let { mixes[it].third } ?: Color.DarkGray)) {
+            Box(Modifier.size(maxWidth * 0.5f).align(androidx.compose.ui.Alignment.TopCenter).background(Color.White.copy(alpha = if ("glow" in id.orEmpty()) 0.45f else 0.2f), androidx.compose.foundation.shape.CircleShape))
+            if (i != null && "name=1" in id.orEmpty()) androidx.compose.material3.Text(mixes[i].first, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * 0.13f).toSp() }, lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * 0.14f).toSp() },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(maxWidth * 0.06f)) // spacing: exact (part of the picture)
+        }
+    }
+    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.BEATS,
+        app.siansa.ui.LocalHeroCardPictures provides app.siansa.data.PictureStyle.BEATS, app.siansa.ui.LocalPictureColours provides colours,
+        app.siansa.ui.LocalCardNames provides names, app.siansa.ui.LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON)) {
+        Column {
+            for (look in looks) {
+                if (look == app.siansa.data.HomeLook.BANNER) app.siansa.ui.HomeHero("For now", items[0], play = {}, rowSongs = emptyList(), under = items.drop(1)) { _, _ -> }
+                else app.siansa.ui.HomeLookRow(look, "beats-${look.id}", look.label, items)
+            }
+        }
+    }
 }

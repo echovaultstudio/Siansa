@@ -36,9 +36,9 @@ data class RowOptions(
     /** The picture styles that change the row; empty: Pictures isn't offered. */
     val pictures: List<PictureStyle>,
     val names: Boolean,
-    /** The card colours (Vivid, Teal … From its cover). */
+    /** The card colours (From the cover). */
     val cardColours: Boolean,
-    /** The sets each card takes its colours from (By mood, Siansa, Mono). */
+    /** The sets each card takes its colours from (Glow, Mood). */
     val colourSets: Boolean,
 ) {
     val colour: Boolean get() = cardColours || colourSets
@@ -80,7 +80,9 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
     // Siansa Beats' own cover is a look of the rows it fills, and of no other.
     val styles = PictureStyle.entries.filter { it.kept && it != PictureStyle.AUTO && (it != PictureStyle.BEATS || beats) }
     val effective: List<PictureStyle> = when {
-        look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> emptyList()
+        look == HomeLook.BUTTON -> emptyList()
+        // Cover rows show an album's cover, or the mix's own by Siansa Beats.
+        look == HomeLook.COVER_ROWS -> styles.filter { it == PictureStyle.BEATS }
         kind == RowKind.COLOURED -> emptyList()
         carousel -> styles.filter { it != PictureStyle.GLOW }
         big && section == HomeSection.TODAY -> styles
@@ -97,7 +99,8 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
     val cardColours = hero || grid || ownCard || (kind == RowKind.COLOURED && look == HomeLook.TILES)
     val painted = picture !in PLAIN_STYLES
     val colourSets = when {
-        look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> false
+        look == HomeLook.BUTTON -> false
+        look == HomeLook.COVER_ROWS -> picture == PictureStyle.BEATS
         hero || grid || carousel || featured -> true
         kind == RowKind.COLOURED -> look == HomeLook.BANNER || look == HomeLook.LIST || look == HomeLook.COVER_GRID
         big -> section == HomeSection.TODAY && painted

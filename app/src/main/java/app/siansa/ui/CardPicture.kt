@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.siansa.data.PictureStyle
+import app.siansa.net.BeatsCovers
 import kotlin.math.max
 import kotlin.math.min
 
@@ -106,9 +107,12 @@ fun CardPicture(
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
     if (style == PictureStyle.BEATS) {
-        // Its own cover, whole; without one, as Auto shows it.
-        CardPicture(if (own != null) listOf(own) else covers, if (own != null) own else cover, colors, title, modifier, shape, px, showName, nameOver,
-            names, line, if (own != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, content)
+        // Its own cover, whole, in the row's colour; without one, as Auto shows it. Where its name goes on it, Siansa
+        // Beats writes it when it can (1.4), and nothing here writes it again.
+        val written = (names == true || nameOver) && BeatsCovers.canName(own)
+        val drawn = own?.let { BeatsCovers.drawn(it, named = written, tiny = px <= TINY_PICTURE, colour = beatsColour(songIds)) }
+        CardPicture(if (drawn != null) listOf(drawn) else covers, drawn ?: cover, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
+            if (written) false else names, line, if (drawn != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, if (written) NOTHING_OVER else content)
         return
     }
     val draw = LocalCoverDraw.current
@@ -128,6 +132,8 @@ fun CardPicture(
     val paint = remember(palette, chosen, look, distinct, top, colors, title) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
         pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
+            // With Glow a name's fade is the cover's colour lit up, not its deep shade.
+            .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = toBrightness(it.first, playingBrightness(GLOW_CARD))) else it }
     }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
@@ -209,6 +215,9 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
         }
     }
 }
+
+/** Nothing drawn over a picture that has its name on it already. */
+private val NOTHING_OVER: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {}
 
 /** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }

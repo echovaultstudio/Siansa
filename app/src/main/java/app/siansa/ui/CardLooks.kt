@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -55,14 +57,20 @@ val LocalCardLook = compositionLocalOf { CardLook.DEFAULT }
 val LocalShortcutLook = compositionLocalOf<CardLook?> { null }
 
 /** How to fill a card: a solid under a wash (either may be all there is), and what its words are drawn in. */
-class CardPaint(val base: Color, val wash: Brush?, val text: Color, val faint: Color)
+class CardPaint(
+    val base: Color, val wash: Brush?, val text: Color, val faint: Color,
+    /** A glow's three lights over [base] ([glowCardPaint]); none for any other paint. */
+    val lights: List<Color> = emptyList(),
+    /** Whether a large card shows its picture blurred over this ([GlassBackdrop]): not when its row chose its colour. */
+    val glass: Boolean = true,
+)
 
 /**
  * The paint for a card on Home: glass over the colour of its [picture] (the card's artwork), or over [colors], its own
  * two, when it has none. [colors] are also kept for the shortcut tiles' chosen colours ([shortcutPaint]).
  *
- * A row whose Colour is By mood ([chosenPaint]) fills the card with that, as it paints a picture; [songIds] are the
- * card's songs, for By mood.
+ * A row whose Colour is Mood ([chosenPaint]) or Glow ([glowCardPaint]) fills the card with that; [songIds] are the
+ * card's songs, for Mood.
  */
 @Composable
 fun cardPaint(
@@ -73,11 +81,29 @@ fun cardPaint(
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
 ): CardPaint {
-    if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second) }
+    if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second, glass = false) }
+    if (LocalPictureColours.current == app.siansa.data.PictureColours.GLOW) return glowCardPaint(colors, picture)
     // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
     if (picture == null) return ownCardPaint(colors)
     return richCardPaint(rememberHeaderTint(picture, label))
 }
+
+/**
+ * A card whose row's Colour is Glow: its [picture]'s main colour and two more of its own as soft lights, as now playing's
+ * background has them ([playingLights]), or [own]'s two without a picture. As bright as white words read on, whatever
+ * the colours are.
+ */
+@Composable
+internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
+    val read = picture?.let { rememberCoverTones(it) }?.takeIf { it.main != Color.Unspecified }
+    return remember(read, own) {
+        val lights = playingLights(read ?: CoverTones(own.first, own.first, listOf(own.second)), own.first, GLOW_CARD)
+        CardPaint(glowGround(lights, GLOW_CARD), null, Color.White, Color.White.copy(alpha = 0.85f), lights, glass = false)
+    }
+}
+
+/** How bright a card's glow is, of now playing's range: white words stand out on it at 4.5 to 1. */
+internal const val GLOW_CARD = 0.45f
 
 /**
  * A card filled with its own two colours as they are (docs/glass/rules.md › The card colour): the bright one at the
@@ -93,10 +119,10 @@ internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
  * are ([richCardColour]), running into the deep end of [foot]'s hue (of its own, a little round the colour wheel, when
  * there is one colour only), under white words. The same on a light page as on a dark one.
  */
-internal fun richCardPaint(top: Color, foot: Color = top): CardPaint {
+internal fun richCardPaint(top: Color, foot: Color = top, glass: Boolean = true): CardPaint {
     val a = richCardColour(top)
     val b = richCardColour(foot, deep = true, turn = if (foot == top) RICH_TURN else 0f)
-    return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f))
+    return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f), glass = glass)
 }
 
 /**
@@ -155,7 +181,7 @@ internal val VIVID_SAMPLE = Color(0xFFD6338A) to Color(0xFF4A1470)
 
 /**
  * The colour a row's shortcut tiles take: the row's own Card colour when it has one; else Vivid once its
- * Colours are a choice that isn't the covers' own (By mood, Siansa, Mono), so that choice shows; else none, and the
+ * Colours are a choice that isn't the covers' own (Glow, Mood), so that choice shows; else none, and the
  * tiles stay plain as they came (#1261).
  */
 internal fun shortcutLookOf(cardColour: CardLook?, colours: app.siansa.data.PictureColours?): CardLook? =
@@ -163,7 +189,7 @@ internal fun shortcutLookOf(cardColour: CardLook?, colours: app.siansa.data.Pict
 
 /**
  * The two colours a shortcut tile's row gives it ([LocalPictureColours]: its songs' moods for a mix, [songIds], or a
- * set), or null when it keeps its own (the covers' colours, or By mood for something that isn't a mix).
+ * set), or null when it keeps its own (the covers' colours, or Mood for something that isn't a mix).
  */
 @Composable
 internal fun shortcutColours(title: String, songIds: List<String> = emptyList()): Pair<Color, Color>? {
@@ -179,8 +205,7 @@ internal fun shortcutColours(title: String, songIds: List<String> = emptyList())
  */
 @Composable
 internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?, picture: String?, title: String, look: CardLook): CardPaint {
-    // A row's own Card colour paints its tiles in it; without one (As Home) or in Vivid, they take its chosen colours
-    // themselves.
+    // A row's own Card colour paints its tiles in it; without one or in Vivid, they take its chosen colours themselves.
     if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, rowSet = false)
     return richCardPaint(chosen.first, chosen.second)
 }
@@ -190,6 +215,9 @@ internal fun wordsDarkOn(colours: Pair<Color, Color>): Boolean =
     (colours.first.luminance() * 2f + colours.second.luminance()) / 3f > 0.42f
 
 
+/** Where a card's glow stands: it doesn't drift as now playing's does. */
+private const val GLOW_STILL = 0.3f
+
 /** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
 @Composable
 fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
@@ -197,7 +225,8 @@ fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
     // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
     // Glass: the pane's edge and top light over the fill.
-    return background(paint.base, shape).then(wash).glassEdge(shape)
+    val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawGlow(paint.lights, GLOW_STILL, GLOW_CARD) }
+    return background(paint.base, shape).then(wash).then(glow).glassEdge(shape)
 }
 
 /** The sample card's own colours. */

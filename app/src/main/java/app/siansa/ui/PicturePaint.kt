@@ -69,9 +69,10 @@ private val SETS: Map<PictureColours, List<Pair<Long, Long>>> = mapOf(
     PictureColours.MONO to listOf(0xFFF2F2F3 to 0xFF8A8A90, 0xFFC8C8CC to 0xFF5A5A60),
 )
 
-/** A swatch of [colours] for its chip: its first pair, or a wheel of moods for By mood. */
+/** A swatch of [colours] for its chip: its first pair, or a wheel of colours for Glow and Mood. */
 internal fun swatchOf(colours: PictureColours): List<Color> = when (colours) {
-    PictureColours.COVERS -> listOf(Color(0xFFE8A04A), Color(0xFFC4583A))
+    PictureColours.COVERS -> listOf(Color(0xFF3A8FB0), Color(0xFF17405A))
+    PictureColours.GLOW -> listOf(Color(0xFF8E5BD0), Color(0xFF2C9C96), Color(0xFFCC5A45))
     PictureColours.MOOD -> MOODS.map { it.colour }.take(5)
     else -> SETS[colours].orEmpty().firstOrNull()?.let { listOf(Color(it.first), Color(it.second)) }.orEmpty()
 }
@@ -186,7 +187,7 @@ object MoodColourStore {
 }
 
 /**
- * By mood for a card with no songs to read (a radio, a genre): the mood whose colour is nearest the card's [own], so Chill's teal is Relaxed's and Workout's red
+ * Mood for a card with no songs to read (a radio, a genre): the mood whose colour is nearest the card's [own], so Chill's teal is Relaxed's and Workout's red
  * Intense's, and its second colour a brighter shade of its own second.
  */
 internal fun nearestMoodPaint(own: Pair<Color, Color>): PicturePaint {
@@ -212,11 +213,11 @@ internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
 /**
  * The colours a row's Colour gives the card [title] when it's a set ([LocalPictureColours]): its songs' moods
  * ([songIds]; without songs the mood nearest its [own] colours), or Siansa's or Mono's pair for it. Null when the
- * row's Colour is a card colour, which [lookPaint] and [cardPaint] paint.
+ * row's Colour is the cover's own, plain or as a glow, which [cardPaint] paints.
  */
 @Composable
 internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = LocalPictureColours.current) {
-    PictureColours.COVERS -> null
+    PictureColours.COVERS, PictureColours.GLOW -> null
     PictureColours.MOOD -> rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() }
     else -> setPaint(palette, title)
 }

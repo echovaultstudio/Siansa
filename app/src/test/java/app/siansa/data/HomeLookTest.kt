@@ -58,9 +58,6 @@ class HomeLookTest {
     }
 
     @Test fun shortcutTilesArePlainAsHomeEveryOtherRowTakesHomesColour() {
-        // #1261: Shortcuts has a colour now; As Home keeps its tiles dark.
-        assertEquals(CardLook.AS_HOME, app.siansa.ui.asHomeCardLook(HomeSection.QUICK, CardLook.COVER))
-        assertEquals(CardLook.COVER, app.siansa.ui.asHomeCardLook(HomeSection.RECENT, CardLook.PLUM))
         assertEquals(mapOf(HomeSection.CARDS to CardLook.MOSS, HomeSection.QUICK to CardLook.COVER), CardLook.parse("cards:moss,quick:cover"))
     }
 

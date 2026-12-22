@@ -123,7 +123,7 @@ fun GradientTile(
     coverArt: String? = null,
     size: Dp = 160.dp,
     busy: Boolean = false,
-    // Its songs, for a row coloured By mood; none for a radio or a genre.
+    // Its songs, for a row coloured by Mood; none for a radio or a genre.
     songIds: List<String> = emptyList(),
 ) {
     @Suppress("NAME_SHADOWING")
@@ -195,9 +195,11 @@ fun QuickTile(
     // The tile's height: [QUICK_TILE_SMALL] three a row, [QUICK_TILE_BIG] with [subtitle] under the name.
     tall: Dp = QUICK_TILE_HEIGHT,
     subtitle: String? = null,
-    // A mix's songs and their covers, for its row's Colours (By mood) and Pictures.
+    // A mix's songs and their covers, for its row's Colours (Mood) and Pictures.
     songIds: List<String> = emptyList(),
     covers: List<String?> = emptyList(),
+    // The cover Siansa Beats drew for it, for its row's Pictures.
+    own: String? = null,
 ) {
     // Plain, unless its row has a colour of its own (#1261), in the colours its row's Colours say.
     val chosen = shortcutColours(title, songIds)
@@ -215,11 +217,11 @@ fun QuickTile(
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (coverArt != null && style != app.siansa.data.PictureStyle.AUTO) {
+        if ((coverArt != null || beatsDraws(own)) && style != app.siansa.data.PictureStyle.AUTO) {
             // Its picture in the row's Pictures (every setting for every card), without its name:
             // the tile says that beside it.
             CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(tall),
-                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else 150, names = false, style = style, songIds = songIds)
+                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else TINY_PICTURE, names = false, style = style, songIds = songIds, own = own)
         } else if (coverArt != null) {
             Cover(coverArt, if (big) 300 else 150, Modifier.size(tall), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
         } else {

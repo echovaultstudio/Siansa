@@ -78,10 +78,12 @@ it; tap the line to open its options under it, and again to close them. Only wha
 - **Look**: the **Card type** (small pictures of each, below), then what that look has of its own: its **Style** or
   **Layout**, **Tiles**, **Columns and rows**, **Size**.
 - **Cards**: **Pictures** (for a hero with cards under it, **Picture of the big card** and **Pictures of the cards
-  under it**), **Names** and **Colour**, as round swatches: **As Home**, **From its cover**, or **By mood**, each
-  card taking its colour from its songs' moods. The list is the same whatever the card type. **By mood** on a card
-  with no songs (a radio, a genre) is the mood nearest the card's own colour: Chill is Relaxed's teal, Workout
-  Intense's red. Only a card type that shows no colour at all (a Play button, plain covers) has As Home alone.
+  under it**), **Names** and **Colour**, as round swatches, for the cards and their pictures alike:
+  **From the cover** (as every row comes), **Glow** (the cover's main colour and two more of its own as soft lights
+  running into each other, as behind now playing) or **Mood** (from its songs' moods). The three are the same whatever
+  the card type. **Mood** on a card with no songs (a radio, a genre) is the mood nearest the card's own colour: Chill is
+  Relaxed's teal, Workout Intense's red. Shortcut tiles have **Plain** too, as they come. A card type that shows no
+  colour at all (a Play button, plain covers) has no Colour line.
 
 **Reset this row** at its foot puts that section's look, pictures, colours, names, title and descriptions back as they
 came; where it is on Home and whether it shows stay.
@@ -94,7 +96,7 @@ other row as **Tiles**. **Reset this row** puts a row back to the one it came as
 |---|---|
 | **Big cards** | One big card at a time, to swipe through. Only for the rows that have them: **Today's mix** (with Play, Shuffle and Make again), **For now** (the mixes this phone makes), **Your books** and **Your podcasts**. |
 | **Tiles** | A row of covers to swipe through. **Size**: **Big** (as tiles have always been), **Compact** or **Small**, for more in view. |
-| **Banner** | One wide card with the first covers and a button. Its **Style**: **Card**, or **Hero**: a big card at the top of the section in the first mix's own colours, its covers big, its name and line, **Play** and **Shuffle**. **Hero and 3 cards** or **Hero and 4 cards** puts the row's next three or four at its foot on the same colours, each with its name on its picture and its line under it. Then **Picture of the big card** and **Pictures of the cards under it** are chosen apart (a mosaic on top and one cover under, say). The hero is glass over its picture's colour, or its songs' moods with the row's **Colour** set to By mood. |
+| **Banner** | One wide card with the first covers and a button. Its **Style**: **Card**, or **Hero**: a big card at the top of the section in the first mix's own colours, its covers big, its name and line, **Play** and **Shuffle**. **Hero and 3 cards** or **Hero and 4 cards** puts the row's next three or four at its foot on the same colours, each with its name on its picture and its line under it. Then **Picture of the big card** and **Pictures of the cards under it** are chosen apart (a mosaic on top and one cover under, say). The hero is glass over its picture's colour, or its cover's colours as lights or its songs' moods with the row's **Colour** set to Glow or Mood. |
 | **List** | The first five, listed; the title opens the rest. |
 | **Play button** | A slim card: its ▶ plays the section; a tap anywhere else on the card opens it. |
 | **Cover rows** | Covers with their details beside them, three to a column, to swipe through: the same look as a custom card's. The cover plays that album or opens that item; the row opens it. Books and podcasts show how far you are along the cover. A radio or genre shows its colours instead of a cover. |
@@ -119,7 +121,13 @@ Play, whatever its card type: a single tile or a carousel of one isn't shown.
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
 two only when they sit well together, and otherwise one cover; an album keeps its cover. Or pick one for the row:
 **Mosaic** (four covers) or **One cover** (its top album). A row Siansa Beats fills has one more,
-**Siansa Beats**: the cover Siansa Beats drew for each mix (0.85 or newer); no other look uses that cover. A Siansa
+**Siansa Beats**: the cover Siansa Beats drew for each mix (0.85 or newer); no other look uses that cover. With Siansa
+Beats 1.4 or newer it has one look for each group of mixes, made from the mix's own pictures: **For now** three of its
+albums' covers side by side, **Made for you** the artist it has most of, **Your sound** and the Portal's mixes their artists in circles, one alone
+where the picture is small. **Names** then has two places: **On the picture**, in large letters written on the cover
+(the description goes under it), or **Under the picture**. Where the name stands beside the cover anyway (a hero, a
+list, cover rows, shortcut tiles) the cover has none. A name with letters Siansa Beats can't write (Japanese, Arabic, an
+emoji) is written by the app. **Colour** paints these covers too. A Siansa
 Beats mix's own page shows the picture its card has. A row set before to a picture that's no longer offered (Glow,
 Frost, Aura, Poster, Stickers, Taped, Cut-outs) shows Auto. A card without enough covers for its style shows one
 cover, or its own colours when it has
@@ -131,8 +139,9 @@ none. A card's covers are each a different album: two songs from one album show 
 picture** (two lines for the name and two for what it is, so long genres aren't cut off; no name on the picture), or
 **On the picture** (on a soft fade of the picture's own colour).
 
-Under Pictures, **Picture colours**: where those colours come from. **From covers** (the default) takes its covers' own
-colours, made brighter so a dull cover doesn't give a dull card (a grey one turns silver). **By mood** takes them from
+Pictures take their colours from the row's **Colour**. **From the cover** (the default) takes its covers' own
+colours, made brighter so a dull cover doesn't give a dull card (a grey one turns silver). **Glow** lights up the fade
+under a name in the cover's colour, and paints a cover drawn by Siansa Beats in all of its pictures' colours. **Mood** takes them from
 its songs' moods (happy is gold, relaxed teal, sad blue, party pink, intense red…), brighter the more energetic the
 songs are: it needs Siansa Beats or AudioMuse-AI, and a mix whose songs haven't been analysed yet keeps its covers'
 colours until they have. A row set before to Siansa or Mono takes its covers' colours. A card keeps its colours while
@@ -140,7 +149,7 @@ it's on screen. A name over a picture fades into the picture's own deep colour, 
 
 One rule decides a picture's colours, so they always go with the covers it shows:
 
-1. **By mood**, when that's the row's choice.
+1. **Mood**, when that's the row's choice.
 2. Otherwise, a picture made of covers (a mosaic, one cover) takes **the colours of those covers**. With one colour
    among them, the second is a deeper shade of it.
 
@@ -148,11 +157,10 @@ A mix's page takes the colour of the picture it shows: the cover Siansa Beats dr
 same covers' colour its picture is painted in.
 
 The same cog has **Show its title**: turn it off and the section shows without the heading above it ("Your evening",
-"Recently played"), keeping the gap where it was. And its **Colour**: a card shows the section's cards in the chosen
-look, and **As Home** follows the choice made under Cards, or pick one for this section alone. For Shortcuts, As Home
-keeps its tiles plain; a colour of its own paints them, as it does a Shortcut grid in any section. A row's **Colour**
-and **Pictures** act on its shortcut tiles too: with Colour set to **By mood** the tiles take
-those colours (By mood needs a mix, and other tiles keep their covers' colours), and a picture style other than Auto
+"Recently played"), keeping the gap where it was. And its **Colour** ([above](#arrange-home)): Shortcuts comes as **Plain**, and a
+colour paints its tiles, as it does a Shortcut grid in any section. A row's **Colour**
+and **Pictures** act on its shortcut tiles too: with Colour set to **Mood** the tiles take
+those colours (Mood needs a mix, and other tiles keep their covers' colours), and a picture style other than Auto
 draws each tile's small picture that way.
 
 | Section | What it shows |
