@@ -90,6 +90,8 @@ class AppTourTest {
         try {
             step("home") {
                 tab("Home")
+                // The colour at the page's top (the Design lab's Page tops), there unless it's set to None.
+                compose.onAllNodesWithTag("pageTopWash").onFirst().assertExists()
                 shot("01-home")
             }
             step("source filter") {

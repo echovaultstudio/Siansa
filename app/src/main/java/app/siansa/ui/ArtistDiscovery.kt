@@ -237,7 +237,8 @@ fun DiscoverBody(nav: NavController) {
     // A preview stops when the page is left.
     DisposableEffect(Unit) { onDispose { graph.previews.stop() } }
     val discoverState = androidx.compose.foundation.lazy.rememberLazyListState()
-    ListScrollBox(discoverState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // No background of its own: Search's page and the wash at its top show behind it.
+    ListScrollBox(discoverState, Modifier.fillMaxSize()) {
         LazyColumn(state = discoverState, modifier = Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
