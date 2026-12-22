@@ -336,14 +336,14 @@ internal fun pillSpan(from: Float, to: Float, count: Int, width: Float, gap: Flo
 }
 
 /**
- * Draws [glide]'s pill behind a row of [count] equal cells [gap] apart: [fill], an [edge] line if given, corners of
- * [corner] (half its height for a round pill). Put it after the row's padding, so the cells' area is what's drawn in.
+ * Draws [glide]'s pill behind a row of [count] equal cells [gap] apart: [fill] and an [edge] line if given, always
+ * fully round. Put it after the row's padding, so the cells' area is what's drawn in.
  */
-fun Modifier.drawPill(glide: PillGlide, count: Int, gap: Dp, fill: Color, corner: Dp? = null, edge: Color? = null, edgeWidth: Dp = 1.dp): Modifier =
+fun Modifier.drawPill(glide: PillGlide, count: Int, gap: Dp, fill: Color, edge: Color? = null, edgeWidth: Dp = 1.dp): Modifier =
     drawBehind {
         if (count <= 0) return@drawBehind
         val span = pillSpan(glide.from, glide.to, count, size.width, gap.toPx())
-        val r = CornerRadius(corner?.toPx() ?: (size.height / 2))
+        val r = CornerRadius(size.height / 2)
         drawRoundRect(fill, topLeft = Offset(span.start, 0f), size = Size(span.endInclusive - span.start, size.height), cornerRadius = r)
         if (edge != null) {
             val line = edgeWidth.toPx()

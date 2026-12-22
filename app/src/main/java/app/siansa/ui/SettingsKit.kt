@@ -254,7 +254,7 @@ internal fun <T> PickOne(
 
 /**
  * The one bar to pick from, the same on every page and sheet: every choice in view, the picked one
- * filled, on the darkest surface with a hairline round it. Every choice is as tall as the tallest, so a name on two
+ * filled, on the darkest surface with a hairline round it, both fully round as every pill is. Every choice is as tall as the tallest, so a name on two
  * lines never leaves the picked one shorter than its neighbours, and a bar with long names is simply taller. A name
  * that wraps breaks into lines of even length ([PickWords]). A press shows nothing of its own on a choice: the pill
  * gliding there is the answer, in one colour from edge to edge. [cellTag] tags each choice; the bar's own tag comes
@@ -262,13 +262,12 @@ internal fun <T> PickOne(
  */
 @Composable
 internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellTag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
-    val shape = MaterialTheme.shapes.medium
     // The chosen pill glides to a new choice, front edge first (Motion.kt).
     val glide = rememberPillGlide(choices.indexOf(value))
     Row(
-        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight)
-            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary, corner = Corner.Piece)
+        modifier.fillMaxWidth().clip(Corner.Round).background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, Corner.Round).padding(Space.Tight)
+            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary)
             .height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
@@ -278,9 +277,10 @@ internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellT
                 if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.fast(), label = "pickWords",
             )
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT)
+                    // Not cut to the pill's shape: nothing shows on a press, and a long name keeps its corners' letters.
                     .selectable(selected = on, interactionSource = null, indication = null, role = Role.RadioButton) { if (!on) onPick(c) }
-                    .focusRing(MaterialTheme.shapes.small)
+                    .focusRing(Corner.Round)
                     .padding(horizontal = Space.Tight, vertical = Space.Tight)
                     .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,
