@@ -191,6 +191,7 @@ internal fun GlassTitleBar(
     titleAmount: () -> Float,
     modifier: Modifier = Modifier,
     tag: String = "glassTitleBar",
+    arrow: Color = Color.White,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -201,7 +202,7 @@ internal fun GlassTitleBar(
     Box(modifier.fillMaxWidth().statusBarsPadding().height(GlassBar.HEIGHT).testTag(tag)) {
         // No shading behind the arrow (issue #228).
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = Space.Tight)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = arrow)
         }
         Text(
             title,

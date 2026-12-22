@@ -93,6 +93,11 @@ object CoverToneStore {
 
     fun get(coverId: String): CoverTones? = tones[key(coverId)]
 
+    /** Drops what's kept for a cover that turned out to be the server's stand-in. */
+    fun forget(coverId: String) {
+        tones.remove(key(coverId))
+    }
+
     fun has(coverId: String?): Boolean = coverId != null && tones.containsKey(key(coverId))
 
     /** Reads the kept colours (once, at start). */
@@ -110,6 +115,11 @@ object CoverToneStore {
 
     fun put(coverId: String, t: CoverTones) {
         if (t.seed == null) return
+        // The server's stand-in for a picture it doesn't have (an artist's star) has no colours worth keeping.
+        if (app.siansa.covers.StandIns.dueIn(key(coverId)) != null) {
+            tones.remove(key(coverId))
+            return
+        }
         if (tones.put(key(coverId), t) == t) return
         if (!dirty) {
             dirty = true

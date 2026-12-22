@@ -1,0 +1,145 @@
+package app.siansa.ui
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.BitmapShader
+import android.graphics.ColorSpace
+import android.graphics.ComposeShader
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import kotlin.math.pow
+
+/**
+ * The colour behind an artist's picture, its name, the buttons and the first rows: **one** gradient, from the picture's
+ * colour into the page's own. The picture lies over it and thins out to nothing before its own foot, so there is no
+ * place where one gradient ends and another has to start in the same shade (they were two, darkened in two different
+ * ways, and a line showed where they met).
+ *
+ * Everything is measured down the page from the picture's top and moves with the page, so it holds at every scroll.
+ * Colours are mixed here channel by channel, never with Compose's `lerp`, which mixes in another colour space than the
+ * screen lays one see-through colour over another.
+ */
+internal object HeroWash {
+    /** The colour starts to give way this far above the picture's foot… */
+    const val START_ABOVE = 114f
+    /** …and is the page's own this far below it (dp): by the first song. */
+    const val END_BELOW = 195f
+    /** Without the colour running down the page (Design lab › Artist), it's gone at the picture's foot. */
+    const val SHORT_START_ABOVE = 170f
+
+    /** Where the picture starts to thin out and where nothing is left of it, above its foot (dp). */
+    const val PICTURE_FROM = 190f
+    const val PICTURE_TO = 8f
+    /** On a light page the name is dark, so the picture is gone from behind it. */
+    const val PICTURE_FROM_LIGHT = 236f
+    const val PICTURE_TO_LIGHT = 66f
+
+    /** Shades worked out along a fade; between them the screen's own dithered gradient. */
+    const val STEPS = 40
+
+    /** How bright the colour is at least on a dark page ([lightness]), so it's seen behind the buttons. */
+    const val DIMMEST = 0.24f
+    /** How much light it gives at most: white words on it read (4.6 to 1). */
+    const val MOST_LIGHT = 0.175f
+    /** How much a very dark colour is multiplied by at most: beyond it, a trace of red in a black picture would turn bright red. */
+    private const val MOST_LIFT = 2.6f
+    /** How much of the colour a light page's wash has. */
+    private const val LIGHT_SHARE = 0.30f
+
+    /** 0 to 1 with no jolt at either end: the slope and its change are both nothing there, so neither end shows as an edge. */
+    fun ease(t: Float): Float = t.coerceIn(0f, 1f).let { it * it * it * (it * (6f * it - 15f) + 10f) }
+
+    /** How much of the first of two things is left [y] of the way from [from] to [to]: all before, none after. */
+    fun left(y: Float, from: Float, to: Float): Float = 1f - ease((y - from) / (to - from))
+
+    /** [a] with [share] of [b] laid over it, as the screen mixes them. */
+    fun mix(a: Color, b: Color, share: Float): Color = Color(
+        a.red + (b.red - a.red) * share, a.green + (b.green - a.green) * share, a.blue + (b.blue - a.blue) * share,
+    )
+
+    /** The wash's colour for a picture of [color] on a page of [surface]: kept within what the words on it read on. */
+    fun tone(color: Color, surface: Color): Color {
+        val c = color.copy(alpha = 1f)
+        if (surface.luminance() > 0.5f) return mix(surface, c, LIGHT_SHARE)
+        val light = lightness(c)
+        val lifted = if (light >= DIMMEST) c else {
+            // In its own hue first, as far as that goes, then with white.
+            val by = minOf(MOST_LIFT, DIMMEST / light.coerceAtLeast(0.001f), 1f / maxOf(c.red, c.green, c.blue, 0.001f))
+            val own = mix(Color.Black, c, by)
+            val now = lightness(own)
+            if (now >= DIMMEST) own else mix(own, Color.White, (DIMMEST - now) / (1f - now))
+        }
+        val gives = lifted.luminance()
+        return if (gives <= MOST_LIGHT) lifted else mix(Color.Black, lifted, (MOST_LIGHT / gives).pow(1f / 2.2f))
+    }
+}
+
+/**
+ * A fade [height] px tall. Its colours are kept finer than the screen's 256 shades where Android can (10 and later):
+ * rounded to whole shades first, the steps between them were uneven, and that showed as faint stripes.
+ */
+private fun fade(height: Float, colour: (Float) -> Color): LinearGradient {
+    val colours = (0..HeroWash.STEPS).map { colour(it / HeroWash.STEPS.toFloat()) }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        return LinearGradient(0f, 0f, 0f, height, IntArray(colours.size) { colours[it].toArgb() }, null, Shader.TileMode.CLAMP)
+    }
+    val fine = ColorSpace.get(ColorSpace.Named.EXTENDED_SRGB)
+    val packed = LongArray(colours.size) { i -> colours[i].let { android.graphics.Color.pack(it.red, it.green, it.blue, it.alpha, fine) } }
+    return LinearGradient(0f, 0f, 0f, height, packed, null, Shader.TileMode.CLAMP)
+}
+
+/** [HeroWash.mix], in half floats: Compose keeps an ordinary colour in whole shades of 256. */
+private fun fineMix(a: Color, b: Color, share: Float): Color = Color(
+    a.red + (b.red - a.red) * share, a.green + (b.green - a.green) * share, a.blue + (b.blue - a.blue) * share,
+    colorSpace = ColorSpaces.ExtendedSrgb,
+)
+
+/** [tone] down to [surface], between [from] and [to] (px). */
+internal fun Modifier.heroWash(tone: Color, surface: Color, from: Float, to: Float): Modifier = drawWithCache {
+    val paint = Paint().apply {
+        isDither = true
+        shader = fade(to - from) { t -> fineMix(surface, tone, 1f - HeroWash.ease(t)) }
+            .apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(0f, from) }) }
+    }
+    onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
+}
+
+/** What's drawn, all of it down to [from] and nothing from [to] on (px). Needs a layer of its own. */
+internal fun Modifier.thinOut(from: Float, to: Float): Modifier = drawWithCache {
+    val paint = Paint().apply {
+        isDither = true
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        shader = fade(to - from) { t -> Color(0f, 0f, 0f, 1f - HeroWash.ease(t), ColorSpaces.ExtendedSrgb) }
+            .apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(0f, from) }) }
+    }
+    onDrawWithContent {
+        drawContent()
+        drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    }
+}
+
+/**
+ * A grain too fine to see over a fade, so a dark one shows no stripes (a screen has few shades of it). It comes in
+ * between [from] and [full] and goes again by [to] (px), so it has no edge of its own either.
+ */
+internal fun Modifier.fadeGrain(from: Float, full: Float, to: Float): Modifier = drawWithCache {
+    val grain = BitmapShader(SoftFade.grain.asAndroidBitmap(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+    val much = LinearGradient(
+        0f, from, 0f, to,
+        intArrayOf(0x00000000, 0xFF000000.toInt(), 0xFF000000.toInt(), 0x00000000),
+        floatArrayOf(0f, (full - from) / (to - from), (full - from) / (to - from) * 0.4f + 0.6f, 1f), Shader.TileMode.CLAMP,
+    )
+    val paint = Paint().apply { shader = ComposeShader(grain, much, PorterDuff.Mode.DST_IN) }
+    onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
+}
