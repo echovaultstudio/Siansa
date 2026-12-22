@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
@@ -33,7 +36,9 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -141,22 +146,50 @@ private const val PAGE_FLICK = 600f
  * Where now playing's two pages are: [at] runs from 0, the cover, to 1, the second page, and follows a finger between
  * them. They are moved by hand and not by a pager, which cuts what it holds at its own edges: the cover's shadow, cut
  * there, showed as a dark frame round it.
+ *
+ * The finger moves [at] there and then, and only the glide after it runs in [scope], one at a time. Moves that were
+ * launched instead could arrive after the finger had let go and stop the glide part way, with both pages half in view.
+ * [scope] is the player's own: the second page leaves the screen as the cover comes back, and would take the glide along.
  */
-internal class PlayerPages {
+@Stable
+internal class PlayerPages(private val scope: CoroutineScope) {
     /** The second page is being pulled down from its top: the player gives way slowly, and closes only by distance. */
     var readingPull = false
-    val at = Animatable(0f)
+    var at by mutableFloatStateOf(0f)
+        private set
     var moves = true
     var slidePx = 1f
 
+    /** Where [at] is headed: a page while it glides there, else where it is. */
+    private var headed by mutableFloatStateOf(0f)
+    private var glide: Job? = null
+
     /** Whether the second page is the one shown, or the nearer. */
-    val onSecond: Boolean get() = at.targetValue >= 0.5f
+    val onSecond: Boolean by derivedStateOf { headed >= 0.5f }
 
-    suspend fun dragBy(dx: Float) = at.snapTo((at.value - dx / slidePx).coerceIn(0f, 1f))
+    /** The finger moved [dx] px: the pages move with it, out of a glide too. */
+    fun dragBy(dx: Float) = place(at - dx / slidePx)
 
-    /** Lets go onto [page], carrying the finger's [velocity] (px a second) into the glide. */
-    suspend fun show(page: Int, velocity: Float = 0f) {
-        if (moves) at.animateTo(page.toFloat(), Motion.drag(), initialVelocity = -velocity / slidePx) else at.snapTo(page.toFloat())
+    /** The finger let go at [velocity] (px a second): on to one of the two pages ([pageAfterDrag]), never between them. */
+    fun letGo(velocity: Float) = show(pageAfterDrag(at, velocity), velocity)
+
+    /** Glides to [page], carrying the finger's [velocity] (px a second) along. */
+    fun show(page: Int, velocity: Float = 0f) {
+        if (!moves) return place(page.toFloat())
+        glide?.cancel()
+        headed = page.toFloat()
+        glide = scope.launch {
+            animate(at, page.toFloat(), -velocity / slidePx, Motion.drag()) { value, _ -> at = value.coerceIn(0f, 1f) }
+        }
+    }
+
+    /** Back on the cover at once: there's no second page any more. */
+    fun reset() = place(0f)
+
+    private fun place(to: Float) {
+        glide?.cancel()
+        at = to.coerceIn(0f, 1f)
+        headed = at
     }
 }
 
@@ -166,14 +199,13 @@ internal class PlayerPages {
  */
 @Composable
 internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
-    val scope = rememberCoroutineScope()
-    val drag = rememberDraggableState { dx -> scope.launch { pages.dragBy(dx) } }
+    val drag = rememberDraggableState { dx -> pages.dragBy(dx) }
     return this
-        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.show(pageAfterDrag(pages.at.value, velocity), velocity) })
+        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.letGo(velocity) })
         .semantics {
             customActions = listOf(
                 CustomAccessibilityAction(if (pages.onSecond) "Show the cover" else "About the artist and this song") {
-                    scope.launch { pages.show(if (pages.onSecond) 0 else 1) }
+                    pages.show(if (pages.onSecond) 0 else 1)
                     true
                 },
             )
@@ -188,11 +220,11 @@ internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
 @Composable
 internal fun CoverPages(pages: PlayerPages, cover: @Composable () -> Unit, info: @Composable () -> Unit) {
     // The second page is only there once it starts to come in.
-    val infoShown by remember { derivedStateOf { pages.at.value > 0f } }
+    val infoShown by remember { derivedStateOf { pages.at > 0f } }
     Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("playerPages")) {
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pages.at.value * pages.slidePx }) { cover() }
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pages.at * pages.slidePx }) { cover() }
         if (infoShown) {
-            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - pages.at.value) * pages.slidePx }.pageDrag(pages)) { info() }
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - pages.at) * pages.slidePx }.pageDrag(pages)) { info() }
         }
     }
 }

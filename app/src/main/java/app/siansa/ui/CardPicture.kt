@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
@@ -37,6 +38,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -244,13 +247,27 @@ private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>): Modifie
 }
 
 /**
- * The fade under a name over a picture: to [shade], its own deep colour, not black,
- * easing in over seven steps so there's no line where it starts.
+ * The fade under a name over a picture: to [shade], its own deep colour, not black, easing in so there's no line where
+ * it starts. Drawn with [seeThrough]: a page shows many of these at once.
  */
-internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
-    0f to shade.copy(alpha = 0f), 0.15f to shade.copy(alpha = 0.08f), 0.3f to shade.copy(alpha = 0.25f), 0.48f to shade.copy(alpha = 0.5f),
-    0.66f to shade.copy(alpha = 0.74f), 0.84f to shade.copy(alpha = 0.9f), 1f to shade.copy(alpha = 0.96f),
-)
+internal fun nameFade(shade: Color): Brush = NameFade(shade)
+
+/** Equal for the same [shade], so a card shown again with it isn't drawn again. */
+private data class NameFade(private val shade: Color) : ShaderBrush() {
+    override fun createShader(size: Size): Shader = seeThrough(0f, size.height, shade, ::nameShade)
+}
+
+/** How much of the shade there is [t] of the way down the fade (0 to 1). */
+internal fun nameShade(t: Float): Float {
+    val next = NAME_SHADES.indexOfFirst { it.first >= t }
+    if (next < 0) return NAME_SHADES.last().second
+    if (next == 0) return NAME_SHADES.first().second
+    val (from, before) = NAME_SHADES[next - 1]
+    val (to, after) = NAME_SHADES[next]
+    return before + (after - before) * (t - from) / (to - from)
+}
+
+private val NAME_SHADES = listOf(0f to 0f, 0.15f to 0.08f, 0.3f to 0.25f, 0.48f to 0.5f, 0.66f to 0.74f, 0.84f to 0.9f, 1f to 0.96f)
 
 /**
  * Whether the cards may move now: Home says no while it scrolls ([LocalPictureMotion]), and Android's "remove
