@@ -991,7 +991,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Tiles at each Size (Size for tiles too, not only the carousel).
             Scene("tile_sizes") {
                 Row(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    for (size in app.siansa.data.CrateSize.entries) {
+                    for (size in app.siansa.data.CrateSize.OFFERED) {
                         Column(Modifier.width(app.siansa.ui.tileWidth(size))) {
                             app.siansa.ui.CardPicture(emptyList(), null, Color(0xFF6B5E4E) to Color(0xFF3B3328), "Steady Alternative Rock Anthems",
                                 Modifier.fillMaxWidth().size(app.siansa.ui.tileWidth(size)), style = app.siansa.data.PictureStyle.AURA, names = false)
@@ -1197,7 +1197,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
                 Column {
                     app.siansa.ui.HomeCoverGrid("Recently added", items, app.siansa.data.CoverGridSize(3, 2))
-                    app.siansa.ui.HomeCoverGrid("Favourite artists", items, app.siansa.data.CoverGridSize(2, 2))
+                    app.siansa.ui.HomeCoverGrid("Favourite artists", items, app.siansa.data.CoverGridSize(2, 1))
                 }
             },
             Scene("cover_grid_size") {
