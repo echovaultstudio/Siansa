@@ -193,18 +193,22 @@ fun HeroPage(
         }
 
         // The name and its line, over the page: they ride up with it and fade out as the name goes under the bar.
+        // Centred, over the dock under the picture (style kit › Page buttons).
         Column(
             Modifier
+                .fillMaxWidth()
                 .padding(start = Space.Page, end = Space.Page)
                 .onSizeChanged { wordsHeight = it.height }
                 .graphicsLayer {
                     translationY = nameTop
                     alpha = if (nameHeight == 0) 0f else GlassBar.pageTitle(barStep)
                 },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 title,
                 style = nameStyle,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -216,6 +220,7 @@ fun HeroPage(
                     about,
                     style = TextStyles.Detail.copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 8f)),
                     color = Color.White.copy(alpha = 0.85f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("artistAbout"),

@@ -25,7 +25,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     ) { SearchMoreScreen(nav, it.arguments?.getString("kind"), it.arguments?.getString("q").orEmpty()) }
     page("library") { YourLibraryScreen(nav) }
     page("vibes") { VibesScreen(nav) }
-    page("dscvr") { DscvrScreen(nav) }
+    page("dscvr") { PortalScreen(nav) }
     page("vibe/{id}") { VibeScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("settings/cards") { CardsSettingsScreen(nav) }
     page("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id") ?: "new") }

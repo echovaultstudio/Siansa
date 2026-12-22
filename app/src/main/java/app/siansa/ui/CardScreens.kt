@@ -91,8 +91,9 @@ fun CardScreen(nav: NavController, id: String) {
         showTitle = false,
         coverColour = colors.first,
         header = {
-            PicksRow(listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "), onNewPicks = { round++ })
+            CollectionByline(null, null, null, listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "))
         },
+        onNewPicks = { round++ },
     )
 }
 

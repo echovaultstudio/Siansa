@@ -623,18 +623,19 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Libraries below the sync line", chip.top - strip.bottom, app.siansa.ui.SOURCE_CARD_GAP)
     }
 
-    /** Mix pages (beta #19): "Save as playlist" sits on the line of "Add all to queue", right next to it. */
-    @Test fun saveAsPlaylistSitsBesideQueueAll() {
+    /** Mix pages: the dock's + and Shuffle on Play's middle line, + left of Play and Shuffle right of it. */
+    @Test fun mixDockLinesUp() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onQueue = {}, download = {}, onSimilar = null, onShuffle = {}, onPlay = {}, onSave = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
             }
         }
-        val queue = compose.onNodeWithTag("queueAll").getBoundsInRoot()
-        val save = compose.onNodeWithTag("saveAsPlaylist").getBoundsInRoot()
-        assertEven("Queue all and Save as playlist, vertical centre", (queue.top + queue.bottom) / 2, (save.top + save.bottom) / 2, 1.dp)
-        assertTrue("Save as playlist is right of Queue all and doesn't overlap it", queue.right <= save.left + 0.5.dp)
-        assertTrue("Save as playlist right next to Queue all (${(save.left - queue.right).value} dp)", save.left - queue.right <= app.siansa.ui.Space.Small + 0.5.dp)
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
+        val shuffle = compose.onNodeWithTag("shuffleAll").getBoundsInRoot()
+        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
+        val line = (play.top + play.bottom) / 2
+        listOf(plus, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
+        assertTrue("+, Play, then Shuffle", plus.right <= play.left + 0.5.dp && play.right <= shuffle.left + 0.5.dp)
     }
 
     /** Flow's mood pad (15 Nov): the same gap between the pad, the mood's name, each heading and what's under it. */

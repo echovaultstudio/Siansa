@@ -212,7 +212,7 @@ settings, so a backup brings it back.
 
 - **About this song**: **How the song is playing** (on at first) shows the file and what really plays side by side in
   the lower part of now playing. See [Playback](playback.md#how-the-song-is-playing).
-- **Star ratings** (off at first): rate songs, and albums from their ⊕, from one to five stars. Pick where the stars show: **Stars under the
+- **Star ratings** (off at first): rate songs, and albums from their **+**, from one to five stars. Pick where the stars show: **Stars under the
   title**, **Stars in About this song** (the lower part of now playing), or both; one of the two always stays on. Only
   with a server that keeps ratings (Navidrome and other Subsonic servers): on Emby and Jellyfin this section isn't
   there. See [Playback](playback.md#star-ratings).
@@ -251,7 +251,7 @@ with a one-line mini player (the progress line along its bottom) floating just a
 **Tabs**: the tabs, in their order on the bar: hold a row and drag it; tap the eye to show or hide it. Settings
 always stays. **Reset** puts them back.
 
-Tapping the tab of the page you're on takes it back to its top: Home, Your Library and Flow. On Search it clears
+Tapping the tab of the page you're on takes it back to its top: Home, Your Library and Portal. On Search it clears
 the search.
 
 **Mini player**: its buttons, in order: hold a row and drag it; tap the eye to show or hide it. It starts with

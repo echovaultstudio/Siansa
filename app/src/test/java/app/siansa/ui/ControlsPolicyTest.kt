@@ -87,6 +87,9 @@ class ControlsPolicyTest {
         "DownloadsScreens.kt" to 2,
         "EqualiserScreen.kt" to 1,
         "MoodShaper.kt" to 2,
+        // The Portal: its three parts, whose Your Sound it is (with other users shown), and the stretch of listening
+        // it's made of (once more in the sample the screenshot tests draw).
+        "PortalScreen.kt" to 4,
         "ProfilePicture.kt" to 1,
         "RowSettingsParts.kt" to 1,
         "ScrobblingScreen.kt" to 1,
@@ -112,6 +115,7 @@ class ControlsPolicyTest {
         "CastSheet.kt" to 1,
         "HomeColourDialogs.kt" to 1,
         "PlaylistEditing.kt" to 1,
+        "ReleaseTypeFilter.kt" to 1,
         "SettingsKit.kt" to 1,
     )
 
@@ -129,6 +133,7 @@ class ControlsPolicyTest {
         "NoticeColours.kt" to 2,
         "PlaylistEditing.kt" to 1,
         "ProblemReportScreen.kt" to 1,
+        "ReleaseTypeFilter.kt" to 1,
         "RowSettingsParts.kt" to 3,
         "SettingsKit.kt" to 2,
         "SettingsPages.kt" to 1,

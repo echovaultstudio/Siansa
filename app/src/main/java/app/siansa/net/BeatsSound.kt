@@ -91,6 +91,23 @@ object BeatsSound {
         hasMixes.value = has
     }
 
+    /** Whether Siansa Beats makes the Portal's Your Sound (1.3, `GET /api/v1/portal`), as its capabilities last said; kept as [traits] is. */
+    private val hasPortal = MutableStateFlow(false)
+    val portal: StateFlow<Boolean> = hasPortal.asStateFlow()
+
+    @Volatile
+    var onPortal: ((Boolean) -> Unit)? = null
+
+    fun portal(has: Boolean) {
+        if (hasPortal.value == has) return
+        hasPortal.value = has
+        onPortal?.invoke(has)
+    }
+
+    fun restorePortal(has: Boolean) {
+        hasPortal.value = has
+    }
+
     /**
      * Whether Siansa Beats plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`), as
      * its capabilities last said; kept as [traits] is. While it does, the phone's own AI isn't used ([beatsPlansReady]).

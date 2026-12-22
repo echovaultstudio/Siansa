@@ -1,7 +1,7 @@
 # The design set
 
 How Siansa looks, written down once: the colours and what each one is for, the icons, the notices, the corners, the
-icon sizes, the text, the spacing and how controls move. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
+icon sizes, the text, the spacing, how controls move and the page buttons. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
 they look like one product.
 
 In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and tests fail on anything outside them
@@ -119,6 +119,40 @@ In the phone app these are `SiansaSwitch` and the pill selectors `PickBar` and `
 `PlayingBars` (`ui/PlayingBars.kt`). A new
 pill selector draws its chosen pill with `rememberPillGlide` and `drawPill`. `DesignSetPolicyTest` fails on a
 Material switch or segmented button, so a new one can't move differently by mistake.
+
+## Page buttons
+
+Every page that plays a list (an artist, album, playlist, mix, radio, card or genre) has the same buttons, the **Play dock**,
+under its picture and its name and details (an artist's name is on the picture), never over the picture:
+
+| Place | What stands there |
+|---|---|
+| **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
+| **Far left** | **+**, always. It opens the page's sheet. |
+| **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio, a genre). |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
+| **Far right** | **Shuffle**, when the page has songs to play. |
+
+The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
+Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
+solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
+nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
+
+On an album, playlist, mix, radio, card or genre page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
+**Continue from 8**) and a description. The bar comes after it, then what belongs
+to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
+behind the page, the bar fades out going up into it.
+
+An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
+the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
+
+The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only **Pin to Home**: its list
+is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
+playlist) comes after them.
+
+In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
+(`ui/PageActions.kt`). A new page with a Play button uses them, with its own buttons in the heart and similar places.
 
 ## Exceptions
 

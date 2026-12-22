@@ -164,6 +164,7 @@ draws each tile's small picture that way.
 | **On this day** | Like a photo app's memories: tall cards for **A year ago today** (what you played on this date last year), **this month last year** ("November, last year"), **Last month** (your month just gone, with its month under it) and **your last year** ("Your 2025"), each a collage of its covers in the Look back colours. The day's card is new each morning and has an amber ring and **NEW**, until you open or play it once. Tap a card to open its songs, as on Your listening's Look back, with Play and **Create memory**; hold it to play it straight away (the other way round with [Play on tap](#play-on-tap) on). It comes from the same lists as Your listening's Look back, so a card with too few plays is left out, and the row is hidden until there's something to look back on. It **needs Siansa Beats** (Scrobble to Siansa Beats, under Scrobbling & history) or Koito for your play history: with Last.fm or the phone's own history alone the row stays hidden, and its cog says so. Its cog in Arrange Home has **Cards**, where each of the four is switched on or off (one always stays on: hide the row itself with its eye); its three styles, **Stories** (tall cards, side by side), **Spotlight** (big cards, one at a time with the next peeking in, saying who's on it) and **Wide** (wide cards with the date on a chip and a Play button); **Pictures**: **Photo** (as it comes: the most played picture alone, fading into the card) or **Collage** (several: scattered at small angles on Stories, bubbles of three sizes on Spotlight, fanned out on Wide); **Shows**: **Albums** (covers), **Artists** (the artists you played most then) or **Colour** (no pictures: a soft gradient of the card's colour, or of its mood with Colour by mood on; Pictures isn't offered then); **Colour by mood**: on, each card takes its colour from how its songs sound and says the mood (Happy, Relaxed, Intense and so on), which needs Siansa Beats or AudioMuse-AI and shows from the second time the card is on screen; on Wide, **Play button**, to hide it (a tap and a hold still open and play); and **Title**, to hide the "On this day" heading like any row's; it's moved and hidden like any row. |
 | **Made for you** | The kinds of music you play most: the mix for this hour's vibe and Your sound, then cards of your own. |
 | **More of you** | On repeat, Discover for you and Smooth run. |
+| **Where you're heading**, **Your sides**, **Your sound map**, **Then and now**, **Forgotten favourites and your times**, **From your charts** | Parts of [Portal › Your Sound](discovery.md#your-sound), each a row once its pin is tapped there. Hidden until then. Where you're heading and Your sound map are cards with no look to pick. **Daily mixes** there pins the Made for you row above, which leaves Home once Siansa Beats 1.3 is connected. Shown users have rows of the same parts, named as theirs. Needs Siansa Beats 1.3. |
 | **Rediscover** | Albums you used to play a lot and haven't in a while. |
 | **Radios** | Mood radios: Chill, Energy, Focus, Feel good, Party, Melancholy, Workout, Late night, Acoustic, Romance. |
 | **Your playlists** | Playlists on your server and ones kept only on the phone. |
@@ -175,8 +176,8 @@ draws each tile's small picture that way.
 
 ### Pinning a shortcut
 
-The **pin** at the top of an album, playlist, mix, radio, genre, your own card or a book, and beside the heart on an
-artist's page, puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
+**Pin to Home** in the **+** of an artist, album, playlist, mix, radio, genre or your own card (the pin at the top of a
+book) puts it in **Shortcuts**, first, in the order you pin them (up to 12). Tap it again to take it out, or
 remove it in Shortcuts' cog. A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any
 other of Siansa Beats' or this phone's mixes, and its shortcut always opens the newest one. Pinned shortcuts beyond
 the tiles Shortcuts shows are kept, and show when you give it more rows.
@@ -272,8 +273,8 @@ headphones or car into account. See [AI features](ai.md#situation).
 
 ## Saving a mix as a playlist
 
-Every mix, radio and Made for you card has a **Save as playlist** button next to **Add all to queue** (a filled
-circle with a plus; a song's own "Add to playlist" is an outlined one). Name it (the mix's name to start with) and
+Every mix, radio and Made for you card has **Save as playlist** in the sheet behind its **+** (see
+[The buttons under the picture](#the-buttons-under-the-picture)). Name it (the mix's name to start with) and
 choose **On your server**, so it syncs with your other apps, or **On this phone only**. You can save the play queue
 the same way, from the button next to **Up next** in now playing.
 
@@ -440,9 +441,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Mood radios** are AudioMuse-AI sound searches, kept varied. Their page has the radio's name on its cover, and its
   Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
-- **New picks**, on the right of the line under the cover, picks the songs again, on every page that can: radios,
-  "More like" a playlist, mood playlists and cards.
-- **Favourite radios**: the heart on a radio's page (a mood radio, a genre, "More like" a playlist) keeps it in Your
+- **New picks** (⟳ on the bar, right of Play) picks the songs again, on every page that can: radios, "More like" a
+  playlist, mood playlists and cards.
+- **Favourite radios**: the heart on a radio's page (on the bar, left of Play) (a mood radio, a genre, "More like" a playlist) keeps it in Your
   Library under **Favourites**. Right after you heart one, **Make a Home card** makes a custom card of it, or pick it
   later under **Comes from › A favourite radio** in a card.
 - **On every page with a cover or a picture** (albums, playlists, mixes, radios, genres, liked songs, artists, books
@@ -452,8 +453,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   on the page; the bar has only the back arrow, the title and, on a few pages, their own button (a playlist's menu).
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
-  its Wikipedia article, linked under it. Under that, one line: how many songs it has on the left, and on the right
-  its heart beside its one button, the **radio** (round, in the genre's colour). The radio starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
+  its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (only **Pin to Home**,
+  as the genre is too long to queue or download whole), the heart, and **Play** in the middle, round in the genre's
+  colour. Play starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
   something else or add your own songs after it. A song there plays the list in the page's order from that song, up
   to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
   queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
@@ -493,21 +495,31 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
   restarts: Playlists can be a grid while Music's Artists stay a list. Albums, Artists and Songs under Music each
   keep their own.
 
+## The buttons under the picture
+
+Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
+the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
+**heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
+between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Surfaces**
+says.
+
+The **+** opens one sheet with the same lines on every page, in the same order: **Pin to Home** (puts the page
+in Home's Shortcuts; tap again to take it out), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
+**Add to playlist** (one of yours, or a new one). **Pin to Home** shows only where the page can be pinned, and
+**Download** only when it has songs. A mix's songs are downloaded one by one. After those come what only
+that page has: **Save as playlist** on a mix, radio or card, or an album's lines below.
+
 ## An album's page
 
-The **⊕** under the album's title opens everything you do with the album, in one sheet:
+The album's **+** has its own lines after the four every page has:
 
 - **Your rating**: tap a star to give the album that many; tap it again to take the rating off. It's kept on your
   server with OpenSubsonic's `setRating`, as for songs (see [Star ratings](playback.md#star-ratings)). Shown with star
   ratings on, on Navidrome and other Subsonic servers; Emby and Jellyfin keep no ratings.
 - **Play next**: the whole album after the song playing, in its order.
-- **Add to queue**: the whole album after what you queued before.
-- **Add to playlist**: the playlists to pick from, or a new one.
-- **Download** (or **Downloaded**, tap to remove): for listening without a connection. The line under the title says
-  **Downloaded**, or how far the download has got.
 - **Clear all images**: gets the album's pictures again from the server. Holding the cover does it too.
 
-Beside the ⊕ is the heart, for your favourite albums; on the right, similar albums, shuffle and Play.
+The line under the title says **Downloaded**, or how far the download has got.
 
 ## Long lists
 

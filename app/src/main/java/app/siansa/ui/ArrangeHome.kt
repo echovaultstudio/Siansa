@@ -109,7 +109,9 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
                 nav.navigate("settings/cards/edit/${card.id}")
             })
     }
-    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) }, s.homeHidden, holds = beatsRows,
+    // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
+    val portalRows = beatsOn && app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle().value
+    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) && (!it.section.portal || portalRows) }, s.homeHidden, holds = beatsRows,
         names = shownNames(others), whose = whose,
         sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
@@ -586,7 +588,9 @@ fun ArrangeHomeSheet(
                                     tint = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            IconButton(
+                            // A card of the Portal's has nothing to set: the cog's place stays empty, so the eyes line up.
+                            if (section.card) Spacer(Modifier.size(IconSize.TapArea))
+                            else IconButton(
                                 // Every row's cog opens the same choices (#1261), Your cards' too. Your listening's
                                 // look is fixed: its cog has its colour alone (issue #1347); On this day's, its styles.
                                 onClick = {
@@ -694,13 +698,14 @@ private fun WhoseRowTag(from: String, who: String) {
 
 /** The shown users' rows (issue #1624), while another user is shown and Siansa Beats makes Home's mixes. */
 internal fun shownRows(on: Boolean): Map<HomeSection, String> =
-    if (!on) emptyMap() else HomeSection.SHOWN.associateWith { "Siansa Beats" }
+    if (!on) emptyMap() else (HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values).associateWith { "Siansa Beats" }
 
 /** The shown users' rows' names: "For now", "Made for Kids", "More of Kids" (several: "Kids and Anna"). */
 internal fun shownNames(others: List<String>): Map<HomeSection, String> {
     if (others.isEmpty()) return emptyMap()
     val who = if (others.size == 1) others[0] else others.dropLast(1).joinToString(", ") + " and " + others.last()
-    return mapOf(HomeSection.SHOWN_NOW to "For now", HomeSection.SHOWN_MADE to "Made for $who", HomeSection.SHOWN_MORE to "More of $who")
+    return mapOf(HomeSection.SHOWN_NOW to "For now", HomeSection.SHOWN_MADE to "Made for $who", HomeSection.SHOWN_MORE to "More of $who") +
+        HomeSection.SHOWN_PORTAL.map { (part, row) -> row to portalTitle(part, who, several = others.size > 1) }
 }
 
 /**
@@ -711,7 +716,7 @@ internal fun rowOwners(on: Boolean, me: String, others: List<String>): Map<HomeS
     if (!on || others.isEmpty()) return emptyMap()
     val them = others.joinToString(", ")
     return listOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU).associateWith { me } +
-        HomeSection.SHOWN.associateWith { them }
+        (HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values).associateWith { them }
 }
 
 internal fun beatsRows(on: Boolean): Map<HomeSection, String> =

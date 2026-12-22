@@ -15,7 +15,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 
 ## The pill
 
-The same on every page: Home's notices, Your Library's filters, an artist's release types, an album's genres, every
+The same on every page: Home's notices, Your Library's filters, an album's genres, every
 chip in Settings.
 
 - One line of Detail text in the middle weight, 16 dp at its sides and 8 dp above and below, fully round.

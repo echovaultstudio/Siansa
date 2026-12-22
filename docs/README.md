@@ -17,7 +17,7 @@ the hood, and what to do when something goes wrong.
 ## Using Siansa
 
 - [Home and your mixes](home-and-mixes.md): today's mix, vibes, Made for you, radios, shortcuts.
-- [Discovery](discovery.md): song radio, Keep playing, similar music, Song path, Flow, the dice.
+- [Discovery](discovery.md): song radio, Keep playing, similar music, Song path, Portal (Your Sound, Create a Vibe, Time Machine), the dice.
 - [Playback](playback.md): quality, cache, downloads, levelling, crossfades, equaliser, lyrics, sleep timer, casting,
   Android Auto.
 - [Your listening](your-listening.md): your month and year, Time Machine, sonic fingerprint, scrobbling.

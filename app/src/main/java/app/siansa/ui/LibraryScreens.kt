@@ -155,8 +155,8 @@ fun LikedScreen(nav: NavController) {
         },
         header = {
             CollectionByline(null, null, null, "${songs.valueOrNull()?.size ?: 0} songs")
-            SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) }
         },
+        aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
@@ -250,7 +250,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, glassPieceShape) },
         header = {
             d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
@@ -259,8 +259,9 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 null,
                 if (d == null) "" else "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}",
             )
-            SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) }
         },
+        // The sort is the list's: under the dock, at the left, over the songs.
+        aboveList = { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } },
         // A phone playlist's songs download one by one (from their ⋮ menu); Downloads keeps Navidrome's playlists.
         offline = if (onPhone) null else d?.playlist?.offlineItem(),
         actions = {
@@ -353,9 +354,14 @@ fun AlbumScreen(nav: NavController, id: String) {
             pageScope.launch { pageSnack.showSnackbar("Album images cleared. Getting them again.") }
         }
     }
-    // The album's ⊕ (issue #1331): its sheet, with your rating, the queue, playlists, its download and its images.
+    // The album's + (issue #1331): its sheet, with Pin to Home, its download, the queue, playlists, your rating and its
+    // images (style kit › Page buttons).
     var albumSheet by remember { mutableStateOf(false) }
-    if (albumSheet && d != null) AlbumActionsSheet(fromServer?.album ?: d.album, d.songs, clearImages) { albumSheet = false }
+    val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
+    if (albumSheet && d != null) {
+        val album = fromServer?.album ?: d.album
+        AlbumActionsSheet(album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, album.name, album.coverArt) }) { albumSheet = false }
+    }
     val download = rememberAlbumDownload(d?.album, d?.songs)
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
@@ -413,11 +419,9 @@ fun AlbumScreen(nav: NavController, id: String) {
         },
         lastPlayed = pick?.let { it.lastIndex to "Last played · ${PickUps.whenLabel(it.at)}" },
         // The album's own bar, and Play continuing where you stopped (issue #965; was "Continue from", #367).
-        albumBar = true,
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
         offline = d?.album?.offlineItem(),
-        // A heart for favourite albums, starred in Navidrome (issue #275): beside Download, and in the title bar before
-        // Play once the buttons have scrolled away, as on an artist's page (it was at the top right).
+        // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
         rowExtras = { d?.album?.let { FavouriteAlbumButton(it) } },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
@@ -539,7 +543,7 @@ fun MixScreen(nav: NavController, id: String) {
         header = {
             if (m != null) {
                 if (m.description.isNotBlank()) {
-                    Text(m.description, style = TextStyles.Detail)
+                    Text(m.description, style = TextStyles.Detail, textAlign = headAlign())
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.

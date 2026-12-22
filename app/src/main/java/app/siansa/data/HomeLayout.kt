@@ -27,6 +27,24 @@ enum class HomeSection(val id: String, val label: String) {
     SHOWN_MADE("shown_made", "Made for them"),
     SHOWN_MORE("shown_more", "More of them"),
     /**
+     * Parts of Portal › Your Sound as rows of Home, each pinned from its pin on the Portal: where you're heading, your
+     * sides, your sound map, then and now, forgotten favourites with your times, and your charts' mixes. Hidden until
+     * pinned ([withPortalRows]); empty without Siansa Beats' Portal.
+     */
+    PORTAL_HEADING("portal_heading", "Where you're heading"),
+    PORTAL_SIDES("portal_sides", "Your sides"),
+    PORTAL_MAP("portal_map", "Your sound map"),
+    PORTAL_THEN("portal_then", "Then and now"),
+    PORTAL_TIMES("portal_times", "Forgotten favourites and your times"),
+    PORTAL_CHARTS("portal_charts", "From your charts"),
+    /** The same parts of the shown users' Your Sound (Kids' sides beside Max's), named with whose they are. */
+    SHOWN_HEADING("shown_heading", "Where they're heading"),
+    SHOWN_SIDES("shown_sides", "Their sides"),
+    SHOWN_MAP("shown_map", "Their sound map"),
+    SHOWN_THEN("shown_then", "Their then and now"),
+    SHOWN_TIMES("shown_times", "Their forgotten favourites and times"),
+    SHOWN_CHARTS("shown_charts", "From their charts"),
+    /**
      * Your listening (issues #1341, #1343): one card with a page each for hot now, top songs, this year's artists and
      * genres, and the Time Machine's look back lists. Its look is fixed: it's moved and hidden like any row, and its
      * cog has its colour alone (issue #1347). Empty without a listening history. Its id is from when it was the Time Machine card.
@@ -49,10 +67,19 @@ enum class HomeSection(val id: String, val label: String) {
     RANDOM("random", "Random picks");
 
     /** Its look can be changed under Arrange Home (issue #655); Your cards each have their own, in Settings › Home › Cards. */
-    val lookable: Boolean get() = this != CARDS && this != NOTICES && this != TIME_MACHINE && this != ON_THIS_DAY
+    val lookable: Boolean get() = this != CARDS && this != NOTICES && this != TIME_MACHINE && this != ON_THIS_DAY && !card
 
-    /** A row of the shown users' Siansa Beats mixes (issue #1624). */
-    val shown: Boolean get() = this in SHOWN
+    /** A row of the shown users' (issue #1624): their Siansa Beats mixes, or a part of their Your Sound. */
+    val shown: Boolean get() = this in SHOWN || this in SHOWN_PORTAL.values
+
+    /** A part of Portal › Your Sound, yours or a shown user's, on Home only once pinned there. */
+    val portal: Boolean get() = this in PORTAL || this in SHOWN_PORTAL.values
+
+    /** The part of Your Sound it is: itself, or for a shown users' row the same part of yours. */
+    val part: HomeSection get() = SHOWN_PORTAL.entries.firstOrNull { it.value == this }?.key ?: this
+
+    /** A card of the Portal's own (where you're heading, the sound map): moved and hidden like any row, with nothing to set. */
+    val card: Boolean get() = part == PORTAL_HEADING || part == PORTAL_MAP
 
     /** It shows the look back lists the phone makes each day ([app.siansa.mix.TimeCards]). */
     val usesTimeCard: Boolean get() = this == TIME_MACHINE || this == ON_THIS_DAY
@@ -65,6 +92,22 @@ enum class HomeSection(val id: String, val label: String) {
 
         /** The rows of the shown users' Siansa Beats mixes, and the shelf of Siansa Beats' answer each has. */
         val SHOWN: Set<HomeSection> get() = setOf(SHOWN_NOW, SHOWN_MADE, SHOWN_MORE)
+        /** The parts of Portal › Your Sound that can be rows of Home. */
+        val PORTAL: Set<HomeSection> get() = setOf(PORTAL_HEADING, PORTAL_SIDES, PORTAL_MAP, PORTAL_THEN, PORTAL_TIMES, PORTAL_CHARTS)
+
+        /** Each of [PORTAL] with the row that holds it for the shown users. */
+        val SHOWN_PORTAL: Map<HomeSection, HomeSection> get() = mapOf(PORTAL_HEADING to SHOWN_HEADING, PORTAL_SIDES to SHOWN_SIDES,
+            PORTAL_MAP to SHOWN_MAP, PORTAL_THEN to SHOWN_THEN, PORTAL_TIMES to SHOWN_TIMES, PORTAL_CHARTS to SHOWN_CHARTS)
+
+        /** The rows of Siansa Beats' daily mixes, which the Portal shows as Daily mixes: your own, and the shown users'. */
+        val DAILY: Set<HomeSection> get() = setOf(MADE_FOR_YOU, SHOWN_MADE)
+
+        /**
+         * [hidden] as the Portal first leaves Home: its own parts hidden until they're pinned there. Done once (Settings
+         * keeps that it was): after it a row is shown or hidden as its pin and Arrange Home leave it.
+         */
+        fun withPortalRows(hidden: Set<HomeSection>): Set<HomeSection> = hidden + PORTAL + SHOWN_PORTAL.values
+
         fun shelfOf(section: HomeSection): String? = when (section) {
             CAROUSEL, SHOWN_NOW -> "now"
             MADE_FOR_YOU, SHOWN_MADE -> "daily"

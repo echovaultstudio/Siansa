@@ -43,8 +43,8 @@ class NowPlayingPartsTest {
     }
 
     @Test fun artistLine() {
-        assertEquals("12 albums · 148 songs in your library", artistLibraryLine(12, 148))
-        assertEquals("1 album · 1 song in your library", artistLibraryLine(1, 1))
+        assertEquals("12 releases · 148 songs in your library", artistLibraryLine(12, 148))
+        assertEquals("1 release · 1 song in your library", artistLibraryLine(1, 1))
         assertNull(artistLibraryLine(0, 0))
     }
 

@@ -9,10 +9,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Flow tab (issue #369). */
+/** The Flow tab (issue #369), which is the Portal's Create a Vibe now. */
 class FlowScreenTest {
-    @Test fun theTabIsCalledFlowAndKeepsItsPlace() {
-        assertEquals("Flow", NavTab.DSCVR.label)
+    @Test fun theTabIsCalledPortalAndKeepsItsPlace() {
+        assertEquals("Portal", NavTab.DSCVR.label)
         // Saved nav bar orders name it by route, so the route stays.
         assertEquals("dscvr", NavTab.DSCVR.route)
     }

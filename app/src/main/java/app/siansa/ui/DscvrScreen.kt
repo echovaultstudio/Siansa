@@ -175,7 +175,7 @@ internal fun vibeMakingBusy(): Boolean = VibeMaking.busy.collectAsStateWithLifec
  * pinned ones), each one tap from playing again, and each can be renamed or deleted.
  */
 @Composable
-fun DscvrScreen(nav: NavController) {
+fun DscvrScreen(nav: NavController, top: (@Composable () -> Unit)? = null) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val aiProblem = rememberAiProblem()
@@ -212,10 +212,13 @@ fun DscvrScreen(nav: NavController) {
             modifier = Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),
             contentPadding = PaddingValues(top = Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
+            // As the Portal's Create a Vibe: the Portal's title and bar stand first, in place of its own title.
+            if (top != null) item(key = "portalTop") { top() }
             item(key = "top") {
                 Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        if (top == null) Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        else Spacer(Modifier.weight(1f))
                         if (aiProblem == null) {
                             TextButton(onClick = { flow.reset() }, enabled = !tuning.isNeutral || text.isNotEmpty(), modifier = Modifier.testTag("flowReset")) {
                                 Text("Reset")
@@ -494,7 +497,7 @@ fun VibeScreen(nav: NavController, id: String) {
         },
         header = {
             if (vibe != null) {
-                Text(vibe.description, style = TextStyles.Detail)
+                Text(vibe.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
                 CollectionByline(
                     null, null, null,

@@ -97,8 +97,11 @@ too.
 - **An album, playlist or artist row** (Your Library, lists): 68 high, a 56 cover. An artist's picture is round.
 - **A tile**: a cover with the Piece corner, the name and one line under it. An artist's is round, its words centred.
 - **A section**: its heading, 12 under it, then its content; 24 between sections.
-- **A page's top**, on an album, playlist, artist, mix or book page: the picture large and centred over the page's own
-  soft colour, the name, one line of details, then the second buttons at the left and Play at the right.
+- **A page's top**, on an album, playlist, artist, mix, radio, card or book page: the picture large and centred over the
+  page's own soft colour, then the name, the line of details and a description, centred, then the Play
+  bar (Play in its middle; on a radio or card, New picks right of it). The sort stays at the left, under the bar; an artist's release types are on the releases
+  heading. As the page scrolls, the head and the bar go behind the picture. A genre has the same; a book page keeps its
+  own layout.
 
 ## Sheets, dialogs and messages
 
@@ -172,10 +175,10 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **Surfaces are one choice** (the Design lab's Surfaces, Glass or Solid) for every box, tile, pill and chip: a box is
   `glassBoxFill` with `glassBoxEdge` (or `Modifier.glassBox`), a pill `glassPillFill`, a chip `SiansaChip`.
   `SurfacePolicyTest` fails on one filled by hand. **The font** is set once, at the app's root.
-- **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): an artist's release types, Your Library's
-  filters, Home's notices and source chips. A row with more than fits fades out at its end; there is no arrow.
-- **Release types** are glass pills in the colour of the words around them; the chosen one is filled with the page's
-  Play colour (the picture's, with Dynamic colours), so the two match. "Show more" stays a word.
+- **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): Your Library's filters, Home's notices
+  and source chips. A row with more than fits fades out at its end; there is no arrow.
+- **Release types** are a heading, not pills: what shows (**All releases ▾**) in the heading's own words, with the grid
+  / list switch at its end; tapped, a pick list of the types with their counts. "Show more" stays a word.
 - **A row of pills that goes on off the right edge** fades itself out there (`fadesOutAtEnd`). Never a strip of the
   page's colour laid over it: the page behind is rarely one colour.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them

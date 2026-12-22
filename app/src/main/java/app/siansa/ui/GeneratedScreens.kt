@@ -155,15 +155,12 @@ private fun GenreScreenContent(nav: NavController, name: String) {
             if (about != null) {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 GenreAboutText(about.summary, about.source, onSource = about.url?.let { url -> { runCatching { uri.openUri(url) } } })
+                Spacer(Modifier.height(Space.Small))
             }
+            CollectionByline(null, null, null, list?.let { "%,d songs".format(it.size) } ?: "")
         },
-        // One row under it: how many songs at the page's left edge, with or without a description,
-        // and the heart beside the radio on the right. Both go into the title bar once the row has scrolled under it.
-        radioRow = {
-            Box(Modifier.weight(1f)) { CollectionByline(null, null, null, list?.let { "%,d songs".format(it.size) } ?: "") }
-            RadioHeart(nav, name, colors)
-            Spacer(Modifier.width(Space.Small))
-        },
+        // The heart beside Play on the dock, as on every page.
+        rowExtras = { RadioHeart(nav, name, colors) },
         playAs = { first ->
             val all = list.orEmpty()
             if (all.isNotEmpty() && first != null) {
@@ -226,11 +223,11 @@ fun RadioScreen(nav: NavController, kind: String, key: String) {
         showTitle = false,
         coverColour = colors.first,
         header = {
-            PicksRow(
-                (when (kind) { "mood" -> "Sound radio"; "centre" -> "Mood radio"; else -> "Genre radio" }) + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""),
-                onNewPicks = { round++ },
-            ) { RadioHeart(nav, "$title radio", colors) }
+            CollectionByline(null, null, null, (when (kind) { "mood" -> "Sound radio"; "centre" -> "Mood radio"; else -> "Genre radio" }) + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""))
         },
+        // The heart left of Play and New picks right of it, on the dock.
+        rowExtras = { RadioHeart(nav, "$title radio", colors) },
+        onNewPicks = { round++ },
     )
 }
 
@@ -271,11 +268,9 @@ fun BlendScreen(nav: NavController, playlistId: String) {
         // Its name is on its cover; Play in the cover's colour.
         showTitle = false,
         coverColour = colors.first,
-        header = {
-            PicksRow("Song alchemy" + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""), onNewPicks = { round++ }) {
-                RadioHeart(nav, title, colors)
-            }
-        },
+        header = { CollectionByline(null, null, null, "Song alchemy" + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: "")) },
+        rowExtras = { RadioHeart(nav, title, colors) },
+        onNewPicks = { round++ },
     )
 }
 
@@ -307,11 +302,12 @@ fun MoodScreen(nav: NavController, text: String) {
         coverColour = colors.first,
         header = {
             if (r != null) {
-                Text(r.description, style = TextStyles.Detail)
+                Text(r.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
-            PicksRow("From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""), onNewPicks = { round++ })
+            CollectionByline(null, null, null, "From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""))
         },
+        onNewPicks = { round++ },
     )
 }
 
