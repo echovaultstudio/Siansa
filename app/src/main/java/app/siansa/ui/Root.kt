@@ -415,11 +415,9 @@ fun SiansaRoot() {
         // "Start song radio" from any menu asks Steady or DJ here (issue #337).
         RadioChooserHost()
         DjNeedsBlendsHost()
-        BackHandler(enabled = sheet.isOpen) { sheet.close() }
         // The book player slides up like now playing (issue #542); without a book loaded it closes itself.
         val bookLoaded by graph.bookPlayer.state.collectAsStateWithLifecycle()
         LaunchedEffect(bookLoaded.book) { if (bookLoaded.book == null) bookSheet.close() }
-        BackHandler(enabled = bookSheet.isOpen) { bookSheet.close() }
         // Each player is one card that comes from, and goes to, the bottom of the screen (chose
         // this from two video mockups): its top edge follows the finger, its top corners round while it's on its way,
         // and it fades from see-through to solid over the first 60 % of the way, so it fades in over the mini player
@@ -434,6 +432,7 @@ fun SiansaRoot() {
             clip = true
         }
         if (bookSheet.isVisible) {
+            SheetBack(bookSheet)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = sheetDimAlpha(bookSheet.progress.value) }.background(Color.Black))
             Box(Modifier.fillMaxSize().playerCard { bookSheet.progress.value }.testTag("bookSheet")) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -442,6 +441,7 @@ fun SiansaRoot() {
             }
         }
         if (sheet.isVisible) {
+            SheetBack(sheet)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = sheetDimAlpha(sheet.progress.value) }.background(Color.Black))
             Box(Modifier.fillMaxSize().playerCard { sheet.progress.value }.testTag("playerSheet")) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -452,6 +452,14 @@ fun SiansaRoot() {
       }
     }
 }
+
+/**
+ * Back closes [sheet]. It goes with the sheet, just before what's in it, and only while the sheet is showing: the last
+ * one added gets Back first, and added with the screen instead, the pages' own came after it, so Back changed the page
+ * behind the open player. What's open inside the player (its queue, the lyrics) comes after this, and closes first.
+ */
+@Composable
+internal fun SheetBack(sheet: PlayerSheet) = BackHandler(enabled = sheet.isOpen) { sheet.close() }
 
 /**
  * Dragging up on a mini player pulls its sheet up with the finger (#600); let go and it opens or springs back,
