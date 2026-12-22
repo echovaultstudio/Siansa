@@ -41,7 +41,7 @@ class ControlsPolicyTest {
 
     @Test fun pillsAreBuiltInOnePlace() {
         // The pill's fill and edge are for the pill itself and the few round glass buttons that share its look.
-        val allowed = setOf("Glass.kt", "GlassPieces.kt", "HomeMenu.kt", "HomeSources.kt", "YourLibrary.kt", "ArtistDiscovery.kt")
+        val allowed = setOf("Glass.kt", "GlassPieces.kt", "HomeMenu.kt", "HomeSources.kt", "LibraryEntries.kt", "ArtistDiscovery.kt")
         val others = sources().filter { it.name !in allowed && Regex("""glassPill(Fill|Edge)\(""").containsMatchIn(it.readText()) }.map { it.name }
         if (others.isNotEmpty()) fail("A pill is SiansaPill or SiansaChip (ui/GlassPieces.kt), not built by hand, in: $others")
     }
