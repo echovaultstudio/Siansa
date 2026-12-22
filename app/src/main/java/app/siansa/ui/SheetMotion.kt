@@ -1,9 +1,7 @@
 package app.siansa.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -107,11 +105,3 @@ fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playe
  * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way.
  */
 fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx
-
-/**
- * Back closes [sheet]. It goes with the sheet, just before what's in it, and only while the sheet is showing: the last
- * one added gets Back first, and added with the screen instead, the pages' own came after it, so Back changed the page
- * behind the open player. What's open inside the player (its queue, the lyrics) comes after this, and closes first.
- */
-@Composable
-internal fun SheetBack(sheet: PlayerSheet) = BackHandler(enabled = sheet.isOpen) { sheet.close() }

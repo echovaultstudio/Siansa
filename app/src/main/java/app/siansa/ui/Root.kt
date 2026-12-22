@@ -454,6 +454,14 @@ fun SiansaRoot() {
 }
 
 /**
+ * Back closes [sheet]. It goes with the sheet, just before what's in it, and only while the sheet is showing: the last
+ * one added gets Back first, and added with the screen instead, the pages' own came after it, so Back changed the page
+ * behind the open player. What's open inside the player (its queue, the lyrics) comes after this, and closes first.
+ */
+@Composable
+internal fun SheetBack(sheet: PlayerSheet) = BackHandler(enabled = sheet.isOpen) { sheet.close() }
+
+/**
  * Dragging up on a mini player pulls its sheet up with the finger (#600); let go and it opens or springs back,
  * taking the finger's speed. Sideways swipes (next and previous) are left to the mini player itself.
  */
