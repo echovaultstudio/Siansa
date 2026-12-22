@@ -205,6 +205,9 @@ fun SiansaRoot() {
     // The tab the user is "in", which stays lit while they browse deeper (album, artist…).
     var currentTab by rememberSaveable { mutableStateOf("home") }
     val appSettings by graph.settings.state.collectAsStateWithLifecycle()
+    // Once Siansa Beats makes the Portal, its daily mixes are there and not on Home, until pinned.
+    val beatsPortal by app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle()
+    LaunchedEffect(beatsPortal, appSettings.beatsReady, appSettings.beatsOff) { if (appSettings.beatsReady && graph.beatsPortal.on) graph.settings.dailyMixesToPortal() }
 
     LaunchedEffect(route) {
         if (route != null) {

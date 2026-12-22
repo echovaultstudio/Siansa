@@ -553,7 +553,7 @@ class AppGraph(val app: Application) {
             { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
             loadKept = { stretch -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").takeIf { it.exists() }?.readText() },
             saveKept = { stretch, text -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").writeText(text) },
-            whose = BeatsMixes.whoseName(guests.settingsOf(user).current.navidromeUser),
+            whoseIs = { BeatsMixes.whoseName(guests.settingsOf(user).current.navidromeUser) },
             isOn = { beatsPortal.on },
         )
     }
@@ -696,6 +696,8 @@ class AppGraph(val app: Application) {
         BeatsSound.onTraits = { has -> QuietWrites.save(prefs) { putBoolean("traits", has) } }
         BeatsSound.restoreMixes(prefs.getBoolean("mixes", false))
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
+        BeatsSound.restorePortal(prefs.getBoolean("portal", false))
+        BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
         BeatsSound.restorePlans(prefs.getBoolean("plans", false))
         BeatsSound.onPlans = { has ->
             AppLog.i("Beats", if (has) "Siansa Beats plans the playlists with its AI: the phone's AI is off" else "Siansa Beats doesn't plan the playlists: the phone's AI is used, if set up")
@@ -710,7 +712,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")

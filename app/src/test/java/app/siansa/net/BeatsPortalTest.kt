@@ -48,7 +48,12 @@ class BeatsPortalTest {
         loadKept = { kept[it] }, saveKept = { stretch, text -> kept[stretch] = text },
     )
 
-    @After fun off() = BeatsSound.restoreMixes(false)
+    private fun makes(portal: Boolean) {
+        BeatsSound.restoreMixes(portal)
+        BeatsSound.restorePortal(portal)
+    }
+
+    @After fun off() = makes(false)
 
     @Test fun readsSiansaBeatsAnswer() {
         val read = BeatsPortal.parse(AppJson.parseToJsonElement(answer).jsonObject, BeatsPortal.Stretch.DAYS_90, 5L)
@@ -80,6 +85,8 @@ class BeatsPortalTest {
     @Test fun theWordsItsShownWith() {
         assertEquals("Lately you've moved: faster, darker.", BeatsPortal.headingLine("Faster, darker"))
         assertEquals("Lately you've stayed where you are.", BeatsPortal.headingLine("Steady"))
+        assertEquals("Lately they've moved: darker.", BeatsPortal.headingLine("Darker", own = false))
+        assertEquals("38% of their plays", BeatsPortal.ofPlays(0.38, own = false))
         assertEquals("118 → 128 BPM", BeatsPortal.moveLine(118.2 to 127.9, bpm = true))
         assertEquals("40% → 62%", BeatsPortal.moveLine(0.4 to 0.62, bpm = false))
         assertNull(BeatsPortal.moveLine(null to 0.3, bpm = false))
@@ -90,6 +97,8 @@ class BeatsPortalTest {
         val portal = portal()
         assertNull(portal.refresh(BeatsPortal.Stretch.DAYS_90))  // Siansa Beats hasn't said it makes mixes
         BeatsSound.restoreMixes(true)
+        assertNull(portal.refresh(BeatsPortal.Stretch.DAYS_90))  // one from before 1.3: mixes, and no Portal
+        makes(true)
         settings = settings.copy(beatsOff = setOf(BeatsUse.MIXES))
         assertNull(portal.refresh(BeatsPortal.Stretch.DAYS_90))  // switched off under its card
         assertEquals(emptyList<String>(), asked)
@@ -114,7 +123,7 @@ class BeatsPortalTest {
     @Test fun aShownUsersIsTheirsAndOnWhileTheUserInUsesIs() = runBlocking {
         var on = false
         val kids = BeatsPortal(get = { path -> asked += path; AppJson.parseToJsonElement(answer) }, settings = { settings.copy(navidromeUser = "kids") },
-            zone = { ZoneId.of("Europe/Helsinki") }, whose = "Kids", isOn = { on })
+            zone = { ZoneId.of("Europe/Helsinki") }, whoseIs = { "Kids" }, isOn = { on })
         assertNull(kids.refresh(BeatsPortal.Stretch.DAYS_90))
         on = true
         assertEquals("side-1", kids.refresh(BeatsPortal.Stretch.DAYS_90)?.sides?.first()?.mix?.id)
@@ -123,7 +132,7 @@ class BeatsPortalTest {
     }
 
     @Test fun keptForEachStretchAndAskedAgainOnlyWhenOld() = runBlocking {
-        BeatsSound.restoreMixes(true)
+        makes(true)
         val portal = portal()
         val first = portal.refresh(BeatsPortal.Stretch.DAYS_90)
         assertSame(first, portal.refresh(BeatsPortal.Stretch.DAYS_90))  // still new: not asked again
@@ -142,5 +151,17 @@ class BeatsPortalTest {
         // A pinned mix is found by its kind in whatever stretch is had.
         assertEquals("Next steps", restarted.mix("next")?.name)
         assertNull(restarted.mix("side-9"))
+        assertEquals("Next steps", portal().mix("next")?.name)  // from what's kept alone, before any was shown
+    }
+
+    @Test fun anotherLoginsAnswersAreNeverShown() = runBlocking {
+        makes(true)
+        val portal = portal()
+        portal.refresh(BeatsPortal.Stretch.DAYS_90)
+        fails = true
+        settings = settings.copy(navidromeUser = "anna")  // the login changed, or the user's place was taken by another
+        assertNull(portal.refresh(BeatsPortal.Stretch.DAYS_90))
+        assertEquals(emptyMap<BeatsPortal.Stretch, BeatsPortal.Portal>(), portal.state.value)
+        assertNull(portal().kept(BeatsPortal.Stretch.DAYS_90))
     }
 }

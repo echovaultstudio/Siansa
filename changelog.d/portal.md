@@ -6,9 +6,9 @@
   **forgotten favourites**, **your times** of the week and **play from your charts**, made from the last 90 days, the
   last year or all your listening. Your daily mixes are there too. Each one opens as a mix, so it can be pinned to
   Home from its **+**.
-- **A pin on each part of Your Sound** puts the whole part on Home as a row of its own (Daily mixes, Where you're
-  heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, From your charts), and takes
-  it off again. The rows can be moved under Arrange Home, and the rows of mixes restyled, like any other.
+- **A pin on each part of Your Sound** puts it on Home and takes it off again. **Where you're heading** and **Your
+  sound map** show as cards; Daily mixes, Your sides, Then and now, Forgotten favourites and your times, and From your
+  charts as rows of mixes, with any look. All of them can be moved under Arrange Home.
 - **Whose Your Sound.** With other users shown beside yours, a bar picks whose Your Sound you're looking at.
   Theirs can be pinned to Home too, named as theirs ("Kids' sides").
 - **Without Siansa Beats**, Your Sound has the mixes this phone makes (Your sound, On repeat, Discover for you, Smooth

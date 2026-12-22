@@ -66,6 +66,7 @@ import app.siansa.mix.MixGenerator
 import app.siansa.mix.MixRules
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
+import app.siansa.net.BeatsSound
 import app.siansa.net.soundReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -136,24 +137,37 @@ internal val PORTAL_SIDE_COLOURS = listOf(Color(0xFF3987E5), Color(0xFF199E70), 
 
 internal fun portalSideColour(side: Int): Color? = if (side < 0) null else PORTAL_SIDE_COLOURS[side % PORTAL_SIDE_COLOURS.size]
 
+/** What Your Sound has to say of Siansa Beats when there's no Portal to show. */
+internal enum class PortalLack { NO_BEATS, OLD_BEATS, ASKING, UNREACHED, NOTHING_HEARD, TOO_FEW }
+
+/** Why there's no Portal: [on] when Siansa Beats makes one, [mixes] when it makes mixes at all, [asked] once it was asked for [portal]. */
+internal fun portalLack(on: Boolean, mixes: Boolean, asked: Boolean, portal: BeatsPortal.Portal?): PortalLack = when {
+    !on -> if (mixes) PortalLack.OLD_BEATS else PortalLack.NO_BEATS
+    portal == null -> if (asked) PortalLack.UNREACHED else PortalLack.ASKING
+    portal.listens == 0 -> PortalLack.NOTHING_HEARD
+    else -> PortalLack.TOO_FEW
+}
+
 /** What Your Sound says when Siansa Beats has nothing to show, by why. */
-internal fun yourSoundNote(beatsOn: Boolean, asked: Boolean, listens: Int): String = when {
-    !beatsOn -> "These mixes are made on this phone. Connect Siansa Beats and switch its mixes on (Settings › Services) for your sides, your sound map, where you're heading and more."
-    !asked -> "Reading your listening…"
-    listens == 0 -> "Nothing here yet. Turn on Scrobble to Siansa Beats (Settings › Scrobbling) and play some music."
-    else -> "Not enough was played in this stretch yet. Try a longer one."
+internal fun yourSoundNote(lack: PortalLack): String = when (lack) {
+    PortalLack.NO_BEATS -> "These mixes are made on this phone. Connect Siansa Beats and switch its mixes on (Settings › Services) for your sides, your sound map, where you're heading and more."
+    PortalLack.OLD_BEATS -> "Update Siansa Beats to 1.3 for your sides, your sound map, where you're heading and more."
+    PortalLack.ASKING -> "Reading your listening…"
+    PortalLack.UNREACHED -> "Siansa Beats couldn't be reached. This page tries again by itself."
+    PortalLack.NOTHING_HEARD -> "Nothing here yet. Turn on Scrobble to Siansa Beats (Settings › Scrobbling) and play some music."
+    PortalLack.TOO_FEW -> "Not enough was played in this stretch yet. Try a longer one."
 }
 
 /**
  * The mixes of a part of Your Sound that can be a row of Home ([HomeSection.portal]), each with the line under it, in
  * the Portal's order. The Portal's own rows and Home's pinned ones are made from this, so they show the same.
  */
-internal fun portalPart(portal: BeatsPortal.Portal, section: HomeSection): List<Pair<BeatsMixes.BeatsMix, String>> = when (section) {
-    HomeSection.PORTAL_SIDES -> portal.sides.map { it.mix to BeatsPortal.sideLine(it) }
+internal fun portalPart(portal: BeatsPortal.Portal, section: HomeSection, own: Boolean = true): List<Pair<BeatsMixes.BeatsMix, String>> = when (section) {
+    HomeSection.PORTAL_SIDES -> portal.sides.map { it.mix to BeatsPortal.sideLine(it, own) }
     HomeSection.PORTAL_THEN -> portal.thenNow.map { m -> m.mix to listOfNotNull(m.tempo?.let { "${Math.round(it)} BPM" }, m.mix.genres.firstOrNull()).joinToString(" · ") }
     HomeSection.PORTAL_TIMES -> listOfNotNull(portal.forgotten?.let { it to "Played a lot, then left alone" }) +
-        portal.times.map { t -> t.mix to listOf(t.hours, BeatsPortal.percent(t.share) + " of your plays").filter { it.isNotBlank() }.joinToString(" · ") }
-    HomeSection.PORTAL_CHARTS -> portal.charts.map { it.mix to BeatsPortal.percent(it.share) + " of your plays" }
+        portal.times.map { t -> t.mix to listOf(t.hours, BeatsPortal.ofPlays(t.share, own)).filter { it.isNotBlank() }.joinToString(" · ") }
+    HomeSection.PORTAL_CHARTS -> portal.charts.map { it.mix to BeatsPortal.ofPlays(it.share, own) }
     else -> emptyList()
 }
 
@@ -292,26 +306,30 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
     val user = picked.takeIf { it in users } ?: Users.active
     val own = user == Users.active
     val source = remember(user) { graph.beatsPortalOf(user) }
-    val on = source.on
+    // Siansa Beats' answers about what it makes, and its switches, turn this page by themselves.
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val beatsMixes by BeatsSound.mixes.collectAsStateWithLifecycle()
+    val beatsPortal by BeatsSound.portal.collectAsStateWithLifecycle()
+    val mixesOn = beatsMakesHomeMixes(settings, beatsMixes)
+    val on = mixesOn && beatsPortal
     val stretch by graph.beatsPortal.picked.collectAsStateWithLifecycle()
     val portals by source.state.collectAsStateWithLifecycle()
     var asked by remember { mutableStateOf(false) }
     LaunchedEffect(source, stretch, on) {
         asked = false
-        withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } }
-        asked = true
+        source.stayFresh(stretch) { asked = true }
     }
-    val portal = portals[stretch]
+    val portal = portals[stretch]?.takeIf { on }
     // Their daily mixes: Siansa Beats' Made for you, asked for as Home asks.
     val mixesOf = remember(user) { graph.beatsMixesOf(user) }
     val shelves by mixesOf.state.collectAsStateWithLifecycle()
-    LaunchedEffect(mixesOf) {
+    LaunchedEffect(mixesOf, mixesOn) {
         while (true) {
             runCatching { mixesOf.refresh() }
             delay(60_000)
         }
     }
-    val daily = shelves?.shelves?.firstOrNull { it.key == "daily" }?.mixes.orEmpty()
+    val daily = shelves?.shelves?.firstOrNull { it.key == "daily" }?.mixes.orEmpty().takeIf { mixesOn }.orEmpty()
     val keepDays = shelves?.keepDays ?: 0
     val wanted = remember(portal, daily) { portal?.mixes.orEmpty() + daily }
     // Each mix's songs from the phone's copy of the library (the ids are the music server's own).
@@ -320,7 +338,7 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
     }
     fun record(mix: BeatsMixes.BeatsMix, line: String? = null): CrateRecord? =
         homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
-    fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
+    fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section, own).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
 
     // Each part named by whose it is: "Your sides", "Kids' sides".
     fun name(part: HomeSection): String = portalTitle(part, source.whose)
@@ -351,7 +369,7 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
             if (portal == null || portal.empty) {
                 item(key = "note") {
                     Text(
-                        yourSoundNote(on, asked, portal?.listens ?: 0), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        yourSoundNote(portalLack(on, mixesOn, asked, portal)), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section).testTag("portalNote"),
                     )
                 }
@@ -360,7 +378,7 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
                 portal.heading?.let { heading ->
                     item(key = "heading") {
                         val title = name(HomeSection.PORTAL_HEADING)
-                        HeadingCard(title, heading, record(heading.mix), partPin(title, pinRow(HomeSection.PORTAL_HEADING, own)))
+                        HeadingCard(title, heading, record(heading.mix), partPin(title, pinRow(HomeSection.PORTAL_HEADING, own)), own)
                     }
                 }
                 item(key = "sides") { PartRow(name(HomeSection.PORTAL_SIDES), pinRow(HomeSection.PORTAL_SIDES, own), part(HomeSection.PORTAL_SIDES)) }
@@ -390,26 +408,38 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
  * turn. Each is given its Portal, of the stretch picked on the Portal, once there is one; nothing until then.
  */
 @Composable
-private fun PortalsOnHome(section: HomeSection, others: List<Int>, content: @Composable (BeatsPortal, BeatsPortal.Portal) -> Unit) {
+private fun PortalsOnHome(section: HomeSection, others: List<Int>, content: @Composable (Int, BeatsPortal, BeatsPortal.Portal) -> Unit) {
     val graph = LocalGraph.current
-    val sources = remember(section, others) { if (section.shown) others.map(graph::beatsPortalOf) else listOf(graph.beatsPortal) }
+    val users = if (section.shown) others else listOf(Users.active)
     val stretch by graph.beatsPortal.picked.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth()) {
-        sources.forEach { source ->
-            key(source) {
+        users.forEach { user ->
+            key(user) {
+                val source = remember(user) { graph.beatsPortalOf(user) }
                 val portals by source.state.collectAsStateWithLifecycle()
-                LaunchedEffect(stretch) { withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } } }
-                if (source.on) portals[stretch]?.let { content(source, it) }
+                val on = BeatsSound.portal.collectAsStateWithLifecycle().value && source.on
+                LaunchedEffect(stretch, on) { source.stayFresh(stretch) }
+                if (on) portals[stretch]?.let { content(user, source, it) }
             }
         }
     }
 }
 
-/** [mixes] as cards that open and play, once their songs are found in the phone's copy of the library. */
+/** Asks for the Portal of [stretch] and, while the page is open, again once it's old ([BeatsPortal.EVERY_MS]); [onAsked] after each try. */
+private suspend fun BeatsPortal.stayFresh(stretch: BeatsPortal.Stretch, onAsked: () -> Unit = {}) {
+    while (true) {
+        withContext(Dispatchers.IO) { refresh(stretch) }
+        onAsked()
+        delay(60_000)
+    }
+}
+
+/** [mixes] of [user] as cards that open and play, once their songs are found in the phone's copy of the library. */
 @Composable
-private fun portalRecords(nav: NavController, source: BeatsPortal, mixes: List<BeatsMixes.BeatsMix>): Map<String, CrateRecord> {
+private fun portalRecords(nav: NavController, user: Int, source: BeatsPortal, mixes: List<BeatsMixes.BeatsMix>): Map<String, CrateRecord> {
     val graph = LocalGraph.current
-    val keepDays = graph.beatsMixes.state.collectAsStateWithLifecycle().value?.keepDays ?: 0
+    // Kept for as long as that user's mixes are.
+    val keepDays = remember(user) { graph.beatsMixesOf(user) }.state.collectAsStateWithLifecycle().value?.keepDays ?: 0
     val songs by produceState(emptyMap<String, List<Song>>(), mixes) {
         value = withContext(Dispatchers.IO) { mixes.associate { it.id to graph.library.songs(it.songIds) } }
     }
@@ -422,9 +452,9 @@ private fun portalRecords(nav: NavController, source: BeatsPortal, mixes: List<B
  */
 @Composable
 fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, others: List<Int> = emptyList()) {
-    PortalsOnHome(section, others) { source, portal ->
-        val part = remember(portal, section) { portalPart(portal, section.part) }
-        val records = portalRecords(nav, source, remember(part) { part.map { it.first } })
+    PortalsOnHome(section, others) { user, source, portal ->
+        val part = remember(portal, section) { portalPart(portal, section.part, own = !section.shown) }
+        val records = portalRecords(nav, user, source, remember(part) { part.map { it.first } })
         val mixes = part.mapNotNull { (mix, line) -> records[mix.id]?.let { if (line.isBlank()) it else it.copy(caption = line) } }
         if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}" + source.whose.orEmpty(), portalTitle(section.part, source.whose), mixes, beatsLook(look))
     }
@@ -436,12 +466,12 @@ fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, othe
  */
 @Composable
 fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> = emptyList()) {
-    PortalsOnHome(section, others) { source, portal ->
+    PortalsOnHome(section, others) { user, source, portal ->
         val title = portalTitle(section.part, source.whose)
         if (section.part == HomeSection.PORTAL_HEADING) {
-            portal.heading?.let { heading -> HeadingCard(title, heading, portalRecords(nav, source, remember(heading) { listOf(heading.mix) })[heading.mix.id], pin = null) }
+            portal.heading?.let { heading -> HeadingCard(title, heading, portalRecords(nav, user, source, remember(heading) { listOf(heading.mix) })[heading.mix.id], pin = null, own = !section.shown) }
         } else if (portal.dots.size >= MAP_FEWEST) {
-            val records = portalRecords(nav, source, remember(portal) { portal.sides.map { it.mix } })
+            val records = portalRecords(nav, user, source, remember(portal) { portal.sides.map { it.mix } })
             SoundMap(title, portal, pin = null) { side -> records[portal.sides[side].mix.id]?.onOpen?.invoke() }
         }
     }
@@ -465,7 +495,7 @@ internal fun YourSoundSample(portal: BeatsPortal.Portal) {
 
 /** Where you're heading: the move in a sentence, each of its numbers, and the mix one step further; with its [pin] on the Portal. */
 @Composable
-private fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: CrateRecord?, pin: PartPin?) {
+private fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: CrateRecord?, pin: PartPin?, own: Boolean = true) {
     val shape = RoundedCornerShape(Corner.Card)
     // The pin is over the card's corner, so the title keeps its place with it or without.
     Box(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section)) {
@@ -477,7 +507,7 @@ private fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: CrateR
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
         Text(title.uppercase(), style = TextStyles.Small, fontWeight = FontWeight.Bold, color = Accent, modifier = if (pin != null) Modifier.padding(end = Space.Large) else Modifier)
-        Text(BeatsPortal.headingLine(heading.said), style = TextStyles.Heading, fontWeight = FontWeight.Bold)
+        Text(BeatsPortal.headingLine(heading.said, own), style = TextStyles.Heading, fontWeight = FontWeight.Bold)
         listOf("Tempo" to BeatsPortal.moveLine(heading.tempo, bpm = true), "Energy" to BeatsPortal.moveLine(heading.energy, bpm = false),
             "Mood" to BeatsPortal.moveLine(heading.mood, bpm = false)).forEach { (name, said) ->
             if (said != null) {
@@ -488,7 +518,7 @@ private fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: CrateR
             }
         }
         if (mix != null) {
-            Text("Next steps: ${mix.caption.ifBlank { "one step further, mostly new to you" }}", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text("Next steps: ${mix.caption.ifBlank { "one step further, mostly new" }}", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -510,7 +540,7 @@ private fun SoundMap(title: String, portal: BeatsPortal.Portal, pin: PartPin?, o
         Canvas(
             Modifier.fillMaxWidth().padding(horizontal = Space.Page).aspectRatio(MAP_SHAPE).clip(RoundedCornerShape(Corner.Card))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .semantics { contentDescription = "Your most played songs as dots, in ${portal.sides.size} groups" },
+                .semantics { contentDescription = "$title: the most played songs as dots, in ${portal.sides.size} groups" },
         ) {
             val inset = MAP_INSET.toPx()
             fun at(x: Float, y: Float) = Offset(inset + x * (size.width - 2 * inset), inset + (1f - y) * (size.height - 2 * inset))

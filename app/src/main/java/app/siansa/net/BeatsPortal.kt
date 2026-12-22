@@ -36,8 +36,8 @@ class BeatsPortal(
     // The stretch last picked on the Portal, kept on the phone: Home's pinned rows are made from the same one.
     private val loadPicked: () -> String? = { null },
     private val savePicked: (String) -> Unit = {},
-    /** Whose it is, when not the user in use's: a shown user's name ("Kids"), on their mixes as they're kept here. */
-    val whose: String? = null,
+    // Whose it is, when not the user in use's: a shown user's name ("Kids"), on their mixes as they're kept here.
+    private val whoseIs: () -> String? = { null },
     private val isOn: (() -> Boolean)? = null,
 ) {
     /** The stretch of listening a Portal is made of, as Siansa Beats names it ([key]). */
@@ -85,14 +85,21 @@ class BeatsPortal(
         val empty: Boolean get() = mixes.isEmpty()
     }
 
+    /** The shown user's name whose it is, as their login is now; null for the user in use's. */
+    val whose: String? get() = whoseIs()
+
+    /** Whose answers those had are: the login and its server. Another's are never shown, wherever they were kept. */
+    private fun owner(): String = settings().let { "${BeatsListens.listener(it)}@${it.navidromeUrl}" }
+    @Volatile private var ownerShown = owner()
+
     private val shown = MutableStateFlow<Map<Stretch, Portal>>(emptyMap())
     private val asking = Mutex()
 
     /** The last Portal of each stretch Siansa Beats gave (or the phone kept). */
     val state: StateFlow<Map<Stretch, Portal>> = shown.asStateFlow()
 
-    /** Whether there is one to ask for: Siansa Beats makes mixes, and they're switched on under its card. */
-    val on: Boolean get() = isOn?.invoke() ?: (settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value)
+    /** Whether there is one to ask for: Siansa Beats makes it (1.3), and its mixes are switched on under its card. */
+    val on: Boolean get() = isOn?.invoke() ?: (settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value && BeatsSound.portal.value)
 
     private val stretch = MutableStateFlow(Stretch.entries.firstOrNull { it.key == runCatching(loadPicked).getOrNull() } ?: Stretch.DAYS_90)
 
@@ -106,11 +113,22 @@ class BeatsPortal(
     }
 
     /** The Portal of [stretch] kept on the phone, shown until Siansa Beats answers. */
-    fun kept(stretch: Stretch): Portal? = shown.value[stretch] ?: runCatching {
+    fun kept(stretch: Stretch): Portal? = had()[stretch] ?: runCatching {
         val o = AppJson.parseToJsonElement(loadKept(stretch) ?: return null) as? JsonObject ?: return null
+        if (o.text("kept_for") != owner()) return null
         parse(o, stretch, (o["kept_at"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L)
     }.onFailure { AppLog.d("Beats", "The kept Portal couldn't be read: ${it.message}") }.getOrNull()
         ?.also { read -> shown.value = shown.value + (stretch to read) }
+
+    /** What's shown now, dropped first when the login changed since. */
+    private fun had(): Map<Stretch, Portal> {
+        val now = owner()
+        if (now != ownerShown) {
+            ownerShown = now
+            shown.value = emptyMap()
+        }
+        return shown.value
+    }
 
     /**
      * The Portal of [stretch]: the one had while it's newer than [EVERY_MS] (unless [force]), else asked for. Null when
@@ -125,7 +143,7 @@ class BeatsPortal(
         runCatching {
             val o = get(path) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
             parse(o, stretch, now()).also { fresh ->
-                runCatching { saveKept(stretch, JsonObject(o + ("kept_at" to JsonPrimitive(fresh.askedAt))).toString()) }
+                runCatching { saveKept(stretch, JsonObject(o + ("kept_at" to JsonPrimitive(fresh.askedAt)) + ("kept_for" to JsonPrimitive(owner()))).toString()) }
                     .onFailure { e -> AppLog.w("Beats", "The Portal couldn't be kept on the phone: ${e.message}") }
             }
         }.onSuccess {
@@ -137,9 +155,12 @@ class BeatsPortal(
         }.getOrNull() ?: had
     }
 
-    /** The mix of [kind] ("side-1", "next", "forgotten"…) in any stretch had, the stretch last asked for first. */
-    fun mix(kind: String): BeatsMixes.BeatsMix? =
-        shown.value.values.sortedByDescending { it.askedAt }.firstNotNullOfOrNull { p -> p.mixes.firstOrNull { it.id == kind } }
+    /** The mix of [kind] ("side-1", "next", "forgotten"…): the picked stretch's, else any other's had or kept on the phone, the newest first. */
+    fun mix(kind: String): BeatsMixes.BeatsMix? {
+        val all = Stretch.entries.mapNotNull(::kept)
+        return all.sortedWith(compareByDescending<Portal> { it.stretch == picked.value }.thenByDescending { it.askedAt })
+            .firstNotNullOfOrNull { p -> p.mixes.firstOrNull { it.id == kind } }
+    }
 
     companion object {
         const val EVERY_MS = 60 * 60_000L
@@ -147,13 +168,17 @@ class BeatsPortal(
         /** A share (0 to 1) as people read it: "38%". */
         fun percent(share: Double): String = "${Math.round(share * 100)}%"
 
+        /** A share of the plays by whose they are ([own]: yours). */
+        fun ofPlays(share: Double, own: Boolean): String = percent(share) + if (own) " of your plays" else " of their plays"
+
         /** A side's line: its share of the plays, its tempo and when it's mostly played, what's known of them. */
-        fun sideLine(side: Side): String =
-            listOfNotNull(percent(side.share) + " of your plays", side.tempo?.let { "${Math.round(it)} BPM" }, side.whenSaid.ifBlank { null }).joinToString(" · ")
+        fun sideLine(side: Side, own: Boolean = true): String =
+            listOfNotNull(ofPlays(side.share, own), side.tempo?.let { "${Math.round(it)} BPM" }, side.whenSaid.ifBlank { null }).joinToString(" · ")
 
         /** What the heading says in a sentence: "Lately you've moved: faster, darker." */
-        fun headingLine(said: String): String =
-            if (said.isBlank() || said == "Steady") "Lately you've stayed where you are." else "Lately you've moved: ${said.replaceFirstChar { it.lowercase() }}."
+        fun headingLine(said: String, own: Boolean = true): String =
+            if (said.isBlank() || said == "Steady") { if (own) "Lately you've stayed where you are." else "Lately they've stayed where they are." }
+            else "Lately ${if (own) "you" else "they"}'ve moved: ${said.replaceFirstChar { it.lowercase() }}."
 
         /** One of the heading's moves as it's shown ("118 → 128 BPM", "40% → 62%"); null when either end isn't known. */
         fun moveLine(pair: Pair<Double?, Double?>, bpm: Boolean): String? {

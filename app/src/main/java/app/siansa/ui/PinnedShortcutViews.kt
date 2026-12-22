@@ -1,5 +1,9 @@
 package app.siansa.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import app.siansa.net.BeatsMixes
+import app.siansa.data.Users
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,15 +80,23 @@ internal fun PinShortcutButton(route: String?, title: String, cover: String?, ti
  */
 internal suspend fun latestMixId(graph: AppGraph, selector: String): String? {
     if (selector.startsWith("beats-")) {
-        val kind = selector.removePrefix("beats-")
-        val shelves = graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull()
-        // One of the Portal's (a side, Next steps, a time of the week): from the stretch last shown, else its usual one.
-        val mix = shelves?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind } ?: graph.beatsPortal.mix(kind)
-            ?: runCatching { graph.beatsPortal.refresh(app.siansa.net.BeatsPortal.Stretch.DAYS_90) }.getOrNull()?.mixes?.firstOrNull { it.id == kind }
-        if (mix != null) {
-            val songs = graph.library.songs(mix.songIds)
-            if (songs.isNotEmpty()) {
-                val kept = keptBeatsMix(mix, songs, shelves?.keepDays ?: 0)
+        val whose = BeatsMixes.madeFor(selector)
+        // A shown user's ("beats-side-1~for:Kids"): from their own mixes and Portal.
+        val user = if (whose == null) Users.active else (graph.guests.shown.value - Users.active).firstOrNull { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) == whose }
+        if (user != null) {
+            val kind = selector.removePrefix("beats-").substringBefore("~for:")
+            val source = graph.beatsMixesOf(user)
+            val portal = graph.beatsPortalOf(user)
+            val shelves = source.state.value ?: runCatching { source.refresh() }.getOrNull()
+            val mix = shelves?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind }
+                // One of the Portal's (a side, Next steps, a time of the week): the picked stretch's as it is now, else any other's.
+                ?: withContext(Dispatchers.IO) {
+                    runCatching { portal.refresh(graph.beatsPortal.picked.value) }
+                    portal.mix(kind)
+                }
+            val songs = mix?.let { graph.library.songs(it.songIds) }.orEmpty()
+            if (mix != null && songs.isNotEmpty()) {
+                val kept = keptBeatsMix(mix, songs, shelves?.keepDays ?: 0, whose)
                 graph.mixes.save(kept)
                 return kept.id
             }

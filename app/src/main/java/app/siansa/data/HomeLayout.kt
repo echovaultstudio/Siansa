@@ -103,12 +103,10 @@ enum class HomeSection(val id: String, val label: String) {
         val DAILY: Set<HomeSection> get() = setOf(MADE_FOR_YOU, SHOWN_MADE)
 
         /**
-         * [hidden] as the Portal first leaves Home: its own parts hidden until they're pinned there and, while Siansa
-         * Beats makes the mixes ([beatsMixes]), its daily mixes' rows too, which the Portal shows now. Done once
-         * (Settings keeps that it was): after it a row is shown or hidden as its pin and Arrange Home leave it.
+         * [hidden] as the Portal first leaves Home: its own parts hidden until they're pinned there. Done once (Settings
+         * keeps that it was): after it a row is shown or hidden as its pin and Arrange Home leave it.
          */
-        fun withPortalRows(hidden: Set<HomeSection>, beatsMixes: Boolean): Set<HomeSection> =
-            hidden + PORTAL + SHOWN_PORTAL.values + (if (beatsMixes) DAILY else emptySet())
+        fun withPortalRows(hidden: Set<HomeSection>): Set<HomeSection> = hidden + PORTAL + SHOWN_PORTAL.values
 
         fun shelfOf(section: HomeSection): String? = when (section) {
             CAROUSEL, SHOWN_NOW -> "now"

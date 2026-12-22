@@ -4,7 +4,6 @@ import app.siansa.data.HomeSection
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,14 +66,10 @@ class PortalPartsTest {
 
     @Test fun thePortalsRowsLeaveHomeUntilPinned() {
         val before = setOf(HomeSection.RADIOS)
-        // Without Siansa Beats' mixes Made for you stays: it has this phone's own mixes and cards.
-        val plain = HomeSection.withPortalRows(before, beatsMixes = false)
-        assertEquals(before + HomeSection.PORTAL + HomeSection.SHOWN_PORTAL.values, plain)
-        assertFalse(HomeSection.MADE_FOR_YOU in plain)
-        // With them the daily mixes' rows go too: the Portal shows them, and its pin brings them back.
-        val beats = HomeSection.withPortalRows(before, beatsMixes = true)
-        assertEquals(before + HomeSection.PORTAL + HomeSection.SHOWN_PORTAL.values + setOf(HomeSection.MADE_FOR_YOU, HomeSection.SHOWN_MADE), beats)
-        assertTrue(HomeSection.PORTAL.all { it.portal } && !HomeSection.MADE_FOR_YOU.portal)
+        val hidden = HomeSection.withPortalRows(before)
+        assertEquals(before + HomeSection.PORTAL + HomeSection.SHOWN_PORTAL.values, hidden)
+        // Made for you stays until Siansa Beats makes the Portal (SettingsRepository.dailyMixesToPortal).
+        assertTrue(HomeSection.DAILY.none { it in hidden || it.portal })
         // They come right after the mixes' rows in a new Home's order, and in a saved order that hasn't got them yet.
         val saved = HomeSection.parse("quick,made,more_of_you,radios")
         assertEquals(HomeSection.PORTAL.toList() + HomeSection.SHOWN_PORTAL.values, saved.filter { it.portal })
@@ -82,9 +77,14 @@ class PortalPartsTest {
     }
 
     @Test fun whatYourSoundSaysWithNothingToShow() {
-        assertTrue(yourSoundNote(beatsOn = false, asked = true, listens = 0).startsWith("These mixes are made on this phone."))
-        assertEquals("Reading your listening…", yourSoundNote(beatsOn = true, asked = false, listens = 0))
-        assertTrue(yourSoundNote(beatsOn = true, asked = true, listens = 0).startsWith("Nothing here yet."))
-        assertEquals("Not enough was played in this stretch yet. Try a longer one.", yourSoundNote(beatsOn = true, asked = true, listens = 12))
+        val some = portal.copy(sides = emptyList())
+        assertEquals(PortalLack.NO_BEATS, portalLack(on = false, mixes = false, asked = true, portal = null))
+        assertEquals(PortalLack.OLD_BEATS, portalLack(on = false, mixes = true, asked = true, portal = null))
+        assertEquals(PortalLack.ASKING, portalLack(on = true, mixes = true, asked = false, portal = null))
+        // Out of reach isn't the same as nothing played.
+        assertEquals(PortalLack.UNREACHED, portalLack(on = true, mixes = true, asked = true, portal = null))
+        assertEquals(PortalLack.NOTHING_HEARD, portalLack(on = true, mixes = true, asked = true, portal = some.copy(listens = 0)))
+        assertEquals(PortalLack.TOO_FEW, portalLack(on = true, mixes = true, asked = true, portal = some))
+        assertEquals(PortalLack.entries.size, PortalLack.entries.map(::yourSoundNote).toSet().size)
     }
 }

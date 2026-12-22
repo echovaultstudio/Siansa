@@ -170,6 +170,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     val mostPlayed = shown?.topArtists?.firstOrNull()?.let { "Most played: ${it.name}" }.orEmpty()
 
     val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
+    if (top != null) OnTabTappedAgain("dscvr") { timeMachineState.animateScrollToItem(0) }  // a part of the Portal
     ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
@@ -232,7 +233,7 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
 
 /**
  * A listening page's header (the time machine, your sonic fingerprint): [pictures] side by side, soft and dark,
- * fading into the page, with back and [content] on it. One picture fills it; several (a few covers) blur into a mix
+ * fading into the page, with [content] on it under a way back, or under [top] when the page is a part of another (the Portal). One picture fills it; several (a few covers) blur into a mix
  * of their colours. Without any (nothing played, still loading) the header is the plain dark page, so no other
  * colours show before the pictures do. Before Android 12, which can't blur, a wash of [tint].
  *
