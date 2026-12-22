@@ -123,13 +123,14 @@ private fun fade(height: Float, steps: Int = HeroWash.STEPS, colour: (Float) -> 
 private const val FADE_ROWS = 512
 
 /**
- * Black from [from] to [to] (px), there as [much] says on the way down (0 to 1, at 0 to 1), and on past both ends as it
+ * [colour] from [from] to [to] (px), there as [much] says on the way down (0 to 1, at 0 to 1), and on past both ends as it
  * is at them. It's a picture one pixel wide, stretched, not a gradient: a gradient of many see-through shades over a
  * picture stops the emulator the tests run on, and one of few shades shows a line where two of them meet.
  */
-internal fun seeThrough(from: Float, to: Float, much: (Float) -> Float): Shader {
+internal fun seeThrough(from: Float, to: Float, colour: Color = Color.Black, much: (Float) -> Float): Shader {
     val last = FADE_ROWS - 1f
-    val rows = IntArray(FADE_ROWS) { (much(it / last).coerceIn(0f, 1f) * 255f).roundToInt() shl 24 }
+    val solid = colour.toArgb() and 0xFFFFFF
+    val rows = IntArray(FADE_ROWS) { (much(it / last).coerceIn(0f, 1f) * 255f).roundToInt() shl 24 or solid }
     val row = (to - from) / last
     return BitmapShader(Bitmap.createBitmap(rows, 1, FADE_ROWS, Bitmap.Config.ARGB_8888), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         .apply { setLocalMatrix(Matrix().apply { setScale(1f, row); postTranslate(0f, from - row / 2f) }) }
