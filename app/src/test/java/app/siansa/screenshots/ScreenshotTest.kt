@@ -271,9 +271,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The tabs along the bottom, on the bar's fade (light mode, issue #699).
-            // The Portal's names: on the first part, half way from the second to the Time Machine (dark in light mode too: the
-            // names over it are light, right up to its edge), and on it.
-            Scene("portal_names") {
+            // The Portal's title: on the first page, on the way from the second to the Time Machine (dark in light mode too:
+            // its name and the marks over it are light, right up to its edge), and on it.
+            Scene("portal_title") {
                 Column {
                     listOf(0 to 0f, 1 to 0.4f, 2 to 0f).forEach { (page, further) ->
                         val dark = (page + further - 1f).coerceIn(0f, 1f)
@@ -284,7 +284,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // The Portal's Your Sound: where you're heading and your sides under its names, with long names and with less known of a side.
+            // The Portal's Your Sound: where you're heading and your sides under its title, with long names and with less known of a side.
             Scene("portal_your_sound") {
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
                     app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))

@@ -1,29 +1,29 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,9 +32,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -48,38 +52,43 @@ import kotlin.math.roundToInt
 internal val PagerState.position: Float get() = currentPage + currentPageOffsetFraction
 
 /**
- * The Portal's top: the names of its parts are the page's title, side by side, the one shown with a line under it and
- * the ones beside it peeking in from the screen's edges. It stays where it is while a part scrolls under it, and all of it
- * goes with the finger as the [pager] is swiped: the names move over, one lights up as the other dims, and the line
- * stretches across. The names can be swiped themselves, or tapped ([onPanel]).
- *
- * The Time Machine is dark in a light theme too: the names over that page are drawn in the dark theme's colours, right up
- * to its edge while it's half way in.
+ * The Portal's top: the name of the part shown is the page's title, with a mark for each part under it, the longest one
+ * where you are. The top stays where it is while a part scrolls under it. As the [pager] is swiped each name goes with its
+ * page, so only the one you're on is there once the page rests, and the marks change with the finger. The title can be
+ * swiped as the page can. To TalkBack the marks say which page of how many it is, and go to another ([onPanel]).
  */
 @Composable
 internal fun PortalTop(pager: PagerState, onPanel: (PortalPanel) -> Unit) {
-    val flick = with(LocalDensity.current) { NAME_FLICK.toPx() }
-    Box(
+    val flick = with(LocalDensity.current) { TITLE_FLICK.toPx() }
+    Column(
         Modifier.fillMaxWidth()
             .draggable(
                 rememberDraggableState { pager.dispatchRawDelta(-it) }, Orientation.Horizontal,
                 onDragStopped = { speed -> pager.animateScrollToPage(pageToLandOn(pager.position, if (abs(speed) < flick) 0f else -speed, pager.pageCount), animationSpec = Motion.drag()) },
             )
-            .statusBarsPadding().padding(top = Space.Small).testTag("portalTop"),
+            .statusBarsPadding().padding(top = Space.Page).testTag("portalTop"),
+        verticalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
-        if (darkPage()) {
-            PartNames(pager, Modifier, onPanel)
-        } else {
-            PartNames(pager, Modifier.drawWithContent { clipRect(right = darkFrom(pager.position, size.width)) { this@drawWithContent.drawContent() } }, onPanel)
-            SiansaDarkTheme {
-                // The same names once more, only to be seen: said and tapped once.
-                PartNames(pager, Modifier.clearAndSetSemantics {}.drawWithContent { clipRect(left = darkFrom(pager.position, size.width)) { this@drawWithContent.drawContent() } }, onPanel = null)
+        PageTitles(pager)
+        val shown = PortalPanel.entries[pager.currentPage]
+        Box(
+            Modifier.fillMaxWidth().testTag("portalMarks").semantics {
+                contentDescription = "Page ${shown.ordinal + 1} of ${PortalPanel.entries.size}"
+                customActions = (PortalPanel.entries - shown).map { CustomAccessibilityAction("Go to ${it.label}") { onPanel(it); true } }
+            },
+        ) {
+            if (darkPage()) {
+                PageMarks(pager)
+            } else {
+                // Over the Time Machine, dark in a light theme too, they're in the dark theme's colours, right up to its edge.
+                PageMarks(pager, Modifier.drawWithContent { clipRect(right = darkFrom(pager.position, size.width)) { this@drawWithContent.drawContent() } })
+                SiansaDarkTheme { PageMarks(pager, Modifier.drawWithContent { clipRect(left = darkFrom(pager.position, size.width)) { this@drawWithContent.drawContent() } }) }
             }
         }
     }
 }
 
-/** The page a swipe of the names lands on from [position]: the next one the way it was flicked ([flicked], above 0 for onwards), the nearest without a flick. */
+/** The page a swipe of the title lands on from [position]: the next one the way it was flicked ([flicked], above 0 for onwards), the nearest without a flick. */
 internal fun pageToLandOn(position: Float, flicked: Float, count: Int): Int = when {
     flicked > 0f -> floor(position).toInt() + 1
     flicked < 0f -> ceil(position).toInt() - 1
@@ -89,78 +98,52 @@ internal fun pageToLandOn(position: Float, flicked: Float, count: Int): Int = wh
 /** Where the Time Machine's page begins across a top [width] wide, with the pager at [position]. */
 internal fun darkFrom(position: Float, width: Float): Float = ((PortalPanel.TIME.ordinal - position) * width).coerceIn(0f, width)
 
-/** The names in a row with the line under them, laid out for where the [pager] is; only drawn without [onPanel]. */
+/** Each part's name at the edge of its own page, wherever the [pager] has that. */
 @Composable
-private fun PartNames(pager: PagerState, modifier: Modifier, onPanel: ((PortalPanel) -> Unit)?) {
-    val ink = MaterialTheme.colorScheme.onBackground
+private fun PageTitles(pager: PagerState) {
     Layout(
         content = {
             PortalPanel.entries.forEach { panel ->
-                Box(
-                    Modifier.heightIn(min = IconSize.TapArea)
-                        .then(
-                            if (onPanel == null) Modifier
-                            else Modifier.selectable(selected = pager.targetPage == panel.ordinal, interactionSource = null, indication = null, role = Role.Tab) { onPanel(panel) }
-                                .testTag("portalPanel-${panel.id}"),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        panel.label, style = TextStyles.Headline, fontWeight = FontWeight.Black, color = ink, maxLines = 1, softWrap = false,
-                        modifier = Modifier.graphicsLayer { alpha = nameStrength(pager.position, panel.ordinal) },
-                    )
-                }
+                // The Time Machine's page is always dark.
+                if (panel == PortalPanel.TIME && !darkPage()) SiansaDarkTheme { PageTitle(panel) } else PageTitle(panel)
             }
-            Box(Modifier.background(Accent, Corner.Round).then(if (onPanel == null) Modifier else Modifier.testTag("portalLine")))
         },
-        modifier = modifier.fillMaxWidth().clipToBounds().selectableGroup(),
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
     ) { measurables, constraints ->
-        val names = measurables.dropLast(1).map { it.measure(Constraints()) }
         val edge = Space.Page.roundToPx()
-        val places = NamePlaces.of(names.map { it.width }, gap = Space.Page.roundToPx())
-        val at = pager.position
-        val moved = places.shift(at, constraints.maxWidth - 2 * edge)
-        val line = places.line(at)
-        val thick = NAME_LINE.roundToPx()
-        val drawn = measurables.last().measure(Constraints.fixed((line.endInclusive - line.start).roundToInt().coerceAtLeast(0), thick))
-        val height = names.maxOf { it.height }
-        layout(constraints.maxWidth, height) {
-            names.forEachIndexed { i, name -> name.placeRelative((edge + places.lefts[i] - moved).roundToInt(), (height - name.height) / 2) }
-            drawn.placeRelative((edge + line.start - moved).roundToInt(), height - thick)
+        val names = measurables.map { it.measure(Constraints(maxWidth = (constraints.maxWidth - 2 * edge).coerceAtLeast(0))) }
+        layout(constraints.maxWidth, names.maxOf { it.height }) {
+            names.forEachIndexed { i, name -> name.placeRelative((edge + (i - pager.position) * constraints.maxWidth).roundToInt(), 0) }
         }
     }
 }
 
-/** How strongly the name of page [page] is drawn with the pager at [position]: in full on its own page, softer a page away. */
-internal fun nameStrength(position: Float, page: Int): Float = lerp(1f, NAME_AWAY, abs(position - page).coerceIn(0f, 1f))
+@Composable
+private fun PageTitle(panel: PortalPanel) {
+    Text(
+        panel.label, style = TextStyles.Headline, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.semantics { heading() }.testTag("portalTitle-${panel.id}"),
+    )
+}
 
-/** Where names in a row begin ([lefts]) and how wide each is, from the first name's left edge. */
-internal class NamePlaces(val lefts: List<Float>, private val widths: List<Float>) {
-    /** How far the row is moved over with the pager at [position]: the page's name in the middle of [room], so the names beside it can be seen and tapped, but never past either end of the row. */
-    fun shift(position: Float, room: Int): Float {
-        val most = (lefts.last() + widths.last() - room).coerceAtLeast(0f)
-        return between(position) { i -> (lefts[i] + (widths[i] - room) / 2).coerceIn(0f, most) }
-    }
-
-    /**
-     * The line under the names at [position]: a name's own width on its page, and between two its front edge ahead of the
-     * back one, whichever way the pager goes, as a chosen pill's are ([Motion]).
-     */
-    fun line(position: Float): ClosedFloatingPointRange<Float> =
-        between(position, { it * it }) { i -> lefts[i] }..between(position, { 1f - (1f - it) * (1f - it) }) { i -> lefts[i] + widths[i] }
-
-    private fun between(position: Float, ease: (Float) -> Float = { it }, of: (Int) -> Float): Float {
-        val at = position.coerceIn(0f, lefts.lastIndex.toFloat())
-        val from = at.toInt()
-        val to = (from + 1).coerceAtMost(lefts.lastIndex)
-        return lerp(of(from), of(to), ease(at - from))
-    }
-
-    companion object {
-        fun of(widths: List<Int>, gap: Int): NamePlaces =
-            NamePlaces(widths.indices.map { i -> (widths.take(i).sum() + gap * i).toFloat() }, widths.map { it.toFloat() })
+/** A short mark for each page, side by side from the page's edge: the one you're on long and in the accent, changing over as the [pager] goes. */
+@Composable
+private fun PageMarks(pager: PagerState, modifier: Modifier = Modifier) {
+    val on = Accent
+    val off = MaterialTheme.colorScheme.onBackground.copy(alpha = MARK_AWAY)
+    Canvas(modifier.fillMaxWidth().height(MARK)) {
+        var left = Space.Page.toPx()
+        repeat(pager.pageCount) { page ->
+            val here = markHere(pager.position, page)
+            val wide = lerp(MARK_SHORT.toPx(), MARK_LONG.toPx(), here)
+            drawRoundRect(androidx.compose.ui.graphics.lerp(off, on, here), Offset(left, 0f), Size(wide, size.height), CornerRadius(size.height / 2))
+            left += wide + MARK_APART.toPx()
+        }
     }
 }
+
+/** How far the mark of [page] is the one shown with the pager at [position]: 1 on its page, 0 a page away or more. */
+internal fun markHere(position: Float, page: Int): Float = (1f - abs(position - page)).coerceIn(0f, 1f)
 
 /**
  * Keeps a swipe that moved a row on the page (tiles, the months) from turning the page once the row ends: it stops there. A
@@ -190,9 +173,13 @@ internal fun Modifier.keepsRowSwipes(rows: RowSwipes): Modifier =
         }
     }
 
-/** How strongly a name is drawn when its page is a whole page away: still easy to read (large words at 3 to 1). */
-private const val NAME_AWAY = 0.6f
-private val NAME_LINE = 3.dp
+private val MARK = 3.dp
+private val MARK_SHORT = 8.dp
+private val MARK_LONG = 28.dp
+private val MARK_APART = 6.dp
 
-/** How far in a second a flick of the names goes at least: slower, it's a drag. */
-private val NAME_FLICK = 400.dp
+/** How strong the marks of the other pages are: they can be told from the page at 3 to 1. */
+private const val MARK_AWAY = 0.5f
+
+/** How far in a second a flick of the title goes at least: slower, it's a drag. */
+private val TITLE_FLICK = 400.dp

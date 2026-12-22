@@ -35,9 +35,12 @@ object TabScrollToTop {
     fun request(tab: String) { _requests.value = _requests.value + (tab to (_requests.value[tab] ?: 0) + 1) }
 }
 
+/** Whether the page being drawn is the one in view: false on a page a pager only keeps ready beside it (the Portal's). */
+val LocalPageInView = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { true } }
+
 /**
  * Takes the page of [tab] back to its top when its tab is tapped again: [toTop] is asked once per tap, and not for a
- * tap made before the page was last opened.
+ * tap made before the page was last opened, nor on a page that isn't in view ([LocalPageInView]), which stays where it was.
  */
 @androidx.compose.runtime.Composable
 fun OnTabTappedAgain(tab: String, toTop: suspend () -> Unit) {
@@ -46,9 +49,10 @@ fun OnTabTappedAgain(tab: String, toTop: suspend () -> Unit) {
     }.value
     // Not kept across a restart of the app: the count starts at 0 again then, and a kept one would swallow the first taps.
     var handled by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(requests) }
+    val inView = LocalPageInView.current
     androidx.compose.runtime.LaunchedEffect(requests) {
         val pending = homeScrollPending(requests, handled)
         handled = requests
-        if (pending) toTop()
+        if (pending && inView()) toTop()
     }
 }

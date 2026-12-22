@@ -101,8 +101,8 @@ fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null,
 }
 
 /**
- * [top]: as the Portal's Time Machine it begins under the Portal's names, that high, which say its name and stay there: the
- * picture stays behind them, and the page scrolls over it.
+ * [top]: as the Portal's Time Machine it begins under the Portal's title, that high, which is its own and stays there: the
+ * picture stays behind it, and the page scrolls over it.
  */
 @Composable
 private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: Dp? = null) {

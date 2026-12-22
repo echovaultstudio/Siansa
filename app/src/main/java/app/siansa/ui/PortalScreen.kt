@@ -29,9 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -72,7 +74,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The Portal's three parts, side by side: their names are its title. */
+/** The Portal's three parts, side by side: the name of the one shown is its title. */
 enum class PortalPanel(val id: String, val label: String) {
     SOUND("sound", "Your Sound"),
     VIBE("vibe", "Create a Vibe"),
@@ -145,19 +147,31 @@ fun PortalScreen(nav: NavController) {
 }
 
 /**
- * The Portal's names over its [pager], whose pages follow the finger. Each page fills the screen, its colour or picture
- * behind the names too, and is told how high they are, to begin its content under them.
+ * The Portal's title over its [pager], whose pages follow the finger. Each page fills the screen, its colour or picture
+ * behind the title too, and is told how high that is, to begin its content under it.
+ *
+ * Once the first page has come in, the others are made one after the other and kept while the Portal is open, so a swipe
+ * brings in a page that is all there (the Time Machine's picture came a moment after it).
  */
 @Composable
 internal fun PortalPages(pager: PagerState, page: @Composable (PortalPanel, Dp) -> Unit) {
     val scope = rememberCoroutineScope()
+    var ready by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        repeat(PortalPanel.entries.size - 1) {
+            delay((Motion.PAGE_OUT + Motion.PAGE_IN).toLong())
+            ready++
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { PortalTop(pager) { panel -> scope.launch { pager.animateScrollToPage(panel.ordinal, animationSpec = Motion.drag()) } } },
     ) { padding ->
-        HorizontalPager(pager, Modifier.fillMaxSize().testTag("portalPager"), key = { PortalPanel.entries[it].id }) { at ->
-            Box(Modifier.fillMaxSize().keepsRowSwipes(remember { RowSwipes() })) { page(PortalPanel.entries[at], padding.calculateTopPadding()) }
+        HorizontalPager(pager, Modifier.fillMaxSize().testTag("portalPager"), beyondViewportPageCount = ready, key = { PortalPanel.entries[it].id }) { at ->
+            CompositionLocalProvider(LocalPageInView provides remember(pager, at) { { pager.currentPage == at } }) {
+                Box(Modifier.fillMaxSize().keepsRowSwipes(remember { RowSwipes() })) { page(PortalPanel.entries[at], padding.calculateTopPadding()) }
+            }
         }
     }
 }
@@ -335,7 +349,7 @@ private fun PhoneMixes(nav: NavController) {
  * mix does (so each can be pinned to Home, downloaded or queued from its page), with a pin on the part to have it as
  * a row of Home. Your daily mixes come first. With other users shown, a bar picks whose it is. Without Siansa Beats
  * the mixes this phone makes are all there is, with a line on what Siansa Beats would add. The page begins under the
- * Portal's names, [top] high.
+ * Portal's title, [top] high.
  */
 @Composable
 private fun YourSoundPanel(nav: NavController, top: Dp) {
@@ -542,7 +556,7 @@ fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> =
 /** [mix] as a card with nothing to open and the picture [cover], for the screenshot tests. */
 private fun sampleRecord(mix: BeatsMixes.BeatsMix, cover: String) = CrateRecord(mix.id, mix.name, mix.caption, listOf(cover), emptyList(), onOpen = {}, onPlay = {})
 
-/** Your Sound's top with [portal] in it, for the screenshot tests: the Portal's names, where you're heading and your sides, each with a picture of [covers]. */
+/** Your Sound's top with [portal] in it, for the screenshot tests: the Portal's title, where you're heading and your sides, each with a picture of [covers]. */
 @Composable
 internal fun YourSoundSample(portal: BeatsPortal.Portal, covers: List<String>) {
     Box(Modifier.fillMaxWidth()) {

@@ -12,10 +12,11 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -25,12 +26,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.siansa.ui.PortalPages
 import app.siansa.ui.PortalPanel
 import app.siansa.ui.SiansaTheme
+import app.siansa.ui.Space
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The Portal's pages on a real screen: swiped and picked by name, with the line under the name of the page shown, and a row on a page keeping its swipe until its end. */
+/** The Portal's pages on a real screen: swiped, with only the name of the page shown as its title, and a row on a page keeping its swipe until its end. */
 @RunWith(AndroidJUnit4::class)
 class PortalSwipeTest {
     @get:Rule val compose = createComposeRule()
@@ -52,13 +54,11 @@ class PortalSwipeTest {
     private fun on(panel: PortalPanel, what: String) {
         compose.waitForIdle()
         assertEquals(what, panel.ordinal, pager.currentPage)
-        val name = compose.onNodeWithTag("portalPanel-${panel.id}", useUnmergedTree = true).getBoundsInRoot()
-        val line = compose.onNodeWithTag("portalLine", useUnmergedTree = true).getBoundsInRoot()
-        assertEquals("$what: the line under its name", name.left.value, line.left.value, 1f)
-        assertEquals("$what: as wide as it", name.right.value, line.right.value, 1f)
+        for (each in PortalPanel.entries) compose.onNodeWithTag("portalTitle-${each.id}").run { if (each == panel) assertIsDisplayed() else assertIsNotDisplayed() }
+        assertEquals("$what: its name at the page's edge", Space.Page.value, compose.onNodeWithTag("portalTitle-${panel.id}").getBoundsInRoot().left.value, 1f)
     }
 
-    @Test fun pagesAreSwipedAndPickedByName() {
+    @Test fun pagesAreSwipedAndTheTitleSaysWhich() {
         portal()
         on(PortalPanel.SOUND, "to begin with")
         compose.onNodeWithTag("page-sound").performTouchInput { swipeLeft() }
@@ -67,8 +67,8 @@ class PortalSwipeTest {
         on(PortalPanel.TIME, "swiped on again")
         compose.onNodeWithTag("page-time").performTouchInput { swipeRight() }
         on(PortalPanel.VIBE, "swiped back")
-        compose.onNodeWithTag("portalPanel-sound").performClick()
-        on(PortalPanel.SOUND, "its name tapped")
+        compose.onNodeWithTag("portalTop").performTouchInput { swipeRight() }
+        on(PortalPanel.SOUND, "the title swiped back")
     }
 
     @Test fun aRowKeepsItsSwipeUntilItsEnd() {

@@ -19,12 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -38,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Portal's names and its three pages: they go with the finger, and a row on a page keeps its own swipes. */
+/** The Portal's title and its three pages: they go with the finger, and a row on a page keeps its own swipes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi", application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,6 +48,7 @@ class PortalTopTest {
 
     private lateinit var pager: PagerState
     private lateinit var row: LazyListState
+    private val inView = mutableMapOf<PortalPanel, () -> Boolean>()
 
     /** The Portal with a row of tiles and a plain part under it on its first page, and nothing on the others. */
     private fun portal(tiles: Int = 8, theme: ThemeMode = ThemeMode.DARK) {
@@ -54,6 +56,7 @@ class PortalTopTest {
             SiansaTheme(ThemeChoice(mode = theme)) {
                 pager = rememberPagerState { PortalPanel.entries.size }
                 PortalPages(pager) { panel, top ->
+                    inView[panel] = LocalPageInView.current
                     Column(Modifier.fillMaxSize().padding(top = top).testTag("page-${panel.id}")) {
                         if (panel == PortalPanel.SOUND) {
                             row = rememberLazyListState()
@@ -79,33 +82,63 @@ class PortalTopTest {
     private fun on(panel: PortalPanel, what: String) {
         assertEquals(what, panel.ordinal, pager.currentPage)
         assertEquals(what, 0f, pager.currentPageOffsetFraction, 0.001f)
-        compose.onNodeWithTag("portalPanel-${panel.id}", useUnmergedTree = true).assertIsSelected()
+        // Its name is the title, at the page's edge, and no other name is in sight.
+        assertEquals(what, Space.Page.value, compose.onNodeWithTag("portalTitle-${panel.id}").getBoundsInRoot().left.value, 1f)
+        for (each in PortalPanel.entries) compose.onNodeWithTag("portalTitle-${each.id}").run { if (each == panel) assertIsDisplayed() else assertIsNotDisplayed() }
+        compose.onNodeWithTag("portalMarks").assertContentDescriptionEquals("Page ${panel.ordinal + 1} of 3")
     }
 
-    @Test fun thePagesAreSwipedAndTheirNamesTapped() {
+    /** What TalkBack offers on the marks: the other pages by name. */
+    private fun ways() = compose.onNodeWithTag("portalMarks").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+
+    @Test fun thePagesAreSwiped() {
         portal()
         on(PortalPanel.SOUND, "to begin with")
-        compose.onNodeWithTag("portalPanel-vibe").assertIsNotSelected()
         swipe("plain-sound", -250)
         on(PortalPanel.VIBE, "swiped on")
         swipe("plain-vibe", 250)
         on(PortalPanel.SOUND, "swiped back")
-        compose.onNodeWithTag("portalPanel-vibe").performClick()
-        compose.waitForIdle()
-        on(PortalPanel.VIBE, "its name tapped")
-        // The next name has come into view.
-        compose.onNodeWithTag("portalPanel-time").performClick()
-        compose.waitForIdle()
-        on(PortalPanel.TIME, "the last name tapped")
-        // And the ones before it stay in reach, one at a time.
-        compose.onNodeWithTag("portalPanel-vibe").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("portalPanel-sound").performClick()
-        compose.waitForIdle()
-        on(PortalPanel.SOUND, "back by the names")
+        swipe("plain-sound", -250)
+        swipe("plain-vibe", -250)
+        on(PortalPanel.TIME, "swiped to the last")
+        swipe("plain-time", -250)
+        on(PortalPanel.TIME, "and no further")
     }
 
-    @Test fun theNamesCanBeSwipedToo() {
+    @Test fun talkBackGoesToAnyPage() {
+        portal()
+        assertEquals(listOf("Go to Create a Vibe", "Go to Time Machine"), ways().map { it.label })
+        compose.runOnIdle { ways()[1].action() }
+        compose.waitForIdle()
+        on(PortalPanel.TIME, "straight to the last")
+        assertEquals(listOf("Go to Your Sound", "Go to Create a Vibe"), ways().map { it.label })
+    }
+
+    @Test fun halfWayEachNameIsOnItsOwnPage() {
+        portal()
+        compose.runOnIdle { pager.requestScrollToPage(0, 0.4f) }
+        compose.waitForIdle()
+        fun left(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.x
+        for (panel in listOf(PortalPanel.SOUND, PortalPanel.VIBE)) {
+            val edge = with(compose.density) { Space.Page.toPx() }
+            assertEquals("$panel", left("page-${panel.id}") + edge, left("portalTitle-${panel.id}"), 2f)
+        }
+    }
+
+    @Test fun theOtherPagesAreMadeOnceTheFirstIsIn() {
+        compose.mainClock.autoAdvance = false
+        portal()
+        compose.onNodeWithTag("page-sound").assertExists()
+        compose.onNodeWithTag("page-time").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        for (panel in PortalPanel.entries) compose.onNodeWithTag("page-${panel.id}").assertExists()
+        // They're out of sight, and only the one in view answers a tap on the tab.
+        compose.onNodeWithTag("page-time").assertIsNotDisplayed()
+        assertEquals(mapOf(PortalPanel.SOUND to true, PortalPanel.VIBE to false, PortalPanel.TIME to false), inView.mapValues { it.value() })
+    }
+
+    @Test fun theTitleCanBeSwipedToo() {
         portal()
         swipe("portalTop", -120, steps = 4, ms = 8)
         on(PortalPanel.VIBE, "flicked on")
@@ -113,20 +146,6 @@ class PortalTopTest {
         on(PortalPanel.VIBE, "a slow short drag goes back")
         swipe("portalTop", 120, steps = 4, ms = 8)
         on(PortalPanel.SOUND, "flicked back")
-    }
-
-    @Test fun theLineIsUnderTheNameOfThePage() {
-        portal()
-        fun under(panel: PortalPanel) {
-            val name = compose.onNodeWithTag("portalPanel-${panel.id}", useUnmergedTree = true).getBoundsInRoot()
-            val line = compose.onNodeWithTag("portalLine", useUnmergedTree = true).getBoundsInRoot()
-            assertEquals("$panel", name.left.value, line.left.value, 1f)
-            assertEquals("$panel", name.right.value, line.right.value, 1f)
-        }
-        under(PortalPanel.SOUND)
-        assertEquals("at the page's edge", Space.Page.value, compose.onNodeWithTag("portalLine", useUnmergedTree = true).getBoundsInRoot().left.value, 1f)
-        swipe("plain-sound", -250)
-        under(PortalPanel.VIBE)
     }
 
     @Test fun aRowKeepsItsSwipeUntilItIsAtItsEnd() {
@@ -171,23 +190,13 @@ class PortalTopTest {
         }
     }
 
-    @Test fun theLineStretchesFromNameToName() {
-        val places = NamePlaces.of(listOf(100, 200, 150), gap = 20)
-        assertEquals(listOf(0f, 120f, 340f), places.lefts)
-        assertEquals(0f..100f, places.line(0f))
-        assertEquals(120f..320f, places.line(1f))
-        assertEquals(340f..490f, places.line(2f))
-        // Half way its front edge is most of the way there and its back edge has hardly left.
-        assertEquals(30f..265f, places.line(0.5f))
-        // Never past either end.
-        assertEquals(places.line(0f), places.line(-0.3f))
-        assertEquals(places.line(2f), places.line(2.4f))
-        // The names move over to have the page's in the middle, but not past the first one or the last.
-        assertEquals(listOf(0f, 35f, 70f, 190f), listOf(0f, 0.5f, 1f, 2f).map { places.shift(it, room = 300) })
-        assertEquals(0f, places.shift(2f, room = 600), 0f)
+    @Test fun theMarksChangeOverWithTheFinger() {
+        assertEquals(listOf(1f, 0f, 0f), (0..2).map { markHere(0f, it) })
+        assertEquals(listOf(0.75f, 0.25f, 0f), (0..2).map { markHere(0.25f, it) })
+        assertEquals(listOf(0f, 0f, 1f), (0..2).map { markHere(2f, it) })
     }
 
-    @Test fun aSwipeOfTheNamesLandsWhereItWasGoing() {
+    @Test fun aSwipeOfTheTitleLandsWhereItWasGoing() {
         assertEquals(1, pageToLandOn(0.2f, flicked = 900f, count = 3))
         assertEquals(0, pageToLandOn(0.2f, flicked = 0f, count = 3))
         assertEquals(1, pageToLandOn(0.6f, flicked = 0f, count = 3))
@@ -197,13 +206,9 @@ class PortalTopTest {
         assertEquals(0, pageToLandOn(0f, flicked = -900f, count = 3))
     }
 
-    @Test fun theNamesAreLightOverTheTimeMachineAlone() {
+    @Test fun theMarksAreLightOverTheTimeMachineAlone() {
         assertEquals(listOf(400f, 400f, 200f, 0f), listOf(0f, 1f, 1.5f, 2f).map { darkFrom(it, 400f) })
-        assertEquals(1f, nameStrength(1f, 1), 0f)
-        assertEquals(0.8f, nameStrength(0.5f, 1), 0.001f)
-        assertEquals(0.6f, nameStrength(0f, 2), 0.001f)
-        // In a light theme the names are drawn a second time for it, and still there once to be found.
         portal(theme = ThemeMode.LIGHT)
-        compose.onNodeWithTag("portalPanel-sound").assertIsSelected()
+        on(PortalPanel.SOUND, "in a light theme")
     }
 }
