@@ -187,15 +187,17 @@ Each one opens as a mix page, with the same buttons as every mix: **+** has **Pi
 and Add to playlist. They're new each day and aren't saved to your music server.
 
 **The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily
-mixes, Your sides, Then and now, Forgotten favourites and your times, and From your charts. A filled pin means it's on
-Home. It's the same as the row's eye under **Arrange Home**, where the row can be moved and given any look. Home's
+mixes, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, and From
+your charts. A filled pin means it's on Home. It's the same as the row's eye under **Arrange Home**, where the row can
+be moved, and a row of mixes given any look (Where you're heading and the sound map show as they do here). Home's
 rows are made from the stretch picked here.
 
 Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: an update takes the **Made for you**
 row off Home once, for a phone where Siansa Beats makes it. **For now** and **More of you** stay on Home.
 
 **With other users shown** beside yours ([Users](settings.md)), a bar under the Portal's parts picks whose Your Sound
-you see. Their daily mixes can be pinned to Home too; their other parts open from here.
+you see. Each part of theirs can be pinned to Home too, as a row named with whose it is ("Kids' sides"). With several
+users shown, a pinned part shows each of theirs in turn.
 
 **Without Siansa Beats** this part has the mixes this phone makes (Your sound, On repeat, Discover for you, Smooth
 run: tap one to make it) and a line on what Siansa Beats would add.

@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -156,52 +157,70 @@ internal fun portalPart(portal: BeatsPortal.Portal, section: HomeSection): List<
     else -> emptyList()
 }
 
-/** The row of Home a pin on the Portal shows or hides, for whose Portal it is: the shown users have their daily mixes' row alone. */
-internal fun pinRow(section: HomeSection, own: Boolean): HomeSection? = when {
+/** The row of Home a pin on the Portal shows or hides, for whose Portal it is: yours, or the shown users' row of the same part. */
+internal fun pinRow(section: HomeSection, own: Boolean): HomeSection = when {
     own -> section
     section == HomeSection.MADE_FOR_YOU -> HomeSection.SHOWN_MADE
-    else -> null
+    else -> HomeSection.SHOWN_PORTAL[section] ?: section
 }
 
-/**
- * A part's title on the Portal with its pin: filled and in the accent while the part is a row of Home ([pinned]),
- * outlined while it isn't, and none for a part that can't be one (null).
- */
-@Composable
-internal fun PartTitle(title: String, pinned: Boolean?, tag: String = "", onPin: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Tight).heightIn(min = IconSize.TapArea), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (pinned != null) {
-            IconButton(onClick = onPin, modifier = Modifier.testTag("portalPin-$tag")) {
-                Icon(if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin, if (pinned) "Take $title off Home" else "Pin $title to Home",
-                    tint = if (pinned) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+/** A part of Your Sound by whose it is: "Your sides", or [who]'s ("Kids' sides", [several] of them: "Max and Anna's sides"). */
+internal fun portalTitle(part: HomeSection, who: String?, several: Boolean = false): String {
+    if (who == null) return part.label
+    val whose = if (who.endsWith("s", ignoreCase = true)) "$who'" else "$who's"
+    return when (part) {
+        HomeSection.PORTAL_HEADING -> "Where $who ${if (several) "are" else "is"} heading"
+        HomeSection.PORTAL_SIDES -> "$whose sides"
+        HomeSection.PORTAL_MAP -> "$whose sound map"
+        HomeSection.PORTAL_THEN -> "$whose then and now"
+        HomeSection.PORTAL_TIMES -> "$whose forgotten favourites and times"
+        HomeSection.PORTAL_CHARTS -> "From $whose charts"
+        else -> part.label
     }
 }
 
-/** [PartTitle] for the row of Home a part is ([row]; null for none): a tap shows or hides that row, as its eye under Arrange Home does, and says so. */
+/** What a part's pin shows and does: whether the part is on Home, and a tap that puts it there or takes it off. */
+internal class PartPin(val pinned: Boolean, val tag: String, val onPin: () -> Unit)
+
+/** The pin of the row of Home a part is ([row]): a tap shows or hides that row, as its eye under Arrange Home does, and says so. */
 @Composable
-private fun PartTitle(title: String, row: HomeSection?) {
-    if (row == null) return PartTitle(title, pinned = null)
+private fun partPin(title: String, row: HomeSection): PartPin {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val pinned = row !in settings.homeHidden
-    PartTitle(title, pinned, row.id) {
+    return PartPin(pinned, row.id) {
         val now = graph.settings.current.homeHidden
         graph.settings.setHomeHidden(if (pinned) now + row else now - row)
-        AppLog.i("Portal", "$title: ${if (pinned) "taken off Home" else "pinned to Home"}")
-        launch.notify(if (pinned) "$title is off Home" else "$title is on Home")
+        AppLog.i("Portal", "${row.id}: ${if (pinned) "taken off Home" else "pinned to Home"}")
+        launch.notify(if (pinned) "Taken off Home: $title" else "Pinned to Home: $title")
+    }
+}
+
+/** A part's pin: filled and in the accent while the part is on Home, outlined while it isn't. */
+@Composable
+private fun PinButton(title: String, pin: PartPin) {
+    IconButton(onClick = pin.onPin, modifier = Modifier.testTag("portalPin-${pin.tag}")) {
+        Icon(if (pin.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin, if (pin.pinned) "Take $title off Home" else "Pin $title to Home",
+            tint = if (pin.pinned) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A part's title on the Portal with its [pin]; none for a part that can't be a row of Home. */
+@Composable
+internal fun PartTitle(title: String, pin: PartPin?) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Tight).heightIn(min = IconSize.TapArea), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (pin != null) PinButton(title, pin)
     }
 }
 
 /** A part of the Portal: its title with its pin, and its mixes as a row of tiles to swipe through. Nothing without mixes. */
 @Composable
-private fun PartRow(title: String, row: HomeSection?, mixes: List<CrateRecord>) {
+private fun PartRow(title: String, row: HomeSection, mixes: List<CrateRecord>) {
     if (mixes.isEmpty()) return
     Column(Modifier.fillMaxWidth()) {
-        PartTitle(title, row)
+        PartTitle(title, partPin(title, row))
         LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.testTag("portalRow")) {
             items(mixes, key = { it.key }) { MixMosaicTile(it) }
         }
@@ -226,7 +245,7 @@ private fun PhoneMixes(nav: NavController) {
     }
     if (kinds.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag("portalPhoneMixes")) {
-        PartTitle("Made on this phone", pinned = null)
+        PartTitle("Made on this phone", pin = null)
         LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             items(kinds, key = { it.id }) { kind ->
                 val mix = mixes[kind.id]
@@ -303,6 +322,9 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
         homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
     fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
 
+    // Each part named by whose it is: "Your sides", "Kids' sides".
+    fun name(part: HomeSection): String = portalTitle(part, source.whose)
+
     val state = rememberLazyListState()
     OnTabTappedAgain("dscvr") { state.animateScrollToItem(0) }
     ListScrollBox(state, Modifier.fillMaxSize().testTag("portalSound")) {
@@ -336,14 +358,23 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
             }
             if (portal != null && !portal.empty) {
                 portal.heading?.let { heading ->
-                    item(key = "heading") { HeadingCard(heading, record(heading.mix)) }
+                    item(key = "heading") {
+                        val title = name(HomeSection.PORTAL_HEADING)
+                        HeadingCard(title, heading, record(heading.mix), partPin(title, pinRow(HomeSection.PORTAL_HEADING, own)))
+                    }
                 }
-                item(key = "sides") { PartRow("Your sides", pinRow(HomeSection.PORTAL_SIDES, own), part(HomeSection.PORTAL_SIDES)) }
-                if (portal.dots.size >= MAP_FEWEST) item(key = "map") { SoundMap(portal) { side -> record(portal.sides[side].mix)?.onOpen?.invoke() } }
-                item(key = "thenNow") { PartRow("Then and now", pinRow(HomeSection.PORTAL_THEN, own), part(HomeSection.PORTAL_THEN)) }
-                item(key = "more") { PartRow("Forgotten favourites and your times", pinRow(HomeSection.PORTAL_TIMES, own), part(HomeSection.PORTAL_TIMES)) }
+                item(key = "sides") { PartRow(name(HomeSection.PORTAL_SIDES), pinRow(HomeSection.PORTAL_SIDES, own), part(HomeSection.PORTAL_SIDES)) }
+                if (portal.dots.size >= MAP_FEWEST) item(key = "map") {
+                    val title = name(HomeSection.PORTAL_MAP)
+                    SoundMap(title, portal, partPin(title, pinRow(HomeSection.PORTAL_MAP, own))) { side -> record(portal.sides[side].mix)?.onOpen?.invoke() }
+                }
+                item(key = "thenNow") { PartRow(name(HomeSection.PORTAL_THEN), pinRow(HomeSection.PORTAL_THEN, own), part(HomeSection.PORTAL_THEN)) }
+                item(key = "more") { PartRow(name(HomeSection.PORTAL_TIMES), pinRow(HomeSection.PORTAL_TIMES, own), part(HomeSection.PORTAL_TIMES)) }
                 if (portal.charts.isNotEmpty()) {
-                    item(key = "chartsTitle") { PartTitle("Play from your charts", pinRow(HomeSection.PORTAL_CHARTS, own)) }
+                    item(key = "chartsTitle") {
+                        val title = if (own) "Play from your charts" else name(HomeSection.PORTAL_CHARTS)
+                        PartTitle(title, partPin(title, pinRow(HomeSection.PORTAL_CHARTS, own)))
+                    }
                     items(portal.charts.size, key = { "chart-" + portal.charts[it].mix.id }) { i ->
                         val chart = portal.charts[i]
                         ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, record(chart.mix))
@@ -355,25 +386,65 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
 }
 
 /**
- * A part of Portal › Your Sound as a row of Home ([HomeSection.portal]), once pinned there: the same mixes, from the
- * stretch the Portal has picked, in the row's look. Nothing while Siansa Beats makes no Portal or the part is empty.
+ * [section]'s part of Portal › Your Sound on Home, for whose it is: yours, or each of the shown users' ([others]) in
+ * turn. Each is given its Portal, of the stretch picked on the Portal, once there is one; nothing until then.
  */
 @Composable
-fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook) {
+private fun PortalsOnHome(section: HomeSection, others: List<Int>, content: @Composable (BeatsPortal, BeatsPortal.Portal) -> Unit) {
     val graph = LocalGraph.current
-    val source = graph.beatsPortal
-    if (!source.on) return
-    val stretch by source.picked.collectAsStateWithLifecycle()
-    val portals by source.state.collectAsStateWithLifecycle()
-    LaunchedEffect(stretch) { withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } } }
-    val portal = portals[stretch] ?: return
-    val part = remember(portal, section) { portalPart(portal, section) }
-    val keepDays = graph.beatsMixes.state.collectAsStateWithLifecycle().value?.keepDays ?: 0
-    val songs by produceState(emptyMap<String, List<Song>>(), part) {
-        value = withContext(Dispatchers.IO) { part.associate { (mix, _) -> mix.id to graph.library.songs(mix.songIds) } }
+    val sources = remember(section, others) { if (section.shown) others.map(graph::beatsPortalOf) else listOf(graph.beatsPortal) }
+    val stretch by graph.beatsPortal.picked.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth()) {
+        sources.forEach { source ->
+            key(source) {
+                val portals by source.state.collectAsStateWithLifecycle()
+                LaunchedEffect(stretch) { withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } } }
+                if (source.on) portals[stretch]?.let { content(source, it) }
+            }
+        }
     }
-    val mixes = part.mapNotNull { (mix, line) -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph)?.let { if (line.isBlank()) it else it.copy(caption = line) } }
-    if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}", section.label, mixes, beatsLook(look))
+}
+
+/** [mixes] as cards that open and play, once their songs are found in the phone's copy of the library. */
+@Composable
+private fun portalRecords(nav: NavController, source: BeatsPortal, mixes: List<BeatsMixes.BeatsMix>): Map<String, CrateRecord> {
+    val graph = LocalGraph.current
+    val keepDays = graph.beatsMixes.state.collectAsStateWithLifecycle().value?.keepDays ?: 0
+    val songs by produceState(emptyMap<String, List<Song>>(), mixes) {
+        value = withContext(Dispatchers.IO) { mixes.associate { it.id to graph.library.songs(it.songIds) } }
+    }
+    return mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { mix.id to it } }.toMap()
+}
+
+/**
+ * A part of Portal › Your Sound as a row of Home ([HomeSection.portal]), once pinned there: the same mixes, from the
+ * stretch the Portal has picked, in the row's look. A shown users' row has each of theirs ([others]), named as theirs.
+ */
+@Composable
+fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, others: List<Int> = emptyList()) {
+    PortalsOnHome(section, others) { source, portal ->
+        val part = remember(portal, section) { portalPart(portal, section.part) }
+        val records = portalRecords(nav, source, remember(part) { part.map { it.first } })
+        val mixes = part.mapNotNull { (mix, line) -> records[mix.id]?.let { if (line.isBlank()) it else it.copy(caption = line) } }
+        if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}" + source.whose.orEmpty(), portalTitle(section.part, source.whose), mixes, beatsLook(look))
+    }
+}
+
+/**
+ * Where you're heading or the sound map as a card of Home ([HomeSection.card]), once pinned on the Portal: as it is
+ * there, without its pin. A shown users' has each of theirs ([others]).
+ */
+@Composable
+fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> = emptyList()) {
+    PortalsOnHome(section, others) { source, portal ->
+        val title = portalTitle(section.part, source.whose)
+        if (section.part == HomeSection.PORTAL_HEADING) {
+            portal.heading?.let { heading -> HeadingCard(title, heading, portalRecords(nav, source, remember(heading) { listOf(heading.mix) })[heading.mix.id], pin = null) }
+        } else if (portal.dots.size >= MAP_FEWEST) {
+            val records = portalRecords(nav, source, remember(portal) { portal.sides.map { it.mix } })
+            SoundMap(title, portal, pin = null) { side -> records[portal.sides[side].mix.id]?.onOpen?.invoke() }
+        }
+    }
 }
 
 /**
@@ -385,25 +456,27 @@ internal fun YourSoundSample(portal: BeatsPortal.Portal) {
     Column(Modifier.fillMaxWidth().padding(vertical = Space.Page)) {
         PortalTop(PortalPanel.SOUND) {}
         GlassPickBar(portal.stretch, BeatsPortal.Stretch.entries, { it.label }, Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section)) {}
-        portal.heading?.let { HeadingCard(it, null) }
-        SoundMap(portal) {}
-        PartTitle("Play from your charts", pinned = true)
+        portal.heading?.let { HeadingCard("Where you're heading", it, null, PartPin(false, "sample") {}) }
+        SoundMap("Your sound map", portal, PartPin(false, "sample") {}) {}
+        PartTitle("Play from your charts", PartPin(true, "sample") {})
         portal.charts.forEachIndexed { i, chart -> ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, null) }
     }
 }
 
-/** Where you're heading: the move in a sentence, each of its numbers, and the mix one step further. */
+/** Where you're heading: the move in a sentence, each of its numbers, and the mix one step further; with its [pin] on the Portal. */
 @Composable
-private fun HeadingCard(heading: BeatsPortal.Heading, mix: CrateRecord?) {
+private fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: CrateRecord?, pin: PartPin?) {
     val shape = RoundedCornerShape(Corner.Card)
+    // The pin is over the card's corner, so the title keeps its place with it or without.
+    Box(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section)) {
     Column(
-        Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section).clip(shape)
+        Modifier.fillMaxWidth().clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer).border(HEADING_EDGE, Accent.copy(alpha = HEADING_EDGE_ALPHA), shape)
             .then(if (mix != null) Modifier.clickable(onClickLabel = "Open Next steps", onClick = mix.onOpen) else Modifier)
             .padding(Space.Page).testTag("portalHeading"),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        Text("WHERE YOU'RE HEADING", style = TextStyles.Small, fontWeight = FontWeight.Bold, color = Accent)
+        Text(title.uppercase(), style = TextStyles.Small, fontWeight = FontWeight.Bold, color = Accent, modifier = if (pin != null) Modifier.padding(end = Space.Large) else Modifier)
         Text(BeatsPortal.headingLine(heading.said), style = TextStyles.Heading, fontWeight = FontWeight.Bold)
         listOf("Tempo" to BeatsPortal.moveLine(heading.tempo, bpm = true), "Energy" to BeatsPortal.moveLine(heading.energy, bpm = false),
             "Mood" to BeatsPortal.moveLine(heading.mood, bpm = false)).forEach { (name, said) ->
@@ -419,6 +492,8 @@ private fun HeadingCard(heading: BeatsPortal.Heading, mix: CrateRecord?) {
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
+        if (pin != null) Box(Modifier.align(Alignment.TopEnd)) { PinButton(title, pin) }
+    }
 }
 
 /**
@@ -427,11 +502,11 @@ private fun HeadingCard(heading: BeatsPortal.Heading, mix: CrateRecord?) {
  * Under it each side by name: tapped, it opens that side's mix.
  */
 @Composable
-private fun SoundMap(portal: BeatsPortal.Portal, onSide: (Int) -> Unit) {
+private fun SoundMap(title: String, portal: BeatsPortal.Portal, pin: PartPin?, onSide: (Int) -> Unit) {
     val plain = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = Accent
     Column(Modifier.fillMaxWidth().testTag("portalMap")) {
-        SectionTitle("Your sound map")
+        if (pin != null) PartTitle(title, pin) else SectionTitle(title)
         Canvas(
             Modifier.fillMaxWidth().padding(horizontal = Space.Page).aspectRatio(MAP_SHAPE).clip(RoundedCornerShape(Corner.Card))
                 .background(MaterialTheme.colorScheme.surfaceContainer)

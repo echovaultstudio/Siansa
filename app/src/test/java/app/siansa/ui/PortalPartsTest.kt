@@ -5,7 +5,6 @@ import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,31 +34,50 @@ class PortalPartsTest {
             portalPart(portal, HomeSection.PORTAL_TIMES).map { it.first.id to it.second })
         assertEquals(listOf("chart-deep-house" to "31% of your plays"), portalPart(portal, HomeSection.PORTAL_CHARTS).map { it.first.id to it.second })
         // Every row of Home that is a part of the Portal has its mixes; no other row has any.
-        assertTrue(HomeSection.PORTAL.all { portalPart(portal, it).isNotEmpty() })
+        assertTrue(HomeSection.PORTAL.filter { !it.card }.all { portalPart(portal, it).isNotEmpty() })
         assertEquals(emptyList<String>(), portalPart(portal, HomeSection.MADE_FOR_YOU).map { it.first.id })
     }
 
     @Test fun aPinShowsTheRowOfWhoseItIs() {
         assertEquals(HomeSection.PORTAL_SIDES, pinRow(HomeSection.PORTAL_SIDES, own = true))
         assertEquals(HomeSection.MADE_FOR_YOU, pinRow(HomeSection.MADE_FOR_YOU, own = true))
-        // A shown user's daily mixes have a row of their own on Home; their other parts have none.
+        // A shown user's have rows of their own on Home: their daily mixes, and every part of their Your Sound.
         assertEquals(HomeSection.SHOWN_MADE, pinRow(HomeSection.MADE_FOR_YOU, own = false))
-        assertNull(pinRow(HomeSection.PORTAL_SIDES, own = false))
+        assertEquals(HomeSection.SHOWN_SIDES, pinRow(HomeSection.PORTAL_SIDES, own = false))
+        HomeSection.PORTAL.forEach { part ->
+            val row = pinRow(part, own = false)
+            assertTrue("$part", row.shown && row.portal && row.part == part && row.card == part.card)
+        }
+    }
+
+    @Test fun headingAndMapAreCardsWithNothingToSet() {
+        assertEquals(setOf(HomeSection.PORTAL_HEADING, HomeSection.PORTAL_MAP, HomeSection.SHOWN_HEADING, HomeSection.SHOWN_MAP), HomeSection.entries.filter { it.card }.toSet())
+        assertTrue(HomeSection.entries.filter { it.card }.none { it.lookable })
+    }
+
+    @Test fun eachPartIsNamedByWhoseItIs() {
+        assertEquals("Your sides", portalTitle(HomeSection.PORTAL_SIDES, null))
+        assertEquals("Kids' sides", portalTitle(HomeSection.PORTAL_SIDES, "Kids"))
+        assertEquals("Anna's sound map", portalTitle(HomeSection.PORTAL_MAP, "Anna"))
+        assertEquals("Where Anna is heading", portalTitle(HomeSection.PORTAL_HEADING, "Anna"))
+        val names = shownNames(listOf("Kids", "Anna"))
+        assertEquals("Where Kids and Anna are heading", names[HomeSection.SHOWN_HEADING])
+        assertEquals("From Kids and Anna's charts", names[HomeSection.SHOWN_CHARTS])
     }
 
     @Test fun thePortalsRowsLeaveHomeUntilPinned() {
         val before = setOf(HomeSection.RADIOS)
         // Without Siansa Beats' mixes Made for you stays: it has this phone's own mixes and cards.
         val plain = HomeSection.withPortalRows(before, beatsMixes = false)
-        assertEquals(before + HomeSection.PORTAL, plain)
+        assertEquals(before + HomeSection.PORTAL + HomeSection.SHOWN_PORTAL.values, plain)
         assertFalse(HomeSection.MADE_FOR_YOU in plain)
         // With them the daily mixes' rows go too: the Portal shows them, and its pin brings them back.
         val beats = HomeSection.withPortalRows(before, beatsMixes = true)
-        assertEquals(before + HomeSection.PORTAL + setOf(HomeSection.MADE_FOR_YOU, HomeSection.SHOWN_MADE), beats)
+        assertEquals(before + HomeSection.PORTAL + HomeSection.SHOWN_PORTAL.values + setOf(HomeSection.MADE_FOR_YOU, HomeSection.SHOWN_MADE), beats)
         assertTrue(HomeSection.PORTAL.all { it.portal } && !HomeSection.MADE_FOR_YOU.portal)
         // They come right after the mixes' rows in a new Home's order, and in a saved order that hasn't got them yet.
         val saved = HomeSection.parse("quick,made,more_of_you,radios")
-        assertEquals(HomeSection.PORTAL.toList(), saved.filter { it.portal })
+        assertEquals(HomeSection.PORTAL.toList() + HomeSection.SHOWN_PORTAL.values, saved.filter { it.portal })
         assertTrue(saved.indexOf(HomeSection.PORTAL_SIDES) > saved.indexOf(HomeSection.MORE_OF_YOU) && saved.indexOf(HomeSection.PORTAL_CHARTS) < saved.indexOf(HomeSection.RADIOS))
     }
 

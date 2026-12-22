@@ -29,7 +29,7 @@ class HomeLookTest {
         assertFalse(HomeSection.TIME_MACHINE.lookable)
         // On this day's too.
         assertFalse(HomeSection.ON_THIS_DAY.lookable)
-        val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY)
+        val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY) + HomeSection.entries.filter { it.card }
         assertTrue(HomeSection.entries.filter { it !in fixed }.all { it.lookable })
         assertTrue(HomeLook.parse("cards:banner").isEmpty())
         assertTrue(HomeLook.parse("notices:list").isEmpty())
