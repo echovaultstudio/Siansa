@@ -49,7 +49,7 @@ class PlayingBarsTest {
     @Test fun noBandBehindTheSongPlayingNow() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
         // The row of the song playing now, from the start of its Box to its tag: nothing painted behind it.
-        for ((name, tag) in listOf("CollectionPage.kt" to "\"collectionNowPlaying\"", "PlayerScreen.kt" to "\"queueNowPlaying\"")) {
+        for ((name, tag) in listOf("CollectionPage.kt" to "\"collectionNowPlaying\"", "PlayerQueue.kt" to "\"queueNowPlaying\"")) {
             val code = File(ui, name).readText()
             val at = code.indexOf(tag)
             assertTrue("$name marks the song playing now with $tag", at >= 0)
