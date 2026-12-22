@@ -25,6 +25,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -292,9 +293,9 @@ class AppTourTest {
                 chip("Your listening")
                 idle(800)
                 shot("14b-your-listening-list")
-                // The Time Machine is a part of the Portal: its name is at the top, past the screen's edge on the first page.
+                // The Time Machine is the Portal's third page.
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-time").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithTag("portalPager").performScrollToIndex(2)
                 waitText("Whole year")
                 idle(2500)
                 shot("14c-time-machine")

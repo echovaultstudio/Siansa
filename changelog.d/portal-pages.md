@@ -1,6 +1,6 @@
 ### Changed
-- **Swipe between the Portal's pages.** Your Sound, Create a Vibe and Time Machine follow your finger, and their names at
-  the top move along. The names stay there while you scroll.
+- **Swipe between the Portal's pages.** Your Sound, Create a Vibe and Time Machine follow your finger. The title says which
+  one you're on, with three small lines under it for where that is, and stays there while you scroll.
 - **Rows of Siansa Beats' mixes come with its covers,** on the Portal and on Home, with the names on them. Pick Mosaic or
   One cover for a row on Home under its cog in Arrange Home.
 - **Your sides say more.** Each side is a card with its genres, tempo, energy and when you mostly play it, and its own

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -378,14 +379,14 @@ class ShowcaseTest {
             }
             step("flow") {
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-vibe").onFirst().performClick()
+                compose.onNodeWithTag("portalPager").performScrollToIndex(1)
                 idle(3000)
                 shot("flow")
             }
             step("vibe") {
                 keepPlaying()
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-vibe").onFirst().performClick()
+                compose.onNodeWithTag("portalPager").performScrollToIndex(1)
                 idle(500)
                 compose.onAllNodes(hasSetTextAction()).onFirst()
                     .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("rainy jazz piano")) }
@@ -423,9 +424,9 @@ class ShowcaseTest {
                 // The years before this one again (the phone kept only the latest plays), and no new song started
                 // meanwhile, which would cut them off once more.
                 writeHistory(past)
-                // A part of the Portal: its name is at the top, past the screen's edge on the first page.
+                // The Portal's third page.
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-time").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithTag("portalPager").performScrollToIndex(2)
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("timeMachineTitle").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithTag("month-0").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 idle(1500)

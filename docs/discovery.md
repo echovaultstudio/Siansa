@@ -165,8 +165,9 @@ from the sound of one to the other. Choose how many songs. Play it, or save it a
 ## Portal
 
 The **Portal** tab holds what's yours to play, in three parts: **Your Sound**, **Create a Vibe** (below, called Flow
-before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)). Their names are the page's title:
-swipe the page sideways for the next one, or tap its name. The names stay at the top while the page scrolls. A row that
+before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)). Swipe the page
+sideways for the next one. The title says which one you're on, and the three small lines under it where that is: the long
+one is this page. Both stay at the top while the page scrolls. A row that
 scrolls sideways keeps its own swipe; once it's at its end, a new swipe on it turns the page.
 
 ### Your Sound
@@ -200,7 +201,7 @@ are made from the stretch picked here; the daily mixes are the day's, whatever t
 Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: the **Made for you** row
 leaves Home once, when Siansa Beats 1.3 is first connected. **For now** and **More of you** stay on Home.
 
-**With other users shown** beside yours ([Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), a bar under the Portal's names picks whose Your Sound
+**With other users shown** beside yours ([Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), a bar under the title picks whose Your Sound
 you see. Each part of theirs can be pinned to Home too, as a row named with whose it is ("Kids' sides"). With several
 users shown, a pinned part shows each of theirs in turn.
 
