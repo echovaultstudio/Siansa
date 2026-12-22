@@ -315,7 +315,7 @@ private fun HomeContent(nav: NavController) {
     // Plays a row of albums (issue #655): the first at once, the next few added as they load.
     fun playAlbums(label: String, albums: List<Album>) = launch.progressive(
         label,
-        { graph.source.album(albums.first().id).songs },
+        { graph.source.album(albums.first().id).songs.also { if (albums.size == 1) StartedList.started("album/${albums.first().id}", it) } },
     ) { albums.drop(1).take(PLAY_ALBUMS - 1).flatMap { a -> runCatching { graph.source.album(a.id).songs }.getOrDefault(emptyList()) } }
 
     // The gap between sections, from Arrange Home's spacing slider (#554).
@@ -526,8 +526,8 @@ private fun HomeContent(nav: NavController) {
                             val id = r.route.substringAfter('/').substringBefore('?')
                             return when {
                                 mix != null -> ({ graph.mixResume.play(mix) })
-                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.source.album(id).songs.also { StartedShortcut.started(r.route, it) } } })
-                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.source.playlist(id).songs.also { StartedShortcut.started(r.route, it) } } })
+                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.source.album(id).songs.also { StartedList.started(r.route, it) } } })
+                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.source.playlist(id).songs.also { StartedList.started(r.route, it) } } })
                                 else -> null
                             }
                         }
@@ -544,7 +544,7 @@ private fun HomeContent(nav: NavController) {
                                     val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
                                         songIds = songs.map { it.id }, covers = app.siansa.data.albumCovers(songs).ifEmpty { pinMosaic(r) }, play = playOf(r),
-                                        songs = songs.ifEmpty { StartedShortcut.songsOf(r.route) })
+                                        songs = songs, page = r.route)
                                 },
                                 LocalLookVariant.current,
                                 // Home's gap above it, as every row.
@@ -641,7 +641,8 @@ private fun HomeContent(nav: NavController) {
                         HomeLookRow(look, "playlists", "Your playlists", playlists.valueOrNull().orEmpty().map { p ->
                             // Whose it is beside its songs, and held (or tapped, with Play on tap) it plays, as its own tile did.
                             HomeItem(p.id, p.name, (if (p.songCount > 0) "${p.songCount} songs" else "") + (p.owner?.let { " · $it" } ?: ""), p.coverArt,
-                                open = { nav.navigate("playlist/${p.id}") }, play = { launch(p.name) { graph.source.playlist(p.id).songs } })
+                                open = { nav.navigate("playlist/${p.id}") }, page = "playlist/${p.id}",
+                                play = { launch(p.name) { graph.source.playlist(p.id).songs.also { StartedList.started("playlist/${p.id}", it) } } })
                         }, openAll = nav.openAll(app.siansa.ui.HomeSection.Playlists))
                     }
                 }
@@ -776,7 +777,7 @@ private fun NavController.openAll(section: app.siansa.ui.HomeSection): () -> Uni
 
 /** An album as a Home item: its name, its artist (or [subtitle]), for a hero and a list its song count and year too, and a play of it. */
 private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null, open: () -> Unit) = HomeItem(
-    album.id, album.name, subtitle, album.coverArt, open = open, play = play,
+    album.id, album.name, subtitle, album.coverArt, open = open, play = play, page = "album/${album.id}",
     meta = listOfNotNull(app.siansa.mix.CoverRows.songCount(album.songCount), album.year?.toString()).joinToString(" · "),
 )
 

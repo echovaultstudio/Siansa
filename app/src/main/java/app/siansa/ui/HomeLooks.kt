@@ -67,6 +67,8 @@ data class HomeItem(
     val songIdList: List<String> = emptyList(),
     /** Held: an artist radio opens its artist. */
     val hold: (() -> Unit)? = null,
+    /** The page of the album or playlist [play] starts ("album/12"), whose songs aren't known before: [StartedList]. */
+    val page: String = "",
     /** Playing now, for something the music player doesn't have (a book); a mix's [songs] say it for themselves. */
     val playing: Boolean = false,
 ) {
@@ -570,8 +572,9 @@ data class GridTile(
     val own: String? = null,
     /** Plays it straight away, from a wide card's ▶; without one it only opens. */
     val play: (() -> Unit)? = null,
-    /** Its songs, when known: while they play, a wide card's ▶ is ⏸. */
+    /** Its songs, when known, or the page of the album or playlist it starts: while it plays, a wide card's ▶ is ⏸. */
     val songs: List<Song> = emptyList(),
+    val page: String = "",
 )
 
 /** The layout chosen for the row being drawn ([app.siansa.data.LookVariant], Arrange Home): null as before. */
@@ -593,7 +596,7 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifi
             val lines = LocalCardLines.current
             val items = tiles.map { t ->
                 HomeItem(t.key, t.title, if (lines) t.subtitle else "", t.coverArt, t.colors ?: tileColors(t.title), open = t.onClick, play = t.play,
-                    mosaic = t.covers, own = t.own, songs = t.songs, songIdList = t.songIds)
+                    mosaic = t.covers, own = t.own, songs = t.songs, songIdList = t.songIds, page = t.page)
             }
             WideShortcuts(items, tiles.map { it.icon }, rememberRowPlayback(items))
             return@Column

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -37,7 +38,7 @@ import app.siansa.data.HomeLook
  * and on the fade stand [title] (the row's name) in small capitals, the item's name and line, and Play. [under] are the
  * row's next things, each on a line of its own with its name and line in full and a quiet Play.
  *
- * The card is glass over the picture, or in the row's Colour. Its name stands on the card, so no picture here has one
+ * An artist's photo stays round, whole above the words. The card is glass over the picture, or in the row's Colour. Its name stands on the card, so no picture here has one
  * written on it. [title] opens the whole row when [openAll] does; [extra] is one more button beside Play (Today's
  * mix's Make a new mix).
  */
@@ -66,7 +67,7 @@ internal fun HomeHero(
             .testTag("homeHero"),
     ) {
         if (paint.glass) GlassBackdrop(cover)
-        if (cover != null) HeroPicture(item)
+        if (cover != null) { if (item.round) HeroPhoto(cover) else HeroPicture(item) }
         CompositionLocalProvider(LocalContentColor provides words) {
             Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.Bottom) {
@@ -115,6 +116,14 @@ private fun HeroPicture(item: HomeItem) {
     )
 }
 
+/** An artist's photo on a hero: round, as everywhere, and whole above the words, on the card itself. */
+@Composable
+private fun HeroPhoto(cover: String) {
+    Box(Modifier.fillMaxWidth().height(HERO_WORDS_AT), contentAlignment = Alignment.Center) {
+        LocalCoverDraw.current(cover, 300, Modifier.size(HERO_PHOTO).testTag("homeHeroPhoto"), CircleShape, null)
+    }
+}
+
 /** One of the next things under a hero: a small picture, its name and line, how far along it is, and Play where it can be played from here. */
 @Composable
 private fun HeroRow(item: HomeItem, paint: CardPaint, playback: RowPlayback) {
@@ -146,6 +155,7 @@ internal fun ProgressLine(fraction: Float, modifier: Modifier = Modifier, track:
 /** How tall a hero's picture is, and where the words on its fade start. */
 private val HERO_PICTURE = 214.dp
 private val HERO_WORDS_AT = 136.dp // spacing: exact (on the picture's fade)
+private val HERO_PHOTO = 104.dp
 private val HERO_ROW = 60.dp
 private val HERO_ROW_COVER = 44.dp
 private val HERO_KICKER = 1.3.sp // text: exact (letters set apart)

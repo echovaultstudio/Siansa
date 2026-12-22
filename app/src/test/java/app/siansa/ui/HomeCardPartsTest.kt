@@ -40,12 +40,34 @@ class HomeCardPartsTest {
         assertEquals(listOf("toggle", "play Album"), did)
     }
 
-    @Test fun theShortcutStartedLastKnowsItsSongs() {
+    @Test fun theListStartedLastKnowsItsSongs() {
         val songs = listOf(Song("s1", "One"))
-        StartedShortcut.started("album/1", songs)
-        assertEquals(songs, StartedShortcut.songsOf("album/1"))
-        StartedShortcut.started("playlist/2", songs)
-        assertTrue("only one can be the queue", StartedShortcut.songsOf("album/1").isEmpty())
+        StartedList.started("album/1", songs)
+        assertEquals(songs, StartedList.songsOf("album/1"))
+        assertTrue("a card that starts no list", StartedList.songsOf("").isEmpty())
+        StartedList.started("playlist/2", songs)
+        assertTrue("only one can be the queue", StartedList.songsOf("album/1").isEmpty())
+    }
+
+    /** An album's ▶ is ⏸ once it plays what the card started, on a hero, its lines and a list, and only on that one. */
+    @Test fun anAlbumStartedFromHomePauses() {
+        val songs = listOf(Song("s1", "One"), Song("s2", "Two"))
+        val albums = listOf("1", "2").map { HomeItem(it, "Album $it", open = {}, play = {}, page = "album/$it") }
+        StartedList.started("album/2", songs)
+        assertEquals(setOf("2"), loadedIn(rowLists(albums), songs, emptySet()))
+        assertEquals("another queue", emptySet<String>(), loadedIn(rowLists(albums), songs + Song("s3", "Three"), emptySet()))
+        assertEquals("keep playing's songs don't count", setOf("2"), loadedIn(rowLists(albums), songs + Song("s3", "Three"), setOf(2)))
+    }
+
+    @Test fun anArtistsPhotoIsRoundOnAHero() {
+        val shapes = mutableListOf<androidx.compose.ui.graphics.Shape>()
+        val draw: CoverDraw = { _, _, _, shape, _ -> shapes += shape }
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalCoverDraw provides draw) { Column { HomeHero("Artist radios", HomeItem("a", "A radio", coverArt = "photo", open = {}, round = true), onPlay = null) } } }
+        }
+        compose.waitForIdle()
+        assertTrue("$shapes", androidx.compose.foundation.shape.CircleShape in shapes)
+        compose.onAllNodesWithTag("homeHeroPicture").assertCountEquals(0)
     }
 
     @Test fun aBookUnderAHeroSaysHowFarYouAre() {

@@ -231,6 +231,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // An artist's radio as a hero: the photo round, above the words, and round on the lines under it too.
+            Scene("home_hero_artist") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    HomeLookRow(HomeLook.BANNER, "artists", "Artist radios", listOf(
+                        HomeItem("a1", "Thornhill radio", "With similar artists", "city", open = {}, round = true),
+                        HomeItem("a2", "An artist whose name is long enough to be cut off radio", "Not played for a year", "sea", open = {}, round = true),
+                        HomeItem("a3", "Loathe radio", "With similar artists", "pale", open = {}, round = true),
+                    ))
+                }
+            },
             // A list: a pane of lines, the next one's edge beside it; albums, a long name, a radio with colours for a cover and
             // nothing to play, one playing; then books and an episode with their progress along the cover, in one pane.
             Scene("home_list") {
