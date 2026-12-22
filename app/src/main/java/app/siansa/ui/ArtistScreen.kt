@@ -65,6 +65,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -273,7 +275,9 @@ private fun ArtistContent(nav: NavController, id: String) {
         if (pinned) {
             footerPx = gridState.layoutInfo.viewportSize.height
             scope.launch {
-                withFrameNanos { }
+                // Two frames: the first lists the grid's new items (Popular gone on a type), which moves the heading;
+                // the second has its new place.
+                repeat(2) { withFrameNanos { } }
                 gridState.scrollToItem(headingAt[0])
                 gridState.scrollBy(-barPx)
             }
@@ -346,14 +350,16 @@ private fun ArtistContent(nav: NavController, id: String) {
                 full {
                     // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
                     // sliding over it to the top.
+                    // Gone, it takes no taps: they'd play or open its sheet unseen.
+                    var dockHeight by remember { mutableIntStateOf(0) }
+                    val dockGone by remember {
+                        derivedStateOf { dockAlpha(gridState.layoutInfo.visibleItemsInfo, dockHeight.toFloat()) <= 0f }
+                    }
                     Column(
                         Modifier
-                            .graphicsLayer { 
-                                // At rest the row starts where the picture's room (the first item) ends.
-                                val seen = gridState.layoutInfo.visibleItemsInfo
-                                val rest = seen.firstOrNull { it.index == 0 }?.size?.height
-                                alpha = if (rest == null) 0f else dockFade(seen.firstOrNull { it.index == 1 }?.offset?.y, rest.toFloat(), size.height)
-                            }
+                            .onSizeChanged { dockHeight = it.height }
+                            .graphicsLayer { alpha = dockAlpha(gridState.layoutInfo.visibleItemsInfo, size.height) }
+                            .then(if (dockGone) Modifier.takesNoTaps() else Modifier)
                             .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
                     ) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
@@ -718,6 +724,21 @@ internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {
     if (height <= 0f) return 1f
     return (1f - (restPx - top) / (height * DOCK_FADE_SPAN)).coerceIn(0f, 1f)
 }
+
+/** [dockFade] for the grid's items as they are: the buttons are its second item, under the picture's room (the first). */
+private fun dockAlpha(seen: List<androidx.compose.foundation.lazy.grid.LazyGridItemInfo>, height: Float): Float {
+    val rest = seen.firstOrNull { it.index == 0 }?.size?.height ?: return 0f
+    return dockFade(seen.firstOrNull { it.index == 1 }?.offset?.y, rest.toFloat(), height)
+}
+
+/** Every touch stops here, before what's inside sees it, and TalkBack skips it: for controls faded out of sight. */
+private fun Modifier.takesNoTaps(): Modifier = this
+    .clearAndSetSemantics { }
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
 
 /** How far, in its own heights, the artist's buttons go up into the picture while fading out. */
 internal const val DOCK_FADE_SPAN = 1.5f
