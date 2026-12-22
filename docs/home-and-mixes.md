@@ -125,7 +125,7 @@ two only when they sit well together, and otherwise one cover; an album keeps it
 Beats 1.4 or newer it has one look for each group of mixes, made from the mix's own pictures: **For now** three of its
 albums' covers side by side, **Made for you** the artist it has most of, **Your sound** and the Portal's mixes their artists in circles, one alone
 where the picture is small. **Names** then has two places: **On the picture**, in large letters written on the cover
-(the description goes under it), or **Under the picture**. Where the name stands beside the cover anyway (a hero, a
+(the description goes under it; a featured cover grid has none), or **Under the picture**. Where the name stands beside the cover anyway (a hero, a
 list, cover rows, shortcut tiles) the cover has none. A name with letters Siansa Beats can't write (Japanese, Arabic, an
 emoji) is written by the app. **Colour** paints these covers too. A Siansa
 Beats mix's own page shows the picture its card has. A row set before to a picture that's no longer offered (Glow,

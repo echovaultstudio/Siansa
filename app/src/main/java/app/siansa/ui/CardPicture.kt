@@ -135,10 +135,15 @@ fun CardPicture(
             // With Glow a name's fade is the cover's colour lit up, not its deep shade.
             .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = toBrightness(it.first, playingBrightness(GLOW_CARD))) else it }
     }
+    // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
+    val lights = remember(palette, paint) {
+        if (palette != app.siansa.data.PictureColours.GLOW) emptyList()
+        else playingLights(CoverTones(paint.first, paint.first, listOf(paint.second)), paint.first, GLOW_CARD)
+    }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
-            Box(Modifier.fillMaxSize().glowFill(paint))
+            Box(Modifier.fillMaxSize().glowFill(paint, lights))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
         } else when (shown) {
             PictureStyle.MOSAIC -> Column(Modifier.fillMaxSize()) {
@@ -148,12 +153,12 @@ fun CardPicture(
             }
             // Siansa Beats' own cover comes here as One cover (above).
             PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
-            PictureStyle.AURA -> AuraPicture(paint, title, ownName)
+            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
             PictureStyle.GLOW -> {
                 // Its light is its colours, not the cover blurred, so a dull cover glows too.
-                Box(Modifier.fillMaxSize().glowFill(paint))
+                Box(Modifier.fillMaxSize().glowFill(paint, lights))
                 draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(GLOW_COVER).shadow(GLOW_SHADOW, RoundedCornerShape(Corner.Piece)), RoundedCornerShape(Corner.Piece), null)
             }
             PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> Stickers(shown, distinct, paint, title, names ?: showName, px)
@@ -229,8 +234,13 @@ internal fun Modifier.meshFill(paint: PicturePaint): Modifier = drawBehind {
     drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.95f, size.height * 0.85f), size.width * 0.7f))
 }
 
-/** Its colours as a glow behind its middle, for a cover to sit on. */
-private fun Modifier.glowFill(paint: PicturePaint): Modifier = drawBehind {
+/** Its colours as a glow behind its middle, for a cover to sit on; with the row's Colour on Glow, its three [lights]. */
+private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>): Modifier = drawBehind {
+    if (lights.isNotEmpty()) {
+        drawRect(glowGround(lights, GLOW_CARD))
+        drawGlow(lights, GLOW_STILL, GLOW_CARD)
+        return@drawBehind
+    }
     drawRect(paint.deep)
     drawRect(Brush.radialGradient(listOf(paint.first, paint.first.copy(alpha = 0f)), Offset(size.width * 0.38f, size.height * 0.34f), size.width * 0.62f))
     drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.7f, size.height * 0.7f), size.width * 0.55f))
@@ -305,7 +315,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
  * at the foot.
  */
 @Composable
-private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
+private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color> = emptyList()) {
     val period = (AURA_SLOW_MS - (AURA_SLOW_MS - AURA_QUICK_MS) * paint.energy).toInt()
     val drift = rememberDrift(period, title.hashCode())
     BoxWithConstraints(
@@ -313,6 +323,11 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
             val a = drift.value * 2f * Math.PI.toFloat()
             val w = size.width
             val h = size.height
+            if (lights.isNotEmpty()) {
+                drawRect(glowGround(lights, GLOW_CARD))
+                drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), GLOW_CARD)
+                return@drawBehind
+            }
             drawRect(lerp(paint.deep, Color.Black, 0.35f))
             fun blob(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x * w, y * h), r * w))
             blob(paint.first, 0.28f + 0.18f * kotlin.math.sin(a), 0.3f + 0.12f * kotlin.math.cos(a), 0.9f)

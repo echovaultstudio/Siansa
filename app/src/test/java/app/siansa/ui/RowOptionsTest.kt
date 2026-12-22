@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import app.siansa.data.CardLook
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
@@ -57,6 +58,8 @@ class RowOptionsTest {
         assertFalse(rowOptions(HomeSection.QUICK, HomeLook.GRID, null).descriptions)
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).descriptions)
+        // A cover with its name written on it by Siansa Beats has no room for a line.
+        assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED, PictureStyle.BEATS, beats = true).descriptions)
         assertTrue(rowOptions(albums, HomeLook.TILES, null).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.LIST, null).descriptions)
         // Home's own book card and the phone's For now card have none to hide.
@@ -104,6 +107,12 @@ class RowOptionsTest {
         assertFalse(rowOptions(albums, HomeLook.LIST, null).cardColours)
         assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null).cardColours)
         assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null).colourSets)
+        // A carousel of covers as they are has only the fade under its names to colour.
+        for (cover in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) {
+            assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.UNDER).colour)
+            assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.ON).colour)
+        }
+        assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, PictureStyle.BEATS, beats = true, placed = CardNames.UNDER).colour)
         // Coloured tiles take the card colours; as a list or a cover grid, the sets.
         assertTrue(rowOptions(coloured, HomeLook.TILES, null).cardColours)
         assertFalse(rowOptions(coloured, HomeLook.TILES, null).colourSets)

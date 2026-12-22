@@ -151,7 +151,7 @@ internal fun HomeLookDialog(
     val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
     val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
     // Only the choices that do something for this row as it's set. Your cards' row has its own few.
-    val options = rowOptions(section, look, style, pictureStyle, beats, kind)
+    val options = rowOptions(section, look, style, pictureStyle, beats, kind, cardNames)
     val ownCards = onOpenSettings != null
     val contents: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("homeLookDialog")) {

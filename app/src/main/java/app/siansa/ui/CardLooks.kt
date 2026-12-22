@@ -216,7 +216,7 @@ internal fun wordsDarkOn(colours: Pair<Color, Color>): Boolean =
 
 
 /** Where a card's glow stands: it doesn't drift as now playing's does. */
-private const val GLOW_STILL = 0.3f
+internal const val GLOW_STILL = 0.3f
 
 /** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
 @Composable

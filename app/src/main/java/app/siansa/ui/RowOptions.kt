@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
@@ -57,7 +58,9 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
  */
 fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
     // What it's made of, when the section doesn't say: one of your cards is songs or albums (a cover each), or mixes.
-    kind: RowKind = RowKind.of(section)): RowOptions {
+    kind: RowKind = RowKind.of(section),
+    // Where its names go: on a picture that's a cover as it is, only the fade under a name takes a colour.
+    placed: CardNames = CardNames.AUTO): RowOptions {
     // Shortcuts comes as the shortcut grid; For now from Siansa Beats as the carousel ([HomeLook.default]).
     val grid = look == HomeLook.GRID
     val carousel = look == HomeLook.CAROUSEL
@@ -73,7 +76,8 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         look == HomeLook.BUTTON -> false
         look == HomeLook.BANNER -> hero
         grid -> variant == LookVariant.BIG
-        look == HomeLook.COVER_GRID -> featured
+        // On a cover with its name written on it there's no room for a line as well.
+        look == HomeLook.COVER_GRID -> featured && picture.now != PictureStyle.BEATS
         big -> false
         else -> true
     }
@@ -101,7 +105,8 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
     val colourSets = when {
         look == HomeLook.BUTTON -> false
         look == HomeLook.COVER_ROWS -> picture == PictureStyle.BEATS
-        hero || grid || carousel || featured -> true
+        carousel -> kind == RowKind.COLOURED || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)
+        hero || grid || featured -> true
         kind == RowKind.COLOURED -> look == HomeLook.BANNER || look == HomeLook.LIST || look == HomeLook.COVER_GRID
         big -> section == HomeSection.TODAY && painted
         // A painted picture (Aura, Poster…) takes the set's colours; a mosaic or a cover is as it is.
