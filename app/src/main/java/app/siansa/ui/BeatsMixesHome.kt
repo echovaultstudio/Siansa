@@ -133,10 +133,12 @@ internal fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>,
     val graph = LocalGraph.current
     // A mix's page shows the picture its card has here: noted as it's opened or played.
     val style = LocalPictureStyle.current
-    val mixes = remember(given, style) {
-        given.map { m ->
-            m.copy(onOpen = { MixPictures.note(m.key, style, m.own); m.onOpen() },
-                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own); play() } })
+    // Its cover in the row's colour, as the card has it, without its name: the page says that under it.
+    val covers = given.map { m -> beatsCover(m.own, remember(m.songs) { m.songs.map { it.id } }) ?: m.own }
+    val mixes = remember(given, style, covers) {
+        given.mapIndexed { i, m ->
+            m.copy(onOpen = { MixPictures.note(m.key, style, covers[i]); m.onOpen() },
+                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, covers[i]); play() } })
         }
     }
     // Its title opens its mixes as a list, as every row's does.
@@ -209,15 +211,17 @@ internal fun MixMosaicTile(given: CrateRecord) {
         val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.Piece))
         val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
         val names = LocalCardNames.current
-        CardPicture(record.covers, null, colors, record.name, square, own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
+        // Siansa Beats writes the name on its own cover: only the line goes under it then.
+        val written = names == app.siansa.data.CardNames.ON && beatsNames(record.own)
+        CardPicture(record.covers, null, colors, record.name, square.saysName(record.name, written), own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
             artists = remember(record.songs) { artistLine(record.songs) },
-            names = when (names) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = if (LocalCardLines.current) record.caption else "")
+            names = namesOnPicture(), line = if (LocalCardLines.current) record.caption else "")
         // Under it, two lines each (genres were cut off); on it, when the row's Names says so.
         // On Auto, a picture with its name on it (Aura, Frost, Poster) has just its line under it.
         val style = LocalPictureStyle.current
         val namesItself = remember(style, record.covers) { pictureNamesItself(style, record.covers, null) }
         val named = names == app.siansa.data.CardNames.AUTO && namesItself
-        if (names != app.siansa.data.CardNames.ON) TileNames(record.name, record.caption, showTitle = !named)
+        if (names != app.siansa.data.CardNames.ON || written) TileNames(record.name, record.caption, showTitle = !named && !written)
     }
 }
 

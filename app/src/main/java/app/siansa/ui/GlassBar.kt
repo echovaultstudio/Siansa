@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageShader
@@ -191,6 +193,7 @@ internal fun GlassTitleBar(
     titleAmount: () -> Float,
     modifier: Modifier = Modifier,
     tag: String = "glassTitleBar",
+    arrow: Color = Color.White,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -201,7 +204,7 @@ internal fun GlassTitleBar(
     Box(modifier.fillMaxWidth().statusBarsPadding().height(GlassBar.HEIGHT).testTag(tag)) {
         // No shading behind the arrow (issue #228).
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = Space.Tight)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = arrow)
         }
         Text(
             title,
@@ -225,7 +228,10 @@ internal fun GlassTitleBar(
         Row(
             Modifier.align(Alignment.CenterEnd).padding(end = Space.Tight).onSizeChanged { actionsPx = it.width },
             verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        ) {
+            // The buttons at the right are the arrow's colour.
+            val row = this
+            CompositionLocalProvider(LocalContentColor provides arrow) { row.actions() }
+        }
     }
 }

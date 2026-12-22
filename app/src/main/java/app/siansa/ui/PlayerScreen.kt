@@ -132,7 +132,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     val hasInfo = song != null && !OutsideMedia.isOutside(song.id)
     // The cover and, beside it, the second page (docs/glass/rules.md › Now playing): the artist and the song, in the
     // cover's place. They move with the finger, as Search and Discover do.
-    val pages = remember { PlayerPages() }
+    val pages = remember { PlayerPages(scope) }
     // How much of the queue is still below the screen: 1 all of it (closed), 0 none (open). A swipe up moves it with
     // the finger; let go and it carries on up, or goes back down.
     val queueLift = remember { Animatable(if (queueOpen) 0f else 1f) }
@@ -142,11 +142,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     pages.moves = motionOn()
     // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
     pages.slidePx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
-    fun showPage(page: Int) {
-        scope.launch { pages.show(page) }
-    }
-    LaunchedEffect(hasInfo) { if (!hasInfo) pages.at.snapTo(0f) }
-    BackHandler(enabled = pages.onSecond && !queueOpen && !lyricsOpen) { showPage(0) }
+    LaunchedEffect(hasInfo) { if (!hasInfo) pages.reset() }
+    BackHandler(enabled = pages.onSecond && !queueOpen && !lyricsOpen) { pages.show(0) }
     // The cover's colour, for the page, the cards under the player and the lyrics screen.
     val tint = rememberCoverColor(song?.cover)
     // The seek bar, Play, the liked heart and where it plays take the cover's colour (issues #970, #998).
@@ -475,7 +472,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                     onOpenArtist = { openArtist(song) },
                     onOpenLyrics = { lyricsOpen = true },
                     onOpenDetails = ::openDetails,
-                    onOpenAbout = if (hasInfo) { { showPage(1) } } else null,
+                    onOpenAbout = if (hasInfo) { { pages.show(1) } } else null,
                     onOpenSongPath = ::openSongPath,
                     onOpenSimilarSongs = ::openSimilarSongs,
                     onOpenSimilarAlbums = ::openSimilarAlbums,

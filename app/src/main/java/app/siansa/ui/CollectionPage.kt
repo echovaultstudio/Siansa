@@ -226,6 +226,9 @@ fun CollectionPage(
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
     val surface = MaterialTheme.colorScheme.surface
+    // The page's colour, on under the first rows: it goes as the cover does. Made once, not on every scrolled pixel.
+    val wash = remember(color, surface, coverPx) { Modifier.pageWash(color, surface) { 1f - smooth((scrolled / coverPx).coerceIn(0f, 1f)) } }
+    val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, 1f - smooth(progress), statusPx + barPx / 2f, scrolled, density.density, barStep)
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
@@ -292,7 +295,7 @@ fun CollectionPage(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .softFade(color, surface)
+                        .then(wash)
                         .statusBarsPadding()
                         .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
                 ) {
@@ -395,7 +398,7 @@ fun CollectionPage(
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
         // No Play and no heart up here: only what a page gives it (a playlist's menu).
-        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
+        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
             actions()
         })
     }

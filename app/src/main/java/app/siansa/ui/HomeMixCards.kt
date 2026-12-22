@@ -72,7 +72,7 @@ internal fun HeroMix(
             .cardFill(paint, glassCardShape)
             .clickable(onClick = onOpen),
     ) {
-        GlassBackdrop(mix.songs.firstOrNull()?.cover)
+        if (paint.glass) GlassBackdrop(mix.songs.firstOrNull()?.cover)
         Column(Modifier.padding(Space.Page)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CardPicture(app.siansa.data.albumCovers(mix.songs), null, tileColors(mix.id), mix.title, Modifier.size(104.dp), songIds = mix.songs.map { it.id }, artists = artistLine(mix.songs))

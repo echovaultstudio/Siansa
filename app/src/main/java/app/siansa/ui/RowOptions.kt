@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
@@ -36,9 +37,9 @@ data class RowOptions(
     /** The picture styles that change the row; empty: Pictures isn't offered. */
     val pictures: List<PictureStyle>,
     val names: Boolean,
-    /** The card colours (Vivid, Teal … From its cover). */
+    /** The card colours (From the cover). */
     val cardColours: Boolean,
-    /** The sets each card takes its colours from (By mood, Siansa, Mono). */
+    /** The sets each card takes its colours from (Glow, Mood). */
     val colourSets: Boolean,
 ) {
     val colour: Boolean get() = cardColours || colourSets
@@ -57,7 +58,9 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
  */
 fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
     // What it's made of, when the section doesn't say: one of your cards is songs or albums (a cover each), or mixes.
-    kind: RowKind = RowKind.of(section)): RowOptions {
+    kind: RowKind = RowKind.of(section),
+    // Where its names go: on a picture that's a cover as it is, only the fade under a name takes a colour.
+    placed: CardNames = CardNames.AUTO): RowOptions {
     // Shortcuts comes as the shortcut grid; For now from Siansa Beats as the carousel ([HomeLook.default]).
     val grid = look == HomeLook.GRID
     val carousel = look == HomeLook.CAROUSEL
@@ -73,14 +76,17 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         look == HomeLook.BUTTON -> false
         look == HomeLook.BANNER -> hero
         grid -> variant == LookVariant.BIG
-        look == HomeLook.COVER_GRID -> featured
+        // Siansa Beats' covers have none there: with its name written on it one has no room for a line.
+        look == HomeLook.COVER_GRID -> featured && picture.now != PictureStyle.BEATS
         big -> false
         else -> true
     }
     // Siansa Beats' own cover is a look of the rows it fills, and of no other.
     val styles = PictureStyle.entries.filter { it.kept && it != PictureStyle.AUTO && (it != PictureStyle.BEATS || beats) }
     val effective: List<PictureStyle> = when {
-        look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> emptyList()
+        look == HomeLook.BUTTON -> emptyList()
+        // Cover rows show an album's cover, or the mix's own by Siansa Beats.
+        look == HomeLook.COVER_ROWS -> styles.filter { it == PictureStyle.BEATS }
         kind == RowKind.COLOURED -> emptyList()
         carousel -> styles.filter { it != PictureStyle.GLOW }
         big && section == HomeSection.TODAY -> styles
@@ -97,8 +103,11 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
     val cardColours = hero || grid || ownCard || (kind == RowKind.COLOURED && look == HomeLook.TILES)
     val painted = picture !in PLAIN_STYLES
     val colourSets = when {
-        look == HomeLook.BUTTON || look == HomeLook.COVER_ROWS -> false
-        hero || grid || carousel || featured -> true
+        look == HomeLook.BUTTON -> false
+        look == HomeLook.COVER_ROWS -> picture == PictureStyle.BEATS
+        // Artist radios' round photos stand on the colour whatever their picture.
+        carousel -> kind == RowKind.COLOURED || section == HomeSection.ARTIST_RADIOS || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)
+        hero || grid || featured -> true
         kind == RowKind.COLOURED -> look == HomeLook.BANNER || look == HomeLook.LIST || look == HomeLook.COVER_GRID
         big -> section == HomeSection.TODAY && painted
         // A painted picture (Aura, Poster…) takes the set's colours; a mosaic or a cover is as it is.

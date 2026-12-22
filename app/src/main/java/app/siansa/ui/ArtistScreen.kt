@@ -119,12 +119,6 @@ private suspend fun appearsOnOf(graph: app.siansa.AppGraph, page: ArtistPage): L
 // (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
 private val HERO = 308.dp
 
-/** The dark band at the foot of the artist's picture, behind the name at rest. */
-private val HERO_NAME_BAND = 120.dp
-/** How dark that band is at the picture's foot. */
-private const val HERO_NAME_SHADE = 0.55f
-
-
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
 
@@ -228,11 +222,20 @@ private fun ArtistContent(nav: NavController, id: String) {
         }
     }
     val artistCover = p?.artist?.let { freshCovers[it.id] ?: it.coverArt }
-    val pictureId = artistCover ?: p?.albums?.firstOrNull()?.coverArt
+    // Their photo, or without one a release's cover, blurred, or the theme's colour: never the server's stand-in (a grey
+    // star). Settled once per visit.
+    val releaseCovers = remember(p) { p?.albums?.mapNotNull { it.coverArt }?.distinct()?.take(RELEASES_TRIED).orEmpty() }
+    val picture = rememberArtistPicture(id, ready = p != null, photo = artistCover, releases = releaseCovers, photoFinal = photoLookedUp)
+    val pictureId = when (picture) {
+        is ArtistPicture.Release -> picture.id
+        ArtistPicture.None -> null
+        ArtistPicture.Photo, null -> artistCover
+    }
     // The picture's colours are used at once when they're known (kept from an earlier visit: the library keeps the photo
-    // a lookup found), else once the lookup has ended.
-    val colourOf = pictureId.takeIf { photoLookedUp || CoverToneStore.has(it) }
-    val tint = rememberCoverColor(colourOf)
+    // a lookup found), else once the picture is settled.
+    val colourOf = pictureId.takeIf { (picture != null && photoLookedUp) || CoverToneStore.has(it) }
+    val coverTint = rememberCoverColor(colourOf)
+    val tint = if (picture == ArtistPicture.None) coverTone(MaterialTheme.colorScheme.primary) else coverTint
 
     // The releases heading picks a type (issue #1029): All releases, Albums, EPs, Singles, DJ-mixes… one at a time,
     // only while the page is open. Once scrolled up to the title bar, it stays pinned under it.
@@ -288,7 +291,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     // as they are, so the row doesn't shout.
     val playColours = rememberPageColours(
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
-        pending = colourOf == null && pictureId != null,
+        pending = colourOf == null && picture != ArtistPicture.None,
     )
     HeroPage(
         title = p?.artist?.name ?: "Artist",
@@ -304,23 +307,8 @@ private fun ArtistContent(nav: NavController, id: String) {
         }) else null,
         // How many releases and songs, under the name, not in a band of its own.
         about = about,
-        footShade = HERO_NAME_SHADE,
-        overlay = {
-            // A soft dark band at the foot of the picture, where the name sits at first (HeroPage draws the name, which
-            // rides up with the page into the title bar), so it reads on any photo and on a pale placeholder.
-            Box(
-                Modifier.fillMaxWidth().height(HERO_NAME_BAND).background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = HERO_NAME_SHADE)),
-                    ),
-                ),
-            )
-        },
-        image = { modifier ->
-            // Navidrome's artist image through its cover endpoint (ND_ARTISTARTPRIORITY), cached and downloaded
-            // like every cover (issue #206).
-            Cover(artistCover ?: "ar-$id", LARGE_COVER, modifier, RectangleShape)
-        },
+        image = { modifier -> ArtistTop(picture, artistCover ?: "ar-$id", modifier) },
+        plain = picture == null || picture == ArtistPicture.None,
     ) { cardModifier ->
         if (p == null) {
             Box(Modifier.statusBarsPadding().padding(top = HERO)) { LoadBox(page) { } }

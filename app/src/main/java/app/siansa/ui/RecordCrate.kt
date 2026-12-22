@@ -163,8 +163,10 @@ fun RecordCrate(
             }
         }
         // The front sleeve's name and line: gone halfway between two sleeves, back as the next settles in front.
-        if (!namesOnCover) {
-            val record = records[crateRecord(pager.currentPage, records.size)]
+        // A cover with its name written on it by Siansa Beats has only its line here.
+        val record = records[crateRecord(pager.currentPage, records.size)]
+        val written = namesOnCover && beatsNames(record.own)
+        if (!namesOnCover || (written && record.caption.isNotBlank())) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -173,7 +175,7 @@ fun RecordCrate(
                     .padding(horizontal = Space.Page),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(record.name, (if (compact) TextStyles.Heading else TextStyles.Title).copy(fontWeight = FontWeight.ExtraBold),
+                if (!written) WholeWordsText(record.name, (if (compact) TextStyles.Heading else TextStyles.Title).copy(fontWeight = FontWeight.ExtraBold),
                     Modifier.testTag("crateName"), maxLines = 2)
                 if (record.caption.isNotBlank()) {
                     Text(record.caption, style = if (compact) TextStyles.Small else TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -227,9 +229,10 @@ private fun CrateStrip(records: List<CrateRecord>, namesOnCover: Boolean, modifi
                 verticalArrangement = Arrangement.spacedBy(Space.Small),
             ) {
                 Sleeve(record, namesOnCover, true, Modifier.size(CRATE_STRIP))
-                if (!namesOnCover) {
+                val written = namesOnCover && beatsNames(record.own)
+                if (!namesOnCover || written) {
                     // Three lines on a narrow square, so a long name keeps its size before a word is cut.
-                    WholeWordsText(record.name, TextStyles.Detail.medium.copy(fontWeight = FontWeight.Bold), maxLines = 3)
+                    if (!written) WholeWordsText(record.name, TextStyles.Detail.medium.copy(fontWeight = FontWeight.Bold), maxLines = 3)
                     if (record.caption.isNotBlank()) {
                         Text(record.caption, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)

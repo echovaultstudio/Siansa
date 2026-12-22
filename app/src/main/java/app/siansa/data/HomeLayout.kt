@@ -438,16 +438,18 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 
 /**
  * Where a row's picture colours come from: its
- * covers' own, made brighter; the moods of its songs; or a set of colours. Each card of a set takes one of its pairs.
+ * covers' own, made brighter; all of a cover's colours as soft lights, as behind now playing; the moods of its songs;
+ * or a set of colours. Each card of a set takes one of its pairs.
  */
 enum class PictureColours(val id: String, val label: String) {
-    COVERS("covers", "From covers"),
-    MOOD("mood", "By mood"),
+    COVERS("covers", "From the cover"),
+    GLOW("glow", "Glow"),
+    MOOD("mood", "Mood"),
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
 
     /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
-    val kept: Boolean get() = this == COVERS || this == MOOD
+    val kept: Boolean get() = this == COVERS || this == GLOW || this == MOOD
 
     /** This choice, or what a retired one is read as: [COVERS]. */
     val now: PictureColours get() = if (kept) this else COVERS
@@ -478,7 +480,16 @@ enum class CardNames(val id: String, val label: String) {
     UNDER("under", "Under the picture"),
     ON("on", "On the picture");
 
+    /**
+     * This choice for a row showing [picture]: a mix's cover by Siansa Beats has its name on it unless the row puts
+     * it under, so there are two places to choose from ([forPicture]).
+     */
+    fun shown(picture: PictureStyle): CardNames = if (this == AUTO && picture.now == PictureStyle.BEATS) ON else this
+
     companion object {
+        /** The places a row showing [picture] can put its names. */
+        fun forPicture(picture: PictureStyle): List<CardNames> = if (picture.now == PictureStyle.BEATS) listOf(ON, UNDER) else entries
+
         fun parse(saved: String?): Map<HomeSection, CardNames> {
             if (saved.isNullOrBlank()) return emptyMap()
             return saved.split(',').mapNotNull { pair ->
