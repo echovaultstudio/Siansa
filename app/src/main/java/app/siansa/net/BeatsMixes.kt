@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import java.net.URLEncoder
 import java.time.ZoneId
@@ -216,7 +217,7 @@ class BeatsMixes(
                 own = (m["own"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
                 about = m.text("about").orEmpty(),
                 key = m.text("key").orEmpty(),
-                cover = BeatsCovers.idOf(m.text("cover")),
+                cover = BeatsCovers.idOf(m.text("cover"), named = (m["cover_named"] as? JsonPrimitive)?.booleanOrNull),
                 people = (m["people"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { p ->
                     Person(
                         name = p.text("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,

@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -423,22 +424,29 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
                 rememberInfiniteTransition(label = "glow")
                     .animateFloat(0f, 1f, Motion.ambient(GLOW_TURN_MS, back = true), label = "glowDrift")
             } else null
-            val ground = toBrightness(lights[0], playingBrightness(amount) * GLOW_GROUND)
+            val ground = glowGround(lights, amount)
             Box(
                 modifier.fillMaxSize().background(ground).drawBehind {
-                    val drift = moving?.value ?: 0.5f
-                    val reach = size.maxDimension * (GLOW_REACH_LEAST + (GLOW_REACH_MOST - GLOW_REACH_LEAST) * amount)
-                    val at = listOf(
-                        Offset(size.width * (0.1f + 0.5f * drift), size.height * (0.12f + 0.1f * drift)),
-                        Offset(size.width * (0.95f - 0.5f * drift), size.height * (0.5f - 0.12f * drift)),
-                        Offset(size.width * (0.25f + 0.3f * drift), size.height * (0.98f - 0.15f * drift)),
-                    )
-                    lights.forEachIndexed { i, light ->
-                        drawRect(Brush.radialGradient(0f to light, 0.45f to light.copy(alpha = 0.75f), 1f to Color.Transparent, center = at[i], radius = reach))
-                    }
+                    drawGlow(lights, moving?.value ?: 0.5f, amount)
                 },
             )
         }
+    }
+}
+
+/** What a glow's three [lights] lie on: the first of them, much darker. */
+internal fun glowGround(lights: List<Color>, amount: Float): Color = toBrightness(lights[0], playingBrightness(amount) * GLOW_GROUND)
+
+/** The three [lights] of a glow, soft and running together: where they are at [drift] (0 to 1), as wide as [amount] says. */
+internal fun DrawScope.drawGlow(lights: List<Color>, drift: Float, amount: Float) {
+    val reach = size.maxDimension * (GLOW_REACH_LEAST + (GLOW_REACH_MOST - GLOW_REACH_LEAST) * amount)
+    val at = listOf(
+        Offset(size.width * (0.1f + 0.5f * drift), size.height * (0.12f + 0.1f * drift)),
+        Offset(size.width * (0.95f - 0.5f * drift), size.height * (0.5f - 0.12f * drift)),
+        Offset(size.width * (0.25f + 0.3f * drift), size.height * (0.98f - 0.15f * drift)),
+    )
+    lights.forEachIndexed { i, light ->
+        drawRect(Brush.radialGradient(0f to light, 0.45f to light.copy(alpha = 0.75f), 1f to Color.Transparent, center = at[i], radius = reach))
     }
 }
 
