@@ -113,6 +113,8 @@ class RowOptionsTest {
             assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.ON).colour)
         }
         assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, PictureStyle.BEATS, beats = true, placed = CardNames.UNDER).colour)
+        // An artist's round photo stands on the colour, whatever the pictures.
+        assertTrue(rowOptions(HomeSection.ARTIST_RADIOS, HomeLook.CAROUSEL, null, PictureStyle.COVER, placed = CardNames.UNDER).colour)
         // Coloured tiles take the card colours; as a list or a cover grid, the sets.
         assertTrue(rowOptions(coloured, HomeLook.TILES, null).cardColours)
         assertFalse(rowOptions(coloured, HomeLook.TILES, null).colourSets)

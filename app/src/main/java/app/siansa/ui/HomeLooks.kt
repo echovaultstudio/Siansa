@@ -277,7 +277,8 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                 WholeWordsText(item.title, (if (featured) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White, maxLines = if (featured) 2 else 3)
                 val line = item.subtitle.ifBlank { item.meta }
-                if (featured && line.isNotBlank()) {
+                // No line on Siansa Beats' covers: the ones with their name written on them have no room for it.
+                if (featured && line.isNotBlank() && !beatsDraws(item.own)) {
                     Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }

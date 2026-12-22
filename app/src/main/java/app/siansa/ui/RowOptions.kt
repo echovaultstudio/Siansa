@@ -76,7 +76,7 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         look == HomeLook.BUTTON -> false
         look == HomeLook.BANNER -> hero
         grid -> variant == LookVariant.BIG
-        // On a cover with its name written on it there's no room for a line as well.
+        // Siansa Beats' covers have none there: with its name written on it one has no room for a line.
         look == HomeLook.COVER_GRID -> featured && picture.now != PictureStyle.BEATS
         big -> false
         else -> true
@@ -105,7 +105,8 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
     val colourSets = when {
         look == HomeLook.BUTTON -> false
         look == HomeLook.COVER_ROWS -> picture == PictureStyle.BEATS
-        carousel -> kind == RowKind.COLOURED || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)
+        // Artist radios' round photos stand on the colour whatever their picture.
+        carousel -> kind == RowKind.COLOURED || section == HomeSection.ARTIST_RADIOS || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)
         hero || grid || featured -> true
         kind == RowKind.COLOURED -> look == HomeLook.BANNER || look == HomeLook.LIST || look == HomeLook.COVER_GRID
         big -> section == HomeSection.TODAY && painted
