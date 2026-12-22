@@ -17,8 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,11 +55,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.HomeLook
+import app.siansa.data.HomeSection
+import app.siansa.data.Mix
 import app.siansa.data.Song
+import app.siansa.data.Users
+import app.siansa.log.AppLog
+import app.siansa.mix.MixGenerator
+import app.siansa.mix.MixRules
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
+import app.siansa.net.soundReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The Portal's three parts, picked from the bar under its title. */
@@ -119,36 +135,160 @@ internal val PORTAL_SIDE_COLOURS = listOf(Color(0xFF3987E5), Color(0xFF199E70), 
 
 internal fun portalSideColour(side: Int): Color? = if (side < 0) null else PORTAL_SIDE_COLOURS[side % PORTAL_SIDE_COLOURS.size]
 
-/** What Your Sound says when it has nothing to show, by why. */
+/** What Your Sound says when Siansa Beats has nothing to show, by why. */
 internal fun yourSoundNote(beatsOn: Boolean, asked: Boolean, listens: Int): String = when {
-    !beatsOn -> "Connect Siansa Beats and switch its mixes on (Settings › Services) for your sides, your sound map, where you're heading and more."
+    !beatsOn -> "These mixes are made on this phone. Connect Siansa Beats and switch its mixes on (Settings › Services) for your sides, your sound map, where you're heading and more."
     !asked -> "Reading your listening…"
     listens == 0 -> "Nothing here yet. Turn on Scrobble to Siansa Beats (Settings › Scrobbling) and play some music."
     else -> "Not enough was played in this stretch yet. Try a longer one."
 }
 
 /**
+ * The mixes of a part of Your Sound that can be a row of Home ([HomeSection.portal]), each with the line under it, in
+ * the Portal's order. The Portal's own rows and Home's pinned ones are made from this, so they show the same.
+ */
+internal fun portalPart(portal: BeatsPortal.Portal, section: HomeSection): List<Pair<BeatsMixes.BeatsMix, String>> = when (section) {
+    HomeSection.PORTAL_SIDES -> portal.sides.map { it.mix to BeatsPortal.sideLine(it) }
+    HomeSection.PORTAL_THEN -> portal.thenNow.map { m -> m.mix to listOfNotNull(m.tempo?.let { "${Math.round(it)} BPM" }, m.mix.genres.firstOrNull()).joinToString(" · ") }
+    HomeSection.PORTAL_TIMES -> listOfNotNull(portal.forgotten?.let { it to "Played a lot, then left alone" }) +
+        portal.times.map { t -> t.mix to listOf(t.hours, BeatsPortal.percent(t.share) + " of your plays").filter { it.isNotBlank() }.joinToString(" · ") }
+    HomeSection.PORTAL_CHARTS -> portal.charts.map { it.mix to BeatsPortal.percent(it.share) + " of your plays" }
+    else -> emptyList()
+}
+
+/** The row of Home a pin on the Portal shows or hides, for whose Portal it is: the shown users have their daily mixes' row alone. */
+internal fun pinRow(section: HomeSection, own: Boolean): HomeSection? = when {
+    own -> section
+    section == HomeSection.MADE_FOR_YOU -> HomeSection.SHOWN_MADE
+    else -> null
+}
+
+/**
+ * A part's title on the Portal with its pin: filled and in the accent while the part is a row of Home ([pinned]),
+ * outlined while it isn't, and none for a part that can't be one (null).
+ */
+@Composable
+internal fun PartTitle(title: String, pinned: Boolean?, tag: String = "", onPin: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Tight).heightIn(min = IconSize.TapArea), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (pinned != null) {
+            IconButton(onClick = onPin, modifier = Modifier.testTag("portalPin-$tag")) {
+                Icon(if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin, if (pinned) "Take $title off Home" else "Pin $title to Home",
+                    tint = if (pinned) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** [PartTitle] for the row of Home a part is ([row]; null for none): a tap shows or hides that row, as its eye under Arrange Home does, and says so. */
+@Composable
+private fun PartTitle(title: String, row: HomeSection?) {
+    if (row == null) return PartTitle(title, pinned = null)
+    val graph = LocalGraph.current
+    val launch = rememberPlayLauncher()
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val pinned = row !in settings.homeHidden
+    PartTitle(title, pinned, row.id) {
+        val now = graph.settings.current.homeHidden
+        graph.settings.setHomeHidden(if (pinned) now + row else now - row)
+        AppLog.i("Portal", "$title: ${if (pinned) "taken off Home" else "pinned to Home"}")
+        launch.notify(if (pinned) "$title is off Home" else "$title is on Home")
+    }
+}
+
+/** A part of the Portal: its title with its pin, and its mixes as a row of tiles to swipe through. Nothing without mixes. */
+@Composable
+private fun PartRow(title: String, row: HomeSection?, mixes: List<CrateRecord>) {
+    if (mixes.isEmpty()) return
+    Column(Modifier.fillMaxWidth()) {
+        PartTitle(title, row)
+        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.testTag("portalRow")) {
+            items(mixes, key = { it.key }) { MixMosaicTile(it) }
+        }
+    }
+}
+
+/**
+ * The mixes this phone makes from your listening (Your sound, On repeat, Discover for you, Smooth run), as Home has
+ * them without Siansa Beats: a tile each, today's when it's made, made on a tap when it isn't.
+ */
+@Composable
+private fun PhoneMixes(nav: NavController) {
+    val graph = LocalGraph.current
+    val launch = rememberPlayLauncher()
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val kinds = MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.soundReady, settings.phoneSmoothRun) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var made by remember { mutableStateOf(0) }
+    val today = remember { java.time.LocalDate.now().toString() }
+    val mixes by produceState(emptyMap<String, Mix>(), kinds, made) {
+        value = withContext(Dispatchers.IO) { kinds.mapNotNull { kind -> graph.mixes.get("$today-${kind.id}")?.let { kind.id to it } }.toMap() }
+    }
+    if (kinds.isEmpty()) return
+    Column(Modifier.fillMaxWidth().testTag("portalPhoneMixes")) {
+        PartTitle("Made on this phone", pinned = null)
+        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            items(kinds, key = { it.id }) { kind ->
+                val mix = mixes[kind.id]
+                GradientTile(
+                    title = kind.title, colors = tileColors(kind.id), coverArt = mix?.songs?.firstOrNull()?.coverArt,
+                    caption = madeForYouCaption(mix?.songs?.size, false, "Tap to make it"), busy = busy == kind.id, songIds = mix?.songs?.map { it.id }.orEmpty(),
+                    onClick = {
+                        if (mix != null) nav.navigate("mix/${mix.id}")
+                        // In the app's own scope, so leaving the page doesn't cancel a mix half-way.
+                        else if (busy == null) graph.scope.launch(Dispatchers.Main) {
+                            busy = kind.id
+                            try {
+                                nav.navigate("mix/${graph.generator.ensurePersonal(kind).id}")
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                AppLog.w("Portal", "${kind.title} failed: ${e.message}")
+                                launch.notify(e.message ?: "Couldn't make ${kind.title}")
+                            } finally {
+                                busy = null
+                                made++
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
  * Portal › Your Sound: Siansa Beats' reading of a stretch of your listening, each part a row of mixes that open as any
- * mix does (so each can be pinned to Home, downloaded or queued from its page). Your daily mixes come first; without
- * Siansa Beats they're all there is to show, with a line on what it would add.
+ * mix does (so each can be pinned to Home, downloaded or queued from its page), with a pin on the part to have it as
+ * a row of Home. Your daily mixes come first. With other users shown, a bar picks whose it is. Without Siansa Beats
+ * the mixes this phone makes are all there is, with a line on what Siansa Beats would add.
  */
 @Composable
 private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
     val graph = LocalGraph.current
-    var stretch by rememberSaveable { mutableStateOf(BeatsPortal.Stretch.DAYS_90) }
-    val portals by graph.beatsPortal.state.collectAsStateWithLifecycle()
+    // Whose Portal: the user in use's, or a user shown with them.
+    val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
+    val users = remember(shownUsers) { listOf(Users.active) + (shownUsers - Users.active).sorted() }
+    var picked by rememberSaveable { mutableStateOf(Users.active) }
+    val user = picked.takeIf { it in users } ?: Users.active
+    val own = user == Users.active
+    val source = remember(user) { graph.beatsPortalOf(user) }
+    val on = source.on
+    val stretch by graph.beatsPortal.picked.collectAsStateWithLifecycle()
+    val portals by source.state.collectAsStateWithLifecycle()
     var asked by remember { mutableStateOf(false) }
-    LaunchedEffect(stretch) {
+    LaunchedEffect(source, stretch, on) {
         asked = false
-        withContext(Dispatchers.IO) { runCatching { graph.beatsPortal.refresh(stretch) } }
+        withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } }
         asked = true
     }
     val portal = portals[stretch]
-    // Your daily mixes: Siansa Beats' Made for you, asked for as Home asks.
-    val shelves by graph.beatsMixes.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
+    // Their daily mixes: Siansa Beats' Made for you, asked for as Home asks.
+    val mixesOf = remember(user) { graph.beatsMixesOf(user) }
+    val shelves by mixesOf.state.collectAsStateWithLifecycle()
+    LaunchedEffect(mixesOf) {
         while (true) {
-            runCatching { graph.beatsMixes.refresh() }
+            runCatching { mixesOf.refresh() }
             delay(60_000)
         }
     }
@@ -160,49 +300,50 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
         value = withContext(Dispatchers.IO) { wanted.associate { it.id to graph.library.songs(it.songIds) } }
     }
     fun record(mix: BeatsMixes.BeatsMix, line: String? = null): CrateRecord? =
-        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph)?.let { if (line == null) it else it.copy(caption = line) }
+        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
+    fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
 
     val state = rememberLazyListState()
     OnTabTappedAgain("dscvr") { state.animateScrollToItem(0) }
     ListScrollBox(state, Modifier.fillMaxSize().testTag("portalSound")) {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = Space.Page, bottom = bottomBarPadding(Space.Section))) {
             item(key = "top") { top() }
-            item(key = "daily") { Shelf("Daily mixes", daily.mapNotNull { record(it) }, key = { it.key }) { MixMosaicTile(it) } }
-            if (portal == null || portal.empty) {
-                item(key = "note") {
-                    Text(
-                        yourSoundNote(graph.beatsPortal.on, asked, portal?.listens ?: 0), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section).testTag("portalNote"),
-                    )
+            if (users.size > 1) {
+                item(key = "users") {
+                    GlassPickBar(
+                        user, users, { id -> if (id == Users.active) BeatsMixes.whoseName(graph.settings.current.navidromeUser) else graph.beatsPortalOf(id).whose.orEmpty() },
+                        Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium).testTag("portalUsers"), { "portalUser-$it" },
+                    ) { picked = it }
                 }
             }
-            if (graph.beatsPortal.on) {
+            if (on) {
                 item(key = "stretch") {
                     GlassPickBar(
                         stretch, BeatsPortal.Stretch.entries, { it.label },
-                        Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section).testTag("portalStretch"), { "portalStretch-${it.key}" },
-                    ) { stretch = it }
+                        Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium).testTag("portalStretch"), { "portalStretch-${it.key}" },
+                    ) { graph.beatsPortal.pick(it) }
+                }
+            }
+            item(key = "daily") { PartRow("Daily mixes", pinRow(HomeSection.MADE_FOR_YOU, own), daily.mapNotNull { record(it) }) }
+            if (!on && own) item(key = "phone") { PhoneMixes(nav) }
+            if (portal == null || portal.empty) {
+                item(key = "note") {
+                    Text(
+                        yourSoundNote(on, asked, portal?.listens ?: 0), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section).testTag("portalNote"),
+                    )
                 }
             }
             if (portal != null && !portal.empty) {
                 portal.heading?.let { heading ->
                     item(key = "heading") { HeadingCard(heading, record(heading.mix)) }
                 }
-                item(key = "sides") {
-                    Shelf("Your sides", portal.sides.mapNotNull { record(it.mix, BeatsPortal.sideLine(it)) }, key = { it.key }) { MixMosaicTile(it) }
-                }
+                item(key = "sides") { PartRow("Your sides", pinRow(HomeSection.PORTAL_SIDES, own), part(HomeSection.PORTAL_SIDES)) }
                 if (portal.dots.size >= MAP_FEWEST) item(key = "map") { SoundMap(portal) { side -> record(portal.sides[side].mix)?.onOpen?.invoke() } }
-                item(key = "thenNow") {
-                    Shelf("Then and now", portal.thenNow.mapNotNull { m -> record(m.mix, listOfNotNull(m.tempo?.let { "${Math.round(it)} BPM" }, m.mix.genres.firstOrNull()).joinToString(" · ")) },
-                        key = { it.key }) { MixMosaicTile(it) }
-                }
-                item(key = "more") {
-                    val more = listOfNotNull(portal.forgotten?.let { record(it, "Played a lot, then left alone") }) +
-                        portal.times.mapNotNull { t -> record(t.mix, listOf(t.hours, BeatsPortal.percent(t.share) + " of your plays").filter { it.isNotBlank() }.joinToString(" · ")) }
-                    Shelf("Forgotten favourites and your times", more, key = { it.key }) { MixMosaicTile(it) }
-                }
+                item(key = "thenNow") { PartRow("Then and now", pinRow(HomeSection.PORTAL_THEN, own), part(HomeSection.PORTAL_THEN)) }
+                item(key = "more") { PartRow("Forgotten favourites and your times", pinRow(HomeSection.PORTAL_TIMES, own), part(HomeSection.PORTAL_TIMES)) }
                 if (portal.charts.isNotEmpty()) {
-                    item(key = "chartsTitle") { SectionTitle("Play from your charts") }
+                    item(key = "chartsTitle") { PartTitle("Play from your charts", pinRow(HomeSection.PORTAL_CHARTS, own)) }
                     items(portal.charts.size, key = { "chart-" + portal.charts[it].mix.id }) { i ->
                         val chart = portal.charts[i]
                         ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, record(chart.mix))
@@ -211,6 +352,28 @@ private fun YourSoundPanel(nav: NavController, top: @Composable () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * A part of Portal › Your Sound as a row of Home ([HomeSection.portal]), once pinned there: the same mixes, from the
+ * stretch the Portal has picked, in the row's look. Nothing while Siansa Beats makes no Portal or the part is empty.
+ */
+@Composable
+fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook) {
+    val graph = LocalGraph.current
+    val source = graph.beatsPortal
+    if (!source.on) return
+    val stretch by source.picked.collectAsStateWithLifecycle()
+    val portals by source.state.collectAsStateWithLifecycle()
+    LaunchedEffect(stretch) { withContext(Dispatchers.IO) { runCatching { source.refresh(stretch) } } }
+    val portal = portals[stretch] ?: return
+    val part = remember(portal, section) { portalPart(portal, section) }
+    val keepDays = graph.beatsMixes.state.collectAsStateWithLifecycle().value?.keepDays ?: 0
+    val songs by produceState(emptyMap<String, List<Song>>(), part) {
+        value = withContext(Dispatchers.IO) { part.associate { (mix, _) -> mix.id to graph.library.songs(mix.songIds) } }
+    }
+    val mixes = part.mapNotNull { (mix, line) -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph)?.let { if (line.isBlank()) it else it.copy(caption = line) } }
+    if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}", section.label, mixes, beatsLook(look))
 }
 
 /**
@@ -224,7 +387,7 @@ internal fun YourSoundSample(portal: BeatsPortal.Portal) {
         GlassPickBar(portal.stretch, BeatsPortal.Stretch.entries, { it.label }, Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section)) {}
         portal.heading?.let { HeadingCard(it, null) }
         SoundMap(portal) {}
-        SectionTitle("Play from your charts")
+        PartTitle("Play from your charts", pinned = true)
         portal.charts.forEachIndexed { i, chart -> ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, null) }
     }
 }

@@ -86,9 +86,9 @@ class ControlsPolicyTest {
         "DownloadsScreens.kt" to 2,
         "EqualiserScreen.kt" to 1,
         "MoodShaper.kt" to 2,
-        // The Portal: its three parts, and the stretch of listening Your Sound is made of (once more in the sample the
-        // screenshot tests draw).
-        "PortalScreen.kt" to 3,
+        // The Portal: its three parts, whose Your Sound it is (with other users shown), and the stretch of listening
+        // it's made of (once more in the sample the screenshot tests draw).
+        "PortalScreen.kt" to 4,
         "ProfilePicture.kt" to 1,
         "RowSettingsParts.kt" to 1,
         "ScrobblingScreen.kt" to 1,

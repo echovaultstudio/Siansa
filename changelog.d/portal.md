@@ -6,7 +6,15 @@
   **forgotten favourites**, **your times** of the week and **play from your charts**, made from the last 90 days, the
   last year or all your listening. Your daily mixes are there too. Each one opens as a mix, so it can be pinned to
   Home from its **+**.
+- **A pin on each part of Your Sound** puts the whole part on Home as a row of its own (Your sides, Then and now,
+  Forgotten favourites and your times, From your charts, Daily mixes), and takes it off again. The rows can be moved
+  and restyled under Arrange Home like any other.
+- **Whose Your Sound.** With other users shown beside yours, a bar picks whose Your Sound you're looking at.
+- **Without Siansa Beats**, Your Sound has the mixes this phone makes (Your sound, On repeat, Discover for you, Smooth
+  run).
 
 ### Changed
 - **Create a Vibe** is what the Flow tab was: the mood pad, your picks, the words box and your vibes, unchanged.
+- **Siansa Beats' daily mixes moved from Home to the Portal.** Home no longer starts with the Made for you row while
+  Siansa Beats makes it: pin **Daily mixes** on the Portal to have it back. For now and More of you stay on Home.
 - **Time Machine** moved from Your Library to the Portal. It works as before; Home's Time Machine card still opens it.

@@ -129,7 +129,7 @@ fun ShownBeatsMixes(nav: NavController, section: app.siansa.data.HomeSection, ot
 
 /** Siansa Beats' [mixes] as a row in [look]: its carousel, tiles of four covers, or as any row has that look. */
 @Composable
-private fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
+internal fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
     val graph = LocalGraph.current
     // A mix's page shows the picture its card has here: noted as it's opened or played.
     val style = LocalPictureStyle.current

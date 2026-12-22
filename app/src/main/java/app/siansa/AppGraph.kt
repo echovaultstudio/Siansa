@@ -534,11 +534,29 @@ class AppGraph(val app: Application) {
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
     )
     /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
+    private val portalPrefs by lazy { app.getSharedPreferences("portal", android.content.Context.MODE_PRIVATE) }
     val beatsPortal = BeatsPortal(
         { path -> beats.get(path) }, { settings.current },
         loadKept = { stretch -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).takeIf { it.exists() }?.readText() },
         saveKept = { stretch, text -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).writeText(text) },
+        loadPicked = { portalPrefs.getString("stretch", null) },
+        savePicked = { key -> portalPrefs.edit().putString("stretch", key).apply() },
     )
+    private val othersPortals = java.util.concurrent.ConcurrentHashMap<Int, BeatsPortal>()
+
+    /**
+     * Portal › Your Sound of [user], a user shown with the one in use (Kids' beside Max's): asked under their own
+     * login and kept on the phone apart, as their mixes are ([beatsMixesOf]). It shows the stretch the Portal has picked.
+     */
+    fun beatsPortalOf(user: Int): BeatsPortal = if (user == Users.active) beatsPortal else othersPortals.getOrPut(user) {
+        BeatsPortal(
+            { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
+            loadKept = { stretch -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").takeIf { it.exists() }?.readText() },
+            saveKept = { stretch, text -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").writeText(text) },
+            whose = BeatsMixes.whoseName(guests.settingsOf(user).current.navidromeUser),
+            isOn = { beatsPortal.on },
+        )
+    }
     private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
 
     /**

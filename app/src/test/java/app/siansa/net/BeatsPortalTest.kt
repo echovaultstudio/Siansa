@@ -99,6 +99,29 @@ class BeatsPortalTest {
         assertEquals(BeatsPortal.Stretch.YEAR, got?.stretch)
     }
 
+    @Test fun theStretchPickedIsKept() {
+        var saved: String? = "year"
+        fun made() = BeatsPortal(get = { AppJson.parseToJsonElement(answer) }, settings = { settings }, loadPicked = { saved }, savePicked = { saved = it })
+        val portal = made()
+        assertEquals(BeatsPortal.Stretch.YEAR, portal.picked.value)  // as it was left
+        portal.pick(BeatsPortal.Stretch.ALL)
+        assertEquals("all", saved)
+        assertEquals(BeatsPortal.Stretch.ALL, made().picked.value)
+        saved = "decade"  // one it doesn't know: the usual one
+        assertEquals(BeatsPortal.Stretch.DAYS_90, made().picked.value)
+    }
+
+    @Test fun aShownUsersIsTheirsAndOnWhileTheUserInUsesIs() = runBlocking {
+        var on = false
+        val kids = BeatsPortal(get = { path -> asked += path; AppJson.parseToJsonElement(answer) }, settings = { settings.copy(navidromeUser = "kids") },
+            zone = { ZoneId.of("Europe/Helsinki") }, whose = "Kids", isOn = { on })
+        assertNull(kids.refresh(BeatsPortal.Stretch.DAYS_90))
+        on = true
+        assertEquals("side-1", kids.refresh(BeatsPortal.Stretch.DAYS_90)?.sides?.first()?.mix?.id)
+        assertEquals(listOf("/api/v1/portal?user=kids&tz=Europe%2FHelsinki&range=90&size=40"), asked)
+        assertEquals("Kids", kids.whose)
+    }
+
     @Test fun keptForEachStretchAndAskedAgainOnlyWhenOld() = runBlocking {
         BeatsSound.restoreMixes(true)
         val portal = portal()

@@ -130,7 +130,9 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
                 nav.navigate("settings/cards/edit/${card.id}")
             })
     }
-    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) }, s.homeHidden, holds = beatsRows,
+    // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
+    val portalRows = graph.beatsPortal.on
+    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) && (!it.section.portal || portalRows) }, s.homeHidden, holds = beatsRows,
         names = shownNames(others), whose = whose,
         sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },

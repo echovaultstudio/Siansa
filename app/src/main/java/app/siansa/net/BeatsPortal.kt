@@ -33,6 +33,12 @@ class BeatsPortal(
     // The last answer of each stretch kept on the phone: read when first shown, written when a new answer comes.
     private val loadKept: (Stretch) -> String? = { null },
     private val saveKept: (Stretch, String) -> Unit = { _, _ -> },
+    // The stretch last picked on the Portal, kept on the phone: Home's pinned rows are made from the same one.
+    private val loadPicked: () -> String? = { null },
+    private val savePicked: (String) -> Unit = {},
+    /** Whose it is, when not the user in use's: a shown user's name ("Kids"), on their mixes as they're kept here. */
+    val whose: String? = null,
+    private val isOn: (() -> Boolean)? = null,
 ) {
     /** The stretch of listening a Portal is made of, as Siansa Beats names it ([key]). */
     enum class Stretch(val key: String, val label: String) {
@@ -86,7 +92,18 @@ class BeatsPortal(
     val state: StateFlow<Map<Stretch, Portal>> = shown.asStateFlow()
 
     /** Whether there is one to ask for: Siansa Beats makes mixes, and they're switched on under its card. */
-    val on: Boolean get() = settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value
+    val on: Boolean get() = isOn?.invoke() ?: (settings().beatsFor(BeatsUse.MIXES) && BeatsSound.mixes.value)
+
+    private val stretch = MutableStateFlow(Stretch.entries.firstOrNull { it.key == runCatching(loadPicked).getOrNull() } ?: Stretch.DAYS_90)
+
+    /** The stretch Your Sound shows, and Home's pinned rows with it: the one last picked. */
+    val picked: StateFlow<Stretch> = stretch.asStateFlow()
+
+    fun pick(to: Stretch) {
+        if (stretch.value == to) return
+        stretch.value = to
+        runCatching { savePicked(to.key) }.onFailure { AppLog.w("Beats", "The Portal's stretch couldn't be kept: ${it.message}") }
+    }
 
     /** The Portal of [stretch] kept on the phone, shown until Siansa Beats answers. */
     fun kept(stretch: Stretch): Portal? = shown.value[stretch] ?: runCatching {
