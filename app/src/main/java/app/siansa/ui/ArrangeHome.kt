@@ -655,10 +655,6 @@ fun ArrangeHomeSheet(
  */
 internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
 
-/** What "As Home" means for [section]'s colour: Home's choice, but Shortcuts' tiles stay plain ([CardLook.AS_HOME]) unless given their own. */
-internal fun asHomeCardLook(section: HomeSection, homeCardLook: CardLook): CardLook =
-    if (section == HomeSection.QUICK) CardLook.AS_HOME else homeCardLook.resolved
-
 /**
  * The small tag on a row in Arrange Home's list:
  * the rows Siansa Beats fills ([holds]); null for the others, Today's mix too (made on the phone).

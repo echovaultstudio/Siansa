@@ -123,7 +123,7 @@ fun GradientTile(
     coverArt: String? = null,
     size: Dp = 160.dp,
     busy: Boolean = false,
-    // Its songs, for a row coloured By mood; none for a radio or a genre.
+    // Its songs, for a row coloured by Mood; none for a radio or a genre.
     songIds: List<String> = emptyList(),
 ) {
     @Suppress("NAME_SHADOWING")
@@ -195,9 +195,11 @@ fun QuickTile(
     // The tile's height: [QUICK_TILE_SMALL] three a row, [QUICK_TILE_BIG] with [subtitle] under the name.
     tall: Dp = QUICK_TILE_HEIGHT,
     subtitle: String? = null,
-    // A mix's songs and their covers, for its row's Colours (By mood) and Pictures.
+    // A mix's songs and their covers, for its row's Colours (Mood) and Pictures.
     songIds: List<String> = emptyList(),
     covers: List<String?> = emptyList(),
+    // The cover Siansa Beats drew for it, for its row's Pictures.
+    own: String? = null,
 ) {
     // Plain, unless its row has a colour of its own (#1261), in the colours its row's Colours say.
     val chosen = shortcutColours(title, songIds)
@@ -215,11 +217,11 @@ fun QuickTile(
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (coverArt != null && style != app.siansa.data.PictureStyle.AUTO) {
+        if ((coverArt != null || beatsDraws(own)) && style != app.siansa.data.PictureStyle.AUTO) {
             // Its picture in the row's Pictures (every setting for every card), without its name:
             // the tile says that beside it.
             CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(tall),
-                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else 150, names = false, style = style, songIds = songIds)
+                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else TINY_PICTURE, names = false, style = style, songIds = songIds, own = own)
         } else if (coverArt != null) {
             Cover(coverArt, if (big) 300 else 150, Modifier.size(tall), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
         } else {
@@ -278,10 +280,13 @@ val QUICK_TILE_BIG = 76.dp
 fun ShortcutChip(
     title: String, coverArt: String?, colors: Pair<Color, Color>?, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null,
     songIds: List<String> = emptyList(),
+    // The cover Siansa Beats drew for it, for its row's Pictures.
+    own: String? = null,
 ) {
     val chosen = shortcutColours(title, songIds)
     val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
     val square = chosen?.let { it.second to it.first } ?: colors
+    val picture = beatsCover(own, songIds, tiny = true) ?: coverArt
     val shape = Corner.Round
     Row(
         modifier
@@ -293,8 +298,8 @@ fun ShortcutChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        if (coverArt != null) {
-            Cover(coverArt, 100, Modifier.size(QUICK_CHIP_PICTURE), androidx.compose.foundation.shape.CircleShape)
+        if (picture != null) {
+            LocalCoverDraw.current(picture, 100, Modifier.size(QUICK_CHIP_PICTURE), androidx.compose.foundation.shape.CircleShape, null)
         } else {
             Box(
                 Modifier.size(QUICK_CHIP_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)

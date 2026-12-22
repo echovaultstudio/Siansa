@@ -160,7 +160,7 @@ fun HomeLookRow(
         HomeLook.LIST -> HomeList(title, items, open)
         HomeLook.BUTTON -> HomeButton(id, title, items, open, play, songs)
         HomeLook.COVER_ROWS -> HomeCoverRows(title, items, open)
-        HomeLook.GRID -> TileGrid(title, items.map { GridTile(it.key, it.title, it.coverArt, it.colors, onClick = it.open, subtitle = it.subtitle, songIds = it.songIds, covers = it.mosaic) }, gridSize, all)
+        HomeLook.GRID -> TileGrid(title, items.map { GridTile(it.key, it.title, it.coverArt, it.colors, onClick = it.open, subtitle = it.subtitle, songIds = it.songIds, covers = it.mosaic, own = it.own) }, gridSize, all)
         HomeLook.CAROUSEL -> HomeCarouselLook(title, items, all)
         HomeLook.COVER_GRID -> if (LocalLookVariant.current == app.siansa.data.LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
             else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)
@@ -190,7 +190,7 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
                     row.forEach { item ->
                         // The Names choice, else names under up to three columns.
                         val named = when (LocalCardNames.current) { app.siansa.data.CardNames.UNDER -> true; app.siansa.data.CardNames.ON -> false; else -> size.named }
-                        CoverGridCell(item, named, Modifier.weight(1f))
+                        CoverGridCell(item, named, Modifier.weight(1f), roomy = size.named)
                     }
                     repeat(size.columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -263,7 +263,7 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
             .semantics(mergeDescendants = true) {}
             .testTag(if (featured) "homeFeatured" else "homeCoverGridCell"),
     ) {
-        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(0.dp), if (featured) 600 else 300, own = item.own,
+        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f).saysName(item.title, beatsNames(item.own)), RoundedCornerShape(0.dp), if (featured) 600 else 300, own = item.own,
             nameOver = true, songIds = item.songIds, artists = item.artists, round = item.round) { paint ->
             Column(
                 Modifier
@@ -277,7 +277,8 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                 WholeWordsText(item.title, (if (featured) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White, maxLines = if (featured) 2 else 3)
                 val line = item.subtitle.ifBlank { item.meta }
-                if (featured && line.isNotBlank()) {
+                // No line on Siansa Beats' covers: the ones with their name written on them have no room for it.
+                if (featured && line.isNotBlank() && !beatsDraws(item.own)) {
                     Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -309,7 +310,11 @@ fun HomeHero(
     // picture's.
     val chosen = shortcutColours(item.title, item.songIds)
     // Its row's chosen two or its picture's colour, as rich as a card's own colours, else its own two; white words.
-    val paint = if (chosen == null && tint == null) ownCardPaint(item.colors) else richCardPaint(chosen?.first ?: tint!!, chosen?.second ?: tint!!)
+    val paint = when {
+        LocalPictureColours.current == app.siansa.data.PictureColours.GLOW -> glowCardPaint(item.colors, item.coverArt)
+        chosen == null && tint == null -> ownCardPaint(item.colors)
+        else -> richCardPaint(chosen?.first ?: tint!!, chosen?.second ?: tint!!, glass = chosen == null)
+    }
     val words = paint.text
     val shape = glassCardShape
     val onPlay: (() -> Unit)? = item.play ?: songs.takeIf { it.isNotEmpty() }?.let { { playSongs(it, false) } } ?: play
@@ -322,7 +327,7 @@ fun HomeHero(
             .clickable(onClick = item.open)
             .testTag("homeHero"),
     ) {
-        if (chosen == null) GlassBackdrop(item.coverArt)
+        if (paint.glass) GlassBackdrop(item.coverArt)
         Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Section, bottom = Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Text(title.uppercase(), style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
                 fontWeight = FontWeight.Bold, color = words.copy(alpha = 0.8f))
@@ -366,7 +371,7 @@ private fun HeroCards(cards: List<HomeItem>) {
                         Modifier.width(side).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${card.title}", onClick = card.open)
                             .semantics(mergeDescendants = true) {}.testTag("homeHeroCard"),
                     ) {
-                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side), RoundedCornerShape(Corner.Piece), 300, own = card.own,
+                        CardPicture(card.mosaic, card.coverArt, card.colors, card.title, Modifier.size(side).saysName(card.title, beatsNames(card.own)), RoundedCornerShape(Corner.Piece), 300, own = card.own,
                             names = true, line = "", songIds = card.songIds, artists = card.artists, round = card.round)
                         if (card.subtitle.isNotBlank()) {
                             Spacer(Modifier.height(Space.Small))
@@ -385,7 +390,7 @@ internal fun heroCardSide(width: Int, gap: Int, count: Int): Int = ((width - gap
 private val HERO_COVER = 148.dp
 
 @Composable
-private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
+private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier, roomy: Boolean = true) {
     val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
     Column(
         modifier
@@ -398,8 +403,9 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
             // An artist keeps its round photo whatever the row's pictures.
             item.round && item.coverArt != null -> Cover(item.coverArt, 300, square, shape)
             item.round -> Box(square.background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
-            else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, showName = !named, songIds = item.songIds, artists = item.artists, own = item.own,
-                names = when (LocalCardNames.current) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = item.subtitle)
+            // Squares too small for a name have a picture without one, made to be seen small.
+            else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, if (roomy) 300 else TINY_PICTURE, showName = !named, songIds = item.songIds, artists = item.artists, own = item.own,
+                names = if (roomy || !beatsDraws(item.own)) namesOnPicture() else false, line = item.subtitle)
         }
         if (named) {
             Text(item.title, style = TextStyles.Detail, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -452,20 +458,20 @@ internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
  */
 @Composable
 private fun HomeCoverRows(title: String, items: List<HomeItem>, open: () -> Unit) {
-    val actions = items.take(app.siansa.mix.CoverRows.ON_HOME).map { item -> CoverRowAction(coverRowOf(item), playing = false, open = item.open, play = item.play ?: item.open, menu = emptyList()) }
+    val actions = items.take(app.siansa.mix.CoverRows.ON_HOME).map { item -> CoverRowAction(coverRowOf(item, beatsCover(item.own, item.songIds, tiny = true) ?: item.coverArt), playing = false, open = item.open, play = item.play ?: item.open, menu = emptyList()) }
     CoverRowsShelf(title, actions, open)
 }
 
 /** A Home item as a cover row: subtitle above, title, then its third line; colours where there's no cover. */
-internal fun coverRowOf(item: HomeItem): app.siansa.mix.CoverRow = app.siansa.mix.CoverRow(
+internal fun coverRowOf(item: HomeItem, cover: String? = item.coverArt): app.siansa.mix.CoverRow = app.siansa.mix.CoverRow(
     key = item.key,
     kind = app.siansa.mix.CoverRow.Kind.OTHER,
-    cover = item.coverArt,
+    cover = cover,
     small = item.subtitle,
     title = item.title,
     meta = item.meta,
     progress = item.progress,
-    colors = if (item.coverArt == null) argb(item.colors.first) to argb(item.colors.second) else null,
+    colors = if (cover == null) argb(item.colors.first) to argb(item.colors.second) else null,
     round = item.round,
 )
 
@@ -479,13 +485,15 @@ internal fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TI
         // or on it, as the row's Names choice says.
         val on = names == app.siansa.data.CardNames.ON
         Column(Modifier.width(tile).clickable(onClickLabel = "Open ${item.title}", onClick = item.open).testTag("homeLookTile")) {
-            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), songIds = item.songIds, artists = item.artists, own = item.own,
-                names = when (names) { app.siansa.data.CardNames.UNDER -> false; app.siansa.data.CardNames.ON -> true; else -> null }, line = item.subtitle)
+            // Siansa Beats writes the name on its own cover: only the line goes under it then.
+            val written = on && beatsNames(item.own)
+            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f).saysName(item.title, written), songIds = item.songIds, artists = item.artists, own = item.own,
+                names = namesOnPicture(), line = item.subtitle)
             // On Auto, a picture with its name on it has just its line under it.
             val style = LocalPictureStyle.current
             val namesItself = androidx.compose.runtime.remember(style, item.mosaic, item.coverArt) { pictureNamesItself(style, item.mosaic, item.coverArt) }
             val named = names == app.siansa.data.CardNames.AUTO && namesItself
-            if (!on) TileNames(item.title, item.subtitle, showTitle = !named)
+            if (!on || written) TileNames(item.title, item.subtitle, showTitle = !named && !written)
         }
     } else if (item.coverArt != null) {
         AlbumTile(item.title, item.subtitle, item.coverArt, item.open, Modifier.width(tile).testTag("homeLookTile"), round = item.round, onLongClick = item.hold)
@@ -528,7 +536,7 @@ private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp
     val style = LocalPictureStyle.current
     // What each tile says under its picture, as HomeItemTile decides it.
     val round = items.filter { it.round }.map { TileWords(it.title, if (lines) it.subtitle else "") }
-    val pictured = if (names == app.siansa.data.CardNames.ON) emptyList() else items.filter { !it.round && it.mosaic.isNotEmpty() }.map {
+    val pictured = if (names == app.siansa.data.CardNames.ON) items.filter { beatsNames(it.own) }.map { TileWords("", if (lines) it.subtitle else "") } else items.filter { !it.round && it.mosaic.isNotEmpty() }.map {
         val named = names == app.siansa.data.CardNames.AUTO && pictureNamesItself(style, it.mosaic, it.coverArt)
         TileWords(if (named) "" else it.title, if (lines) it.subtitle else "")
     }
@@ -540,7 +548,7 @@ private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp
 @Composable
 private fun ItemArt(item: HomeItem, modifier: Modifier) {
     val shape = if (item.round) CircleShape else RoundedCornerShape(Corner.Piece)
-    if (!item.round) CardPicture(item.mosaic, item.coverArt, item.colors, item.title, modifier, shape, songIds = item.songIds, artists = item.artists, own = item.own)
+    if (!item.round) CardPicture(item.mosaic, item.coverArt, item.colors, item.title, modifier, shape, if (beatsDraws(item.own)) TINY_PICTURE else 300, songIds = item.songIds, artists = item.artists, own = item.own)
     else if (item.coverArt != null) Cover(item.coverArt, 300, modifier, shape)
     else Box(modifier.clip(shape).background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
 }
@@ -733,9 +741,11 @@ data class GridTile(
     val onClick: () -> Unit,
     /** What it is ("Mix", "Album"…), under its name on a big tile. */
     val subtitle: String = "",
-    /** A mix's songs and their covers, for its row's Colours (By mood) and Pictures. */
+    /** A mix's songs and their covers, for its row's Colours (Mood) and Pictures. */
     val songIds: List<String> = emptyList(),
     val covers: List<String?> = emptyList(),
+    /** The cover Siansa Beats drew for it, for that choice of Pictures. */
+    val own: String? = null,
 )
 
 /** The layout chosen for the row being drawn ([app.siansa.data.LookVariant], Arrange Home): null as before. */
@@ -754,7 +764,7 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: app.siansa.data.LookVariant?, 
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            tiles.forEach { t -> ShortcutChip(t.title, t.coverArt, t.colors, t.onClick, Modifier.testTag("tileGridTile"), icon = t.icon, songIds = t.songIds) }
+            tiles.forEach { t -> ShortcutChip(t.title, t.coverArt, t.colors, t.onClick, Modifier.testTag("tileGridTile"), icon = t.icon, songIds = t.songIds, own = t.own) }
         }
         return
     }
@@ -771,7 +781,7 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: app.siansa.data.LookVariant?, 
                 row.forEach { t ->
                     QuickTile(t.title, t.coverArt, t.colors, t.onClick, Modifier.weight(1f).testTag("tileGridTile"), icon = t.icon,
                         tall = tall, subtitle = t.subtitle.takeIf { variant == app.siansa.data.LookVariant.BIG && LocalCardLines.current },
-                        songIds = t.songIds, covers = t.covers)
+                        songIds = t.songIds, covers = t.covers, own = t.own)
                 }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }

@@ -132,8 +132,8 @@ other way are retired. A row set to a retired choice moves to the first one list
 | **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The pane already is the cover on its own blurred light |
 | | | Aura, Poster | They paint the whole card in colours of their own, with their own lettering |
 | | | Stickers, Taped, Cut-outs | Paper and tape, a different material from glass |
-| **Picture colours** | From covers, By mood | Siansa, Mono | A fixed palette, the same on every card |
-| **Colour** | As Home, From its cover, By mood | Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **Picture colours** | From the cover, Glow, Mood | Siansa, Mono | A fixed palette, the same on every card |
+| **Colour** | From the cover, Glow, Mood; Plain for shortcut tiles | Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
 
 - A card with no picture at all (a radio, a genre, an empty mix) takes its own colour, as Aura did, without the
   movement.

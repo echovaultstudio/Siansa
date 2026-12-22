@@ -529,7 +529,7 @@ private fun HomeContent(nav: NavController) {
                             // In the row's layout: two a row, three, big or pill chips.
                             ShortcutTiles(
                                 quick.mapIndexed { i, r ->
-                                    // A mix's songs, for the row's Colours (By mood) and Pictures.
+                                    // A mix's songs, for the row's Colours (Mood) and Pictures.
                                     val songs = (mixes.orEmpty().firstOrNull { "mix/${it.id}" == r.route } ?: latestKept(r))?.songs.orEmpty()
                                     GridTile("quick-$i", r.title, coverOf(r), colorsOf(r), iconOf(r), { nav.navigate(r.route) }, subtitle = shortcutKind(r.route),
                                         songIds = songs.map { it.id }, covers = app.siansa.data.albumCovers(songs).ifEmpty { pinMosaic(r) })
@@ -819,6 +819,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     heightKey: String = key.toString(),
     content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit,
 ) = item(key = key) {
+    // On a cover Siansa Beats drew, a name is on it unless the row puts it under.
+    @Suppress("NAME_SHADOWING")
+    val names = names.shown(picture)
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSectionTitleShown provides titleShown, LocalGridSize provides gridSize, LocalCardLook provides cardLook.now,
         LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON), LocalCardNames provides names, LocalCrateSize provides crateSize, LocalLookVariant provides variant, LocalPictureStyle provides picture.now, LocalHeroCardPictures provides heroCardPicture.now, LocalCardLines provides lines, LocalPictureColours provides pictureColours.now, LocalShortcutLook provides shortcutLook?.now, LocalCoverGridSize provides coverGrid,

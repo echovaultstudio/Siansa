@@ -1,5 +1,6 @@
 package app.siansa.net
 
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.PictureStyle
@@ -44,6 +45,45 @@ class BeatsCoversTest {
         assertEquals("http://b/api/mixes/cover/k?size=300&name=0", BeatsCovers.url("http://b", BeatsCovers.idOf("api/mixes/cover/k")!!, 300))
     }
 
+    @Test fun aCoverIsAskedForAsACardShowsIt() {
+        val b = "http://beats.lan:8090"
+        val id = BeatsCovers.idOf(path, named = true)!!
+        assertTrue(BeatsCovers.canName(id))
+        // As it comes, and on a page: without its name.
+        assertEquals("$b/$path&size=300&name=0", BeatsCovers.url(b, id, 300))
+        assertEquals(id, BeatsCovers.drawn(id))
+        val glow = BeatsCovers.drawn(id, named = true, colour = "glow")
+        assertEquals("$b/$path&name=1&colour=glow&size=640", BeatsCovers.url(b, glow, 640))
+        val small = BeatsCovers.drawn(id, tiny = true, colour = "ff6b35-112233")
+        assertEquals("$b/$path&tiny=1&colour=ff6b35-112233&size=300&name=0", BeatsCovers.url(b, small, 150))
+        assertEquals("$b/api/mixes/cover/k?name=1&size=300", BeatsCovers.url(b, BeatsCovers.drawn(BeatsCovers.idOf("api/mixes/cover/k", named = true)!!, named = true), 300))
+        // Each is a cover of its own to the cover cache, and still Siansa Beats'.
+        assertEquals(3, setOf(id, glow, small).size)
+        assertTrue(BeatsCovers.handles(glow))
+    }
+
+    @Test fun aNameItCantWriteAndAnOlderSiansaBeats() {
+        // Letters its font hasn't: in colour, never with the name.
+        val other = BeatsCovers.idOf(path, named = false)!!
+        assertFalse(BeatsCovers.canName(other))
+        assertEquals(other, BeatsCovers.drawn(other, named = true))
+        assertTrue("colour=glow" in BeatsCovers.drawn(other, named = true, colour = "glow"))
+        assertFalse("name=1" in BeatsCovers.drawn(other, named = true, colour = "glow"))
+        // Before 1.4: only ever as it is.
+        val old = BeatsCovers.idOf(path)!!
+        assertFalse(BeatsCovers.canName(old))
+        assertEquals(old, BeatsCovers.drawn(old, named = true, tiny = true, colour = "glow"))
+        assertNull(BeatsCovers.idOf("$path#named"))
+    }
+
+    @Test fun itsNameIsOnTheCoverUnlessTheRowPutsItUnder() {
+        assertEquals(listOf(CardNames.ON, CardNames.UNDER), CardNames.forPicture(PictureStyle.BEATS))
+        assertEquals(CardNames.entries.toList(), CardNames.forPicture(PictureStyle.MOSAIC))
+        assertEquals(CardNames.ON, CardNames.AUTO.shown(PictureStyle.BEATS))
+        assertEquals(CardNames.UNDER, CardNames.UNDER.shown(PictureStyle.BEATS))
+        assertEquals(CardNames.AUTO, CardNames.AUTO.shown(PictureStyle.COVER))
+    }
+
     @Test fun theAppsKeyGoesOnlyWithAMixesCoverAtSiansaBeats() {
         assertTrue(BeatsCovers.isCover("http://beats.lan:8090/", "http://beats.lan:8090/api/mixes/cover/k?size=300"))
         assertFalse(BeatsCovers.isCover("http://beats.lan:8090", "http://beats.lan:8090/api/art/cover/1"))
@@ -58,6 +98,10 @@ class BeatsCoversTest {
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
         assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
+        // Cover rows too: an album's cover, or the mix's own.
+        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.BEATS), rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, beats = true).pictures)
+        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, PictureStyle.BEATS, beats = true).colour)
+        assertFalse(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.COVER_ROWS, null, beats = true).colour)
         // Kept and read back as any look is.
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS), PictureStyle.parse(PictureStyle.format(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS))))
     }

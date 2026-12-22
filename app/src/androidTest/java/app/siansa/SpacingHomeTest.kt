@@ -1,5 +1,8 @@
 package app.siansa
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -503,6 +506,26 @@ class SpacingHomeTest : SpacingCheck() {
             if (row.size == 3) assertEven("Cards: right margin", screen.right - row.last().right, Space.Page, 1.dp)
             row.zipWithNext { a, b -> b.left - a.right }.forEach { assertEven("Cards: the gap between them", it, Space.Small, 1.dp) }
         }
+    }
+
+    /** A mix's tile whose name Siansa Beats wrote on its cover: the line under it stands where a name would, and the name once. */
+    @Test fun aLineUnderACoverWithItsNameOnItKeepsTheTilesGap() {
+        val draw: app.siansa.ui.CoverDraw = { _, _, modifier, shape, _ -> androidx.compose.foundation.layout.Box(modifier.clip(shape).background(androidx.compose.ui.graphics.Color.DarkGray)) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.BEATS,
+                    app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.ON) {
+                    app.siansa.ui.HomeItemTile(app.siansa.ui.HomeItem("m1", "Velvet Undertow", "Calm ambient", mosaic = listOf("c1"), open = {},
+                        own = app.siansa.net.BeatsCovers.idOf("api/mixes/cover/k?user=max&v=1", named = true)))
+                }
+            }
+        }
+        val picture = compose.onNodeWithTag("cardPicture-cover", useUnmergedTree = true).getBoundsInRoot()
+        val line = compose.onNodeWithText("Calm ambient", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("Drawn cover: the gap over its line", line.top - picture.bottom, Space.Small, 1.dp)
+        // Said once, by the picture, and written nowhere by the app.
+        compose.onNodeWithContentDescription("Velvet Undertow", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Velvet Undertow", useUnmergedTree = true).assertDoesNotExist()
     }
 
     /** A row's Card colour: As Home and the six, in one grid of even columns; the lone last one keeps the width. */

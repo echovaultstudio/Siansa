@@ -44,8 +44,9 @@ page where it's switched:
 
 - **Loudness and DJ blends**: Playback (the loudness source; **DJ blends** under Crossfade & DJ blends).
 - **Home's mixes and Mix settings**: Mixes (**Home's mixes**: Siansa Beats or this phone). A row Siansa Beats fills
-  has one more **Pictures** look, **Siansa Beats**: each mix's own cover, drawn by Siansa Beats 0.85 or newer and
-  designed by its AI when one is set up. Every other look is made of the albums' covers.
+  has one more **Pictures** look, **Siansa Beats**: each mix's own cover, drawn by Siansa Beats from the mix's own
+  albums and artists, with its name on it in large letters (1.4 or newer; an older one draws plainer covers). Every
+  other look is made of the albums' covers. See [Arrange Home](home-and-mixes.md#arrange-home).
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
   by words**; **Moods in Flow**).
 - **Your listens**: Scrobbling (**Scrobble to Siansa Beats**). Other players and tools (Navidrome, Jellyfin, Pano
