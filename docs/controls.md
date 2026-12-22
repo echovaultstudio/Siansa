@@ -25,6 +25,8 @@ chip in Settings.
 
 ## The choice bar
 
+- Always a pill: the bar and the chosen choice in it are both fully round, on every page. `drawPill` draws no other shape,
+  and `ControlsPolicyTest` fails on a bar with any other corner.
 - The chosen pill glides to a new choice, front edge first (`rememberPillGlide`, `drawPill`), in one colour from edge
   to edge. A choice shows nothing of its own when pressed: the pill arriving is the answer.
 - A bar is as tall as its longest name needs, and every choice as tall as the tallest.
