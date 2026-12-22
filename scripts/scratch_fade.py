@@ -11,18 +11,32 @@ def sub(path, a, b, times=1):
     open(path, "w").write(text.replace(a, b))
 
 
+def wash(): sub(HERO, ".then(wash).testTag", ".testTag")
+def thin(): sub(HERO, "                .then(thinning),", "                ,")
+def grain(): sub(HERO, "                .then(grain),", "                ,")
+def shade(): sub(HERO, "Box(Modifier.fillMaxSize().background(shade))", "")
+def layer(): sub(HERO, "                    compositingStrategy = CompositingStrategy.Offscreen\n", "")
+def release(): sub(PIC, "is ArtistPicture.Release -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)", "is ArtistPicture.Release -> if (Build.VERSION.SDK_INT >= 99)")
+def few(): sub(WASH, "const val STEPS = 40", "const val STEPS = 6")
+def dev():
+    import subprocess
+    subprocess.run("git fetch -q --depth=1 origin dev && git rm -rq --cached app/src && rm -rf app/src && git checkout FETCH_HEAD -- app/src", shell=True, check=True)
+
+
+# What each takes out.
 VARIANTS = {
-    "base": lambda: None,
-    "nowash": lambda: sub(HERO, ".then(wash).testTag", ".testTag"),
-    "nothin": lambda: sub(HERO, "                .then(thinning),", "                ,"),
-    "nograin": lambda: sub(HERO, "                .then(grain),", "                ,"),
-    "noblur": lambda: sub(PIC, ".blur(48.dp)", ""),
-    "noshade": lambda: sub(HERO, "Box(Modifier.fillMaxSize().background(shade))", ""),
-    "intcolours": lambda: sub(WASH, "Build.VERSION.SDK_INT < Build.VERSION_CODES.Q", "Build.VERSION.SDK_INT < 99"),
-    "few": lambda: sub(WASH, "const val STEPS = 40", "const val STEPS = 6"),
-    "norelease": lambda: sub(PIC, "is ArtistPicture.Release -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)", "is ArtistPicture.Release -> if (Build.VERSION.SDK_INT >= 99)"),
-    "noscale": lambda: sub(PIC, ".graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }", ""),
+    "dev": [dev],
+    "none": [wash, thin, grain, shade, layer, release],
+    "onlywash": [thin, grain, shade, layer, release],
+    "onlythin": [wash, grain, shade, release],
+    "onlygrain": [wash, thin, shade, layer, release],
+    "onlyshade": [wash, thin, grain, layer, release],
+    "onlyrelease": [wash, thin, grain, shade, layer],
+    "nothin": [thin, layer],
+    "few": [few],
+    "nowashgrain": [wash, grain],
 }
-VARIANTS[sys.argv[1]]()
+for part in VARIANTS[sys.argv[1]]:
+    part()
 sub("app/src/androidTest/java/app/siansa/AppTourTest.kt", "    private fun step(name: String, block: () -> Unit) {\n",
     "    private fun step(name: String, block: () -> Unit) {\n        if (!name.startsWith(\"artist\")) return\n")

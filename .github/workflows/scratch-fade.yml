@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [base, nowash, nothin, nograin, noblur, noshade, intcolours, few, norelease, noscale]
+        variant: [dev, none, onlywash, onlythin, onlygrain, onlyshade, onlyrelease, nothin, few, nowashgrain]
     steps:
       # The emulator needs ~7.5 GB for its storage; the runner image leaves too little free.
       - name: Free disk space
@@ -43,6 +43,9 @@ jobs:
 
       - name: Start Navidrome with the test library
         run: scripts/test-server.sh
+
+      - name: Build (the library mirrors can turn a download away)
+        run: for i in 1 2 3; do gradle -q :app:assembleDebug :app:assembleDebugAndroidTest :app:checkDebugAndroidTestDuplicateClasses && exit 0; sleep 60; done; exit 1
 
       - name: Enable KVM
         # GitHub's machines need it opened up; your own runner's user is in the kvm group instead.
