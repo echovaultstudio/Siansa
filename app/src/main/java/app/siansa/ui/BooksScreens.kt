@@ -151,13 +151,15 @@ internal fun BookPageHeader(
     position: BookPosition?,
     // For the title: the page fades it out as it goes under the title bar, and reads where it is.
     titleModifier: Modifier = Modifier,
+    // How much of the page's colour is left as it scrolls ([pageWash]).
+    there: () -> Float = ALL_THERE,
     actions: @Composable () -> Unit,
 ) {
     val width = LocalConfiguration.current.screenWidthDp
     Column(
         Modifier
             .fillMaxWidth()
-            .softFade(color, surface)
+            .then(remember(color, surface, there) { Modifier.pageWash(color, surface, there) })
             .statusBarsPadding()
             .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
     ) {
@@ -187,6 +189,8 @@ internal fun BookPageHeader(
         actions()
     }
 }
+
+private val ALL_THERE = { 1f }
 
 /** Audiobookshelf's description of the book or podcast: a few lines, the rest a tap away. */
 @Composable
@@ -330,6 +334,8 @@ fun BookScreen(nav: NavController, id: String) {
             ?: titleBarAlpha(scrolled, headerPx)
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
+    val there = remember(headerPx) { { 1f - smooth((scrolled / headerPx).coerceIn(0f, 1f)) } }
+    val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, there(), statusPx + barPx / 2f, scrolled, density.density, barStep)
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
         GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LoadBox(page, Modifier) { b ->
@@ -353,6 +359,7 @@ fun BookScreen(nav: NavController, id: String) {
                             titleModifier = Modifier
                                 .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                 .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
+                            there = there,
                         ) {
                             // Dynamic colours: Play in the cover's colour, as an album's (books and podcasts too).
                             androidx.compose.runtime.CompositionLocalProvider(
@@ -407,7 +414,7 @@ fun BookScreen(nav: NavController, id: String) {
             }
         }
         // No Play up here: the bar is the back arrow and the title.
-        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
+        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
             // The pin: the book in Home's Shortcuts.
             book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
         })

@@ -38,8 +38,8 @@ open its page.
 
 ## A book's page
 
-Laid out like an album's page: the cover's colours fade down behind the cover (a portrait for a book, a square for a
-podcast), then the title, the author, and a line with the narrator, series, genres, year and length (or the number of
+Laid out like an album's page: the cover (a portrait for a book, a square for a podcast) with its colours fading
+down behind it, the words and the buttons, then the title, the author, and a line with the narrator, series, genres, year and length (or the number of
 episodes for a podcast). Audiobookshelf's description follows, folded to a few lines: tap it for the rest. Under it,
 how far you are, with a bar and how much is left; on a podcast that's the episode you're on.
 

@@ -110,6 +110,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.lerp
 import app.siansa.ui.pageBottomColor
+import androidx.compose.foundation.layout.Spacer
+import app.siansa.ui.pageWash
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material.icons.rounded.Delete
 import org.junit.Rule
@@ -1990,6 +1992,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            },
+            // The colour behind an album's, a playlist's or a book's page: from its top, behind the title and the buttons and on
+            // under the first songs, with no edge where the page's head ends. A brown, a deep red and a pale grey cover.
+            Scene("page_wash") {
+                val surface = MaterialTheme.colorScheme.surface
+                Row(Modifier.fillMaxWidth().height(720.dp).background(surface).clipToBounds()) {
+                    listOf(Color(0xFF765014), Color(0xFF5C0E1B), Color(0xFFA0A0A6)).forEach { colour ->
+                        Column(Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth().pageWash(colour, surface) { 1f }.height(560.dp).padding(horizontal = Space.Small)) {
+                                Spacer(Modifier.height(360.dp))  // spacing: exact (the cover's room)
+                                Text("Supercalifragilistic", maxLines = 1)
+                                Text("Album · 2007", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            repeat(3) { Text("Song ${it + 1}", Modifier.padding(horizontal = Space.Small, vertical = Space.Page)) }
                         }
                     }
                 }
