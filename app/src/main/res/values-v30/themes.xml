@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app draws beside a camera cut-out on any side, the only choice from Android 15 on. -->
+    <style name="Theme.Siansa" parent="Theme.Siansa.Bars">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

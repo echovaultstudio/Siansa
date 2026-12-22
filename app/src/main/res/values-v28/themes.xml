@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app also draws beside a camera cut-out at the top or bottom of the phone. -->
+    <style name="Theme.Siansa" parent="Theme.Siansa.Bars">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

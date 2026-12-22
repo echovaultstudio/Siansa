@@ -5,13 +5,11 @@ import app.siansa.data.cover
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.Configuration
 import app.siansa.pairing.PhonePairing
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,13 +34,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.SiansaRoot
 import app.siansa.ui.SiansaTheme
+import app.siansa.ui.drawEdgeToEdge
 import app.siansa.ui.isDark
 import app.siansa.ui.themeChoiceOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The phone's own light or dark until the app's is known, a moment later.
+        val phoneIsLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+        window.drawEdgeToEdge(lightStatus = phoneIsLight, lightNavigation = phoneIsLight)
         val graph = (application as SiansaApp).graph
         graph.player.connect()
         // Setting up the TV app from its QR code (issues #860, #1710).
@@ -61,9 +62,7 @@ class MainActivity : ComponentActivity() {
             // The status and navigation bar icons follow the app's light or dark, not only the phone's; on a black
             // top bar they're light (issue #681).
             LaunchedEffect(dark, topBar) {
-                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                val top = if (topBar == TopBarStyle.BLACK) SystemBarStyle.dark(Color.TRANSPARENT) else style
-                enableEdgeToEdge(statusBarStyle = top, navigationBarStyle = style)
+                window.drawEdgeToEdge(lightStatus = !dark && topBar != TopBarStyle.BLACK, lightNavigation = !dark)
                 val bars = WindowInsetsControllerCompat(window, window.decorView)
                 if (topBar == TopBarStyle.HIDDEN) {
                     bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

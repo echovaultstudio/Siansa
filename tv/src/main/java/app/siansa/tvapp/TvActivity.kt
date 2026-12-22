@@ -27,6 +27,7 @@ import app.siansa.playback.PassthroughRenderer
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.ThemeMode
+import app.siansa.ui.drawEdgeToEdge
 import app.siansa.ui.themeChoiceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,8 @@ class TvActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // As on the phone, and as Android 15 does by itself; always dark, so any bar's icons are light.
+        window.drawEdgeToEdge(lightStatus = false, lightNavigation = false)
         val graph = (application as SiansaApp).graph
         graph.player.connect()
         searches.value = queryOf(intent)
