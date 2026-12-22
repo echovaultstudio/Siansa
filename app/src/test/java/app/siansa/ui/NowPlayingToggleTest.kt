@@ -14,7 +14,7 @@ class NowPlayingToggleTest {
 
     @Test fun noNowPlayingLabelInLists() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
-        for (name in listOf("PlayerScreen.kt", "CollectionPage.kt")) {
+        for (name in listOf("PlayerScreen.kt", "PlayerQueue.kt", "CollectionPage.kt")) {
             val code = File(ui, name).readText()
             assertFalse("$name still writes \"Now playing\" under the song playing now", code.contains("listOfNotNull(\"Now playing\""))
         }

@@ -292,15 +292,16 @@ class AppTourTest {
                 chip("Your listening")
                 idle(800)
                 shot("14b-your-listening-list")
-                // "Time machine" is also a filter chip above the list: open the entry by its own subtitle.
-                tapRow("Your listening · Any month or year")
+                // The Time Machine is a part of the Portal: picked from the bar at its top.
+                tab("Portal")
+                compose.onAllNodesWithTag("portalPanel-time").onFirst().performClick()
                 waitText("Whole year")
                 idle(2500)
                 shot("14c-time-machine")
                 click("Whole year")
                 idle(2500)
                 shot("14d-time-machine-year")
-                back()
+                tab("Home")
             }
             // Discover (issue #1616): part of Search, from the pill at the end of the search box.
             step("discover") {

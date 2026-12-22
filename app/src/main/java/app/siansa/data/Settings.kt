@@ -584,6 +584,8 @@ private fun decode(value: String): String = runCatching { URLDecoder.decode(valu
 /** The store for AudioMuse, the AI service and Audiobookshelf, shared by every user and server (issue #416). */
 private const val CONNECTIONS = "connections"
 private const val SEEDED = "seeded"
+private const val PORTAL_ROWS = "home_portal_rows"
+private const val PORTAL_DAILY = "home_portal_daily"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
 // Siansa Beats' address and key (beats_url, beats_key) are only ever in the shared store: they came after #416.
 
@@ -602,8 +604,29 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             edit.apply()
         }
     }
-    private val _state = MutableStateFlow(load())
+    private val _state = MutableStateFlow(load().let(::portalRowsOnce))
     val state: StateFlow<AppSettings> = _state.asStateFlow()
+
+    /**
+     * The Portal's rows leave Home once ([HomeSection.withPortalRows]): its parts start hidden. Noted in the settings,
+     * so a row pinned back stays.
+     */
+    private fun portalRowsOnce(read: AppSettings): AppSettings {
+        if (prefs.getBoolean(PORTAL_ROWS, false)) return read
+        val hidden = HomeSection.withPortalRows(read.homeHidden)
+        prefs.edit().putBoolean(PORTAL_ROWS, true).putString("home_hidden", HomeSection.formatHidden(hidden)).apply()
+        return read.copy(homeHidden = hidden)
+    }
+
+    /**
+     * Siansa Beats' daily mixes leave Home for the Portal ([HomeSection.DAILY]), once: the first time the phone app has
+     * a Siansa Beats that makes the Portal, whenever that is. Pinned back, they stay. The TV has no Portal, so it never asks this.
+     */
+    fun dailyMixesToPortal() {
+        if (prefs.getBoolean(PORTAL_DAILY, false)) return
+        prefs.edit().putBoolean(PORTAL_DAILY, true).apply()
+        setHomeHidden(_state.value.homeHidden + HomeSection.DAILY)
+    }
 
     init {
         // The Bad blend button's switch, where playback looks for it (it notes a blend only while the button is on).

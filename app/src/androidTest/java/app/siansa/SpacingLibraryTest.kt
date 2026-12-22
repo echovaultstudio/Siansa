@@ -188,31 +188,28 @@ class SpacingLibraryTest : SpacingCheck() {
         }
     }
 
-    /** A page's head under the dock: its details, and New picks under them, centred on the dock, as Play is. */
+    /** A page's head over the dock: its details centred on it, as Play is; New picks right of Play, in Similar's place. */
     @Test fun pageHeadIsCentredOnTheDock() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
                     androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            app.siansa.ui.CollectionByline(null, null, null, "Album · 2021")
+                            app.siansa.ui.CollectionByline(null, null, null, "Made for you · 30 songs")
                         }
-                        app.siansa.ui.PicksRow("Made for you · 30 songs", onNewPicks = {})
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
                     }
                 }
             }
         }
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
         val middle = (play.left + play.right) / 2
-        val details = compose.onAllNodesWithTag("collectionDetails")
-        val album = details[0].getBoundsInRoot()
-        assertEven("The details under Play's middle", (album.left + album.right) / 2, middle, 1.dp)
-        val picks = details[1].getBoundsInRoot()
+        val details = compose.onNodeWithTag("collectionDetails").getBoundsInRoot()
+        assertEven("The details over Play's middle", (details.left + details.right) / 2, middle, 1.dp)
+        assertTrue("The details over the dock", details.bottom <= play.top + 0.5.dp)
         val newPicks = compose.onNodeWithTag("newPicks").getBoundsInRoot()
-        assertEven("A mix's details under Play's middle", (picks.left + picks.right) / 2, middle, 1.dp)
-        assertEven("New picks under Play's middle", (newPicks.left + newPicks.right) / 2, middle, 1.dp)
-        assertTrue("New picks under the details", newPicks.top >= picks.bottom - 0.5.dp)
+        assertTrue("New picks right of Play", newPicks.left >= play.right - 0.5.dp)
+        assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
     }
 
     /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
@@ -850,12 +847,11 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A genre's page: nothing on its cover; under it one row with the song count at the page
-     * margin and the heart beside the radio at the right margin, the heart level with the radio; and once that row has
-     * scrolled under the title bar, the bar has neither (no Play and no heart up there), only the
-     * genre's name in its middle.
+     * A genre's page: nothing on its cover; under it the song count, centred, then the dock: + at the left, the heart
+     * beside Play, Play (its radio) in the middle of the screen; and once that has scrolled under the title bar, the bar
+     * has neither (no Play and no heart up there), only the genre's name in its middle.
      */
-    @Test fun aGenresRadioSitsBesideItsHeartAndNeitherGoesToTheBar() {
+    @Test fun aGenresPlayIsInTheDockAndNeitherGoesToTheBar() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val songs = (1..40).map { app.siansa.data.Song(id = "g-$it", title = "Song $it", artist = "Artist", album = "Album") }
         compose.setContent {
@@ -872,15 +868,11 @@ class SpacingLibraryTest : SpacingCheck() {
                         color = androidx.compose.ui.graphics.Color(0xFF7A1F2B),
                         songs = songs,
                         cover = { m -> Box(m.background(androidx.compose.ui.graphics.Color.Gray).testTag("genreCover")) },
-                        header = { },
+                        header = { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") },
                         showTitle = false,
                         playAs = { },
                         radioColour = androidx.compose.ui.graphics.Color(0xFFE53935),
-                        radioRow = {
-                            Box(Modifier.weight(1f)) { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") }
-                            Box(Modifier.size(Space.Section).testTag("pageHeartStandIn"))
-                            androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Small))
-                        },
+                        rowExtras = { Box(Modifier.size(Space.Section).testTag("pageHeartStandIn")) },
                     )
                 }
             }
@@ -890,13 +882,14 @@ class SpacingLibraryTest : SpacingCheck() {
         val radio = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
         val heart = compose.onNodeWithTag("pageHeartStandIn").getBoundsInRoot()
         val screen = compose.onRoot().getBoundsInRoot()
-        assertTrue("The radio under the cover, not on it: $radio, cover $cover", radio.top >= cover.bottom)
-        assertEven("The radio at the page margin", screen.right - radio.right, Space.Page, 1.dp)
-        assertEven("The heart a step left of the radio", radio.left - heart.right, Space.Small, 1.dp)
-        assertEven("The heart level with the radio", (heart.top + heart.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
         val count = compose.onNodeWithText("2,000 songs").getBoundsInRoot()
-        assertEven("The count at the page margin", count.left - screen.left, Space.Page, 1.dp)
-        assertEven("The count level with the radio", (count.top + count.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        assertTrue("The count under the cover", count.top >= cover.bottom)
+        assertTrue("The dock under the count", radio.top >= count.bottom - 0.5.dp)
+        assertEven("Play in the middle of the screen", (radio.left + radio.right) / 2, (screen.left + screen.right) / 2, 1.dp)
+        assertTrue("+, the heart, then Play", plus.right <= heart.left + 0.5.dp && heart.right <= radio.left + 0.5.dp)
+        assertEven("The heart level with Play", (heart.top + heart.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        assertEven("The count over Play's middle", (count.left + count.right) / 2, (radio.left + radio.right) / 2, 1.dp)
         compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(20)
         compose.waitForIdle()
         compose.onAllNodesWithTag("barPlayButton").assertCountEquals(0)

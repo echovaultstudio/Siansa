@@ -86,6 +86,8 @@ internal fun PageActions(
     onDownload: () -> Unit,
     onQueue: () -> Unit,
     onPlaylist: () -> Unit,
+    // False for a list too long to take whole (a genre): no Download, Add to queue or Add to playlist.
+    wholeList: Boolean = true,
     extras: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small).testTag("pageActions")) {
@@ -106,13 +108,15 @@ internal fun PageActions(
             if (pinned) ActionLine(Icons.Rounded.PushPin, "Pinned to Home", "Tap to take it out of Shortcuts", tag = "pagePin", accent = true, onClick = onPin)
             else ActionLine(Icons.Outlined.PushPin, "Pin to Home", "Puts it in Home's Shortcuts", tag = "pagePin", onClick = onPin)
         }
-        if (download != null) when {
+        if (wholeList && download != null) when {
             !download.chosen -> ActionLine(Icons.Outlined.ArrowCircleDown, "Download", "For listening without a connection", tag = "pageDownload", onClick = onDownload)
             download.all -> ActionLine(Icons.Rounded.DownloadForOffline, "Downloaded", "${songsWord(download.total)} on this phone. Tap to remove.", tag = "pageDownload", accent = true, onClick = onDownload)
             else -> ActionLine(null, "Downloading", "${download.done} of ${download.total}. Tap to remove.", tag = "pageDownload", progress = download.done.toFloat() / download.total.coerceAtLeast(1), onClick = onDownload)
         }
-        ActionLine(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue", tag = "pageQueue", onClick = onQueue)
-        ActionLine(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist", tag = "pagePlaylist", more = true, onClick = onPlaylist)
+        if (wholeList) {
+            ActionLine(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue", tag = "pageQueue", onClick = onQueue)
+            ActionLine(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist", tag = "pagePlaylist", more = true, onClick = onPlaylist)
+        }
         extras()
     }
 }
@@ -147,6 +151,8 @@ internal fun PageActionsSheet(
     onDismiss: () -> Unit,
     roundCover: Boolean = false,
     logTag: String = "Page",
+    // False for a genre: only Pin to Home (see [PageActions]).
+    wholeList: Boolean = true,
     extras: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
 ) {
     val graph = LocalGraph.current
@@ -198,6 +204,7 @@ internal fun PageActionsSheet(
             },
             onPlaylist = { picking = true },
             extras = { extras(onDismiss) },
+            wholeList = wholeList,
         )
     }
 }

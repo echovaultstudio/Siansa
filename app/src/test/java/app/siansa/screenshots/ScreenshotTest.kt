@@ -243,6 +243,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The tabs along the bottom, on the bar's fade (light mode, issue #699).
+            // The Portal's Your Sound: its top, where you're heading, the sound map and the charts, with long names.
+            Scene("portal_your_sound") {
+                fun mix(id: String, name: String) = app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, listOf("Deep House"), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
+                val sides = listOf("Late-night deep house" to 0.62, "Slow and unhurried ambient mornings, played on weekdays" to 0.38)
+                    .mapIndexed { i, (name, share) -> app.siansa.net.BeatsPortal.Side(mix("side-${i + 1}", name), share, 122.0, "Weekday nights", 0.2f + 0.2f * i, 0.3f) }
+                val dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f + (n % 2) * 0.6f + (n * 7 % 10) * 0.02f, 0.15f + (n % 3) * 0.3f + (n * 3 % 10) * 0.014f, n % 2) }
+                app.siansa.ui.YourSoundSample(
+                    app.siansa.net.BeatsPortal.Portal(
+                        app.siansa.net.BeatsPortal.Stretch.DAYS_90, 7614, sides,
+                        app.siansa.net.BeatsPortal.Heading("Faster, more energy, darker", 118.2 to 127.9, 0.4 to 0.62, 0.6 to 0.41, mix("next", "Next steps")),
+                        emptyList(), null, emptyList(),
+                        listOf("Deep House" to 0.31, "Experimental Electronic Soundscapes" to 0.15)
+                            .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way")) },
+                        dots, 0.4f to 0.5f, 0.7f to 0.3f, 0L,
+                    ),
+                )
+            },
             Scene("bottom_tabs") {
                 Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
                     BottomTabs(NavTab.default, "home") {}
@@ -342,7 +359,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Column(Modifier.fillMaxWidth().height(560.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             app.siansa.ui.PlayerInfoPanes(
                                 app.siansa.ui.ArtistInfo(
-                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
+                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 releases · 112 songs in your library",
                                     biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
                                 ),
                                 app.siansa.ui.SongInfo(
@@ -2255,8 +2272,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.GridSizeChips(6, Modifier.padding(Space.Page)) {}
                 }
             },
-            // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; and the line under a
-            // drawn cover with its heart and New picks, the same on radios, mood playlists and cards.
+            // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; a radio's details and its
+            // dock, the heart left of Play and New picks right of it (the same on mood playlists and cards); and a genre's
+            // dock, Play in its colour in the middle, the heart beside it.
             Scene("song_sort_and_picks") {
                 Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     // In a page's head under the dock: the details centred, the sort (the list's) at the left.
@@ -2265,8 +2283,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.CollectionByline(null, null, null, "Playlist · 100 songs · 6:41:38")
                             Box(Modifier.fillMaxWidth()) { app.siansa.ui.SongSortPicker(app.siansa.data.ListSort.DEFAULT, "Playlist order") {} }
                         }
-                        app.siansa.ui.PicksRow("Made for you · supercalifragilistic expialidocious sounds · 30 songs", onNewPicks = {})
-                        app.siansa.ui.PicksRow("Your card · 30 songs", onNewPicks = null)
+                        app.siansa.ui.CollectionByline(null, null, null, "Made for you · supercalifragilistic expialidocious sounds · 30 songs")
+                        // A radio's dock: the heart left of Play, New picks right of it.
+                        app.siansa.ui.ActionButtons(
+                            enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
+                        )
+                        app.siansa.ui.PlayDock(
+                            onPlus = {},
+                            heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
+                            play = { app.siansa.ui.BigRadioButton(Color(0xFFB0203A), enabled = true) {} },
+                        )
                     }
                 }
             },
