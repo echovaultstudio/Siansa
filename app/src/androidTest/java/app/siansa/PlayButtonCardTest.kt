@@ -34,7 +34,7 @@ class PlayButtonCardTest {
         }
         compose.onNodeWithText("Recently added").performClick()
         assertEquals("a tap on the name opens the row", 1 to 0, opened to played)
-        compose.onNodeWithTag("wideCardPlay").performClick()
+        compose.onNodeWithTag("wideCardPlay", useUnmergedTree = true).performClick()
         assertEquals("a tap on ▶ plays", 1 to 1, opened to played)
     }
 

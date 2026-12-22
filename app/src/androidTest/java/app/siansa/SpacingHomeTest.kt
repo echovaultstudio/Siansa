@@ -317,7 +317,7 @@ class SpacingHomeTest : SpacingCheck() {
         compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.BANNER, "now", "For now", items) } } }
         val screen = compose.onRoot().getBoundsInRoot()
         val hero = compose.onNodeWithTag("homeHero").getBoundsInRoot()
-        val play = compose.onNodeWithTag("homeHeroPlay").getBoundsInRoot()
+        val play = compose.onNodeWithTag("homeHeroPlay", useUnmergedTree = true).getBoundsInRoot()
         val rows = compose.onAllNodesWithTag("homeHeroRow").fetchSemanticsNodes().map { it.boundsInRoot }
         assertEquals(3, rows.size)
         assertEven("The hero's left margin is the page margin", hero.left - screen.left, Space.Page, 1.dp)
@@ -413,7 +413,7 @@ class SpacingHomeTest : SpacingCheck() {
         compose.setContent { SiansaTheme { Column { app.siansa.ui.WideCard(item, Modifier.padding(horizontal = Space.Page), onPlay = {}) } } }
         val box = compose.onNodeWithTag("wideCard").getBoundsInRoot()
         val name = compose.onNode(hasText("Shuffle it"), useUnmergedTree = true).getBoundsInRoot()
-        val play = compose.onNodeWithTag("wideCardPlay").getBoundsInRoot()
+        val play = compose.onNodeWithTag("wideCardPlay", useUnmergedTree = true).getBoundsInRoot()
         assertEven("The name sits a step from the square picture", name.left - box.left - (box.bottom - box.top), Space.Medium, 1.dp)
         assertEven("Play is in the middle of the card's height", play.top - box.top, box.bottom - play.bottom, 1.dp)
         assertTrue("Play is big enough to tap", play.bottom - play.top >= 47.dp)
