@@ -44,6 +44,20 @@ class NameFadeTest {
         }
     }
 
+    /** The fade's shape in numbers of its own: each of its seven shades and a point half way between two of them. */
+    @Test fun itHasTheShapeItAlwaysHad() {
+        val shape = listOf(
+            0f to 0f, 0.075f to 0.04f, 0.15f to 0.08f, 0.225f to 0.165f, 0.3f to 0.25f, 0.39f to 0.375f, 0.48f to 0.5f,
+            0.57f to 0.62f, 0.66f to 0.74f, 0.75f to 0.82f, 0.84f to 0.9f, 0.92f to 0.93f, 1f to 0.96f,
+        )
+        for ((down, share) in shape) assertEquals("at $down", share, nameShade(down), 1e-4f)
+        // And drawn: how much of the white is left in the red, over which the shade's own red is 58.
+        val rows = rows(1000)
+        for ((down, share) in shape.drop(1).dropLast(1)) {
+            assertEquals("drawn at $down", 255f - 197f * share, android.graphics.Color.red(rows[(down * 1000).toInt()]).toFloat(), 2f)
+        }
+    }
+
     @Test fun itOnlyGetsDeeper() {
         val shades = (0..1000).map { nameShade(it / 1000f) }
         assertEquals(0f, shades.first(), 0f)
