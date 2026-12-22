@@ -483,7 +483,7 @@ fun VibeScreen(nav: NavController, id: String) {
         // Rename or delete the vibe (issue #369).
         actions = {
             if (vibe != null) Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Color.White) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = {

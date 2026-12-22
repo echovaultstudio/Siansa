@@ -93,6 +93,11 @@ object CoverToneStore {
 
     fun get(coverId: String): CoverTones? = tones[key(coverId)]
 
+    /** Drops what's kept for a cover that turned out to be the server's stand-in. */
+    fun forget(coverId: String) {
+        if (tones.remove(key(coverId)) != null) saveSoon()
+    }
+
     fun has(coverId: String?): Boolean = coverId != null && tones.containsKey(key(coverId))
 
     /** Reads the kept colours (once, at start). */
@@ -110,13 +115,21 @@ object CoverToneStore {
 
     fun put(coverId: String, t: CoverTones) {
         if (t.seed == null) return
-        if (tones.put(key(coverId), t) == t) return
-        if (!dirty) {
-            dirty = true
-            scope.launch {
-                delay(SAVE_AFTER_MS)
-                save()
-            }
+        // The server's stand-in for a picture it doesn't have (an artist's star) has no colours worth keeping.
+        if (app.siansa.covers.StandIns.dueIn(key(coverId)) != null) {
+            forget(coverId)
+            return
+        }
+        if (tones.put(key(coverId), t) != t) saveSoon()
+    }
+
+    /** Keeps the colours as they are now on the phone, a moment later: a list scrolled past is one write, not one a cover. */
+    private fun saveSoon() {
+        if (dirty) return
+        dirty = true
+        scope.launch {
+            delay(saveAfterMs)
+            save()
         }
     }
 
@@ -170,7 +183,8 @@ object CoverToneStore {
         }.getOrNull()?.takeIf { it.seed != null }
     }
 
-    private const val SAVE_AFTER_MS = 5_000L
+    /** How long after a change the colours are written, so many covers are one write (the tests don't wait as long). */
+    @Volatile internal var saveAfterMs = 5_000L
 }
 
 /**
