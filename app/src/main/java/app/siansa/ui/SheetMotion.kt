@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,16 +110,20 @@ fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playe
 fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx
 
 /**
- * The player card at [progress]: where it is, how solid, and its corners ([cornerMaxPx] at most).
+ * The player card's outline at [progress], its corners [cornerMaxPx] at most.
  *
  * All four corners round, though only the top two are ever seen: a corner is never bigger than the way left to go, so
  * the bottom two are below the screen's edge until they're square. Rounding only the top makes the outline a path, which
  * a layer can't clip to by itself before Android 13: Compose clips by hand there, and in 1.7 it dropped the card's
  * drawing as the corners changed. Now playing was open and took every touch, but couldn't be seen (issue #1883).
  */
+internal fun sheetShape(progress: Float, heightPx: Float, cornerMaxPx: Float): Shape =
+    RoundedCornerShape(sheetCornerPx(progress, heightPx, cornerMaxPx))
+
+/** The player card at [progress]: where it is, how solid, and its outline ([sheetShape]). */
 internal fun GraphicsLayerScope.sheetCard(progress: Float, cornerMaxPx: Float) {
     translationY = sheetSlidePx(progress, size.height)
     alpha = sheetAlpha(progress)
-    shape = RoundedCornerShape(sheetCornerPx(progress, size.height, cornerMaxPx))
+    shape = sheetShape(progress, size.height, cornerMaxPx)
     clip = true
 }
