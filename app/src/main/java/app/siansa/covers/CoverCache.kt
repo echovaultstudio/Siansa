@@ -97,6 +97,9 @@ class KeepRealCovers : CacheStrategy {
         networkResponse: NetworkResponse,
         options: Options,
     ): CacheStrategy.WriteResult {
+        // A failure is never kept: a cover the server doesn't have yet (Emby and Jellyfin answer 404) is asked for again
+        // next time, so one added later shows. Coil's own rule keeps a 404 since 3.5.
+        if (!keptOnDisk(networkResponse.code)) return CacheStrategy.WriteResult.DISABLED
         val headers = networkResponse.headers
         if (networkResponse.code in 200..299 && StandIns.isStandIn(networkRequest.url, headers["Cache-Control"], headers["ETag"])) {
             options.diskCacheKey?.let { key ->
@@ -112,6 +115,12 @@ class KeepRealCovers : CacheStrategy {
         return CacheStrategy.DEFAULT.write(cacheResponse, networkRequest, networkResponse, options)
     }
 }
+
+/**
+ * Whether an answer with this status may touch what's kept on disk: a picture (2xx), or "not changed" (304), which
+ * only confirms the picture already kept. Never a failure.
+ */
+internal fun keptOnDisk(code: Int): Boolean = code in 200..299 || code == 304
 
 /**
  * The server's version (`ETag`) of each kept cover whose id carries none (`al-<id>`, `ar-<id>`): what Sync all sends
