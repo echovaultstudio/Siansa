@@ -53,6 +53,32 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Title to ranges", ranges.top - title.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
     }
 
+    /** Your Sound's cards: one even gap between your sides, the same room at both edges, and the cover of Next steps level with its numbers. */
+    @Test fun yourSoundsCardsAreEvenlySpaced() {
+        fun mix(id: String) = app.siansa.net.BeatsMixes.BeatsMix(id, "Lively mix", "", false, listOf("Drum n Bass", "UK Garage"), emptyList(), 0.5, listOf("s1"), 1)
+        fun record(id: String) = app.siansa.ui.CrateRecord(id, "Lively mix", "Faster, mostly new to you", listOf("a"), emptyList(), onOpen = {}, onPlay = {})
+        val sides = (1..3).map { app.siansa.net.BeatsPortal.Side(mix("side-$it"), 0.3, 173.0, "Weekday afternoons", 0f, 0f, 0.6) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    Column(Modifier.fillMaxSize()) {
+                        app.siansa.ui.HeadingCard("Where you're heading", app.siansa.net.BeatsPortal.Heading("Faster", 118.0 to 128.0, 0.4 to 0.6, 0.6 to 0.4, mix("next")), record("next"), pin = null)
+                        app.siansa.ui.SideCards(sides, sides.map { record(it.mix.id) })
+                    }
+                }
+            }
+        }
+        val page = compose.onRoot().getBoundsInRoot()
+        val cards = compose.onAllNodesWithTag("portalSide").let { all -> (0..2).map { all[it].getBoundsInRoot() } }
+        for (card in cards + compose.onNodeWithTag("portalHeading").getBoundsInRoot()) assertEven("Edges", card.left - page.left, page.right - card.right, tolerance = 1.dp)
+        assertEven("Between sides", cards[1].top - cards[0].bottom, cards[2].top - cards[1].bottom, tolerance = 1.dp)
+        assertEquals(app.siansa.ui.Space.Small.value, (cards[1].top - cards[0].bottom).value, 1f)
+        val cover = compose.onNodeWithTag("portalHeadingCover", useUnmergedTree = true).getBoundsInRoot()
+        val tempo = compose.onNodeWithText("Tempo", useUnmergedTree = true).getBoundsInRoot()
+        val mood = compose.onNodeWithText("60% → 40%", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("The numbers beside the cover", tempo.top - cover.top, cover.bottom - mood.bottom)
+    }
+
     /**
      * Discover (issue #1600): the row of your artists, Map or List and the map are one even gap apart, and every server
      * chip is a finger high.

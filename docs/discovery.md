@@ -164,8 +164,10 @@ from the sound of one to the other. Choose how many songs. Play it, or save it a
 
 ## Portal
 
-The **Portal** tab holds what's yours to play, in three parts picked from the bar at its top: **Your Sound**,
-**Create a Vibe** (below, called Flow before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)).
+The **Portal** tab holds what's yours to play, in three parts: **Your Sound**, **Create a Vibe** (below, called Flow
+before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)). Their names are the page's title:
+swipe the page sideways for the next one, or tap its name. The names stay at the top while the page scrolls. A row that
+scrolls sideways keeps its own swipe; once it's at its end, a new swipe on it turns the page.
 
 ### Your Sound
 
@@ -174,17 +176,19 @@ the last **90 days**, the last **Year** or **All time**.
 
 - **Daily mixes**: Siansa Beats' Made for you.
 - **Where you're heading**: how the last 30 days differ from the time before them (tempo, energy, mood), and **Next
-  steps**, a mix one step further that way, mostly songs you've played little.
-- **Your sides**: the few kinds of music you play most, each a mix, with its share of your plays, its tempo and when
-  you mostly play it.
-- **Your sound map**: your most played songs as dots, songs that sound alike together, each in its side's colour. A
-  ring marks where all of it sits, a filled dot where the last 30 days do. Tap a side under the map to open its mix.
+  steps**, a mix one step further that way, mostly songs you've played little, with its cover and ▶.
+- **Your sides**: the few kinds of music you play most, a card for each: its share of your plays, its two main genres,
+  its tempo, its energy and when you mostly play it. Tap a card to open its mix, or ▶ to play it.
+- **Your sound map**: a circle for each of your sides, bigger the more you play it, sides that sound alike close
+  together. Tap a circle to see the songs you play most in it, under the map, and ▶ to play its mix. A song tapped
+  plays, and the side's mix goes on after it. The side you play most is picked to begin with.
 - **Then and now**: this month beside the same month a year ago.
 - **Forgotten favourites and your times**: songs you played a lot and then left alone, and the parts of the week you
   listen in most.
 - **Play from your charts**: your most played genres, each as a mix of it nearest your own sound.
 
-Each one opens as a mix page, with the same buttons as every mix: **+** has **Pin to Home**, Download, Add to queue
+Every mix here has the cover Siansa Beats drew for it, with its name on it (an older Siansa Beats' mixes have their albums'
+covers). Each one opens as a mix page, with the same buttons as every mix: **+** has **Pin to Home**, Download, Add to queue
 and Add to playlist. They're new each day and aren't saved to your music server.
 
 **The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily
@@ -196,7 +200,7 @@ are made from the stretch picked here; the daily mixes are the day's, whatever t
 Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: the **Made for you** row
 leaves Home once, when Siansa Beats 1.3 is first connected. **For now** and **More of you** stay on Home.
 
-**With other users shown** beside yours ([Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), a bar under the Portal's parts picks whose Your Sound
+**With other users shown** beside yours ([Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), a bar under the Portal's names picks whose Your Sound
 you see. Each part of theirs can be pinned to Home too, as a row named with whose it is ("Kids' sides"). With several
 users shown, a pinned part shows each of theirs in turn.
 

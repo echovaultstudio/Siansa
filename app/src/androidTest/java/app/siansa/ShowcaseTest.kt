@@ -423,9 +423,9 @@ class ShowcaseTest {
                 // The years before this one again (the phone kept only the latest plays), and no new song started
                 // meanwhile, which would cut them off once more.
                 writeHistory(past)
-                // A part of the Portal: picked from the bar at its top.
+                // A part of the Portal: its name is at the top, past the screen's edge on the first page.
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-time").onFirst().performClick()
+                compose.onAllNodesWithTag("portalPanel-time").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("timeMachineTitle").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithTag("month-0").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 idle(1500)

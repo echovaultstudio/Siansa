@@ -37,6 +37,22 @@ class PortalPartsTest {
         assertEquals(emptyList<String>(), portalPart(portal, HomeSection.MADE_FOR_YOU).map { it.first.id })
     }
 
+    @Test fun aSidesSongsAreItsMostPlayedOnesOnThisPhone() = kotlinx.coroutines.runBlocking {
+        val played = portal.copy(dots = (0 until 40).map { BeatsPortal.Dot(0f, 0f, it % 2, "s$it") } + BeatsPortal.Dot(0f, 0f, -1, "none"))
+        // Every third song isn't on the phone: the next ones take their places, and each side has at most three.
+        val songs = sideSongs(played) { ids -> ids.filter { it.drop(1).toInt() % 3 != 0 }.map { app.siansa.data.Song(id = it, title = it, artist = "") } }
+        assertEquals(listOf(listOf("s2", "s4", "s8"), listOf("s1", "s5", "s7")), songs.map { side -> side.map { it.id } })
+        assertEquals(listOf(emptyList<String>(), emptyList()), sideSongs(portal) { ids -> ids.map { app.siansa.data.Song(id = it, title = it, artist = "") } })
+        // A map needs sides, and songs enough to make them from.
+        assertTrue(played.mapped && !portal.mapped && !played.copy(sides = emptyList()).mapped)
+    }
+
+    @Test fun aSongFromTheMapGoesOnWithItsSidesMix() {
+        fun songs(vararg ids: String) = ids.map { app.siansa.data.Song(id = it, title = it, artist = "") }
+        assertEquals(listOf("b", "a", "c"), songThenMix(songs("b").first(), songs("a", "b", "c")).map { it.id })
+        assertEquals(listOf("z", "a"), songThenMix(songs("z").first(), songs("a")).map { it.id })
+    }
+
     @Test fun aPinShowsTheRowOfWhoseItIs() {
         assertEquals(HomeSection.PORTAL_SIDES, pinRow(HomeSection.PORTAL_SIDES, own = true))
         assertEquals(HomeSection.MADE_FOR_YOU, pinRow(HomeSection.MADE_FOR_YOU, own = true))

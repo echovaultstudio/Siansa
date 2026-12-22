@@ -357,7 +357,8 @@ fun ArrangeHomeSheet(
     picking?.let { section ->
         HomeLookDialog(
             section, HomeLook.of(section, looks[section], beats = section in holds),
-            beats = section in holds,
+            // The Portal's rows are Siansa Beats' mixes too.
+            beats = section in holds || section.portal,
             label = names[section] ?: section.label,
             linesShown = section !in noLines,
             onLinesShown = { onLinesShownChange(section, it) },

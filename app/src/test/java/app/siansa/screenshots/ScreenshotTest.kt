@@ -271,23 +271,34 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The tabs along the bottom, on the bar's fade (light mode, issue #699).
-            // The Portal's Your Sound: its top, where you're heading, the sound map and the charts, with long names.
-            Scene("portal_your_sound") {
-                fun mix(id: String, name: String) = app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, listOf("Deep House"), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
-                val sides = listOf("Late-night deep house" to 0.62, "Slow and unhurried ambient mornings, played on weekdays" to 0.38)
-                    .mapIndexed { i, (name, share) -> app.siansa.net.BeatsPortal.Side(mix("side-${i + 1}", name), share, 122.0, "Weekday nights", 0.2f + 0.2f * i, 0.3f) }
-                val dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f + (n % 2) * 0.6f + (n * 7 % 10) * 0.02f, 0.15f + (n % 3) * 0.3f + (n * 3 % 10) * 0.014f, n % 2) }
-                app.siansa.ui.YourSoundSample(
-                    app.siansa.net.BeatsPortal.Portal(
-                        app.siansa.net.BeatsPortal.Stretch.DAYS_90, 7614, sides,
-                        app.siansa.net.BeatsPortal.Heading("Faster, more energy, darker", 118.2 to 127.9, 0.4 to 0.62, 0.6 to 0.41, mix("next", "Next steps")),
-                        emptyList(), null, emptyList(),
-                        listOf("Deep House" to 0.31, "Experimental Electronic Soundscapes" to 0.15)
-                            .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way")) },
-                        dots, 0.4f to 0.5f, 0.7f to 0.3f, 0L,
-                    ),
-                )
+            // The Portal's names: on the first part, half way from the second to the Time Machine (dark in light mode too: the
+            // names over it are light, right up to its edge), and on it.
+            Scene("portal_names") {
+                Column {
+                    listOf(0 to 0f, 1 to 0.4f, 2 to 0f).forEach { (page, further) ->
+                        val dark = (page + further - 1f).coerceIn(0f, 1f)
+                        Box(Modifier.fillMaxWidth()) {
+                            Box(Modifier.matchParentSize().drawBehind { drawRect(Color(0xFF15131A), androidx.compose.ui.geometry.Offset(size.width * (1f - dark), 0f)) })
+                            app.siansa.ui.PortalTop(androidx.compose.foundation.pager.rememberPagerState(page, further) { 3 }) {}
+                        }
+                    }
+                }
             },
+            // The Portal's Your Sound: where you're heading and your sides under its names, with long names and with less known of a side.
+            Scene("portal_your_sound") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
+                }
+            },
+            // Its sound map: five circles by their share, none over another, long names under them; the picked one's songs; the charts.
+            Scene("portal_sound_map") {
+                val songs = listOf("Night Runner" to "Dorp", "An unbelievably long song title for a rainy evening drive" to "Sunshine Stereo", "Skyline Drive" to "Various Artists")
+                    .mapIndexed { i, (title, artist) -> app.siansa.data.Song(id = "u$i", title = title, artist = artist, coverArt = listOf("sea", "city", "pale")[i]) }
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    app.siansa.ui.SoundMapSample(PRETEND_PORTAL, songs, listOf("sea", "city", "pale"))
+                }
+            },
+            // The tabs along the bottom, on the bar's fade (light mode, issue #699).
             Scene("bottom_tabs") {
                 Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
                     BottomTabs(NavTab.default, "home") {}
@@ -2656,4 +2667,27 @@ private val PRETEND_COVERS: app.siansa.ui.CoverDraw = { id, _, modifier, shape, 
         drawCircle(sun, size.minDimension * 0.28f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.38f), colorFilter = filter)
         drawRect(land, androidx.compose.ui.geometry.Offset(0f, size.height * 0.62f), size.copy(height = size.height * 0.38f), colorFilter = filter)
     })
+}
+
+/** Your Sound as Siansa Beats would send it: five sides, one with a long name and long genres, one with nothing more known of it. */
+private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
+    fun mix(id: String, name: String, vararg genres: String) =
+        app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, genres.toList(), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
+    fun side(n: Int, mix: app.siansa.net.BeatsMixes.BeatsMix, share: Double, at: Pair<Float, Float>, tempo: Double?, energy: Double?, said: String) =
+        app.siansa.net.BeatsPortal.Side(mix.copy(id = "side-$n"), share, tempo, said, at.first, at.second, energy)
+    app.siansa.net.BeatsPortal.Portal(
+        app.siansa.net.BeatsPortal.Stretch.DAYS_90, 7614,
+        sides = listOf(
+            side(1, mix("", "Lively mix", "Drum n Bass", "UK Garage"), 0.53, 0.8f to 0.8f, 173.0, 0.62, "Weekday afternoons"),
+            side(2, mix("", "Slow and unhurried ambient mornings", "Alternative Rock", "Experimental Electronic Soundscapes"), 0.18, 0.2f to 0.75f, 141.0, null, "Weekday mornings"),
+            side(3, mix("", "Hushed mix", "Metalcore"), 0.18, 0.25f to 0.4f, 125.0, 0.36, ""),
+            side(4, mix("", "Gentle mix", "Folk", "Celtic"), 0.07, 0.6f to 0.2f, null, null, "Weekend evenings"),
+            side(5, mix("", "Shadowed mix"), 0.04, 0.9f to 0.35f, null, null, ""),
+        ),
+        heading = app.siansa.net.BeatsPortal.Heading("Faster, more energy, darker", 118.2 to 127.9, 0.4 to 0.62, 0.6 to 0.41, mix("next", "Next steps", "Deep House")),
+        thenNow = emptyList(), forgotten = null, times = emptyList(),
+        charts = listOf("Deep House" to 0.31, "Experimental Electronic Soundscapes" to 0.15)
+            .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way", genre)) },
+        dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f, 0.15f, n % 5, "s$n") }, all = 0.4f to 0.5f, lately = 0.7f to 0.3f, askedAt = 0L,
+    )
 }

@@ -147,6 +147,8 @@ internal fun HomeLookDialog(
     val style = app.siansa.data.LookVariant.shown(look, layout)
     // Only the choices that do something for this row as it's set. Your cards' row has its own few.
     val options = rowOptions(section, look, style, pictureStyle, beats, kind, cardNames)
+    // As the row shows it: Siansa Beats' covers on a row of its mixes left as it came.
+    val pictureShown = pictureStyle.shown(beats)
     val ownCards = onOpenSettings != null
     val contents: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("homeLookDialog")) {
@@ -156,7 +158,7 @@ internal fun HomeLookDialog(
                 Column(Modifier.weight(1f)) {
                     Text(label, style = TextStyles.Title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpenSettings == null) {
-                        Text(rowSummary(look, pictureStyle), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(rowSummary(look, pictureShown), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("rowSummary"))
                     }
                 }
@@ -259,15 +261,15 @@ internal fun HomeLookDialog(
             if (!ownCards) {
                 if (options.pictures.isNotEmpty()) {
                     lined = true
-                    ValueLine("Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
-                    if ("picture" in open) PictureChips(pictureStyle, "pictureStyle", options.pictures) { pictureStyle = it; onPicture(it) }
+                    ValueLine("Pictures", pictureShown.label, "picture" in open, "rowPicture") { toggle("picture") }
+                    if ("picture" in open) PictureChips(pictureShown, "pictureStyle", options.pictures) { pictureStyle = it; onPicture(it) }
                 }
                 if (options.names) {
                     if (lined) SheetRule()
                     lined = true
                     // On a cover Siansa Beats drew: on it or under it ([CardNames.forPicture]).
-                    val places = app.siansa.data.CardNames.forPicture(pictureStyle)
-                    val place = cardNames.shown(pictureStyle)
+                    val places = app.siansa.data.CardNames.forPicture(pictureShown)
+                    val place = cardNames.shown(pictureShown)
                     ValueLine("Names", place.label, "names" in open, "rowNames") { toggle("names") }
                     if ("names" in open) {
                         SegmentBar(places, place, { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { cardNames = it; onNames(it) }

@@ -62,6 +62,10 @@ class BeatsPortalTest {
         assertEquals(listOf(0, 1, -1, -1), read.dots.map { it.side })
         assertEquals("62% of your plays · 122 BPM · Weekday nights", BeatsPortal.sideLine(read.sides[0]))
         assertEquals("18% of your plays", BeatsPortal.sideLine(read.sides[1]))
+        assertEquals(listOf("122" to "BPM", "40%" to "Energy", "Weekday nights" to "Mostly played"), BeatsPortal.sideFacts(read.sides[0]))
+        assertEquals(emptyList<Pair<String, String>>(), BeatsPortal.sideFacts(read.sides[1].copy(energy = null)))
+        // The songs of a side as the map has them: the first side's, and the third's, now the second.
+        assertEquals(listOf(listOf("s1"), listOf("s2")), read.sides.indices.map(read::songsOf))
         assertEquals("Faster, darker", read.heading?.said)
         assertEquals(118.2 to 127.9, read.heading?.tempo)
         assertEquals(null to 0.3, read.heading?.mood)

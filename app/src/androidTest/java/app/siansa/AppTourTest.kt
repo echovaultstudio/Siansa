@@ -292,9 +292,9 @@ class AppTourTest {
                 chip("Your listening")
                 idle(800)
                 shot("14b-your-listening-list")
-                // The Time Machine is a part of the Portal: picked from the bar at its top.
+                // The Time Machine is a part of the Portal: its name is at the top, past the screen's edge on the first page.
                 tab("Portal")
-                compose.onAllNodesWithTag("portalPanel-time").onFirst().performClick()
+                compose.onAllNodesWithTag("portalPanel-time").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 waitText("Whole year")
                 idle(2500)
                 shot("14c-time-machine")

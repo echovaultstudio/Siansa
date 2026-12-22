@@ -31,7 +31,7 @@ One family at a time, in four weights (400, 500, 600, 700): **Original** (the ph
 | Style | Size / line | Weight | Used for |
 |---|---|---|---|
 | Display | 36 / 44 | 700 | A big number |
-| Tab title | 28 / 36 | 700 | Search, Your Library and Flow at the top of their tab |
+| Tab title | 28 / 36 | 700 | Search and Your Library at the top of their tab |
 | Headline | 24 / 32 | 700 | An album's or artist's name on its page |
 | Card title | 22 / 28 | 700 | A hero's or big card's name |
 | Section | 20 / 28 | 600 | A section heading on a page |
@@ -87,8 +87,13 @@ One shape for all of them, a glass pill:
 | The mini player | As set under Navigation › Mini player › Size |
 | The tabs | 60 |
 
-Every content page has the title bar. Home, Search, Flow and Your Library have their tab title instead. Settings and its pages have the title bar
+Every content page has the title bar. Home, Search, the Portal and Your Library have their tab title instead. Settings and its pages have the title bar
 too.
+
+The Portal's three parts are pages side by side, so their names are its title: in a row at the Headline size, the one shown
+with a line in the accent under it, the others softer and peeking in from the screen's edges. The names
+and the line go with the finger as the page is swiped, the line's front edge first. It's only for whole pages; a choice on
+a page is a bar.
 
 ## Rows, tiles and sections
 
