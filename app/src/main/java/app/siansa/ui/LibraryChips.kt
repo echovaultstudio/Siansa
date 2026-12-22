@@ -2,7 +2,7 @@ package app.siansa.ui
 
 /**
  * Your Library's chips (issue #497): in the order they were last opened, with a sort kept for each. Names are the
- * chips' own ([Kind] names in YourLibrary.kt), so this is tested without the screen.
+ * chips' own ([LibraryKind] names in YourLibrary.kt), so this is tested without the screen.
  */
 internal object LibraryChips {
     /** The order before any chip has been opened. */
