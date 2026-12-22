@@ -47,7 +47,6 @@ class ControlsPolicyTest {
     }
 
     private val toggles = mapOf(
-        "ArrangeHome.kt" to 6,
         "BackupScreen.kt" to 1,
         "BeatsMixSettingsScreen.kt" to 2,
         "CardEditor.kt" to 2,
@@ -59,6 +58,8 @@ class ControlsPolicyTest {
         "DiscoveryScreen.kt" to 8,
         "DownloadsScreens.kt" to 3,
         "EqualiserScreen.kt" to 1,
+        "HomeColourDialogs.kt" to 3,
+        "HomeLookDialog.kt" to 3,
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
@@ -110,9 +111,9 @@ class ControlsPolicyTest {
     @Test fun everyCheckboxIsOnTheList() = listed("checkbox", ControlsPolicy.CHECKBOXES, checkboxes)
 
     private val pickMarks = mapOf(
-        "ArrangeHome.kt" to 1,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
+        "HomeColourDialogs.kt" to 1,
         "PlaylistEditing.kt" to 1,
         "ReleaseTypeFilter.kt" to 1,
         "SettingsKit.kt" to 1,
@@ -122,11 +123,11 @@ class ControlsPolicyTest {
 
     /** Rows given a control's role by hand (a whole row that switches, a cell of a choice bar): counted the same way. */
     private val roles = mapOf(
-        "ArrangeHome.kt" to 2,
         "ArtistDiscovery.kt" to 1,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "GlassPieces.kt" to 4,
+        "HomeColourDialogs.kt" to 2,
         "HomeSources.kt" to 2,
         "Motion.kt" to 1,
         "NoticeColours.kt" to 2,
