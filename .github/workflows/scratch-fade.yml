@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [dev, none, onlywash, onlythin, onlygrain, onlyshade, onlyrelease, nothin, few, nowashgrain]
+        variant: [t2s1, t3s1, t6s3, t8s4, t12s6, bitmap-1, bitmap-2, bitmap-3, fg-1, fg-2, fg-3, fg-4, fgsolid-1, fgsolid-2, fgsolid-3, fgsolid-4]
     steps:
       # The emulator needs ~7.5 GB for its storage; the runner image leaves too little free.
       - name: Free disk space
@@ -71,7 +71,7 @@ jobs:
             gradle ":app:${device}DebugAndroidTest" \
               -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
               -Pandroid.experimental.testOptions.managedDevices.setupTimeoutMinutes=20 \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.siansa.AppTourTest -Pandroid.testInstrumentationRunnerArguments.navidromeUrl=http://10.0.2.2:5533 2>&1 | tee gradle.txt
+              -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASS -Pandroid.testInstrumentationRunnerArguments.navidromeUrl=http://10.0.2.2:5533 2>&1 | tee gradle.txt
           }
           if tests; then exit 0; fi
           # A test that fails is a failure. An emulator that went offline is not a test's fault: the test running then

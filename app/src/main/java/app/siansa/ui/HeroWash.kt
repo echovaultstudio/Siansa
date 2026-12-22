@@ -138,7 +138,8 @@ internal fun Modifier.thinOut(from: Float, to: Float): Modifier = drawWithCache 
     val paint = Paint().apply {
         isDither = true
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        shader = fade(to - from) { t -> Color(0f, 0f, 0f, 1f - HeroWash.ease(t), ColorSpaces.ExtendedSrgb) }
+        shader = if (Try.BITMAP) maskShader(size.height) { t -> HeroWash.left(t * size.height, from, to) }
+        else fade(to - from, Try.THIN) { t -> Color(0f, 0f, 0f, 1f - HeroWash.ease(t), ColorSpaces.ExtendedSrgb) }
             .apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(0f, from) }) }
     }
     onDrawWithContent {

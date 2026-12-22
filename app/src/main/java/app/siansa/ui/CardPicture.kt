@@ -231,7 +231,7 @@ private fun Modifier.glowFill(paint: PicturePaint): Modifier = drawBehind {
  * The fade under a name over a picture: to [shade], its own deep colour, not black,
  * easing in over seven steps so there's no line where it starts.
  */
-internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
+internal fun nameFade(shade: Color): Brush = if (Try.NAME_SOLID) androidx.compose.ui.graphics.SolidColor(shade.copy(alpha = 0.6f)) else Brush.verticalGradient(
     0f to shade.copy(alpha = 0f), 0.15f to shade.copy(alpha = 0.08f), 0.3f to shade.copy(alpha = 0.25f), 0.48f to shade.copy(alpha = 0.5f),
     0.66f to shade.copy(alpha = 0.74f), 0.84f to shade.copy(alpha = 0.9f), 1f to shade.copy(alpha = 0.96f),
 )

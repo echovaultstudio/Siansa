@@ -242,6 +242,7 @@ private const val HERO_DRIFT = 0.3f
  * ([behindName]) below [from] (a share of its height). It thins out with the picture, so it can't leave an edge.
  */
 private fun heroShade(behindName: Boolean, from: Float): Brush {
+    if (Try.BITMAP) return MaskBrush { y -> if (y < from) 0.25f * (1f - HeroWash.ease(y / from)) else if (behindName) 0.6f * HeroWash.ease((y - from) / (1f - from)) else 0f }
     val top = (0..SHADE_STEPS).map { i ->
         val t = i / SHADE_STEPS.toFloat()
         t * from to Color.Black.copy(alpha = 0.25f * (1f - HeroWash.ease(t)))
@@ -253,7 +254,7 @@ private fun heroShade(behindName: Boolean, from: Float): Brush {
     return Brush.verticalGradient(*(top + foot).toTypedArray())
 }
 
-private const val SHADE_STEPS = 12
+private const val SHADE_STEPS = Try.SHADE
 
 /** [height] tall from the top of the page, taller than the screen's room for it or not. */
 private fun Modifier.requiredHeightFromTop(height: Dp): Modifier =
