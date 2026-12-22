@@ -193,9 +193,11 @@ object CoverToneStore {
  */
 @Composable
 fun rememberCoverTones(coverId: String?): CoverTones? {
+    var tones by remember(coverId) { mutableStateOf(coverId?.let { CoverToneStore.get(it) }) }
+    // Read before: nothing to ask the app for.
+    tones?.let { return it }
     val graph = LocalGraph.current
     val context = LocalContext.current
-    var tones by remember(coverId) { mutableStateOf(coverId?.let { CoverToneStore.get(it) }) }
     LaunchedEffect(coverId) {
         if (coverId == null || tones != null) return@LaunchedEffect
         val read = CoverToneStore.read(context, graph, coverId)

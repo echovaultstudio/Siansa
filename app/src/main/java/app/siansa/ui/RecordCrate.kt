@@ -2,14 +2,12 @@ package app.siansa.ui
 
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -85,11 +84,6 @@ data class CrateRecord(
  * row's cog): under the row, fading out as a sleeve leaves the front and in as the next arrives, or [namesOnCover]
  * on each sleeve, over a soft fade at its foot, so the neighbours carry theirs too. Long names keep whole words, a
  * size smaller before a word would be cut; a line that still doesn't fit ends with "…".
- *
- * [compact] (beside the big one, chosen under the row's cog): the same carousel with smaller
- * sleeves, three whole in view and the next ones peeking, so a row of mixes takes about half the height. All else is
- * the same: the curve, the spring, the dimming and blur (a little lighter, as the neighbours are whole), and the name
- * and details under the row or on each cover, a size smaller to fit.
  */
 @Composable
 fun RecordCrate(
@@ -98,7 +92,6 @@ fun RecordCrate(
     // Where it opens: the second, so there's one on each side, unless there are only two.
     startAt: Int = if (records.size >= 3) 1 else 0,
     namesOnCover: Boolean = LocalCrateNamesOnCover.current,
-    size: app.siansa.data.CrateSize = LocalCrateSize.current,
 ) {
     // Without their lines when the row hides them.
     // Play on tap: a tap plays a mix, held it opens.
@@ -109,12 +102,6 @@ fun RecordCrate(
         records.map { it.tapped(tapPlays).let { r -> if (lines) r else r.copy(caption = "") } }
     }
     if (records.isEmpty()) return
-    if (size == app.siansa.data.CrateSize.SMALL) {
-        CrateStrip(records, namesOnCover, modifier)
-        return
-    }
-    val compact = size == app.siansa.data.CrateSize.COMPACT
-    val look = if (compact) CrateLook.COMPACT else CrateLook.BIG
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Endless:
     // past the last sleeve comes the first again, either way.
@@ -122,12 +109,12 @@ fun RecordCrate(
     Column(modifier.fillMaxWidth().testTag("recordCrate"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // A sleeve a little over half the width, so the neighbours show on both sides; never huge on a tablet.
-            val sleeve = min(maxWidth.value * look.sleeve, look.most).dp
+            val sleeve = min(maxWidth.value * SLEEVE, SLEEVE_MOST).dp
             val side = ((maxWidth - sleeve) / 2).coerceAtLeast(0.dp)
             HorizontalPager(
                 state = pager,
                 pageSize = PageSize.Fixed(sleeve),
-                pageSpacing = if (compact) Space.Small else Space.Medium,
+                pageSpacing = Space.Medium,
                 contentPadding = PaddingValues(horizontal = side), // spacing: exact (the front sleeve in the middle)
                 beyondViewportPageCount = 2,
                 // A flick passes a few sleeves at most and settles softly, never with a jolt or a bounce.
@@ -142,19 +129,18 @@ fun RecordCrate(
                 Sleeve(
                     record,
                     namesOnCover,
-                    compact,
                     Modifier
                         .size(sleeve)
                         .graphicsLayer {
                             // How far this sleeve is from the front, eased: 0 in front, 1 beside it and beyond.
                             val off = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceAtMost(1f)
                             val away = Motion.Standard.transform(off)
-                            val shrink = 1f - look.shrink * away
+                            val shrink = 1f - AWAY_SHRINK * away
                             scaleX = shrink
                             scaleY = shrink
-                            alpha = 1f - look.dim * away
+                            alpha = 1f - AWAY_DIM * away
                             // Blurred beside the front (Android 12 and later; before that they're only dimmed).
-                            val blur = look.blur.toPx() * away
+                            val blur = AWAY_BLUR.toPx() * away
                             renderEffect = if (blur >= 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                         }
                         .holdClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold) { if (page == pager.currentPage) record.onOpen() else scope.launch { pager.animateScrollToPage(page) } }
@@ -174,11 +160,13 @@ fun RecordCrate(
                     .holdClickable(onLongClick = record.onHold, onClick = record.onOpen)
                     .padding(horizontal = Space.Page),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (!written) WholeWordsText(record.name, (if (compact) TextStyles.Heading else TextStyles.Title).copy(fontWeight = FontWeight.ExtraBold),
+                // In the middle, under the sleeve they belong to.
+                if (!written) WholeWordsText(record.name, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
                     Modifier.testTag("crateName"), maxLines = 2)
                 if (record.caption.isNotBlank()) {
-                    Text(record.caption, style = if (compact) TextStyles.Small else TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(record.caption, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("crateCaption"))
                 }
             }
@@ -201,57 +189,15 @@ internal fun crateStart(count: Int, startAt: Int): Int = if (count >= 3) count *
 /** Which sleeve page [page] shows. */
 internal fun crateRecord(page: Int, count: Int): Int = if (count <= 0) 0 else page.mod(count)
 
-/** The size of the carousel of the row being drawn (Arrange Home). */
+/** The size of the tiles of the row being drawn (Arrange Home). */
 val LocalCrateSize = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CrateSize.BIG }
 
-/**
- * The small carousel: a strip of squares flicked like any row of covers, settling on a square's
- * edge, every one in full and each with its own name and line, under it or on it ([namesOnCover]). No front one,
- * so nothing is dimmed; the same sleeves, fade and words as the big carousel, a size smaller.
- */
-@Composable
-private fun CrateStrip(records: List<CrateRecord>, namesOnCover: Boolean, modifier: Modifier) {
-    val state = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.foundation.lazy.LazyRow(
-        state = state,
-        modifier = modifier.fillMaxWidth().keepTallest(records.size, namesOnCover).testTag("recordCrate"),
-        contentPadding = PaddingValues(horizontal = Space.Page),
-        horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-        flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state),
-    ) {
-        items(records.size, key = { records[it].key }) { i ->
-            val record = records[i]
-            Column(
-                Modifier
-                    .width(CRATE_STRIP)
-                    .holdClickable(onClickLabel = "Open ${record.name}", onLongClick = record.onHold, onClick = record.onOpen)
-                    .semantics { contentDescription = record.name },
-                verticalArrangement = Arrangement.spacedBy(Space.Small),
-            ) {
-                Sleeve(record, namesOnCover, true, Modifier.size(CRATE_STRIP))
-                val written = namesOnCover && beatsNames(record.own)
-                if (!namesOnCover || written) {
-                    // Three lines on a narrow square, so a long name keeps its size before a word is cut.
-                    if (!written) WholeWordsText(record.name, TextStyles.Detail.medium.copy(fontWeight = FontWeight.Bold), maxLines = 3)
-                    if (record.caption.isNotBlank()) {
-                        Text(record.caption, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A square of the small carousel: three and a bit in view on a phone. */
-private val CRATE_STRIP: Dp = 112.dp
-
-/** The two carousels' sizes: the front sleeve's part of the width and most, and how its neighbours step back. */
-private enum class CrateLook(val sleeve: Float, val most: Float, val shrink: Float, val dim: Float, val blur: Dp) {
-    BIG(sleeve = 0.62f, most = 280f, shrink = 0.12f, dim = 0.3f, blur = 3.dp),
-    // Three whole in view: the neighbours stay readable, so they step back a little less.
-    COMPACT(sleeve = 0.34f, most = 170f, shrink = 0.14f, dim = 0.2f, blur = 1.5.dp),
-}
+/** The front sleeve's part of the width and the most it takes, and how its neighbours step back. */
+private const val SLEEVE = 0.62f
+private const val SLEEVE_MOST = 280f
+private const val AWAY_SHRINK = 0.12f
+private const val AWAY_DIM = 0.3f
+private val AWAY_BLUR = 3.dp
 
 /** Whether the carousel of the row being drawn puts each name on its cover (Arrange Home). */
 val LocalCrateNamesOnCover = androidx.compose.runtime.compositionLocalOf { false }
@@ -262,7 +208,7 @@ val LocalCrateNamesOnCover = androidx.compose.runtime.compositionLocalOf { false
  * they read on any cover and the fade never shows a hard edge.
  */
 @Composable
-private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, modifier: Modifier) {
+private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, modifier: Modifier) {
     val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
     val shape = RoundedCornerShape(CRATE_CORNER)
     Box(
@@ -273,8 +219,8 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
     ) {
         val ids = remember(record.songs) { record.songs.map { it.id } }
         CardPicture(record.covers, null, colors, record.name, Modifier.fillMaxSize(), RectangleShape, 600, nameOver = nameOnIt, songIds = ids,
-            // Names under the row, as the row's Names says: none on the sleeve then.
-            names = if (LocalCardNames.current == app.siansa.data.CardNames.UNDER) false else null,
+            // Names under the row: none on the sleeve then.
+            names = if (nameOnIt) null else false,
             artists = remember(record.songs) { artistLine(record.songs) }, round = record.round, own = record.own) { paint ->
             if (!nameOnIt) return@CardPicture
             Column(
@@ -283,19 +229,15 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, compact: Boolean, mod
                     .fillMaxWidth()
                     // Its own deep shade, easing in (not a grey-black fade with a line).
                     .background(nameFade(paint.deep))
-                    .padding(
-                        start = if (compact) Space.Small else Space.Medium, end = if (compact) Space.Small else Space.Medium,
-                        top = if (compact) Space.Section else Space.Large, bottom = if (compact) Space.Small else Space.Medium,
-                    )
+                    .padding(start = Space.Medium, end = Space.Medium, top = Space.Large, bottom = Space.Medium)
                     .testTag("crateOnCover"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(record.name, (if (compact) TextStyles.Detail.medium else TextStyles.Heading).copy(fontWeight = FontWeight.ExtraBold, shadow = CRATE_SHADOW),
-                    color = Color.White, maxLines = if (compact) 3 else 2)
+                WholeWordsText(record.name, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold, shadow = CRATE_SHADOW),
+                    color = Color.White, maxLines = 2)
                 if (record.caption.isNotBlank()) {
-                    Text(record.caption, style = (if (compact) TextStyles.Small.medium else TextStyles.Small).copy(shadow = CRATE_SHADOW), color = Color.White.copy(alpha = 0.82f),
-                        // One line on a small sleeve, so the name keeps its size above it.
-                        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                    Text(record.caption, style = TextStyles.Small.copy(shadow = CRATE_SHADOW), color = Color.White.copy(alpha = 0.82f),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -12,17 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,7 +30,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.siansa.mix.SoundDial
 import app.siansa.mix.VibeTuning
 import app.siansa.ui.DayChips
-import app.siansa.ui.PathMoodPicker
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
 import org.junit.Assert.assertEquals
@@ -245,15 +240,6 @@ class SpacingHomeTest : SpacingCheck() {
         assertTrue("\"Melancholy\" doesn't fit on one line: $sizes", fits)
     }
 
-    /** Home carousel (issue #253): the dots under the cards sit the same distance apart. */
-    @Test fun carouselDotsAreEvenlySpaced() {
-        compose.setContent { SiansaTheme { app.siansa.ui.CarouselDots(count = 4, current = 1) } }
-        val dots = compose.onAllNodesWithTag("carouselDot").fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(4, dots.size)
-        val gaps = dots.zipWithNext().map { (a, b) -> with(compose.density) { (b.left - a.right).toDp() } }
-        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between carousel dots", a, b, 1.dp) }
-    }
-
     /** Made for you tiles (issue #338): with only the track count, it sits the same step under the tile. */
     @Test fun gradientTileCaptionSitsAStepUnderTheTile() {
         compose.setContent {
@@ -307,17 +293,6 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Menu: the pills fill the room", places.last().right - places.first().left, pill.right - pill.left, 0.5.dp)
     }
 
-    /** Custom cards (issue #622): the banner sits a page margin from both edges of the screen. */
-    @Test fun pinnedBannerHasEvenPageMargins() {
-        val card = app.siansa.mix.PinnedCard.new("Late night").copy(look = app.siansa.mix.CardLook.BANNER, genre = "Jazz")
-        val songs = (1..3).map { app.siansa.data.Song(id = "s$it", title = "Song $it", artist = "Artist") }
-        compose.setContent { SiansaTheme { Column { app.siansa.ui.PinnedBanner(card, songs, open = {}, play = { _, _, _ -> }) } } }
-        val screen = compose.onRoot().getBoundsInRoot()
-        val banner = compose.onNodeWithTag("pinnedBanner").getBoundsInRoot()
-        assertEven("Banner margins", banner.left - screen.left, screen.right - banner.right, 1.dp)
-        assertEven("Banner left margin is the page margin", banner.left - screen.left, Space.Page, 1.dp)
-    }
-
     /**
      * The shortcut grid look: two tiles a row a page margin from both edges, the same small gap
      * between the two of a row as between rows.
@@ -336,25 +311,23 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("The gap is a small step", dp(boxes[1].left - boxes[0].right), Space.Small, 1.dp)
     }
 
-    /** A hero with cards at its foot. */
-    @Test fun heroCardsSitEvenlyAtItsFoot() {
-        val items = (1..5).map { i -> app.siansa.ui.HomeItem(key = "h$i", title = "Mix $i with a long name", subtitle = "Calm music", open = {}) }
-        compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeHero("For now", items.first(), play = {}, rowSongs = emptyList(), under = items.drop(1)) { _, _ -> } } } }
+    /** A hero with the row's next three under it: the page's margins beside it, and everything in it a page margin inside. */
+    @Test fun heroSitsEvenlyWithItsRows() {
+        val items = (1..5).map { i -> app.siansa.ui.HomeItem(key = "h$i", title = "Mix $i with a long name", subtitle = "Calm music", open = {}, play = {}) }
+        compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.BANNER, "now", "For now", items) } } }
         val screen = compose.onRoot().getBoundsInRoot()
-        val cards = compose.onAllNodesWithTag("homeHeroCard").fetchSemanticsNodes().map { it.boundsInRoot }
-        val play = compose.onNodeWithTag("homeHeroPlay").fetchSemanticsNode().boundsInRoot
-        assertEquals(4, cards.size)
-        val d = compose.density
-        fun dp(px: Float) = with(d) { px.toDp() }
-        // The hero is a card with the page's margins beside it, and its cards a page margin inside it.
-        val hero = compose.onNodeWithTag("homeHero").fetchSemanticsNode().boundsInRoot
-        assertEven("The hero's left margin is the page margin", dp(hero.left) - screen.left, Space.Page, 1.dp)
-        assertEven("The hero's margins left and right", dp(hero.left) - screen.left, screen.right - dp(hero.right), 1.dp)
-        assertEven("The cards' outer edges sit evenly in the hero", dp(cards.first().left - hero.left), dp(hero.right - cards.last().right), 1.dp)
-        assertEven("The cards' left margin in the hero", dp(cards.first().left - hero.left), Space.Page, 1.dp)
-        assertEven("The gaps between the cards", dp(cards[1].left - cards[0].right), dp(cards[3].left - cards[2].right), 0.5.dp)
-        assertEven("The gap between cards is a small step", dp(cards[1].left - cards[0].right), Space.Small, 1.dp)
-        assertEven("A section's gap from the buttons to the cards", dp(cards[0].top - play.bottom), Space.Section, 1.dp)
+        val hero = compose.onNodeWithTag("homeHero").getBoundsInRoot()
+        val play = compose.onNodeWithTag("homeHeroPlay", useUnmergedTree = true).getBoundsInRoot()
+        val rows = compose.onAllNodesWithTag("homeHeroRow").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(3, rows.size)
+        assertEven("The hero's left margin is the page margin", hero.left - screen.left, Space.Page, 1.dp)
+        assertEven("The hero's margins left and right", hero.left - screen.left, screen.right - hero.right, 1.dp)
+        assertEven("Play sits a page margin from the hero's edge", hero.right - play.right, Space.Page, 1.dp)
+        assertEven("The rows' margins in the hero", rows[0].left.toDp() - hero.left, hero.right - rows[0].right.toDp(), 1.dp)
+        assertEven("The rows' left margin in the hero", rows[0].left.toDp() - hero.left, Space.Page, 1.dp)
+        assertEven("The rows stand evenly", (rows[1].top - rows[0].top).toDp(), (rows[2].top - rows[1].top).toDp(), 1.dp)
+        // Every ▶ takes a press over 48 dp.
+        for (small in compose.onAllNodesWithTag("homeHeroRowPlay").fetchSemanticsNodes()) assertTrue("A row's Play is big enough to tap", small.boundsInRoot.height.toDp() >= 47.dp)
     }
 
     /** Your listening's card (issue #1343): the hero's margins, its pages a page margin inside it, its look back squares evenly spread. */
@@ -431,58 +404,36 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("The row under ends where the two beside it do", dp(cells[4].right), dp(cells[0].right), 0.5.dp)
     }
 
-    /** Custom cards (issue #622): the play button card sits a page margin from both edges of the screen. */
-    @Test fun pinnedPlayButtonHasEvenPageMargins() {
-        val card = app.siansa.mix.PinnedCard.new("Shuffle it").copy(look = app.siansa.mix.CardLook.BUTTON, favourites = true)
-        val songs = (1..3).map { app.siansa.data.Song(id = "s$it", title = "Song $it", artist = "Artist") }
-        compose.setContent { SiansaTheme { Column { app.siansa.ui.PinnedPlayButton(card, songs, open = {}, play = { _, _, _ -> }) } } }
-        val screen = compose.onRoot().getBoundsInRoot()
-        val button = compose.onNodeWithTag("pinnedButton").getBoundsInRoot()
-        assertEven("Play button margins", button.left - screen.left, screen.right - button.right, 1.dp)
-        assertEven("Play button left margin is the page margin", button.left - screen.left, Space.Page, 1.dp)
-    }
-
     /**
-     * Play button cards (issue #730): the ▶ badge fills the card's start, top to bottom, and the title sits a step from
-     * it, on a custom card and a Home section alike.
+     * A row as one wide card (issue #730): its picture fills the card's start, top to bottom, its name sits a step from
+     * it, and ▶ is big enough to tap.
      */
-    @Test fun playBadgeFillsTheCardsStart() {
-        val card = app.siansa.mix.PinnedCard.new("Shuffle it").copy(look = app.siansa.mix.CardLook.BUTTON, favourites = true)
-        val songs = (1..3).map { app.siansa.data.Song(id = "s$it", title = "Song $it", artist = "Artist") }
-        val items = (1..6).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", open = {}) }
-        compose.setContent {
-            SiansaTheme {
-                Column {
-                    app.siansa.ui.PinnedPlayButton(card, songs, open = {}, play = { _, _, _ -> })
-                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.BUTTON, "added", "Recently added", items, openAll = {}, play = {})
-                }
-            }
-        }
-        for ((cardTag, title) in listOf("pinnedButton" to "Shuffle it", "homeLookButton" to "Recently added")) {
-            val box = compose.onNodeWithTag(cardTag).getBoundsInRoot()
-            val badge = compose.onNodeWithTag(cardTag + "Play").getBoundsInRoot()
-            val text = compose.onNode(hasText(title), useUnmergedTree = true).getBoundsInRoot()
-            assertEven("$cardTag: the badge starts at the card's edge", badge.left, box.left, 1.dp)
-            assertEven("$cardTag: the badge is the card's full height", badge.bottom - badge.top, box.bottom - box.top, 1.dp)
-            assertEven("$cardTag: the badge's top and bottom", badge.top - box.top, box.bottom - badge.bottom, 1.dp)
-            assertEven("$cardTag: the title sits a step from the badge", text.left - badge.right, Space.Medium, 1.dp)
-            assertTrue("$cardTag: the badge is big enough to tap", badge.bottom - badge.top >= 48.dp)
-        }
+    @Test fun aWideCardIsEven() {
+        val item = app.siansa.ui.HomeItem("a1", "Shuffle it", "24 songs", open = {})
+        compose.setContent { SiansaTheme { Column { app.siansa.ui.WideCard(item, Modifier.padding(horizontal = Space.Page), onPlay = {}) } } }
+        val box = compose.onNodeWithTag("wideCard").getBoundsInRoot()
+        val name = compose.onNode(hasText("Shuffle it"), useUnmergedTree = true).getBoundsInRoot()
+        val play = compose.onNodeWithTag("wideCardPlay", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("The name sits a step from the square picture", name.left - box.left - (box.bottom - box.top), Space.Medium, 1.dp)
+        assertEven("Play is in the middle of the card's height", play.top - box.top, box.bottom - play.bottom, 1.dp)
+        assertTrue("Play is big enough to tap", play.bottom - play.top >= 47.dp)
     }
 
-    /** Home's rows in another look (issue #655): the banner and the play button card sit a page margin from both edges. */
+    /** Home's rows without a title over them (issue #655): a hero and a wide card sit a page margin from both edges. */
     @Test fun homeLookCardsHaveEvenPageMargins() {
         val items = (1..6).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", open = {}) }
         compose.setContent {
             SiansaTheme {
                 Column {
                     app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.BANNER, "recent", "Recently played", items, openAll = {})
-                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.BUTTON, "added", "Recently added", items, openAll = {})
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalLookVariant provides app.siansa.data.LookVariant.WIDE) {
+                        app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "added", "Recently added", items, openAll = {})
+                    }
                 }
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        for ((label, tag) in listOf("Banner" to "homeLookBanner", "Play button" to "homeLookButton")) {
+        for ((label, tag) in listOf("Hero" to "homeHero", "Wide card" to "wideCard")) {
             val card = compose.onNodeWithTag(tag).getBoundsInRoot()
             assertEven("$label margins", card.left - screen.left, screen.right - card.right, 1.dp)
             assertEven("$label left margin is the page margin", card.left - screen.left, Space.Page, 1.dp)
@@ -598,17 +549,18 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** Home's rows as a list (issue #655): five rows of one height, evenly spaced. */
-    @Test fun homeLookListRowsAreEven() {
-        val items = (1..8).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", open = {}) }
+    /** Home's rows as a list (issue #655): a pane of four lines of one height, whatever each says, and the next pane's edge. */
+    @Test fun aListsLinesAreEven() {
+        val items = (1..8).map { app.siansa.ui.HomeItem("a$it", "Album $it", if (it == 2) "A line long enough to need two of them on every phone there is" else "Artist", open = {}, play = {}) }
         compose.setContent { SiansaTheme { Column { app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.LIST, "added", "Recently added", items, openAll = {}) } } }
-        val rows = compose.onAllNodesWithTag("homeLookListRow").fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(5, rows.size)
-        val density = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
-        val heights = rows.map { ((it.bottom - it.top) / density).dp }
-        heights.forEach { assertEven("List row height", heights[0], it, 1.dp) }
-        val gaps = rows.zipWithNext { a, b -> ((b.top - a.bottom) / density).dp }
-        gaps.forEach { assertEven("Gap between list rows", gaps[0], it, 1.dp) }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val panes = compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEven("The first pane's left margin", panes[0].left.toDp() - screen.left, Space.Page, 1.dp)
+        assertEven("Between two panes", (panes[1].left - panes[0].right).toDp(), Space.Small, 1.dp)
+        val lines = compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().take(4).map { it.boundsInRoot }
+        lines.forEach { assertEven("A line's height", it.height.toDp(), lines[0].height.toDp(), 1.dp) }
+        lines.zipWithNext { a, b -> (b.top - a.bottom).toDp() }.forEach { assertEven("Between two lines", it, 1.dp, 1.dp) }
+        assertEven("In the pane, left and right", (lines[0].left - panes[0].left).toDp(), (panes[0].right - lines[0].right).toDp(), 1.dp)
     }
 
     /** A custom card's rule (issue #663): its ways of comparing sit evenly between its name and its value. */
@@ -734,45 +686,18 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Chip tops", all.top, mon.top, 1.dp)
     }
 
-    /**
-     * Cover rows (issue #782): the three rows of a column are one height apart, and the page dots sit with the same
-     * gap above them (under the rows) as below (before what follows).
-     */
-    @Test fun coverRowsAndTheirDotsAreEvenlySpaced() {
+    /** A list swiped to its last pane stops with that pane's right edge a page margin in (issue #800's row). */
+    @Test fun aListStopsAtItsLastPane() {
         fun a(i: Int) = app.siansa.ui.CoverRowAction(
             app.siansa.mix.CoverRow("$i", app.siansa.mix.CoverRow.Kind.ALBUM, null, "Artist $i", "Album $i", "11 songs"),
             false, {}, {}, emptyList(),
         )
-        compose.setContent {
-            SiansaTheme {
-                Column {
-                    app.siansa.ui.CoverRowsShelf("Recently added", (1..5).map(::a)) {}
-                    Box(Modifier.fillMaxWidth().height(24.dp).testTag("after"))
-                }
-            }
-        }
-        val rows = compose.onAllNodesWithTag("coverRow").fetchSemanticsNodes().take(3).map { it.boundsInRoot }
-        val step1 = rows[1].top - rows[0].top
-        val step2 = rows[2].top - rows[1].top
-        assertEquals("Rows one height apart", step1, step2, 1f)
-        val column = compose.onAllNodesWithTag("coverRowsColumn").fetchSemanticsNodes().first().boundsInRoot
-        val dots = compose.onNodeWithTag("coverRowsDots").getBoundsInRoot()
-        val after = compose.onNodeWithTag("after").getBoundsInRoot()
-        assertEven("Gap above and below the dots", dots.top - column.bottom.toDp(), after.top - dots.bottom, 1.dp)
-    }
-
-    /** Cover rows (issue #800): swiping to the last column moves the dots along, though it can't reach the left edge. */
-    @Test fun coverRowsDotsFollowTheSwipe() {
-        fun a(i: Int) = app.siansa.ui.CoverRowAction(
-            app.siansa.mix.CoverRow("$i", app.siansa.mix.CoverRow.Kind.ALBUM, null, "Artist $i", "Album $i", "11 songs"),
-            false, {}, {}, emptyList(),
-        )
-        compose.setContent { SiansaTheme { app.siansa.ui.CoverRowsShelf("Keep listening", (1..6).map(::a)) {} } }
-        val dots = compose.onNodeWithTag("coverRowsDots")
-        dots.assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "1 of 2"))
-        compose.onAllNodesWithTag("coverRowsColumn").onFirst().performTouchInput { swipeLeft() }
+        compose.setContent { SiansaTheme { Column { app.siansa.ui.ListShelf("Keep listening", (1..6).map(::a)) {} } } }
+        compose.onAllNodesWithTag("listPane").onFirst().performTouchInput { swipeLeft() }
         compose.waitForIdle()
-        dots.assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "2 of 2"))
+        val screen = compose.onRoot().getBoundsInRoot()
+        val last = compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().maxBy { it.boundsInRoot.right }.boundsInRoot
+        assertEven("The last pane's right margin", screen.right - last.right.toDp(), Space.Page, 1.dp)
     }
 
     private fun Float.toDp() = with(compose.density) { this@toDp.toDp() }

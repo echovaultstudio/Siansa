@@ -64,4 +64,10 @@ class WholeWordsTest {
         assertEquals(listOf("On\u00A0repeat"), words(keepTogether("On repeat")))
         assertEquals(listOf("Easy", "Drum\u00A0n\u00A0Bass"), words(keepTogether("Easy Drum n Bass")))
     }
+
+    @Test fun aLinesShortPartsStayWhole() {
+        assertEquals("Andy\u00A0Weir · 16\u00A0h\u00A010\u00A0min · 6\u00A0h\u00A0left", keepParts("Andy Weir · 16 h 10 min · 6 h left"))
+        // A long part can break, or the line would.
+        assertEquals("Unbelievably Long Artist Name · 11\u00A0songs", keepParts("Unbelievably Long Artist Name · 11 songs"))
+    }
 }

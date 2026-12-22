@@ -197,7 +197,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         cardNames = HomeSection.entries.associateWith { s.cardNames(it) },
         carouselSizes = HomeSection.entries.associateWith { s.carouselSize(it) },
         onCarouselSizeChange = { section, size ->
-            AppLog.i("Home", "${section.id} carousel: ${size.label}")
+            AppLog.i("Home", "${section.id} tiles: ${size.label}")
             graph.settings.setHomeCarouselSize(section, size)
         },
         onCardNamesChange = { section, names ->
@@ -218,11 +218,6 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         onPictureChange = { section, style ->
             AppLog.i("Home", "${section.label}: pictures as ${style.label}")
             graph.settings.setHomePicture(section, style)
-        },
-        heroCardPictures = s.homeHeroCardPictures,
-        onHeroCardPictureChange = { section, style ->
-            AppLog.i("Home", "${section.label}: the pictures of the cards under its hero as ${style.label}")
-            graph.settings.setHomeHeroCardPicture(section, style)
         },
         variants = s.homeVariants,
         onVariantChange = { section, variant ->
@@ -314,7 +309,7 @@ fun ArrangeHomeSheet(
     onTitleShownChange: (HomeSection, Boolean) -> Unit = { _, _ -> },
     onLookChange: (HomeSection, HomeLook) -> Unit = { _, _ -> },
     onResetLooks: () -> Unit = {},
-    // Tiles of a row shown as the shortcut grid, picked in its look's dialog.
+    // Small tiles of a row shown as Shortcuts, picked in its look's dialog.
     gridSizes: Map<HomeSection, Int> = emptyMap(),
     cardNames: Map<HomeSection, app.siansa.data.CardNames> = emptyMap(),
     onCardNamesChange: (HomeSection, app.siansa.data.CardNames) -> Unit = { _, _ -> },
@@ -329,8 +324,6 @@ fun ArrangeHomeSheet(
     // How each row's card pictures show.
     pictures: Map<HomeSection, app.siansa.data.PictureStyle> = emptyMap(),
     // How the cards at a hero's foot show theirs.
-    heroCardPictures: Map<HomeSection, app.siansa.data.PictureStyle> = emptyMap(),
-    onHeroCardPictureChange: (HomeSection, app.siansa.data.PictureStyle) -> Unit = { _, _ -> },
     onPictureChange: (HomeSection, app.siansa.data.PictureStyle) -> Unit = { _, _ -> },
     pictureColours: Map<HomeSection, app.siansa.data.PictureColours> = emptyMap(),
     onPictureColoursChange: (HomeSection, app.siansa.data.PictureColours) -> Unit = { _, _ -> },
@@ -387,14 +380,12 @@ fun ArrangeHomeSheet(
             onOpenSettings = if (section.lookable) null else { { picking = null; onOpenSettings(section) } },
             gridSize = gridSizes[section] ?: HomeLook.GRID_MOST,
             onGridSize = { onGridSizeChange(section, it) },
-            coverGrid = coverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT,
+            coverGrid = (coverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT).onPhone,
             onCoverGrid = { onCoverGridChange(section, it) },
             variant = variants[section],
             onVariant = { onVariantChange(section, it) },
             picture = pictures[section] ?: app.siansa.data.PictureStyle.AUTO,
             onPicture = { onPictureChange(section, it) },
-            heroCardPicture = heroCardPictures[section] ?: app.siansa.data.PictureStyle.AUTO,
-            onHeroCardPicture = { onHeroCardPictureChange(section, it) },
             pictureColours = pictureColours[section] ?: app.siansa.data.PictureColours.COVERS,
             onPictureColours = { onPictureColoursChange(section, it) },
             names = cardNames[section] ?: app.siansa.data.CardNames.AUTO,
@@ -649,12 +640,6 @@ fun ArrangeHomeSheet(
  * The rows of Arrange Home that show Siansa Beats' mixes while they're on (their look is the row's),
  * and which of them: said under each row, so it's clear which cog changes them.
  */
-/**
- * The look a row of Siansa Beats' mixes shows for [saved]: the carousel as its own look, else the one chosen. Every look
- * (#1261, every row gets every option; it was the carousel and Tiles only, 17 Nov).
- */
-internal fun beatsLook(saved: HomeLook?): HomeLook = if (saved == null || saved == HomeLook.BIG) HomeLook.CAROUSEL else saved
-
 /**
  * The small tag on a row in Arrange Home's list:
  * the rows Siansa Beats fills ([holds]); null for the others, Today's mix too (made on the phone).

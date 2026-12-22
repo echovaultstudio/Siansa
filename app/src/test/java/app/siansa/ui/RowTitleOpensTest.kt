@@ -6,7 +6,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import app.siansa.data.HomeLook
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,10 +28,10 @@ class RowTitleOpensTest {
     private val did = mutableListOf<String>()
     private fun items(n: Int) = (1..n).map { i -> HomeItem(key = "k$i", title = "Mix $i", subtitle = "40 tracks", open = { did += "open $i" }) }
 
-    private fun row(look: HomeLook, count: Int = 4, openAll: (() -> Unit)? = null, listed: Boolean = true) {
+    private fun row(look: HomeLook, count: Int = 4, openAll: (() -> Unit)? = null, listed: Boolean = true, variant: app.siansa.data.LookVariant? = null) {
         compose.setContent {
             SiansaTheme {
-                CompositionLocalProvider(LocalOpenRow provides (if (listed) { title, items -> did += "list $title ${items.size}" } else null)) {
+                CompositionLocalProvider(LocalOpenRow provides (if (listed) { title, items -> did += "list $title ${items.size}" } else null), LocalLookVariant provides variant) {
                     Column { HomeLookRow(look, "shortcuts", "Shortcuts", items(count), openAll = openAll) }
                 }
             }
@@ -55,16 +57,37 @@ class RowTitleOpensTest {
         assertEquals(listOf("list Shortcuts 12"), did)
     }
 
-    @Test fun coverRowsTitleOpensThem() {
-        row(HomeLook.COVER_ROWS)
-        compose.onNodeWithText("Shortcuts").performClick()
+    @Test fun aHerosSmallTitleOpensThem() {
+        row(HomeLook.BANNER)
+        compose.onNodeWithText("SHORTCUTS").performClick()
+        assertEquals(listOf("list Shortcuts 4"), did)
+        // The rest of the card opens the one it shows, and a line under it its own.
+        did.clear()
+        compose.onNodeWithTag("homeHero").performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, 10f)) }
+        compose.onNodeWithText("Mix 3").performClick()
+        assertEquals(listOf("open 1", "open 3"), did)
+    }
+
+    @Test fun aWideCardOpensThem() {
+        row(HomeLook.GRID, variant = app.siansa.data.LookVariant.WIDE)
+        compose.onNodeWithTag("wideCard").performClick()
         assertEquals(listOf("list Shortcuts 4"), did)
     }
 
-    @Test fun aPlayButtonOpensThem() {
-        row(HomeLook.BUTTON)
-        compose.onNodeWithTag("homeLookButton").performClick()
-        assertEquals(listOf("list Shortcuts 4"), did)
+    /** A row of mixes shows its first, and has no title of its own: the card still opens all of them. */
+    @Test fun aWideCardOfMixesOpensThemAll() {
+        val mixes = items(4).map { it.copy(mosaic = listOf("cover")) }
+        compose.setContent {
+            SiansaTheme {
+                CompositionLocalProvider(LocalOpenRow provides { title, items -> did += "list $title ${items.size}" }, LocalLookVariant provides app.siansa.data.LookVariant.WIDE,
+                    LocalCoverDraw provides { _, _, _, _, _ -> }) {
+                    Column { HomeLookRow(HomeLook.GRID, "made", "Made for you", mixes) }
+                }
+            }
+        }
+        compose.onNodeWithText("Mix 1").assertExists()
+        compose.onNodeWithTag("wideCard").performClick()
+        assertEquals(listOf("list Made for you 4"), did)
     }
 
     @Test fun aRowWithItsOwnPageOpensThat() {
@@ -78,23 +101,6 @@ class RowTitleOpensTest {
         row(HomeLook.LIST, count = 1)
         compose.onNodeWithText("Shortcuts").performClick()
         assertEquals(listOf("open 1"), did)
-    }
-
-    /**
-     * Home's own cards (For now, Your books, Your podcasts) too.
-     */
-    @Test fun homesOwnCardsTitleOpensThem() {
-        compose.setContent {
-            SiansaTheme {
-                CompositionLocalProvider(LocalOpenRow provides { title, items -> did += "list $title ${items.size}" }) {
-                    Column { RowListTitle("Your books", items(5)); RowListTitle("Your podcasts", items(1)) }
-                }
-            }
-        }
-        compose.onNodeWithText("Your books").performClick()
-        // One thing has no list.
-        compose.onNodeWithText("Your podcasts").performClick()
-        assertEquals(listOf("list Your books 5"), did)
     }
 
     @Test fun itsLinesStillOpenTheirOwnItem() {

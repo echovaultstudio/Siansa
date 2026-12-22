@@ -7,5 +7,5 @@
 ### Changed
 - **A row's Colour has three choices: From the cover, Glow and Mood.** Shortcut tiles have Plain too.
 - **Names on a Siansa Beats cover are on it or under it.** Where the name stands beside the cover, the cover has none.
-- **Siansa Beats' covers show in more places:** cover rows, shortcut tiles and the small cards under a hero.
+- **Siansa Beats' covers show in more places:** lists, shortcuts and the lines under a hero.
 - **Today's mix takes its row's colour.** Mood was hidden behind the blurred cover.

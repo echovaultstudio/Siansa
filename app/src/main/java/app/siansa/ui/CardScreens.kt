@@ -22,7 +22,6 @@ import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -52,19 +51,14 @@ import androidx.navigation.NavController
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
 import app.siansa.mix.CardKind
-import app.siansa.mix.CardLook
-import app.siansa.mix.CardSource
 import app.siansa.mix.CustomCard
-import app.siansa.mix.PinnedCard
 import app.siansa.mix.cardProblem
-import app.siansa.mix.pinnedCardProblem
 import kotlinx.coroutines.launch
 
 /** A card of your own from Made for you (issue #274): today's songs for it, ready to play like an album. */
@@ -149,10 +143,10 @@ fun CardsSettingsScreen(nav: NavController) {
             pins.forEachIndexed { i, card ->
                 if (i > 0) HorizontalDivider()
                 Row(Modifier.fillMaxWidth().testTag("pinned-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(lookIcon(card.look), null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(lookIcon(card.homeLook), null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = Space.Medium).clickable { nav.navigate("settings/cards/edit/${card.id}") }) {
                         Text(card.title, style = TextStyles.Body)
-                        Hint("${lookLabel(card.look, card.contents)} · ${card.detail}")
+                        Hint("${card.homeLook.label} · ${card.detail}")
                     }
                     SiansaSwitch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
                 }
@@ -196,15 +190,13 @@ fun CardsSettingsScreen(nav: NavController) {
 }
 
 /** The small picture for a look, in Settings and the editor. */
-internal fun lookIcon(look: CardLook) = when (look) {
-    CardLook.TILES -> Icons.Rounded.ViewCarousel
-    CardLook.ALBUMS -> Icons.Rounded.Album
-    CardLook.BANNER -> Icons.Rounded.ViewDay
-    CardLook.LIST -> Icons.Rounded.FormatListBulleted
-    CardLook.BUTTON -> Icons.Rounded.PlayCircle
-    CardLook.COVER_ROWS -> Icons.Rounded.ViewAgenda
-    CardLook.GRID -> Icons.Rounded.GridView
-    CardLook.CAROUSEL -> Icons.Rounded.Album
+internal fun lookIcon(look: app.siansa.data.HomeLook) = when (look.now) {
+    app.siansa.data.HomeLook.BANNER -> Icons.Rounded.ViewDay
+    app.siansa.data.HomeLook.CAROUSEL -> Icons.Rounded.ViewCarousel
+    app.siansa.data.HomeLook.LIST -> Icons.Rounded.FormatListBulleted
+    app.siansa.data.HomeLook.GRID -> Icons.Rounded.ViewAgenda
+    app.siansa.data.HomeLook.COVER_GRID -> Icons.Rounded.GridView
+    else -> Icons.Rounded.ViewColumn
 }
 
 /** Picking what a new card shows: a kind, and a genre or years where it needs one. */

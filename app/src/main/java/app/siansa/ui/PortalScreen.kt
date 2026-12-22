@@ -473,7 +473,7 @@ fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, othe
         val part = remember(portal, section) { portalPart(portal, section.part, own = !section.shown) }
         val records = portalRecords(nav, user, source, remember(part) { part.map { it.first } })
         val mixes = part.mapNotNull { (mix, line) -> records[mix.id]?.let { if (line.isBlank()) it else it.copy(caption = line) } }
-        if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}" + source.whose.orEmpty(), portalTitle(section.part, source.whose), mixes, beatsLook(look))
+        if (mixes.isNotEmpty()) BeatsMixesRow("portal-${section.id}" + source.whose.orEmpty(), portalTitle(section.part, source.whose), mixes, look)
     }
 }
 

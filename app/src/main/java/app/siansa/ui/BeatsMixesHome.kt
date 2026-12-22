@@ -1,26 +1,17 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
@@ -100,10 +91,8 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook, own
             // Forgotten artists' artists are in Artist radios, unless that's your listening only.
             val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph, whose) }
             val title = BeatsMixes.title(shelf).let { t -> whose?.let { BeatsMixes.titleFor(t, it) } ?: t }
-            // Its own look is the carousel; Tiles has four of each mix's covers; every other look as any row has it
-            // (#1261, every row gets every option).
             if (mixes.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalWhose provides whose) {
-                BeatsMixesRow("beats-" + (owner?.let { "u$it-" } ?: "") + shelf.key, title, mixes, beatsLook(look), top = if (i == 0) LocalSectionGap.current else Space.Section)
+                BeatsMixesRow("beats-" + (owner?.let { "u$it-" } ?: "") + shelf.key, title, mixes, look, top = if (i == 0) LocalSectionGap.current else Space.Section)
             }
         }
     }
@@ -146,7 +135,7 @@ internal fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>,
     val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
     when {
         // One mix alone is one big card, as any row of one thing.
-        standsAlone(look, mixes.size) -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
+        standsAlone(look, mixes.size, variantOf(look) == app.siansa.data.LookVariant.WIDE) -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
         look == HomeLook.TILES -> Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) }
         look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (no line under it).
