@@ -44,7 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -81,30 +80,48 @@ enum class PortalPanel(val id: String, val label: String) {
 }
 
 /**
- * The Portal's mark in the bottom bar: a ring with a tilted orbit through it and a dot at its middle, a way through to
- * your own music. Drawn, as no icon of the set says it.
+ * The Portal's mark in the bottom bar: a ring with a swirl of five arms in it, a way through to your own music. Drawn,
+ * as no icon of the set says it.
  */
-val PortalRing: ImageVector by lazy {
-    ImageVector.Builder("PortalRing", 24.dp, 24.dp, 24f, 24f).apply {
+val PortalSwirl: ImageVector by lazy {
+    ImageVector.Builder("PortalSwirl", 24.dp, 24.dp, 24f, 24f).apply {
         val line = SolidColor(Color.Black)
-        path(stroke = line, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {  // icon: exact
-            moveTo(21f, 12f)
-            arcTo(9f, 9f, 0f, true, true, 3f, 12f)
-            arcTo(9f, 9f, 0f, true, true, 21f, 12f)
+        path(stroke = line, strokeLineWidth = 1.5f) {  // icon: exact
+            moveTo(21.25f, 12f)
+            arcTo(9.25f, 9.25f, 0f, true, true, 2.75f, 12f)
+            arcTo(9.25f, 9.25f, 0f, true, true, 21.25f, 12f)
+            close()
         }
-        path(stroke = line, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {  // icon: exact
-            moveTo(17.16f, 4.63f)
-            arcTo(5f, 9f, 35f, true, true, 6.84f, 19.37f)
-            arcTo(5f, 9f, 35f, true, true, 17.16f, 4.63f)
+        // One arm, turned about the middle; each runs from the middle out to a point.
+        repeat(SWIRL_ARMS) { arm ->
+            addGroup(rotate = 360f / SWIRL_ARMS * arm, pivotX = 12f, pivotY = 12f)
+            path(fill = line) {
+                moveTo(13.18f, 11.45f)
+                curveTo(13.15f, 11.40f, 13.21f, 11.21f, 13.43f, 11.08f)
+                curveTo(13.70f, 10.92f, 14.21f, 10.86f, 14.76f, 11.10f)
+                curveTo(15.34f, 11.35f, 15.95f, 11.94f, 16.30f, 12.81f)
+                curveTo(16.62f, 13.61f, 16.71f, 14.64f, 16.42f, 15.73f)
+                curveTo(16.23f, 16.45f, 15.83f, 17.14f, 15.38f, 17.90f)
+                lineTo(15.49f, 18.01f)
+                curveTo(16.24f, 17.48f, 16.72f, 16.72f, 17.06f, 15.95f)
+                curveTo(17.58f, 14.81f, 17.69f, 13.57f, 17.45f, 12.47f)
+                curveTo(17.19f, 11.28f, 16.50f, 10.26f, 15.61f, 9.65f)
+                curveTo(14.76f, 9.07f, 13.73f, 8.85f, 12.79f, 9.08f)
+                curveTo(12.02f, 9.27f, 11.31f, 9.72f, 10.92f, 10.61f)
+                close()
+            }
+            clearGroup()
         }
         path(fill = line) {
-            moveTo(13.6f, 12f)
-            arcTo(1.6f, 1.6f, 0f, true, true, 10.4f, 12f)
-            arcTo(1.6f, 1.6f, 0f, true, true, 13.6f, 12f)
+            moveTo(13.75f, 12f)
+            arcTo(1.75f, 1.75f, 0f, true, true, 10.25f, 12f)
+            arcTo(1.75f, 1.75f, 0f, true, true, 13.75f, 12f)
             close()
         }
     }.build()
 }
+
+private const val SWIRL_ARMS = 5
 
 /**
  * The Portal: what's yours to play, in three parts picked from the bar at its top. **Your Sound** is your listening as
