@@ -26,10 +26,12 @@ class QuickShortcutsTest {
         assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4), (1..8).map { shortcutRows(it) })
         assertEquals(4, shortcutRows(20))
         // Two a row: the number itself, so a row's cog and Settings › Home agree.
-        for (rows in SHORTCUT_ROWS) assertEquals(rows * 2, shortcutCount(rows * 2, null))
-        assertEquals(5, shortcutCount(5, app.siansa.data.LookVariant.TWO))
+        for (rows in SHORTCUT_ROWS) assertEquals(rows * 2, shortcutCount(rows * 2, app.siansa.data.HomeLook.GRID, null))
+        assertEquals(5, shortcutCount(5, app.siansa.data.HomeLook.GRID, app.siansa.data.LookVariant.TWO))
         // A wide card is a row of its own: the rows chosen are the rows shown.
-        assertEquals(listOf(1, 2, 3, 4), SHORTCUT_ROWS.map { shortcutCount(it * 2, app.siansa.data.LookVariant.WIDE) })
+        assertEquals(listOf(1, 2, 3, 4), SHORTCUT_ROWS.map { shortcutCount(it * 2, app.siansa.data.HomeLook.GRID, app.siansa.data.LookVariant.WIDE) })
+        // Wide cards chosen once don't take shortcuts away from another card type.
+        for (look in app.siansa.data.HomeLook.OFFERED - app.siansa.data.HomeLook.GRID) assertEquals("$look", 8, shortcutCount(8, look, app.siansa.data.LookVariant.WIDE))
     }
 
     @Test fun aStopSlidersLabelsSitUnderTheirStops() {

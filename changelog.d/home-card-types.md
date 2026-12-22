@@ -4,7 +4,7 @@
   something you know. Pick one under a row's cog in Arrange Home.
 - **A new Hero.** Its picture fills the top of the card, with its name and Play on it, and the row's next three are listed
   under it, each with its own Play. For now comes as one; a row you set yourself keeps your choice.
-- **A new List.** Four lines to a card, with the name and its line in full and Play on each. Swipe for the next four.
+- **A new List.** Four lines to a card, each with its name, up to two lines about it and Play. Swipe for the next four.
 - **Rows set to a type that's gone show the nearest one,** also from an older backup. Big cards and Banners are Heroes, Cover
   rows are Lists, a Play button is a wide Shortcut, and the smaller Carousels are Tiles.
 - **Every type shows Siansa Beats' covers,** with the name on the cover, or without where it stands beside it.

@@ -22,11 +22,11 @@ internal const val QUICK_MIN = 2
 internal val SHORTCUT_ROWS = 1..4
 
 /**
- * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's layout: a wide card is a row
- * of its own, so the rows chosen stay the rows shown.
+ * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's [look] and its layout: a wide
+ * card is a row of its own, so the rows chosen stay the rows shown. A layout kept from Shortcuts doesn't count in another look.
  */
-internal fun shortcutCount(saved: Int, variant: app.siansa.data.LookVariant?): Int =
-    if (variant == app.siansa.data.LookVariant.WIDE) shortcutRows(saved) else saved.coerceIn(QUICK_MIN, QUICK_COUNT)
+internal fun shortcutCount(saved: Int, look: app.siansa.data.HomeLook, variant: app.siansa.data.LookVariant?): Int =
+    if (app.siansa.data.LookVariant.shown(look, variant) == app.siansa.data.LookVariant.WIDE) shortcutRows(saved) else saved.coerceIn(QUICK_MIN, QUICK_COUNT)
 
 /** The album a shortcut opens ("album/123"), or null for any other page. */
 internal fun recentAlbumId(route: String): String? =

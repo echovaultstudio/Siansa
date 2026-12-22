@@ -501,7 +501,7 @@ private fun HomeContent(nav: NavController) {
                         val quick = pinnedShortcuts(
                             pins, app.siansa.data.ShortcutFill.of(homeSettings.shortcutsFill), played + fill, yourMixes,
                             playlists.valueOrNull().orEmpty().map { p -> RecentPlay("playlist/${p.id}", p.name, p.coverArt) },
-                            shortcutCount(homeSettings.homeShortcuts, homeSettings.homeVariants[section]),
+                            shortcutCount(homeSettings.homeShortcuts, look, homeSettings.homeVariants[section]),
                             mixes.orEmpty().associate { it.id to it.selectorId },
                         )
                         // A mix pinned by its kind: the newest one kept, for its picture.
