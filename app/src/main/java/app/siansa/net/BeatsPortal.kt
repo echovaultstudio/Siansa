@@ -138,12 +138,15 @@ class BeatsPortal(
         if (!on) return null
         val had = kept(stretch)
         if (!force && had != null && now() - had.askedAt < EVERY_MS) return had
+        // Whose it was asked for: an answer that comes after the login changed is another's, so it's neither kept nor shown.
+        val asker = owner()
         val path = "/api/v1/portal?user=" + URLEncoder.encode(BeatsListens.listener(settings()), "UTF-8") +
             "&tz=" + URLEncoder.encode(zone().id, "UTF-8") + "&range=${stretch.key}&size=${BeatsMixes.SIZE}"
         runCatching {
             val o = get(path) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
+            if (owner() != asker) throw ApiException("the login changed while it was asked for")
             parse(o, stretch, now()).also { fresh ->
-                runCatching { saveKept(stretch, JsonObject(o + ("kept_at" to JsonPrimitive(fresh.askedAt)) + ("kept_for" to JsonPrimitive(owner()))).toString()) }
+                runCatching { saveKept(stretch, JsonObject(o + ("kept_at" to JsonPrimitive(fresh.askedAt)) + ("kept_for" to JsonPrimitive(asker))).toString()) }
                     .onFailure { e -> AppLog.w("Beats", "The Portal couldn't be kept on the phone: ${e.message}") }
             }
         }.onSuccess {
@@ -152,7 +155,7 @@ class BeatsPortal(
         }.onFailure {
             if (it is CancellationException) throw it
             AppLog.w("Beats", "Siansa Beats' Portal wasn't read: ${it.message}")
-        }.getOrNull() ?: had
+        }.getOrNull() ?: had?.takeIf { owner() == asker }
     }
 
     /** The mix of [kind] ("side-1", "next", "forgotten"…): the picked stretch's, else any other's had or kept on the phone, the newest first. */

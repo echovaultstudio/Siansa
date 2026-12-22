@@ -200,8 +200,8 @@ you see. Each part of theirs can be pinned to Home too, as a row named with whos
 users shown, a pinned part shows each of theirs in turn.
 
 **Without Siansa Beats** this part has the mixes this phone makes as they can be made with your
-setup: On repeat always; Your sound, Discover for you and Smooth run when a sound service (AudioMuse-AI) is connected,
-Smooth run unless it's switched off. Tap one to make it. A line says what Siansa Beats would add. A Siansa Beats from
+setup: On repeat always; Your sound and Discover for you when AudioMuse-AI is connected, and Smooth run when it also has the
+Siansa plugin (for the songs' keys and tempos) and isn't switched off. Tap one to make it. A line says what Siansa Beats would add. A Siansa Beats from
 before 1.3 has its daily mixes here, with these.
 
 ### Create a Vibe

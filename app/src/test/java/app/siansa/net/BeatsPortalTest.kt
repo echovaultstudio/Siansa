@@ -164,4 +164,15 @@ class BeatsPortalTest {
         assertEquals(emptyMap<BeatsPortal.Stretch, BeatsPortal.Portal>(), portal.state.value)
         assertNull(portal().kept(BeatsPortal.Stretch.DAYS_90))
     }
+
+    @Test fun anAnswerThatComesAfterTheLoginChangedIsDropped() = runBlocking {
+        makes(true)
+        val portal = BeatsPortal(
+            get = { settings = settings.copy(navidromeUser = "anna"); AppJson.parseToJsonElement(answer) },  // the login changes meanwhile
+            settings = { settings }, now = { now }, saveKept = { stretch, text -> kept[stretch] = text },
+        )
+        assertNull(portal.refresh(BeatsPortal.Stretch.DAYS_90))
+        assertEquals(emptyMap<BeatsPortal.Stretch, String>(), kept)
+        assertEquals(emptyMap<BeatsPortal.Stretch, BeatsPortal.Portal>(), portal.state.value)
+    }
 }
