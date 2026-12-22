@@ -201,7 +201,7 @@ picture, the last two being the hardest covers for words to read on. The sliders
 behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
 round; covers follow it too) and **Edge** (the thin line around a card, down to none). Each stops where words on a
 card would get hard to read. **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
-theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Your Library, Search,
+theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Home, Your Library, Search,
 the Portal's Your Sound and Settings, from the **Playing song**'s cover (at first; the theme's colour when nothing plays), always the **Theme
 colour**, or **None**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
 font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek

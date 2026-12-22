@@ -16,7 +16,7 @@ data class GlassLook(
     val font: GlassFont = GlassFont.DEFAULT,
     /** Every box, tile, pill and chip: glass, or the theme's solid colours. */
     val pills: PillStyle = PillStyle.GLASS,
-    /** The colour at the top of pages with no picture of their own (Your Library, Search, Settings). */
+    /** The colour at the top of pages with no picture of their own (Home, Your Library, Search, Settings). */
     val pageTop: PageTop = PageTop.SONG,
     /** Whether an artist's picture carries its colour on down the page under it. */
     val artistCarry: Boolean = true,

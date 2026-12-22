@@ -102,7 +102,7 @@ fun LabGlassScreen(nav: NavController) {
         SettingsGroup("Page tops", tag = "lab-page-tops") {
             PickOne(
                 "Colour", look.pageTop, app.siansa.data.PageTop.entries, "labPageTop", { it.label },
-                hint = "A soft colour at the top of Your Library, Search and Settings: from the cover of what's playing, always the theme's, or none.",
+                hint = "A soft colour at the top of Home, Your Library, Search and Settings: from the cover of what's playing, always the theme's, or none.",
                 optionTag = { it.name },
             ) { save(look.copy(pageTop = it)) }
         }

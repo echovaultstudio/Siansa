@@ -1641,6 +1641,30 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {})
                 }
             },
+            // Home's notices and its menu button on the wash at the page's top (the Design lab's Page tops), from a red cover
+            // and from the amber accent.
+            Scene("home_top_wash") {
+                val surface = MaterialTheme.colorScheme.surface
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    listOf(Color(0xFF8C121E), Color(0xFFFFB547)).forEach { colour ->
+                        Box(Modifier.fillMaxWidth().height(220.dp).background(surface)) {
+                            app.siansa.ui.PageTopWashDrawn(colour, surface)
+                            Column(Modifier.padding(top = Space.Section)) {
+                                app.siansa.ui.HomeTopBar(
+                                    listOf(
+                                        app.siansa.mix.Notice(app.siansa.mix.NoticeKind.NEEDS_YOU, "n", "Library sync failed", "x"),
+                                        app.siansa.mix.Notices.newAlbums(3, "a")!!,
+                                    ),
+                                    onOpen = {},
+                                ) {
+                                    app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {})
+                                }
+                                app.siansa.ui.SectionTitle("Made for you")
+                            }
+                        }
+                    }
+                }
+            },
             // Now playing's play button (issue #919): record grooves while a DJ mix plays, and a slide's choice, far enough
             // to start (up, with its name) and not yet (left), on the player's colours.
             Scene("play_button_grooves_and_slides") {

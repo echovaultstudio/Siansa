@@ -5,6 +5,7 @@ import app.siansa.data.cardNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,7 +71,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(nav: NavController) = GlassType { HomeContent(nav) }
+fun HomeScreen(nav: NavController) = GlassType {
+    // The wash at the page's top (the Design lab's Page tops), behind everything: it stays as Home scrolls or is pulled.
+    Box(Modifier.fillMaxSize()) {
+        PageTopWash()
+        HomeContent(nav)
+    }
+}
 
 /** Home itself, under the glass look's type ([GlassType]). */
 @Composable

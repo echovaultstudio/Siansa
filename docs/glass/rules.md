@@ -190,7 +190,7 @@ The six parts are spaced evenly down the screen, whatever its height.
 
 ## Pages with no picture of their own
 
-- **Your Library, Search and every Settings page** have a soft wash at their top (`PageTopWash`): three solid colours,
+- **Home, Your Library, Search (Discover too) and every Settings page** have a soft wash at their top (`PageTopWash`): three solid colours,
   strongest at the top, out into the page. Its colour is the playing song's cover's, the theme's accent, or there is
   none, as the Design lab's Page tops says; one choice for every page.
 - **A box on these pages** (a settings group's card, a tile of Settings' first page, the search box) is glass
