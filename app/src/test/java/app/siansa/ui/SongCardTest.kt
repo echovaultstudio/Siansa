@@ -28,7 +28,7 @@ class SongCardTest {
 
     @Test fun aSongRowOpensTheCardFromItsDotsAndFromAHold() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
-        val code = File(ui, "Common.kt").readText()
+        val code = File(ui, "SongRows.kt").readText()
         val row = code.substring(code.indexOf("fun SongRow("), code.indexOf("internal fun playPauseLabel("))
         assertFalse("A song row has no dropdown menu: its ⋮ opens the card", row.contains("DropdownMenu("))
         assertTrue(
