@@ -764,7 +764,7 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: app.siansa.data.LookVariant?, 
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            tiles.forEach { t -> ShortcutChip(t.title, t.coverArt, t.colors, t.onClick, Modifier.testTag("tileGridTile"), icon = t.icon, songIds = t.songIds) }
+            tiles.forEach { t -> ShortcutChip(t.title, t.coverArt, t.colors, t.onClick, Modifier.testTag("tileGridTile"), icon = t.icon, songIds = t.songIds, own = t.own) }
         }
         return
     }

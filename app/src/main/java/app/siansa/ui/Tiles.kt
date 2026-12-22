@@ -280,10 +280,13 @@ val QUICK_TILE_BIG = 76.dp
 fun ShortcutChip(
     title: String, coverArt: String?, colors: Pair<Color, Color>?, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null,
     songIds: List<String> = emptyList(),
+    // The cover Siansa Beats drew for it, for its row's Pictures.
+    own: String? = null,
 ) {
     val chosen = shortcutColours(title, songIds)
     val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
     val square = chosen?.let { it.second to it.first } ?: colors
+    val picture = beatsCover(own, songIds, tiny = true) ?: coverArt
     val shape = Corner.Round
     Row(
         modifier
@@ -295,8 +298,8 @@ fun ShortcutChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        if (coverArt != null) {
-            Cover(coverArt, 100, Modifier.size(QUICK_CHIP_PICTURE), androidx.compose.foundation.shape.CircleShape)
+        if (picture != null) {
+            LocalCoverDraw.current(picture, 100, Modifier.size(QUICK_CHIP_PICTURE), androidx.compose.foundation.shape.CircleShape, null)
         } else {
             Box(
                 Modifier.size(QUICK_CHIP_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)
