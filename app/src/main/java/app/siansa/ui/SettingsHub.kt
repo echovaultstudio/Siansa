@@ -357,9 +357,9 @@ fun HelpScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Something wrong?", tag = "report") {
-                Hint("1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.")
-                ActionRow("Report a problem", "Report", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
+            SettingsGroup("Something wrong, or an idea?", tag = "report") {
+                Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
+                ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
             }
             // The log's switch once, and the log.
             SettingsGroup("Logs") {

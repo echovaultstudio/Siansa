@@ -119,7 +119,7 @@ object SettingsIndex {
         SettingEntry("Back up to Siansa Beats", "Backup", "settings/backup", "beats-backup", "backup password restore passwords keys another phone new phone automatic daily weekly schedule charging"),
         SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
         SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
-        SettingEntry("Report a problem", "Help", "settings/help", "report",  "bug issue log"),
+        SettingEntry("Report or suggest", "Help", "settings/help", "report",  "report a problem bug issue log feature request idea suggestion feedback"),
         SettingEntry("Bad blend button", "Playback", "settings/sound", "crossfade-dj-blends", "DJ blend wrong report help"),
         SettingEntry("What's new", "About", "settings/about", "about",  "version changes release"),
         SettingEntry("Open-source licences", "About", "settings/about", "read",  "privacy docs"),

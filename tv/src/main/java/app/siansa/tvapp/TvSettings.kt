@@ -133,8 +133,8 @@ fun TvSettingsHub() {
             }
         }
         Group(SettingsTiles.SUPPORT) {
-            // The phone's Help page (issue #895): Report a problem, debug logs, full requests and the log (the TV's own).
-            TvPageRow(SettingsTiles.HELP, "Report a problem, debug logs and the log")
+            // The phone's Help page (issue #895): Report or suggest, debug logs, full requests and the log (the TV's own).
+            TvPageRow(SettingsTiles.HELP, "Report or suggest, debug logs and the log")
             TvSettingRow("What's new", null, onClick = { nav.navigate("settings/whatsnew") }, icon = Icons.Rounded.NewReleases)
             TvPageRow(SettingsTiles.ABOUT, null)
         }
@@ -239,7 +239,7 @@ fun TvPassthrough() {
  * The log on the TV (on the phone's page here the remote couldn't press Clear, and each press froze
  * the TV while it looked through hundreds of lines for something to land on). The TV's own page: Clear, what to show
  * and Refresh as the TV's buttons in one row, and the log in blocks the remote steps through, newest first. Nothing to
- * copy or save: a TV has no clipboard to paste from, and its log goes in a report (Settings › Report a problem).
+ * copy or save: a TV has no clipboard to paste from, and its log goes in a report (Settings › Help › Report or suggest).
  */
 @Composable
 fun TvLog() {
@@ -262,7 +262,7 @@ fun TvLog() {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text("The log", style = TextStyles.Headline, color = MaterialTheme.colorScheme.onSurface)
                 Note(
-                    if (settings.logging) "What the TV app did, newest first. To send it, use Report a problem in Settings."
+                    if (settings.logging) "What the TV app did, newest first. To send it, use Report or suggest in Settings › Help."
                     else "Debug logs are off: nothing is recorded. Switch them on in Settings › Help.",
                 )
             }

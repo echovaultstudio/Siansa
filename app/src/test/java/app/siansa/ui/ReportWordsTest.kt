@@ -1,16 +1,28 @@
 package app.siansa.ui
 
 import app.siansa.log.Report
+import app.siansa.log.ReportKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Report a problem says where a report goes now, not the beta testers' repository it went to before (issue #1668). */
+/** Report or suggest says where a report goes now, not the beta testers' repository it went to before (issue #1668). */
 class ReportWordsTest {
     @Test fun aSentReportIsFollowedInTheSiansaRepository() {
         assertEquals("It's issue #42 in the Siansa repository on GitHub, where you can follow it.", reportFollowUp(42))
         assertEquals("It will be looked at soon.", reportFollowUp(null))
     }
+
+    /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */
+    @Test fun eachKindSaysWhatBecomesOfIt() {
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("public GitHub repository")) }
+        assertTrue(reportPrivacy(ReportKind.BUG).contains("The log stays private"))
+        listOf(ReportKind.IDEA, ReportKind.FEEDBACK).forEach { assertTrue(reportPrivacy(it).endsWith("No log is sent.")) }
+    }
+
+    /** The three names fit on one bar, so they are all in view (PickOne opens a list for longer ones). */
+    @Test fun theKindsFitOnABar() = assertTrue(fitsOnABar(ReportKind.entries.map { it.label }))
 
     @Test fun noReportWordsSayBeta() {
         val words = listOf(reportFollowUp(42), reportFollowUp(null)) + listOf(413, 429, 500, 503, 400).map { Report.failure(it) }

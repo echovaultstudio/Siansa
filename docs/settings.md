@@ -296,7 +296,7 @@ it reaches the backups), and everything else comes back with the restore.
 
 ## Help
 
-**Report a problem**, with the steps to a useful report. Under **Logs**: **Debug logs** on or off, **Full requests** (every
+**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. Under **Logs**: **Debug logs** on or off, **Full requests** (every
 request written in full, for a network problem; off unless you turn it on) and **Show the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
 
 The **Bad blend button** is under [Playback](#playback), with the blends it's about.
