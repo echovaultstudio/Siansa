@@ -130,6 +130,7 @@ class BeatsApi(
         BeatsSound.heard(caps.sound, caps.soundPaths)
         BeatsSound.traits(caps.traits)
         BeatsSound.mixes(caps.mixes)
+        BeatsSound.portal(caps.portal)
         BeatsSound.plans(caps.plans)
         BeatsSound.blendPicks.value = caps.blendPicks
         BeatsSound.meets.value = caps.meet
@@ -257,6 +258,8 @@ class BeatsApi(
         val traits: Boolean = false,
         /** Whether it makes mixes from each listener's listening (0.53, `/api/v1/mixes`). */
         val mixes: Boolean = false,
+        /** Whether it makes the Portal's Your Sound (1.3, `/api/v1/portal`). */
+        val portal: Boolean = false,
         /** Whether it plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`). */
         val plans: Boolean = false,
         /** Whether its AI picks among DJ blends that fit about as well (0.76, `POST /api/v1/blend-pick`). */
@@ -286,6 +289,7 @@ class BeatsApi(
                         .mapNotNull { (name, path) -> (path as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { name to it } }.toMap(),
                     traits = feature("traits")?.get("available")?.toString() == "true",
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
+                    portal = feature("portal")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",
                     blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
                     meet = feature("meet")?.get("available")?.toString() == "true",

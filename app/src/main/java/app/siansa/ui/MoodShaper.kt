@@ -586,7 +586,7 @@ private fun PickerHeading(text: String) {
 
 /** One sound or genre to pick: its name, how many songs (genres), and + or, once picked, a tick in the mood's colour. */
 @Composable
-private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean, look: MoodLook, onTap: () -> Unit) {
+internal fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean, look: MoodLook, onTap: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val can = picked || !full
     val shown = shownSound(name)

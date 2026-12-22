@@ -243,6 +243,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // The tabs along the bottom, on the bar's fade (light mode, issue #699).
+            // The Portal's Your Sound: its top, where you're heading, the sound map and the charts, with long names.
+            Scene("portal_your_sound") {
+                fun mix(id: String, name: String) = app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, listOf("Deep House"), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
+                val sides = listOf("Late-night deep house" to 0.62, "Slow and unhurried ambient mornings, played on weekdays" to 0.38)
+                    .mapIndexed { i, (name, share) -> app.siansa.net.BeatsPortal.Side(mix("side-${i + 1}", name), share, 122.0, "Weekday nights", 0.2f + 0.2f * i, 0.3f) }
+                val dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f + (n % 2) * 0.6f + (n * 7 % 10) * 0.02f, 0.15f + (n % 3) * 0.3f + (n * 3 % 10) * 0.014f, n % 2) }
+                app.siansa.ui.YourSoundSample(
+                    app.siansa.net.BeatsPortal.Portal(
+                        app.siansa.net.BeatsPortal.Stretch.DAYS_90, 7614, sides,
+                        app.siansa.net.BeatsPortal.Heading("Faster, more energy, darker", 118.2 to 127.9, 0.4 to 0.62, 0.6 to 0.41, mix("next", "Next steps")),
+                        emptyList(), null, emptyList(),
+                        listOf("Deep House" to 0.31, "Experimental Electronic Soundscapes" to 0.15)
+                            .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way")) },
+                        dots, 0.4f to 0.5f, 0.7f to 0.3f, 0L,
+                    ),
+                )
+            },
             Scene("bottom_tabs") {
                 Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
                     BottomTabs(NavTab.default, "home") {}
@@ -342,7 +359,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Column(Modifier.fillMaxWidth().height(560.dp).padding(Space.Section), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             app.siansa.ui.PlayerInfoPanes(
                                 app.siansa.ui.ArtistInfo(
-                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 albums · 112 songs in your library",
+                                    "The Quiet Tide and the Uncharacteristically Long Name", picture = null, library = "9 releases · 112 songs in your library",
                                     biography = "The Quiet Tide are a band from a harbour town who record at night, when the ferries have stopped. ".repeat(8),
                                 ),
                                 app.siansa.ui.SongInfo(
