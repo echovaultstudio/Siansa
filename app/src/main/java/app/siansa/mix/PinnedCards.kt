@@ -26,20 +26,8 @@ import kotlin.random.Random
  * AudioMuse, or songs from your library picked by what their tags say.
  */
 
-/** How a custom card sits on Home. */
-enum class CardLook(val label: String, val hint: String) {
-    TILES("Song tiles", "A row of covers, one per song"),
-    ALBUMS("Album row", "A row of the albums the songs come from"),
-    BANNER("Banner", "One wide card with the first covers and a Play button"),
-    LIST("Song list", "The first five songs listed, the rest a tap away"),
-    BUTTON("Play button", "A slim card that plays the songs when tapped"),
-    // Issue #782: a cover with who it's by, what it is and how long it is beside it, three to a column.
-    COVER_ROWS("Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // Any card as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
-    GRID("Shortcut grid", "Small tiles two to a row, as Shortcuts: tap one to play it"),
-    // A Siansa Beats card's own: its mixes as big covers to flick through. A song card shows it as tiles.
-    CAROUSEL("Carousel", "Big covers to flick through, the one in the middle in focus"),
-}
+/** How a custom card sat on Home before its row had every choice ([PinnedCard.row]): what a card saved then came as. */
+enum class CardLook { TILES, ALBUMS, BANNER, LIST, BUTTON, COVER_ROWS, GRID, CAROUSEL }
 
 /**
  * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]).

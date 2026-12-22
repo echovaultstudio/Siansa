@@ -9,7 +9,7 @@ import app.siansa.data.cover
 import app.siansa.net.Episode
 
 /**
- * One row of a Cover rows card (issue #782): a cover with three lines beside it. [small] is who it's by (the artist,
+ * One line of a list (issue #782): a cover with its name and what it is beside it. [small] is who it's by (the artist,
  * the author, the podcast), [title] what it is, [meta] how much of it there is ("11 songs · 2024", "16 h 10 min ·
  * 6 h left"). [progress] (0–1) shows along the bottom of a book's or an episode's cover once it's started.
  */

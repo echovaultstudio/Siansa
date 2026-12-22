@@ -27,8 +27,8 @@ import app.siansa.mix.CardSource
 import app.siansa.mix.PinnedCard
 
 /**
- * A custom card on Home (issue #622), in the look chosen for it: a row of song tiles, a row of albums, a wide
- * banner, a short song list, or a slim play button. Its title opens the card's page with every song.
+ * A custom card on Home (issue #622), in the card type its row has ([PinnedCard.homeRow]). Its title opens the card's
+ * page with every song.
  */
 @Composable
 fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {

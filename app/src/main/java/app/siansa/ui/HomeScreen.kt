@@ -773,7 +773,7 @@ private fun HomeContent(nav: NavController) {
 /** Opens a Home row's full list; navigation stays on the main thread (it's called from a tap). */
 private fun NavController.openAll(section: app.siansa.ui.HomeSection): () -> Unit = { navigate(section.route) }
 
-/** An album as a Home item: its artist (or [subtitle]) above, its name, and for Cover rows its song count and year, and a play of it. */
+/** An album as a Home item: its name, its artist (or [subtitle]), for a hero and a list its song count and year too, and a play of it. */
 private fun albumItem(album: Album, subtitle: String, play: (() -> Unit)? = null, open: () -> Unit) = HomeItem(
     album.id, album.name, subtitle, album.coverArt, open = open, play = play,
     meta = listOfNotNull(app.siansa.mix.CoverRows.songCount(album.songCount), album.year?.toString()).joinToString(" · "),
@@ -796,7 +796,7 @@ internal fun shortcutRows(count: Int): Int = ((count + 1) / 2).coerceIn(SHORTCUT
 internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     titleShown: Boolean,
     key: Any,
-    // Tiles of the row when it's set to the shortcut grid.
+    // Small tiles of the row when it's Shortcuts.
     gridSize: Int = GRID_LOOK_MOST,
     // How its coloured cards are painted.
     cardLook: CardLook = CardLook.DEFAULT,

@@ -309,7 +309,7 @@ fun ArrangeHomeSheet(
     onTitleShownChange: (HomeSection, Boolean) -> Unit = { _, _ -> },
     onLookChange: (HomeSection, HomeLook) -> Unit = { _, _ -> },
     onResetLooks: () -> Unit = {},
-    // Tiles of a row shown as the shortcut grid, picked in its look's dialog.
+    // Small tiles of a row shown as Shortcuts, picked in its look's dialog.
     gridSizes: Map<HomeSection, Int> = emptyMap(),
     cardNames: Map<HomeSection, app.siansa.data.CardNames> = emptyMap(),
     onCardNamesChange: (HomeSection, app.siansa.data.CardNames) -> Unit = { _, _ -> },

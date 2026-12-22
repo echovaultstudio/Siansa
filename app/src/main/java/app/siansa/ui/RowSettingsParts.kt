@@ -206,7 +206,7 @@ private val LOOK_ROW = 8.dp
 private val LOOK_LINE = 4.dp
 
 /**
- * One of a few choices on a slider (a bar of four broke "Three a row" over two lines): a stop for each of [options], and under the slider each
+ * One of a few choices on a slider: a stop for each of [options], and under the slider each
  * one's [label], centred on its own stop (the first and last kept inside the edges), the chosen one in the accent
  * colour. A tap on a label picks it too. [onPick] is told as the thumb comes to a stop.
  *
@@ -260,7 +260,7 @@ internal fun <T> StopSlider(
             modifier = Modifier.fillMaxWidth().testTag("stopLabels"),
         ) { measurables, constraints ->
             val width = constraints.maxWidth
-            // Each label may be as wide as the gap between two stops, so "Three a row" stays on one line at large text
+            // Each label may be as wide as the gap between two stops, so a short one stays on one line at large text
             // too; only a longer one breaks on to two lines, centred.
             val each = androidx.compose.ui.unit.Constraints(maxWidth = if (onlyChosen) width else (width / (measurables.size - 1)).coerceAtLeast(1))
             val placed = measurables.map { it.measure(each) }

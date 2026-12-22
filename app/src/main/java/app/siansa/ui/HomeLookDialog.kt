@@ -514,7 +514,7 @@ private fun RowColourDot(c: RowColour) {
     Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
 }
 
-/** How many tiles a shortcut grid has: 2, 4, 6 or 8, two to a row. */
+/** How many small tiles a row as Shortcuts has: 2, 4, 6 or 8, two to a row. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {

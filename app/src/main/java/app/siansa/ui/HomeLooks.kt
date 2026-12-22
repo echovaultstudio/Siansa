@@ -612,8 +612,8 @@ fun TileGrid(title: String, tiles: List<GridTile>, most: Int, onOpenAll: (() -> 
     }
 }
 
-/** The most tiles a shortcut grid shows: four rows of two, as Shortcuts. */
+/** The most small tiles a row as Shortcuts shows: four rows of two. */
 const val GRID_LOOK_MOST = app.siansa.data.HomeLook.GRID_MOST
 
-/** How many tiles a Home row set to the shortcut grid shows (Arrange Home): [titledItem] sets it per row. */
+/** How many small tiles a Home row as Shortcuts shows (Arrange Home): [titledItem] sets it per row. */
 val LocalGridSize = androidx.compose.runtime.compositionLocalOf { GRID_LOOK_MOST }
