@@ -49,7 +49,7 @@ class ControlsPolicyTest {
     @Test fun everyChoiceBarIsAPill() {
         val bars = sources().filter { it.name != "Motion.kt" }.flatMap { f -> ControlsPolicy.choiceBarShapes(f.readText()).map { f.name to it } }
         assertEquals("The choice bars found: PickBar, GlassPickBar and MoodSegment", 3, bars.size)
-        val others = bars.filterNot { (_, shape) -> shape in ControlsPolicy.ROUND }
+        val others = bars.filterNot { (_, shapes) -> ControlsPolicy.ROUND.containsAll(shapes) }
         if (others.isNotEmpty()) fail("A choice bar is always fully round (docs/controls.md), not: $others")
     }
 
@@ -167,11 +167,14 @@ class ControlsPolicyTest {
     }
 
     @Test fun theCheckerReadsABarsShape() {
-        fun bar(clip: String) = "val glide = rememberPillGlide(0)\nRow(\n    modifier.fillMaxWidth()$clip.drawPill(glide, 3, gap, fill),\n) {}"
-        assertEquals(listOf("Corner.Round"), ControlsPolicy.choiceBarShapes(bar(".clip(Corner.Round)")))
-        assertEquals(listOf("shape"), ControlsPolicy.choiceBarShapes(bar(".clip(shape)")))
-        assertEquals(listOf("RoundedCornerShape(8.dp)"), ControlsPolicy.choiceBarShapes(bar(".clip(RoundedCornerShape(8.dp))")))
-        assertEquals(listOf("none"), ControlsPolicy.choiceBarShapes(bar("")))
+        fun shapes(look: String) =
+            ControlsPolicy.choiceBarShapes("val glide = rememberPillGlide(0)\nRow(\n    modifier.fillMaxWidth()$look.drawPill(glide, 3, gap, fill),\n) {}").single()
+        assertEquals(listOf("Corner.Round"), shapes(".clip(Corner.Round)"))
+        assertEquals(listOf("RoundedCornerShape(8.dp)"), shapes(".clip(RoundedCornerShape(8.dp))"))
+        // Its outline too, whose shape comes last: a round bar with a square line round it is no pill.
+        assertEquals(listOf("Corner.Round", "shape"), shapes(".clip(Corner.Round).border(1.dp, ink.copy(alpha = 0.5f), shape)"))
+        assertEquals(listOf("Corner.Round", "CircleShape"), shapes(".clip(Corner.Round).border(BorderStroke(1.dp, ink.copy(alpha = 0.5f)), CircleShape)"))
+        assertEquals(listOf("none"), shapes(""))
     }
 
     @Test fun theCheckerFindsThem() {
@@ -207,10 +210,26 @@ internal object ControlsPolicy {
     /** The fully round shapes. */
     val ROUND = setOf("Corner.Round", "CircleShape")
 
-    /** The shape each choice bar in [source] is cut to: the first `clip` between its glide and its pill, or "none". */
-    fun choiceBarShapes(source: String): List<String> =
-        Regex("""rememberPillGlide\([\s\S]*?\.drawPill\(""").findAll(codeOnly(source))
-            .map { bar -> Regex("""\.clip\(((?:[^()]|\([^()]*\))*)\)""").find(bar.value)?.groupValues?.get(1) ?: "none" }.toList()
+    /** For each choice bar in [source], the shapes it is cut to and outlined with, between its glide and its pill; "none" when it isn't cut. */
+    fun choiceBarShapes(source: String): List<List<String>> =
+        Regex("""rememberPillGlide\([\s\S]*?\.drawPill\(""").findAll(codeOnly(source)).map { bar ->
+            listOf(lastArgument(bar.value, ".clip(") ?: "none") + listOfNotNull(lastArgument(bar.value, ".border("))
+        }.toList()
+
+    /** The last argument of the first [call] in [code], whatever brackets are inside it; null without one. */
+    private fun lastArgument(code: String, call: String): String? {
+        val start = code.indexOf(call).takeIf { it >= 0 }?.plus(call.length) ?: return null
+        var depth = 0
+        var from = start
+        for (i in start until code.length) {
+            when (code[i]) {
+                '(' -> depth++
+                ')' -> if (depth-- == 0) return code.substring(from, i).trim()
+                ',' -> if (depth == 0) from = i + 1
+            }
+        }
+        return null
+    }
 
     /** How many times [source] gives something one of [roles] by hand. */
     fun countRoles(source: String, roles: String): Int {
