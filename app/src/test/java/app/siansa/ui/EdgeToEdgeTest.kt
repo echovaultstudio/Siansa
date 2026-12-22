@@ -3,7 +3,10 @@ package app.siansa.ui
 import android.app.Activity
 import android.app.Application
 import android.graphics.Color
+import android.graphics.Insets
 import android.view.View
+import android.view.Window
+import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import app.siansa.R
@@ -42,6 +45,30 @@ class EdgeToEdgeTest {
         val behind = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         assertEquals(behind, decorView.systemUiVisibility and behind)
     }
+
+    /** How far down the page starts, and how far above the foot it ends, under a status bar of 60 px and a navigation bar of 90. */
+    private fun roomLeft(set: Window.() -> Unit): Pair<Int, Int> {
+        val activity = activity()
+        val decor = activity.window.decorView
+        activity.window.set()
+        val bars = WindowInsets.Builder()
+            .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 60, 0, 0))
+            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 90))
+            .build()
+        decor.dispatchApplyWindowInsets(bars)
+        decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+        decor.layout(0, 0, 1080, 2400)
+        val at = IntArray(2).also { activity.findViewById<View>(android.R.id.content).getLocationInWindow(it) }
+        return at[1] to 2400 - at[1] - activity.findViewById<View>(android.R.id.content).height
+    }
+
+    @Test @Config(sdk = [30, 34, 35], application = Application::class)
+    fun thePageReachesBehindTheBarsOnNewerAndroids() =
+        assertEquals(0 to 0, roomLeft { drawEdgeToEdge(lightStatus = true, lightNavigation = true) })
+
+    /** What the test above would see without it: the page kept clear of both bars. */
+    @Test @Config(sdk = [30, 34], application = Application::class)
+    fun withoutItThePageStopsAtTheBars() = assertEquals(60 to 90, roomLeft { })
 
     private fun cutout() = activity().window.attributes.layoutInDisplayCutoutMode
 
