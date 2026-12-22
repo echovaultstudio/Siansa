@@ -2,13 +2,17 @@ package app.siansa.playback
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import app.siansa.data.AppSettings
 import app.siansa.data.OutsideMedia
+import app.siansa.log.AppLog
 
 /**
  * The song a stream address is for: `?id=` on Navidrome and other Subsonic servers (`/rest/stream?id=…`), the path on
@@ -70,9 +74,21 @@ fun songCacheKeysToDrop(keys: Collection<String>, keepIds: Set<String>): List<St
     keys.filter { key -> key.split(':').let { it.size < 2 || it[0] != "song" || it[1] !in keepIds } }
 
 /**
+ * A song's whole length in bytes, from the `Content-Range` of an answer with part of it (`bytes 0-99/17201686`); null
+ * when it isn't there or the server doesn't know the length (`bytes 0-99/\*`).
+ */
+fun totalLength(headers: Map<String, List<String>>): Long? =
+    headers.entries.firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
+        ?.value?.firstOrNull()?.substringAfterLast('/', "")?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+
+/**
  * Original files go through the song cache, unless it's switched off ([useCache], checked as each song opens, so
  * switching it off applies from the next song). Opus conversions stream directly: their length is only
  * an estimate, which doesn't mix well with caching byte ranges.
+ *
+ * It also sees to it that a cached song's length is kept with it (issue #1884). When a song starts again while its first
+ * load is still open, the second load can't use the cache for its first 100 KB, and Media3 then keeps the rest of the
+ * song without its length. Played again, a FLAC of unknown length can't be seeked in, so the seek bar did nothing.
  */
 @OptIn(UnstableApi::class)
 class CachingSwitchDataSource(
@@ -81,6 +97,10 @@ class CachingSwitchDataSource(
     private val useCache: () -> Boolean = { true },
 ) : DataSource {
     private var active: DataSource? = null
+
+    /** The song open from the cache and its whole length, once known: kept when it closes ([keepLength]). */
+    private var openKey: String? = null
+    private var openLength: Long? = null
 
     override fun addTransferListener(transferListener: TransferListener) {
         cached.addTransferListener(transferListener)
@@ -97,7 +117,31 @@ class CachingSwitchDataSource(
         }
         val source = if (goesThroughCache(Streaming.formatOf(dataSpec.uri), useCache())) cached else direct
         active = source
-        return source.open(dataSpec)
+        val length = source.open(dataSpec)
+        if (source !== cached || dataSpec.length != C.LENGTH_UNSET.toLong()) return length
+        // A song cached earlier without its length: the server's answer for the missing part says it.
+        val total = if (length != C.LENGTH_UNSET.toLong()) dataSpec.position + length else totalLength(cached.responseHeaders)
+        openKey = cached.cacheKeyFactory.buildCacheKey(dataSpec)
+        openLength = total
+        return if (total == null) length else total - dataSpec.position
+    }
+
+    /**
+     * Writes the length of the song that was open to the cache when it isn't there. Only as it closes: a song's place in
+     * the cache, its length included, is dropped when an earlier load lets go of it before anything was kept.
+     */
+    private fun keepLength() {
+        val key = openKey ?: return
+        val length = openLength
+        openKey = null
+        openLength = null
+        if (length == null) return
+        runCatching {
+            val cache = cached.cache
+            if (ContentMetadata.getContentLength(cache.getContentMetadata(key)) != C.LENGTH_UNSET.toLong() || cache.getCachedSpans(key).isEmpty()) return
+            cache.applyContentMetadataMutations(key, ContentMetadataMutations().also { ContentMetadataMutations.setContentLength(it, length) })
+            AppLog.d("Cache", "$key was cached without its length: $length bytes kept with it")
+        }.onFailure { AppLog.w("Cache", "Couldn't keep the length of $key", it) }
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
@@ -112,6 +156,7 @@ class CachingSwitchDataSource(
             active?.close()
         } finally {
             active = null
+            keepLength()
         }
     }
 
