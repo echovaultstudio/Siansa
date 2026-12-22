@@ -10,7 +10,7 @@ else Koito, your server's play counts and Siansa's own history. They don't need 
 
 ## Time Machine
 
-A part of the **Portal** tab (pick **Time Machine** from the bar at its top); Home's Time Machine card opens it too.
+A part of the **Portal** tab (swipe to it, or tap **Time Machine** at its top); Home's Time Machine card opens it too.
 
 Any month or year you played music, laid out like Your month: minutes, plays, artists and songs at the top, your
 top artists with their plays, your top songs, top albums, your listening clock and how your taste moved against

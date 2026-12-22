@@ -47,8 +47,8 @@ class BeatsPortal(
         ALL("all", "All time"),
     }
 
-    /** A side: its [mix], its [share] of the plays (0 to 1), its middle [tempo] and [whenSaid] it's mostly played. */
-    data class Side(val mix: BeatsMixes.BeatsMix, val share: Double, val tempo: Double?, val whenSaid: String, val x: Float, val y: Float)
+    /** A side: its [mix], its [share] of the plays, its middle [tempo] and [energy] (0 to 1, both), [whenSaid] it's mostly played, and where it sits on the map. */
+    data class Side(val mix: BeatsMixes.BeatsMix, val share: Double, val tempo: Double?, val whenSaid: String, val x: Float, val y: Float, val energy: Double? = null)
 
     /** Where the listening is heading: the move in words ([said]), each as before and after, and the mix one step on. */
     data class Heading(val said: String, val tempo: Pair<Double?, Double?>, val energy: Pair<Double?, Double?>, val mood: Pair<Double?, Double?>, val mix: BeatsMixes.BeatsMix)
@@ -59,8 +59,8 @@ class BeatsPortal(
 
     data class Chart(val genre: String, val share: Double, val mix: BeatsMixes.BeatsMix)
 
-    /** A song on the map: where it is (0 to 1 each way) and which of the sides it's in (-1 for none). */
-    data class Dot(val x: Float, val y: Float, val side: Int)
+    /** A song on the map: where it is (0 to 1 each way), which of the sides it's in (-1 for none) and its [id]. */
+    data class Dot(val x: Float, val y: Float, val side: Int, val id: String = "")
 
     data class Portal(
         val stretch: Stretch,
@@ -83,6 +83,9 @@ class BeatsPortal(
                 times.map { it.mix } + charts.map { it.mix }
 
         val empty: Boolean get() = mixes.isEmpty()
+
+        /** The ids of the songs played most in [side], the most played first, as the map has them. */
+        fun songsOf(side: Int): List<String> = dots.filter { it.side == side && it.id.isNotEmpty() }.map { it.id }
     }
 
     /** The shown user's name whose it is, as their login is now; null for the user in use's. */
@@ -178,6 +181,13 @@ class BeatsPortal(
         fun sideLine(side: Side, own: Boolean = true): String =
             listOfNotNull(ofPlays(side.share, own), side.tempo?.let { "${Math.round(it)} BPM" }, side.whenSaid.ifBlank { null }).joinToString(" · ")
 
+        /** What's known of a side beside its share, each as what it is and what that's called: "173", "BPM". */
+        fun sideFacts(side: Side): List<Pair<String, String>> = listOfNotNull(
+            side.tempo?.let { "${Math.round(it)}" to "BPM" },
+            side.energy?.let { percent(it) to "Energy" },
+            side.whenSaid.ifBlank { null }?.let { it to "Mostly played" },
+        )
+
         /** What the heading says in a sentence: "Lately you've moved: faster, darker." */
         fun headingLine(said: String, own: Boolean = true): String =
             if (said.isBlank() || said == "Steady") { if (own) "Lately you've stayed where you are." else "Lately they've stayed where they are." }
@@ -206,7 +216,7 @@ class BeatsPortal(
             val sides = o.objects("sides").map { s ->
                 BeatsMixes.mixOf(s)?.let { mix ->
                     Side(mix, s.number("share") ?: 0.0, s.number("tempo"), (s["when"] as? JsonObject)?.text("said").orEmpty(),
-                        (s.number("x") ?: 0.0).toFloat(), (s.number("y") ?: 0.0).toFloat())
+                        (s.number("x") ?: 0.0).toFloat(), (s.number("y") ?: 0.0).toFloat(), s.number("energy"))
                 }
             }
             val place = sides.indices.filter { sides[it] != null }.withIndex().associate { (now, was) -> was to now }
@@ -222,7 +232,7 @@ class BeatsPortal(
                 times = o.objects("times").mapNotNull { t -> mixIn(t)?.let { Time(t.text("said").orEmpty(), t.text("hours").orEmpty(), t.number("share") ?: 0.0, it) } },
                 charts = o.objects("charts").mapNotNull { c -> mixIn(c)?.let { Chart(c.text("genre").orEmpty(), c.number("share") ?: 0.0, it) } },
                 dots = map?.objects("points").orEmpty().map { p ->
-                    Dot((p.number("x") ?: 0.0).toFloat(), (p.number("y") ?: 0.0).toFloat(), place[(p["side"] as? JsonPrimitive)?.intOrNull ?: -1] ?: -1)
+                    Dot((p.number("x") ?: 0.0).toFloat(), (p.number("y") ?: 0.0).toFloat(), place[(p["side"] as? JsonPrimitive)?.intOrNull ?: -1] ?: -1, p.text("id").orEmpty())
                 },
                 all = map?.spot("all"),
                 lately = map?.spot("now"),

@@ -125,8 +125,9 @@ carousel of one isn't shown. A list and a wide card stay as they are.
 
 The same cog has **Pictures**: how its cards' pictures show. **Auto** (the default) shows a mix's four covers two by
 two only when they sit well together, and otherwise one cover; an album keeps its cover. Or pick one for the row:
-**Mosaic** (four covers) or **One cover** (its top album). A row Siansa Beats fills has one more,
-**Siansa Beats**: the cover Siansa Beats drew for each mix (0.85 or newer); no other look uses that cover. With Siansa
+**Mosaic** (four covers) or **One cover** (its top album). A row Siansa Beats fills (For now, Made for you, More of you,
+the Portal's rows, a card of its mixes) has no Auto: it comes with **Siansa Beats**, the cover Siansa Beats drew for each
+mix (0.85 or newer), until you pick another. With Siansa
 Beats 1.4 or newer it has one look for each group of mixes, made from the mix's own pictures: **For now** three of its
 albums' covers side by side, **Made for you** the artist it has most of, **Your sound** and the Portal's mixes their artists in circles, one alone
 where the picture is small. **Names** then has two places: **On the picture**, in large letters written on the cover

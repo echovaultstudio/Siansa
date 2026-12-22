@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -175,7 +176,7 @@ internal fun vibeMakingBusy(): Boolean = VibeMaking.busy.collectAsStateWithLifec
  * pinned ones), each one tap from playing again, and each can be renamed or deleted.
  */
 @Composable
-fun DscvrScreen(nav: NavController, top: (@Composable () -> Unit)? = null) {
+fun DscvrScreen(nav: NavController, top: Dp? = null) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val aiProblem = rememberAiProblem()
@@ -205,15 +206,14 @@ fun DscvrScreen(nav: NavController, top: (@Composable () -> Unit)? = null) {
 
     val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
     OnTabTappedAgain("dscvr") { flowState.animateScrollToItem(0) }
-    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
+    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage"), top = top) {
         MoodGlow(look)
         LazyColumn(
             state = flowState,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),
-            contentPadding = PaddingValues(top = Space.Page, bottom = bottomBarPadding(Space.Section)),
+            // As the Portal's Create a Vibe it begins under the Portal's names, [top] high, which say its title.
+            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.padding(top = top) else Modifier.statusBarsPadding()).aboveKeyboard(),
+            contentPadding = PaddingValues(top = if (top != null) Space.Tight else Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
-            // As the Portal's Create a Vibe: the Portal's title and bar stand first, in place of its own title.
-            if (top != null) item(key = "portalTop") { top() }
             item(key = "top") {
                 Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

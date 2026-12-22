@@ -50,14 +50,15 @@ private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, Picture
 
 /**
  * [section]'s choices as [look] in [variant] (the look's own layout, the first when null), with [picture] chosen;
- * [beats] when Siansa Beats fills the row. [look] is the row's card type as shown ([HomeLook.of]): there's no "As it
+ * [beats] when Siansa Beats fills the row, which then comes with its covers and has no Auto ([PictureStyle.shown]). [look] is the row's card type as shown ([HomeLook.of]): there's no "As it
  * is", so a row that comes as Tiles has what Tiles has.
  */
-fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
+fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, chosen: PictureStyle = PictureStyle.AUTO, beats: Boolean = false,
     // What it's made of, when the section doesn't say: one of your cards is songs or albums (a cover each), or mixes.
     kind: RowKind = RowKind.of(section),
     // Where its names go: on a picture that's a cover as it is, only the fade under a name takes a colour.
     placed: CardNames = CardNames.AUTO): RowOptions {
+    val picture = chosen.shown(beats)
     val shortcuts = look == HomeLook.GRID
     val carousel = look == HomeLook.CAROUSEL
     val hero = look == HomeLook.BANNER
@@ -71,7 +72,7 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         // A small tile has room for its name alone.
         shortcuts -> wide
         // Siansa Beats' covers have none there: with its name written on it one has no room for a line.
-        look == HomeLook.COVER_GRID -> featured && picture.now != PictureStyle.BEATS
+        look == HomeLook.COVER_GRID -> featured && picture != PictureStyle.BEATS
         else -> true
     }
     // Siansa Beats' own cover is a look of the rows it fills, and of no other.
@@ -82,13 +83,13 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, pict
         else -> styles
     }
     // The one chosen stays in the list, so it can be seen and changed.
-    val pictures = if (effective.isEmpty()) emptyList() else (listOf(PictureStyle.AUTO) + effective + picture.now).distinct().sortedBy { it.ordinal }
+    val pictures = if (effective.isEmpty()) emptyList() else (listOfNotNull(PictureStyle.AUTO.takeUnless { beats }) + effective + picture).distinct().sortedBy { it.ordinal }
     val names = when {
         featured -> false
         else -> look == HomeLook.TILES || look == HomeLook.COVER_GRID || carousel
     }
     val cardColours = hero || shortcuts || (kind == RowKind.COLOURED && look == HomeLook.TILES)
-    val painted = picture !in PLAIN_STYLES
+    val painted = picture !in PLAIN_STYLES || chosen !in PLAIN_STYLES
     val colourSets = when {
         // Artist radios' round photos stand on the colour whatever their picture.
         carousel -> kind == RowKind.COLOURED || section == HomeSection.ARTIST_RADIOS || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)

@@ -96,13 +96,16 @@ internal val TIME_MACHINE_GAP: Dp = Space.Medium
  * "Create memory" makes the library ones a playlist with a picture.
  */
 @Composable
-fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null, top: (@Composable () -> Unit)? = null) {
+fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null, top: Dp? = null) {
     SiansaDarkTheme { TimeMachinePage(nav, year, month, top) }
 }
 
-/** [top]: as the Portal's Time Machine, the Portal's title and bar stand where the way back is on a page of its own. */
+/**
+ * [top]: as the Portal's Time Machine it begins under the Portal's names, that high, which say its name and stay there: the
+ * picture stays behind them, and the page scrolls over it.
+ */
 @Composable
-private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: (@Composable () -> Unit)? = null) {
+private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: Dp? = null) {
     val graph = LocalGraph.current
     val today = remember { LocalDate.now() }
     // A year ago by default: the most likely time to want to go back to.
@@ -171,11 +174,13 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
 
     val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
     if (top != null) OnTabTappedAgain("dscvr") { timeMachineState.animateScrollToItem(0) }  // a part of the Portal
-    ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+    val pictures = listOfNotNull(picture)
+    ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), top = top) {
+        if (top != null) HeaderPictures(pictures, tint, Modifier.fillMaxWidth().height(PORTAL_PICTURE).clipToBounds())
+        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize().padding(top = top ?: 0.dp), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
-                PictureHeader(nav, listOfNotNull(picture), tint, top) {
-                    TimeMachineName()
+                val head: @Composable ColumnScope.() -> Unit = {
+                    if (top == null) TimeMachineName()
                     TimePicker(
                         under = { TimeMachineWords(summary, mostPlayed) },
                         year = year,
@@ -189,6 +194,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
                         onMonth = { month = it },
                     )
                 }
+                if (top != null) Column(Modifier.fillMaxWidth().padding(vertical = Space.Medium), content = head) else PictureHeader(nav, pictures, tint, head)
             }
             item(key = "report") {
                 LoadBox(shownReport) { r ->
@@ -203,6 +209,9 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         if (creating) CreateMemory(tm, nav) { creating = false }
     }
 }
+
+/** How far down the page the time machine's picture goes in the Portal, as the other parts' colour does. */
+private val PORTAL_PICTURE = 360.dp
 
 /** How soft a picture is behind a listening page's header. */
 private val HEADER_BLUR = 48.dp
@@ -233,7 +242,7 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
 
 /**
  * A listening page's header (the time machine, your sonic fingerprint): [pictures] side by side, soft and dark,
- * fading into the page, with [content] on it under a way back, or under [top] when the page is a part of another (the Portal). One picture fills it; several (a few covers) blur into a mix
+ * fading into the page, with [content] on it under a way back. One picture fills it; several (a few covers) blur into a mix
  * of their colours. Without any (nothing played, still loading) the header is the plain dark page, so no other
  * colours show before the pictures do. Before Android 12, which can't blur, a wash of [tint].
  *
@@ -241,34 +250,33 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
  * empty box, then pops in.
  */
 @Composable
-internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, top: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val page = MaterialTheme.colorScheme.background
+internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxWidth().clipToBounds()) {
-        Crossfade(pictures, Modifier.matchParentSize(), animationSpec = Motion.medium(), label = "header-pictures") { ids ->
-            if (ids.isNotEmpty()) {
-                Box(Modifier.fillMaxSize()) {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        Box(Modifier.fillMaxSize().background(page))
-                        Row(Modifier.fillMaxSize().alpha(HEADER_PICTURE_ALPHA).blur(HEADER_BLUR)) {
-                            ids.forEach { Cover(it, if (ids.size == 1) HEADER_PICTURE else HEADER_SMALL_PICTURE, Modifier.weight(1f).fillMaxHeight(), RectangleShape) }
-                        }
-                    } else {
-                        Box(Modifier.fillMaxSize().background(page).background(Brush.verticalGradient(listOf(tint, page))))
-                    }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.45f to page.copy(alpha = 0.55f), 0.8f to page.copy(alpha = 0.9f), 1f to page)))
-                }
-            }
-        }
+        HeaderPictures(pictures, tint, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = Space.Page)) {
-            // A part of another page (the Portal) has that page's top here, and no way back of its own.
-            if (top != null) {
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                    Box(Modifier.padding(top = Space.Page, bottom = Space.Medium)) { top() }
-                }
-            } else {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
-            }
+            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
             content()
+        }
+    }
+}
+
+/** The [pictures] of a [PictureHeader] by themselves: side by side, soft and dark, fading into the page at their foot. */
+@Composable
+private fun HeaderPictures(pictures: List<String>, tint: Color, modifier: Modifier) {
+    val page = MaterialTheme.colorScheme.background
+    Crossfade(pictures, modifier, animationSpec = Motion.medium(), label = "header-pictures") { ids ->
+        if (ids.isNotEmpty()) {
+            Box(Modifier.fillMaxSize()) {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    Box(Modifier.fillMaxSize().background(page))
+                    Row(Modifier.fillMaxSize().alpha(HEADER_PICTURE_ALPHA).blur(HEADER_BLUR)) {
+                        ids.forEach { Cover(it, if (ids.size == 1) HEADER_PICTURE else HEADER_SMALL_PICTURE, Modifier.weight(1f).fillMaxHeight(), RectangleShape) }
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize().background(page).background(Brush.verticalGradient(listOf(tint, page))))
+                }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.45f to page.copy(alpha = 0.55f), 0.8f to page.copy(alpha = 0.9f), 1f to page)))
+            }
         }
     }
 }

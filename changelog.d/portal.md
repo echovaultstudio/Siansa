@@ -1,6 +1,5 @@
 ### Added
-- **Portal.** The Flow tab is now **Portal**, with three parts picked from the bar at its top: **Your Sound**,
-  **Create a Vibe** and **Time Machine**.
+- **Portal.** The Flow tab is now **Portal**, with three parts: **Your Sound**, **Create a Vibe** and **Time Machine**.
 - **Your Sound** (needs Siansa Beats 1.3). Your listening as mixes: your **sides** (the kinds of music you play most),
   **where you're heading** with a **Next steps** mix, a **sound map** of your most played songs, **then and now**,
   **forgotten favourites**, **your times** of the week and **play from your charts**, made from the last 90 days, the

@@ -101,7 +101,16 @@ class BeatsCoversTest {
         // Every type shows it, so every type offers it.
         for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in rowOptions(HomeSection.MADE_FOR_YOU, look, null, beats = true).pictures)
         assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, PictureStyle.BEATS, beats = true).colour)
-        assertFalse(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, beats = true).colour)
+        // It comes with it, so there's no Auto there: the colour paints it from the start.
+        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, beats = true).colour)
+        assertEquals(listOf(PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), beats)
+        assertTrue(PictureStyle.AUTO in phone)
+        // One picked for the row stays, and a retired one is as none picked.
+        assertEquals(PictureStyle.BEATS, PictureStyle.AUTO.shown(beats = true))
+        assertEquals(PictureStyle.AUTO, PictureStyle.AUTO.shown(beats = false))
+        assertEquals(PictureStyle.MOSAIC, PictureStyle.MOSAIC.shown(beats = true))
+        assertEquals(PictureStyle.BEATS, PictureStyle.POSTER.shown(beats = true))
+        assertEquals(PictureStyle.AUTO, PictureStyle.POSTER.shown(beats = false))
         // Kept and read back as any look is.
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS), PictureStyle.parse(PictureStyle.format(mapOf(HomeSection.MADE_FOR_YOU to PictureStyle.BEATS))))
     }

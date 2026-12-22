@@ -410,11 +410,11 @@ internal fun tileNamesWords(): TileWordsLook = TileWordsLook(
     TextStyles.Detail.copy(fontWeight = FontWeight.Medium), 2, TextStyles.Small, 2)
 
 /**
- * A row of [HomeItemTile]s, each [tile] wide, as tall as its tallest tile from the start: the words under every
+ * A row of [HomeItemTile]s or [MixMosaicTile]s, each [tile] wide, as tall as its tallest tile from the start: the words under every
  * picture keep the room the longest of them takes, so swiping a long name in moves nothing.
  */
 @Composable
-private fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp, row: @Composable () -> Unit) {
+internal fun SteadyTiles(items: List<HomeItem>, tile: androidx.compose.ui.unit.Dp, row: @Composable () -> Unit) {
     val names = LocalCardNames.current
     val lines = LocalCardLines.current
     val style = LocalPictureStyle.current

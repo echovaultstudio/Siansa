@@ -459,7 +459,8 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     // Shape (issue #153) was taken out on 27 Nov: a row set to it shows Auto.
     CUTOUTS("cutouts", "Cut-outs", "Circles and squares, like a scrapbook"),
     // A choice of its own: only this look shows the cover Siansa Beats drew; every other is made of the albums' covers.
-    // Offered on the rows Siansa Beats fills. A card that has none (an older Siansa Beats) shows Auto.
+    // Offered on the rows Siansa Beats fills, and what they come with ([shown]). A card that has none (an older Siansa
+    // Beats) shows Auto.
     BEATS("beats", "Siansa Beats", "The cover Siansa Beats drew for the mix");
 
     /**
@@ -470,6 +471,9 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 
     /** This choice, or what a retired one is read as: [AUTO]. */
     val now: PictureStyle get() = if (kept) this else AUTO
+
+    /** What a row shows with this choice: one Siansa Beats fills ([beats]) comes with the covers it drew, not with [AUTO]. */
+    fun shown(beats: Boolean): PictureStyle = if (beats && now == AUTO) BEATS else now
 
     companion object {
         /** Reads the saved styles ("made_for_you:glow,quick:colour"); unknown sections and styles are dropped. */

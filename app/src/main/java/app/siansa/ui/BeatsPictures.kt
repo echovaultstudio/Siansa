@@ -1,7 +1,9 @@
 package app.siansa.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -13,7 +15,8 @@ import app.siansa.data.PictureStyle
 import app.siansa.net.BeatsCovers
 
 /*
- * The covers Siansa Beats draws for its mixes, as a row of Home shows them (its Pictures set to Siansa Beats): in the
+ * The covers Siansa Beats draws for its mixes, as a row of them shows them (Home's, unless its Pictures say otherwise, and
+ * the Portal's): in the
  * row's Colour, with the mix's name on them or without (Siansa Beats 1.4; an older one's are shown as they come).
  */
 
@@ -53,6 +56,32 @@ internal fun namesOnPicture(): Boolean? = when (LocalCardNames.current) {
     CardNames.UNDER -> false
     CardNames.ON -> true
     CardNames.AUTO -> null
+}
+
+/**
+ * Draws [content], a row of [mixes] Siansa Beats made, as such a row comes: with the covers it drew, the names on them.
+ * A picture or a place for the names chosen for the row under its cog is kept, and so is a row whose mixes have no cover
+ * of its own (an older Siansa Beats).
+ */
+@Composable
+internal fun BeatsPictures(mixes: List<CrateRecord>, content: @Composable () -> Unit) {
+    val style = LocalPictureStyle.current.shown(beats = mixes.any { it.own != null })
+    val names = LocalCardNames.current.shown(style)
+    CompositionLocalProvider(LocalPictureStyle provides style, LocalCardNames provides names, LocalCrateNamesOnCover provides (names == CardNames.ON), content = content)
+}
+
+/** [given] as cards whose page shows the picture they have here: noted ([MixPictures]) as each is opened or played. */
+@Composable
+internal fun notedMixes(given: List<CrateRecord>): List<CrateRecord> {
+    val style = LocalPictureStyle.current
+    // Its cover in the row's colour, as the card has it, without its name: the page says that under it.
+    val covers = given.map { m -> beatsCover(m.own, remember(m.songs) { m.songs.map { it.id } }) ?: m.own }
+    return remember(given, style, covers) {
+        given.mapIndexed { i, m ->
+            m.copy(onOpen = { MixPictures.note(m.key, style, covers[i]); m.onOpen() },
+                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, covers[i]); play() } })
+        }
+    }
 }
 
 /** A picture with [title] written on it ([written]) says it to TalkBack: no words here do. */

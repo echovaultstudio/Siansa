@@ -116,27 +116,21 @@ fun ShownBeatsMixes(nav: NavController, section: app.siansa.data.HomeSection, ot
     }
 }
 
-/** Siansa Beats' [mixes] as a row in [look]: its carousel, tiles of four covers, or as any row has that look. */
+/** Siansa Beats' mixes ([given]) as a row in [look]: its carousel, tiles, or as any row has that look, with the covers it drew ([BeatsPictures]). */
 @Composable
-internal fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) {
+internal fun BeatsMixesRow(key: String, title: String, given: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp = LocalSectionGap.current) =
+    BeatsPictures(given) { BeatsMixesLook(key, title, notedMixes(given), look, top) }
+
+@Composable
+private fun BeatsMixesLook(key: String, title: String, mixes: List<CrateRecord>, look: HomeLook, top: androidx.compose.ui.unit.Dp) {
     val graph = LocalGraph.current
-    // A mix's page shows the picture its card has here: noted as it's opened or played.
-    val style = LocalPictureStyle.current
-    // Its cover in the row's colour, as the card has it, without its name: the page says that under it.
-    val covers = given.map { m -> beatsCover(m.own, remember(m.songs) { m.songs.map { it.id } }) ?: m.own }
-    val mixes = remember(given, style, covers) {
-        given.mapIndexed { i, m ->
-            m.copy(onOpen = { MixPictures.note(m.key, style, covers[i]); m.onOpen() },
-                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, covers[i]); play() } })
-        }
-    }
     // Its title opens its mixes as a list, as every row's does.
     val openRow = LocalOpenRow.current
     val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
     when {
         // One mix alone is one big card, as any row of one thing.
         standsAlone(look, mixes.size, variantOf(look) == app.siansa.data.LookVariant.WIDE) -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
-        look == HomeLook.TILES -> Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) }
+        look == HomeLook.TILES -> SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) { Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) } }
         look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (no line under it).
             if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll), top = top)
