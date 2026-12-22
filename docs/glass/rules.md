@@ -91,7 +91,7 @@ Every content page has the title bar. Home, Search, the Portal and Your Library 
 too.
 
 The Portal's three parts are pages side by side, so their names are its title: in a row at the Headline size, the one shown
-at the page's edge with a line in the accent under it, the others softer, the next peeking in from the right. The names
+with a line in the accent under it, the others softer and peeking in from the screen's edges. The names
 and the line go with the finger as the page is swiped, the line's front edge first. It's only for whole pages; a choice on
 a page is a bar.
 

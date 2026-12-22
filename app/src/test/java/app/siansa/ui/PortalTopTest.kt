@@ -97,6 +97,12 @@ class PortalTopTest {
         compose.onNodeWithTag("portalPanel-time").performClick()
         compose.waitForIdle()
         on(PortalPanel.TIME, "the last name tapped")
+        // And the ones before it stay in reach, one at a time.
+        compose.onNodeWithTag("portalPanel-vibe").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("portalPanel-sound").performClick()
+        compose.waitForIdle()
+        on(PortalPanel.SOUND, "back by the names")
     }
 
     @Test fun theNamesCanBeSwipedToo() {
@@ -176,8 +182,8 @@ class PortalTopTest {
         // Never past either end.
         assertEquals(places.line(0f), places.line(-0.3f))
         assertEquals(places.line(2f), places.line(2.4f))
-        // The names move over to keep theirs at the edge, but not past the last one.
-        assertEquals(listOf(0f, 60f, 120f, 190f), listOf(0f, 0.5f, 1f, 2f).map { places.shift(it, room = 300) })
+        // The names move over to have the page's in the middle, but not past the first one or the last.
+        assertEquals(listOf(0f, 35f, 70f, 190f), listOf(0f, 0.5f, 1f, 2f).map { places.shift(it, room = 300) })
         assertEquals(0f, places.shift(2f, room = 600), 0f)
     }
 

@@ -48,8 +48,8 @@ import kotlin.math.roundToInt
 internal val PagerState.position: Float get() = currentPage + currentPageOffsetFraction
 
 /**
- * The Portal's top: the names of its parts are the page's title, side by side, the one shown at the page's edge with a
- * line under it and the next peeking in from the right. It stays where it is while a part scrolls under it, and all of it
+ * The Portal's top: the names of its parts are the page's title, side by side, the one shown with a line under it and
+ * the ones beside it peeking in from the screen's edges. It stays where it is while a part scrolls under it, and all of it
  * goes with the finger as the [pager] is swiped: the names move over, one lights up as the other dims, and the line
  * stretches across. The names can be swiped themselves, or tapped ([onPanel]).
  *
@@ -89,7 +89,7 @@ internal fun pageToLandOn(position: Float, flicked: Float, count: Int): Int = wh
 /** Where the Time Machine's page begins across a top [width] wide, with the pager at [position]. */
 internal fun darkFrom(position: Float, width: Float): Float = ((PortalPanel.TIME.ordinal - position) * width).coerceIn(0f, width)
 
-/** The names in a row with the line under them, laid out for where the [pager] is. */
+/** The names in a row with the line under them, laid out for where the [pager] is; only drawn without [onPanel]. */
 @Composable
 private fun PartNames(pager: PagerState, modifier: Modifier, onPanel: ((PortalPanel) -> Unit)?) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -100,9 +100,9 @@ private fun PartNames(pager: PagerState, modifier: Modifier, onPanel: ((PortalPa
                     Modifier.heightIn(min = IconSize.TapArea)
                         .then(
                             if (onPanel == null) Modifier
-                            else Modifier.selectable(selected = pager.targetPage == panel.ordinal, interactionSource = null, indication = null, role = Role.Tab) { onPanel(panel) },
-                        )
-                        .testTag("portalPanel-${panel.id}"),
+                            else Modifier.selectable(selected = pager.targetPage == panel.ordinal, interactionSource = null, indication = null, role = Role.Tab) { onPanel(panel) }
+                                .testTag("portalPanel-${panel.id}"),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -111,7 +111,7 @@ private fun PartNames(pager: PagerState, modifier: Modifier, onPanel: ((PortalPa
                     )
                 }
             }
-            Box(Modifier.background(Accent, Corner.Round).testTag("portalLine"))
+            Box(Modifier.background(Accent, Corner.Round).then(if (onPanel == null) Modifier else Modifier.testTag("portalLine")))
         },
         modifier = modifier.fillMaxWidth().clipToBounds().selectableGroup(),
     ) { measurables, constraints ->
@@ -136,10 +136,10 @@ internal fun nameStrength(position: Float, page: Int): Float = lerp(1f, NAME_AWA
 
 /** Where names in a row begin ([lefts]) and how wide each is, from the first name's left edge. */
 internal class NamePlaces(val lefts: List<Float>, private val widths: List<Float>) {
-    /** How far the row is moved over with the pager at [position]: the name at the page's edge, as far as there's more of the row than [room]. */
+    /** How far the row is moved over with the pager at [position]: the page's name in the middle of [room], so the names beside it can be seen and tapped, but never past either end of the row. */
     fun shift(position: Float, room: Int): Float {
         val most = (lefts.last() + widths.last() - room).coerceAtLeast(0f)
-        return between(position) { i -> lefts[i].coerceAtMost(most) }
+        return between(position) { i -> (lefts[i] + (widths[i] - room) / 2).coerceIn(0f, most) }
     }
 
     /**
