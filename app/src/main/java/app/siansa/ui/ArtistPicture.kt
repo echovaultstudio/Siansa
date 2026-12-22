@@ -63,6 +63,29 @@ internal fun pickArtistPicture(photo: String?, releases: List<String>, photoFina
     return ArtistPicture.None
 }
 
+/**
+ * Asks for [photo], then for the [releases]' covers, with [load], until one is a picture of its own, and gives what to
+ * show ([pickArtistPicture]). The photo is worth a second try after a [pause] (null: none).
+ */
+internal suspend fun findArtistPicture(
+    photo: String?, releases: List<String>, photoFinal: Boolean, pause: (suspend () -> Unit)?, load: suspend (String) -> ImageResult,
+): ArtistPicture? {
+    val seen = HashMap<String, CoverIs>()
+    for (cover in listOfNotNull(photo) + releases) {
+        val ask = suspend { askedOf(load(cover)) }
+        val got = (if (cover == photo && pause != null) askedTwice(pause, ask) else ask()) == Asked.CAME
+        val standIn = StandIns.dueIn(CoverVersions.cacheId(cover)) != null
+        seen[cover] = when {
+            got && !standIn -> CoverIs.REAL
+            cover == photo && !photoFinal -> CoverIs.UNKNOWN
+            else -> CoverIs.MISSING
+        }
+        if (standIn) CoverToneStore.forget(cover)
+        if (seen[cover] != CoverIs.MISSING) break
+    }
+    return pickArtistPicture(photo, releases, photoFinal) { seen[it] ?: CoverIs.UNKNOWN }
+}
+
 /** How asking for a picture went: it came, the server has none (its answer said so), or the asking itself failed. */
 internal enum class Asked { CAME, NONE, FAILED }
 
@@ -110,22 +133,10 @@ internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, r
     var settled by remember(id) { mutableStateOf(if (ready) pickArtistPicture(photo, releases, photoFinal, ::inMemory) else null) }
     LaunchedEffect(id, ready, photo, releases, photoFinal) {
         if (!ready || settled != null || (photo == null && !photoFinal)) return@LaunchedEffect
-        val seen = HashMap<String, CoverIs>()
-        for (cover in listOfNotNull(photo) + releases) {
-            // The same request the page then shows it with, so it's drawn from memory.
-            val ask = suspend { askedOf(loader.execute(coverRequest(context, graph, cover, LARGE_COVER))) }
-            // The photo is worth a second try; without a connection only what's on the phone counts, so no waiting.
-            val got = (if (cover == photo && !graph.connection.state.value.offline) askedTwice({ delay(ASK_AGAIN_MS) }, ask) else ask()) == Asked.CAME
-            val standIn = StandIns.dueIn(CoverVersions.cacheId(cover)) != null
-            seen[cover] = when {
-                got && !standIn -> CoverIs.REAL
-                cover == photo && !photoFinal -> CoverIs.UNKNOWN
-                else -> CoverIs.MISSING
-            }
-            if (standIn) CoverToneStore.forget(cover)
-            if (seen[cover] != CoverIs.MISSING) break
-        }
-        settled = pickArtistPicture(photo, releases, photoFinal) { seen[it] ?: CoverIs.UNKNOWN }?.also {
+        // Without a connection only what's on the phone counts, so there's no waiting for a second try.
+        val pause = if (graph.connection.state.value.offline) null else suspend { delay(ASK_AGAIN_MS) }
+        // The same request the page then shows it with, so it's drawn from memory.
+        settled = findArtistPicture(photo, releases, photoFinal, pause) { loader.execute(coverRequest(context, graph, it, LARGE_COVER)) }?.also {
             if (it != ArtistPicture.Photo) AppLog.d("Artist", "No photo of artist $id: ${if (it is ArtistPicture.Release) "cover ${it.id}, blurred" else "the theme's colour"}")
         }
     }
