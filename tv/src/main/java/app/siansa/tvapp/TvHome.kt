@@ -3,14 +3,12 @@ package app.siansa.tvapp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -49,7 +47,6 @@ import app.siansa.data.cover
 import app.siansa.log.AppLog
 import app.siansa.mix.MoodRadio
 import app.siansa.mix.moodRadios
-import app.siansa.net.soundReady
 import app.siansa.net.wordsReady
 import app.siansa.ui.browseGenres
 import app.siansa.ui.LocalGraph
@@ -127,15 +124,15 @@ data class TvRow(
 
 /**
  * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
- * their details beside the cover ([HomeLook.COVER_ROWS]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
- * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (big cards, the carousel, a
- * banner, a list, a play button) are for a touch screen.
+ * their details beside the cover ([HomeLook.LIST]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
+ * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (the hero and the
+ * carousel) are for a touch screen.
  */
-val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.COVER_ROWS, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
+val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.LIST, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
 
 /** The look [section] shows on the TV for what's [saved]: that, when the TV draws it; else as it came, Tiles. */
 fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.HomeLook =
-    saved?.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES
+    saved?.now?.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES
 
 /**
  * The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. No
@@ -637,7 +634,7 @@ internal const val WIDE_SLOTS = 3
 /** A titled row of covers that fills the screen, scrolling sideways as the remote moves along it when there are many. */
 @Composable
 fun TvItemRow(row: TvRow) {
-    val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
+    val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.LIST else app.siansa.data.HomeLook.TILES
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         if (row.titled) Text(row.title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
         androidx.compose.runtime.CompositionLocalProvider(
@@ -646,7 +643,7 @@ fun TvItemRow(row: TvRow) {
             LocalTileLines provides row.lines,
         ) {
             when (look) {
-                app.siansa.data.HomeLook.COVER_ROWS -> WholeTiles(Space.Page) {
+                app.siansa.data.HomeLook.LIST -> WholeTiles(Space.Page) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
                         horizontalArrangement = Arrangement.spacedBy(Space.Page),

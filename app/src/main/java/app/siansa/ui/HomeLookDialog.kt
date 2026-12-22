@@ -68,15 +68,12 @@ internal fun HomeLookDialog(
     onGridSize: (Int) -> Unit = {},
     coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
     onCoverGrid: (app.siansa.data.CoverGridSize) -> Unit = {},
-    // Its look's own layout: shortcut tiles, a featured cover grid, a hero banner.
+    // Its look's own layout: wide shortcuts, a featured grid, a hero on its own.
     variant: app.siansa.data.LookVariant? = null,
     onVariant: (app.siansa.data.LookVariant) -> Unit = {},
     // How its cards' pictures show.
     picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     onPicture: (app.siansa.data.PictureStyle) -> Unit = {},
-    // And the cards at its hero's foot theirs, chosen apart.
-    heroCardPicture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
-    onHeroCardPicture: (app.siansa.data.PictureStyle) -> Unit = {},
     // Where its pictures' colours come from.
     pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
     onPictureColours: (app.siansa.data.PictureColours) -> Unit = {},
@@ -102,7 +99,7 @@ internal fun HomeLookDialog(
     // Where its cards show their names: the same choice for every look with pictures.
     names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,
     onNames: (app.siansa.data.CardNames) -> Unit = {},
-    // As a carousel, big, compact or small.
+    // As tiles, big or small.
     crateSize: app.siansa.data.CrateSize = app.siansa.data.CrateSize.BIG,
     onCrateSize: (app.siansa.data.CrateSize) -> Unit = {},
     // Whether the row is on Home at all, and back to how it came.
@@ -120,7 +117,7 @@ internal fun HomeLookDialog(
     label: String = section.label,
     stateKey: Any = section,
     kind: RowKind = RowKind.of(section),
-    looks: List<HomeLook> = HomeLook.offered(section, beats),
+    looks: List<HomeLook> = HomeLook.OFFERED,
     defaultLook: HomeLook = HomeLook.default(section, beats),
     extras: (@Composable (Set<String>, (String) -> Unit) -> Unit)? = null,
 ) {
@@ -135,7 +132,6 @@ internal fun HomeLookDialog(
     var coverGridSize by remember(stateKey) { mutableStateOf(coverGrid) }
     var layout by remember(stateKey) { mutableStateOf(variant) }
     var pictureStyle by remember(stateKey) { mutableStateOf(picture) }
-    var heroCardStyle by remember(stateKey) { mutableStateOf(heroCardPicture) }
     var pictureColour by remember(stateKey) { mutableStateOf(pictureColours) }
     var cardNames by remember(stateKey) { mutableStateOf(names) }
     var size by remember(stateKey) { mutableStateOf(crateSize) }
@@ -148,8 +144,7 @@ internal fun HomeLookDialog(
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
     val asHome = homeCardLook.resolved
     val variants = app.siansa.data.LookVariant.of(look)
-    val style = layout?.takeIf { it in variants } ?: variants.firstOrNull()
-    val heroCards = look == HomeLook.BANNER && (style?.cardsUnder ?: 0) > 0
+    val style = app.siansa.data.LookVariant.shown(look, layout)
     // Only the choices that do something for this row as it's set. Your cards' row has its own few.
     val options = rowOptions(section, look, style, pictureStyle, beats, kind, cardNames)
     val ownCards = onOpenSettings != null
@@ -161,7 +156,7 @@ internal fun HomeLookDialog(
                 Column(Modifier.weight(1f)) {
                     Text(label, style = TextStyles.Title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpenSettings == null) {
-                        Text(rowSummary(look, style, pictureStyle), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(rowSummary(look, pictureStyle), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("rowSummary"))
                     }
                 }
@@ -198,22 +193,18 @@ internal fun HomeLookDialog(
             } else {
                 // Every card type for every row (#1261): Siansa Beats' rows and Shortcuts too. No "As it is": the row's own is one of them.
                 ValueLine("Card type", look.label, "look" in open, "rowLook") { toggle("look") }
-                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), looks) { look = it; onPick(it) }
+                if ("look" in open) LookCards(look, Modifier.padding(bottom = Space.Medium), looks) {
+                    look = it
+                    // A carousel has one size, so its tiles start big again after it.
+                    if (it == HomeLook.CAROUSEL) size = app.siansa.data.CrateSize.BIG
+                    onPick(it)
+                }
                 if (variants.size > 1 && style != null) {
                     SheetRule()
-                    // Shortcuts' four shapes on a slider: a bar of four broke their names. Open, the
-                    // chosen one's name stands under its stop only, so the line above doesn't say it twice.
-                    val onSlider = look == HomeLook.GRID && section == HomeSection.QUICK
-                    ValueLine(variantTitle(look), if (onSlider && "style" in open) "" else style.label, "style" in open, "rowStyle") { toggle("style") }
-                    if ("style" in open) {
-                        if (onSlider) {
-                            StopSlider(variants, style, { it.label }, { "lookVariant-${it.id}" }, Modifier.padding(bottom = Space.Medium), sliderTag = "rowStyleSlider", onlyChosen = true) { layout = it; onVariant(it) }
-                        } else {
-                            SegmentBar(variants, style, { shortLabel(it) }, { "lookVariant-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { layout = it; onVariant(it) }
-                        }
-                    }
+                    ValueLine("Layout", style.label, "style" in open, "rowStyle") { toggle("style") }
+                    if ("style" in open) SegmentBar(variants, style, { it.label }, { "lookVariant-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { layout = it; onVariant(it) }
                 }
-                // How many rows of shortcuts, for Shortcuts as its grid; any other row as a Shortcut grid has Tiles, below.
+                // How many rows of shortcuts, for Shortcuts as its grid; any other row as Shortcuts has Tiles, below.
                 if (shortcutRows != null && look == HomeLook.GRID) {
                     SheetRule()
                     ValueLine("Rows", "$rows", "rows" in open, "rowRows") { toggle("rows") }
@@ -240,7 +231,8 @@ internal fun HomeLookDialog(
                         }
                     }
                 }
-                if (look == HomeLook.GRID && shortcutRows == null) {
+                // A row as one wide card is one card.
+                if (look == HomeLook.GRID && shortcutRows == null && style != app.siansa.data.LookVariant.WIDE) {
                     SheetRule()
                     ValueLine("Tiles", "$tiles", "tiles" in open, "rowTiles") { toggle("tiles") }
                     if ("tiles" in open) GridSizeChips(tiles, Modifier.padding(bottom = Space.Medium)) { tiles = it; onGridSize(it) }
@@ -251,33 +243,24 @@ internal fun HomeLookDialog(
                     ValueLine("Columns and rows", coverGridSize.label, "grid" in open, "rowCoverGrid") { toggle("grid") }
                     if ("grid" in open) CoverGridSteppers(coverGridSize, Modifier.padding(bottom = Space.Medium)) { coverGridSize = it; onCoverGrid(it) }
                 }
-                if (look in HomeLook.SIZED) {
+                if (look == HomeLook.TILES) {
                     SheetRule()
                     ValueLine("Size", size.label, "size" in open, "rowSize") { toggle("size") }
                     if ("size" in open) {
-                        SegmentBar(app.siansa.data.CrateSize.entries, size, { it.label }, { "crateSize-" + it.name.lowercase() }, Modifier.padding(bottom = Space.Medium)) { size = it; onCrateSize(it) }
+                        SegmentBar(app.siansa.data.CrateSize.OFFERED, size, { it.label }, { "crateSize-" + it.name.lowercase() }, Modifier.padding(bottom = Space.Medium)) { size = it; onCrateSize(it) }
                     }
                 }
             }
 
             val anyColour = !ownCards && options.colour
-            if (options.pictures.isNotEmpty() || heroCards || options.names || anyColour) SheetPart("Cards")
+            if (options.pictures.isNotEmpty() || options.names || anyColour) SheetPart("Cards")
             // A rule between the lines that are there.
             var lined = false
             if (!ownCards) {
-                // A hero with cards under it: the hero's picture, and the cards' own.
                 if (options.pictures.isNotEmpty()) {
                     lined = true
-                    ValueLine(if (heroCards) "Picture of the big card" else "Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
+                    ValueLine("Pictures", pictureStyle.label, "picture" in open, "rowPicture") { toggle("picture") }
                     if ("picture" in open) PictureChips(pictureStyle, "pictureStyle", options.pictures) { pictureStyle = it; onPicture(it) }
-                }
-                if (heroCards) {
-                    if (lined) SheetRule()
-                    lined = true
-                    ValueLine("Pictures of the cards under it", heroCardStyle.label, "cards" in open, "rowHeroCardPicture") { toggle("cards") }
-                    // Siansa Beats' own covers too, on a row it fills.
-                    val under = app.siansa.data.PictureStyle.entries.filter { it.kept && (beats || it != app.siansa.data.PictureStyle.BEATS) }
-                    if ("cards" in open) PictureChips(heroCardStyle, "heroCardPictureStyle", under) { heroCardStyle = it; onHeroCardPicture(it) }
                 }
                 if (options.names) {
                     if (lined) SheetRule()
@@ -293,7 +276,7 @@ internal fun HomeLookDialog(
             }
             // One Colour for the row, its cards' and their pictures': From the cover, Glow or Mood. Shortcut tiles are plain
             // until they have one, so they have Plain too.
-            val plain = look == HomeLook.GRID
+            val plain = style == app.siansa.data.LookVariant.TWO
             val chosenColour = RowColour.of(colour, pictureColour, plain)
             val colourOptions = rowColours(options, chosenColour, plain)
             if (anyColour) {
@@ -315,7 +298,7 @@ internal fun HomeLookDialog(
                     onClick = {
                         // As it came: the choices here first, so the sheet shows it at once.
                         look = defaultLook; layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
-                        pictureStyle = app.siansa.data.PictureStyle.AUTO; heroCardStyle = app.siansa.data.PictureStyle.AUTO
+                        pictureStyle = app.siansa.data.PictureStyle.AUTO
                         pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
                         size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()
                         fill = app.siansa.data.ShortcutFill.RECENT
@@ -335,25 +318,9 @@ internal fun HomeLookDialog(
     } else contents()
 }
 
-/** A row's look and pictures in a few words, under its name: "Hero and 3 cards · Stickers". */
-internal fun rowSummary(look: HomeLook, style: app.siansa.data.LookVariant?, picture: app.siansa.data.PictureStyle): String {
-    val shape = if (look == HomeLook.BANNER && style != null) style.label else look.label
-    return if (picture == app.siansa.data.PictureStyle.AUTO) shape else "$shape · ${picture.label}"
-}
-
-/** What a look calls its own layouts. */
-private fun variantTitle(look: HomeLook): String = when (look) {
-    HomeLook.COVER_GRID -> "Layout"
-    HomeLook.BANNER -> "Style"
-    else -> "Tiles' shape"
-}
-
-/** A layout's name short enough for a bar of four: "Hero + 3". */
-internal fun shortLabel(variant: app.siansa.data.LookVariant): String = when (variant) {
-    app.siansa.data.LookVariant.HERO_THREE -> "Hero + 3"
-    app.siansa.data.LookVariant.HERO_FOUR -> "Hero + 4"
-    else -> variant.label
-}
+/** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
+internal fun rowSummary(look: HomeLook, picture: app.siansa.data.PictureStyle): String =
+    if (picture == app.siansa.data.PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"
 
 /** Every picture style as a chip, and what the chosen one does. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -361,7 +328,7 @@ internal fun shortLabel(variant: app.siansa.data.LookVariant): String = when (va
 private fun PictureChips(
     style: app.siansa.data.PictureStyle,
     tag: String,
-    // The styles that change this row ([rowOptions]); every one for a hero's small cards.
+    // The styles that change this row ([rowOptions]).
     styles: List<app.siansa.data.PictureStyle> = app.siansa.data.PictureStyle.entries.filter { it.kept } - app.siansa.data.PictureStyle.BEATS,
     onPick: (app.siansa.data.PictureStyle) -> Unit,
 ) {
@@ -377,17 +344,14 @@ private fun PictureChips(
 
 private val SHEET_SAMPLE = 44.dp
 
-/**
- * A cover grid's columns and rows (#1263): each with − and +, columns 2 to 6, rows 1 to 6. Names show under the
- * pictures up to three columns.
- */
+/** A grid's columns and rows (#1263), each with − and +: two or three columns, which leave room for the names, and one to six rows. */
 @Composable
 internal fun CoverGridSteppers(size: app.siansa.data.CoverGridSize, modifier: Modifier = Modifier, onChange: (app.siansa.data.CoverGridSize) -> Unit) {
     Column(modifier.testTag("coverGridSize")) {
-        GridStepper("Columns", size.columns, app.siansa.data.CoverGridSize.COLUMNS, "coverGridColumns") { onChange(size.copy(columns = it)) }
+        GridStepper("Columns", size.columns, app.siansa.data.CoverGridSize.PHONE_COLUMNS, "coverGridColumns") { onChange(size.copy(columns = it)) }
         GridStepper("Rows", size.rows, app.siansa.data.CoverGridSize.ROWS, "coverGridRows") { onChange(size.copy(rows = it)) }
         Text(
-            if (size.named) "${size.count} covers, with their names." else "${size.count} covers; names show up to ${app.siansa.data.CoverGridSize.NAMED_COLUMNS} columns.",
+"${size.count} covers.",
             style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -550,7 +514,7 @@ private fun RowColourDot(c: RowColour) {
     Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
 }
 
-/** How many tiles a shortcut grid has: 2, 4, 6 or 8, two to a row. */
+/** How many small tiles a row as Shortcuts has: 2, 4, 6 or 8, two to a row. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun GridSizeChips(size: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {

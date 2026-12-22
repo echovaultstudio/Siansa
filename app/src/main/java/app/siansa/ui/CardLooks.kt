@@ -2,13 +2,10 @@ package app.siansa.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,20 +19,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import app.siansa.data.CardLook
@@ -86,6 +78,23 @@ fun cardPaint(
     // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
     if (picture == null) return ownCardPaint(colors)
     return richCardPaint(rememberHeaderTint(picture, label))
+}
+
+/**
+ * The paint of a card that is a pane of glass over its own picture ([GlassBackdrop]): a hero, Shortcuts' wide card. The
+ * row's Colour when it has one: Mood from [songIds], Glow from the picture's own ([tones]); else a quiet grey until the
+ * [cover] shows, its colour where a phone can't blur it, or the card's own [colors] when it has no cover.
+ */
+@Composable
+internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: String, songIds: List<String>, tones: String? = cover): CardPaint {
+    val chosen = shortcutColours(label, songIds)
+    return when {
+        LocalPictureColours.current == app.siansa.data.PictureColours.GLOW -> glowCardPaint(colors, tones)
+        chosen != null -> richCardPaint(chosen.first, chosen.second, glass = false)
+        cover == null -> ownCardPaint(colors)
+        canBlur -> richCardPaint(NO_ARTIST_TINT)
+        else -> richCardPaint(rememberHeaderTint(tones, label))
+    }
 }
 
 /**

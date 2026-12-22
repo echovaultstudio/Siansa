@@ -8,8 +8,10 @@ import app.siansa.data.CardLook
 import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.siansa.data.LookVariant
-import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,60 +34,37 @@ class RowOptionsTest {
     private val albums = HomeSection.RECENT
     private val coloured = HomeSection.RADIOS
 
-    @Test fun aPlayButtonHasItsLookAlone() {
-        val o = rowOptions(mixes, HomeLook.BUTTON, null)
-        assertEquals(RowOptions(title = false, descriptions = false, pictures = emptyList(), names = false, cardColours = false, colourSets = false), o)
-        assertFalse(o.colour)
+    @Test fun anAlbumsListHasLittleToChoose() {
+        assertEquals(RowOptions(title = true, descriptions = true, pictures = emptyList(), names = false, cardColours = false, colourSets = false), rowOptions(albums, HomeLook.LIST, null))
     }
 
     @Test fun aTitleOnlyWhereThereIsAHeading() {
-        // A banner and a play button say the row's name on the card.
+        // A hero and a wide card say what they are on the card.
         for (v in LookVariant.of(HomeLook.BANNER)) assertFalse(rowOptions(mixes, HomeLook.BANNER, v).title)
-        assertFalse(rowOptions(HomeSection.TODAY, HomeLook.BIG, null).title)
-        assertTrue(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).title)
-        for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.COVER_ROWS, HomeLook.GRID, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) {
-            assertTrue("$look", rowOptions(mixes, look, null).title)
-        }
+        assertFalse(rowOptions(mixes, HomeLook.GRID, LookVariant.WIDE).title)
+        for (look in HomeLook.OFFERED - HomeLook.BANNER) assertTrue("$look", rowOptions(mixes, look, null).title)
     }
 
     @Test fun descriptionsOnlyWhereACardShowsItsLine() {
-        assertFalse(rowOptions(mixes, HomeLook.BANNER, LookVariant.CARD).descriptions)
-        assertTrue(rowOptions(mixes, HomeLook.BANNER, LookVariant.HERO_THREE).descriptions)
-        // Shortcut tiles show a line only as big tiles; Shortcuts' own look is that grid.
+        for (v in LookVariant.of(HomeLook.BANNER)) assertTrue(rowOptions(mixes, HomeLook.BANNER, v).descriptions)
+        // Small shortcut tiles have room for a name alone; a wide card has a line.
         assertFalse(rowOptions(mixes, HomeLook.GRID, LookVariant.TWO).descriptions)
-        assertFalse(rowOptions(mixes, HomeLook.GRID, LookVariant.CHIPS).descriptions)
-        assertTrue(rowOptions(mixes, HomeLook.GRID, LookVariant.BIG).descriptions)
         assertFalse(rowOptions(HomeSection.QUICK, HomeLook.GRID, null).descriptions)
+        assertTrue(rowOptions(mixes, HomeLook.GRID, LookVariant.WIDE).descriptions)
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).descriptions)
         assertTrue(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).descriptions)
         // A cover with its name written on it by Siansa Beats has no room for a line.
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED, PictureStyle.BEATS, beats = true).descriptions)
-        assertTrue(rowOptions(albums, HomeLook.TILES, null).descriptions)
-        assertTrue(rowOptions(mixes, HomeLook.LIST, null).descriptions)
-        // Home's own book card and the phone's For now card have none to hide.
-        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).descriptions)
-        assertFalse(rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).descriptions)
-        assertTrue(rowOptions(HomeSection.CAROUSEL, HomeLook.CAROUSEL, null, beats = true).descriptions)
+        for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.CAROUSEL)) assertTrue("$look", rowOptions(mixes, look, null).descriptions)
     }
 
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {
-        // Mixes: every style, in the looks that draw their pictures.
-        // Every look but Siansa Beats' own cover, which only a row Siansa Beats fills has (BeatsCoversTest).
-        assertEquals(PictureStyle.entries.filter { it.kept } - PictureStyle.BEATS, rowOptions(mixes, HomeLook.TILES, null).pictures)
-        // Today's mix's big card paints its picture; a book's and For now's are as they are.
-        assertEquals(PictureStyle.entries.filter { it.kept } - PictureStyle.BEATS, rowOptions(HomeSection.TODAY, HomeLook.BIG, null).pictures)
-        assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).pictures)
-        assertEquals(emptyList<PictureStyle>(), rowOptions(HomeSection.CAROUSEL, HomeLook.BIG, null).pictures)
-        // In the carousel Auto is already the cover on its own light.
-        assertFalse(PictureStyle.GLOW in rowOptions(mixes, HomeLook.CAROUSEL, null).pictures)
-        // An album has one cover: nothing to choose as tiles, and only the painted styles elsewhere.
-        assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.TILES, null).pictures)
-        assertEquals(emptyList<PictureStyle>(), rowOptions(albums, HomeLook.LIST, null).pictures)
+        // Mixes: every style, in every type, but Siansa Beats' own cover, which only a row Siansa Beats fills has (BeatsCoversTest).
+        for (look in HomeLook.OFFERED) assertEquals("$look", PictureStyle.entries.filter { it.kept } - PictureStyle.BEATS, rowOptions(mixes, look, null).pictures)
+        // An album has one cover and a radio none: nothing to choose.
+        for (look in HomeLook.OFFERED) for (section in listOf(albums, coloured, HomeSection.BOOKS)) assertEquals("$section $look", emptyList<PictureStyle>(), rowOptions(section, look, null).pictures)
         // A retired style chosen before isn't offered again: the row shows Auto.
         assertFalse(PictureStyle.PILE in rowOptions(mixes, HomeLook.TILES, null, PictureStyle.PILE).pictures)
-        // Radios and genres have no covers; Cover rows always show the cover.
-        for (look in HomeLook.entries) assertEquals("$look", emptyList<PictureStyle>(), rowOptions(coloured, look, null).pictures)
-        assertEquals(emptyList<PictureStyle>(), rowOptions(mixes, HomeLook.COVER_ROWS, null).pictures)
     }
 
     @Test fun namesWhereTheyCanMove() {
@@ -94,10 +73,10 @@ class RowOptionsTest {
         assertTrue(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).names)
         // One featured always has them on the pictures.
         assertFalse(rowOptions(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).names)
-        // Every row of tiles follows it, the rows that come as tiles too; a big card has its name on it.
+        // Every row of tiles follows it, the rows that come as tiles too; a hero and a list have the name beside the picture.
         assertTrue(rowOptions(mixes, HomeLook.TILES, null).names)
         assertTrue(rowOptions(coloured, HomeLook.TILES, null).names)
-        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.BIG, null).names)
+        assertFalse(rowOptions(HomeSection.BOOKS, HomeLook.BANNER, null).names)
         assertFalse(rowOptions(mixes, HomeLook.LIST, null).names)
     }
 
@@ -127,12 +106,12 @@ class RowOptionsTest {
         // A painted picture takes a set's colours; a mosaic doesn't.
         assertFalse(rowOptions(mixes, HomeLook.TILES, null, PictureStyle.AUTO).colour)
         assertTrue(rowOptions(mixes, HomeLook.TILES, null, PictureStyle.AURA).colourSets)
-        assertFalse(rowOptions(mixes, HomeLook.COVER_ROWS, null, PictureStyle.AURA).colour)
+        assertTrue(rowOptions(mixes, HomeLook.LIST, null, PictureStyle.BEATS, beats = true).colour)
     }
 
     @Test fun oneColourListWhateverTheCardType() {
         val three = listOf(RowColour.COVER, RowColour.GLOW, RowColour.MOOD)
-        for (section in listOf(mixes, coloured, HomeSection.QUICK, HomeSection.TODAY)) for (look in HomeLook.offered(section)) {
+        for (section in listOf(mixes, coloured, HomeSection.QUICK, HomeSection.TODAY)) for (look in HomeLook.OFFERED) {
             val options = rowOptions(section, look, null, PictureStyle.AURA)
             // A card type that shows no colour has the one chosen alone.
             assertEquals("$section as $look", if (options.colour) three else listOf(RowColour.MOOD), rowColours(options, RowColour.MOOD))
@@ -159,11 +138,11 @@ class RowOptionsTest {
 
     @Test fun theCogShowsOnlyThoseLines() {
         compose.setContent {
-            SiansaTheme { HomeLookDialog(HomeSection.RECENT, HomeLook.BUTTON, titleShown = true, onTitleShown = {}, onPick = {}, onDismiss = {}, sheet = false) }
+            SiansaTheme { HomeLookDialog(HomeSection.RECENT, HomeLook.LIST, titleShown = true, onTitleShown = {}, onPick = {}, onDismiss = {}, sheet = false) }
         }
         compose.onNodeWithTag("rowOnHome").assertIsDisplayed()
         compose.onNodeWithTag("rowLook").assertIsDisplayed()
-        for (gone in listOf("homeTitleShown", "homeCardLines", "rowPicture", "rowNames", "rowColour")) compose.onNodeWithTag(gone).assertDoesNotExist()
+        for (gone in listOf("rowStyle", "rowSize", "rowPicture", "rowNames", "rowColour")) compose.onNodeWithTag(gone).assertDoesNotExist()
     }
 
     @Test fun theCogOfMixesAsTilesHasThemAllButColour() {
@@ -172,5 +151,21 @@ class RowOptionsTest {
         }
         for (there in listOf("homeTitleShown", "homeCardLines", "rowPicture", "rowNames", "rowSize")) compose.onNodeWithTag(there).assertExists()
         compose.onNodeWithTag("rowColour").assertDoesNotExist()
+    }
+
+    /** Shortcuts as small tiles have how many; as one wide card there's nothing to count. */
+    @Test fun aWideCardHasNoTilesToCount() {
+        var variant by mutableStateOf<LookVariant?>(null)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.key(variant) {
+                    HomeLookDialog(HomeSection.RECENT, HomeLook.GRID, titleShown = true, onTitleShown = {}, onPick = {}, onDismiss = {}, variant = variant, sheet = false)
+                }
+            }
+        }
+        compose.onNodeWithTag("rowTiles").assertExists()
+        variant = LookVariant.WIDE
+        compose.onNodeWithTag("rowTiles").assertDoesNotExist()
+        compose.onNodeWithTag("rowStyle").assertExists()
     }
 }

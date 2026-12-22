@@ -25,12 +25,13 @@ class QuickShortcutsTest {
     @Test fun shortcutsAreSetInRowsFromOneToFour() {
         assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4), (1..8).map { shortcutRows(it) })
         assertEquals(4, shortcutRows(20))
-        // Two a row (and big tiles, pill chips): the number itself, so a row's cog and Settings › Home agree.
-        for (rows in SHORTCUT_ROWS) assertEquals(rows * 2, shortcutCount(rows * 2, null))
-        assertEquals(5, shortcutCount(5, app.siansa.data.LookVariant.BIG))
-        // Three a row fills each of its rows: the rows chosen are the rows shown.
-        assertEquals(listOf(3, 6, 9, 12), SHORTCUT_ROWS.map { shortcutCount(it * 2, app.siansa.data.LookVariant.THREE) })
-        assertEquals(QUICK_MOST, shortcutCount(8, app.siansa.data.LookVariant.THREE))
+        // Two a row: the number itself, so a row's cog and Settings › Home agree.
+        for (rows in SHORTCUT_ROWS) assertEquals(rows * 2, shortcutCount(rows * 2, app.siansa.data.HomeLook.GRID, null))
+        assertEquals(5, shortcutCount(5, app.siansa.data.HomeLook.GRID, app.siansa.data.LookVariant.TWO))
+        // A wide card is a row of its own: the rows chosen are the rows shown.
+        assertEquals(listOf(1, 2, 3, 4), SHORTCUT_ROWS.map { shortcutCount(it * 2, app.siansa.data.HomeLook.GRID, app.siansa.data.LookVariant.WIDE) })
+        // Wide cards chosen once don't take shortcuts away from another card type.
+        for (look in app.siansa.data.HomeLook.OFFERED - app.siansa.data.HomeLook.GRID) assertEquals("$look", 8, shortcutCount(8, look, app.siansa.data.LookVariant.WIDE))
     }
 
     @Test fun aStopSlidersLabelsSitUnderTheirStops() {
@@ -43,12 +44,12 @@ class QuickShortcutsTest {
         assertEquals(0, stopLabelLeft(0, 1, 100, 400))  // wider than the row: at its start, not before it
     }
 
-    @Test fun asManyAsSetFromTwoToEight() {
+    @Test fun asManyAsSetUpToEight() {
         val played = (1..12).map { p("album/$it") }
         assertEquals(4, quickShortcuts(played, emptyList(), 4).size)
         assertEquals("album/1", quickShortcuts(played, emptyList(), 4).first().route)
-        assertEquals(QUICK_MOST, quickShortcuts(played, emptyList(), 20).size)
-        assertEquals(QUICK_MIN, quickShortcuts(played, emptyList(), 0).size)
+        assertEquals(QUICK_COUNT, quickShortcuts(played, emptyList(), 20).size)
+        assertEquals(1, quickShortcuts(played, emptyList(), 1).size)
     }
 
     @Test fun aBookPlayedIsAShortcutToItsPage() {

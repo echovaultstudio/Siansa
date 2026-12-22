@@ -21,15 +21,12 @@ internal const val QUICK_MIN = 2
 /** How many rows of shortcut tiles can be chosen. */
 internal val SHORTCUT_ROWS = 1..4
 
-/** The most tiles the rows can hold: four rows of three. */
-internal const val QUICK_MOST = 12
-
 /**
- * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's layout: three a row fills
- * each of its rows, so the rows chosen stay the rows shown; every other layout shows the number itself.
+ * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's [look] and its layout: a wide
+ * card is a row of its own, so the rows chosen stay the rows shown. A layout kept from Shortcuts doesn't count in another look.
  */
-internal fun shortcutCount(saved: Int, variant: app.siansa.data.LookVariant?): Int =
-    if (variant == app.siansa.data.LookVariant.THREE) shortcutRows(saved) * 3 else saved.coerceIn(QUICK_MIN, QUICK_COUNT)
+internal fun shortcutCount(saved: Int, look: app.siansa.data.HomeLook, variant: app.siansa.data.LookVariant?): Int =
+    if (app.siansa.data.LookVariant.shown(look, variant) == app.siansa.data.LookVariant.WIDE) shortcutRows(saved) else saved.coerceIn(QUICK_MIN, QUICK_COUNT)
 
 /** The album a shortcut opens ("album/123"), or null for any other page. */
 internal fun recentAlbumId(route: String): String? =
@@ -45,7 +42,7 @@ internal fun shownRecents(played: List<RecentPlay>, shownAlbums: Set<String>?): 
  * was played.
  */
 internal fun quickShortcuts(played: List<RecentPlay>, fill: List<RecentPlay>, count: Int, pinned: List<RecentPlay> = emptyList()): List<RecentPlay> =
-    (pinned + played + fill).distinctBy { it.route }.take(count.coerceIn(QUICK_MIN, QUICK_MOST))
+    (pinned + played + fill).distinctBy { it.route }.take(count.coerceIn(1, QUICK_COUNT))
 
 /**
  * Home's shortcuts with what's pinned: [pinned] first, in their order, then what [fill] chooses of
@@ -75,7 +72,7 @@ internal fun pinnedShortcuts(
     return quickShortcuts(rest, emptyList(), count, pinned)
 }
 
-/** What a shortcut is, under its name on a big tile: "Mix", "Album", "Your hearts"… */
+/** What a shortcut is, under its name on a wide card: "Mix", "Album", "Your hearts"… */
 internal fun shortcutKind(route: String): String = when {
     route == "liked" -> "Your hearts"
     route.startsWith("mix/") || route.startsWith(app.siansa.data.LATEST_MIX) -> "Mix"

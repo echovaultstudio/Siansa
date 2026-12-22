@@ -26,20 +26,8 @@ import kotlin.random.Random
  * AudioMuse, or songs from your library picked by what their tags say.
  */
 
-/** How a custom card sits on Home. */
-enum class CardLook(val label: String, val hint: String) {
-    TILES("Song tiles", "A row of covers, one per song"),
-    ALBUMS("Album row", "A row of the albums the songs come from"),
-    BANNER("Banner", "One wide card with the first covers and a Play button"),
-    LIST("Song list", "The first five songs listed, the rest a tap away"),
-    BUTTON("Play button", "A slim card that plays the songs when tapped"),
-    // Issue #782: a cover with who it's by, what it is and how long it is beside it, three to a column.
-    COVER_ROWS("Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // Any card as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
-    GRID("Shortcut grid", "Small tiles two to a row, as Shortcuts: tap one to play it"),
-    // A Siansa Beats card's own: its mixes as big covers to flick through. A song card shows it as tiles.
-    CAROUSEL("Carousel", "Big covers to flick through, the one in the middle in focus"),
-}
+/** How a custom card sat on Home before its row had every choice ([PinnedCard.row]): what a card saved then came as. */
+enum class CardLook { TILES, ALBUMS, BANNER, LIST, BUTTON, COVER_ROWS, GRID, CAROUSEL }
 
 /**
  * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]).
@@ -55,13 +43,19 @@ data class CardRow(
     val columns: Int = app.siansa.data.CoverGridSize.DEFAULT.columns,
     val rows: Int = app.siansa.data.CoverGridSize.DEFAULT.rows,
     val picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
-    val heroCardPicture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     val pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
     val names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,
     val size: app.siansa.data.CrateSize = app.siansa.data.CrateSize.BIG,
     val colour: String = "",
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
+
+    /** This row with the card type, layout and size it was saved with as Home has them now ([app.siansa.data.HomeCard]). */
+    val now: CardRow get() = app.siansa.data.HomeCard.of(look, variant, size).let { copy(look = it.look ?: look, variant = it.variant, size = it.size) }
+
+    /** This row as [chosen]. A carousel has one size: the tiles' would be read as a smaller carousel from before. */
+    fun withLook(chosen: app.siansa.data.HomeLook): CardRow =
+        copy(look = chosen, size = if (chosen == app.siansa.data.HomeLook.CAROUSEL) app.siansa.data.CrateSize.BIG else size)
 }
 
 /** Where a custom card's songs come from. */
@@ -138,9 +132,12 @@ data class PinnedCard(
      */
     val row: CardRow? = null,
 ) {
-    /** The card type its row shows: the one chosen under its cog, else its old look's; a book card's is Cover rows. */
-    val homeLook: app.siansa.data.HomeLook
-        get() = if (contents.fromBooks) app.siansa.data.HomeLook.COVER_ROWS else row?.look ?: when (look) {
+    /** The card type its row shows ([homeRow]). */
+    val homeLook: app.siansa.data.HomeLook get() = homeRow.look
+
+    /** The card type its [look] was, before a card's row had every choice. */
+    private val cameAs: app.siansa.data.HomeLook
+        get() = when (look) {
             CardLook.TILES, CardLook.ALBUMS -> app.siansa.data.HomeLook.TILES
             CardLook.BANNER -> app.siansa.data.HomeLook.BANNER
             CardLook.LIST -> app.siansa.data.HomeLook.LIST
@@ -157,8 +154,12 @@ data class PinnedCard(
      */
     val showsAlbums: Boolean get() = contents == CardContents.ALBUMS || (look == CardLook.ALBUMS && row == null)
 
-    /** Its row's choices: those made, else as it came (its old grid size kept). */
-    val homeRow: CardRow get() = row ?: CardRow(homeLook, gridSize = gridSize)
+    /**
+     * Its row's choices, as Home has them now: those made under its cog, else as it came (its old grid size kept). A
+     * card of books or episodes is always a List, whose lines say how far you are.
+     */
+    val homeRow: CardRow
+        get() = (row ?: CardRow(cameAs, gridSize = gridSize)).now.let { if (contents.fromBooks) it.copy(look = app.siansa.data.HomeLook.LIST) else it }
 
     /**
      * What it's made of, whatever its row looks like: its songs are made again only when this changes. An old Album row

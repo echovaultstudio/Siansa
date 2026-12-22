@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -164,7 +162,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             // A notice counts songs or albums from the library: not books, a sound or a radio.
             ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
                 // Albums come from the library, and only by rules that albums have. Books and episodes come from
-                // Audiobookshelf, without rules, as Cover rows (issue #782).
+                // Audiobookshelf, without rules, as a List (issue #782).
                 change(
                     c.copy(
                         contents = contents,
@@ -268,7 +266,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 // Its look on Home: the sheet every row has, in place of the chips that were here.
                 EditorHeading("On Home")
                 val r = c.homeRow
-                ValueLine("Look", rowSummary(r.look, r.variant ?: app.siansa.data.LookVariant.of(r.look).firstOrNull(), r.picture), false, "cardLookLine") { looking = true }
+                ValueLine("Look", rowSummary(r.look, r.picture), false, "cardLookLine") { looking = true }
                 if (looking) CardRowSheet(c, graph.settings.current.homeCardLook, onChange = { change(it) }, onDismiss = { looking = false })
             }
 
@@ -434,19 +432,3 @@ private val SONG_OWN = setOf(RuleField.TITLE, RuleField.ARTIST, RuleField.GENRE,
 
 /** Release types as the servers tag them, to tap. */
 private val RELEASE_TYPES = listOf("Album", "EP", "Single", "Compilation", "Live", "Soundtrack", "Remix", "DJ-mix")
-
-/** A look's name for what the card lists: an album card's tiles are albums. */
-internal fun lookLabel(look: CardLook, contents: CardContents): String = when {
-    contents == CardContents.ALBUMS && look == CardLook.TILES -> "Album tiles"
-    contents == CardContents.ALBUMS && look == CardLook.LIST -> "Album list"
-    else -> look.label
-}
-
-internal fun lookHint(look: CardLook, contents: CardContents): String = when {
-    contents == CardContents.ALBUMS && look == CardLook.TILES -> "A row of the albums, to swipe through"
-    contents == CardContents.ALBUMS && look == CardLook.LIST -> "The first five albums listed, the rest a tap away"
-    contents == CardContents.ALBUMS && look == CardLook.BUTTON -> "A slim card that plays the albums in turn when tapped"
-    look == CardLook.COVER_ROWS && contents.fromBooks -> "Covers with the author or podcast, the title and how long beside them; tap a cover to carry on"
-    look == CardLook.COVER_ROWS && contents == CardContents.ALBUMS -> "Album covers with the artist, the album and its songs beside them, three to a column"
-    else -> look.hint
-}

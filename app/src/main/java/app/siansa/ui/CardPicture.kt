@@ -61,9 +61,6 @@ val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
  */
 val LocalCardLines = compositionLocalOf { true }
 
-/** How the cards at the foot of the row's hero show their pictures: chosen apart from the hero's. */
-val LocalHeroCardPictures = compositionLocalOf { PictureStyle.AUTO }
-
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
 typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) -> Unit
 
@@ -253,20 +250,25 @@ private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>): Modifie
  * The fade under a name over a picture: to [shade], its own deep colour, not black, easing in so there's no line where
  * it starts. Drawn with [seeThrough]: a page shows many of these at once.
  */
-internal fun nameFade(shade: Color): Brush = NameFade(shade)
+internal fun nameFade(shade: Color): Brush = PictureFade(shade, NAME_SHADES)
 
-/** Equal for the same [shade], so a card shown again with it isn't drawn again. */
-private data class NameFade(private val shade: Color) : ShaderBrush() {
-    override fun createShader(size: Size): Shader = seeThrough(0f, size.height, shade, ::nameShade)
+/**
+ * [shade], there as much as [shares] say on the way down (how far down, 0 to 1, to how much of it), drawn with
+ * [seeThrough]. Equal for the same shade and shares, so a card shown again with it isn't drawn again.
+ */
+internal data class PictureFade(private val shade: Color, private val shares: List<Pair<Float, Float>>) : ShaderBrush() {
+    override fun createShader(size: Size): Shader = seeThrough(0f, size.height, shade) { shareAt(shares, it) }
 }
 
-/** How much of the shade there is [t] of the way down the fade (0 to 1). */
-internal fun nameShade(t: Float): Float {
-    val next = NAME_SHADES.indexOfFirst { it.first >= t }
-    if (next < 0) return NAME_SHADES.last().second
-    if (next == 0) return NAME_SHADES.first().second
-    val (from, before) = NAME_SHADES[next - 1]
-    val (to, after) = NAME_SHADES[next]
+/** How much of the shade there is [t] of the way down the fade under a name (0 to 1). */
+internal fun nameShade(t: Float): Float = shareAt(NAME_SHADES, t)
+
+private fun shareAt(shares: List<Pair<Float, Float>>, t: Float): Float {
+    val next = shares.indexOfFirst { it.first >= t }
+    if (next < 0) return shares.last().second
+    if (next == 0) return shares.first().second
+    val (from, before) = shares[next - 1]
+    val (to, after) = shares[next]
     return before + (after - before) * (t - from) / (to - from)
 }
 

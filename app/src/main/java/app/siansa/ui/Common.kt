@@ -292,16 +292,6 @@ internal fun queueIsList(queue: List<app.siansa.data.Song>, auto: Set<Int>, song
     return songs.all { it.id in ids }
 }
 
-/** A card's play button for [songs] (#562): ⏸ while they're the queue and playing; a tap then pauses or plays on. */
-data class CardPlay(val loaded: Boolean, val playing: Boolean)
-
-@Composable
-fun rememberCardPlay(songs: List<app.siansa.data.Song>): CardPlay {
-    val state by LocalGraph.current.player.state.collectAsStateWithLifecycle()
-    val loaded = remember(state.queue, state.auto, songs) { queueIsList(state.queue, state.auto, songs) }
-    return CardPlay(loaded, loaded && state.isPlaying)
-}
-
 /** What the slider's step is called. */
 fun homeGapLabel(step: Int): String = HOME_GAP_LABELS[step.coerceIn(0, app.siansa.data.AppSettings.HOME_GAP_MAX)]
 

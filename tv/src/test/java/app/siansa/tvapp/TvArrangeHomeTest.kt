@@ -38,7 +38,7 @@ class TvArrangeHomeTest {
         assertEquals(HomeLook.TILES, tvLook(HomeSection.QUICK, HomeLook.BIG))
         assertEquals(HomeLook.GRID, tvLook(HomeSection.ADDED, HomeLook.GRID))
         // Look cycles through the TV's four and round again.
-        assertEquals(HomeLook.COVER_ROWS, nextLook(HomeLook.TILES))
+        assertEquals(HomeLook.LIST, nextLook(HomeLook.TILES))
         assertEquals(HomeLook.TILES, nextLook(TV_LOOKS.last()))
     }
 
@@ -61,9 +61,9 @@ class TvArrangeHomeTest {
     @Test fun eachRowSaysHowItShows() {
         assertEquals("Shown · Tiles", rowSummary(HomeSection.ADDED, AppSettings()))
         assertEquals("Hidden", rowSummary(HomeSection.ADDED, AppSettings(homeHidden = setOf(HomeSection.ADDED))))
-        assertEquals("Shown · Cover grid 3×2 · no title",
+        assertEquals("Shown · Grid 3×2 · no title",
             rowSummary(HomeSection.ADDED, AppSettings(homeLooks = mapOf(HomeSection.ADDED to HomeLook.COVER_GRID), homeUntitled = setOf(HomeSection.ADDED))))
-        assertEquals("Shown · Shortcut grid of 6", rowSummary(HomeSection.ADDED, AppSettings(homeLooks = mapOf(HomeSection.ADDED to HomeLook.GRID))))
+        assertEquals("Shown · Shortcuts of 6", rowSummary(HomeSection.ADDED, AppSettings(homeLooks = mapOf(HomeSection.ADDED to HomeLook.GRID))))
     }
 
     @Test fun theTvListsTheRowsItDraws() {

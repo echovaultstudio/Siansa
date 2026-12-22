@@ -26,7 +26,9 @@ class ShortcutPicturesTest {
 
     /** Every cover drawn for [tile], in turn in each layout, with [pictures] chosen. */
     private fun drawn(pictures: PictureStyle): Map<LookVariant?, Set<String?>> {
-        val asked = (listOf(null) + LookVariant.CHIPS + LookVariant.THREE + LookVariant.BIG).associateWith { mutableSetOf<String?>() }
+        val asked = (listOf(null) + LookVariant.WIDE).associateWith { mutableSetOf<String?>() }
+        // Its colours read before, as on Home once it was drawn.
+        CoverToneStore.put("album", CoverTones(Color.Red, Color.Red, emptyList()))
         compose.setContent {
             SiansaTheme {
                 for ((variant, ids) in asked) {
@@ -45,9 +47,7 @@ class ShortcutPicturesTest {
         val drawn = drawn(PictureStyle.BEATS)
         val small = setOf<String?>(BeatsCovers.drawn(own, tiny = true, colour = "glow"))
         assertEquals(small, drawn[null])
-        assertEquals(small, drawn[LookVariant.CHIPS])
-        assertEquals(small, drawn[LookVariant.THREE])
-        assertEquals(setOf<String?>(BeatsCovers.drawn(own, colour = "glow")), drawn[LookVariant.BIG])
+        assertEquals(small, drawn[LookVariant.WIDE])
     }
 
     @Test fun itsAlbumsCoverWhenThatIsChosen() {

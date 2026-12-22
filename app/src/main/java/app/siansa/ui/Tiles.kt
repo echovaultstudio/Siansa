@@ -192,9 +192,6 @@ fun QuickTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    // The tile's height: [QUICK_TILE_SMALL] three a row, [QUICK_TILE_BIG] with [subtitle] under the name.
-    tall: Dp = QUICK_TILE_HEIGHT,
-    subtitle: String? = null,
     // A mix's songs and their covers, for its row's Colours (Mood) and Pictures.
     songIds: List<String> = emptyList(),
     covers: List<String?> = emptyList(),
@@ -207,11 +204,9 @@ fun QuickTile(
     // With no cover, its square is in its row's colours too, the other way round so it stands off the tile.
     val square = chosen?.let { it.second to it.first } ?: colors
     val style = LocalPictureStyle.current
-    val small = tall < QUICK_TILE_HEIGHT
-    val big = tall > QUICK_TILE_HEIGHT
     Row(
         modifier
-            .height(tall)
+            .height(QUICK_TILE_HEIGHT)
             .clip(RoundedCornerShape(QUICK_TILE_CORNER))
             .then(if (paint != null) Modifier.cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER)) else Modifier.glassPlain(RoundedCornerShape(QUICK_TILE_CORNER)))
             .clickable(onClick = onClick),
@@ -220,103 +215,31 @@ fun QuickTile(
         if ((coverArt != null || beatsDraws(own)) && style != app.siansa.data.PictureStyle.AUTO) {
             // Its picture in the row's Pictures (every setting for every card), without its name:
             // the tile says that beside it.
-            CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(tall),
-                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), if (big) 300 else TINY_PICTURE, names = false, style = style, songIds = songIds, own = own)
+            CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(QUICK_TILE_HEIGHT),
+                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), TINY_PICTURE, names = false, style = style, songIds = songIds, own = own)
         } else if (coverArt != null) {
-            Cover(coverArt, if (big) 300 else 150, Modifier.size(tall), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
+            Cover(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
         } else {
             Box(
-                Modifier.size(tall).background(
+                Modifier.size(QUICK_TILE_HEIGHT).background(
                     Brush.linearGradient(listOf(square?.first ?: Color.Gray, square?.second ?: Color.DarkGray))
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(if (small) IconSize.Normal else if (big) IconSize.Big else IconSize.Normal))
+                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(IconSize.Normal))
             }
         }
-        Column(Modifier.padding(horizontal = if (small) Space.Small else Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            if (small || big) {
-                // Every tile's name the same size: a word too long for a narrow tile is hyphenated
-                // where it may be, and a name too long for two lines ends with "…".
-                Text(
-                    title,
-                    style = (if (small) TextStyles.Small.medium else TextStyles.Detail.medium).copy(
-                        fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold,
-                        hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
-                        lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified,
-                )
-            } else {
-                Text(
-                    title,
-                    style = TextStyles.Detail,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified,
-                )
-            }
-            if (big && !subtitle.isNullOrBlank()) {
-                Text(subtitle, style = TextStyles.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = paint?.faint ?: MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        Text(
+            title,
+            modifier = Modifier.padding(horizontal = Space.Medium),
+            style = TextStyles.Detail,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified,
+        )
     }
 }
-
-/** Shortcut tiles three a row: the space of four holds six. */
-val QUICK_TILE_SMALL = 44.dp
-/** Big shortcut tiles, two a row with what each is under its name. */
-val QUICK_TILE_BIG = 76.dp
-
-/**
- * A shortcut as a pill: a round picture (its cover, else its colours and icon) and its name, as
- * wide as the name; the pills flow on to as many lines as they need.
- */
-@Composable
-fun ShortcutChip(
-    title: String, coverArt: String?, colors: Pair<Color, Color>?, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null,
-    songIds: List<String> = emptyList(),
-    // The cover Siansa Beats drew for it, for its row's Pictures.
-    own: String? = null,
-) {
-    val chosen = shortcutColours(title, songIds)
-    val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
-    val square = chosen?.let { it.second to it.first } ?: colors
-    val picture = beatsCover(own, songIds, tiny = true) ?: coverArt
-    val shape = Corner.Round
-    Row(
-        modifier
-            .height(QUICK_CHIP_HEIGHT)
-            .clip(shape)
-            .then(if (paint != null) Modifier.cardFill(paint, shape) else Modifier.glassPlain(shape))
-            .clickable(onClick = onClick)
-            .padding(start = Space.Tight, end = Space.Medium),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-    ) {
-        if (picture != null) {
-            LocalCoverDraw.current(picture, 100, Modifier.size(QUICK_CHIP_PICTURE), androidx.compose.foundation.shape.CircleShape, null)
-        } else {
-            Box(
-                Modifier.size(QUICK_CHIP_PICTURE).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Brush.linearGradient(listOf(square?.first ?: Color.Gray, square?.second ?: Color.DarkGray))),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(IconSize.Small))
-            }
-        }
-        Text(title, style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified)
-    }
-}
-
-/** A shortcut pill's height and its picture: a touch target, the picture inside it with room round it. */
-val QUICK_CHIP_HEIGHT = 44.dp
-val QUICK_CHIP_PICTURE = 32.dp
 
 /**
  * A horizontal shelf of tiles under a section title. With [onOpenAll], a shelf with more than a handful of
