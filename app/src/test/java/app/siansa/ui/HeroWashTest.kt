@@ -124,6 +124,46 @@ class HeroWashTest {
     @Test fun noLineOnAShortScreen() = noLines(ThemeMode.LIGHT, carry = true, tall = 200.dp)
     @Test fun noLineWithoutTheColourRunningDown() = noLines(ThemeMode.DARK, carry = false)
 
+    /** An album's page: its head draws the colour on under the rows after it, in a real list, scrolled. */
+    private fun noLinesInAList(theme: ThemeMode, head: androidx.compose.ui.unit.Dp) {
+        var case by mutableStateOf(cases.first())
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        val dp = 420f / 160f
+        compose.setContent {
+            SiansaTheme(ThemeChoice(mode = theme)) {
+                val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                Box(Modifier.fillMaxSize().background(surface).testTag("page")) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state) {
+                        item { Box(Modifier.fillMaxWidth().pageWash(case.colour, surface) { 1f - smooth((state.firstVisibleItemScrollOffset / (255 * dp)).coerceIn(0f, 1f)) }.height(head)) }
+                        items(30) { Box(Modifier.fillMaxWidth().height(64.dp)) }
+                    }
+                }
+            }
+        }
+        for (c in cases) for (by in listOf(0, 37, 90, 160, 230)) {
+            case = c
+            compose.runOnIdle { kotlinx.coroutines.runBlocking { state.scrollToItem(0, (by * dp).toInt()) } }
+            compose.waitForIdle()
+            val rows = rows(shot())
+            for (channel in 0..2) {
+                val (line, y) = worstLine(rows, 24, channel)
+                assertTrue("${c.name}, $theme, head $head, scrolled $by dp: a line of $line at ${y / dp} dp", line <= A_LINE)
+            }
+            if (by > 0) continue
+            // The colour is still there where the head ends, and gone by its end.
+            val foot = rows[(head.value * dp).toInt().coerceAtMost(rows.size - 1)]
+            val last = rows[rows.size - 1]
+            if (head < 700.dp && c.name != "black" && c.name != "grey") assertTrue("${c.name}, $theme: some colour at the head's foot", (0..2).any { abs(foot[it] - last[it]) > 2f })
+            for (channel in 0..2) if (head < 700.dp) assertEquals("${c.name}, $theme: the end of the colour", last[channel], rows[((head.value + HeroWash.PAGE_BELOW + 4) * dp).toInt()][channel], 0.6f)
+        }
+    }
+
+    @Test fun noLineOnADarkAlbumPage() = noLinesInAList(ThemeMode.DARK, 568.dp)
+    @Test fun noLineOnALightAlbumPage() = noLinesInAList(ThemeMode.LIGHT, 568.dp)
+    /** A page with little on it, and a book with a long description. */
+    @Test fun noLineUnderAShortHead() = noLinesInAList(ThemeMode.DARK, 420.dp)
+    @Test fun noLineUnderALongHead() = noLinesInAList(ThemeMode.LIGHT, 1100.dp)
+
     @Test fun theFadeIsLevelAtBothEndsAndOnlyGoesDown() {
         val left = (0..1000).map { HeroWash.left(it.toFloat(), 0f, 1000f) }
         assertEquals(1f, left.first(), 0f)
@@ -139,6 +179,11 @@ class HeroWashTest {
         for (r in 0..4) for (g in 0..4) for (b in 0..4) {
             val tone = HeroWash.tone(Color(r / 4f, g / 4f, b / 4f), Color.Black)
             assertTrue("$r $g $b", lightness(tone) >= 0.18f)
+            val page = HeroWash.tone(Color(r / 4f, g / 4f, b / 4f), Color.Black, lift = false)
+            assertTrue("a page's: $r $g $b", 1.05 / (luminance(page) + 0.05) >= 7)
+            // The small grey line under an album's title, where about four fifths of the colour are left.
+            val behind = HeroWash.mix(Color.Black, page, 0.78f)
+            assertTrue("a page's grey line: $r $g $b", (luminance(Color(0xFFB0B0B0)) + 0.05) / (luminance(behind) + 0.05) >= 4.0)
             assertTrue("$r $g $b", 1.05 / (luminance(tone) + 0.05) >= 4.5)
         }
     }

@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageShader
@@ -226,7 +228,10 @@ internal fun GlassTitleBar(
         Row(
             Modifier.align(Alignment.CenterEnd).padding(end = Space.Tight).onSizeChanged { actionsPx = it.width },
             verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        ) {
+            // The buttons at the right are the arrow's colour.
+            val row = this
+            CompositionLocalProvider(LocalContentColor provides arrow) { row.actions() }
+        }
     }
 }

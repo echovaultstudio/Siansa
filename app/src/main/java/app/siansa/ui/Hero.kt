@@ -171,7 +171,7 @@ fun HeroPage(
         Column(Modifier.fillMaxWidth()) {
             // On a light page the arrow turns dark once the picture is gone from behind it, and white again on the bar.
             val behindArrow = there * HeroWash.left(statusPx + barPx / 2f + scrolledPx, pictureFrom, pictureTo)
-            val dark = if (light) smooth(((0.75f - behindArrow) / 0.3f).coerceIn(0f, 1f)) * (1f - GlassBar.surface(barStep)) else 0f
+            val dark = if (light) darkArrow(behindArrow, barStep) else 0f
             val arrow = HeroWash.mix(Color.White, MaterialTheme.colorScheme.onSurface, dark)
             GlassTitleBar(title, onBack, titleAmount = { GlassBar.barTitle(barStep) }, tag = "heroTitleBar", arrow = arrow)
             if (pinned != null) {
