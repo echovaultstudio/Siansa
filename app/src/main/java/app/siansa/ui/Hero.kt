@@ -30,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -241,19 +244,12 @@ private const val HERO_DRIFT = 0.3f
  * Shade on the picture itself: a little at the top, for the clock and the back arrow, and some behind the name
  * ([behindName]) below [from] (a share of its height). It thins out with the picture, so it can't leave an edge.
  */
-private fun heroShade(behindName: Boolean, from: Float): Brush {
-    val top = (0..SHADE_STEPS).map { i ->
-        val t = i / SHADE_STEPS.toFloat()
-        t * from to Color.Black.copy(alpha = 0.25f * (1f - HeroWash.ease(t)))
+private fun heroShade(behindName: Boolean, from: Float): Brush = object : ShaderBrush() {
+    override fun createShader(size: Size): Shader = seeThrough(0f, size.height) { y ->
+        if (y < from) 0.25f * (1f - HeroWash.ease(y / from))
+        else if (behindName) 0.6f * HeroWash.ease((y - from) / (1f - from)) else 0f
     }
-    val foot = (1..SHADE_STEPS).map { i ->
-        val t = i / SHADE_STEPS.toFloat()
-        from + t * (1f - from) to Color.Black.copy(alpha = if (behindName) 0.6f * HeroWash.ease(t) else 0f)
-    }
-    return Brush.verticalGradient(*(top + foot).toTypedArray())
 }
-
-private const val SHADE_STEPS = 12
 
 /** [height] tall from the top of the page, taller than the screen's room for it or not. */
 private fun Modifier.requiredHeightFromTop(height: Dp): Modifier =

@@ -7,10 +7,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.ColorSpace
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -117,6 +119,22 @@ private fun fade(height: Float, steps: Int = HeroWash.STEPS, colour: (Float) -> 
     return LinearGradient(0f, 0f, 0f, height, packed, null, Shader.TileMode.CLAMP)
 }
 
+/** Rows of the small picture a [seeThrough] fade is drawn from: more than the screen has shades. */
+private const val FADE_ROWS = 512
+
+/**
+ * Black from [from] to [to] (px), there as [much] says on the way down (0 to 1, at 0 to 1), and on past both ends as it
+ * is at them. It's a picture one pixel wide, stretched, not a gradient: a gradient of many see-through shades over a
+ * picture stops the emulator the tests run on, and one of few shades shows a line where two of them meet.
+ */
+internal fun seeThrough(from: Float, to: Float, much: (Float) -> Float): Shader {
+    val last = FADE_ROWS - 1f
+    val rows = IntArray(FADE_ROWS) { (much(it / last).coerceIn(0f, 1f) * 255f).roundToInt() shl 24 }
+    val row = (to - from) / last
+    return BitmapShader(Bitmap.createBitmap(rows, 1, FADE_ROWS, Bitmap.Config.ARGB_8888), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        .apply { setLocalMatrix(Matrix().apply { setScale(1f, row); postTranslate(0f, from - row / 2f) }) }
+}
+
 /** [HeroWash.mix], in half floats: Compose keeps an ordinary colour in whole shades of 256. */
 private fun fineMix(a: Color, b: Color, share: Float): Color = Color(
     a.red + (b.red - a.red) * share, a.green + (b.green - a.green) * share, a.blue + (b.blue - a.blue) * share,
@@ -128,7 +146,7 @@ internal fun Modifier.heroWash(tone: Color, surface: Color, from: Float, to: Flo
     val paint = Paint().apply {
         isDither = true
         shader = fade(to - from) { t -> fineMix(surface, tone, 1f - HeroWash.ease(t)) }
-            .apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(0f, from) }) }
+            .apply { setLocalMatrix(Matrix().apply { setTranslate(0f, from) }) }
     }
     onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) } }
 }
@@ -137,9 +155,9 @@ internal fun Modifier.heroWash(tone: Color, surface: Color, from: Float, to: Flo
 internal fun Modifier.thinOut(from: Float, to: Float): Modifier = drawWithCache {
     val paint = Paint().apply {
         isDither = true
+        isFilterBitmap = true
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        shader = fade(to - from) { t -> Color(0f, 0f, 0f, 1f - HeroWash.ease(t), ColorSpaces.ExtendedSrgb) }
-            .apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(0f, from) }) }
+        shader = seeThrough(from, to) { t -> 1f - HeroWash.ease(t) }
     }
     onDrawWithContent {
         drawContent()
