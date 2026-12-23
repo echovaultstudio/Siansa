@@ -133,8 +133,9 @@ class DownloadExtras(
     private suspend fun fetchMissing(why: String) {
         // Not known yet: nothing is told apart from what went with its download.
         val songs = downloaded() ?: return
-        // Of songs whose download went while something was being asked for them.
-        forget((library.answerIds(AnswerKind.MEASURES) + library.answerIds(AnswerKind.LYRICS)).filter { it !in songs })
+        // Of songs whose download went while something was being asked for them. A list with nothing in it isn't taken at
+        // its word, as one that couldn't be read is empty too: what goes with a download goes when it's removed.
+        if (songs.isNotEmpty()) forget((library.answerIds(AnswerKind.MEASURES) + library.answerIds(AnswerKind.LYRICS)).filter { it !in songs })
         if (!lyricsOn()) library.deleteAnswers(AnswerKind.LYRICS)
         if (songs.isEmpty() || !mayFetch()) return
         val measured = library.answerIds(AnswerKind.MEASURES, since = answers.now() - MEASURE_AGAIN_MS)
