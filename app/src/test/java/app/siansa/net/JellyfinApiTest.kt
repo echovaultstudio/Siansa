@@ -80,6 +80,7 @@ class JellyfinApiTest {
         assertEquals("u1", page.query["userId"])
         assertEquals("lib1", page.query["ParentId"])
         assertEquals("Audio", page.query["IncludeItemTypes"])
+        assertEquals("Only fields Jellyfin has", EmbyApi.FIELDS, page.query["Fields"])
         assertEquals(listOf("Music"), a.musicFolders().map { it.name })
         assertEquals("u1", server.seen.last().query["userId"])
         assertEquals("Archangel", a.song("s1").title)

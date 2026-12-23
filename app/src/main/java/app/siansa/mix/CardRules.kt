@@ -3,6 +3,7 @@ package app.siansa.mix
 import app.siansa.data.Album
 import app.siansa.data.PlayEvent
 import app.siansa.data.Song
+import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.normalizeKey
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -144,6 +145,17 @@ data class ServerPlays(val count: Long, val playedDay: Long?) {
             return ServerPlays(last.count, last.day.takeIf { before != null && last.count > before.count })
         }
     }
+}
+
+/** Each song's plays on the server: as the library has them, and as [noted] while playing (On repeat), whichever is newer. */
+fun serverPlays(library: List<SongPlaysRow>, noted: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, ServerPlays> {
+    val out = HashMap(noted)
+    library.forEach { row ->
+        val day = row.playedAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
+        val seen = noted[row.id]
+        out[row.id] = ServerPlays(maxOf(row.plays, seen?.count ?: 0), listOfNotNull(day, seen?.playedDay).maxOrNull())
+    }
+    return out
 }
 
 /**

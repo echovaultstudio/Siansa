@@ -31,11 +31,11 @@ class PageStateTest {
 
     private val shown = ShownPages()
 
-    /** Every state a part of a page goes through, from its first frame, while [answer] is waited for. */
-    private fun states(answer: suspend () -> String): List<Load<String>> {
+    /** Every state a part of a page goes through, from its first frame, while [answer] is waited for; [onPhone] is what the phone has of it. */
+    private fun states(onPhone: (suspend () -> String?)? = null, answer: suspend () -> String): List<Load<String>> {
         val seen = mutableListOf<Load<String>>()
         compose.setContent {
-            val part by shownState(shown, "album/1", "name", null, answer)
+            val part by shownState(shown, "album/1", "name", null, onPhone, answer)
             if (seen.lastOrNull() != part) seen += part
         }
         compose.waitForIdle()
@@ -56,6 +56,29 @@ class PageStateTest {
     @Test fun whatCannotBeReadLeavesWhatThePageHas() {
         shown.keep("album/1", "name", "Asymmetry")
         assertEquals(listOf<Load<String>>(Load.Ok("Asymmetry")), states { error("no connection") })
+    }
+
+    @Test fun whatThePhoneHasShowsUntilTheServerAnswers() {
+        val server = CompletableDeferred<String>()
+        val seen = states(onPhone = { "Kept" }) { server.await() }
+        assertEquals("While the server is asked", listOf(Load.Loading, Load.Ok("Kept")), seen)
+        server.complete("Asked")
+        compose.waitForIdle()
+        assertEquals(listOf(Load.Loading, Load.Ok("Kept"), Load.Ok("Asked")), seen)
+        assertEquals("Asked", shown.of<String>("album/1", "name"))
+    }
+
+    @Test fun whatThePhoneHasStaysWithoutAConnection() =
+        assertEquals(listOf(Load.Loading, Load.Ok("Kept")), states(onPhone = { "Kept" }) { error("no connection") })
+
+    @Test fun aPhoneThatCannotReadItIsNoReasonNotToAsk() =
+        assertEquals(listOf(Load.Loading, Load.Ok("Asked")), states(onPhone = { error("can't be read") }) { "Asked" })
+
+    @Test fun whatAPageShowedLastIsNewerThanWhatThePhoneKeeps() {
+        shown.keep("album/1", "name", "Asymmetry")
+        var read = false
+        assertEquals(listOf(Load.Ok("Asymmetry"), Load.Ok("Asked")), states(onPhone = { read = true; "Kept" }) { "Asked" })
+        assertEquals("Not read then", false, read)
     }
 
     @Test fun withNothingToShowItSaysWhy() = assertEquals(listOf(Load.Loading, Load.Err("no connection")), states { error("no connection") })

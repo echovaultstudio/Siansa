@@ -2,8 +2,7 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import app.siansa.data.Song
-import app.siansa.data.isoMillis
-import app.siansa.data.SongDatesCache
+import app.siansa.data.SongFactsCache
 import app.siansa.data.cover
 import app.siansa.data.toPlaylist
 import androidx.compose.foundation.background
@@ -58,7 +57,7 @@ internal suspend fun songEntries(graph: app.siansa.AppGraph): SongEntries {
             route = song.albumId?.let { "album/$it" } ?: "liked",
             coverArt = song.cover,
             recentAt = heardAt[song.id] ?: 0L,
-            addedAt = isoMillis(SongDatesCache[song.id]?.created) ?: 0L,
+            addedAt = SongFactsCache[song.id]?.addedAt ?: 0L,
             plays = plays[song.id] ?: 0L,
             creator = song.artist,
         )

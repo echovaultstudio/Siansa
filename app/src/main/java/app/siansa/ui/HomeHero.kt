@@ -144,7 +144,7 @@ private fun HeroRow(item: HomeItem, paint: CardPaint, playback: RowPlayback) {
             if (line.isNotBlank()) Text(keepParts(line), style = TextStyles.Small, color = paint.faint, maxLines = if (item.progress != null) 2 else 1, overflow = TextOverflow.Ellipsis)
             item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth().padding(top = Space.Tight), track = paint.text.copy(alpha = 0.2f)) }
         }
-        if (item.play != null) QuietPlay(playback.playing(item), item.title, Modifier.testTag("homeHeroRowPlay"), disc = false) { playback.press(item) }
+        if (item.play != null) QuietPlay(playback.playing(item), item.title, Modifier.testTag("homeHeroRowPlay")) { playback.press(item) }
     }
 }
 

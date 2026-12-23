@@ -89,6 +89,7 @@ class LibrarySync(
                 AppLog.e("Sync", "Failed", e, event = "sync.failed", fields = mapOf("full" to full))
                 _progress.update { it.copy(phase = SyncPhase.FAILED, error = e.message ?: e.javaClass.simpleName) }
             } finally {
+                library.keepFacts()
                 library.refreshStatus()
                 library.bump()
             }
@@ -241,8 +242,8 @@ class LibrarySync(
 
     /** Hearts and playlists change without a Navidrome scan, so they're refreshed on every sync. */
     private suspend fun refreshExtras() {
-        runCatching { api.starredSongs().map { it.id } }
-            .onSuccess { library.setStarredIds(it) }
+        runCatching { api.starredSongs() }
+            .onSuccess { library.setLiked(it) }
             .onFailure { AppLog.w("Sync", "Liked songs couldn't be loaded: ${it.message}") }
         runCatching { api.playlists() }
             .onSuccess { library.updatePlaylists(it) }

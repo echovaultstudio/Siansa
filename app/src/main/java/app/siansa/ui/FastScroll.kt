@@ -14,8 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import app.siansa.data.ListSort
 import app.siansa.data.Song
-import app.siansa.data.SongDates
-import app.siansa.data.isoMillis
+import app.siansa.data.SongFacts
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -76,12 +75,12 @@ object FastScroll {
      * What the handle says for a song in a list sorted by [sort] (beta testers #24): its letter, or the month it
      * was added or last played. Null for the list's own order, which the page labels itself.
      */
-    fun songLabel(sort: ListSort, song: Song, dates: SongDates?, heardAt: Long?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String? =
+    fun songLabel(sort: ListSort, song: Song, facts: SongFacts?, heardAt: Long?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String? =
         when (sort) {
             ListSort.TITLE -> AlphabetIndex.letterOf(song.title).toString()
             ListSort.ARTIST -> AlphabetIndex.letterOf(song.artist).toString()
-            ListSort.ADDED -> monthLabel(isoMillis(dates?.created) ?: 0L, "No date", now, zone)
-            ListSort.PLAYED -> monthLabel(listOfNotNull(isoMillis(dates?.played), heardAt).maxOrNull() ?: 0L, "Not played", now, zone)
+            ListSort.ADDED -> monthLabel(facts?.addedAt ?: 0L, "No date", now, zone)
+            ListSort.PLAYED -> monthLabel(maxOf(facts?.playedAt ?: 0L, heardAt ?: 0L), "Not played", now, zone)
             ListSort.DEFAULT -> null
         }
 

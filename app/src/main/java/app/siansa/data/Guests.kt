@@ -152,8 +152,9 @@ class Guests(
             recall = { EmbyLogins.recall(context, user) },
             remember = { EmbyLogins.remember(context, it, user) },
             jellyfin = kind == SourceKind.JELLYFIN,
+            another = true,
         )
-        else -> SubsonicApi(http) { settingsOf(user).current }
+        else -> SubsonicApi(http, another = true) { settingsOf(user).current }
     }
 
     /** The other user whose song, album, artist, playlist or cover [id] is, or null for the user in use's. */
