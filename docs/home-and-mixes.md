@@ -499,7 +499,8 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
   you choose **This phone**). While the phone makes them, its own: **Made for you** and **Vibes**, the newest of each,
   with **Today** and **Earlier**.
 - **Music** holds your albums, artists and songs; tap **Albums**, **Artists** or **Songs** under it to see one kind.
-  **Songs** lists every song in the libraries you sync; tap one to play it and the songs after it.
+  **Songs** lists every song in the libraries you sync; tap one to play it and the songs after it. Its **Recents** and
+  **Most played** go by what you heard in Siansa and by your server's count, whichever is more.
 - **Stations** lists your radio stations ([Your Stations](stations.md)): your server's and the ones you added, each
   with its logo. Tap one to play it live; **⋮** has **Edit** and **Remove**. Podcasts you add by their RSS link are
   under **Podcasts**, which shows whenever you have a podcast. Add either with **+ › Add station** or
