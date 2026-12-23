@@ -1,6 +1,10 @@
+// Google's copy of Maven Central comes first: Maven Central refuses downloads at busy times (429 Too Many Requests),
+// which stopped builds and a release (issue #749). Maven Central itself is asked only for what the copy doesn't have.
+// (pluginManagement is read before anything else in this file, so the address is written out in both places.)
 pluginManagement {
     repositories {
         google()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralByGoogle" }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -10,14 +14,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        // Robolectric's files from Google's copy of Maven Central (issue #749): Maven Central refuses its big runtime
-        // jar at busy times (429 Too Many Requests), which stopped a release build.
-        exclusiveContent {
-            forRepository {
-                maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralByGoogle" }
-            }
-            filter { includeGroup("org.robolectric") }
-        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralByGoogle" }
         mavenCentral()
     }
 }
