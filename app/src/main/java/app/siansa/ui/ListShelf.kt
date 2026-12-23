@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,13 +71,18 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
                 flingBehavior = rememberSnapFlingBehavior(state),
             ) {
                 items(panes.size) { i ->
-                    Column(
-                        Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).glassPlain(glassCardShape)
-                            .testTag("listPane").padding(horizontal = Space.Medium, vertical = Space.Tight),
-                    ) {
-                        panes[i].forEachIndexed { at, action ->
-                            if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = MaterialTheme.colorScheme.outlineVariant)
-                            ListLine(action)
+                    // A pane is in its first picture's colour, as every card is in its own.
+                    val lead = panes[i].first()
+                    val paint = cardPaint(lead.row.colors?.let { Color(it.first) to Color(it.second) } ?: tileColors(lead.row.title), lead.seen, lead.songIds)
+                    CompositionLocalProvider(LocalContentColor provides paint.text) {
+                        Column(
+                            Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).cardFill(paint, glassCardShape)
+                                .testTag("listPane").padding(horizontal = Space.Medium, vertical = Space.Tight),
+                        ) {
+                            panes[i].forEachIndexed { at, action ->
+                                if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = paint.text.copy(alpha = 0.14f))
+                                ListLine(action, paint)
+                            }
                         }
                     }
                 }
@@ -86,7 +93,7 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
 
 /** One line of a [ListShelf]: a tap opens it, held it does its other thing or shows its menu, ▶ plays it. */
 @Composable
-private fun ListLine(action: CoverRowAction) {
+private fun ListLine(action: CoverRowAction, paint: CardPaint) {
     var menu by remember { mutableStateOf(false) }
     val row = action.row
     val held = action.hold ?: if (action.menu.isNotEmpty()) ({ menu = true }) else null
@@ -103,10 +110,10 @@ private fun ListLine(action: CoverRowAction) {
         }
         // Up to Play, whose touch area is the gap between them.
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-            Text(row.title, style = lineName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(row.title, style = lineName(), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · ")
             if (line.isNotBlank() && LocalCardLines.current) {
-                Text(keepParts(line), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = LINE_WORDS, overflow = TextOverflow.Ellipsis)
+                Text(keepParts(line), style = TextStyles.Small, color = paint.faint, maxLines = LINE_WORDS, overflow = TextOverflow.Ellipsis)
             }
         }
         action.play?.let { play -> QuietPlay(action.playing, row.title, Modifier.testTag("listLinePlay"), onClick = play) }

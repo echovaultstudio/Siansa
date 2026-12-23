@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -102,10 +101,10 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
  */
 internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): Color {
     if (drawn != null) return drawn
-    if (mix == null) return lerp(tileColors(id).first, Color.Black, 0.25f)
+    if (mix == null) return CoverPaint.page(tileColors(id).first)
     val covers = mixPageCovers(mix, mosaic)
-    val paint = pictureGround(null, null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
-    return lerp(paint.first, Color.Black, 0.25f)
+    val paint = pictureGround(null, topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
+    return CoverPaint.page(paint.first)
 }
 
 /**

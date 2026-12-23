@@ -562,7 +562,7 @@ internal fun BookMiniPlayer(
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
-    val background = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
+    val background = miniBackground(tone)
     val at = remember { floatArrayOf(0f, 0f) }
     val dims = miniSize(floating?.size ?: 1f)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {

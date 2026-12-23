@@ -41,9 +41,7 @@ class OnThisDayTitleTest {
         var title by mutableStateOf(true)
         compose.setContent {
             SiansaTheme {
-                androidx.compose.runtime.CompositionLocalProvider(LocalMemoryMoodPaint provides { null }) {
-                    Column { OnThisDayRow(lists, {}, {}, title = title) }
-                }
+                Column { OnThisDayRow(lists, {}, {}, title = title) }
             }
         }
         assertEquals(1, compose.onAllNodesWithTag("sectionTitle").fetchSemanticsNodes().size)

@@ -254,69 +254,6 @@ fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 }
 
 /**
- * The colour of Home's coloured cards (some were too dominant; 25 Nov: the same choices, names and
- * swatches as Your listening's card, [ListenColour]): Today's mix, the book and podcast cards, Made for you, Radios and
- * the other generated tiles. One choice for the whole of Home under Arrange Home, and a row's own under its cog
- * ([AS_HOME] follows Home's). Each is [colour]'s fade, top to foot; [COVER] takes it from the card's own picture.
- * [VIVID] has no colour of its own: each card in its own full colours.
- */
-enum class CardLook(val id: String, val colour: ListenColour?) {
-    AS_HOME("as_home", null),
-    VIVID("vivid", null),
-    TEAL("teal", ListenColour.TEAL),
-    PLUM("plum", ListenColour.PLUM),
-    INK("ink", ListenColour.INK),
-    EMBER("ember", ListenColour.EMBER),
-    MOSS("moss", ListenColour.MOSS),
-    COVER("cover", ListenColour.COVER);
-
-    val label: String get() = colour?.label ?: if (this == VIVID) "Vivid" else "As Home"
-
-    /**
-     * Whether the glass look keeps this choice (docs/glass/states.md): a pane is the card's own picture, so only the
-     * colours that come from it stay. A fixed fill is read as [now].
-     */
-    val kept: Boolean get() = this == AS_HOME || this == COVER
-
-    /** This choice, or what a retired one is read as: Home's own. */
-    val now: CardLook get() = if (kept) this else AS_HOME
-
-    /** What it paints with: [AS_HOME] alone, with nothing narrower given, and a retired choice, as [DEFAULT]. */
-    val resolved: CardLook get() = if (this == AS_HOME || !kept) DEFAULT else this
-
-    companion object {
-        /** The choices for the whole of Home: the kept ones but [AS_HOME]. */
-        val forHome: List<CardLook> = entries.filter { it.kept && it != AS_HOME }
-        /** From its cover: a card is glass over its own picture. */
-        val DEFAULT = COVER
-
-        /**
-         * The look saved as [id]; the strengths chosen before 25 Nov are read as the nearest colour: Soft and Plain as
-         * Ink, From the artwork as From its cover. Vivid is a choice again.
-         */
-        fun of(id: String?): CardLook? = entries.firstOrNull { it.id == id } ?: when (id) {
-            "soft", "plain" -> INK
-            "artwork" -> COVER
-            else -> null
-        }
-
-        /** Reads the saved cards' looks ("today:soft,radios:plain"); unknown sections and looks are dropped. */
-        fun parse(saved: String?): Map<HomeSection, CardLook> {
-            if (saved.isNullOrBlank()) return emptyMap()
-            return saved.split(',').mapNotNull { pair ->
-                val (section, look) = pair.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
-                val s = HomeSection.entries.firstOrNull { it.id == section.trim() } ?: return@mapNotNull null
-                val l = of(look.trim()) ?: return@mapNotNull null
-                if (l != AS_HOME) s to l else null
-            }.toMap()
-        }
-
-        fun format(looks: Map<HomeSection, CardLook>): String =
-            HomeSection.entries.mapNotNull { s -> looks[s]?.let { "${s.id}:${it.id}" } }.joinToString(",")
-    }
-}
-
-/**
  * A [HomeLook.COVER_GRID] row's size (#1263): [columns] across the screen, [rows] down; each card a square as wide as a
  * column, with its own picture (an album's cover, a mix's four covers, an artist's round photo).
  */
@@ -493,14 +430,15 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 }
 
 /**
- * Where a row's picture colours come from: its
- * covers' own, made brighter; all of a cover's colours as soft lights, as behind now playing; the moods of its songs;
- * or a set of colours. Each card of a set takes one of its pairs.
+ * Where Home's cards take their colour from: one choice for all of Home, and a row's own when it has one.
+ * [COVERS] is the picture on the card, [GLOW] all of that picture's colours as soft lights, as behind now playing, and
+ * [MOOD] the moods of its songs.
  */
 enum class PictureColours(val id: String, val label: String) {
     COVERS("covers", "From the cover"),
     GLOW("glow", "Glow"),
     MOOD("mood", "Mood"),
+    /** Retired: fixed sets of colours, the same on every card. Kept to read a card of your own saved with one. */
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
 
@@ -511,19 +449,34 @@ enum class PictureColours(val id: String, val label: String) {
     val now: PictureColours get() = if (kept) this else COVERS
 
     companion object {
-        /** Reads the saved choices ("made_for_you:mood,quick:neon"); unknown sections and sets are dropped. */
+        /** The choices offered. */
+        val OFFERED: List<PictureColours> = entries.filter { it.kept }
+
+        fun of(id: String?): PictureColours = OFFERED.firstOrNull { it.id == id } ?: COVERS
+
+        /** Reads the rows' own colours ("made_for_you:mood,quick:covers"); unknown sections and colours, and retired ones, are dropped: those rows follow Home. */
         fun parse(saved: String?): Map<HomeSection, PictureColours> {
             if (saved.isNullOrBlank()) return emptyMap()
             return saved.split(',').mapNotNull { pair ->
                 val (section, id) = pair.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
                 val s = HomeSection.entries.firstOrNull { it.id == section.trim() } ?: return@mapNotNull null
-                val v = entries.firstOrNull { it.id == id.trim() } ?: return@mapNotNull null
+                val v = OFFERED.firstOrNull { it.id == id.trim() } ?: return@mapNotNull null
                 s to v
             }.toMap()
         }
 
-        fun format(chosen: Map<HomeSection, PictureColours>): String =
-            HomeSection.entries.mapNotNull { s -> chosen[s]?.takeIf { it != COVERS }?.let { "${s.id}:${it.id}" } }.joinToString(",")
+        fun format(rows: Map<HomeSection, PictureColours>): String =
+            HomeSection.entries.mapNotNull { s -> rows[s]?.let { "${s.id}:${it.id}" } }.joinToString(",")
+
+        /**
+         * The rows' own colours as they are now, from when a row had two: where its pictures' colours came from ([rows]),
+         * and a card colour that won over it ([cardColours], "today:plum,quick:cover": fixed colours and the cover's own,
+         * gone, so those rows follow Home), and On this day's Colour by mood ([memoryMood]), its own Mood now.
+         */
+        fun fromBefore(rows: Map<HomeSection, PictureColours>, cardColours: String?, memoryMood: Boolean): Map<HomeSection, PictureColours> {
+            val coloured = cardColours.orEmpty().split(',').map { it.substringBefore(':').trim() }.toSet()
+            return rows.filterKeys { it.id !in coloured } + if (memoryMood) mapOf(HomeSection.ON_THIS_DAY to MOOD) else emptyMap()
+        }
     }
 }
 
@@ -558,22 +511,5 @@ enum class CardNames(val id: String, val label: String) {
 
         fun format(chosen: Map<HomeSection, CardNames>): String =
             HomeSection.entries.mapNotNull { s -> chosen[s]?.takeIf { it != AUTO }?.let { "${s.id}:${it.id}" } }.joinToString(",")
-    }
-}
-
-/**
- * The colour of Your listening's card on Home (issue #1347), chosen under its cog in Arrange Home: [top] at its top fading to [foot], with a soft [glow] in a corner.
- * [COVER] takes them from the top song's cover instead (its own are what shows until the cover is read).
- */
-enum class ListenColour(val id: String, val label: String, val top: Long, val foot: Long, val glow: Long) {
-    TEAL("teal", "Teal", 0xFF1C3A40, 0xFF0F181B, 0xFF3FA39A),
-    PLUM("plum", "Plum", 0xFF3A2040, 0xFF150F1B, 0xFFB05AA8),
-    INK("ink", "Ink", 0xFF1E1E22, 0xFF0D0D0F, 0xFF8A8A96),
-    EMBER("ember", "Ember", 0xFF40261C, 0xFF1B120F, 0xFFD89A3C),
-    MOSS("moss", "Moss", 0xFF22382A, 0xFF0F1B13, 0xFF5FA86A),
-    COVER("cover", "From its cover", 0xFF2A2A30, 0xFF101013, 0xFF8A8A96);
-
-    companion object {
-        fun of(id: String?): ListenColour = entries.firstOrNull { it.id == id } ?: TEAL
     }
 }

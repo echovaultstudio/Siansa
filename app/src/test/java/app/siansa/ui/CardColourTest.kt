@@ -13,41 +13,25 @@ class CardColourTest {
         Color(0xFF9C27B0), Color(0xFFFFFFFF), Color(0xFF000000), Color(0xFF7F7F7F), Color(0xFFF8BBD0), Color(0xFF263238),
     )
 
-    @Test fun aCardsOwnColoursAreKeptAsTheyAre() {
-        val teal = Color(0xFF2E8B9A) to Color(0xFF143A52)
-        val paint = ownCardPaint(teal)
-        assertEquals(teal.first, paint.base)
-        assertEquals(Color.White, paint.text)
-    }
-
-    @Test fun aPalePairIsMadeRichSoItsWordsAreWhiteToo() {
-        val pale = Color(0xFFBFF3E6) to Color(0xFFE9FBF6)
-        val paint = ownCardPaint(pale)
-        assertEquals(Color.White, paint.text)
-        assertTrue(whiteContrast(paint.base) >= RICH_CONTRAST)
-    }
-
-    @Test fun whiteWordsReadOnEveryCardFromAPicture() {
+    @Test fun whiteWordsReadOnEveryCard() {
         for (cover in covers) {
-            assertEquals("$cover", Color.White, richCardPaint(cover).text)
-            assertTrue("$cover", whiteContrast(richCardColour(cover)) >= RICH_CONTRAST)
+            val paint = coverCardPaint(cover)
+            assertEquals("$cover", Color.White, paint.text)
+            assertTrue("$cover", whiteContrast(paint.base) >= 4.5f)
         }
     }
 
     @Test fun aVividAndAPaleCoverOfOneHueGiveTheSameCard() {
-        val vivid = richCardColour(Color(0xFFFF0000))
-        val pale = richCardColour(Color(0xFFFF9999))
-        assertTrue(abs(vivid.red - pale.red) < 0.02f && abs(vivid.green - pale.green) < 0.02f && abs(vivid.blue - pale.blue) < 0.02f)
+        val vivid = coverCardPaint(Color(0xFF2A5AB8)).base
+        val pale = coverCardPaint(CoverPaint.at(Color(0xFF2A5AB8), 85.0, 14.0)).base
+        assertTrue("$vivid $pale", abs(vivid.red - pale.red) < 0.05f && abs(vivid.green - pale.green) < 0.05f && abs(vivid.blue - pale.blue) < 0.05f)
     }
 
     @Test fun aGreyCoverStaysGrey() {
-        for (grey in listOf(Color.White, Color.Black, Color(0xFF7F7F7F))) {
-            val card = richCardColour(grey)
-            assertTrue("$grey", abs(card.red - card.green) < 0.01f && abs(card.green - card.blue) < 0.01f)
-        }
+        for (grey in listOf(Color.White, Color.Black, Color(0xFF7F7F7F))) assertTrue("$grey", CoverPaint.isGrey(coverCardPaint(grey).base))
     }
 
     @Test fun theFarEndIsMuchDeeperThanTheNear() {
-        for (cover in covers) assertTrue("$cover", whiteContrast(richCardColour(cover, deep = true, turn = RICH_TURN)) > whiteContrast(richCardColour(cover)))
+        for (cover in covers) CoverPaint.card(cover).let { (near, far) -> assertTrue("$cover", whiteContrast(far) > whiteContrast(near) * 1.5f) }
     }
 }

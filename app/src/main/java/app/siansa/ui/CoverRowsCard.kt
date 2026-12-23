@@ -66,6 +66,9 @@ internal class CoverRowAction(
     /** What holding it offers, where it has nothing else to do ([hold]). */
     val menu: List<Pair<String, () -> Unit>>,
     val hold: (() -> Unit)? = null,
+    /** The cover its picture is of, and a mix's songs: what a list's pane takes its colour from. */
+    val seen: String? = row.cover,
+    val songIds: List<String> = emptyList(),
     /** Its picture, where it isn't [CoverRow.cover]: a mix's, in its row's Pictures. */
     val art: (@Composable (Modifier) -> Unit)? = null,
 )

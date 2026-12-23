@@ -29,19 +29,18 @@ import androidx.compose.ui.unit.sp
 import app.siansa.net.BeatsPortal
 
 /**
- * A card of Your Sound about one mix ([item]): a pane over the mix's picture, as a hero on Home is, which opens the mix
+ * A card of Your Sound about one mix ([item]): a pane in its picture's colour, as a hero on Home is, which opens the mix
  * when tapped. Without a mix (its songs aren't on this phone) it only says what it says.
  */
 @Composable
 private fun MixPane(item: HomeItem?, name: String, inside: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.(CardPaint) -> Unit) {
-    val cover = item?.let { beatsCover(it.own, it.songIds) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = paneCardPaint(item?.colors ?: tileColors(name), cover, name, item?.songIds.orEmpty(), tones = item?.let { topCover(it.mosaic, it.coverArt) })
+    val cover = item?.let { beatsCover(it.own) ?: topCover(it.mosaic, it.coverArt) }
+    val paint = cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)
             .then(if (item != null) Modifier.holdClickable(onClickLabel = "Open $name", onLongClick = item.hold, onClick = item.open) else Modifier),
     ) {
-        if (paint.glass) GlassBackdrop(cover)
         CompositionLocalProvider(LocalContentColor provides paint.text) { Column(Modifier.fillMaxWidth().padding(inside)) { content(paint) } }
     }
 }
@@ -62,7 +61,7 @@ internal fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: Crate
             Text(BeatsPortal.headingLine(heading.said, own), style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Tight, bottom = Space.Medium))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
                 if (item != null) {
-                    CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HEADING_COVER).aspectRatio(1f).saysName(item.title, beatsNames(item.own)).testTag("portalHeadingCover"),
+                    CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.size(HEADING_COVER).aspectRatio(1f).testTag("portalHeadingCover"),
                         songIds = item.songIds, artists = item.artists, own = item.own, names = true)
                 }
                 Column(Modifier.weight(1f)) { Moves(heading, paint) }

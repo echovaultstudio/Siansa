@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -128,8 +127,7 @@ fun GradientTile(
 ) {
     @Suppress("NAME_SHADOWING")
     val caption = caption.takeIf { LocalCardLines.current }
-    // In the look chosen for Home's cards: its own colours, softened, plain, or its cover's.
-    val paint = cardPaint(colors, coverArt, "tile-$title", songIds = songIds)
+    val paint = cardPaint(colors, coverArt, songIds)
     Column(modifier.width(size).clickable(onClick = onClick)) {
         Box(
             Modifier
@@ -183,6 +181,9 @@ fun GradientTile(
 val QUICK_TILE_HEIGHT = 56.dp
 val QUICK_TILE_CORNER = Corner.Piece
 
+/** A shortcut's square where it has no cover: a lighter step of the card itself. */
+internal val NO_COVER = Color.White.copy(alpha = 0.12f)
+
 /** A compact "quick access" tile: small cover on the left, name on the right. */
 @Composable
 fun QuickTile(
@@ -198,17 +199,13 @@ fun QuickTile(
     // The cover Siansa Beats drew for it, for its row's Pictures.
     own: String? = null,
 ) {
-    // Plain, unless its row has a colour of its own (#1261), in the colours its row's Colours say.
-    val chosen = shortcutColours(title, songIds)
-    val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
-    // With no cover, its square is in its row's colours too, the other way round so it stands off the tile.
-    val square = chosen?.let { it.second to it.first } ?: colors
+    val paint = cardPaint(colors ?: tileColors(title), beatsCover(own, tiny = true) ?: coverArt, songIds)
     val style = LocalPictureStyle.current
     Row(
         modifier
             .height(QUICK_TILE_HEIGHT)
             .clip(RoundedCornerShape(QUICK_TILE_CORNER))
-            .then(if (paint != null) Modifier.cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER)) else Modifier.glassPlain(RoundedCornerShape(QUICK_TILE_CORNER)))
+            .cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER))
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -221,12 +218,10 @@ fun QuickTile(
             Cover(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
         } else {
             Box(
-                Modifier.size(QUICK_TILE_HEIGHT).background(
-                    Brush.linearGradient(listOf(square?.first ?: Color.Gray, square?.second ?: Color.DarkGray))
-                ),
+                Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) Icon(icon, null, tint = if (chosen != null && wordsDarkOn(square!!)) Color(0xFF14181C) else Color.White, modifier = Modifier.size(IconSize.Normal))
+                if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
             }
         }
         Text(
@@ -236,7 +231,7 @@ fun QuickTile(
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified,
+            color = paint.text,
         )
     }
 }

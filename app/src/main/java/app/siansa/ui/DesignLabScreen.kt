@@ -1,6 +1,7 @@
 package app.siansa.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,7 +46,7 @@ fun DesignLabScreen(nav: NavController) {
     LabPage("Design lab", nav) { look, save ->
         SettingsGroup("Whole app", tag = "lab-app") {
             PageLink("Colours", "Light or dark, the colour scheme, the accent, boxes, text, icons and the status bar", "labColours") { nav.navigate("settings/themes") }
-            PageLink("Glass and text", "Glass or solid surfaces, blur, strength, corners, edge, page tops and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
+            PageLink("Glass and text", "Glass or solid surfaces, corners, edge, page tops and the font", "labGlass") { nav.navigate("settings/design-lab/glass") }
         }
         SettingsGroup("Now playing", tag = "lab-playing") {
             PageLink("Now playing", "The background, and the Play button's style and size", "labNowPlaying") { nav.navigate("settings/design-lab/now-playing") }
@@ -80,15 +82,12 @@ fun LabGlassScreen(nav: NavController) {
         }
         SettingsGroup("Picture", tag = "lab-picture") {
             PickOne(
-                "Behind the card", picture, LabPicture.entries, "labPicture", { it.label },
-                hint = "What the glass is tried on. This song is what's playing; White and Dark are the hardest covers for words to read on." +
-                    if (canBlur) "" else " This phone's Android can't blur, so a card shows its colour only.",
+                "On the card", picture, LabPicture.entries, "labPicture", { it.label },
+                hint = "What the card is tried on. This song is what's playing; White and Dark are the hardest covers to take a colour from.",
                 optionTag = { it.name },
             ) { picture = it }
         }
         SettingsGroup("Glass", tag = "lab-glass") {
-            SliderRow("Blur", look.blur, 0..100, "labBlur", step = LAB_STEP, hint = "How soft the picture behind a card is.", label = ::percent) { save(look.copy(blur = it)) }
-            SliderRow("Glass strength", look.strength, 0..100, "labStrength", step = LAB_STEP, hint = "How much of the picture shows through.", label = ::percent) { save(look.copy(strength = it)) }
             SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round. Covers follow it too.", label = ::percent) { save(look.copy(corner = it)) }
             SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
         }
@@ -185,12 +184,11 @@ private fun percent(value: Int): String = "$value %"
 private const val LAB_TITLE = "A song's name, however long it turns out to be"
 private const val LAB_ARTIST = "Its artist"
 
-/** What the lab's card is drawn over: the playing song's cover, or one of three pictures drawn here. */
+/** What's on the lab's card: the playing song's cover, or one of three pictures drawn here. */
 private enum class LabPicture(val label: String) { SONG("This song"), BRIGHT("Bright"), WHITE("White"), DARK("Dark") }
 
 /**
- * A stand-in cover with hard edges (a sky, a ground and a sun), so the blur has something to soften: in full colour,
- * nearly white, or nearly black.
+ * A stand-in cover (a sky, a ground and a sun): in full colour, nearly white, or nearly black.
  */
 @Composable
 private fun LabSample(picture: LabPicture, modifier: Modifier = Modifier) {
@@ -211,14 +209,17 @@ private const val LAB_SUN = 0.26f
 private const val LAB_SUN_X = 0.68f
 private const val LAB_SUN_Y = 0.34f
 
-/** The lab's card: a cover, a kicker, a name and a line, with the second button and Play under them. */
+/** The lab's card, in its cover's colour as every card is: a cover, a kicker, a name and a line, with the second button and Play under them. */
 @Composable
 private fun LabCard(picture: LabPicture, coverId: String?, title: String?, artist: String?) {
     val sample = picture != LabPicture.SONG
-    GlassPane(
-        Modifier.fillMaxWidth().testTag("labCard"),
-        behind = { if (sample) LabSample(picture, Modifier.matchParentSize()) else Cover(coverId, LAB_BEHIND_PX, Modifier.matchParentSize(), androidx.compose.ui.graphics.RectangleShape) },
-    ) {
+    val own = when (picture) {
+        LabPicture.WHITE -> Color.White
+        LabPicture.DARK -> Color(0xFF2A2440)
+        else -> Color(0xFF1F8F8A)
+    }
+    val paint = cardPaint(own to own, coverId.takeUnless { sample })
+    Box(Modifier.fillMaxWidth().clip(glassCardShape).cardFill(paint, glassCardShape).testTag("labCard")) { CompositionLocalProvider(LocalContentColor provides paint.text) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.Bottom) {
                 if (sample) LabSample(picture, Modifier.size(LAB_COVER).clip(glassPieceShape)) else Cover(coverId, 300, Modifier.size(LAB_COVER), glassPieceShape)
@@ -233,10 +234,7 @@ private fun LabCard(picture: LabPicture, coverId: String?, title: String?, artis
                 GlassPlay(playing = false, description = "Play", modifier = Modifier.testTag("labPlay")) {}
             }
         }
-    }
+    } }
 }
-
-/** The song's cover behind the card is asked for small: it's only seen blurred. */
-private const val LAB_BEHIND_PX = 64
 
 private val LAB_COVER = IconSize.TapArea * 2

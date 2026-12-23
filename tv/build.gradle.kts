@@ -134,7 +134,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
-    implementation("androidx.palette:palette-ktx:1.1.0")
+    // The colours taken from covers (ui/CoverPaint.kt): Material Color Utilities, in Kotlin. The plain JVM package: it has
+    // no Android code, and the Android one asks for SDK 37 (issue #23).
+    implementation("com.materialkolor:material-color-utilities-jvm:6.1.0")
 
     implementation("androidx.media3:media3-exoplayer:1.9.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")

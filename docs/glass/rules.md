@@ -5,23 +5,23 @@ it says *(lab)*.
 
 ## The idea
 
-Everything that stands by itself is a pane of frosted glass over its own picture. A card of a mix shows that mix's
-cover, blurred, behind the glass; the bars at the bottom show the page behind them. One frame, and only what's in it
-changes.
+Everything that stands by itself is a pane of glass with the same edge and top light. A card of a mix shows that mix's
+cover going out into the cover's own colour; the bars at the bottom show the page behind them. One frame, and only what's
+in it changes.
 
 ## The pane
 
 | Part | Rule |
 |---|---|
-| **Behind it** | The item's own picture, enlarged and blurred. No picture (a setting, a genre, a radio): the item's own colour, else the box colour of the theme. |
+| **Behind it** | A card: its colour (below). The bars: the page, blurred. Anything else: the box colour of the theme. |
 | **Dim** | A dark layer over the blur, strong enough that white text on it always reads (4.5 : 1 at least, 3 : 1 for big titles). *(lab)* |
 | **Edge** | A 1 dp line, white at 10 %. |
 | **Top light** | A 1 dp lighter line along the top edge only, white at 18 %. |
 | **Corner** | Card (16) for a card, banner, hero, box of settings or dialog body. Piece (8) for a tile, a small card, a cover. Round for a pill. Sheet (24) for a sheet's top corners. |
 | **Inside** | Page (16) to every edge. Medium (12) between a cover and its text. |
 
-The blur is made once per picture, from a small copy of it, and kept: a list never blurs while it scrolls. Before
-Android 12 there is no blur: the pane is the picture's main colour, darkened, as now playing does today.
+No card shows its picture blurred behind it: how strong such a card looked depended on its cover, so no two matched. Before
+Android 12 there is no blur, so the bars are solid.
 
 ## Type
 
@@ -43,17 +43,21 @@ One family at a time, in four weights (400, 500, 600, 700): **Original** (the ph
 
 ## The card colour
 
-Every coloured card has one colour rule: a shortcut tile, a radio, a genre, a generated mix, a banner, a hero.
+Every card has one colour rule: a hero, a tile, a shortcut, a list's pane, a radio, a genre, a cover Siansa Beats drew, Your
+listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **A card with colours of its own** | Filled with them as they are: the bright one at the top left running into the deep one at the bottom right, as radios and genres have always been. |
-| **A card coloured by its picture, or by mood** | The same style, made from the picture's (or the mood's) hue: strong and of a middling brightness at the top left, much deeper at the bottom right and a little round the colour wheel. A grey cover gives a grey card. |
-| **Words** | White, on every card. The colours cards are given are drawn for white words and kept as they are, the bright orange and yellow ones included. A pair plainly too pale for them is made rich first, and a picture's colour comes down in brightness, hue by hue, until white reads on it (3 to 1 at least): a yellow card from a cover is deeper than a blue one. |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
+| **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
+| **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
+| **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
+| **Home's Intensity** | Home's cards alone go down from there to tone 24 and 8, chroma 16 (`CardStrength`). 100 is the most: any stronger and small white words can't be read. |
+| **Words** | White, on every card, 4.5 to 1 at least. |
+| **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). |
 | **Theme** | The same on a light page as on a dark one. |
-| **Large cards** | Today's mix, a hero and a book card keep their picture, blurred and dimmed, over the colour. |
 
-In code: `ownCardPaint`, `richCardPaint`, `richCardColour`, `cardPaint`.
+In code: `CoverPaint`, `CardStrength`, `cardPaint`, `cardFill`.
 
 ## Buttons
 
@@ -253,8 +257,6 @@ and a few sliders, each held to a range in which text still reads and touch area
 
 | Slider | Sets |
 |---|---|
-| Blur | How soft the picture behind a pane is |
-| Glass strength | How much of the picture shows through the dim |
 | Corner | Card and Piece together, from square to round |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |

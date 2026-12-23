@@ -37,44 +37,20 @@ data class PicturePaint(val first: Color, val second: Color, val deep: Color, va
     }
 }
 
-/** Where the row being drawn takes its picture colours from. */
+/** Where the cards being drawn take their colour from: Home's Colour, or their row's own. */
 val LocalPictureColours = androidx.compose.runtime.compositionLocalOf { PictureColours.COVERS }
 
-/**
- * A colour made bright enough for a card: at least so
- * colourful and between mid and light. A grey one (a black and white cover) turns a cool silver, never flat grey.
- */
-internal fun lift(c: Color): Color {
-    val (h, s, l) = hsl(c)
-    if (s < GREY_SATURATION || chroma(c) < GREY_CHROMA) return hslColor(SILVER_HUE, SILVER_SATURATION, max(l, SILVER_LIGHT))
-    return hslColor(h, max(s, LIFT_SATURATION), l.coerceIn(LIFT_LIGHT_LOW, LIFT_LIGHT_HIGH))
-}
+/** A colour made bright enough for a card's light; a grey one (a black and white cover) turns a cool silver. */
+internal fun lift(c: Color): Color = CoverPaint.bright(c)
 
 /** A deep shade of [c] (the same colour, dark), for a picture's ground and a name's fade. */
-internal fun deep(c: Color): Color {
-    val (h, s, _) = hsl(c)
-    return hslColor(h, min(s, DEEP_SATURATION), DEEP_LIGHT)
-}
+internal fun deep(c: Color): Color = CoverPaint.ground(c)
 
-/** A set's pair for the card [key]: the same card always takes the same pair, the cards of a row different ones. */
-internal fun setPaint(colours: PictureColours, key: String): PicturePaint? {
-    val pairs = SETS[colours] ?: return null
-    val (a, b) = pairs[Math.floorMod(key.hashCode(), pairs.size)]
-    return PicturePaint.of(Color(a), Color(b), lifted = false)
-}
-
-private val SETS: Map<PictureColours, List<Pair<Long, Long>>> = mapOf(
-    // Siansa's own: amber, frost and black.
-    PictureColours.SIANSA to listOf(0xFFFFB547 to 0xFFD8E3EC, 0xFFFFB547 to 0xFFB5793A, 0xFFD8E3EC to 0xFF6F86A0),
-    PictureColours.MONO to listOf(0xFFF2F2F3 to 0xFF8A8A90, 0xFFC8C8CC to 0xFF5A5A60),
-)
-
-/** A swatch of [colours] for its chip: its first pair, or a wheel of colours for Glow and Mood. */
-internal fun swatchOf(colours: PictureColours): List<Color> = when (colours) {
-    PictureColours.COVERS -> listOf(Color(0xFF3A8FB0), Color(0xFF17405A))
+/** A swatch of [colours]: two shades of a cover's colour, or a wheel of colours for Glow and Mood. */
+internal fun swatchOf(colours: PictureColours): List<Color> = when (colours.now) {
     PictureColours.GLOW -> listOf(Color(0xFF8E5BD0), Color(0xFF2C9C96), Color(0xFFCC5A45))
     PictureColours.MOOD -> MOODS.map { it.colour }.take(5)
-    else -> SETS[colours].orEmpty().firstOrNull()?.let { listOf(Color(it.first), Color(it.second)) }.orEmpty()
+    else -> listOf(Color(0xFF3A8FB0), Color(0xFF17405A))
 }
 
 /** One mood a song can have, its colour, and the keys Siansa Beats or AudioMuse-AI give its share under. */
@@ -143,6 +119,13 @@ object MoodColourStore {
 
     fun get(key: String): PicturePaint? = paints[key]
 
+    /** Takes [paint] for the mix of [ids] as if it was read: for pictures of cards, which have no service to ask. */
+    @androidx.annotation.VisibleForTesting
+    internal fun put(ids: List<String>, paint: PicturePaint) { paints[key(ids)] = paint }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun clear() = paints.clear()
+
     fun load(context: Context) {
         val f = File(context.filesDir, "mood-colours-v1.tsv")
         file = f
@@ -198,29 +181,14 @@ internal fun nearestMoodPaint(own: Pair<Color, Color>): PicturePaint {
 }
 
 /**
- * A picture's colours in a card colour ([look]: Teal, Plum, Ink, Ember, Moss), so a painted picture takes its row's
- * colour as a plain card does.
- * Null for Vivid and From its cover, which are the picture's own.
- */
-internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
-    val colour = look.resolved.colour ?: return null
-    if (colour == app.siansa.data.ListenColour.COVER) return null
-    // Its glow is the colour at its brightest; its top, lifted, a second tone of the same; its foot the ground.
-    val one = Color(colour.glow)
-    return PicturePaint(one, lift(Color(colour.top)), Color(colour.top))
-}
-
-/**
- * The colours a row's Colour gives the card [title] when it's a set ([LocalPictureColours]): its songs' moods
- * ([songIds]; without songs the mood nearest its [own] colours), or Siansa's or Mono's pair for it. Null when the
- * row's Colour is the cover's own, plain or as a glow, which [cardPaint] paints.
+ * The colours of a card whose Colour is Mood: its songs' moods ([songIds]). One with no songs and no picture (a radio, a
+ * genre) takes the mood nearest its [own] colours. Null for any other Colour, and where the moods aren't known (an album,
+ * a mix not read yet): the card keeps its picture's colour.
  */
 @Composable
-internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = LocalPictureColours.current) {
-    PictureColours.COVERS, PictureColours.GLOW -> null
-    PictureColours.MOOD -> rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() }
-    else -> setPaint(palette, title)
-}
+internal fun chosenMood(songIds: List<String>, own: Pair<Color, Color>, pictured: Boolean): PicturePaint? =
+    if (LocalPictureColours.current != PictureColours.MOOD) null
+    else rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() && !pictured }
 
 /** Reads a mix's mood colours ([MoodColourStore.read]); none in screenshot scenes, which have no server. */
 val LocalMoodReader = staticCompositionLocalOf<(suspend (String, List<String>) -> Unit)?> { null }
@@ -264,16 +232,6 @@ internal fun hslColor(h: Float, s: Float, l: Float): Color {
     return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f))
 }
 
-private const val GREY_SATURATION = 0.12f
-private const val GREY_CHROMA = 0.06f
-private const val SILVER_HUE = 220f
-private const val SILVER_SATURATION = 0.3f
-private const val SILVER_LIGHT = 0.7f
-private const val LIFT_SATURATION = 0.58f
-private const val LIFT_LIGHT_LOW = 0.5f
-private const val LIFT_LIGHT_HIGH = 0.68f
-private const val DEEP_SATURATION = 0.7f
-private const val DEEP_LIGHT = 0.12f
 private const val MOOD_SATURATION_LOW = 0.6f
 private const val MOOD_LIGHT_LOW = 0.48f
 private const val MOOD_LIGHT_HIGH = 0.66f

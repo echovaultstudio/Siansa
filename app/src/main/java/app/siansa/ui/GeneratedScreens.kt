@@ -46,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -140,7 +139,7 @@ private fun GenreScreenContent(nav: NavController, name: String) {
     CollectionPage(
         nav = nav,
         title = name,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = list,
         error = (songs as? Load.Err)?.message ?: if (list != null && list.isEmpty()) "No songs of $name on the phone" else null,
         shortcutCover = false,
@@ -213,7 +212,7 @@ fun RadioScreen(nav: NavController, kind: String, key: String) {
     CollectionPage(
         nav = nav,
         title = "$title radio",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
@@ -259,7 +258,7 @@ fun BlendScreen(nav: NavController, playlistId: String) {
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (source as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
@@ -291,7 +290,7 @@ fun MoodScreen(nav: NavController, text: String) {
     CollectionPage(
         nav = nav,
         title = r?.title ?: "Making your playlist…",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = r?.songs,
         error = (result as? Load.Err)?.message,
         saveAsPlaylist = true,

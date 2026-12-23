@@ -30,8 +30,9 @@ import kotlin.random.Random
 enum class CardLook { TILES, ALBUMS, BANNER, LIST, BUTTON, COVER_ROWS, GRID, CAROUSEL }
 
 /**
- * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]).
- * [colour] is the cards' colour by its name ("EMBER"), empty for Home's.
+ * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]). Its colour is
+ * [ownColour]: [pictureColours], and [colour], which says that From the cover is its own; a card kept before may name a
+ * card colour there that's gone ("EMBER").
  */
 @Serializable
 data class CardRow(
@@ -49,6 +50,14 @@ data class CardRow(
     val colour: String = "",
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
+
+    /** Its cards' own colour, or null: they follow Home's. */
+    val ownColour: app.siansa.data.PictureColours?
+        get() = pictureColours.now.takeIf { it != app.siansa.data.PictureColours.COVERS || colour == app.siansa.data.PictureColours.COVERS.id }
+
+    /** This row in [own] colour, or in Home's (null). */
+    fun withColour(own: app.siansa.data.PictureColours?): CardRow =
+        copy(pictureColours = own ?: app.siansa.data.PictureColours.COVERS, colour = own?.id.orEmpty())
 
     /** This row with the card type, layout and size it was saved with as Home has them now ([app.siansa.data.HomeCard]). */
     val now: CardRow get() = app.siansa.data.HomeCard.of(look, variant, size).let { copy(look = it.look ?: look, variant = it.variant, size = it.size) }

@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import app.siansa.data.CardLook
 import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
@@ -35,7 +34,7 @@ class RowOptionsTest {
     private val coloured = HomeSection.RADIOS
 
     @Test fun anAlbumsListHasLittleToChoose() {
-        assertEquals(RowOptions(title = true, descriptions = true, pictures = emptyList(), names = false, cardColours = false, colourSets = false), rowOptions(albums, HomeLook.LIST, null))
+        assertEquals(RowOptions(title = true, descriptions = true, pictures = emptyList(), names = false, colour = true), rowOptions(albums, HomeLook.LIST, null))
     }
 
     @Test fun aTitleOnlyWhereThereIsAHeading() {
@@ -80,49 +79,23 @@ class RowOptionsTest {
         assertFalse(rowOptions(mixes, HomeLook.LIST, null).names)
     }
 
-    @Test fun colourOnlyWhereSomethingTakesIt() {
-        // Albums as tiles, a list or a carousel take no card colour.
+    @Test fun colourOnlyWhereACardShowsOne() {
+        // Covers as they are, with the names under them, show none.
         assertFalse(rowOptions(albums, HomeLook.TILES, null).colour)
-        assertFalse(rowOptions(albums, HomeLook.LIST, null).cardColours)
-        assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null).cardColours)
-        assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null).colourSets)
-        // A carousel of covers as they are has only the fade under its names to colour.
-        for (cover in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) {
-            assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.UNDER).colour)
-            assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.ON).colour)
-        }
-        assertTrue(rowOptions(mixes, HomeLook.CAROUSEL, null, PictureStyle.BEATS, beats = true, placed = CardNames.UNDER).colour)
-        // An artist's round photo stands on the colour, whatever the pictures.
-        assertTrue(rowOptions(HomeSection.ARTIST_RADIOS, HomeLook.CAROUSEL, null, PictureStyle.COVER, placed = CardNames.UNDER).colour)
-        // Coloured tiles take the card colours; as a list or a cover grid, the sets.
-        assertTrue(rowOptions(coloured, HomeLook.TILES, null).cardColours)
-        assertFalse(rowOptions(coloured, HomeLook.TILES, null).colourSets)
-        assertTrue(rowOptions(coloured, HomeLook.LIST, null).colourSets)
-        assertFalse(rowOptions(coloured, HomeLook.LIST, null).cardColours)
-        // A hero and the shortcut tiles take both.
-        for (o in listOf(rowOptions(albums, HomeLook.BANNER, LookVariant.HERO), rowOptions(albums, HomeLook.GRID, null), rowOptions(HomeSection.QUICK, HomeLook.GRID, null))) {
-            assertTrue(o.cardColours && o.colourSets)
-        }
-        // A painted picture takes a set's colours; a mosaic doesn't.
         assertFalse(rowOptions(mixes, HomeLook.TILES, null, PictureStyle.AUTO).colour)
-        assertTrue(rowOptions(mixes, HomeLook.TILES, null, PictureStyle.AURA).colourSets)
-        assertTrue(rowOptions(mixes, HomeLook.LIST, null, PictureStyle.BEATS, beats = true).colour)
-    }
-
-    @Test fun oneColourListWhateverTheCardType() {
-        val three = listOf(RowColour.COVER, RowColour.GLOW, RowColour.MOOD)
-        for (section in listOf(mixes, coloured, HomeSection.QUICK, HomeSection.TODAY)) for (look in HomeLook.OFFERED) {
-            val options = rowOptions(section, look, null, PictureStyle.AURA)
-            // A card type that shows no colour has the one chosen alone.
-            assertEquals("$section as $look", if (options.colour) three else listOf(RowColour.MOOD), rowColours(options, RowColour.MOOD))
+        for (cover in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) assertFalse(rowOptions(mixes, HomeLook.CAROUSEL, null, cover, placed = CardNames.UNDER).colour)
+        // A name on a cover stands on the card's colour.
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) assertTrue("$look", rowOptions(albums, look, null, placed = CardNames.ON).colour)
+        // So does a cover Siansa Beats drew, and an artist's round photo.
+        for (look in HomeLook.OFFERED) assertTrue("$look", rowOptions(mixes, look, null, PictureStyle.BEATS, beats = true, placed = CardNames.UNDER).colour)
+        assertTrue(rowOptions(HomeSection.ARTIST_RADIOS, HomeLook.CAROUSEL, null, PictureStyle.COVER, placed = CardNames.UNDER).colour)
+        // A radio is all colour, in every type.
+        for (look in HomeLook.OFFERED) assertTrue("$look", rowOptions(coloured, look, null).colour)
+        // Heroes, shortcuts, lists and a featured grid are cards of their own.
+        for (section in listOf(albums, mixes, HomeSection.QUICK)) {
+            for (look in listOf(HomeLook.BANNER, HomeLook.GRID, HomeLook.LIST)) assertTrue("$section $look", rowOptions(section, look, null).colour)
+            assertTrue("$section", rowOptions(section, HomeLook.COVER_GRID, LookVariant.FEATURED).colour)
         }
-        // Shortcut tiles are plain until a colour is chosen, so they can go back to it.
-        assertEquals(RowColour.entries.toList(), rowColours(rowOptions(mixes, HomeLook.GRID, null), RowColour.COVER, plain = true))
-    }
-
-    @Test fun noCardColourPaintsAPicture() {
-        // Every colour that's kept is the picture's own, and a retired one is read as one of them.
-        for (look in CardLook.entries) assertEquals("$look", null, lookPaint(look))
     }
 
     /** Mood for a card with no songs (a radio): the mood nearest its own colour. */
@@ -142,7 +115,9 @@ class RowOptionsTest {
         }
         compose.onNodeWithTag("rowOnHome").assertIsDisplayed()
         compose.onNodeWithTag("rowLook").assertIsDisplayed()
-        for (gone in listOf("rowStyle", "rowSize", "rowPicture", "rowNames", "rowColour")) compose.onNodeWithTag(gone).assertDoesNotExist()
+        // A list's panes are in its pictures' colour.
+        compose.onNodeWithTag("rowColour").assertExists()
+        for (gone in listOf("rowStyle", "rowSize", "rowPicture", "rowNames")) compose.onNodeWithTag(gone).assertDoesNotExist()
     }
 
     @Test fun theCogOfMixesAsTilesHasThemAllButColour() {
