@@ -13,6 +13,7 @@ import app.siansa.data.db.PlaylistEntity
 import app.siansa.data.db.Placed
 import app.siansa.data.db.PlaylistSongEntity
 import app.siansa.data.db.SongEntity
+import app.siansa.data.db.SongByRow
 import app.siansa.data.db.SongFoundRow
 import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.db.SongRow
@@ -560,6 +561,12 @@ class LibraryRepository(context: Context) {
      * use's own music. Then lists straight from the server must be checked against what's shown.
      */
     suspend fun hidesSome(): Boolean = _ownHidden.value || leavesOutLibraries()
+
+    /** Whose each of the songs [ids] is and which album it's on, of those shown. */
+    suspend fun songsBy(ids: Collection<String>): List<SongByRow> = ids.chunked(CHUNK).flatMap { dao.songsBy(it) }
+
+    /** The genre of each of these songs that has one. */
+    suspend fun genresOf(ids: Collection<String>): Map<String, String> = ids.chunked(CHUNK).flatMap { dao.genresOf(it) }.associate { it.id to it.genre }
 
     suspend fun songsOfGenre(genre: String, limit: Int): List<Song> {
         val only = onlyDownloaded()

@@ -1,13 +1,11 @@
 package app.siansa
 
 import app.siansa.data.AppJson
-import app.siansa.data.PlayEvent
 import app.siansa.net.SongDetails
 import app.siansa.net.codecName
 import app.siansa.net.formatFileSize
 import app.siansa.net.formatSampleRate
 import app.siansa.net.parseSongDetails
-import app.siansa.net.skipCount
 import app.siansa.ui.songDetailRows
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -50,17 +48,6 @@ class SongDetailsTest {
         assertEquals("850 KB", formatFileSize(850L * 1024))
         assertEquals("32.4 MB", formatFileSize((32.4 * 1024 * 1024).toLong()))
         assertEquals("1.5 GB", formatFileSize(1536L * 1024 * 1024))
-    }
-
-    @Test fun countsOnlyThisSongsSkips() {
-        val history = listOf(
-            PlayEvent("a", "A", "X", at = 1, skipped = true),
-            PlayEvent("a", "A", "X", at = 2, skipped = false),
-            PlayEvent("a", "A", "X", at = 3, skipped = true),
-            PlayEvent("b", "B", "X", at = 4, skipped = true),
-        )
-        assertEquals(2, skipCount(history, "a"))
-        assertEquals(0, skipCount(history, "c"))
     }
 
     @Test fun rowsShowUnknownForMissingValuesAndHideEmptyOnes() {

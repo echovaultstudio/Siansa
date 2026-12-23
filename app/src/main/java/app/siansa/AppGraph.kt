@@ -24,7 +24,8 @@ import app.siansa.data.FavouriteAlbums
 import app.siansa.data.FavouriteArtists
 import app.siansa.data.FavouriteRadios
 import app.siansa.data.Guests
-import app.siansa.data.HistoryStore
+import app.siansa.data.PlayHistory
+import app.siansa.data.PlaysInStep
 import app.siansa.data.KeptAnswers
 import app.siansa.data.LibraryRepository
 import app.siansa.data.LibrarySync
@@ -153,6 +154,10 @@ import okhttp3.Protocol
 
 /** From the first news of songs until it's kept, so what a page read is written together. */
 private const val NEWS_PAUSE_MS = 10_000L
+
+/** Listens kept by Siansa Beats since the last time are read once the app's start has settled, then every half hour. */
+private const val PLAYS_PAUSE_MS = 30_000L
+private const val PLAYS_EVERY_MS = 30 * 60_000L
 
 /** From the app's start until what downloads lack is asked for. */
 private const val EXTRAS_PAUSE_MS = 45_000L
@@ -452,7 +457,8 @@ class AppGraph(val app: Application) {
     fun mixScope(): String = mixScopeKey(library.ownHidden.value, guests.others(), settings.current.syncFolders)
     /** Vibes made on Dscvr (issue #339). */
     val savedVibes = SavedVibes(app)
-    val history = HistoryStore(app)
+    /** What you played and when, all of it, in a database of its own. */
+    val history = PlayHistory(app)
     /** What was last played as a whole, for Home's shortcuts (issue #271). */
     val recentPlays = RecentPlays(app)
     /** Shortcuts pinned to Home. */
@@ -576,6 +582,19 @@ class AppGraph(val app: Application) {
     // Your history is under your own server in Siansa Beats, whoever's music is shown (issue #1788: with your own
     // music hidden it was asked on the shown user's).
     val beatsHistory = BeatsHistory({ path -> beats.getAs(settings.current, path) }, { settings.current })
+    /** The phone's play history in step with Siansa Beats' (1.4.6): what you played elsewhere, from there. */
+    val playsInStep = PlaysInStep(beatsHistory, history) { ids -> library.genresOf(ids) }.also { plays ->
+        scope.launch(CoroutineName("plays-in-step")) {
+            delay(PLAYS_PAUSE_MS)
+            while (true) {
+                if (!connection.current.offline) runCatching { plays.sync() }.onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    AppLog.d("History", "Siansa Beats' listens weren't read: ${it.message}")
+                }
+                delay(PLAYS_EVERY_MS)
+            }
+        }
+    }
     /** Home's mixes made by Siansa Beats from your listening (0.53), when they're switched on under its card. */
     // The last mixes kept on the phone, so Home shows them at once after a restart.
     private val beatsMixesFile get() = java.io.File(app.filesDir, Users.scoped("beats_mixes.json"))

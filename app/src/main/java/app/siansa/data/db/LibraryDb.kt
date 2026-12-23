@@ -219,6 +219,8 @@ data class SongTitleRow(val place: Long, val id: String, val title: String, val 
 data class StarsRow(val id: String, val stars: Int)
 data class LikedAtRow(val id: String, val likedAt: Long)
 data class SongPlaysRow(val id: String, val plays: Long, val playedAt: Long)
+data class SongByRow(val id: String, val albumId: String?, val artistId: String?, val artist: String)
+data class SongGenreRow(val id: String, val genre: String)
 data class SongAlbumRow(val id: String, val albumId: String)
 /** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
 data class SongRuleRow(
@@ -298,6 +300,12 @@ interface LibraryDao {
 
     @Query("SELECT * FROM songs WHERE rowid IN (SELECT rowid " + WITH_GENRE + " AND genre = :genre COLLATE NOCASE ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
     suspend fun songsOfGenre(genre: String, limit: Int): List<SongEntity>
+
+    @Query("SELECT id, albumId, artistId, artist FROM songs WHERE id IN (:ids)" + FOUND_VISIBLE_SONG)
+    suspend fun songsBy(ids: List<String>): List<SongByRow>
+
+    @Query("SELECT id, genre FROM songs WHERE id IN (:ids) AND genre IS NOT NULL AND genre != ''")
+    suspend fun genresOf(ids: List<String>): List<SongGenreRow>
 
     /** Random songs of the libraries and users shown (beta report 37b60d15). */
     @Query("SELECT * FROM songs WHERE rowid IN (SELECT rowid FROM songs WHERE 1 = 1" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")

@@ -115,6 +115,9 @@ class PlaybackService : MediaLibraryService() {
     // Where the music was on the TV as casting began to end, in case the TV forgets its queue while stopping.
     private var castSaved: CastSpot<MediaItem>? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** What the play history is told, one thing after another: how long a song was heard before that the next one started. */
+    private val inOrder = Dispatchers.IO.limitedParallelism(1)
     private lateinit var graph: AppGraph
     private var events: Events? = null
     private var crossfader: Fader? = null
@@ -1060,7 +1063,7 @@ class PlaybackService : MediaLibraryService() {
             val started = startedAtMs
             val heard = listenedMs
             // Radio and podcasts (issue #353) stay out of your listening history.
-            if (!OutsideMedia.isOutside(song.id)) scope.launch { runCatching { graph.history.finish(song.id, started, heard, song.durationSec) } }
+            if (!OutsideMedia.isOutside(song.id)) scope.launch(inOrder) { runCatching { graph.history.finish(song.id, started, heard, song.durationSec) } }
             current = null
         }
 
@@ -1133,9 +1136,8 @@ class PlaybackService : MediaLibraryService() {
             }
             fetchProfiles(song)
             graph.scrobbler.nowPlaying(song)
-            scope.launch {
-                runCatching { graph.history.add(PlayEvent(song.id, song.title, song.artist, song.genre, System.currentTimeMillis())) }
-            }
+            val now = System.currentTimeMillis()
+            scope.launch(inOrder) { runCatching { graph.history.add(PlayEvent(song.id, song.title, song.artist, song.genre, now), song.durationSec) } }
         }
 
         /** A radio stream's own title for what it's playing (ICY "StreamTitle"), shown under the station (issue #353). */

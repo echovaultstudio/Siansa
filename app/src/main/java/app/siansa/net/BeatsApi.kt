@@ -284,7 +284,9 @@ class BeatsApi(
                         // It takes listens (0.29): kept with what it answers, so the switch shows without asking again.
                         setOfNotNull(BeatsListens.PATH.takeIf { feature("scrobbling")?.get("available")?.toString() == "true" }) +
                         // And skips (0.64), with the listens.
-                        setOfNotNull(BeatsListens.SKIPS.takeIf { feature("scrobbling")?.get("skips")?.toString() == "true" }),
+                        setOfNotNull(BeatsListens.SKIPS.takeIf { feature("scrobbling")?.get("skips")?.toString() == "true" }) +
+                        // And tells of each one (1.4.6), for the phone's own history.
+                        setOfNotNull(BeatsListens.SINCE.takeIf { feature("scrobbling")?.get("since")?.toString() == "true" }),
                     soundPaths = (feature("sound")?.get("paths") as? JsonObject).orEmpty()
                         .mapNotNull { (name, path) -> (path as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { name to it } }.toMap(),
                     traits = feature("traits")?.get("available")?.toString() == "true",
