@@ -182,8 +182,9 @@ data class AlbumTypeRow(val releaseTypes: String, val isCompilation: Boolean)
 data class GenreRow(val name: String, val songCount: Int)
 /** Just what matching songs by title and artist needs (issue #186's time machine), with where it is in the library. */
 data class SongTitleRow(val place: Long, val id: String, val title: String, val artist: String)
-/** A song's or an album's stars, and how often and when last the server says a song was played. */
+/** A song's or an album's stars, when a song was liked, and how often and when last the server says it was played. */
 data class StarsRow(val id: String, val stars: Int)
+data class LikedAtRow(val id: String, val likedAt: Long)
 data class SongPlaysRow(val id: String, val plays: Long, val playedAt: Long)
 data class SongAlbumRow(val id: String, val albumId: String)
 /** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
@@ -226,9 +227,9 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE 1 = 1" + VISIBLE_SONG)
     suspend fun allSongs(): List<SongEntity>
 
-    /** The cover id of a song's album (a song without its own picture shows its album's). */
-    @Query("SELECT a.coverArt FROM songs s JOIN albums a ON a.id = s.albumId WHERE s.id = :songId")
-    suspend fun albumCoverOfSong(songId: String): String?
+    /** The cover id of the album that [id] is a song on, or is itself: a song's picture is named after the song, a disc's after its album. */
+    @Query("SELECT coverArt FROM albums WHERE id = COALESCE((SELECT albumId FROM songs WHERE id = :id), :id)")
+    suspend fun albumCoverOf(id: String): String?
 
     /** Every cover id Navidrome gives songs (`dc-…` for a disc, `mf-…` for a song with its own picture). */
     @Query("SELECT DISTINCT coverArt FROM songs WHERE coverArt IS NOT NULL")
@@ -283,7 +284,12 @@ interface LibraryDao {
     @Query("UPDATE songs SET starred = 0, likedAt = 0 WHERE starred = 1" + FOUND_VISIBLE_SONG + " AND id NOT IN (SELECT id FROM sources)")
     suspend fun clearStarred()
 
-    @Query("UPDATE songs SET likedAt = :likedAt, addedAt = :addedAt, playedAt = :playedAt, plays = :plays, stars = :stars WHERE id = :id")
+    /** When the songs liked were, of those it's known of. */
+    @Query("SELECT id, likedAt FROM songs WHERE starred = 1 AND likedAt > 0")
+    suspend fun likedDates(): List<LikedAtRow>
+
+    /** No [likedAt] leaves the date of a song that is liked: not every server says when that was. */
+    @Query("UPDATE songs SET likedAt = CASE WHEN :likedAt = 0 AND starred = 1 THEN likedAt ELSE :likedAt END, addedAt = :addedAt, playedAt = :playedAt, plays = :plays, stars = :stars WHERE id = :id")
     suspend fun setFacts(id: String, likedAt: Long, addedAt: Long, playedAt: Long, plays: Long, stars: Int)
 
     @Query("UPDATE songs SET plays = plays + 1, playedAt = MAX(playedAt, :at) WHERE id = :id")

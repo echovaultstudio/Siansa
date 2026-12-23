@@ -19,6 +19,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +85,47 @@ class SongFactsTest {
             sync(listOf(api.parseSong(AppJson.parseToJsonElement(json) as JsonObject)))
             assertEquals(listOf("0", "${ms("2025-01-05T08:00:00Z")}", "${ms(played)}", "3", "0", "m4a"), kept(id))
         }
+    }
+
+    /** Emby and Jellyfin only say that a song is liked: the day it was liked on this phone stays, whatever is read after. */
+    @Test fun theDayASongWasLikedHereStaysWhenTheServerDoesntSay() = runBlocking {
+        val api = EmbyApi(OkHttpClient(), { settings })
+        fun said(id: String, liked: Boolean) = api.parseSong(
+            AppJson.parseToJsonElement("""{"Id":"$id","Name":"Song $id","Type":"Audio","AlbumId":"1","DateCreated":"$added","UserData":{"IsFavorite":$liked}}""") as JsonObject,
+        )
+        fun day(id: String) = kept(id)[0]!!.toLong()
+        sync(listOf(said("here", false), said("elsewhere", true)))
+        library.setStarred("here", true)
+        val then = day("here")
+        assertTrue("Liked now", then > ms(added))
+        // Read again, in a list and in the next sync, and the server's list of liked songs.
+        val again = listOf(said("here", true), said("elsewhere", true))
+        library.keepFacts()
+        assertEquals(then, day("here"))
+        sync(again)
+        assertEquals(then, day("here"))
+        library.replaceAllSongs(again)
+        assertEquals(then, day("here"))
+        library.setLiked(again.reversed())
+        assertEquals(then, day("here"))
+        assertEquals("One liked elsewhere has no day", 0, day("elsewhere"))
+        assertEquals(listOf("here", "elsewhere"), library.likedSongs().map { it.id })
+        assertEquals("Lists sort by it", then, SongFactsCache["here"]?.likedAt)
+        // Not liked any more, there: its day goes, and doesn't come back when it's liked there again.
+        library.setLiked(emptyList())
+        assertEquals(0, day("here"))
+        said("here", false)
+        library.setLiked(listOf(said("here", true)))
+        assertEquals(0, day("here"))
+    }
+
+    /** A song without a picture of its own shows its album's; Navidrome names a disc's picture after the album. */
+    @Test fun theAlbumsCoverIsFoundForASongsAndADiscs() = runBlocking {
+        sync(listOf(song("a")), listOf(one.copy(coverArt = "al-1_f")))
+        assertEquals("al-1_f", library.albumCoverOfSongCover("mf-a_6543fe"))
+        assertEquals("al-1_f", library.albumCoverOfSongCover("dc-1:2_6543fe"))
+        assertNull(library.albumCoverOfSongCover("mf-gone"))
+        assertNull(library.albumCoverOfSongCover("not a cover"))
     }
 
     @Test fun whatIsSaidLaterIsKeptToo() = runBlocking {
