@@ -8,6 +8,8 @@ package app.siansa.data
  */
 object SearchKey {
     const val MARK = '|'
+    /** The character after [MARK]: the keys of the songs called so and so are between its name with one and with the other. */
+    const val AFTER_MARK = '}'
     /** The title, the artist and the album; the credited artists come after these. */
     private const val NAMES = 3
 
