@@ -235,6 +235,12 @@ object Dlna {
     /** Devices (by id) that failed to play Opus this app run: they get MP3 320 instead (issue #114). */
     val opusFailed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
+    /**
+     * Whether each device (by id) plays a song the server started part-way in, for a jump in a converted song: true
+     * once it did, false when it didn't, for this app run. Not there until it's tried.
+     */
+    internal val partWay: MutableMap<String, Boolean> = java.util.concurrent.ConcurrentHashMap()
+
     private const val PREFS = "dlna"
     private const val KNOWN = "known_locations"
     private const val ORIGINAL = "original_files"
