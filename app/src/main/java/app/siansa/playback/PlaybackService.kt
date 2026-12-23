@@ -60,6 +60,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -144,6 +145,22 @@ class PlaybackService : MediaLibraryService() {
         val dj = djPlayback(player)
         if (dj) djSeenWhilePaused = true
         if (untouchedResumes(dj, djSeenWhilePaused, android.os.SystemClock.elapsedRealtime() - untouchedPausedAt)) graph.settings.pauseUntouched(false)
+    }
+
+    private val djElsewhere = DjElsewhere()
+
+    /** A DJ mix plays on a TV or speaker, where its songs don't blend: a short note says so ([DjElsewhere]). */
+    private fun sayDjElsewhere() {
+        val player = session?.player ?: return
+        if (player === phone) return
+        val device = playsOn() ?: Cast.deviceName()
+        djElsewhere.note(device, djPlayback(player))?.let { graph.player.notice(it) }
+    }
+
+    /** The music came back to the phone, paused: a DJ mix started elsewhere needs Untouched playback set aside to blend here. */
+    private fun askForBlends() {
+        if (!djElsewhere.asksOnReturn(djPlayback(phone), graph.settings.current.untouchedNow, phone.mediaItemCount)) return
+        app.siansa.ui.DjNeedsBlends.then(untouched = true) { if (!graph.player.state.value.isPlaying) graph.player.togglePlay() }
     }
 
     private fun onSoundPathChanged() {
@@ -289,6 +306,7 @@ class PlaybackService : MediaLibraryService() {
         // Like, Shuffle and Repeat in the car follow the song and what's set (issue #1042); a like made in the app too.
         showButtons()
         mainScope.launch { graph.favorites.changes.collect { showButtons() } }
+        mainScope.launch { combine(graph.songRadio.seed, app.siansa.mix.AlbumDjMix.playing) { _, _ -> }.collect { sayDjElsewhere() } }
         // A late notification's foreground start, refused in the background, no longer crashes the app (0.52.0-dev).
         setMediaNotificationProvider(
             SafeNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(applicationContext).build()) {
@@ -817,6 +835,7 @@ class PlaybackService : MediaLibraryService() {
         events?.attach(target)
         session.player = target
         showButtons()
+        if (toCast) sayDjElsewhere() else askForBlends()
     }
 
     private fun spotOf(player: Player): CastSpot<MediaItem> {
@@ -1091,6 +1110,7 @@ class PlaybackService : MediaLibraryService() {
             precachedFor = null
             dropPlayedSongs(player)
             resumeUntouchedAfterDj(player)
+            sayDjElsewhere()
             // A seek to another song is the listener's own doing; a song that ran out, or a queue swapped for another, isn't.
             finishCurrent(movedOn = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && mediaItem != null && mediaItem.mediaId != current?.id)
             val song = mediaItem?.toSong() ?: return
