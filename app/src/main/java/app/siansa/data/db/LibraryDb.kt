@@ -384,6 +384,10 @@ interface LibraryDao {
     @Query("SELECT id FROM albums WHERE groupKey IN (SELECT groupKey FROM albums WHERE id IN (:ids))")
     suspend fun albumGroupIds(ids: List<String>): List<String>
 
+    /** The albums [ids] and their copies in the same library, of those that show. */
+    @Query("SELECT * FROM albums WHERE visible = 1 AND groupKey IN (SELECT groupKey FROM albums WHERE id IN (:ids))")
+    suspend fun shownCopies(ids: List<String>): List<AlbumEntity>
+
     @Query("SELECT * FROM songs WHERE id IN (:ids) AND genre IS NOT NULL AND genre != ''")
     suspend fun songsWithGenre(ids: List<String>): List<SongEntity>
 
