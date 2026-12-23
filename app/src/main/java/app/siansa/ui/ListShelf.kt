@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -101,12 +102,12 @@ internal fun ListPane(lines: List<CoverRowAction>, all: List<CoverRowAction>, mo
 
 /**
  * The line whose colour a [pane] is in: its first one with a colour. A black and white cover has none to give, and a whole
- * pane in its grey looks switched off beside the others, so the next line's is taken; with none in the pane, the first in
- * the list ([all]). A pane is grey only when every cover in the list is.
+ * pane in its grey looks switched off beside the others, so the next line's is taken; with none in the pane, the first
+ * near the top of the list ([all], as many as [LOOKED_THROUGH]). It's grey when all of those are.
  */
 @Composable
 internal fun paneLead(pane: List<CoverRowAction>, all: List<CoverRowAction>): CoverRowAction =
-    firstInColour(pane.asSequence() + all) { hasColour(it) } ?: pane.first()
+    firstInColour(pane.asSequence() + all.asSequence().take(LOOKED_THROUGH)) { line -> key(line.row.key) { hasColour(line) } } ?: pane.first()
 
 /** The first of [lines] that is [coloured]; null when none is, or when one before it isn't known yet, so a pane changes colour once at most. */
 internal inline fun <T> firstInColour(lines: Sequence<T>, coloured: (T) -> Boolean?): T? {
@@ -189,5 +190,7 @@ private val LINE_COVER = 48.dp
 private const val LINE_WORDS = 2
 private val LINE_RULE = 1.dp
 private const val PANE_RULE = 0.14f
+/** How many covers at the top of a list may give a grey pane its colour: a long list isn't read through for it. */
+private const val LOOKED_THROUGH = 8
 /** What a pane leaves of the page: its margin, a gap, and the next pane's pictures. */
 private val PANE_PEEK = 56.dp // spacing: exact
