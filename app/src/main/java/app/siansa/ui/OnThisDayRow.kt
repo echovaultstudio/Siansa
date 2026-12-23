@@ -62,7 +62,9 @@ internal fun portalMemories(nav: NavController): List<CrateRecord> {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val card by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } }
+    // And once the library is there: the lists are made from it.
+    val library by graph.library.status.collectAsStateWithLifecycle()
+    LaunchedEffect(library != null) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } }
     return memoryItems(nav, card?.day, memoriesOf(card, settings), PictureStyle.AUTO).map(::recordOf)
 }
 

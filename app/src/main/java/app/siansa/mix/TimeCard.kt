@@ -2,6 +2,7 @@ package app.siansa.mix
 
 import app.siansa.data.Artist
 import app.siansa.data.Song
+import app.siansa.data.picture
 import app.siansa.net.BeatsOnThisDay
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -118,7 +119,13 @@ fun timeCardPlans(today: LocalDate, locale: Locale = Locale.getDefault()): List<
 
 /** An artist on the card: its name and plays, and where its page and picture are when it's in the library. */
 @Serializable
-data class CardArtist(val name: String, val plays: Int, val id: String? = null, val coverArt: String? = null, val imageUrl: String? = null)
+data class CardArtist(val name: String, val plays: Int, val id: String? = null, val coverArt: String? = null, val imageUrl: String? = null) {
+    /**
+     * What its picture is drawn by; null for one that isn't in the library. The server knows artists by their id only:
+     * asked for a picture by a name it answered with an error, each time the card showed.
+     */
+    val picture: String? get() = id?.let { Artist(it, name, coverArt = coverArt).picture } ?: coverArt
+}
 
 /** A genre on the card, with its share of the year's plays in percent. */
 @Serializable

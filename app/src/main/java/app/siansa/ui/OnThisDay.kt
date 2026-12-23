@@ -1,8 +1,6 @@
 package app.siansa.ui
 
-import app.siansa.data.Artist
 import app.siansa.data.PictureStyle
-import app.siansa.data.picture
 import app.siansa.mix.TimeCard
 import app.siansa.mix.TimeCardList
 import app.siansa.mix.TimeListKind
@@ -77,8 +75,7 @@ object OnThisDay {
     }
 
     /** [list]'s most played artist in the library, for its picture; null when there's none (a card made before it kept them). */
-    fun face(list: TimeCardList): String? = list.artists.firstOrNull { it.id != null || it.coverArt != null }
-        ?.let { Artist(it.id ?: it.name, it.name, coverArt = it.coverArt, imageUrl = it.imageUrl).picture }
+    fun face(list: TimeCardList): String? = list.artists.firstNotNullOfOrNull { it.picture }
 
     /** Who's on [list]: "Deftones, Moderat and 2 more"; "" when that isn't known. */
     fun who(list: TimeCardList): String {

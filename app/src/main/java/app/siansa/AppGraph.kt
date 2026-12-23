@@ -246,7 +246,10 @@ class AppGraph(val app: Application) {
                 else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local$id")
                 response
             } catch (e: Exception) {
-                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}$id")
+                val asked = "${request.method} ${AppLog.redact(request.url.toString())}"
+                // Called off by Siansa itself, most often a cover that scrolled away before it was there: nothing went wrong.
+                if (chain.call().isCanceled()) AppLog.d("Http", "$asked called off, not needed any more$id")
+                else AppLog.w("Http", "$asked failed: ${e.javaClass.simpleName}: ${e.message}$id")
                 throw e
             }
         }

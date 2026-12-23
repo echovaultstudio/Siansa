@@ -11,6 +11,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.siansa.SiansaApp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 
 /** Prepares the day's first mix and today's personal mixes in the background, so they're ready when the app opens. */
@@ -20,6 +22,8 @@ class MixWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         val settings = graph.settings.current
         // Without AudioMuse the vibe's mix comes from the library (beta #25).
         if (!settings.navidromeReady) return Result.success()
+        // Started for this work, the app is still opening its library, and what's made here is made from it.
+        withTimeoutOrNull(LIBRARY_OPENS_MS) { graph.library.loaded.first { it } }
         // Home's Time Machine card for today (issue #1341): made once a day; later runs find it ready.
         if (app.siansa.data.HomeSection.entries.any { it.usesTimeCard && it !in settings.homeHidden }) runCatching { graph.timeCards.refresh() }
         // The TV makes no mixes of its own (issue #1670): its mixes are Siansa Beats' only.
@@ -37,6 +41,9 @@ class MixWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
     }
 
     companion object {
+        /** The longest the work waits for the library to be opened: it takes a moment, and one that can't be opened doesn't hold it up. */
+        private const val LIBRARY_OPENS_MS = 20_000L
+
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<MixWorker>(2, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

@@ -119,8 +119,9 @@ private fun HomeContent(nav: NavController) {
     // rows yet, so the place Home kept, a row's number, was another row's when it came back.
     val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
     val timeCardShown = HomeSection.entries.any { it.usesTimeCard && it !in homeHidden }
-    // Again when the music shown changes in Sources (issue #1788): the card keeps whose music it was made with.
-    LaunchedEffect(timeCardShown, ownHidden, shownUsers) {
+    // Again when the music shown changes in Sources (issue #1788): the card keeps whose music it was made with. And once
+    // the library is there (opened at the start, or synced for the first time): the card is made from it.
+    LaunchedEffect(timeCardShown, ownHidden, shownUsers, synced) {
         if (timeCardShown) withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } }
     }
     // The Home settings panel, open on Sources (true) or Arrange (false); null while closed.
@@ -341,6 +342,9 @@ private fun HomeContent(nav: NavController) {
             AppLog.i("Home", "Pulled down: loading Home again")
             graph.library.bump()
             if (graph.beatsMixes.on) runCatching { graph.beatsMixes.refresh(force = true) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            // Your listening and On this day, which are otherwise made again every two hours.
+            if (timeCardShown) runCatching { withContext(Dispatchers.IO) { graph.timeCards.refresh(force = true) } }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             AppLog.i("Home", "Pulled down: Home loaded again in ${System.currentTimeMillis() - started} ms")
         }
@@ -689,7 +693,8 @@ private fun HomeContent(nav: NavController) {
                         val range = app.siansa.mix.ListenRange.of(homeSettings.listenRange)
                         val openList: (String) -> Unit = { nav.navigate(app.siansa.mix.timeListRoute(it)) }
                         if (row.layout(section) == LookVariant.OWN) ListeningCard(card, range,
-                            androidx.compose.runtime.remember(nav) {
+                            // Its songs are read again when the library changes: a card kept from before the first sync finds them then.
+                            androidx.compose.runtime.remember(nav, libraryVersion) {
                                 ListeningActions(
                                     songsOf = { ids -> graph.library.songs(ids) },
                                     play = { list, at, shuffle -> graph.player.play(list, startIndex = at, shuffle = shuffle) },
