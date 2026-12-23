@@ -328,7 +328,7 @@ fun PodcastScreen(nav: NavController, id: String) {
     val feed = mine?.podcasts?.firstOrNull { it.id == id }
     var menu by remember { mutableStateOf(false) }
     Screen(
-        title = feed?.title ?: "Podcast",
+        title = feed?.title ?: if (mine == null) "" else "Podcast",
         nav = nav,
         actions = {
             if (checking) {

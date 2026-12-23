@@ -214,7 +214,6 @@ The six parts are spaced evenly down the screen, whatever its height.
 
 ## What isn't redrawn
 
-- **On this day**: its cards keep their own look. Only the corner, the Play button and the kicker follow these rules.
 - **Home's top row**: the notices and the round menu button. The button shows the login's picture, with the accent
   ring while the source filter hides music.
 - **The mini player's choices**: its buttons and their order, its size, its opacity, swipes.

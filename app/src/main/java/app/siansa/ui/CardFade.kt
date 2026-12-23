@@ -107,24 +107,27 @@ private const val DISC_INSIDE = 0.985f
 
 /**
  * The artists' discs of the cover Siansa Beats drew ([drawn], without its name), taken out of it and set on the card's
- * own [paint]: over a name when it's [named], the one in the middle alone when the picture is small.
+ * own [paint], or on what's there already without one: over a name when it's [named], the one in the middle alone when
+ * the picture is small. On a picture that isn't square they're where they'd be on a cover that fills it.
  */
 @Composable
-internal fun BeatsDiscs(drawn: String, paint: CardPaint, named: Boolean, px: Int, modifier: Modifier, small: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+internal fun BeatsDiscs(drawn: String, paint: CardPaint?, named: Boolean, px: Int, modifier: Modifier, small: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val draw = LocalCoverDraw.current
-    BoxWithConstraints(modifier.cardColour(paint, RectangleShape)) {
-        val side = maxWidth
+    BoxWithConstraints(if (paint != null) modifier.cardColour(paint, RectangleShape) else modifier) {
+        val side = maxOf(maxWidth, maxHeight)
+        val left = (maxWidth - side) / 2
+        val top = (maxHeight - side) / 2
         val places = if (small) DISC_ALONE else if (named) DISCS_NAMED else DISCS
         // A layer of their own: the thin ring round each is a cut in the disc behind it, so the card shows there.
         Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) { for (i in places.indices.reversed()) {
             val from = DISCS[i]
             val to = places[i]
             Box(Modifier.fillMaxSize().drawBehind {
-                drawCircle(Color.Black, size.width * (to.wide / 2 + DISC_RING), Offset(size.width * to.x, size.width * to.y), blendMode = BlendMode.Clear)
+                drawCircle(Color.Black, side.toPx() * (to.wide / 2 + DISC_RING), Offset((left + side * to.x).toPx(), (top + side * to.y).toPx()), blendMode = BlendMode.Clear)
             })
             val wide = side * to.wide * DISC_INSIDE
             val whole = side * (to.wide / from.wide)
-            Box(Modifier.offset(side * to.x - wide / 2, side * to.y - wide / 2).size(wide).clip(CircleShape)) {  // spacing: exact (a disc's place)
+            Box(Modifier.offset(left + side * to.x - wide / 2, top + side * to.y - wide / 2).size(wide).clip(CircleShape)) {  // spacing: exact (a disc's place)
                 draw(drawn, px, Modifier.wholeAt(wide / 2 - whole * from.x, wide / 2 - whole * from.y, whole), RectangleShape, null)
             }
         } }

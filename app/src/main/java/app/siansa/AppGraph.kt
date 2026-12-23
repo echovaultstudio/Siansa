@@ -42,6 +42,7 @@ import app.siansa.data.SavedVibes
 import app.siansa.data.SearchHistory
 import app.siansa.data.SelectorStore
 import app.siansa.data.SettingsRepository
+import app.siansa.data.ShownPages
 import app.siansa.data.StationRepository
 import app.siansa.data.StorageBudget
 import app.siansa.data.SyncPhase
@@ -447,6 +448,8 @@ class AppGraph(val app: Application) {
     /** How Liked songs and playlists are sorted (issue #257). */
     val listSort = ListSortStore(app)
     val library = LibraryRepository(app)
+    /** What pages showed last, for their first frame when they're opened again. */
+    val shownPages = ShownPages({ library.version.value })
     val topSongs = TopSongs(app, source, library, scope)
 
     init {

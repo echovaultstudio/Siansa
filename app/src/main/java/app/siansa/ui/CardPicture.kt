@@ -105,6 +105,8 @@ fun CardPicture(
     own: String? = null,
     // The colour it's painted in where its row's Colour is the covers' own, when it isn't its top cover's.
     tone: Color? = null,
+    // It's on a card painted in its colour already: Siansa Beats' artists stand straight on that, not on a square of their own.
+    onCard: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
     if (style == PictureStyle.BEATS && own != null) {
@@ -116,24 +118,22 @@ fun CardPicture(
         val written = (names == true || nameOver) && BeatsCovers.canName(own)
         val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> BeatsName(title, paint) } else content
         @Composable fun whole(modifier: Modifier) = CardPicture(listOf(drawn), drawn, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
-            if (written) false else names, line, PictureStyle.COVER, songIds, artists, round, null, main, over)
+            if (written) false else names, line, PictureStyle.COVER, songIds, artists, round, null, main, content = over)
         if (beatsDiscs(own)) BoxWithConstraints(modifier) {
-            // The discs have their places on a square; a hero's picture is the cover as it is.
-            if (!small && kotlin.math.abs(maxWidth.value - maxHeight.value) > 1f) whole(Modifier.fillMaxSize())
-            else {
-                val paint = (chosenMood(songIds, colors, pictured = true)?.first ?: main).let { PicturePaint.of(it, it) }
-                // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
-                BeatsDiscs(drawn, cardPaint(colors, drawn, songIds), named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
-                    if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
-                    over(paint)
-                }
+            // A picture that isn't square is a part of a card (a hero's top): the discs stand on that card, painted already.
+            val square = small || kotlin.math.abs(maxWidth.value - maxHeight.value) <= 1f
+            val paint = (chosenMood(songIds, colors, pictured = true)?.first ?: main).let { PicturePaint.of(it, it) }
+            // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
+            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
+                if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
+                over(paint)
             }
         } else whole(modifier)
         return
     }
     if (style == PictureStyle.BEATS) {
         // No cover of its own: as Auto shows it.
-        CardPicture(covers, cover, colors, title, modifier, shape, px, showName, nameOver, names, line, PictureStyle.AUTO, songIds, artists, round, null, tone, content)
+        CardPicture(covers, cover, colors, title, modifier, shape, px, showName, nameOver, names, line, PictureStyle.AUTO, songIds, artists, round, null, tone, onCard, content)
         return
     }
     val draw = LocalCoverDraw.current
@@ -171,8 +171,8 @@ fun CardPicture(
                     for (col in 0..1) draw(distinct[row * 2 + col], px / 2, Modifier.weight(1f).fillMaxSize(), RectangleShape, null)
                 }
             }
-            // Siansa Beats' own cover comes here as One cover (above).
-            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
+            // Siansa Beats' own cover comes here as One cover (above), and On this day's own two as Auto ([PictureStyle.drawn]).
+            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
             PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
@@ -549,7 +549,7 @@ internal fun pictureShown(
 ): PictureStyle {
     val one = if (hasCover) PictureStyle.COVER else PictureStyle.AURA
     return when (style) {
-        PictureStyle.AUTO -> when {
+        PictureStyle.AUTO, PictureStyle.ARTISTS, PictureStyle.PLAIN -> when {
             !hasCover -> PictureStyle.AURA
             !mix -> PictureStyle.COVER
             distinct >= 4 && mosaicSitsWell(tones()) -> PictureStyle.MOSAIC

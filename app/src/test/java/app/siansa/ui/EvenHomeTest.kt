@@ -138,7 +138,7 @@ class EvenHomeTest {
         start()
         for (gap in listOf(Space.Small, Space.Large)) {
             row(HomeLook.GRID, LookVariant.WIDE, gap = gap)
-            near("Wide card at $gap", gap + air, compose.onNodeWithTag("wideCard").getBoundsInRoot().top)
+            near("Slim card at $gap", gap + air, compose.onNodeWithTag("slimCard").getBoundsInRoot().top)
             row(HomeLook.BANNER, gap = gap)
             near("Hero at $gap", gap + air, compose.onNodeWithTag("homeHero").getBoundsInRoot().top)
             row(HomeLook.LIST, gap = gap)
@@ -159,7 +159,7 @@ class EvenHomeTest {
         // The title's node is its line with the gap above it.
         val letters = top() + shown.gap + air
         row(HomeLook.GRID, LookVariant.WIDE)
-        near("Wide card", letters, compose.onNodeWithTag("wideCard").getBoundsInRoot().top)
+        near("Slim card", letters, compose.onNodeWithTag("slimCard").getBoundsInRoot().top)
     }
 
     @Test fun homesCornersAndTilesAreOneValueEach() {

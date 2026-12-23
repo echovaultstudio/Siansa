@@ -786,198 +786,43 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // On this day: the day's card new with its ring, a month's covers scattered, a year's two by two.
+            // On this day as it comes, tall cards with the day's new, and as Wide with Play. Spotlight is tall: it has its own.
             Scene("on_this_day") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, covers: List<String>, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = covers, year = 2025, month = month)
-                val lists = listOf(
-                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", listOf("a", "d", "b", "c"), 11),
-                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", listOf("b", "c", "d"), 11),
-                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025", listOf("d", "a", "c", "b")),
-                )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
-                    // Its three styles, one under the other.
-                    // Spotlight is tall: it has its own scene.
-                    Column { (app.siansa.ui.MemoryStyle.entries - app.siansa.ui.MemoryStyle.SPOTLIGHT).forEach { style -> app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = style) } }
+                WithCovers {
+                    Column {
+                        RowScene("On this day", memories(), app.siansa.mix.CardRow(HomeLook.STORIES))
+                        RowScene("On this day", memories(), app.siansa.mix.CardRow(HomeLook.WIDE))
+                    }
                 }
             },
             // Spotlight, with its artists.
             Scene("on_this_day_spotlight") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val faces = listOf("a", "d", "b").mapIndexed { i, c -> app.siansa.mix.CardArtist(listOf("Deftones", "Moderat", "Christy Moore")[i], 10 - i, "ar$i", coverArt = c) }
-                val lists = listOf(
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.DAY.id, "This day last year", "27 NOV", "27 November 2025", (1..12).map { "s$it" }, covers = listOf("d", "a", "c"), year = 2025, month = 11, artists = faces),
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.YEAR_AGO.id, "This time last year", "NOV 2025", "November 2025", (1..50).map { "s$it" }, covers = listOf("b", "c", "d"), year = 2025, month = 11, artists = faces),
-                )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
-                    Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, of = app.siansa.ui.MemoryOf.ARTISTS)
-                    }
-                }
+                val artists = app.siansa.data.PictureStyle.ARTISTS
+                WithCovers { RowScene("On this day", memories(artists), app.siansa.mix.CardRow(HomeLook.SPOTLIGHT, picture = artists)) }
             },
-            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, colour = app.siansa.data.PictureColours.MOOD), onDismiss = {}) },
-            // Its cards switched on and off: two of the four hidden.
-            Scene("on_this_day_cards_hidden") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(hidden = setOf("year_ago", "last_year")), onDismiss = {}) },
             // Last month's recap beside the others: its month under it.
             Scene("on_this_day_last_month") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val lists = listOf(
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.DAY.id, "This day last year", "1 DEC", "1 December 2025", (1..12).map { "s$it" }, covers = listOf("d", "a", "c"), year = 2025, month = 12),
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_MONTH.id, "Last month", "NOV", "November 2026", (1..50).map { "s$it" }, covers = listOf("b", "c", "d"), year = 2026, month = 11),
-                    app.siansa.mix.TimeCardList(app.siansa.mix.TimeListKind.LAST_YEAR.id, "Your 2025", "2025", "2025", (1..50).map { "s$it" }, covers = listOf("a", "b", "c"), year = 2025),
-                )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
-                    Column { app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}) }
-                }
+                WithCovers { RowScene("On this day", memories(kinds = app.siansa.ui.OnThisDay.KINDS - app.siansa.mix.TimeListKind.YEAR_AGO), app.siansa.mix.CardRow(HomeLook.STORIES)) }
             },
-            // Without Siansa Beats or Koito: the cog says what it needs.
-            Scene("on_this_day_needs_beats") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(history = false), onDismiss = {}) },
             // With its artists' pictures.
             Scene("on_this_day_artists") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
-                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("b"), year = 2025, month = month, artists = faces)
-                val lists = listOf(
-                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
-                )
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
-                    Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, of = app.siansa.ui.MemoryOf.ARTISTS)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, of = app.siansa.ui.MemoryOf.ARTISTS)
-                    }
+                val artists = app.siansa.data.PictureStyle.ARTISTS
+                WithCovers {
+                    Column { for (look in listOf(HomeLook.STORIES, HomeLook.WIDE)) RowScene("On this day", memories(artists), app.siansa.mix.CardRow(look, picture = artists)) }
                 }
             },
-            // Each style in each Colour, top to bottom.
-            Scene("on_this_day_layouts_stories") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
-                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
-                val lists = listOf(
-                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
-                )
-                // Smaller than life, so all five layouts fit one picture.
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                androidx.compose.runtime.CompositionLocalProvider(
-                    app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.65f, density.fontScale),
-                ) {
-                    Column {
-                        val st = app.siansa.ui.MemoryStyle.STORIES
-                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
-                        }
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
-                    }
-                }
-            },
-            Scene("on_this_day_layouts_spotlight") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
-                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
-                val lists = listOf(
-                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
-                )
-                // Smaller than life, so all five layouts fit one picture.
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                androidx.compose.runtime.CompositionLocalProvider(
-                    app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.47f, density.fontScale),
-                ) {
-                    Column {
-                        val st = app.siansa.ui.MemoryStyle.SPOTLIGHT
-                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
-                        }
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
-                    }
-                }
-            },
-            Scene("on_this_day_layouts_wide") {
-                val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
-                coversRead(fakes)
-                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
-                    val c = fakes[id] ?: Color.DarkGray
-                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
-                }
-                val faces = listOf("a", "d", "b", "c").mapIndexed { i, c -> app.siansa.mix.CardArtist("Artist $i", 10 - i, "ar$i", coverArt = c) }
-                fun list(kind: app.siansa.mix.TimeListKind, title: String, tag: String, line: String, month: Int? = null) =
-                    app.siansa.mix.TimeCardList(kind.id, title, tag, line, (1..50).map { "s$it" }, covers = listOf("a", "d", "b", "c"), year = 2025, month = month, artists = faces)
-                val lists = listOf(
-                    list(app.siansa.mix.TimeListKind.DAY, "This day last year", "27 NOV", "27 November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.YEAR_AGO, "This time last year", "NOV 2025", "November 2025", 11),
-                    list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025", "2025"),
-                )
-                // Smaller than life, so all five layouts fit one picture.
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                androidx.compose.runtime.CompositionLocalProvider(
-                    app.siansa.ui.LocalCoverDraw provides draw,
-                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.8f, density.fontScale),
-                ) {
-                    Column {
-                        val st = app.siansa.ui.MemoryStyle.WIDE
-                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
-                        }
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
-                    }
+            // Each of its three in each Colour, top to bottom, and with its colour alone.
+            Scene("on_this_day_layouts_stories") { MemoryColoursScene(HomeLook.STORIES, 0.65f) },
+            Scene("on_this_day_layouts_spotlight") { MemoryColoursScene(HomeLook.SPOTLIGHT, 0.47f) },
+            Scene("on_this_day_layouts_wide") { MemoryColoursScene(HomeLook.WIDE, 0.8f) },
+            // The types there were for On this day alone, for any row: albums, radios, artists and a book partly read.
+            Scene("any_row_stories") { AnyRowScene(HomeLook.STORIES, 0.65f) },
+            Scene("any_row_spotlight") { AnyRowScene(HomeLook.SPOTLIGHT, 0.47f) },
+            Scene("any_row_wide") { AnyRowScene(HomeLook.WIDE, 0.8f) },
+            // On this day as the types every other row has.
+            Scene("on_this_day_any_type") {
+                WithCovers(0.6f) {
+                    Column { for (look in listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.LIST, HomeLook.GRID)) RowScene(look.label, memories(), app.siansa.mix.CardRow(look)) }
                 }
             },
             // Each set of picture colours on a Colour picture and a sticker pile.
@@ -1102,7 +947,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
-                    looks = mapOf(app.siansa.data.HomeSection.MORE_OF_YOU to app.siansa.data.HomeLook.TILES, app.siansa.data.HomeSection.PODCASTS to app.siansa.data.HomeLook.LIST),
                 )
             },
             // Home's Your listening card (issues #1341, #1343, #1347): each of its pages, with long names, in some of
@@ -1216,7 +1060,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Create a card's kinds.
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
-            // A card's cog: the sheet every row has, with its own part, Card, its name open.
+            // A card's cog: the sheet every row has, with its name open under This row.
             Scene("card_cog") {
                 val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
                     row = app.siansa.mix.CardRow(app.siansa.data.HomeLook.CAROUSEL))
@@ -1240,8 +1084,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     cardTitles = mapOf("c1" to "Your Sound", "c2" to "Sunday morning songs for a slow start"), hiddenCards = setOf("c2"),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
-                    looks = mapOf(app.siansa.data.HomeSection.MORE_OF_YOU to app.siansa.data.HomeLook.LIST),
-                    rowColours = mapOf(app.siansa.data.HomeSection.QUICK to app.siansa.data.PictureColours.GLOW), cardColours = mapOf("c1" to app.siansa.data.PictureColours.MOOD),
+                    rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
+                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.MOOD),
                 )
             },
             // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
@@ -1257,7 +1101,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ArrangeHomeSheet(
                         order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TODAY, app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
                         hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {},
-                        homeIntensity = 60, rowColours = mapOf(app.siansa.data.HomeSection.RADIOS to app.siansa.data.PictureColours.GLOW),
+                        homeIntensity = 60, rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.RADIOS }) },
                         colourSamples = listOf("Portishead", "An Extraordinarily Long Album Name", "Sunday").mapIndexed { i, t -> app.siansa.ui.ColourSample(t, "ac-${i + 1}") },
                         colourOpened = true,
                     )
@@ -1795,53 +1639,60 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("home_style_shortcuts") {
                 Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.ShortcutCountRow(6) {} }
             },
-            // A row's settings under its cog (from the mockup): everything at a glance, each choice a
-            // Shortcuts' own settings: its layout, and its rows on a slider, each number under its stop.
+            // Every row's cog is the same sheet: six rows' side by side.
+            Scene("row_settings_every_row") { CogsBesideEachOther() },
+            // Shortcuts' cog: its layout, and its rows on a slider, each number under its stop.
             Scene("row_settings_shortcuts") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.WIDE, shortcutRows = 3, sheet = false, opened = setOf("style", "rows"),
-                    pinnedShortcuts = emptyList())
+                CogScene(app.siansa.data.HomeSection.QUICK, app.siansa.mix.CardRow(HomeLook.GRID, app.siansa.data.LookVariant.WIDE, title = false, gridSize = 6), opened = setOf("layout", "amount"))
             },
             // Pinned shortcuts: what's pinned, each to move or remove, and what fills the rest.
             Scene("row_settings_shortcuts_pinned") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeLook.GRID, titleShown = false, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, shortcutRows = 4, sheet = false, opened = setOf("pinned", "fill"),
-                    pinnedShortcuts = listOf(
+                CogScene(app.siansa.data.HomeSection.QUICK, opened = setOf("pinned", "fill"), own = app.siansa.ui.RowOwn(
+                    pinned = listOf(
                         app.siansa.data.RecentPlay("latest/beats-rediscover", "Rediscover"),
                         app.siansa.data.RecentPlay("album/1", "An album title long enough to be cut off at the end"),
                         app.siansa.data.RecentPlay("artist/2", "Fontaines D.C."),
                     ),
-                    shortcutFill = app.siansa.data.ShortcutFill.MIXES)
+                    fill = app.siansa.data.ShortcutFill.MIXES))
             },
-            // line with what's chosen; then with parts opened; then a row of your own cards, which has less.
+            // On this day's cog as it comes, and with its pictures and its cards open: two of the four hidden.
+            Scene("row_settings_on_this_day") { CogScene(app.siansa.data.HomeSection.ON_THIS_DAY) },
+            Scene("row_settings_on_this_day_open") {
+                CogScene(app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.mix.CardRow(HomeLook.WIDE, picture = app.siansa.data.PictureStyle.ARTISTS), opened = setOf("layout", "pictures", "memories"),
+                    own = app.siansa.ui.RowOwn(hiddenMemories = setOf("year_ago", "last_year")))
+            },
+            // Without Siansa Beats or Koito it says what it needs.
+            Scene("row_settings_on_this_day_needs") { CogScene(app.siansa.data.HomeSection.ON_THIS_DAY, own = app.siansa.ui.RowOwn(history = false)) },
+            // Your listening's, which comes as the card made for it; its time open.
+            Scene("row_settings_your_listening") { CogScene(app.siansa.data.HomeSection.TIME_MACHINE, opened = setOf("layout", "range")) },
+            // A row of mixes: everything at a glance, each choice a line with what's chosen; then with parts opened.
             Scene("row_settings") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.BANNER, titleShown = true, onTitleShown = {},
-                    linesShown = false, onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.HERO_THREE,
-                    picture = app.siansa.data.PictureStyle.COVER,
-                    rowColour = app.siansa.data.PictureColours.MOOD, sheet = false)
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD))
             },
             Scene("row_settings_open") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.BANNER, titleShown = true, onTitleShown = {},
-                    linesShown = false, onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.HERO_THREE,
-                    picture = app.siansa.data.PictureStyle.COVER,
-                    rowColour = app.siansa.data.PictureColours.MOOD, sheet = false, opened = setOf("look", "style", "picture"))
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD),
+                    opened = setOf("look", "layout", "pictures"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
+                CogScene(app.siansa.data.HomeSection.RADIOS, app.siansa.mix.CardRow(HomeLook.CAROUSEL), opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
             },
             // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
             // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last
             // tile's name has letters Siansa Beats can't write: the app writes it, on its fade.
             Scene("beats_covers") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_LARGE) },
             Scene("beats_covers_small") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_SMALL) },
+            // Those with a card painted for each mix: the pictures alone on it, with nothing of the cover's own ground.
+            Scene("beats_covers_painted") {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density * 0.55f, density.fontScale)) {
+                    BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE))
+                }
+            },
             Scene("beats_covers_names_under") { BeatsCoversScene(app.siansa.data.CardNames.UNDER, app.siansa.data.PictureColours.GLOW, listOf(app.siansa.data.HomeLook.CAROUSEL, app.siansa.data.HomeLook.COVER_GRID)) },
             // Its cog: Names has the two places, Colour the four.
             Scene("row_settings_beats_covers") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, picture = app.siansa.data.PictureStyle.BEATS, rowColour = app.siansa.data.PictureColours.GLOW, beats = true,
-                    sheet = false, opened = setOf("names", "colour"))
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.CAROUSEL).withColour(app.siansa.data.PictureColours.GLOW), beats = true, opened = setOf("names", "colour"))
             },
             // Glow on cards: a hero and a radio's tiles in their own colours as soft lights, and shortcut tiles.
             Scene("glow_cards") {
@@ -1876,8 +1727,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Artist radios' cog: whose artists, while Siansa Beats makes Home's mixes.
             Scene("row_settings_artist_radios") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.ARTIST_RADIOS, app.siansa.data.HomeLook.TILES, titleShown = true, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, artistsFrom = app.siansa.mix.ArtistsFrom.BOTH, sheet = false, opened = setOf("from"))
+                CogScene(app.siansa.data.HomeSection.ARTIST_RADIOS, opened = setOf("from"), own = app.siansa.ui.RowOwn(artistsFrom = app.siansa.mix.ArtistsFrom.BOTH))
             },
             // Artist radios with Siansa Beats' artists: names and lines centred under the photos, whole
             // on two lines.
@@ -1898,10 +1748,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             Scene("row_settings_tiles_open") {
-                app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeLook.TILES, titleShown = false, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, crateSize = app.siansa.data.CrateSize.SMALL, names = app.siansa.data.CardNames.ON,
-                    sheet = false, opened = setOf("size", "names", "colour"))
+                CogScene(app.siansa.data.HomeSection.CAROUSEL, app.siansa.mix.CardRow(HomeLook.TILES, title = false, size = app.siansa.data.CrateSize.SMALL, names = app.siansa.data.CardNames.ON), opened = setOf("layout", "names", "colour"))
             },
+            // A grid's columns and rows, under How many.
+            Scene("row_settings_grid_open") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.COVER_GRID), opened = setOf("layout", "amount")) },
             // An album's details with "Continue from 8", and its bar (issue #965, the layout): at rest; continuing (a ring
             // round Play); sliding shuffle onto Play (the rest dims, Play a record); while the album's DJ mix plays; and DJ mix
             // on the cover, on Play and before.
@@ -2365,7 +2215,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("player_live") {
                 OnPlayer { Box(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium)) { app.siansa.ui.LiveBar() } }
             },
-            // The shortcut grid look for any card or Home row, and its size chips.
+            // The shortcut grid look for any card or Home row.
             Scene("tile_grid") {
                 Column {
                     app.siansa.ui.TileGrid(
@@ -2375,7 +2225,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         },
                         4,
                     )
-                    app.siansa.ui.GridSizeChips(6, Modifier.padding(Space.Page)) {}
                 }
             },
             // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; a radio's details and its
@@ -2734,12 +2583,14 @@ private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.sian
         app.siansa.ui.HomeItem("m$i", name, line, open = {}, play = {}, mosaic = listOf("c$i"), own = app.siansa.net.BeatsCovers.idOf("api/mixes/cover/$i?user=max&v=1", named = i < 3))
     }
     items.forEachIndexed { i, item -> app.siansa.ui.CoverToneStore.put(item.own!!, app.siansa.ui.CoverTones(mixes[i].third, mixes[i].third)) }
-    // What Siansa Beats sends: a group's artists in discs, one in the middle and one in each corner. The app sets them on the
-    // card's own colour and writes the name.
+    // What Siansa Beats sends: a group's artists in discs, one in the middle and one in each corner, on a plain grey. The app
+    // sets them on the card's own colour, none of the grey with them, and writes the name.
     val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, _ ->
         val i = id.orEmpty().substringAfter("cover/").take(1).toIntOrNull()
-        Box(modifier.clip(shape).background(i?.let { mixes[it].third } ?: Color.DarkGray).drawBehind {
-            fun disc(x: Float, y: Float, wide: Float, shade: Float) = drawCircle(Color.White.copy(alpha = shade), size.width * wide / 2, androidx.compose.ui.geometry.Offset(size.width * x, size.width * y))
+        val own = i?.let { mixes[it].third } ?: Color.DarkGray
+        Box(modifier.clip(shape).background(Color(0xFF606060)).drawBehind {
+            fun disc(x: Float, y: Float, wide: Float, shade: Float) =
+                drawCircle(androidx.compose.ui.graphics.lerp(own, Color.White, shade), size.width * wide / 2, androidx.compose.ui.geometry.Offset(size.width * x, size.width * y))
             for ((x, y) in listOf(0.095f to 0.215f, 0.905f to 0.215f, 0.095f to 0.80f, 0.905f to 0.80f)) disc(x, y, 0.40f, 0.15f)
             disc(0.5f, 0.5f, 0.60f, 0.35f)
         })

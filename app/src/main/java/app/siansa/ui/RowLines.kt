@@ -1,0 +1,162 @@
+package app.siansa.ui
+
+import app.siansa.data.CardNames
+import app.siansa.data.HomeLook
+import app.siansa.data.HomeSection
+import app.siansa.data.LookVariant
+import app.siansa.data.PictureStyle
+import app.siansa.mix.CardRow
+
+/** What a row of Home is made of, as far as its cog's choices go. */
+enum class RowKind {
+    /** Mixes: each with several covers (Made for you, For now, Today's mix, the shortcuts, On this day). */
+    MIXES,
+    /** One picture each: albums, playlists, artists, books. */
+    ALBUMS,
+    /** Coloured cards with no cover: radios and genres. */
+    COLOURED;
+
+    companion object {
+        fun of(section: HomeSection): RowKind = when (section) {
+            HomeSection.RADIOS, HomeSection.GENRES -> COLOURED
+            HomeSection.REDISCOVER, HomeSection.RECENT, HomeSection.ADDED, HomeSection.RANDOM, HomeSection.PLAYLISTS,
+            HomeSection.ARTIST_RADIOS, HomeSection.BOOKS, HomeSection.PODCASTS, HomeSection.TIME_MACHINE -> ALBUMS
+            else -> MIXES
+        }
+    }
+}
+
+/**
+ * A row of Home as its cog has it ([RowSheet]): which one, its name there, what it's made of, and whether Siansa Beats
+ * fills it, which then comes with its covers. One of your cards is [HomeSection.CARDS] with a name, a kind and a [key]
+ * of its own.
+ */
+data class RowOf(
+    val section: HomeSection, val label: String = section.label, val kind: RowKind = RowKind.of(section), val beats: Boolean = false, val key: String = section.id,
+)
+
+/**
+ * How the lines of a cog stand for a row as it's set. Every cog has the same lines in the same places. Where the row's
+ * card type, or what the row is made of, settles one by itself, its text here says how that is: the line shows it, quietly,
+ * and can't be pressed. Null where there's something to choose. On Home, the card type and Reset are always choices. The
+ * texts are short, so each fits its line in large text too and every cog's lines stay in the same places.
+ *
+ * Which are choices was measured on 30 Nov by drawing every look with every choice and comparing the pictures: one that
+ * changes nothing isn't one.
+ */
+data class RowLines(
+    val title: String? = null,
+    val descriptions: String? = null,
+    val layout: String? = null,
+    val amount: String? = null,
+    val pictures: String? = null,
+    val names: String? = null,
+    val colour: String? = null,
+)
+
+/** Pictures that fill their place with covers as they are: with the name under them, no card's colour shows. Auto may set one on it. */
+private val COVERS_ALONE = setOf(PictureStyle.MOSAIC, PictureStyle.COVER)
+
+/** The card types that paint a card of their own for each thing, its name on it. */
+private val PAINTED = setOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)
+
+/** How [of]'s lines stand while it's set as [row]. */
+fun rowLines(of: RowOf, row: CardRow): RowLines {
+    val layout = row.layout(of.section)
+    if (layout == LookVariant.OWN) return ownCardLines(of)
+    val picture = row.picture.shown(of.beats)
+    val featured = layout == LookVariant.FEATURED
+    val slim = layout == LookVariant.WIDE
+    // Shortcuts has a slim card for each of its own; any other row is one, which is the row itself.
+    val oneSlim = slim && of.section != HomeSection.QUICK
+    // Tiles, a carousel and an even grid have a picture and a name apart, so the name can go either way.
+    val apart = row.look == HomeLook.TILES || row.look == HomeLook.CAROUSEL || layout == LookVariant.EVEN
+    val coloured = when {
+        !apart || of.kind == RowKind.COLOURED || row.names == CardNames.ON -> true
+        // In a carousel a round photo stands on the colour, and so does one cover as Auto has it.
+        row.look == HomeLook.CAROUSEL -> of.section == HomeSection.ARTIST_RADIOS || picture !in COVERS_ALONE
+        // So does a mix's anywhere, with Auto where its covers don't sit well together, and one Siansa Beats drew; a photo is as it is.
+        else -> of.kind == RowKind.MIXES && picture !in COVERS_ALONE && picture != PictureStyle.ARTISTS
+    }
+    return RowLines(
+        title = if (oneSlim) "The card says it" else null,
+        descriptions = when {
+            layout == LookVariant.TWO -> "No room on small tiles"
+            layout == LookVariant.EVEN -> "No room in a grid"
+            // With its name written on it, one of Siansa Beats' covers has no room for a line.
+            featured && picture == PictureStyle.BEATS -> "No room on these covers"
+            else -> null
+        },
+        layout = when (row.look) {
+            HomeLook.CAROUSEL -> "The middle one large"
+            HomeLook.STORIES -> "Side by side"
+            HomeLook.SPOTLIGHT -> "One at a time"
+            HomeLook.LIST -> "Up to four to a card"
+            else -> null
+        },
+        amount = when {
+            row.look == HomeLook.BANNER -> if (layout == LookVariant.HERO) "One" else "Four"
+            featured -> "Six"
+            oneSlim -> "One card"
+            row.look == HomeLook.COVER_GRID || row.look == HomeLook.GRID -> null
+            else -> "All of them"
+        },
+        pictures = when {
+            of.kind == RowKind.MIXES -> null
+            of.kind == RowKind.COLOURED -> "Its colour"
+            of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
+            of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
+            else -> "Its cover"
+        },
+        names = if (apart) null else if (row.look in PAINTED || featured) "On the card" else "Beside the picture",
+        colour = if (coloured) null else "Covers as they are",
+    )
+}
+
+/** The lines of a row shown as the card it comes with ([HomeSection.ownCard]), which has its words where they belong. */
+private fun ownCardLines(of: RowOf): RowLines {
+    val map = of.section.part == HomeSection.PORTAL_MAP
+    return RowLines(
+        descriptions = "This card has its own",
+        amount = "One card",
+        pictures = if (of.kind == RowKind.MIXES) null else "Covers and photos",
+        names = if (map) "Under the picture" else "On the card",
+        colour = if (map) "Each side its own" else null,
+    )
+}
+
+/**
+ * The pictures [of]'s cards can have while it's set as [row]: none to choose where each thing has the one it has. A row
+ * Siansa Beats fills has no Auto, as it comes with the covers it drew ([PictureStyle.shown]), and those are a choice of no
+ * other row; On this day has two of its own.
+ */
+fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
+    if (of.kind != RowKind.MIXES) return emptyList()
+    val offered = PictureStyle.entries.filter { style ->
+        style.kept && when (style) {
+            PictureStyle.AUTO -> !of.beats
+            PictureStyle.BEATS -> of.beats
+            in PictureStyle.MEMORIES -> of.section == HomeSection.ON_THIS_DAY
+            else -> true
+        }
+    }
+    // The one chosen stays in the list, so it can be seen and changed.
+    return (offered + row.picture.shown(of.beats)).distinct().sortedBy { it.ordinal }
+}
+
+/** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
+internal fun rowSummary(look: HomeLook, picture: PictureStyle): String = if (picture == PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"
+
+/** What changed under [section]'s cog, for the log: "card type Stories, title hidden". */
+internal fun rowChanges(section: HomeSection, was: CardRow, now: CardRow): String = listOfNotNull(
+    "card type ${now.look.label}".takeIf { now.look != was.look },
+    "layout ${now.variant?.labelFor(section)}".takeIf { now.variant != was.variant },
+    "tiles ${now.size.label}".takeIf { now.size != was.size },
+    "${now.gridSize} tiles".takeIf { now.gridSize != was.gridSize },
+    "a grid of ${now.coverGrid.label}".takeIf { now.coverGrid != was.coverGrid },
+    "title ${if (now.title) "shown" else "hidden"}".takeIf { now.title != was.title },
+    "descriptions ${if (now.lines) "shown" else "hidden"}".takeIf { now.lines != was.lines },
+    "pictures ${now.picture.label}".takeIf { now.picture != was.picture },
+    "names ${now.names.label}".takeIf { now.names != was.names },
+    "colour ${now.ownColour?.label ?: "as Home"}".takeIf { now.ownColour != was.ownColour },
+).joinToString(", ")

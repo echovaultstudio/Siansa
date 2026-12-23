@@ -47,7 +47,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -276,7 +276,8 @@ fun CollectionPage(
                 songs.orEmpty(), offline, onSimilar,
                 title = title,
                 sheetCover = coverId ?: firstCover,
-                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() }?.let { PagePin(it, title, firstCover) },
+                // Not before the page has its name.
+                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
                 radioColour = radioColour,
@@ -350,9 +351,7 @@ fun CollectionPage(
                 }
             }
             when {
-                songs == null && error == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-                }
+                songs == null && error == null -> item { LateSpinner(color = Accent) }
                 error != null -> item { ErrorText(error) }
                 songs != null -> {
                     // The song playing now is always marked, even when the page lists another copy of it (issue #228).
@@ -743,7 +742,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (avatarCover != null) {
-                    Cover(avatarCover, 80, Modifier.size(26.dp), CircleShape)
+                    Cover(avatarCover, 80, Modifier.size(BYLINE_AVATAR), CircleShape)
                     Spacer(Modifier.width(Space.Small))
                 }
                 Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
@@ -764,6 +763,18 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
             textAlign = headAlign(),
             modifier = Modifier.testTag("collectionDetails"),
         )
+    }
+}
+
+/** The artist's photo before their name in [CollectionByline]. */
+private val BYLINE_AVATAR = 26.dp
+
+/** The room a [CollectionByline] with an artist and a line of details takes, while what it says isn't known. */
+@Composable
+internal fun CollectionBylineRoom() {
+    Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Spacer(Modifier.height(BYLINE_AVATAR))
+        Text("", style = TextStyles.Detail)
     }
 }
 

@@ -68,14 +68,14 @@ class RowTitleOpensTest {
         assertEquals(listOf("open 1", "open 3"), did)
     }
 
-    @Test fun aWideCardOpensThem() {
+    @Test fun aSlimCardOpensThem() {
         row(HomeLook.GRID, variant = app.siansa.data.LookVariant.WIDE)
-        compose.onNodeWithTag("wideCard").performClick()
+        compose.onNodeWithTag("slimCard").performClick()
         assertEquals(listOf("list Shortcuts 4"), did)
     }
 
     /** A row of mixes shows its first, and has no title of its own: the card still opens all of them. */
-    @Test fun aWideCardOfMixesOpensThemAll() {
+    @Test fun aSlimCardOfMixesOpensThemAll() {
         val mixes = items(4).map { it.copy(mosaic = listOf("cover")) }
         compose.setContent {
             SiansaTheme {
@@ -86,7 +86,7 @@ class RowTitleOpensTest {
             }
         }
         compose.onNodeWithText("Mix 1").assertExists()
-        compose.onNodeWithTag("wideCard").performClick()
+        compose.onNodeWithTag("slimCard").performClick()
         assertEquals(listOf("list Made for you 4"), did)
     }
 

@@ -32,8 +32,13 @@ class PortalPartsTest {
         assertEquals(listOf("forgotten" to "Played a lot, then left alone", "time-night-weekdays" to "22:00–05:00 · 41% of your plays"),
             portalPart(portal, HomeSection.PORTAL_TIMES).map { it.first.id to it.second })
         assertEquals(listOf("chart-deep-house" to "31% of your plays"), portalPart(portal, HomeSection.PORTAL_CHARTS).map { it.first.id to it.second })
+        // As any other type than its own card, the sound map is its sides, and where you're heading the mix one step further.
+        assertEquals(portalPart(portal, HomeSection.PORTAL_SIDES), portalPart(portal, HomeSection.PORTAL_MAP))
+        assertEquals(emptyList<String>(), portalPart(portal, HomeSection.PORTAL_HEADING).map { it.first.id })
+        val moved = BeatsPortal.Heading("Faster, darker", 118.0 to 128.0, null to null, null to null, mix("heading"))
+        assertEquals(listOf("heading" to "Lately you've moved: faster, darker."), portalPart(portal.copy(heading = moved), HomeSection.PORTAL_HEADING).map { it.first.id to it.second })
         // Every row of Home that is a part of the Portal has its mixes; no other row has any.
-        assertTrue(HomeSection.PORTAL.filter { !it.card }.all { portalPart(portal, it).isNotEmpty() })
+        assertTrue(HomeSection.PORTAL.all { portalPart(portal.copy(heading = moved), it).isNotEmpty() })
         assertEquals(emptyList<String>(), portalPart(portal, HomeSection.MADE_FOR_YOU).map { it.first.id })
     }
 
@@ -61,13 +66,14 @@ class PortalPartsTest {
         assertEquals(HomeSection.SHOWN_SIDES, pinRow(HomeSection.PORTAL_SIDES, own = false))
         HomeSection.PORTAL.forEach { part ->
             val row = pinRow(part, own = false)
-            assertTrue("$part", row.shown && row.portal && row.part == part && row.card == part.card)
+            assertTrue("$part", row.shown && row.portal && row.part == part && row.ownCard == part.ownCard)
         }
     }
 
-    @Test fun headingAndMapAreCardsWithNothingToSet() {
-        assertEquals(setOf(HomeSection.PORTAL_HEADING, HomeSection.PORTAL_MAP, HomeSection.SHOWN_HEADING, HomeSection.SHOWN_MAP), HomeSection.entries.filter { it.card }.toSet())
-        assertTrue(HomeSection.entries.filter { it.card }.none { it.lookable })
+    /** Where you're heading and the sound map come as the cards the Portal has; every part can be any card type. */
+    @Test fun headingAndMapComeAsTheirOwnCards() {
+        assertEquals(setOf(HomeSection.PORTAL_HEADING, HomeSection.PORTAL_MAP, HomeSection.SHOWN_HEADING, HomeSection.SHOWN_MAP), HomeSection.entries.filter { it.portal && it.ownCard }.toSet())
+        assertTrue(HomeSection.entries.filter { it.portal }.all { it.lookable })
     }
 
     @Test fun eachPartIsNamedByWhoseItIs() {

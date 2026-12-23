@@ -133,8 +133,7 @@ private fun BeatsMixesLook(key: String, title: String, mixes: List<CrateRecord>,
         look == HomeLook.TILES -> SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) { Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) } }
         look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (no line under it).
-            if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll), top = top)
-            else SectionTitle(title, top = top)
+            RowTitle(title, openAll, top)
             RecordCrate(mixes)
         }
         else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)

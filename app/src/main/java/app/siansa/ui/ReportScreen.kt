@@ -92,7 +92,7 @@ private fun ReportPage(nav: NavController, rangeId: String) {
         LazyColumn(state = reportState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 PictureHeader(nav, listOfNotNull(picture), tint) {
-                    ReportTitle(r?.title ?: "Your listening", r?.subtitle.orEmpty()) {
+                    ReportTitle(pageTitle(r?.title, shownReport, "Your listening"), r?.subtitle.orEmpty()) {
                         listOf(
                             ReportRange.THIS_MONTH to "This month",
                             ReportRange.LAST_MONTH to "Last month",
