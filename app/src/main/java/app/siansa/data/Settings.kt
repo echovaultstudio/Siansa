@@ -58,9 +58,26 @@ const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 const val DEFAULT_THEME_COLOURS = "SIANSA"
 const val DEFAULT_THEME_SELECTION = "THEME"
 const val DEFAULT_SURFACE_COLOUR = "GREY"
-/** How far the boxes stand out from the background: 0 (barely) to 10; 2 is the look before it could be set. */
+/** How far the boxes stand out from the background: 0 (barely) to 10; [SCHEME_BOX_LIGHT] is as the colour scheme has them. */
 val BOX_LIGHT = 0..10
-const val DEFAULT_BOX_LIGHT = 2
+const val SCHEME_BOX_LIGHT = 2
+
+/**
+ * The page and the boxes as an install starts with them, until they're set. Which one it started with is kept with its
+ * settings ([SettingsRepository]), so a change here is for new installs: a phone that has Siansa already keeps the look it
+ * has, and a restored backup brings back the look it was made with.
+ */
+enum class StartColours(val pureBlack: Boolean, val boxLight: Int) {
+    /** The TV app, and every phone from before there was another: grey pages when dark, the boxes as the scheme has them. */
+    GREY(pureBlack = false, boxLight = SCHEME_BOX_LIGHT),
+    /** A new install on a phone: black pages when dark, with boxes that barely stand out. */
+    BLACK(pureBlack = true, boxLight = 0);
+
+    companion object {
+        /** The one kept as [saved]; with none kept, it's from before there was another. */
+        fun of(saved: String?): StartColours = entries.firstOrNull { it.name == saved } ?: GREY
+    }
+}
 
 /**
  * The accent when none was saved: "Match theme", on a fresh install and for someone who picked their colours
@@ -353,7 +370,9 @@ data class AppSettings(
     /** Theme (issue #148): "AUTO", "LIGHT" or "DARK"; colours by name ("MONO", "OCEAN"…); pure black when dark. */
     val themeMode: String = "AUTO",
     val themeColours: String = DEFAULT_THEME_COLOURS,
-    val pureBlack: Boolean = false,
+    /** What this install's page and boxes started as: what [pureBlack] and [boxLight] are until they're set, and go back to. */
+    val startColours: StartColours = StartColours.BLACK,
+    val pureBlack: Boolean = startColours.pureBlack,
     /** The seed for "Your colour" (issue #148, step 2), as ARGB. */
     val themeSeed: Int = DEFAULT_THEME_SEED,
     /**
@@ -372,10 +391,11 @@ data class AppSettings(
      * The theme's other parts: the boxes' colour by
      * name ("MATCH", "GREY", "WARM", "COOL", "ACCENT"), how far they stand out from the background (0 to 10), whether
      * each has a thin outline, how strong the text is ("SOFT", "NORMAL", "STRONG"), and the colour of what's set now
-     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set.
+     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set, but for how far the boxes stand
+     * out, which goes by [startColours].
      */
     val boxColour: String = "MATCH",
-    val boxLight: Int = DEFAULT_BOX_LIGHT,
+    val boxLight: Int = startColours.boxLight,
     val boxOutline: Boolean = false,
     val textStrength: String = "NORMAL",
     val valueColour: String = "FROST",
@@ -583,6 +603,7 @@ private const val SEEDED = "seeded"
 private val COLOURS_BEFORE = listOf("home_card_look", "home_card_looks", "listen_colour", "on_this_day_mood", "on_this_day_picture")
 /** Where On this day's look was kept before its cog was every row's ([SettingsRepository]). */
 private val MEMORIES_BEFORE = listOf("on_this_day_style", "on_this_day_of", "on_this_day_artists", "on_this_day_play")
+private const val START_COLOURS = "start_colours"
 private const val PORTAL_ROWS = "home_portal_rows"
 private const val PORTAL_DAILY = "home_portal_daily"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
@@ -692,7 +713,19 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     private fun secret(key: String) = SecretBox.decrypt(prefs.getString(key, "") ?: "")
 
-    private fun load(): AppSettings = AppSettings(
+    /**
+     * What this install's colours started as. Settings with nothing in them yet are a new install's, or a login just
+     * added: a phone's start as [StartColours.BLACK], and that's kept with them here, before anything else is.
+     */
+    private fun startColours(): StartColours {
+        if (app.siansa.BuildConfig.TV_APP) return StartColours.GREY
+        if (prefs.all.isEmpty()) prefs.edit().putString(START_COLOURS, StartColours.BLACK.name).apply()
+        return StartColours.of(prefs.getString(START_COLOURS, null))
+    }
+
+    private fun load(): AppSettings = load(startColours())
+
+    private fun load(start: StartColours): AppSettings = AppSettings(
         sourceKind = SourceKind.parse(prefs.getString("source_kind", null)),
         navidromeUrl = prefs.getString("nd_url", "") ?: "",
         navidromeUser = prefs.getString("nd_user", "") ?: "",
@@ -827,7 +860,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         notices = app.siansa.mix.NoticePrefs.parse(prefs.getString("notices", null)),
         themeMode = prefs.getString("theme_mode", "AUTO") ?: "AUTO",
         themeColours = prefs.getString("theme_colours", null) ?: DEFAULT_THEME_COLOURS,
-        pureBlack = prefs.getBoolean("pure_black", false),
+        startColours = start,
+        pureBlack = prefs.getBoolean("pure_black", start.pureBlack),
         themeSeed = prefs.getInt("theme_seed", DEFAULT_THEME_SEED),
         pictureColour = prefs.getString("picture_colour", null) ?: "",
         pictureLetters = prefs.getString("picture_letters", null) ?: "",
@@ -835,7 +869,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         themeSelection = prefs.getString("theme_selection", null) ?: defaultSelectionFor(prefs.getString("theme_colours", null)),
         surfaceColour = prefs.getString("surface_colour", null) ?: DEFAULT_SURFACE_COLOUR,
         boxColour = prefs.getString("box_colour", null) ?: "MATCH",
-        boxLight = prefs.getInt("box_light", DEFAULT_BOX_LIGHT).coerceIn(BOX_LIGHT),
+        boxLight = prefs.getInt("box_light", start.boxLight).coerceIn(BOX_LIGHT),
         boxOutline = prefs.getBoolean("box_outline", false),
         textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
         valueColour = prefs.getString("value_colour", null) ?: "FROST",

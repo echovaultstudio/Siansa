@@ -15,7 +15,7 @@ in it changes.
 |---|---|
 | **Behind it** | A card: its colour (below). The bars: the page, blurred. Anything else: the box colour of the theme. |
 | **Dim** | A dark layer over the blur, strong enough that white text on it always reads (4.5 : 1 at least, 3 : 1 for big titles). *(lab)* |
-| **Edge** | A 1 dp line, white at 10 %. |
+| **Edge** | A 1 dp line, white at 13 % as Siansa comes. *(lab)* |
 | **Top light** | A 1 dp lighter line along the top edge only, white at 18 %. |
 | **Corner** | Card (16) for a card, banner, hero, box of settings or dialog body. Piece (8) for a tile, a small card, a cover. Round for a pill. Sheet (24) for a sheet's top corners. |
 | **Inside** | Page (16) to every edge. Medium (12) between a cover and its text. |

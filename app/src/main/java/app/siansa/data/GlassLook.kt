@@ -17,7 +17,7 @@ data class GlassLook(
     /** Every box, tile, pill and chip: glass, or the theme's solid colours. */
     val pills: PillStyle = PillStyle.GLASS,
     /** The colour at the top of pages with no picture of their own (Home, Your Library, Search, Settings). */
-    val pageTop: PageTop = PageTop.SONG,
+    val pageTop: PageTop = PageTop.NONE,
     /** Whether an artist's picture carries its colour on down the page under it. */
     val artistCarry: Boolean = true,
     /** What's behind now playing, and how much of it, 0 to 100. */
@@ -55,8 +55,8 @@ data class GlassLook(
     companion object {
         const val BLUR = 30
         const val STRENGTH = 100
-        const val CORNER = 100
-        const val EDGE = 10
+        const val CORNER = 50
+        const val EDGE = 45
         const val PLAY = 50
         /** Now playing's background as it comes: readable under white words with any cover. */
         const val PLAYING_AMOUNT = 50
@@ -86,7 +86,7 @@ data class GlassLook(
             return GlassLook(
                 blur, strength, corner, edge, play, style, font,
                 pills = parts.getOrNull(7)?.let { PillStyle.entries.getOrNull(it) } ?: PillStyle.GLASS,
-                pageTop = parts.getOrNull(8)?.let { PageTop.entries.getOrNull(it) } ?: PageTop.SONG,
+                pageTop = parts.getOrNull(8)?.let { PageTop.entries.getOrNull(it) } ?: PageTop.NONE,
                 artistCarry = parts.getOrNull(9)?.let { it != 0 } ?: true,
                 playingBackground = parts.getOrNull(10)?.let { PlayingBackground.entries.getOrNull(it) } ?: PlayingBackground.BLUR,
                 playingAmount = parts.getOrNull(11)?.coerceIn(0, 100) ?: PLAYING_AMOUNT,

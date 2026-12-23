@@ -184,12 +184,12 @@ private const val BOX_ACCENT_LIGHT = 0.32f
 
 /**
  * [this] with its boxes (the containers, lowest to highest) in [boxes]' tint and [light] steps from the background
- * ([app.siansa.data.DEFAULT_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
+ * ([app.siansa.data.SCHEME_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
  * brings the boxes back into view.
  */
 internal fun ColorScheme.withBoxes(boxes: BoxColour, light: Int, dark: Boolean, accent: Color): ColorScheme {
-    if (boxes == BoxColour.MATCH && light == app.siansa.data.DEFAULT_BOX_LIGHT) return this
-    val step = (light - app.siansa.data.DEFAULT_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
+    if (boxes == BoxColour.MATCH && light == app.siansa.data.SCHEME_BOX_LIGHT) return this
+    val step = (light - app.siansa.data.SCHEME_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
     fun box(c: Color): Color {
         val (h, s, l) = hslOf(c)
         val (hue, sat) = when (boxes) {
@@ -335,7 +335,7 @@ fun sliderColours(): androidx.compose.material3.SliderColors = androidx.compose.
 val ProgressTrack: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
-/** The chosen theme; a fresh install's is Mono with the Amber accent (issue #728). */
+/** The chosen theme; with nothing chosen, Siansa's own scheme as it is. What an install starts with is in its settings ([themeChoiceOf]). */
 data class ThemeChoice(
     val mode: ThemeMode = ThemeMode.AUTO,
     val colours: ThemeColours = ThemeColours.DEFAULT,
@@ -348,7 +348,7 @@ data class ThemeChoice(
     val surfaces: SurfaceColour = SurfaceColour.GREY,
     /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline. */
     val boxes: BoxColour = BoxColour.MATCH,
-    val boxLight: Int = app.siansa.data.DEFAULT_BOX_LIGHT,
+    val boxLight: Int = app.siansa.data.SCHEME_BOX_LIGHT,
     val outline: Boolean = false,
     val text: TextStrength = TextStrength.NORMAL,
     val values: ValueColour = ValueColour.FROST,

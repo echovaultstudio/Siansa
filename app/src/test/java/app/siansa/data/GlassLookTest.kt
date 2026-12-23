@@ -20,7 +20,7 @@ class GlassLookTest {
     }
 
     @Test fun `Siansa's own look is the one tuned on a phone`() {
-        assertEquals(GlassLook(blur = 30, strength = 100, corner = 100, edge = 10, play = 50, playStyle = PlayStyle.SOLID, font = GlassFont.ORIGINAL), GlassLook.Default)
+        assertEquals(GlassLook(blur = 30, strength = 100, corner = 50, edge = 45, play = 50, playStyle = PlayStyle.SOLID, font = GlassFont.ORIGINAL, pills = PillStyle.GLASS, pageTop = PageTop.NONE), GlassLook.Default)
     }
 
     @Test fun `a look kept before there were fonts, or with one that doesn't exist, takes Siansa's own font`() {
@@ -79,14 +79,14 @@ class GlassLookTest {
     @Test fun `a look kept before the newer choices takes Siansa's own for them`() {
         val old = GlassLook.parse("10,20,30,40,50,1,2")
         assertEquals(PillStyle.GLASS, old.pills)
-        assertEquals(PageTop.SONG, old.pageTop)
+        assertEquals(PageTop.NONE, old.pageTop)
         assertEquals(true, old.artistCarry)
         assertEquals(PlayingBackground.BLUR, old.playingBackground)
         assertEquals(GlassLook.PLAYING_AMOUNT, old.playingAmount)
     }
 
     @Test fun `the newer choices are kept and read back`() {
-        val look = GlassLook(pills = PillStyle.SOLID, pageTop = PageTop.NONE, artistCarry = false, playingBackground = PlayingBackground.GLOW, playingAmount = 80)
+        val look = GlassLook(pills = PillStyle.SOLID, pageTop = PageTop.SONG, artistCarry = false, playingBackground = PlayingBackground.GLOW, playingAmount = 80)
         assertEquals(look, GlassLook.parse(look.format()))
         assertEquals(PlayingBackground.BLUR, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,9,50").playingBackground)
         assertEquals(100, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,0,400").playingAmount)

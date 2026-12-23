@@ -369,11 +369,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // The theme in parts: on pure black, the boxes as they come (all but gone), then brighter
-            // with an outline, then with a touch of the accent and strong text.
+            // The theme in parts: on pure black, the boxes as a new install has them, as the scheme has them (all but gone),
+            // then brighter with an outline, then with a touch of the accent and strong text.
             Scene("theme_boxes_on_black") {
                 Column {
                     listOf(
+                        app.siansa.ui.themeChoiceOf(AppSettings()).copy(mode = app.siansa.ui.ThemeMode.DARK),
                         app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true),
                         app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxLight = 8, outline = true),
                         app.siansa.ui.ThemeChoice(mode = app.siansa.ui.ThemeMode.DARK, pureBlack = true, boxes = app.siansa.ui.BoxColour.ACCENT, boxLight = 6, text = app.siansa.ui.TextStrength.STRONG, values = app.siansa.ui.ValueColour.ACCENT),

@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.data.DatabasePart
+import app.siansa.data.PageTop
 import app.siansa.data.SettingsRepository
 import app.siansa.playback.CrossfadeMode
 import app.siansa.playback.LoudnessSource
@@ -92,9 +93,15 @@ class AppTourTest {
         try {
             step("home") {
                 tab("Home")
-                // The colour at the page's top (the Design lab's Page tops), there unless it's set to None.
-                compose.onAllNodesWithTag("pageTopWash").onFirst().assertExists()
                 shot("01-home")
+                // The colour at the page's top (the Design lab's Page tops): none on a new install, there once it's picked.
+                if (compose.onAllNodesWithTag("pageTopWash").fetchSemanticsNodes().isNotEmpty()) problems += "home: a colour at its top on a new install"
+                val look = graph.settings.current.glassLook
+                graph.settings.setGlassLook(look.copy(pageTop = PageTop.SONG))
+                idle()
+                compose.onAllNodesWithTag("pageTopWash").onFirst().assertExists()
+                graph.settings.setGlassLook(look)
+                idle()
             }
             step("source filter") {
                 tab("Home")
