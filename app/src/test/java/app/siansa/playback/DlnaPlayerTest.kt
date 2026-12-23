@@ -121,6 +121,35 @@ class DlnaPlayerTest {
         assertEquals(server.name, listOf("load 79", "play", "load 95", "play", "load 153", "play"), speaker.asked)
     }
 
+    /** Picked faster than the device answers: it isn't sent, or started, the ones in between. */
+    @Test fun onlyTheNewestOfSeveralJumpsIsSent() = onEveryServer { server, speaker ->
+        val player = playing(server, speaker)
+        player.seekTo(79_000)
+        player.seekTo(95_000)
+        player.seekTo(153_000)
+        pass(4_000)
+        assertEquals(server.name, listOf("load 153", "play"), speaker.asked)
+        assertAt(server.name, speaker.songPlace, player)
+        speaker.asked.clear()
+        player.seekToNextMediaItem()
+        pass(30)
+        player.seekToNextMediaItem()
+        pass(4_000)
+        assertEquals("${server.name}: the song skipped over isn't started", listOf("load 0", "load 0", "play"), speaker.asked)
+        assertEquals(server.name, 2, player.currentMediaItemIndex)
+        assertAt(server.name, speaker.songPlace, player)
+        // In a file the first is on its way already: the last one follows it, not the one in between.
+        forget()
+        val other = TestSpeaker(now, LENGTH)
+        val files = playing(server, other, "mp3")
+        files.seekTo(79_000)
+        files.seekTo(95_000)
+        files.seekTo(153_000)
+        pass(6_000)
+        assertEquals(server.name, listOf("jump 79", "jump 153"), other.asked)
+        assertAt(server.name, other.songPlace, files)
+    }
+
     @Test fun aJumpBackToTheStartPlaysTheWholeSong() = onEveryServer { server, speaker ->
         val player = playing(server, speaker)
         player.seekTo(79_000)
@@ -333,7 +362,8 @@ class DlnaPlayerTest {
                 assertEquals(what, 79_000, player.currentPosition)
                 assertFalse(what, player.isPlaying)
                 assertNotEquals("$what: still quiet", "PLAYING", speaker.state)
-                if (type == "flac") assertEquals("$what: nothing sent while paused", listOf("pause"), speaker.asked)
+                // One the server starts there is only sent when it plays on; in a file the device goes there already.
+                assertEquals(what, if (type == "flac") listOf("pause") else listOf("pause", "jump 79"), speaker.asked)
                 player.play()
                 pass(8_000)
                 assertTrue(what, player.isPlaying)

@@ -214,7 +214,8 @@ class DlnaPlayer(
             // One the server converts as it plays is started from there by the server: asked to jump in it, a device takes
             // no notice (Navidrome has no way to send it from there while it converts), or goes back to its start (#901).
             inSong && loadedIndex == index && !serverStarts(currentUrl) -> jumpOnDevice()
-            // Paused: it's loaded from there when it plays on, so the device stays quiet until then.
+            // Paused: it's loaded from there when it plays on, so the device stays quiet until then. (In a file of its own the
+            // device goes there while paused, and stays paused.)
             inSong && !playWhenReady -> { loadedIndex = -1; start = null }
             else -> { index = target; load(play = playWhenReady) }
         }
@@ -381,9 +382,11 @@ class DlnaPlayer(
         // A new song replaces what the device had queued after the old one.
         sentNext = null
         send("Load") {
-            // Another song or place was picked before this one's turn came.
+            // Another song or place was picked before this one's turn came, or while the device or the server answered: the
+            // newest does the rest, so the device doesn't start this one first.
             if (turn != loads) return@send
             val stream = streamFor(item, startAt)
+            if (turn != loads) return@send
             val before = currentUrl
             currentUrl = stream.url
             startsAtMs = stream.startsAtMs
@@ -395,9 +398,11 @@ class DlnaPlayer(
             try {
                 // Some devices refuse a new song while one plays.
                 if (stopFirst) runCatching { transport("Stop", "InstanceID" to "0") }
+                if (turn != loads) return@send
                 transport("SetAVTransportURI", "InstanceID" to "0", "CurrentURI" to stream.url, "CurrentURIMetaData" to stream.metadata)
                 // Many devices don't take a place before the song plays: it's asked for again then.
                 if (by == DlnaStart.By.DEVICE) runCatching { seekDevice(startAt) }
+                if (turn != loads) return@send
                 if (play) transport("Play", "InstanceID" to "0", "Speed" to "1")
             } catch (e: IOException) {
                 val why = "it refused the song (${e.message})"
