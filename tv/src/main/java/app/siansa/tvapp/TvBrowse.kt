@@ -474,11 +474,11 @@ fun TvArtist(id: String) {
 }
 
 /**
- * What Play and Shuffle play on an artist's page: the songs on their releases, or the server's top songs of theirs when
+ * What Play and Shuffle play on an artist's page: all their songs in the library, or the server's top songs of theirs when
  * the library has none (an artist opened from similar artists), as before top songs left the page (issue #1685).
  */
 private suspend fun artistSongs(graph: app.siansa.AppGraph, artist: Artist): List<Song> =
-    graph.library.releaseSongsOf(artist).ifEmpty {
+    graph.library.allSongsOf(artist).ifEmpty {
         runCatching { graph.source.topSongs(artist.name, TOP_SONGS) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Tv", "Top songs of ${artist.name}: ${it.message}") }
             .getOrDefault(emptyList())

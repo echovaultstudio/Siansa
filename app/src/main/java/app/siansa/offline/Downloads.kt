@@ -444,7 +444,7 @@ class Downloads(
     private suspend fun songsOf(item: OfflineItem): List<Song> = when (item.kind) {
         OfflineKind.ALBUM -> library.album(item.id)?.let { library.songsOf(it) }.orEmpty().ifEmpty { subsonic.album(item.id).songs }
         OfflineKind.PLAYLIST -> library.keepSyncedSongs(playlistSongs?.invoke(item.id) ?: subsonic.playlist(item.id).songs, "downloads")
-        OfflineKind.ARTIST -> library.artist(item.id)?.let { library.songsToKeepOf(it) }.orEmpty()
+        OfflineKind.ARTIST -> library.artist(item.id)?.let { library.allSongsOf(it) }.orEmpty()
         OfflineKind.LIKED -> runCatching { subsonic.starredSongs() }
             .map { list ->
                 val local = library.songs(list.map { it.id }).associateBy { it.id }

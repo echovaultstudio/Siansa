@@ -90,7 +90,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-/** An artist's page: their own [albums], the [songs] on those, and [others] they appear on as the server lists them (beta testers #34). */
+/** An artist's page: their own [albums], all their [songs], and [others] they appear on as the server lists them (beta testers #34). */
 private data class ArtistPage(val artist: Artist, val albums: List<Album>, val songs: List<Song>, val others: List<Album> = emptyList())
 
 /**
@@ -100,7 +100,7 @@ private data class ArtistPage(val artist: Artist, val albums: List<Album>, val s
  */
 private suspend fun artistPage(graph: app.siansa.AppGraph, id: String): ArtistPage {
     val local = graph.library.artist(id)
-    if (local != null) return ArtistPage(local, graph.library.albumsOf(local), graph.library.releaseSongsOf(local))
+    if (local != null) return ArtistPage(local, graph.library.albumsOf(local), graph.library.allSongsOf(local))
     val remote = graph.source.artist(id)
     val albums = graph.library.keepSyncedAlbums(remote.albums, "Artist page")
     val (own, others) = splitOwnAlbums(remote.artist, albums)
@@ -200,7 +200,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     }
     val p = page.valueOrNull()
     val artistInfo = info.valueOrNull()
-    // What Play and Shuffle play: the songs on their releases, or with no releases of their own, the songs they're credited on.
+    // What Play and Shuffle play: all their songs, or with no releases of their own, the songs they're credited on.
     val playable = p?.let { if (it.albums.isEmpty()) credited.valueOrNull().orEmpty() else it.songs }.orEmpty()
     // The line under the name on the picture.
     val about = p?.let { aboutArtist(it.albums.size, playable.size, others.valueOrNull()?.size) }.orEmpty()
@@ -361,8 +361,8 @@ private fun ArtistContent(nav: NavController, id: String) {
                             details = about,
                             cover = artistCover ?: "ar-${p.artist.id}",
                             pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
-                            // Their own releases download as the artist, so a refresh brings new ones. Credited songs alone
-                            // download one by one: the artist's item holds only their own releases.
+                            // An artist with releases downloads as the artist, so a refresh brings new songs. Credited songs alone
+                            // download one by one.
                             offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
                             songs = playable,
                             onDismiss = { sheet = false },
