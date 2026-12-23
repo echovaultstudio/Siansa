@@ -48,7 +48,7 @@ listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else the list's; it's grey only when every cover in the list is. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
 | **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
 | **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
 | **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
