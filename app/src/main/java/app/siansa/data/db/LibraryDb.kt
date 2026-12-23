@@ -501,13 +501,14 @@ abstract class LibraryDatabase : RoomDatabase() {
         val ADD_ALBUM_CREDITS = object : androidx.room.migration.Migration(6, 7) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `album_credits` (`who` TEXT NOT NULL, `albumId` TEXT NOT NULL, PRIMARY KEY(`who`, `albumId`))")
-                val add = db.compileStatement("INSERT OR IGNORE INTO `album_credits` (`who`, `albumId`) VALUES (?, ?)")
-                db.query("SELECT DISTINCT `albumId`, `artist`, `credits` FROM `songs` WHERE `albumId` IS NOT NULL").use { songs ->
-                    while (songs.moveToNext()) {
-                        for (who in creditedAs(songs.getString(1), Credits.decode(songs.getString(2)))) {
-                            add.bindString(1, who)
+                db.compileStatement("INSERT OR IGNORE INTO `album_credits` (`who`, `albumId`) VALUES (?, ?)").use { add ->
+                    db.query("SELECT DISTINCT `albumId`, `artist`, `credits` FROM `songs` WHERE `albumId` IS NOT NULL").use { songs ->
+                        while (songs.moveToNext()) {
                             add.bindString(2, songs.getString(0))
-                            add.executeInsert()
+                            for (who in creditedAs(songs.getString(1), Credits.decode(songs.getString(2)))) {
+                                add.bindString(1, who)
+                                add.executeInsert()
+                            }
                         }
                     }
                 }

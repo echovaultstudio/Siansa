@@ -152,7 +152,8 @@ fun HeroPage(
         var pinnedPx by remember { mutableIntStateOf(0) }
         // The name and the line under it, as one block, rest this far above the picture's foot.
         var wordsHeight by remember { mutableIntStateOf(0) }
-        val nameTop = heroPx - wordsHeight - with(density) { Space.Medium.toPx() } - scrolledPx
+        val restsAt = heroPx - with(density) { Space.Medium.toPx() } - scrolledPx
+        val nameTop = restsAt - wordsHeight
         val barStep = if (nameHeight == 0) 0f else GlassBar.step(nameTop, nameHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() })
         // The wash runs out below the tabs when they're pinned under the bar.
         val washPx = statusPx + barPx + (if (pinned != null) pinnedPx else 0) + with(density) { GlassBar.TAIL.toPx() }
@@ -192,7 +193,9 @@ fun HeroPage(
                 .padding(start = Space.Page, end = Space.Page)
                 .onSizeChanged { wordsHeight = it.height }
                 .graphicsLayer {
-                    translationY = nameTop
+                    // By its height in this very frame: by the height it had in the last one, the name was too low for a
+                    // frame when it came, and jumped.
+                    translationY = restsAt - size.height
                     alpha = if (nameHeight == 0) 0f else GlassBar.pageTitle(barStep)
                 },
             horizontalAlignment = Alignment.CenterHorizontally,

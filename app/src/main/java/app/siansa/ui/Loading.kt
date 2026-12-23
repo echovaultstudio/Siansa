@@ -54,10 +54,14 @@ fun <T> loadState(key: Any?, block: suspend () -> T): State<Load<T>> =
  * ([app.siansa.data.ShownPages]), there in the first frame, and what [block] reads takes its place. It's read again when
  * [key] changes. A read that fails leaves what the page shows.
  */
+@Composable
+fun <T> pageState(page: String, part: String, key: Any? = null, block: suspend () -> T): State<Load<T>> =
+    shownState(LocalGraph.current.shownPages, page, part, key, block)
+
+/** [pageState], from what's kept in [shown]. */
 @android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
-fun <T> pageState(page: String, part: String, key: Any? = null, block: suspend () -> T): State<Load<T>> {
-    val shown = LocalGraph.current.shownPages
+internal fun <T> shownState(shown: app.siansa.data.ShownPages, page: String, part: String, key: Any?, block: suspend () -> T): State<Load<T>> {
     @Suppress("UNCHECKED_CAST")
     val first = remember<Load<T>>(page, part) { shown.of<Any>(page, part)?.let { Load.Ok(it as T) } ?: Load.Loading }
     return produceState(first, page, part, key) {

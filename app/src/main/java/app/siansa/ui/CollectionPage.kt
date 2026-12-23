@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -742,7 +743,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (avatarCover != null) {
-                    Cover(avatarCover, 80, Modifier.size(26.dp), CircleShape)
+                    Cover(avatarCover, 80, Modifier.size(BYLINE_AVATAR), CircleShape)
                     Spacer(Modifier.width(Space.Small))
                 }
                 Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
@@ -763,6 +764,18 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
             textAlign = headAlign(),
             modifier = Modifier.testTag("collectionDetails"),
         )
+    }
+}
+
+/** The artist's photo before their name in [CollectionByline]. */
+private val BYLINE_AVATAR = 26.dp
+
+/** The room a [CollectionByline] with an artist and a line of details takes, while what it says isn't known. */
+@Composable
+internal fun CollectionBylineRoom() {
+    Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Spacer(Modifier.height(BYLINE_AVATAR))
+        Text("", style = TextStyles.Detail)
     }
 }
 

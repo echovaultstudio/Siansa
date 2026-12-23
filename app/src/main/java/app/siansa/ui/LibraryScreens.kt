@@ -141,7 +141,11 @@ fun LikedScreen(nav: NavController) {
     val heard by loadState("heard-at" to saved) { lastHeard(graph) }
     val loaded by pageState("liked", "songs", changes to saved) { likedSongs(graph) }
     val songs = when (val l = loaded) {
-        is Load.Ok -> Load.Ok(sortSongs(l.value, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+        is Load.Ok -> {
+            // Right from the first frame: what the page showed last, with the hearts changed since.
+            val liked = remember(l, changes) { graph.favorites.mergeLiked(l.value) }
+            Load.Ok(sortSongs(liked, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+        }
         else -> l
     }
     val heart = LikedGradient
@@ -417,7 +421,8 @@ fun AlbumScreen(nav: NavController, id: String) {
             if (album == null && detail !is Load.Err) Box(m) else BigCover(album?.coverArt, album?.coverArt ?: standIn, m.then(held), glassPieceShape)
         },
         header = {
-            if (album != null) {
+            // Its lines have their room before they're known, so the buttons under them stay where they are.
+            if (album == null) CollectionBylineRoom() else {
                 CollectionByline(
                     album.artist,
                     head.valueOrNull()?.artistCover,
@@ -453,7 +458,7 @@ fun AlbumScreen(nav: NavController, id: String) {
 }
 
 /** An album and its artist's photo: what the top of its page shows, there before its songs have been read. */
-private class AlbumHead(val album: Album, val artistCover: String?)
+private data class AlbumHead(val album: Album, val artistCover: String?)
 
 /** A page's cover at its full size; nothing yet while what it's of isn't [known], where the note of a missing cover flashed. */
 @Composable

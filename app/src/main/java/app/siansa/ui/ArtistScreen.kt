@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -119,13 +120,6 @@ private suspend fun artistPage(graph: app.siansa.AppGraph, id: String): ArtistPa
 private suspend fun ownAndOthers(graph: app.siansa.AppGraph, remote: app.siansa.data.ArtistDetail): Pair<List<Album>, List<Album>> =
     splitOwnAlbums(remote.artist, graph.library.keepSyncedAlbums(remote.albums, "Artist page"))
 
-/** Every album [page]'s artist appears on: those the server lists ([listed]) and those the library's songs credit them on, newest first. */
-private suspend fun appearsOnOf(graph: app.siansa.AppGraph, page: ArtistPage, listed: List<Album> = page.others): List<Album> =
-    (listed + graph.library.appearsOn(page.artist))
-        .distinctBy { it.id }
-        .filterNot { album -> page.albums.any { it.id == album.id } }
-        .sortedWith(compareByDescending<Album> { it.year ?: 0 }.thenBy { app.siansa.data.normalizeKey(it.name) })
-
 /**
  * The albums the server lists [page]'s artist on, for one the phone knows only by its songs: it also lists albums those
  * don't credit them on (a producer, a remixer). Nothing when the server can't be reached: the page is there without it.
@@ -140,6 +134,25 @@ private suspend fun listedOnServer(graph: app.siansa.AppGraph, page: ArtistPage)
         AppLog.d("Artist", "The server's albums for ${page.artist.name} not read: ${e.message}")
         emptyList()
     }
+}
+
+/**
+ * Every album by others the artist of [route]'s [page] appears on, newest first; null until it's known. Those the
+ * library's songs credit them on show first, then with what the server lists besides ([listedOnServer]).
+ */
+@Composable
+private fun rememberAppearsOn(route: String, page: Load<ArtistPage>): List<Album>? {
+    val graph = LocalGraph.current
+    val now by rememberUpdatedState(page)
+    val albums by produceState<List<Album>?>(graph.shownPages.of(route, "others"), route) {
+        val loaded = snapshotFlow { now.valueOrNull() }.filterNotNull().first()
+        val here = graph.library.appearsOn(loaded.artist)
+        fun newestFirst(all: List<Album>) = all.distinctBy { it.id }.filterNot { album -> loaded.albums.any { it.id == album.id } }
+            .sortedWith(compareByDescending<Album> { it.year ?: 0 }.thenBy { app.siansa.data.normalizeKey(it.name) })
+        if (value == null) value = newestFirst(loaded.others + here)
+        value = newestFirst(listedOnServer(graph, loaded) + here).also { graph.shownPages.keep(route, "others", it) }
+    }
+    return albums
 }
 
 // Shorter than it first was (too much empty space above the songs), then a little taller again
@@ -221,13 +234,8 @@ private fun ArtistContent(nav: NavController, id: String) {
         }
     }
     LaunchedEffect(top) { top?.let { graph.shownPages.keep(route, "top", it) } }
-    // Albums by others they're credited on (Appears on), started with the page: those the phone knows of first, then what
-    // the server lists besides.
-    val others by produceState<List<Album>?>(graph.shownPages.of(route, "others"), id) {
-        val loaded = thePage()
-        if (value == null) value = appearsOnOf(graph, loaded)
-        value = appearsOnOf(graph, loaded, listedOnServer(graph, loaded)).also { graph.shownPages.keep(route, "others", it) }
-    }
+    // Albums by others they're credited on (Appears on), started with the page.
+    val others = rememberAppearsOn(route, page)
     val gridState = rememberLazyGridState()
     val scrolled by remember {
         derivedStateOf { if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset.toFloat() else 100_000f }
@@ -563,12 +571,13 @@ private fun AppearsOnTitle(onClick: () -> Unit) {
 @Composable
 fun AppearsOnScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
-    val page by pageState("artist/$id/appears-on", "page") {
-        val artist = artistPage(graph, id)
-        artist.artist to appearsOnOf(graph, artist, listedOnServer(graph, artist))
-    }
-    Screen(title = pageTitle(page.valueOrNull()?.first?.name?.let { "$it appears on" }, page, "Appears on"), nav = nav) { padding ->
-        LoadBox(page, Modifier.padding(padding)) { (_, albums) ->
+    // The artist's page has it all already, coming from there.
+    val route = "artist/$id"
+    val page by pageState(route, "page") { artistPage(graph, id) }
+    val others = rememberAppearsOn(route, page)
+    val shown: Load<List<Album>> = others?.let { Load.Ok(it) } ?: page as? Load.Err ?: Load.Loading
+    Screen(title = pageTitle(page.valueOrNull()?.artist?.name?.let { "$it appears on" }, page, "Appears on"), nav = nav) { padding ->
+        LoadBox(shown, Modifier.padding(padding)) { albums ->
           Box {
             if (albums.isEmpty()) {
                 Text(
