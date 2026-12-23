@@ -191,7 +191,7 @@ private fun playSongs(graph: app.siansa.AppGraph, songs: List<Song>, song: Song)
  */
 @Composable
 internal fun ListCard(nav: NavController, card: PinnedCard, content: CardContent, open: () -> Unit) {
-    ListShelf(card.title, rememberCoverRowActions(nav, card, content).take(CoverRows.ON_HOME), open)
+    ListShelf(card.title, rememberCoverRowActions(nav, card, content), open)
 }
 
 /** Every row of a card, one under the other: the page of a card of books or episodes (issue #782). */
