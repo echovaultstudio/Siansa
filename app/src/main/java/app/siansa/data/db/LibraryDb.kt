@@ -11,10 +11,20 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import app.siansa.data.Credits
+import app.siansa.data.creditedAs
 
 /** A song as stored on the phone. [searchKey] is the normalised "title artist album" used by search. */
 /** Songs whose library is shown (issue #376): no album, or an album in a chosen library. */
 const val VISIBLE_SONG = " AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))"
+
+/**
+ * The songs an artist may be on ([LibraryDao.songsCrediting]). It ends in [VISIBLE_SONG] with a plus before albumId,
+ * which keeps SQLite from finding the songs through the albums shown: that would read every song in the library.
+ */
+const val SONGS_CREDITING = "SELECT * FROM songs WHERE (artistId = :artistId OR albumId IS NULL OR " +
+    "albumId IN (SELECT albumId FROM album_credits WHERE who IN (:who))) " +
+    "AND (+albumId IS NULL OR +albumId IN (SELECT id FROM albums WHERE visible = 1))"
 
 /** Artists with something in a shown library, or another user's (issue #376). */
 const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 1 AND artistId IS NOT NULL) OR id IN (SELECT artistId FROM songs WHERE artistId IS NOT NULL AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))) OR id IN (SELECT id FROM sources))"
@@ -83,6 +93,14 @@ data class AlbumEntity(
     /** Its record labels, each between two [LABEL_MARK]s ("‹A›‹B›"), so one can be matched whole (#558). */
     @androidx.room.ColumnInfo(defaultValue = "''") val labels: String = "",
 )
+
+/**
+ * Who the songs on album [albumId] credit: [who] is an artist's id, or a name in a song's artist text, normalised
+ * ([app.siansa.data.creditedAs]). The songs an artist is on are found through it: without it, every song in the library
+ * had to be read for each artist's page (issue #1839). Written and deleted with the songs, so it's never behind them.
+ */
+@Entity(tableName = "album_credits", primaryKeys = ["who", "albumId"])
+data class AlbumCreditEntity(val who: String, val albumId: String)
 
 /** What brackets each label in [AlbumEntity.labels]; a character no label has. */
 const val LABEL_MARK = "\u001F"
@@ -167,12 +185,23 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE (artistId = :artistId OR (artistId IS NULL AND artist = :name COLLATE NOCASE))" + VISIBLE_SONG)
     suspend fun songsOfArtist(artistId: String, name: String): List<SongEntity>
 
-    /** Songs whose artist is [artistId] or whose artist text contains [namePattern] (a LIKE pattern, escaped with '\\'). */
-    @Query(
-        "SELECT * FROM songs WHERE (artistId = :artistId OR artist LIKE :namePattern ESCAPE '\\' OR " +
-            "credits LIKE '%\"' || :artistId || '\"%')" + VISIBLE_SONG,
-    )
-    suspend fun songsCrediting(artistId: String, namePattern: String): List<SongEntity>
+    /**
+     * The songs that may credit an artist: those they're the main artist of ([artistId]), every song on the albums that
+     * credit them ([who]: their id, and their name normalised) and the songs on no album. Which of them do is for
+     * [app.siansa.data.isCredited] to say.
+     */
+    @Query(SONGS_CREDITING)
+    suspend fun songsCrediting(artistId: String, who: List<String>): List<SongEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun putAlbumCredits(credits: List<AlbumCreditEntity>)
+
+    @Query("DELETE FROM album_credits WHERE albumId IN (:albumIds)")
+    suspend fun deleteCreditsOfAlbums(albumIds: List<String>)
+
+    /** The credits of albums no song is on any more. */
+    @Query("DELETE FROM album_credits WHERE albumId NOT IN (SELECT albumId FROM songs WHERE albumId IS NOT NULL)")
+    suspend fun deleteUnusedCredits()
 
     @Query("SELECT * FROM songs WHERE genre = :genre COLLATE NOCASE" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit")
     suspend fun songsOfGenre(genre: String, limit: Int): List<SongEntity>
@@ -406,8 +435,11 @@ interface LibraryDao {
 }
 
 @Database(
-    entities = [SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class],
-    version = 6,
+    entities = [
+        SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class,
+        AlbumCreditEntity::class,
+    ],
+    version = 7,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -462,9 +494,29 @@ abstract class LibraryDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 7 keeps who is on which album ([AlbumCreditEntity]). It's made here from the songs on the phone, so it's
+         * there at once and nothing has to be synced again.
+         */
+        val ADD_ALBUM_CREDITS = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `album_credits` (`who` TEXT NOT NULL, `albumId` TEXT NOT NULL, PRIMARY KEY(`who`, `albumId`))")
+                val add = db.compileStatement("INSERT OR IGNORE INTO `album_credits` (`who`, `albumId`) VALUES (?, ?)")
+                db.query("SELECT DISTINCT `albumId`, `artist`, `credits` FROM `songs` WHERE `albumId` IS NOT NULL").use { songs ->
+                    while (songs.moveToNext()) {
+                        for (who in creditedAs(songs.getString(1), Credits.decode(songs.getString(2)))) {
+                            add.bindString(1, who)
+                            add.bindString(2, songs.getString(0))
+                            add.executeInsert()
+                        }
+                    }
+                }
+            }
+        }
+
         fun open(context: Context): LibraryDatabase =
             Room.databaseBuilder(context, LibraryDatabase::class.java, app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE))
-                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS)
+                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS)
                 // The library can always be synced again, so any other schema change simply starts fresh.
                 .fallbackToDestructiveMigration()
                 .build()
