@@ -53,8 +53,8 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun Modifier.tvFocusGroup(): Modifier {
-    if (!app.siansa.BuildConfig.TV_APP) return this
+fun Modifier.tvFocusGroup(tv: Boolean = app.siansa.BuildConfig.TV_APP): Modifier {
+    if (!tv) return this
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Plain, not state: where the focus is changes nothing on screen, so it mustn't redraw the page around the row.
@@ -64,7 +64,10 @@ fun Modifier.tvFocusGroup(): Modifier {
         .focusGroup()
         .onFocusChanged {
             row.inside = it.hasFocus && !it.isFocused
-            if (it.isFocused) scope.launch { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
+            // Posted, never run within the key press that brought the focus here: Compose (from 1.11) takes a row whose focus
+            // has moved on by then as one that couldn't take it, and goes past it to the next wide control. The scope's own
+            // dispatcher posts it on a TV but runs it at once under Compose's test rule, so the main one is named.
+            if (it.isFocused) scope.launch(kotlinx.coroutines.Dispatchers.Main) { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
         }
         // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
         // the chip found the row itself, which gave the focus straight back to the chip (issue #1707).
