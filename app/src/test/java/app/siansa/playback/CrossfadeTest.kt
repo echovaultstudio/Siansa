@@ -615,13 +615,15 @@ class ProfileStoreTest {
     /** Without a connection a downloaded song is levelled and blended as with one: its profile is kept with it. */
     @Test fun aDownloadedSongsProfileIsThereWithoutAConnection() = runBlocking {
         val downloads = HashMap<String, Pair<kotlinx.serialization.json.JsonObject, Long>>()
+        val none = HashSet<String>()
         fun started() = ProfileStore(
             { path -> asked += path; reply(path) }, { settings }, { time },
             kept = { ids -> ids.mapNotNull { downloads[it] } },
-            keep = { found, at -> found.forEach { (id, json) -> downloads[id] = json to at } },
+            keep = { found, at -> found.forEach { (id, json) -> if (json != null) downloads[id] = json to at else none += id } },
         )
         assertTrue(started().fetchToKeep(listOf("a", "unknown")))
         assertEquals(setOf("a"), downloads.keys)
+        assertEquals("Said of one it had nothing on", setOf("unknown"), none)
         // The next start: it's there at once, and asked for only once it's due.
         val online = started()
         assertEquals(setOf("a"), online.fetch(listOf("a")).keys)
