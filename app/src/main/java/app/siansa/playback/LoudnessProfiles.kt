@@ -246,7 +246,11 @@ object PluginProfiles {
         return body.arr("profiles").mapNotNull { p -> profile(p) }
     }
 
-    private fun profile(p: JsonObject): TrackProfile? {
+    /** Each song of an answer as it was answered, by its id: how a downloaded song's is kept. */
+    fun byId(body: JsonObject): Map<String, JsonObject> = body.arr("profiles").mapNotNull { p -> p.str("track_id")?.let { it to p } }.toMap()
+
+    /** One song's profile, from the answer about it. */
+    fun profile(p: JsonObject): TrackProfile? {
         val id = p.str("track_id") ?: return null
         return TrackProfile(
             trackId = id,

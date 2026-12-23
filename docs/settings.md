@@ -274,7 +274,9 @@ in your library now (the same switch is on the Time Machine page).
 ## Backup
 
 A backup file holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
-tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts).
+tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts). The
+plays in it are added to the ones on your phone, so an older backup takes none away; those that came from Siansa Beats
+aren't in it, as they come back from there.
 
 Each group's notes are behind the **i** beside its title.
 

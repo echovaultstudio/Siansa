@@ -1,10 +1,9 @@
 package app.siansa.ui
 
 import app.siansa.net.soundReady
-import app.siansa.data.Song
-import app.siansa.data.SongFactsCache
 import app.siansa.data.cover
 import app.siansa.data.toPlaylist
+import app.siansa.data.db.SongRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -18,8 +17,10 @@ import app.siansa.data.AlbumCategory
 import app.siansa.data.category
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 
@@ -32,42 +33,38 @@ private fun parseTime(text: String?): Long =
  */
 @Volatile private var lastRecent: Pair<String, List<Album>>? = null
 
-/** Your Library's songs (issue #497): an entry for each, and the song behind each entry, to play it. */
-internal class SongEntries(val entries: List<LibraryEntry>, val byKey: Map<String, Song>)
-
-/** Every song shown, as entries: when it was last heard and how often, from Siansa's history. */
-internal suspend fun songEntries(graph: app.siansa.AppGraph): SongEntries {
-    val list = graph.library.allSongs()
-    val heardAt = HashMap<String, Long>()
-    val plays = HashMap<String, Long>()
-    graph.history.all().forEach { e ->
-        if (e.skipped) return@forEach
-        heardAt.merge(e.id, e.at) { a, b -> maxOf(a, b) }
-        plays.merge(e.id, 1L) { a, b -> a + b }
+/**
+ * Every song shown as an entry of Your Library (issue #497): when it was last heard and how often, from Siansa's history
+ * and your server, which knows of plays in other apps and on other devices too.
+ */
+internal suspend fun songEntries(graph: app.siansa.AppGraph): List<LibraryEntry> = withContext(Dispatchers.Default) {
+    val heard = graph.history.bySong()
+    val entries = graph.library.songRows().map { song ->
+        val here = heard[song.id]
+        songEntry(song, maxOf(here?.heardAt ?: 0, song.playedAt), maxOf(here?.plays?.toLong() ?: 0, song.plays))
     }
-    val byKey = HashMap<String, Song>(list.size)
-    val entries = list.map { song ->
-        val key = "song-${song.id}"
-        byKey[key] = song
-        LibraryEntry(
-            key = key,
-            kind = LibraryKind.SONG,
-            title = song.title,
-            subtitle = "Song · ${song.artist}",
-            route = song.albumId?.let { "album/$it" } ?: "liked",
-            coverArt = song.cover,
-            recentAt = heardAt[song.id] ?: 0L,
-            addedAt = SongFactsCache[song.id]?.addedAt ?: 0L,
-            plays = plays[song.id] ?: 0L,
-            creator = song.artist,
-        )
-    }
+    graph.shownPages.keep(LIBRARY_PAGE, "songs", entries)
     AppLog.i("Library", "Songs: ${entries.size}")
-    return SongEntries(entries, byKey)
+    entries
 }
 
+private fun songEntry(song: SongRow, heardAt: Long, plays: Long) = LibraryEntry(
+    key = "song-${song.id}",
+    kind = LibraryKind.SONG,
+    title = song.title,
+    subtitle = "Song · ${song.artist}",
+    route = song.albumId?.let { "album/$it" } ?: "liked",
+    coverArt = song.coverArt ?: song.albumId?.let { "al-$it" },
+    recentAt = heardAt,
+    addedAt = song.addedAt,
+    plays = plays,
+    creator = song.artist,
+    song = song.id,
+)
+
+/** Your Library's entries but its songs, as the phone has them; put together away from the screen's thread. */
 internal suspend fun loadLibrary(graph: app.siansa.AppGraph, me: String): Load<LibraryData> = try {
-    Load.Ok(buildLibrary(graph, me))
+    Load.Ok(withContext(Dispatchers.Default) { buildLibrary(graph, me) }.also { graph.shownPages.keep(LIBRARY_PAGE, "entries", it) })
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -194,18 +191,17 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // And favourite artists the same way (issue #397).
     val favouriteArtists = graph.favouriteArtists.artists
 
-    // What you've played: Siansa's own history, and Navidrome's recently played albums (other apps too).
-    val history = graph.history.all()
-    val heard = runCatching { graph.library.songs(history.map { it.id }.distinct()) }.getOrDefault(emptyList()).associateBy { it.id }
+    // What you've played: the play history, and Navidrome's recently played albums (other apps too).
+    val history = graph.history.bySong()
     val albumRecent = HashMap<String, Long>()
     val artistRecent = HashMap<String, Long>()
     val artistPlays = HashMap<String, Long>()
-    history.forEach { ev ->
-        val song = heard[ev.id] ?: return@forEach
-        song.albumId?.let { albumRecent.merge(it, ev.at) { a, b -> maxOf(a, b) } }
+    runCatching { graph.library.songsBy(history.keys) }.getOrDefault(emptyList()).forEach { song ->
+        val played = history.getValue(song.id)
+        song.albumId?.let { albumRecent.merge(it, played.startedAt) { a, b -> maxOf(a, b) } }
         val artistKey = song.artistId ?: song.artist.lowercase()
-        artistRecent.merge(artistKey, ev.at) { a, b -> maxOf(a, b) }
-        if (!ev.skipped) artistPlays.merge(artistKey, 1L) { a, b -> a + b }
+        artistRecent.merge(artistKey, played.startedAt) { a, b -> maxOf(a, b) }
+        artistPlays.merge(artistKey, played.plays.toLong()) { a, b -> a + b }
     }
     val recentAlbums = lastRecent?.takeIf { it.first == me }?.second.orEmpty()
     graph.library.keepSyncedAlbums(recentAlbums, "Recently played").forEach { a ->

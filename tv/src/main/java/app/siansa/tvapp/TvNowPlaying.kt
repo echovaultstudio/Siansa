@@ -331,7 +331,7 @@ internal enum class Panel { NONE, QUEUE, LYRICS }
 private fun LyricsPanel(song: app.siansa.data.Song?, positionMs: () -> Long) {
     val graph = LocalGraph.current
     val lyrics by produceState<app.siansa.data.Lyrics?>(null, song?.id) {
-        value = song?.let { s -> runCatching { graph.source.lyrics(s) }.onFailure { AppLog.w("Tv", "Lyrics for ${s.id}: ${it.message}") }.getOrNull() }
+        song?.let { s -> runCatching { graph.downloadExtras.lyricsOf(s).collect { value = it } }.onFailure { AppLog.w("Tv", "Lyrics for ${s.id}: ${it.message}") } }
     }
     val lines = lyrics?.lines?.filter { it.text.isNotBlank() }.orEmpty()
     val synced = lyrics?.synced == true

@@ -155,7 +155,7 @@ class Backups(
         val stores = names.associateWith { app.getSharedPreferences(it, Context.MODE_PRIVATE).all }
         val files = app.filesDir.listFiles().orEmpty()
             .filter { it.isFile && BackupRules.includesFile(it.name) }
-            .associate { it.name to it.readText() }
+            .associate { it.name to it.readText() } + playHistories()
         val secrets = if (withSecrets) BackupRules.secretsOf(stores, open) else emptyMap()
         BackupRules.pack(stores, files, System.currentTimeMillis(), version(), secrets).also {
             // How many, never what: a password or a key is in no log.
@@ -163,6 +163,16 @@ class Backups(
                 if (withSecrets) ", ${secrets.values.sumOf { s -> s.size }} passwords and keys" else "")
         }
     }
+
+    /** Each login's play history, which is in a database on the phone and the file it used to be in a backup ([PlayHistory.export]). */
+    private suspend fun playHistories(): Map<String, String> = Users.ids(app).filter { PlayHistory.exists(app, it) }.mapNotNull { user ->
+        val history = PlayHistory(app, user)
+        try {
+            history.export()?.let { UserFiles.scoped(PlayHistory.OLD_FILE, user) to it }
+        } finally {
+            history.close()
+        }
+    }.toMap()
 
     suspend fun saveTo(uri: Uri) = withContext(Dispatchers.IO) {
         val text = create()
@@ -189,6 +199,11 @@ class Backups(
         // Only a backup that was locked brings passwords and keys ([withSecrets]): a file never has them, and one made
         // by hand to say it has mustn't be able to set a password or a key on this phone.
         val data = BackupRules.unpack(text).let { if (withSecrets) it else it.copy(secrets = emptyMap()) }
+        // The plays in the backup are added to the ones here when the app starts again, so an older backup takes none
+        // away. Those of another login don't stay beside them.
+        for (user in data.prefs.keys.filter { UserFiles.base(it) == "settings" }.map(UserFiles::userOf)) {
+            if (!sameLogin(data, user)) PlayHistory.empty(app, user) else kotlinx.coroutines.runBlocking { PlayHistory.settle(app, user) }
+        }
         val connections = app.getSharedPreferences(BackupRules.CONNECTIONS, Context.MODE_PRIVATE)
         // This phone's own link to Siansa Beats, set or not: put back as it is after the backup's settings are in.
         val ownLink = BackupRules.OWN_LINK.associateWith { connections.getString(it, null) }
@@ -233,6 +248,16 @@ class Backups(
         AppLog.i("Backup", "Restored a backup from ${Date(data.createdAt)}: ${data.prefs.size} settings stores, ${data.files.size} files" +
             if (data.secrets.isNotEmpty()) ", ${data.secrets.values.sumOf { it.size }} passwords and keys" else "")
         return RestoreResult(data.prefs.size, data.files.size, data.createdAt)
+    }
+
+    /** Whether [user] is on the same server under the same name in the backup [data] as on this phone now. */
+    private fun sameLogin(data: BackupData, user: Int): Boolean {
+        val name = UserFiles.scoped("settings", user)
+        val here = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val there = data.prefs[name].orEmpty()
+        fun same(key: String, plain: (String) -> String?): Boolean =
+            plain(here.getString(key, "").orEmpty()) == plain(there[key]?.let(BackupRules::decodeValue) as? String ?: "")
+        return same("nd_url", UserFiles::serverKey) && same("nd_user") { it.trim().lowercase() }
     }
 
     /**

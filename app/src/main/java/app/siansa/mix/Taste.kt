@@ -66,7 +66,7 @@ class Taste(private val graph: AppGraph) {
     private suspend fun build(hour: Int): TasteProfile = coroutineScope {
         val s = graph.settings.current
         val now = System.currentTimeMillis()
-        val history = graph.history.all()
+        val history = graph.history.lately()
         val sources = ArrayList<String>()
 
         val remote = async {

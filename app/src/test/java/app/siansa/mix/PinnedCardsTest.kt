@@ -3,6 +3,7 @@ package app.siansa.mix
 import app.siansa.data.ArtistRef
 import app.siansa.data.HomeSection
 import app.siansa.data.Song
+import app.siansa.data.SongPlayed
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -219,13 +220,10 @@ class PinnedCardsTest {
     private val today = LocalDate.of(2026, 10, 30)
     private fun at(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli() + 3_600_000
 
-    private fun event(id: String, day: LocalDate, skipped: Boolean = false) =
-        app.siansa.data.PlayEvent(id = id, title = "", artist = "", at = at(day), skipped = skipped)
-
     @Test fun playStatsTakeTheHigherCountAndTheLatestPlay() {
-        val history = listOf(
-            event("1", today.minusDays(2)), event("1", today.minusDays(5)), event("1", today.minusDays(1), skipped = true),
-            event("2", today.minusDays(3), skipped = true),
+        val history = mapOf(
+            "1" to SongPlayed(plays = 2, skips = 1, heardAt = at(today.minusDays(2)), startedAt = at(today.minusDays(1))),
+            "2" to SongPlayed(skips = 1, startedAt = at(today.minusDays(3))),
         )
         val server = mapOf("1" to ServerPlays(7, today.minusDays(10).toEpochDay()), "3" to ServerPlays(2, today.minusDays(40).toEpochDay()))
         val stats = playStats(history, server, zone)
@@ -244,7 +242,7 @@ class PinnedCardsTest {
         assertEquals(ServerPlays(13, day), ServerPlays.of(listOf(CountPoint(day - 5, 12), CountPoint(day, 13))))
         assertEquals(null, ServerPlays.of(emptyList()))
         // A song first seen today with plays long ago stays "not played lately".
-        val stats = playStats(emptyList(), mapOf("x" to ServerPlays.of(listOf(CountPoint(day, 30)))!!), zone)
+        val stats = playStats(emptyMap(), mapOf("x" to ServerPlays.of(listOf(CountPoint(day, 30)))!!), zone)
         assertTrue(rule(RuleField.PLAYED, RuleOp.NOT_WITHIN, "90").matches(SongSubject(song, null, stats["x"], today)))
         assertTrue(rule(RuleField.PLAYS, RuleOp.AT_LEAST, "30").matches(SongSubject(song, null, stats["x"], today)))
     }

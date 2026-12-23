@@ -224,7 +224,7 @@ private fun ArtistContent(nav: NavController, id: String) {
             // Only songs that name them first: a release of theirs can have others' songs too (a DJ mix).
             val own = graph.library.songsOf(loaded.artist)
             if (value == null && own.isNotEmpty()) {
-                val plays = graph.history.all().groupingBy { it.id }.eachCount()
+                val plays = graph.history.bySong().mapValues { it.value.plays }
                 value = quickTopSongs(own, plays)
                 AppLog.d("Artist", "Popular songs: none saved, showing ${value?.size} of the artist's own first")
             }
