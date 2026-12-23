@@ -110,6 +110,7 @@ import app.siansa.net.SourceKind
 import app.siansa.net.SubsonicApi
 import app.siansa.net.WebStationPictures
 import app.siansa.offline.BookDownloads
+import app.siansa.offline.DownloadExtras
 import app.siansa.offline.Downloads
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
@@ -152,6 +153,9 @@ import okhttp3.Protocol
 
 /** From the first news of songs until it's kept, so what a page read is written together. */
 private const val NEWS_PAUSE_MS = 10_000L
+
+/** From the app's start until what downloads lack is asked for. */
+private const val EXTRAS_PAUSE_MS = 45_000L
 
 /** Everything the app shares, created once in [SiansaApp]. */
 @OptIn(UnstableApi::class)
@@ -414,7 +418,11 @@ class AppGraph(val app: Application) {
     )
 
     /** Song loudness and fade shapes for levelling and crossfades (issue #60). */
-    val profiles = ProfileStore({ path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() })
+    val profiles = ProfileStore(
+        { path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() },
+        kept = { ids -> downloadExtras.measures(ids) },
+        keep = { found, at -> downloadExtras.keepMeasures(found, at) },
+    )
     /** The genres Siansa Beats hears and their songs, when it's there; the songs' tags otherwise. */
     val beatsGenres = BeatsGenres(
         // With Siansa Beats: unless its genres are switched off under its card (then the songs' tags).
@@ -541,6 +549,26 @@ class AppGraph(val app: Application) {
             sync.progress.map { it.phase }.distinctUntilChanged().collect { if (it == SyncPhase.DONE) guests.syncAll() }
         }
         guests.start()
+    }
+
+    /** What's kept beside downloaded songs, for without a connection: their lyrics, loudness, beats and keys. */
+    val downloadExtras: DownloadExtras = DownloadExtras(
+        library, kept, source,
+        downloaded = { downloads.songs },
+        lyricsOn = { settings.current.downloadLyrics },
+        mayFetch = { !connection.current.offline && downloads.mayFetch() },
+        measure = { ids -> profiles.fetchToKeep(ids) },
+        scope,
+    ).also { extras ->
+        downloads.extras = extras
+        // Songs downloaded before this, or while a service was away: once the start has settled.
+        scope.launch(CoroutineName("download-extras")) {
+            delay(EXTRAS_PAUSE_MS)
+            extras.catchUp("at the start")
+        }
+        scope.launch(CoroutineName("download-lyrics")) {
+            settings.state.map { it.downloadLyrics }.distinctUntilChanged().drop(1).collect { extras.catchUp(if (it) "lyrics turned on" else "lyrics turned off") }
+        }
     }
 
     val historyApi = HistoryApi(http)

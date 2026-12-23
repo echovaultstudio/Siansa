@@ -677,7 +677,7 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
     // Polled only while shown: made ready behind the cover, the lyrics read the position once and wait.
     val position by rememberPosition(polling = shown)
     // The lyrics now playing has loaded already ([given]): asked of the server once, not again here.
-    val own = if (given == null) loadState("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }.value else null
+    val own = if (given == null) rememberLyrics(song).value else null
     val lyrics = given ?: own ?: Load.Loading
     val colors = LyricsTextColors
     val close by rememberUpdatedState(onClose)

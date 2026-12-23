@@ -532,6 +532,12 @@ class LibraryRepository(context: Context) {
 
     suspend fun answer(kind: String, id: String): AnswerEntity? = dao.answer(kind, id)
     suspend fun answers(kind: AnswerKind): List<AnswerEntity> = dao.answers(kind.key)
+    suspend fun answers(kind: AnswerKind, ids: Collection<String>): List<AnswerEntity> = ids.distinct().chunked(CHUNK).flatMap { dao.answersAbout(kind.key, it) }
+
+    /** What answers of [kind] are kept about, those asked for [since] then. */
+    suspend fun answerIds(kind: AnswerKind, since: Long = 0): Set<String> = dao.answerIds(kind.key, since).toSet()
+    suspend fun deleteAnswers(kind: AnswerKind, ids: Collection<String>) = ids.chunked(CHUNK).forEach { dao.deleteAnswersAbout(kind.key, it) }
+    suspend fun deleteAnswers(kind: AnswerKind) = dao.deleteAnswers(kind.key)
     suspend fun putAnswers(answers: List<AnswerEntity>) = dao.putAnswers(answers)
 
     /** Answers nobody has asked for again since [before] go, but those that last as long as what they're about. */
@@ -710,7 +716,7 @@ class LibraryRepository(context: Context) {
         dao.putAlbums(albums.map { it.toEntity() })
         val listed = System.currentTimeMillis() - 2 * AnswerKind.ALBUM.freshMs // no longer new
         val said = albums.mapNotNull { album -> album.extra?.let { album.id to it } }
-        val before = said.map { it.first }.chunked(CHUNK).flatMap { dao.answersAbout(AnswerKind.ALBUM.key, it) }.associateBy { it.id }
+        val before = answers(AnswerKind.ALBUM, said.map { it.first }).associateBy { it.id }
         dao.putAnswers(
             said.map { (id, extra) ->
                 val kept = before[id]

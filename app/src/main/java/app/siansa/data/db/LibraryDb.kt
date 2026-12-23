@@ -531,8 +531,17 @@ interface LibraryDao {
     @Query("SELECT * FROM answers WHERE kind = :kind AND id IN (:ids)")
     suspend fun answersAbout(kind: String, ids: List<String>): List<AnswerEntity>
 
+    @Query("SELECT id FROM answers WHERE kind = :kind AND at >= :since")
+    suspend fun answerIds(kind: String, since: Long): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putAnswers(answers: List<AnswerEntity>)
+
+    @Query("DELETE FROM answers WHERE kind = :kind AND id IN (:ids)")
+    suspend fun deleteAnswersAbout(kind: String, ids: List<String>)
+
+    @Query("DELETE FROM answers WHERE kind = :kind")
+    suspend fun deleteAnswers(kind: String)
 
     @Query("DELETE FROM answers WHERE kind = :kind AND id = :id")
     suspend fun deleteAnswer(kind: String, id: String)
