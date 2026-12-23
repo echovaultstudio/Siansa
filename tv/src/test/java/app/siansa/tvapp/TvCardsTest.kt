@@ -5,6 +5,7 @@ import app.siansa.data.CoverGridSize
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeRow
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureColours
 import app.siansa.mix.CardContents
 import app.siansa.mix.CardLook
 import app.siansa.mix.CardRow
@@ -47,6 +48,7 @@ class TvCardsTest {
         assertEquals("Your card · Hidden", cardSummary(mine.copy(shown = false)))
         assertEquals("Your card · Shown · Grid 4×2 · no title",
             cardSummary(mine.copy(row = CardRow(HomeLook.COVER_GRID, title = false, columns = 4, rows = 2))))
+        assertEquals("Your card · Shown · Tiles · its own colour: Mood", cardSummary(mine.copy(row = CardRow(HomeLook.TILES).withColour(PictureColours.MOOD))))
         // A card's carousel or banner isn't drawn on the TV: Tiles.
         assertEquals("Your card · Shown · Tiles", cardSummary(mine.copy(look = CardLook.BANNER)))
     }

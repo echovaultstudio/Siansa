@@ -515,7 +515,7 @@ private fun CollectionPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Always the still cover: the TV doesn't play animated covers (they cost it too much).
-                Cover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
+                TvCover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text(title, style = TextStyles.Headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)

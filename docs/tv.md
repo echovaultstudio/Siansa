@@ -92,13 +92,15 @@ answers at once: left and right move along the choices (OK picks one) or move th
   you and More of you are its mixes (OK opens one), and the users shown with you have rows of theirs ("Made for Kids"),
   as on the phone. Without Siansa Beats, those rows aren't there. Today's mix, your vibes and the phone's own mixes
   (Your sound, On repeat, Discover for you, Smooth run) are on the phone only. A radio starts playing straight away.
-  Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
-  beside the name.
+  The cards have the phone's colours: a card with its words beside the cover (**List**, **Shortcuts**) is in the colour of
+  that cover, and one of Siansa Beats' mixes or lists has its name on its cover, in large letters, running into its colour.
 - **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
   **Move down**), which show, and each row's look: **Tiles** (covers in a row), **List** (cards with the details beside the cover),
   **Grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
   **Shortcuts** (small cards in rows of three, 2 to 8 of them), Your listening and On this day too; its title shown or
-  hidden, and the lines under its covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
+  hidden, the lines under its covers, and its **Colour** (**As Home**, or one of its own). Above the rows, **Colour** is the
+  colour of all of Home's cards: **From the cover**, **Glow** or **Mood**, with an **Intensity** slider (left and right move
+  it), as [on the phone](home-and-mixes.md#the-colour-of-homes-cards). **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and

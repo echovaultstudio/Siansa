@@ -97,7 +97,8 @@ internal fun ValueLine(
         val titleMost = maxWidth * VALUE_LINE_TITLE
         Row(
             Modifier.fillMaxWidth().heightIn(min = SHEET_LINE)
-                .clickable(enabled = works, onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
+                .clickable(enabled = works, onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick)
+                .focusRing(MaterialTheme.shapes.small).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body, color = lineInk(works))

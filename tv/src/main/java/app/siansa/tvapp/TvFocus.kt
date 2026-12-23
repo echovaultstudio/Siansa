@@ -45,16 +45,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.siansa.ui.Cover
+import app.siansa.data.PictureStyle
+import app.siansa.net.BeatsCovers
+import app.siansa.ui.CardPicture
+import app.siansa.ui.Corner
+import app.siansa.ui.LocalCardStrength
+import app.siansa.ui.LocalCoverDraw
+import app.siansa.ui.LocalPictureColours
 import app.siansa.ui.SMALL_COVER
 import app.siansa.ui.Space
-import app.siansa.ui.Corner
 import app.siansa.ui.TextStyles
+import app.siansa.ui.cardFill
+import app.siansa.ui.cardPaint
+import app.siansa.ui.tileColors
 
 /**
  * Focus on a TV (issue #860): what the remote is on grows a little and gets the accent's ring, so it can be seen from
@@ -78,6 +85,10 @@ fun Modifier.tvFocus(shape: Shape, onClick: () -> Unit, grow: Float = FOCUS_GROW
  * A cover with a title and a line under it, for Home's rows and the Library's grids. [width] unspecified: as wide as
  * [modifier] makes it (a share of a row that fills the screen). [wide]: a card instead, the cover at its left and the
  * words beside it, for a row of only a few (issue #996), so they fill the screen instead of leaving it half empty.
+ *
+ * What it's painted in is the phone's ([cardPaint]): a card is in the colour of its cover, or the way Home's Colour says
+ * ([LocalPictureColours], how strong: [LocalCardStrength]), [songIds]' moods with Mood. A cover Siansa Beats drew has its
+ * name on it in large letters, as on the phone.
  */
 @Composable
 fun TvTile(
@@ -91,28 +102,32 @@ fun TvTile(
     /** A radio or genre has no cover: its two colours instead, with its name on them. */
     colors: Pair<Color, Color>? = null,
     wide: Boolean = false,
+    songIds: List<String> = emptyList(),
 ) {
     val shape: Shape = if (round) CircleShape else RoundedCornerShape(TILE_CORNER)
     if (wide) {
-        WideTile(title, subtitle, coverId, onClick, modifier, round, colors)
+        WideTile(title, subtitle, coverId, onClick, modifier, round, colors, songIds)
         return
     }
+    val names = LocalTileNames.current
+    // Its name is on it: a radio or genre in its colours, or a cover Siansa Beats drew.
+    val named = colors != null || names && BeatsCovers.canName(coverId)
     Column(if (width != Dp.Unspecified) modifier.width(width) else modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         val art = Modifier.fillMaxWidth().aspectRatio(1f).tvFocus(shape, onClick)
         if (colors != null) {
-            Box(art.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Medium), contentAlignment = Alignment.BottomStart) {
-                Text(title, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            val paint = cardPaint(colors, songIds = songIds)
+            Box(art.cardFill(paint, shape).padding(Space.Medium), contentAlignment = Alignment.BottomStart) {
+                Text(title, style = TextStyles.Heading, fontWeight = FontWeight.Bold, color = paint.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         } else {
-            Cover(coverId, SMALL_COVER, art, shape)
+            TvCover(coverId, SMALL_COVER, art, shape, songIds, name = title.takeIf { named })
         }
         // Names and lines as the row's Arrange Home settings say (issue #895), each on its own: a cover grid of many
         // columns has no names, and its lines still show when they're on (Gitar's review of #1651).
-        val names = LocalTileNames.current
         val lines = LocalTileLines.current && !subtitle.isNullOrBlank()
         if (names || lines) Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            // A tile in colours has its name on them: under it only its line, not the name again (issue #895).
-            if (names && colors == null) Text(title, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A tile with its name on it has only its line under it, not the name again (issue #895).
+            if (names && !named) Text(title, style = TextStyles.Heading, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (lines && subtitle != null) {
                 Text(
                     subtitle,
@@ -130,28 +145,43 @@ fun TvTile(
 val LocalTileNames = androidx.compose.runtime.staticCompositionLocalOf { true }
 val LocalTileLines = androidx.compose.runtime.staticCompositionLocalOf { true }
 
-/** [TvTile] as a card: the cover (or the colours) at the left, the title and its line beside it. */
+/** [TvTile] as a card in its colour: the cover at the left, the title and its line beside it; with [colors], those words alone. */
 @Composable
-private fun WideTile(title: String, subtitle: String?, coverId: String?, onClick: () -> Unit, modifier: Modifier, round: Boolean, colors: Pair<Color, Color>?) {
+private fun WideTile(
+    title: String, subtitle: String?, coverId: String?, onClick: () -> Unit, modifier: Modifier, round: Boolean, colors: Pair<Color, Color>?, songIds: List<String>,
+) {
     val shape = RoundedCornerShape(TILE_CORNER)
-    val card = modifier.height(LocalCoverSize.current.cardHeight).tvFocus(shape, onClick, grow = BUTTON_GROW)
+    val paint = cardPaint(colors ?: tileColors(title), coverId.takeIf { colors == null }, songIds)
+    val card = modifier.height(LocalCoverSize.current.cardHeight).tvFocus(shape, onClick, grow = BUTTON_GROW).cardFill(paint, shape)
+    val line = subtitle?.takeIf { LocalTileLines.current && it.isNotBlank() }
     if (colors != null) {
-        // A radio, a genre or a mix made for you: the whole card in its colours, its name on them.
-        Box(card.background(Brush.linearGradient(listOf(colors.first, colors.second)), shape).padding(Space.Page), contentAlignment = Alignment.BottomStart) {
+        Box(card.padding(Space.Page), contentAlignment = Alignment.BottomStart) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = TextStyles.Detail, color = Color.White.copy(alpha = WIDE_SUBTITLE_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, color = paint.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (line != null) Text(line, style = TextStyles.Detail, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         return
     }
-    Row(card.background(MaterialTheme.colorScheme.surfaceVariant, shape), verticalAlignment = Alignment.CenterVertically) {
-        Cover(coverId, SMALL_COVER, Modifier.fillMaxHeight().aspectRatio(1f), if (round) CircleShape else shape)
+    Row(card, verticalAlignment = Alignment.CenterVertically) {
+        TvCover(coverId, SMALL_COVER, Modifier.fillMaxHeight().aspectRatio(1f), if (round) CircleShape else shape, songIds, onCard = true)
         Column(Modifier.weight(1f).padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text(title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (LocalTileLines.current && !subtitle.isNullOrBlank()) Text(subtitle, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = paint.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line != null) Text(line, style = TextStyles.Detail, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/**
+ * A cover on the TV. One Siansa Beats drew comes as its pictures alone, so it's drawn as the phone draws it
+ * ([CardPicture]): with [name] on it in large letters on the card's own colour, and a group of artists standing on that
+ * colour, or straight on the card it's [onCard].
+ */
+@Composable
+internal fun TvCover(coverId: String?, px: Int, modifier: Modifier, shape: Shape, songIds: List<String> = emptyList(), name: String? = null, onCard: Boolean = false) {
+    if (!BeatsCovers.handles(coverId)) LocalCoverDraw.current(coverId, px, modifier, shape, null)
+    else CardPicture(listOf(coverId), coverId, tileColors(name ?: coverId.orEmpty()), name.orEmpty(), modifier, shape, px, names = name != null,
+        style = PictureStyle.BEATS, songIds = songIds, own = coverId, onCard = onCard)
 }
 
 /**
@@ -437,7 +467,6 @@ private val FOCUS_RING = 3.dp
 /** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
 private val TILE_CORNER = Corner.Piece
-private const val WIDE_SUBTITLE_ALPHA = 0.85f
 /** Genres and labels on an album's page: quieter than the artist, still well above what accessibility asks. */
 private const val LINK_QUIET_ALPHA = 0.82f
 private val PILL_DIVIDER_WIDTH = 1.dp

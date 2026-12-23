@@ -110,10 +110,10 @@ internal fun HomeColourPart(
         MoodNeeds(colour, moodKnown)
         SheetSlider("Intensity", at, 0..AppSettings.HOME_INTENSITY_MAX, "homeIntensity", listOf("${AppSettings.HOME_INTENSITY_MAX}"), { "$it" },
             Modifier.padding(vertical = Space.Small), step = INTENSITY_STEP, onDone = { onIntensity(at) }) { at = it }
-        if (apart > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+        if (apart > 0) Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Text(if (apart == 1) "1 row has its own colour" else "$apart rows have their own colour", Modifier.weight(1f).testTag("homeColoursApart"),
                 style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = onAllAsHome, modifier = Modifier.testTag("homeColoursAll")) { Text("All as Home") }
+            TextButton(onClick = onAllAsHome, modifier = Modifier.focusRing().testTag("homeColoursAll")) { Text("All as Home") }
         }
     }
 }
@@ -202,12 +202,13 @@ internal fun <T> ColourSwatches(
     modifier: Modifier = Modifier,
     onPick: (T) -> Unit,
 ) {
-    Row(modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+    Row(modifier.fillMaxWidth().tvFocusGroup().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         options.forEach { c ->
             val on = c == chosen
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(SWATCH_CORNER))
                     .selectable(selected = on, role = Role.RadioButton) { onPick(c) }
+                    .focusRing(RoundedCornerShape(SWATCH_CORNER))
                     .padding(vertical = Space.Small).testTag(tag(c)),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Small),
             ) {

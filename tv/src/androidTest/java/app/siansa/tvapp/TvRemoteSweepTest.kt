@@ -234,6 +234,10 @@ class TvRemoteSweepTest {
     @Test fun report() = check("Report or suggest") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
     @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
+    // The colour of Home's cards there, opened: the swatches, the slider and the button for the rows with one of their own.
+    @Test fun cardsColour() = check("Cards' colour") {
+        app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.COVERS, 60, {}, {}, apart = 2, opened = true)
+    }
     // The phone's pages the TV opens for #895: a listening report (the Library). No Discover (issue #1684).
     @Test fun help() = check(app.siansa.ui.SettingsTiles.HELP.title) { app.siansa.ui.HelpScreen(LocalNav.current) }
     @Test fun listeningReport() = check("Your listening report") { app.siansa.ui.ReportScreen(LocalNav.current, "month") }
