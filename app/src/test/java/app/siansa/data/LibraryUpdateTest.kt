@@ -35,7 +35,7 @@ class LibraryUpdateTest {
         }
     }
 
-    @Test fun whoIsOnWhichAlbumIsFilledInFromTheSongsOnThePhone() {
+    @Test fun whatSongsAreFoundByIsFilledInFromTheSongsOnThePhone() {
         version6(
             listOf(
                 listOf("a", "The Host feat. ROSALÍA", "host", "1", """[{"id":"host","name":"The Host"},{"id":"guest","name":"ROSALÍA"}]"""),
@@ -51,6 +51,7 @@ class LibraryUpdateTest {
             assertEquals(listOf("a"), library.songsCredited(Artist("by-name", "Rosalía")).map { it.id })
             assertEquals(setOf("b", "loose"), library.songsCredited(Artist("n", "Another")).map { it.id }.toSet())
             assertEquals(Artist("guest", "ROSALÍA"), library.creditedArtist("guest"))
+            assertEquals("And what a play finds each song by", listOf("b"), library.songsTitled(listOf("song B")).map { it.id })
         }
     }
 
