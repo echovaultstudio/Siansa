@@ -44,10 +44,11 @@ const val WITH_GENRE = "FROM songs WHERE genre > ''" + FOUND_VISIBLE_SONG
 
 /**
  * The songs with [LibraryDao.songsFound]'s term in what they're searched by, from the index on it alone: first those whose
- * title starts with it, so none of them is among the thousands left out when a letter or two are typed.
+ * title starts with it, so none of them is among the thousands left out when a letter or two are typed. INSTR, as LIKE
+ * takes Android several times as long: it folds the case of every letter, and these are all small already.
  */
 const val SONGS_WITH = "SELECT rowid FROM (SELECT rowid FROM songs WHERE searchKey >= :term AND searchKey < :term || char(1114111)" + FOUND_VISIBLE_SONG + " LIMIT :limit) " +
-    "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE searchKey LIKE '%' || :term || '%'" + FOUND_VISIBLE_SONG + " LIMIT :limit)"
+    "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE INSTR(searchKey, :term) > 0" + FOUND_VISIBLE_SONG + " LIMIT :limit)"
 
 /** A song as stored on the phone. [searchKey] is what search finds it by ([app.siansa.data.SearchKey]). */
 
@@ -409,7 +410,7 @@ interface LibraryDao {
     @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (artistId = :artistId OR artistKey = :artistKey) ORDER BY year DESC")
     suspend fun albumsOfArtist(artistId: String, artistKey: String): List<AlbumEntity>
 
-    @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (REPLACE(sortKey, ' ', '') LIKE '%' || :term || '%' OR REPLACE(artistKey, ' ', '') LIKE '%' || :term || '%') ORDER BY sortKey LIMIT :limit")
+    @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (INSTR(REPLACE(sortKey, ' ', ''), :term) > 0 OR INSTR(REPLACE(artistKey, ' ', ''), :term) > 0) ORDER BY sortKey LIMIT :limit")
     suspend fun searchAlbums(term: String, limit: Int): List<AlbumEntity>
 
     /** Albums tagged with [genre] (#558): the album's own genre, or any of its songs'; newest first. */
@@ -478,7 +479,7 @@ interface LibraryDao {
     @Query("SELECT * FROM artists WHERE sortKey = :key LIMIT 1")
     suspend fun artistByKey(key: String): ArtistEntity?
 
-    @Query("SELECT * FROM artists WHERE REPLACE(sortKey, ' ', '') LIKE '%' || :term || '%' AND " + VISIBLE_ARTIST + " ORDER BY sortKey LIMIT :limit")
+    @Query("SELECT * FROM artists WHERE INSTR(REPLACE(sortKey, ' ', ''), :term) > 0 AND " + VISIBLE_ARTIST + " ORDER BY sortKey LIMIT :limit")
     suspend fun searchArtists(term: String, limit: Int): List<ArtistEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

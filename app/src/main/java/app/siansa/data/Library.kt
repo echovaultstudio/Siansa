@@ -31,8 +31,6 @@ import java.io.File
 import java.text.Normalizer
 import java.util.Locale
 
-private val MARKS = Regex("\\p{M}+")
-private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 /** A name with a join in it (", ", " & ", " feat"…): it may be several artists in one. */
 private val JOINED = Regex(",\\s|\\s&\\s|\\s(feat|ft|vs|x)\\.?\\s", RegexOption.IGNORE_CASE)
 
@@ -46,32 +44,57 @@ fun searchMatches(key: String, terms: List<String>): Boolean {
     return terms.all { key.contains(it) || compact.contains(it) }
 }
 
-/** [value] for comparing names: in small letters, without accents, and with one space for anything between its words. */
-fun normalizeKey(value: String): String = plainKey(value) ?: Normalizer.normalize(value, Normalizer.Form.NFKD)
-    .replace(MARKS, "")
-    .lowercase(Locale.ROOT)
-    .replace(NON_WORD, " ")
-    .trim()
-
 /**
- * [normalizeKey] for a name of plain (ASCII) characters, which most are, in one go over its letters; null for any other.
- * A sync, a search and the matching of plays normalise names by the thousand, and this takes a tenth of the time.
+ * [value] for comparing names: in small letters, without accents, and with one space for whatever is between its words.
+ * Worked out in one go over its letters, without patterns: a sync, a search and the matching of plays do it by the thousand.
  */
-private fun plainKey(value: String): String? {
-    val key = StringBuilder(value.length)
+fun normalizeKey(value: String): String {
+    val plain = if (value.all { it.code < ASCII }) value else withoutAccents(value)
+    val key = StringBuilder(plain.length)
     var gap = false
-    for (c in value) {
-        if (c.code >= 128) return null
-        val kept = when (c) {
-            in 'a'..'z', in '0'..'9' -> c
-            in 'A'..'Z' -> c + ('a' - 'A')
-            else -> { gap = true; continue }
+    var i = 0
+    while (i < plain.length) {
+        val c = plain.codePointAt(i)
+        i += Character.charCount(c)
+        if (!inWord(c)) {
+            gap = true
+            continue
         }
         if (gap && key.isNotEmpty()) key.append(' ')
         gap = false
-        key.append(kept)
+        key.appendCodePoint(if (c in 'A'.code..'Z'.code) c + ('a' - 'A') else c)
     }
     return key.toString()
+}
+
+private const val ASCII = 128
+
+/** [value] in small letters, each with its accents and other marks taken off. */
+private fun withoutAccents(value: String): String {
+    val parts = Normalizer.normalize(value, Normalizer.Form.NFKD)
+    val plain = StringBuilder(parts.length)
+    var i = 0
+    while (i < parts.length) {
+        val c = parts.codePointAt(i)
+        i += Character.charCount(c)
+        if (c < ASCII || !isMark(c)) plain.appendCodePoint(c)
+    }
+    return plain.toString().lowercase(Locale.ROOT)
+}
+
+/** A letter or a number of any script. */
+private fun inWord(c: Int): Boolean = when {
+    c < ASCII -> c in 'a'.code..'z'.code || c in 'A'.code..'Z'.code || c in '0'.code..'9'.code
+    Character.isLetter(c) -> true
+    else -> when (Character.getType(c).toByte()) {
+        Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
+        else -> false
+    }
+}
+
+private fun isMark(c: Int): Boolean = when (Character.getType(c).toByte()) {
+    Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+    else -> false
 }
 
 data class Genre(val name: String, val songCount: Int)
@@ -235,8 +258,10 @@ class LibraryRepository(context: Context) {
 
     suspend fun songs(ids: List<String>): List<Song> {
         if (ids.isEmpty()) return emptyList()
-        val found = ids.distinct().chunked(CHUNK).flatMap { dao.songs(it) }.associateBy { it.id }
-        return ids.mapNotNull { found[it]?.toSong() }
+        return withContext(Dispatchers.IO) {
+            val found = ids.distinct().chunked(CHUNK).flatMap { dao.songs(it) }.associateBy { it.id }
+            ids.mapNotNull { found[it]?.toSong() }
+        }
     }
 
     /**

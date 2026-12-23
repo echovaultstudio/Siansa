@@ -41,13 +41,16 @@ class ListsBench {
         val db = android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)
         fun q(sql: String) = db.rawQuery(sql, null).use { it.count }
         out.appendLine("sqlite " + db.rawQuery("select sqlite_version()", null).use { it.moveToFirst(); it.getString(0) })
+        val vis = " AND (+albumId IS NULL OR +albumId IN (SELECT id FROM albums WHERE visible = 1))"
         for (t in listOf("light", "s", "tion")) {
-            ms("LIKE $t") { q("SELECT rowid FROM songs WHERE searchKey LIKE '%$t%'") }
             ms("INSTR $t") { q("SELECT rowid FROM songs WHERE INSTR(searchKey, '$t') > 0") }
-            ms("GLOB $t") { q("SELECT rowid FROM songs WHERE searchKey GLOB '*$t*'") }
-            ms("albums LIKE $t") { q("SELECT * FROM albums WHERE isPrimary = 1 AND (REPLACE(sortKey, ' ', '') LIKE '%$t%' OR REPLACE(artistKey, ' ', '') LIKE '%$t%') ORDER BY sortKey LIMIT 400") }
-            ms("albums INSTR $t") { q("SELECT * FROM albums WHERE isPrimary = 1 AND (INSTR(REPLACE(sortKey, ' ', ''), '$t') > 0 OR INSTR(REPLACE(artistKey, ' ', ''), '$t') > 0) ORDER BY sortKey LIMIT 400") }
-            ms("albums INSTR joined $t") { q("SELECT * FROM albums WHERE isPrimary = 1 AND INSTR(REPLACE(sortKey || '|' || artistKey, ' ', ''), '$t') > 0 ORDER BY sortKey LIMIT 400") }
+            ms("INSTR visible $t") { q("SELECT rowid FROM songs WHERE INSTR(searchKey, '$t') > 0$vis") }
+            ms("INSTR visible limit $t") { q("SELECT rowid FROM songs WHERE INSTR(searchKey, '$t') > 0$vis LIMIT 3000") }
+            ms("prefix $t") { q("SELECT rowid FROM songs WHERE searchKey >= '$t' AND searchKey < '$t' || char(1114111)$vis LIMIT 3000") }
+            ms("whole $t") { q("SELECT id, title, artist, album, artistId, searchKey FROM songs WHERE rowid IN (" + SONGS_WITH.replace(":term", "'$t'").replace(":limit", "3000") + ")") }
+            ms("artists $t") { q("SELECT * FROM artists WHERE INSTR(REPLACE(sortKey, ' ', ''), '$t') > 0 AND " + VISIBLE_ARTIST + " ORDER BY sortKey LIMIT 200") }
+            ms("albums $t") { q("SELECT * FROM albums WHERE isPrimary = 1 AND (INSTR(REPLACE(sortKey, ' ', ''), '$t') > 0 OR INSTR(REPLACE(artistKey, ' ', ''), '$t') > 0) ORDER BY sortKey LIMIT 400") }
+            db.rawQuery("EXPLAIN QUERY PLAN SELECT id, title, artist, album, artistId, searchKey FROM songs WHERE rowid IN (" + SONGS_WITH.replace(":term", "'$t'").replace(":limit", "3000") + ")", null).use { c -> while (c.moveToNext()) out.appendLine("        " + c.getString(3)) }
         }
         db.close()
         out.appendLine("file %.1f MB".format(file.length() / 1e6) + " wal %.1f".format(File(file.path + "-wal").length() / 1e6))
