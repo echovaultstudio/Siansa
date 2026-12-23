@@ -1690,6 +1690,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             Scene("beats_covers_names_under") { BeatsCoversScene(app.siansa.data.CardNames.UNDER, app.siansa.data.PictureColours.GLOW, listOf(app.siansa.data.HomeLook.CAROUSEL, app.siansa.data.HomeLook.COVER_GRID)) },
+            // Those covers on their mixes' own pages: the name on each as its card had it, artists in discs and one picture; none on
+            // it for a row with the names under, and for a name in letters Siansa Beats hasn't got (the page's title has it).
+            Scene("mix_page_covers") { MixPageCoversScene() },
             // Its cog: Names has the two places, Colour the four.
             Scene("row_settings_beats_covers") {
                 CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.CAROUSEL).withColour(app.siansa.data.PictureColours.GLOW), beats = true, opened = setOf("names", "colour"))
@@ -2574,6 +2577,18 @@ private fun coversRead(covers: Map<String, Color>) = covers.forEach { (id, c) ->
 private val BEATS_LARGE = listOf(app.siansa.data.HomeLook.BANNER, app.siansa.data.HomeLook.CAROUSEL)
 private val BEATS_SMALL = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.GRID, app.siansa.data.HomeLook.LIST)
 
+/**
+ * What Siansa Beats sends: a group's artists in discs, one in the middle and one in each corner, in shades of [colour] on a
+ * plain grey. The app sets them on the card's own colour, none of the grey with them, and writes the name.
+ */
+@androidx.compose.runtime.Composable
+private fun BeatsDiscsCover(colour: Color, modifier: Modifier) = Box(modifier.background(Color(0xFF606060)).drawBehind {
+    fun disc(x: Float, y: Float, wide: Float, shade: Float) =
+        drawCircle(androidx.compose.ui.graphics.lerp(colour, Color.White, shade), size.width * wide / 2, androidx.compose.ui.geometry.Offset(size.width * x, size.width * y))
+    for ((x, y) in listOf(0.095f to 0.215f, 0.905f to 0.215f, 0.095f to 0.80f, 0.905f to 0.80f)) disc(x, y, 0.40f, 0.15f)
+    disc(0.5f, 0.5f, 0.60f, 0.35f)
+})
+
 /** Siansa Beats' covers for made-up mixes in the card types that show them, names where [names] says, in [colours]. */
 @androidx.compose.runtime.Composable
 private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.siansa.data.PictureColours, looks: List<app.siansa.data.HomeLook>) {
@@ -2585,17 +2600,9 @@ private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.sian
         app.siansa.ui.HomeItem("m$i", name, line, open = {}, play = {}, mosaic = listOf("c$i"), own = app.siansa.net.BeatsCovers.idOf("api/mixes/cover/$i?user=max&v=1", named = i < 3))
     }
     items.forEachIndexed { i, item -> app.siansa.ui.CoverToneStore.put(item.own!!, app.siansa.ui.CoverTones(mixes[i].third, mixes[i].third)) }
-    // What Siansa Beats sends: a group's artists in discs, one in the middle and one in each corner, on a plain grey. The app
-    // sets them on the card's own colour, none of the grey with them, and writes the name.
     val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, _ ->
         val i = id.orEmpty().substringAfter("cover/").take(1).toIntOrNull()
-        val own = i?.let { mixes[it].third } ?: Color.DarkGray
-        Box(modifier.clip(shape).background(Color(0xFF606060)).drawBehind {
-            fun disc(x: Float, y: Float, wide: Float, shade: Float) =
-                drawCircle(androidx.compose.ui.graphics.lerp(own, Color.White, shade), size.width * wide / 2, androidx.compose.ui.geometry.Offset(size.width * x, size.width * y))
-            for ((x, y) in listOf(0.095f to 0.215f, 0.905f to 0.215f, 0.095f to 0.80f, 0.905f to 0.80f)) disc(x, y, 0.40f, 0.15f)
-            disc(0.5f, 0.5f, 0.60f, 0.35f)
-        })
+        BeatsDiscsCover(i?.let { mixes[it].third } ?: Color.DarkGray, modifier.clip(shape))
     }
     CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.BEATS,
         app.siansa.ui.LocalPictureColours provides colours,
@@ -2603,6 +2610,30 @@ private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.sian
         Column {
             for (look in looks) {
                 app.siansa.ui.HomeLookRow(look, "beats-${look.id}", look.label, items)
+            }
+        }
+    }
+}
+
+/** The pictures on four mixes' own pages, each a page's cover in its page's shape. */
+@androidx.compose.runtime.Composable
+private fun MixPageCoversScene() {
+    class Page(val name: String, val cover: String, val colour: Color, val on: Boolean = true, val letters: Boolean = true)
+    val pages = listOf(
+        Page("Neo-Classical Downtempo Undertow Orchestra", "flow-1", Color(0xFF8C5040)), Page("Unbelievably Melancholy Mornings", "daily-1", Color(0xFF1F6F78)),
+        Page("Rediscover", "flow-2", Color(0xFFC21400), on = false), Page("夜の音楽", "flow-3", Color(0xFF4C5AA8), letters = false),
+    )
+    val own = pages.map { app.siansa.net.BeatsCovers.idOf("api/mixes/cover/${it.cover}?user=max&v=1", named = it.letters)!! }
+    coversRead(own.zip(pages.map { it.colour }).toMap())
+    val draw: app.siansa.ui.CoverDraw = { id, px, modifier, shape, filter ->
+        if ("daily" in id.orEmpty()) PRETEND_COVERS("sea", px, modifier, shape, filter) else BeatsDiscsCover(pages[own.indexOf(id)].colour, modifier.clip(shape))
+    }
+    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            pages.forEachIndexed { i, page ->
+                app.siansa.ui.MixPictures.note("page-$i", app.siansa.data.PictureStyle.BEATS, own[i], named = page.on)
+                app.siansa.ui.MixPagePicture(app.siansa.data.Mix("page-$i", "beats-now", "2026-12-23", page.name, "", "", emptyList(), 0L, false),
+                    Modifier.size(158.dp).clip(app.siansa.ui.glassCardShape))
             }
         }
     }

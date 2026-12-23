@@ -118,15 +118,20 @@ class BeatsCoversTest {
 
     @Test fun aMixesPageIsToldHowItsCardWasShown() {
         val cover = BeatsCovers.idOf(path)
-        val kept = linkedMapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover), "beats-b" to MixPictures.Shown(PictureStyle.CUTOUTS, null))
+        val kept = linkedMapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover), "beats-b" to MixPictures.Shown(PictureStyle.CUTOUTS, null),
+            "beats-d" to MixPictures.Shown(PictureStyle.BEATS, cover, named = false))
         assertEquals(kept, MixPictures.parse(MixPictures.format(kept)))
+        // Kept before a line said where the names are: on the cover, as Siansa Beats' come.
+        assertEquals(mapOf("beats-a" to MixPictures.Shown(PictureStyle.BEATS, cover, named = true)), MixPictures.parse("beats-a\tbeats\t$cover"))
         // What isn't a line of it, a look that's gone or a cover that isn't Siansa Beats' is left out.
         assertEquals(mapOf("beats-c" to MixPictures.Shown(PictureStyle.GLOW, null)),
             MixPictures.parse("junk\nbeats-x\tshape\t\nbeats-c\tglow\thttp://elsewhere.example/x.jpg\n\tglow\t"))
         assertEquals(emptyMap<String, MixPictures.Shown>(), MixPictures.parse(null))
-        MixPictures.note("beats-a", PictureStyle.BEATS, cover)
+        MixPictures.note("beats-a", PictureStyle.BEATS, cover, named = true)
         assertEquals(MixPictures.Shown(PictureStyle.BEATS, cover), MixPictures.of("beats-a"))
-        MixPictures.note("beats-a", PictureStyle.POSTER, cover)  // its row's look changed: the page follows
+        MixPictures.note("beats-a", PictureStyle.BEATS, cover, named = false)  // its row's names went under the pictures: the page follows
+        assertEquals(false, MixPictures.of("beats-a")?.named)
+        MixPictures.note("beats-a", PictureStyle.POSTER, cover, named = true)  // as it does when the row's look changes
         assertEquals(PictureStyle.POSTER, MixPictures.of("beats-a")?.style)
         assertNull(MixPictures.of("beats-never-opened"))
     }
@@ -139,5 +144,18 @@ class BeatsCoversTest {
         assertNull(app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.POSTER, cover)))
         assertNull(app.siansa.ui.mixPageCover(MixPictures.Shown(PictureStyle.BEATS, null)))
         assertNull(app.siansa.ui.mixPageCover(null))
+    }
+
+    @Test fun aMixesPageHasItsNameOnTheCoverSiansaBeatsDrew() {
+        fun named(own: String?, style: PictureStyle = PictureStyle.BEATS, on: Boolean = true) = app.siansa.ui.mixPageNamed(MixPictures.Shown(style, own, on))
+        val cover = BeatsCovers.idOf(path, named = true)
+        assertTrue(named(cover))
+        assertFalse("its row has the names under", named(cover, on = false))
+        assertFalse("its row shows one cover", named(cover, PictureStyle.COVER))
+        // Without Siansa Beats' large letters it's the title under the cover.
+        assertFalse("a name Siansa Beats has no letters for", named(BeatsCovers.idOf(path, named = false)))
+        assertFalse("an older Siansa Beats", named(BeatsCovers.idOf(path)))
+        assertFalse("no cover of its own", named(null))
+        assertFalse("never opened from a card", app.siansa.ui.mixPageNamed(null))
     }
 }
