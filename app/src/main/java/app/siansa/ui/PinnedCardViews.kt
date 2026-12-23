@@ -149,7 +149,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
     val card by loadState("pinned-$id") { graph.pinnedCards.get(id) ?: error("This card was removed") }
     val c = card.valueOrNull()
     val content by loadStateFresh("pinned-songs-$id-$round-${c?.hashCode()}") { c?.let { graph.pinnedCards.content(it, round) } }
-    val title = c?.title ?: "Your card"
+    val title = pageTitle(c?.title, card, "Your card")
     val colors = tileColors(id)
     // A card of books or episodes (issue #782): its page lists every row the way the card shows them.
     if (c?.contents?.fromBooks == true) {

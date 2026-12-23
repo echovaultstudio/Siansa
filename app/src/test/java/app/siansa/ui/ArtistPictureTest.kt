@@ -40,6 +40,12 @@ class ArtistPictureTest {
         assertEquals(ArtistPicture.Photo, pickArtistPicture("ar-1", listOf("al-1"), photoFinal = false, look = real))  // found meanwhile
     }
 
+    @Test fun aPhotoNeedsNoReleasesButNothingElseIsShownWithoutThem() {
+        assertEquals(ArtistPicture.Photo, pickArtistPicture("ar-1", null) { CoverIs.REAL })
+        assertNull("Their releases may have a cover", pickArtistPicture("ar-1", null) { CoverIs.MISSING })
+        assertNull(pickArtistPicture(null, null) { CoverIs.MISSING })
+    }
+
     @Test fun theThemesColourWithNeither() {
         assertEquals(ArtistPicture.None, pick("ar-1", listOf("al-1"), "ar-1" to CoverIs.MISSING, "al-1" to CoverIs.MISSING))
         assertEquals(ArtistPicture.None, pick(null, emptyList()))
