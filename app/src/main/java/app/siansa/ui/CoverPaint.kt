@@ -224,5 +224,6 @@ object CoverPaint {
     private const val GROUND_CHROMA = 24.0
     private const val SILVER = 76.0
     private const val SILVER_HUE = 265.0
-    private const val SILVER_CHROMA = 10.0
+    /** A touch of cool, and still a grey ([GREY]): a card made from it stays grey. */
+    private const val SILVER_CHROMA = 5.0
 }

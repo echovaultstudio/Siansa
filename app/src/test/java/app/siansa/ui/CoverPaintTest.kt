@@ -105,6 +105,16 @@ class CoverPaintTest {
         for (g in greys) for (p in listOf(CoverPaint.page(g), CoverPaint.card(g).second, CoverPaint.bar(g))) assertTrue("$g gave $p", CoverPaint.isGrey(p))
     }
 
+    /** The fade under a name and the ground behind a round photo go through a picture's bright colours: a grey one is still grey there. */
+    @Test fun aGreyPicturesOwnColoursMakeAGreyCard() {
+        for (g in greys + Color(0xFF7A7A80)) {
+            val paint = PicturePaint.of(g, g)
+            for (c in listOf(paint.first, paint.second)) for (fill in CoverPaint.card(c).toList() + cardLights(c, emptyList(), CardStrength.FULL)) {
+                assertTrue("$g gave $fill", CoverPaint.isGrey(fill))
+            }
+        }
+    }
+
     @Test fun aCardAndThePageItOpensAreOneColour() {
         for (c in covers) assertEquals(CoverPaint.card(c).first, CoverPaint.page(c))
     }

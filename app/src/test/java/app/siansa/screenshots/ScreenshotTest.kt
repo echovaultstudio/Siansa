@@ -135,8 +135,12 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest(private val scene: Scene, private val dark: Boolean, private val fontScale: Float) {
     @get:Rule val compose = createComposeRule()
 
-    /** Each scene says which covers and moods have been read; none are left from the one before. */
-    @org.junit.Before fun nothingReadYet() { app.siansa.ui.CoverToneStore.clear(); app.siansa.ui.MoodColourStore.clear() }
+    /** Each scene says which covers and moods have been read; none are left from the one before. Only [PRETEND_COVERS] always are. */
+    @org.junit.Before fun nothingReadYet() {
+        app.siansa.ui.CoverToneStore.clear()
+        app.siansa.ui.MoodColourStore.clear()
+        coversRead(mapOf("sea" to Color(0xFF1F6F78), "city" to Color(0xFFD6453A), "pale" to Color(0xFFF6F4EE)))
+    }
 
     @Test fun looksAsApproved() {
         compose.setContent {
@@ -636,6 +640,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
+                coversRead(app.siansa.data.PictureStyle.entries.associate { "artist-$it" to app.siansa.ui.tileColors("artist-$it").first })
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                         for (pair in listOf(app.siansa.data.PictureStyle.AUTO to app.siansa.data.PictureStyle.FROST, app.siansa.data.PictureStyle.PILE to app.siansa.data.PictureStyle.AURA)) {
@@ -1027,6 +1032,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(Color(0xFFE9D9B8), Color(0xFFC9B38A))), colorFilter = filter) })
                 }
+                coversRead(mapOf("a" to Color(0xFFE9D9B8)))
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Row(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                         for (style in listOf(app.siansa.data.PictureStyle.MOSAIC, app.siansa.data.PictureStyle.COVER, app.siansa.data.PictureStyle.AURA)) {
