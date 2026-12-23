@@ -183,9 +183,9 @@ each with one plain choice:
 
 | Part | Where you see it | What you choose |
 |---|---|---|
-| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text. |
-| **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens). |
-| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright** (20 % at first). On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
+| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text: they're as they came again. |
+| **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens): on from the start on a phone where Siansa is new; a phone that had it before keeps what it had. |
+| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** (where a new install starts) to **Bright**; a phone that had Siansa before starts at 20 %. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 | **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
 | **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
@@ -214,11 +214,11 @@ each with one plain choice:
 One card as Siansa draws them and the sliders that shape it. **On the card** picks what it's tried on:
 **This song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
 picture, the last two being the hardest covers to take a colour from. The sliders: **Corners** (from nearly square to
-round; covers follow it too) and **Edge** (the thin line around a card, down to none). How strong Home's cards are is set
+round, 50 % at first; covers follow it too) and **Edge** (the thin line around a card, down to none; 45 % at first). How strong Home's cards are is set
 in [Arrange Home](home-and-mixes.md#arrange-home). **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
 theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Home, Your Library, Search,
-the Portal's Your Sound and Settings, from the **Playing song**'s cover (at first; the theme's colour when nothing plays), always the **Theme
-colour**, or **None**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
+the Portal's Your Sound and Settings: **None** (at first), from the **Playing song**'s cover (the theme's colour when nothing plays), or always the **Theme
+colour**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
 font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek
 in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. What's set is kept with this login's
 settings, so a backup brings it back.

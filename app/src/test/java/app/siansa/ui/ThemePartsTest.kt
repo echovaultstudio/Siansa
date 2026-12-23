@@ -3,9 +3,11 @@ package app.siansa.ui
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import app.siansa.data.AppSettings
-import app.siansa.data.DEFAULT_BOX_LIGHT
+import app.siansa.data.SCHEME_BOX_LIGHT
+import app.siansa.data.StartColours
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,10 +24,10 @@ class ThemePartsTest {
     private fun lightness(c: Color) = hslOf(c).third
 
     @Test fun nothingChangesUntilAPartIsSet() {
-        assertEquals(ThemeChoice(), themeChoiceOf(AppSettings()))
+        assertEquals(ThemeChoice(), themeChoiceOf(AppSettings(startColours = StartColours.GREY)))
         assertEquals(dark, dark.withParts(ThemeChoice(), dark = true, accent = amber))
         assertEquals(light, light.withParts(ThemeChoice(), dark = false, accent = amber))
-        assertFalse(partsChanged(AppSettings()))
+        for (start in StartColours.entries) assertFalse("$start", partsChanged(AppSettings(startColours = start)))
         assertTrue(partsChanged(AppSettings(boxLight = 5)))
         assertTrue(partsChanged(AppSettings(boxOutline = true)))
     }
@@ -62,15 +64,26 @@ class ThemePartsTest {
         assertTrue(contrast(bright.surfaceContainerLow, Color.Black) > 1.35f)
     }
 
+    /** A slider's track, a switch that's off and a grey button are seen on their box, however little the boxes stand out from the page. */
+    @Test fun whatIsOnABoxStaysInSight() {
+        for ((scheme, isDark) in listOf(dark to true, dark.copy(background = Color.Black) to true, light to false)) for (brightness in 0..10) {
+            val set = scheme.withBoxes(BoxColour.MATCH, brightness, isDark, amber)
+            // A glass box on the page: a veil of the words' colour over it.
+            val box = set.onSurface.copy(alpha = 0.07f).compositeOver(set.background)
+            val apart = (lightness(set.surfaceContainerHighest) - lightness(box)) * if (isDark) 1 else -1
+            assertTrue("$brightness on ${if (isDark) "a dark" else "a light"} page: $apart apart", apart > 0.02f)
+        }
+    }
+
     @Test fun theBoxesTakeTheirOwnTint() {
-        val blue = dark.withBoxes(BoxColour.COOL, DEFAULT_BOX_LIGHT, dark = true, accent = amber)
+        val blue = dark.withBoxes(BoxColour.COOL, SCHEME_BOX_LIGHT, dark = true, accent = amber)
         // A dark colour has few steps a channel, so its hue is read to within a few degrees.
         assertEquals(215f, hslOf(blue.surfaceContainerLow).first, 10f)
         assertEquals("A tint leaves the brightness alone", lightness(dark.surfaceContainerLow), lightness(blue.surfaceContainerLow), 0.01f)
-        val touched = dark.withBoxes(BoxColour.ACCENT, DEFAULT_BOX_LIGHT, dark = true, accent = amber)
+        val touched = dark.withBoxes(BoxColour.ACCENT, SCHEME_BOX_LIGHT, dark = true, accent = amber)
         assertEquals(hslOf(amber).first, hslOf(touched.surfaceContainer).first, 10f)
         assertTrue(hslOf(touched.surfaceContainer).second > 0.15f)
-        val grey = dark.withSurfaces(SurfaceColour.COOL, dark = true).withBoxes(BoxColour.GREY, DEFAULT_BOX_LIGHT, dark = true, accent = amber)
+        val grey = dark.withSurfaces(SurfaceColour.COOL, dark = true).withBoxes(BoxColour.GREY, SCHEME_BOX_LIGHT, dark = true, accent = amber)
         assertEquals(0f, hslOf(grey.surfaceContainerLow).second, 0.01f)
     }
 

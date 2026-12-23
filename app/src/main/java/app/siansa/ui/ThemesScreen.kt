@@ -115,9 +115,9 @@ fun ThemesScreen(nav: NavController) {
                     onPick = { if (it == ThemeColours.YOURS) picking = true else save(colours = it) },
                 )
                 if (partsChanged(settings)) {
-                    ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, the text and what's set now, as the scheme has them.") {
+                    ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, the text and what's set now, as they came.") {
                         AppLog.i("Themes", "Theme parts: reset")
-                        graph.settings.setThemeParts("MATCH", app.siansa.data.DEFAULT_BOX_LIGHT, false, "NORMAL", "FROST")
+                        graph.settings.setThemeParts("MATCH", settings.startColours.boxLight, false, "NORMAL", "FROST")
                     }
                 }
             }
@@ -221,9 +221,9 @@ internal fun boxLightLabel(light: Int): String = when {
     else -> "${light * 10} %"
 }
 
-/** Whether a part of the theme was changed from what its colour scheme gives. */
+/** Whether a part of the theme was changed from what it was when Siansa was installed. */
 internal fun partsChanged(s: app.siansa.data.AppSettings): Boolean =
-    s.boxColour != "MATCH" || s.boxLight != app.siansa.data.DEFAULT_BOX_LIGHT || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
+    s.boxColour != "MATCH" || s.boxLight != s.startColours.boxLight || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
 
 /** A swatch row's name and what it colours, over the swatches. */
 @Composable

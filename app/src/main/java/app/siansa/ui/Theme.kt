@@ -184,24 +184,27 @@ private const val BOX_ACCENT_LIGHT = 0.32f
 
 /**
  * [this] with its boxes (the containers, lowest to highest) in [boxes]' tint and [light] steps from the background
- * ([app.siansa.data.DEFAULT_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
+ * ([app.siansa.data.SCHEME_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
  * brings the boxes back into view.
  */
 internal fun ColorScheme.withBoxes(boxes: BoxColour, light: Int, dark: Boolean, accent: Color): ColorScheme {
-    if (boxes == BoxColour.MATCH && light == app.siansa.data.DEFAULT_BOX_LIGHT) return this
-    val step = (light - app.siansa.data.DEFAULT_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
-    fun box(c: Color): Color {
+    if (boxes == BoxColour.MATCH && light == app.siansa.data.SCHEME_BOX_LIGHT) return this
+    val step = (light - app.siansa.data.SCHEME_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
+    fun box(c: Color, by: Float = step): Color {
         val (h, s, l) = hslOf(c)
         val (hue, sat) = when (boxes) {
             BoxColour.MATCH -> h to s
             BoxColour.ACCENT -> hslOf(accent).first to if (dark) BOX_ACCENT_DARK else BOX_ACCENT_LIGHT
             else -> boxes.hue to boxes.saturation
         }
-        return Color.hsl(hue, sat, (l + step).coerceIn(0f, 1f))
+        return Color.hsl(hue, sat, (l + by).coerceIn(0f, 1f))
     }
     return copy(
         surfaceContainerLowest = box(surfaceContainerLowest), surfaceContainerLow = box(surfaceContainerLow), surfaceContainer = box(surfaceContainer),
-        surfaceContainerHigh = box(surfaceContainerHigh), surfaceContainerHighest = box(surfaceContainerHighest), surfaceVariant = box(surfaceVariant),
+        surfaceContainerHigh = box(surfaceContainerHigh), surfaceVariant = box(surfaceVariant),
+        // What's drawn on a box: a slider's track, a switch that's off, a grey button. On a light page it's never lighter
+        // than the scheme has it: a step on, it was the box's own colour, and couldn't be seen.
+        surfaceContainerHighest = box(surfaceContainerHighest, if (dark) step else minOf(step, 0f)),
         // The lines follow the boxes, so an outline shows on them however bright they are.
         outlineVariant = box(outlineVariant),
     )
@@ -335,7 +338,7 @@ fun sliderColours(): androidx.compose.material3.SliderColors = androidx.compose.
 val ProgressTrack: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
-/** The chosen theme; a fresh install's is Mono with the Amber accent (issue #728). */
+/** The chosen theme; with nothing chosen, Siansa's own scheme as it is. What an install starts with is in its settings ([themeChoiceOf]). */
 data class ThemeChoice(
     val mode: ThemeMode = ThemeMode.AUTO,
     val colours: ThemeColours = ThemeColours.DEFAULT,
@@ -348,7 +351,7 @@ data class ThemeChoice(
     val surfaces: SurfaceColour = SurfaceColour.GREY,
     /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline. */
     val boxes: BoxColour = BoxColour.MATCH,
-    val boxLight: Int = app.siansa.data.DEFAULT_BOX_LIGHT,
+    val boxLight: Int = app.siansa.data.SCHEME_BOX_LIGHT,
     val outline: Boolean = false,
     val text: TextStrength = TextStrength.NORMAL,
     val values: ValueColour = ValueColour.FROST,
