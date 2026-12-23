@@ -10,20 +10,36 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A look's own layout per row: shortcut tiles, a cover grid with one featured, a hero banner. */
+/** A look's own layout per row: shortcut tiles, a cover grid with one featured, a hero banner, wide cards with Play. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class LookVariantTest {
     @Test fun eachLookHasItsOwn() {
-        assertEquals(listOf("Two a row", "Wide, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
+        assertEquals(listOf("Two a row", "Slim, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
+        assertEquals(listOf("With Play", "Without Play"), LookVariant.of(HomeLook.WIDE).map { it.label })
         assertEquals(listOf(LookVariant.EVEN, LookVariant.FEATURED), LookVariant.of(HomeLook.COVER_GRID))
         assertEquals(listOf(LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER))
-        assertEquals(emptyList<LookVariant>(), LookVariant.of(HomeLook.LIST))
+        for (one in listOf(HomeLook.LIST, HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT)) assertEquals("$one", emptyList<LookVariant>(), LookVariant.of(one))
         // What each comes in, and what's saved for another look is left out.
         assertEquals(listOf(LookVariant.TWO, LookVariant.EVEN, LookVariant.HERO_THREE, null), listOf(HomeLook.GRID, HomeLook.COVER_GRID, HomeLook.BANNER, HomeLook.LIST).map { LookVariant.default(it) })
         assertEquals(LookVariant.HERO, LookVariant.shown(HomeLook.BANNER, LookVariant.HERO))
         assertEquals(LookVariant.EVEN, LookVariant.shown(HomeLook.COVER_GRID, LookVariant.HERO))
         assertEquals(LookVariant.TWO, LookVariant.shown(HomeLook.GRID, LookVariant.CHIPS))
+        assertEquals(LookVariant.WITH_PLAY, LookVariant.shown(HomeLook.WIDE, null))
+    }
+
+    /** Your listening's pages, where you're heading and the sound map: the card made for each is one more layout of its Hero. */
+    @Test fun aRowWithACardMadeForItHasItAsALayoutOfItsHero() {
+        for (section in HomeSection.entries.filter { it.ownCard }) {
+            assertEquals("$section", listOf(LookVariant.OWN, LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER, section))
+            assertEquals("$section", LookVariant.OWN, LookVariant.shown(HomeLook.BANNER, null, section))
+            assertEquals("$section", LookVariant.HERO, LookVariant.shown(HomeLook.BANNER, LookVariant.HERO, section))
+            for (look in HomeLook.OFFERED - HomeLook.BANNER) assertFalse("$section $look", LookVariant.OWN in LookVariant.of(look, section))
+        }
+        assertEquals(listOf(LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER, HomeSection.TODAY))
+        assertEquals(listOf("With its pages", "With its numbers", "With the map", "With the map"),
+            listOf(HomeSection.TIME_MACHINE, HomeSection.PORTAL_HEADING, HomeSection.PORTAL_MAP, HomeSection.SHOWN_MAP).map { LookVariant.OWN.labelFor(it) })
+        assertEquals("On its own", LookVariant.HERO.labelFor(HomeSection.TIME_MACHINE))
     }
 
     @Test fun keptAndReadBack() {

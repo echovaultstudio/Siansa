@@ -102,9 +102,18 @@ internal fun episodeProgressOf(content: CardContent, progress: Map<String, BookP
 internal fun isEpisodePlaying(playerBookId: String?, playerEpisodeId: String?, podcastId: String, episodeId: String): Boolean =
     playerBookId == podcastId && playerEpisodeId == episodeId
 
+/** A line of a card as a thing any card type can draw: a book or an episode with how far along it is, and ▶ to carry on. */
+internal fun itemOf(line: CoverRowAction): HomeItem {
+    val row = line.row
+    return HomeItem(
+        row.key, row.title, row.small, row.cover, row.colors?.let { Color(it.first) to Color(it.second) } ?: tileColors(row.title), row.round,
+        open = line.open, play = line.play, meta = row.meta, progress = row.progress, playing = line.playing, hold = line.hold,
+    )
+}
+
 /** What each row of a card does, with the player's state for the one playing. */
 @Composable
-private fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent): List<CoverRowAction> {
+internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent): List<CoverRowAction> {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val player by graph.player.state.collectAsStateWithLifecycle()

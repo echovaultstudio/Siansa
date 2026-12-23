@@ -57,25 +57,39 @@ internal fun SheetPart(title: String) {
     )
 }
 
-/** A switch on its line: what it is, a few words on it, and the switch. */
+/**
+ * A switch on its line: what it is, a few words on it, and the switch. Where the row's card type settles it, [fixed] says
+ * how: in place of the note, the line quiet and the switch off, with nothing to press.
+ */
 @Composable
-internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: String, fixed: String? = null, onChange: (Boolean) -> Unit) {
+    val works = fixed == null
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SHEET_LINE).clickable(role = Role.Switch) { onChange(!checked) }.testTag(tag),
+        Modifier.fillMaxWidth().heightIn(min = SHEET_LINE).clickable(enabled = works, role = Role.Switch) { onChange(!checked) }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = TextStyles.Body)
-            Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = TextStyles.Body, color = lineInk(works))
+            Text(fixed ?: note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
-        SiansaSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
+        SiansaSwitch(checked = checked && works, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"), enabled = works)
     }
 }
 
-/** A choice on its line: what it is and what's chosen; a tap opens its options under it ([open]), another closes them. */
+/** A line's own words: quiet on one that has nothing to choose. */
 @Composable
-internal fun ValueLine(title: String, value: String, open: Boolean, tag: String, swatch: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+private fun lineInk(works: Boolean): Color = if (works) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = FIXED_INK)
+
+/**
+ * A choice on its line: what it is and what's chosen; a tap opens its options under it ([open]), another closes them.
+ * Where the row's card type settles it, [fixed] says how in place of the value, the line quiet, with nothing to press.
+ */
+@Composable
+internal fun ValueLine(
+    title: String, value: String, open: Boolean, tag: String, swatch: (@Composable () -> Unit)? = null, fixed: String? = null, onClick: () -> Unit,
+) {
+    val works = fixed == null
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The title whole, up to most of the line, and the value in what's left at the right edge, cut short when it's
         // long (a card's name, its contents): a long value used to take the line, leaving the title and the arrow no
@@ -83,29 +97,43 @@ internal fun ValueLine(title: String, value: String, open: Boolean, tag: String,
         val titleMost = maxWidth * VALUE_LINE_TITLE
         Row(
             Modifier.fillMaxWidth().heightIn(min = SHEET_LINE)
-                .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
+                .clickable(enabled = works, onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body)
+            Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body, color = lineInk(works))
             Spacer(Modifier.width(Space.Medium))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
+                if (swatch != null && works) { swatch(); Spacer(Modifier.width(Space.Small)) }
                 Text(
-                    value,
+                    fixed ?: value,
                     style = TextStyles.Detail,
-                    fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
-                    color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (open && works) FontWeight.Bold else FontWeight.Normal,
+                    color = if (open && works) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(Space.Tight))
-            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Its place stays empty on a line with nothing to open, so every value ends at the same place.
+            if (works) Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Spacer(Modifier.width(IconSize.Normal))
         }
     }
 }
 
 /** How much of a [ValueLine] its title may take: the rest is its value's. */
 private const val VALUE_LINE_TITLE = 0.6f
+
+/** How strong a line's title is where there's nothing to choose. */
+private const val FIXED_INK = 0.55f
+
+/** One of several choices as pills that wrap whole, where they're too many or too long for one bar ([SegmentBar]). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> PillChoice(options: List<T>, chosen: T, label: (T) -> String, tag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+        for (option in options) SiansaChip(selected = option == chosen, onClick = { onPick(option) }, label = { Text(label(option)) }, modifier = Modifier.testTag(tag(option)))
+    }
+}
 
 /** The hairline between two lines of a part. */
 @Composable
@@ -122,9 +150,9 @@ internal fun <T> SegmentBar(options: List<T>, chosen: T, label: (T) -> String, t
 
 /** Every look as a small card with a picture of it, three across; the chosen one ringed. */
 @Composable
-internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, looks: List<HomeLook> = HomeLook.OFFERED, onPick: (HomeLook) -> Unit) {
+internal fun LookCards(chosen: HomeLook, modifier: Modifier = Modifier, onPick: (HomeLook) -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        for (row in looks.chunked(LOOKS_ACROSS)) {
+        for (row in HomeLook.OFFERED.chunked(LOOKS_ACROSS)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 for (look in row) {
                     val on = look == chosen
@@ -167,6 +195,19 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                 Box(Modifier.weight(1.6f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
                 Box(Modifier.weight(1f).height(LOOK_BLOCK_SMALL).clip(block).background(soft))
             }
+            // Tall cards, and the next one past the edge.
+            HomeLook.STORIES -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                repeat(3) { Box(Modifier.width(LOOK_STORY).height(LOOK_TALL).clip(block).background(if (it < 2) ink else soft)) }
+            }
+            // One big card, and the next one peeking in.
+            HomeLook.SPOTLIGHT -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                Box(Modifier.width(LOOK_TALL).height(LOOK_TALL).clip(block).background(ink))
+                Box(Modifier.width(LOOK_STORY).height(LOOK_TALL).clip(block).background(soft))
+            }
+            HomeLook.WIDE -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                Box(Modifier.weight(3f).height(LOOK_BLOCK).clip(block).background(ink))
+                Box(Modifier.weight(1f).height(LOOK_BLOCK).clip(block).background(soft))
+            }
             HomeLook.COVER_GRID -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
@@ -202,6 +243,9 @@ private val LOOK_PICTURE = 44.dp
 private val LOOK_BLOCK = 24.dp
 private val LOOK_BLOCK_BIG = 30.dp
 private val LOOK_BLOCK_SMALL = 14.dp
+/** Stories' and Spotlight's cards. */
+private val LOOK_TALL = 36.dp
+private val LOOK_STORY = 20.dp
 private val LOOK_ROW = 8.dp
 private val LOOK_LINE = 4.dp
 
@@ -210,8 +254,8 @@ private val LOOK_LINE = 4.dp
  * one's [label], centred on its own stop (the first and last kept inside the edges), the chosen one in the accent
  * colour. A tap on a label picks it too. [onPick] is told as the thumb comes to a stop.
  *
- * With [onlyChosen], only the chosen one's name is shown, under its own stop (four names in a row
- * "looks messy, maybe only show the selected text so it fits neatly"): for choices with names longer than a number.
+ * With [onlyChosen], only the chosen one's name is shown, under its own stop: for choices with names longer than a number,
+ * which don't fit beside each other.
  */
 @Composable
 internal fun <T> StopSlider(

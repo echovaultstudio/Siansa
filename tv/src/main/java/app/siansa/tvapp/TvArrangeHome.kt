@@ -115,21 +115,19 @@ private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepo
         add("Move down" to { move(false) })
         val hidden = section in s.homeHidden
         add((if (hidden) "Show on Home" else "Hide from Home") to { store.setHomeHidden(if (hidden) s.homeHidden - section else s.homeHidden + section) })
-        // Your listening and On this day have a look of their own, as on the phone (HomeSection.lookable).
-        if (section.lookable) {
-            add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
-            when (look) {
-                HomeLook.COVER_GRID -> {
-                    val grid = s.homeCoverGrids[section] ?: CoverGridSize.DEFAULT
-                    add("Columns: ${grid.columns}" to { store.setHomeCoverGrid(section, grid.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
-                    add("Rows: ${grid.rows}" to { store.setHomeCoverGrid(section, grid.copy(rows = next(grid.rows, CoverGridSize.ROWS))) })
-                }
-                HomeLook.GRID -> {
-                    val size = s.homeGridSizes[section] ?: TV_GRID_SIZE
-                    add("Cards: $size" to { store.setHomeGridSize(section, nextIn(size, HomeLook.GRID_SIZES)) })
-                }
-                else -> Unit
+        // The same for every row, Your listening and On this day too.
+        add("Look: ${look.label}" to { store.setHomeLook(section, nextLook(look)) })
+        when (look) {
+            HomeLook.COVER_GRID -> {
+                val grid = s.homeCoverGrids[section] ?: CoverGridSize.DEFAULT
+                add("Columns: ${grid.columns}" to { store.setHomeCoverGrid(section, grid.copy(columns = next(grid.columns, CoverGridSize.COLUMNS))) })
+                add("Rows: ${grid.rows}" to { store.setHomeCoverGrid(section, grid.copy(rows = next(grid.rows, CoverGridSize.ROWS))) })
             }
+            HomeLook.GRID -> {
+                val size = s.homeGridSizes[section] ?: TV_GRID_SIZE
+                add("Cards: $size" to { store.setHomeGridSize(section, nextIn(size, HomeLook.GRID_SIZES)) })
+            }
+            else -> Unit
         }
         val titled = section !in s.homeUntitled
         add("Title: ${if (titled) "shown" else "hidden"}" to { store.setHomeTitleShown(section, !titled) })
@@ -194,7 +192,7 @@ internal fun rowSummary(section: HomeSection, s: AppSettings): String {
         HomeLook.GRID -> "${look.label} of ${s.homeGridSizes[section] ?: TV_GRID_SIZE}"
         else -> look.label
     }
-    return listOfNotNull("Shown", lookWords.takeIf { section.lookable }, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines })
+    return listOfNotNull("Shown", lookWords, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines })
         .joinToString(" · ")
 }
 

@@ -1,6 +1,9 @@
 package app.siansa.ui
 
+import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureStyle
+import app.siansa.mix.CardArtist
 import app.siansa.mix.TimeCard
 import app.siansa.mix.TimeCardList
 import app.siansa.mix.TimeListKind
@@ -67,11 +70,12 @@ class OnThisDayTest {
         assertFalse(OnThisDay.isNew(year))
     }
 
-    /** Its own row on Home, after Your listening; its look is its own, and it needs the day's lists made. */
+    /** Its own row on Home, after Your listening, that comes as Stories; it needs the day's lists made. */
     @Test fun itIsARowOfItsOwn() {
         val order = HomeSection.default
         assertEquals(order.indexOf(HomeSection.TIME_MACHINE) + 1, order.indexOf(HomeSection.ON_THIS_DAY))
-        assertFalse(HomeSection.ON_THIS_DAY.lookable)
+        assertTrue(HomeSection.ON_THIS_DAY.lookable)
+        assertEquals(HomeLook.STORIES, HomeLook.default(HomeSection.ON_THIS_DAY))
         assertTrue(HomeSection.ON_THIS_DAY.usesTimeCard)
         assertTrue(HomeSection.TIME_MACHINE.usesTimeCard)
         assertFalse(HomeSection.RADIOS.usesTimeCard)
@@ -80,22 +84,37 @@ class OnThisDayTest {
         assertEquals(saved.indexOf(HomeSection.TIME_MACHINE) + 1, saved.indexOf(HomeSection.ON_THIS_DAY))
     }
 
-    /** Its three styles from the mockup, Stories as it comes; one unknown is Stories. */
-    /** Artists' pictures with the switch on and artists in the library, else the covers. */
-    @Test fun itPicturesArtistsOrAlbums() {
-        val faces = listOf(app.siansa.mix.CardArtist("One", 9, "ar1"), app.siansa.mix.CardArtist("Not in the library", 5), app.siansa.mix.CardArtist("Two", 3, "ar2", coverArt = "ar-2_x"))
-        val withBoth = month.copy(covers = listOf("al-1", "al-2"), artists = faces)
-        assertEquals(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), OnThisDay.pictures(withBoth, artists = false))
-        assertEquals(OnThisDay.Pictures(listOf("ar-ar1", "ar-2_x"), round = true), OnThisDay.pictures(withBoth, artists = true))
-        // A card made before it kept artists shows its covers either way.
-        assertEquals(OnThisDay.Pictures(listOf("al-1"), round = false), OnThisDay.pictures(month.copy(covers = listOf("al-1")), artists = true))
+    private fun item(list: TimeCardList, pictures: PictureStyle = PictureStyle.AUTO, seen: Boolean = false, open: () -> Unit = {}, play: () -> Unit = {}) =
+        OnThisDay.item(list, pictures, seen, open, play, Locale.ENGLISH)
+
+    /** Its covers, its most played artist, or its colour alone, as its row's Pictures say. */
+    @Test fun aCardPicturesItsCoversItsArtistOrNothing() {
+        val list = month.copy(covers = listOf("al-1", "al-2"), artists = listOf(CardArtist("Not in the library", 9), CardArtist("Two", 5, "ar2", coverArt = "ar-2_x"), CardArtist("Three", 3, "ar3")))
+        for (covers in listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)) {
+            assertEquals("$covers", Triple(listOf<String?>("al-1", "al-2"), "al-1", false), item(list, covers).let { Triple(it.mosaic, it.coverArt, it.round) })
+        }
+        // The first one in the library, round, with no covers beside it.
+        assertEquals(Triple(emptyList<String?>(), "ar-2_x", true), item(list, PictureStyle.ARTISTS).let { Triple(it.mosaic, it.coverArt, it.round) })
+        assertEquals("ar-ar1", OnThisDay.face(month.copy(artists = listOf(CardArtist("One", 9, "ar1")))))
+        // A card made before it kept artists shows its covers.
+        assertEquals("al-1", item(month.copy(covers = listOf("al-1")), PictureStyle.ARTISTS).coverArt)
+        assertEquals(Triple(emptyList<String?>(), null, false), item(list, PictureStyle.PLAIN).let { Triple(it.mosaic, it.coverArt, it.round) })
     }
 
-    @Test fun itShowsAlbumsArtistsOrColourAlone() {
-        assertEquals(listOf("Albums", "Artists", "Colour"), MemoryOf.entries.map { it.label })
-        // Both, there for an afternoon, is Artists.
-        assertEquals(MemoryOf.ARTISTS, MemoryOf.of("both"))
-        assertEquals(MemoryOf.ALBUMS, MemoryOf.of("nope"))
+    /** What any card type needs of it: its words, its date, its songs, and what a tap and a hold do. */
+    @Test fun aCardIsAThingLikeAnyOtherRows() {
+        val did = mutableListOf<String>()
+        val card = item(day.copy(tag = "27 NOV", artists = listOf("Deftones", "Moderat", "Bicep").map { CardArtist(it, 1) }), open = { did += "open" }, play = { did += "play" })
+        assertEquals(listOf("A year ago today", "27 Nov 2025", "Deftones, Moderat and 1 more"), listOf(card.title, card.subtitle, card.meta))
+        assertEquals("1 YEAR AGO TODAY" to "27 NOV", card.kicker to card.tag)
+        assertEquals(day.songIds, card.songIdList)
+        assertEquals("timelist/day", card.page)
+        assertTrue(card.fresh)
+        card.open(); card.play!!()
+        assertEquals(listOf("open", "play"), did)
+        // Only the day's is new, until it's opened or played.
+        assertFalse(item(day, seen = true).fresh)
+        assertFalse(item(month).fresh)
     }
 
     /** It needs Siansa Beats' history or Koito's: hidden with Last.fm or the phone's history alone. */
@@ -111,27 +130,6 @@ class OnThisDayTest {
         assertTrue(OnThisDay.NEEDS.contains("Siansa Beats"))
     }
 
-    /** Albums, artists, or colour alone: no pictures then. */
-    @Test fun aCardShowsAlbumsArtistsOrColour() {
-        val list = month.copy(covers = listOf("al-1", "al-2"), artists = listOf(app.siansa.mix.CardArtist("One", 9, "ar1")))
-        assertEquals(OnThisDay.Pictures(listOf("al-1", "al-2"), round = false), OnThisDay.shown(list, MemoryOf.ALBUMS))
-        assertEquals(OnThisDay.Pictures(listOf("ar-ar1"), round = true), OnThisDay.shown(list, MemoryOf.ARTISTS))
-        assertEquals(OnThisDay.Pictures(emptyList(), round = false), OnThisDay.shown(list, MemoryOf.COLOUR))
-    }
-
-    /** By mood: the card says the mood its colour is of. */
-    @Test fun aCardSaysItsMood() {
-        assertEquals("1 YEAR AGO · RELAXED", OnThisDay.withMood("1 YEAR AGO", "Relaxed"))
-        assertEquals("1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", null))
-        assertEquals("RELAXED · 1 YEAR AGO", OnThisDay.withMood("1 YEAR AGO", "Relaxed", moodFirst = true))
-        // The name is the mood whose colour the paint was made from, however bright it was made.
-        for (mood in MOODS) {
-            val songs = listOf(app.siansa.net.TrackFeatures("s", "a", null, null, null, moods = mapOf(mood.keys.first() to 0.9), genres = emptyMap()))
-            assertEquals(mood.label, moodName(moodPaint(songs)!!))
-        }
-    }
-
-
     /** NEW goes once today's card was opened or played, and comes back with the next day's card. */
     @Test fun newGoesOnceSeen() {
         assertTrue(OnThisDay.isNew(day))
@@ -143,29 +141,11 @@ class OnThisDayTest {
         assertFalse(OnThisDay.seen("", null))
     }
 
-    @Test fun itHasThreeStyles() {
-        assertEquals(listOf("Stories", "Spotlight", "Wide"), MemoryStyle.entries.map { it.label })
-        assertEquals(MemoryStyle.STORIES, MemoryStyle.of(null))
-        assertEquals(MemoryStyle.STORIES, MemoryStyle.of("nope"))
-        assertEquals(MemoryStyle.SPOTLIGHT, MemoryStyle.of("spotlight"))
-        // Prints, which Spotlight took the place of, is Spotlight.
-        assertEquals(MemoryStyle.SPOTLIGHT, MemoryStyle.of("prints"))
-        assertEquals(MemoryStyle.WIDE, MemoryStyle.of("wide"))
-    }
-
-    /** Spotlight: the date huge behind, NEW while new, and who's on it under the title. */
-    @Test fun spotlightSaysWhatAndWho() {
-        assertEquals("27", OnThisDay.backdrop(day.copy(tag = "27 NOV")))
-        assertEquals("NOV", OnThisDay.backdrop(month.copy(tag = "NOV 2025")))
-        assertEquals("2025", OnThisDay.backdrop(year.copy(tag = "2025")))
-        assertEquals("NEW · 27 NOV 2025", OnThisDay.spotlightKicker(day, locale = Locale.ENGLISH))
-        assertEquals("1 YEAR AGO TODAY", OnThisDay.spotlightKicker(day, seen = true, locale = Locale.ENGLISH))
-        assertEquals("1 YEAR AGO", OnThisDay.spotlightKicker(month, locale = Locale.ENGLISH))
-        fun with(vararg names: String) = month.copy(artists = names.map { app.siansa.mix.CardArtist(it, 1) })
-        assertEquals("50 songs", OnThisDay.spotlightLine(month, Locale.ENGLISH))
-        assertEquals("12 songs", OnThisDay.spotlightLine(day, Locale.ENGLISH))
-        assertEquals("Deftones", OnThisDay.spotlightLine(with("Deftones"), Locale.ENGLISH))
-        assertEquals("Deftones and Moderat", OnThisDay.spotlightLine(with("Deftones", "Moderat"), Locale.ENGLISH))
-        assertEquals("Deftones, Moderat and 2 more", OnThisDay.spotlightLine(with("Deftones", "Moderat", "Bicep", "Burial"), Locale.ENGLISH))
+    @Test fun aCardSaysWhoIsOnIt() {
+        fun with(vararg names: String) = OnThisDay.who(month.copy(artists = names.map { CardArtist(it, 1) }))
+        assertEquals("", with())
+        assertEquals("Deftones", with("Deftones"))
+        assertEquals("Deftones and Moderat", with("Deftones", "Moderat"))
+        assertEquals("Deftones, Moderat and 2 more", with("Deftones", "Moderat", "Bicep", "Burial"))
     }
 }

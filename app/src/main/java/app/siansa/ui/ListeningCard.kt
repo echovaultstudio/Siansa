@@ -95,6 +95,22 @@ class ListeningActions(
 )
 
 /**
+ * Your listening as cards any card type can draw, for the time picked ([range]): its top songs, which [play] plays, then
+ * the artists played most who are in the library. The TV's row has the same.
+ */
+internal fun listeningItems(card: TimeCard, range: ListenRange, openList: (String) -> Unit, openArtist: (String) -> Unit, play: (TimeCardList) -> Unit): List<HomeItem> {
+    val data = card.range(range) ?: return emptyList()
+    val songs = data.songs?.takeIf { it.songIds.isNotEmpty() }?.let { list ->
+        HomeItem(list.kind, "Your top songs", range.label, list.covers.firstOrNull(), LISTEN_COLOURS, open = { openList(list.kind) }, play = { play(list) },
+            meta = songCount(list.songIds.size), songIdList = list.songIds, page = app.siansa.mix.timeListRoute(list.kind))
+    }
+    val artists = data.artists.mapNotNull { a ->
+        a.id?.let { id -> HomeItem("artist-$id", a.name, playCount(a.plays), Artist(id, a.name, coverArt = a.coverArt, imageUrl = a.imageUrl).picture, round = true, open = { openArtist(id) }) }
+    }
+    return listOfNotNull(songs) + artists.distinctBy { it.key }
+}
+
+/**
  * Home's Your listening card (issues #1343, #1347, as a drop-down where the card said "Last 30 days"): the hero card's shape in the
  * colour of your top song's cover, and a page each for your songs, artists and genres of the time picked
  * ([range]), and the look back lists. Swipe sideways or tap a name at its top. Nothing on it moves when tapped: a list
@@ -116,7 +132,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, actions: ListeningActions)
             .padding(top = Space.Section, bottom = Space.Section)
             .testTag("listeningCard"),
     ) {
-        Text("YOUR LISTENING", Modifier.padding(horizontal = Space.Page),
+        if (LocalSectionTitleShown.current) Text("YOUR LISTENING", Modifier.padding(horizontal = Space.Page),
             style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
             fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
         Row(

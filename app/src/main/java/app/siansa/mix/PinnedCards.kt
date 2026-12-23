@@ -30,9 +30,10 @@ import kotlin.random.Random
 enum class CardLook { TILES, ALBUMS, BANNER, LIST, BUTTON, COVER_ROWS, GRID, CAROUSEL }
 
 /**
- * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]). Its colour is
- * [ownColour]: [pictureColours], and [colour], which says that From the cover is its own; a card kept before may name a
- * card colour there that's gone ("EMBER").
+ * Everything the cog of a row of Home sets, the same for every row: kept with one of your cards ([PinnedCard.row]), and
+ * read from the settings for the others ([app.siansa.data.homeRow]). Its colour is [ownColour]: [pictureColours], and
+ * [colour], which says that From the cover is its own; a card kept before may name a card colour there that's gone
+ * ("EMBER").
  */
 @Serializable
 data class CardRow(
@@ -50,6 +51,9 @@ data class CardRow(
     val colour: String = "",
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
+
+    /** Its layout as [section]'s row is drawn: the one chosen, else the one its card type comes in. */
+    fun layout(section: app.siansa.data.HomeSection): app.siansa.data.LookVariant? = app.siansa.data.LookVariant.shown(look, variant, section)
 
     /** Its cards' own colour, or null: they follow Home's. */
     val ownColour: app.siansa.data.PictureColours?
@@ -163,12 +167,8 @@ data class PinnedCard(
      */
     val showsAlbums: Boolean get() = contents == CardContents.ALBUMS || (look == CardLook.ALBUMS && row == null)
 
-    /**
-     * Its row's choices, as Home has them now: those made under its cog, else as it came (its old grid size kept). A
-     * card of books or episodes is always a List, whose lines say how far you are.
-     */
-    val homeRow: CardRow
-        get() = (row ?: CardRow(cameAs, gridSize = gridSize)).now.let { if (contents.fromBooks) it.copy(look = app.siansa.data.HomeLook.LIST) else it }
+    /** Its row's choices, as Home has them now: those made under its cog, else as it came (its old grid size kept). */
+    val homeRow: CardRow get() = (row ?: CardRow(cameAs, gridSize = gridSize)).now
 
     /**
      * What it's made of, whatever its row looks like: its songs are made again only when this changes. An old Album row

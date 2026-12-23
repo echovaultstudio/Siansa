@@ -34,7 +34,7 @@ class HomeCardPartsTest {
     @Test fun aWideShortcutPausesWhatItPlays() {
         val did = mutableListOf<String>()
         val items = listOf("Mix", "Album").map { HomeItem(it, it, open = {}, play = { did += "play $it" }) }
-        compose.setContent { SiansaTheme { Column { WideShortcuts(items, listOf(null, null), RowPlayback(setOf("Mix"), true) { did += "toggle" }) } } }
+        compose.setContent { SiansaTheme { Column { SlimShortcuts(items, listOf(null, null), RowPlayback(setOf("Mix"), true) { did += "toggle" }) } } }
         compose.onNodeWithContentDescription("Pause Mix", useUnmergedTree = true).performClick()
         compose.onNodeWithContentDescription("Play Album", useUnmergedTree = true).performClick()
         assertEquals(listOf("toggle", "play Album"), did)
@@ -85,7 +85,7 @@ class HomeCardPartsTest {
     /** A card kept with five columns is drawn with three on a phone, and its cog says so. */
     @Test fun aCardsGridSizeIsTheOneOnHome() {
         var kept = PinnedCard("c1", "Mine", row = CardRow(HomeLook.COVER_GRID, columns = 5, rows = 3))
-        compose.setContent { SiansaTheme { CardRowSheet(kept, PictureColours.COVERS, onChange = { kept = it }, onDismiss = {}, sheet = false, opened = setOf("grid")) } }
+        compose.setContent { SiansaTheme { CardRowSheet(kept, PictureColours.COVERS, onChange = { kept = it }, onDismiss = {}, sheet = false, opened = setOf("amount")) } }
         compose.onNodeWithText(CoverGridSize(3, 5).label).assertExists()
         compose.onNodeWithText("15 covers.").assertExists()
         compose.onNodeWithTag("coverGridRows-more").performScrollTo().performClick()
