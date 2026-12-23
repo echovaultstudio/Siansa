@@ -61,6 +61,8 @@ class ControlsPolicyTest {
         "CastSheet.kt" to 1,
         "ConnectionsHub.kt" to 3,
         "CrossfadeScreen.kt" to 4,
+        // Whether downloaded songs' lyrics are saved with them.
+        "DatabaseScreen.kt" to 1,
         "DesignLabScreen.kt" to 1,
         "DiscoveryScreen.kt" to 8,
         "DownloadsScreens.kt" to 3,

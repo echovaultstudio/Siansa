@@ -78,6 +78,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/equaliser") { EqualiserScreen(nav) }
     page("settings/storage") { StreamingDataScreen(nav) }
     page("settings/streaming") { StreamingDataScreen(nav) }
+    page(DATABASE_PAGE) { DatabaseScreen(nav) }
     // Book skips are in Playback now.
     page("settings/books") { CrossfadeScreen(nav) }
     page("settings/discovery") { DiscoveryScreen(nav) }

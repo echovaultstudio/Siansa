@@ -228,6 +228,7 @@ class TvRemoteSweepTest {
     @Test fun scrobbling() = check(app.siansa.ui.SettingsTiles.SCROBBLING.title) { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
     @Test fun sound() = check(app.siansa.ui.SettingsTiles.PLAYBACK.title) { app.siansa.ui.CrossfadeScreen(LocalNav.current) }
     @Test fun streaming() = check(app.siansa.ui.SettingsTiles.STORAGE.title) { app.siansa.ui.StreamingDataScreen(LocalNav.current) }
+    @Test fun database() = check("Database") { app.siansa.ui.DatabaseScreen(LocalNav.current) }
     @Test fun connections() = check(app.siansa.ui.SettingsTiles.SERVER.title) { app.siansa.ui.ConnectionsHub(LocalNav.current) }
     @Test fun services() = check(app.siansa.ui.SettingsTiles.SERVICES.title) { app.siansa.ui.ServicesScreen(LocalNav.current) }
     @Test fun sync() = check("Library sync") { app.siansa.ui.SyncScreen(LocalNav.current) }

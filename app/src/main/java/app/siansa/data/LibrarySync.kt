@@ -5,6 +5,7 @@ import app.siansa.log.AppLog
 import app.siansa.net.MusicSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 enum class SyncPhase(val label: String) {
@@ -44,6 +46,8 @@ data class SyncProgress(
     val newAlbums: List<Album> = emptyList(),
     val upToDate: Boolean = false,
     val quiet: Boolean = false,
+    /** The library is being made anew ([LibrarySync.start]). */
+    val afresh: Boolean = false,
     val error: String? = null,
 ) {
     val running: Boolean get() = phase in setOf(SyncPhase.CONNECTING, SyncPhase.ARTISTS, SyncPhase.ALBUMS, SyncPhase.SONGS, SyncPhase.SAVING)
@@ -76,12 +80,15 @@ class LibrarySync(
     val progress: StateFlow<SyncProgress> = _progress.asStateFlow()
     private var job: Job? = null
 
-    /** [full] fetches everything again; [quiet] is the automatic check at app start. */
-    fun start(full: Boolean = false, quiet: Boolean = false) {
+    /**
+     * [full] fetches everything again; [quiet] is the automatic check at app start. [afresh] fetches everything and then
+     * makes the database anew of it ([LibraryRepository.startOver]): what's there stays until all of it has been read.
+     */
+    fun start(full: Boolean = false, quiet: Boolean = false, afresh: Boolean = false) {
         if (job?.isActive == true) return
         job = scope.launch {
             try {
-                run(full, quiet)
+                run(full || afresh, quiet, afresh)
             } catch (e: CancellationException) {
                 _progress.update { it.copy(phase = SyncPhase.FAILED, error = "Sync was stopped") }
                 throw e
@@ -100,8 +107,8 @@ class LibrarySync(
         job?.cancel()
     }
 
-    private suspend fun run(forceFull: Boolean, quiet: Boolean) {
-        _progress.value = SyncProgress(phase = SyncPhase.CONNECTING, quiet = quiet)
+    private suspend fun run(forceFull: Boolean, quiet: Boolean, afresh: Boolean) {
+        _progress.value = SyncProgress(phase = SyncPhase.CONNECTING, quiet = quiet, afresh = afresh)
         val all = api.musicFolders()
         // Every library, each in its own pass so its albums know where they're from (issue #376); one library
         // needs no filter.
@@ -111,8 +118,8 @@ class LibrarySync(
         val synced = library.meta(LibraryRepository.META_SYNCED_AT) != null
         val sameFolders = library.meta(LibraryRepository.META_SCOPE) == folderKey
         val lastScan = runCatching { api.lastScan() }.getOrNull()
-        AppLog.i("Sync", "Start full=$forceFull quiet=$quiet lastScan=$lastScan libraries=${all.size}", event = "sync.started",
-            fields = mapOf("full" to forceFull, "quiet" to quiet, "last_scan" to lastScan, "folders" to folderKey))
+        AppLog.i("Sync", "Start full=$forceFull quiet=$quiet afresh=$afresh lastScan=$lastScan libraries=${all.size}", event = "sync.started",
+            fields = mapOf("full" to forceFull, "quiet" to quiet, "afresh" to afresh, "last_scan" to lastScan, "folders" to folderKey))
 
         if (!forceFull && synced && sameFolders && lastScan != null && lastScan != "scanning" &&
             lastScan == library.meta(LibraryRepository.META_LAST_SCAN) && newestAlbumsKnown()
@@ -143,7 +150,7 @@ class LibrarySync(
                 offset += PAGE
             }
         }
-        library.replaceArtists(artists.values.toList())
+        if (!afresh) library.replaceArtists(artists.values.toList())
 
         val stored = library.albumSignatures()
         val known = if (sameFolders) stored else emptyMap()
@@ -173,8 +180,12 @@ class LibrarySync(
                 }
             }
             _progress.update { it.copy(phase = SyncPhase.SAVING) }
-            library.replaceAllSongs(songs.distinctBy { it.id })
-            library.putAlbumsAndSongs(albums.values.toList(), emptyList(), emptyList(), removed)
+            if (afresh) {
+                library.startOver(artists.values.toList(), albums.values.toList(), songs.distinctBy { it.id })
+            } else {
+                library.replaceAllSongs(songs.distinctBy { it.id })
+                library.putAlbumsAndSongs(albums.values.toList(), emptyList(), emptyList(), removed)
+            }
         } else {
             // Only the albums that changed: their songs are fetched album by album, a few at a time.
             val expected = changed.sumOf { it.songCount }
@@ -202,6 +213,9 @@ class LibrarySync(
         library.putMeta(LibraryRepository.META_SCOPE, folderKey)
         val merged = library.showFolders(settings.current.syncFolders)
         refreshExtras()
+        if (afresh) withContext(Dispatchers.IO) {
+            runCatching { library.pack() }.onFailure { AppLog.w("Sync", "The new database wasn't packed: ${it.message}") }
+        }
         lastScan?.takeIf { it != "scanning" }?.let { library.putMeta(LibraryRepository.META_LAST_SCAN, it) }
         library.putMeta(LibraryRepository.META_SYNCED_AT, System.currentTimeMillis().toString())
         library.refreshStatus()

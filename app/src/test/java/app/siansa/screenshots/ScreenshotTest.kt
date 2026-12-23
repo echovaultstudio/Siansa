@@ -413,6 +413,35 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Settings › Storage › Database: what it holds as a number, a bar and its parts, and while they're counted.
+            Scene("database_holds") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.DatabaseHolds(databaseScene())
+                    app.siansa.ui.DatabaseHolds(databaseScene().copy(parts = emptyMap()))
+                }
+            },
+            // Its three ways to clean up: after compacting it, with a long history beside Siansa Beats' own.
+            Scene("database_clean_up") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.DatabaseCleanUp(
+                        app.siansa.data.SyncProgress(), plays = 69_001, beats = true, online = true, busy = false, compacted = app.siansa.ui.compactedWords(12_800_000),
+                        onCompact = {}, onClear = {}, onRebuild = {}, onStop = {},
+                    )
+                }
+            },
+            // While it's made anew, and after that failed without a connection, with nothing played yet.
+            Scene("database_rebuild") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.DatabaseCleanUp(
+                        app.siansa.data.SyncProgress(app.siansa.data.SyncPhase.SONGS, songs = 18_500, songsExpected = 47_753, afresh = true), plays = 1, beats = false,
+                        online = true, busy = false, compacted = null, onCompact = {}, onClear = {}, onRebuild = {}, onStop = {},
+                    )
+                    app.siansa.ui.DatabaseCleanUp(
+                        app.siansa.data.SyncProgress(app.siansa.data.SyncPhase.FAILED, error = "No route to host", afresh = true), plays = 0, beats = true, online = false,
+                        busy = false, compacted = null, onCompact = {}, onClear = {}, onRebuild = {}, onStop = {},
+                    )
+                }
+            },
             // Settings › Navigation's Bar: Floating chosen, with its three switches.
             Scene("nav_bar_choice") {
                 Column(Modifier.padding(Space.Page)) {
@@ -2554,6 +2583,15 @@ private fun discoverScene(): Pair<List<app.siansa.ui.Discover.Seed>, List<app.si
     )
     return seeds to around
 }
+
+/** A large library's database, every part of it with something in it. */
+private fun databaseScene() = app.siansa.data.DatabaseSize(
+    65_000_000,
+    mapOf(
+        app.siansa.data.DatabasePart.MUSIC to 26_000_000, app.siansa.data.DatabasePart.LISTS to 27_000_000, app.siansa.data.DatabasePart.ARTISTS to 4_000_000,
+        app.siansa.data.DatabasePart.DOWNLOADS to 2_000_000, app.siansa.data.DatabasePart.PLAYS to 6_000_000,
+    ),
+)
 
 /** Siansa Beats' mix settings for the scenes: every setting it has, For now tuned to 3 mixes, Made for you off, two genres left out. */
 private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
