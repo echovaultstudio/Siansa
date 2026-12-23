@@ -40,7 +40,7 @@ internal fun beatsCover(own: String?, songIds: List<String>, tiny: Boolean = fal
 
 /** The row's Colour as Siansa Beats is asked for it: null for the pictures' own, and for a mix whose moods aren't read yet. */
 @Composable
-internal fun beatsColour(songIds: List<String>): String? = when (LocalPictureColours.current) {
+internal fun beatsColour(songIds: List<String>): String? = when (rowColours()) {
     PictureColours.GLOW -> "glow"
     PictureColours.MOOD -> rememberMoodPaint(songIds)?.let { colourAsked(it.first) + "-" + colourAsked(it.second) }
     else -> null

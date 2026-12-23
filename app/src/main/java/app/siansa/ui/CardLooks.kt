@@ -73,6 +73,7 @@ fun cardPaint(
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
 ): CardPaint {
+    if (CardTrial.on) return trialPaint(if (picture != null) trialSeed(picture) else colors.first)
     if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second, glass = false) }
     if (LocalPictureColours.current == app.siansa.data.PictureColours.GLOW) return glowCardPaint(colors, picture)
     // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
@@ -87,12 +88,14 @@ fun cardPaint(
  */
 @Composable
 internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: String, songIds: List<String>, tones: String? = cover): CardPaint {
+    // In a strength being tried: over the picture it shows, in that picture's colour.
+    if (CardTrial.on) return if (cover != null) trialPaint(trialSeed(cover), glass = true) else trialPaint(colors.first)
     val chosen = shortcutColours(label, songIds)
     return when {
         LocalPictureColours.current == app.siansa.data.PictureColours.GLOW -> glowCardPaint(colors, tones)
         chosen != null -> richCardPaint(chosen.first, chosen.second, glass = false)
         cover == null -> ownCardPaint(colors)
-        canBlur && !CardTrial.on -> richCardPaint(NO_ARTIST_TINT)
+        canBlur -> richCardPaint(NO_ARTIST_TINT)
         else -> richCardPaint(rememberHeaderTint(tones, label))
     }
 }
@@ -206,7 +209,7 @@ internal fun shortcutLookOf(cardColour: CardLook?, colours: app.siansa.data.Pict
 @Composable
 internal fun shortcutColours(title: String, songIds: List<String> = emptyList()): Pair<Color, Color>? {
     // With songs, their moods or nothing (its own colours until they're read); a set always.
-    val palette = LocalPictureColours.current
+    val palette = rowColours()
     val mood = if (palette == app.siansa.data.PictureColours.MOOD) rememberMoodPaint(songIds) else null
     return (mood ?: setPaint(palette, title))?.let { it.first to it.second }
 }

@@ -155,8 +155,12 @@ object CoverToneStore {
         }
     }
 
-    /** Reads [coverId]'s colours from its small cover (on the phone after it has shown once). Null when it can't be read. */
-    suspend fun read(context: Context, graph: AppGraph, coverId: String): CoverTones? = withContext(Dispatchers.IO) {
+    /**
+     * Reads [coverId]'s colours from its small cover (on the phone after it has shown once), or from the [middle] of it
+     * only, a square that share of its side. [seen]: the colour seen most in it ([seenColour]) instead of the one a page
+     * has. Null when it can't be read.
+     */
+    suspend fun read(context: Context, graph: AppGraph, coverId: String, middle: Float? = null, seen: Boolean = false): CoverTones? = withContext(Dispatchers.IO) {
         runCatching {
             val builder = ImageRequest.Builder(context)
             if (coverId.startsWith(LocalPlaylists.FILE_COVER)) builder.data(File(coverId.removePrefix(LocalPlaylists.FILE_COVER)))
@@ -167,13 +171,18 @@ object CoverToneStore {
                 .size(120)
                 .build()
             val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return@runCatching null
-            val bitmap = result.image.toBitmap()
+            val whole = result.image.toBitmap()
+            val bitmap = if (middle == null) whole else {
+                val side = (minOf(whole.width, whole.height) * middle).toInt().coerceAtLeast(1)
+                android.graphics.Bitmap.createBitmap(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side)
+            }
+            if (seen) return@runCatching seenColour(pixelsOf(bitmap)).let { CoverTones(it, it) }
             // Every colour, black and white too (the palette leaves them out at first): a black and white cover is
             // silver, and how much of a cover is black counts against a small bright spot (issue #994).
             val palette = Palette.from(bitmap).maximumColorCount(16).clearFilters().generate()
             val one = android.graphics.Bitmap.createScaledBitmap(bitmap, 1, 1, true).getPixel(0, 0)
             // The pixels too: a small title's true colour is in them, not in the palette's blend of it (issue #1027).
-            val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+            val pixels = pixelsOf(bitmap)
             val swatches = palette.swatches.map { CoverSwatch(Color(it.rgb), it.population) }
             val tones = CoverTones(DynamicAccent.pick(swatches, pixels), Color(one))
             if (tones.seed == null) tones else tones.copy(others = coverOthers(swatches, tones.main))
@@ -182,6 +191,9 @@ object CoverToneStore {
             AppLog.w("Colours", "Couldn't read the colours of cover $coverId: ${it.message}")
         }.getOrNull()?.takeIf { it.seed != null }
     }
+
+    private fun pixelsOf(bitmap: android.graphics.Bitmap): IntArray =
+        IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
 
     /** How long after a change the colours are written, so many covers are one write (the tests don't wait as long). */
     @Volatile internal var saveAfterMs = 5_000L

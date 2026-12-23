@@ -112,7 +112,7 @@ fun CardPicture(
         // Siansa Beats' cover in a strength being tried: its pictures without its own name and colour, and the name and
         // the fade as every other card's.
         val drawn = BeatsCovers.drawn(own)
-        val main = rememberCoverTones(topCover(covers, cover) ?: drawn)?.main?.takeIf { it != Color.Unspecified } ?: colors.first
+        val main = trialSeed(drawn, discs = beatsDiscs(own))
         // Its name in Siansa Beats' own large letters, where Siansa Beats would have written it.
         val written = (names == true || nameOver) && BeatsCovers.canName(own)
         val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> TrialName(title, paint) } else content
@@ -141,7 +141,7 @@ fun CardPicture(
         return
     }
     val draw = LocalCoverDraw.current
-    val palette = LocalPictureColours.current
+    val palette = rowColours()
     val ownName = names != false && !nameOver
     val distinct = remember(covers) { covers.filterNotNull().distinct() }
     val top = remember(covers, cover) { topCover(covers, cover) }
@@ -155,6 +155,8 @@ fun CardPicture(
     val chosen = chosenPaint(title, songIds, colors)
     val look = LocalCardLook.current
     val glow = glowCard
+    @Suppress("NAME_SHADOWING")
+    val tone = tone ?: if (CardTrial.on && top != null) trialSeed(top) else null
     val paint = remember(palette, chosen, look, distinct, top, colors, title, tone, glow) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
         if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)

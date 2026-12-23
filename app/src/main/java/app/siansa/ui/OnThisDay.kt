@@ -253,19 +253,14 @@ private fun memoryPaint(list: TimeCardList): MemoryColours {
 private const val GLOW_TURN = 38f
 
 /**
- * The card's paint in a strength being tried ([CardTrial]), null for the cards as they are: its mood's colours when
- * it's coloured by mood, else its picture's, else its kind's.
+ * The card's paint in a strength being tried ([CardTrial]), null for the cards as they are: its picture's colour, or its
+ * kind's when it has no picture.
  */
 @Composable
 private fun memoryTried(list: TimeCardList, face: OnThisDay.Pictures): CardPaint? {
     if (!CardTrial.on) return null
-    val own = memoryPaint(list)
-    val top = face.ids.firstOrNull()
-    return when {
-        own.mood != null -> trialPaint(own.light, own.glow, glass = true)
-        top != null -> trialPaint(rememberHeaderTint(top, "memory-tried"), glass = true)
-        else -> trialPaint(own.light)
-    }
+    val top = face.ids.firstOrNull() ?: return trialPaint(memoryPaint(list).light)
+    return trialPaint(trialSeed(top), glass = true)
 }
 
 /**

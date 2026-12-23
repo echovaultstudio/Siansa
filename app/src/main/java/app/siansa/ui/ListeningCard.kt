@@ -111,7 +111,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
     val scope = rememberCoroutineScope()
     val data = card.range(range) ?: RangeData(range.id)
     val paint = listenPaint(colour, data.songs?.covers?.firstOrNull())
-    val tried = if (CardTrial.on) trialPaint(data.songs?.covers?.firstOrNull()?.let { rememberHeaderTint(it, "listening-tried") } ?: Color(colour.glow)) else null
+    val tried = if (CardTrial.on) trialPaint(data.songs?.covers?.firstOrNull()?.let { trialSeed(it) } ?: Color(colour.glow)) else null
     Column(
         Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(LISTEN_CORNER))

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,19 +89,88 @@ enum class CardTrial(val label: String, val saturation: Float, val lightness: Fl
 internal val glowCard: Float get() = CardTrial.shown.glow
 
 /**
- * A card's fill in [look]: [top]'s hue at the look's strength, running into its deep end in [foot]'s hue (a little
- * round the colour wheel when there's one colour only). White words, the small ones too, read on all of it.
+ * A card's fill in [look]: [top]'s hue at the look's strength, running into its deep end in [foot]'s hue: with one
+ * colour, the same one, only darker. White words, the small ones too, read on all of it.
  */
 internal fun trialColours(top: Color, foot: Color = top, look: CardTrial = CardTrial.shown): Pair<Color, Color> {
     val (hue, own) = hsl(top)
     val (footHue, footOwn) = hsl(foot)
     val saturation = if (own < RICH_GREY_BELOW) TRIAL_GREY else look.saturation
-    var lightness = look.lightness
+    // A grey as bright as a colour looks like fog.
+    var lightness = if (own < RICH_GREY_BELOW) minOf(look.lightness, GREY_LIGHTNESS) else look.lightness
     while (lightness > look.deepLightness && whiteContrast(Color.hsl(hue.mod(360f), saturation, lightness)) < TRIAL_CONTRAST) lightness -= 0.01f
-    val turn = if (foot == top) RICH_TURN else 0f
-    val deep = Color.hsl((footHue + turn).mod(360f), if (footOwn < RICH_GREY_BELOW) TRIAL_GREY else look.deepSaturation, look.deepLightness)
+    val deep = Color.hsl(footHue.mod(360f), if (footOwn < RICH_GREY_BELOW) TRIAL_GREY else look.deepSaturation, look.deepLightness)
     return Color.hsl(hue.mod(360f), saturation, lightness) to deep
 }
+
+/**
+ * Where a card's colour comes from in a strength being tried, the same for every card: the colour seen most in the
+ * [picture] on it ([seenColour]). On a group of artists ([discs]) that's the big picture in the middle. A quiet grey
+ * until the picture is read, never a colour picked from the name.
+ */
+@Composable
+internal fun trialSeed(picture: String, discs: Boolean = false): Color {
+    val key = seenKey(picture, discs)
+    var tones by remember(key) { mutableStateOf(CoverToneStore.get(key)) }
+    tones?.seed?.let { return it }
+    val graph = LocalGraph.current
+    val context = LocalContext.current
+    LaunchedEffect(key) {
+        tones = CoverToneStore.read(context, graph, picture, middle = if (discs) DISCS[0].wide * INSIDE_DISC else null, seen = true)?.also { CoverToneStore.put(key, it) }
+    }
+    return NO_ARTIST_TINT
+}
+
+/** What the colour seen most in a picture is kept under. */
+internal fun seenKey(picture: String, discs: Boolean): String = picture + if (discs) "#seen-middle" else "#seen"
+
+/** The largest square inside a disc, of its width. */
+private const val INSIDE_DISC = 0.7f
+
+/**
+ * The colour seen most in a picture's [pixels] (ARGB): its pixels sorted by hue, the livelier ones counting for more, and
+ * the average of the hue with the most. Nearly black, white and grey ones don't count: their tint can't be seen. A
+ * picture with hardly any colour (a black and white photo, skin on a grey one) gives a grey.
+ */
+internal fun seenColour(pixels: IntArray): Color {
+    if (pixels.isEmpty()) return Color.Gray
+    val byHue = FloatArray(HUES)
+    var light = 0f
+    fun weight(c: Color): Float = chroma(c).let { if (it < SEEN_CHROMA || maxOf(c.red, c.green, c.blue) < SEEN_LIGHT) 0f else it }
+    for (p in pixels) {
+        val c = Color(p)
+        light += (c.red + c.green + c.blue) / 3
+        val w = weight(c)
+        if (w > 0f) byHue[(hue(c) / HUE_WIDE).toInt().mod(HUES)] += w
+    }
+    val most = (0 until HUES).maxBy { byHue[it] + byHue[(it + 1) % HUES] + byHue[(it + HUES - 1) % HUES] }
+    val middle = (most + 0.5f) * HUE_WIDE
+    var r = 0f; var g = 0f; var b = 0f; var all = 0f; var strength = 0f; var count = 0
+    for (p in pixels) {
+        val c = Color(p)
+        val w = weight(c)
+        if (w == 0f || kotlin.math.abs(hue(c) - middle).let { minOf(it, 360f - it) } > HUE_WIDE * 1.5f) continue
+        r += c.red * w; g += c.green * w; b += c.blue * w; all += w
+        strength += w * w
+        count++
+    }
+    val enough = strength / pixels.size >= SEEN_STRENGTH || count >= pixels.size * SEEN_ALL_OVER
+    if (all == 0f || !enough) return (light / pixels.size).let { Color(it, it, it) }
+    return Color(r / all, g / all, b / all)
+}
+
+private const val HUES = 36
+private const val HUE_WIDE = 360f / HUES
+/** Less colour, or darker, than this isn't seen as a colour. */
+private const val SEEN_CHROMA = 0.07f
+private const val SEEN_LIGHT = 0.16f
+/** How much colour a picture needs to have one: how much of it, times how lively, or a pale one all over it. */
+private const val SEEN_STRENGTH = 0.0145f
+private const val SEEN_ALL_OVER = 0.6f
+
+/** The row's Colour; in a strength being tried every row's is its covers' own, so only the strength differs. */
+@Composable
+internal fun rowColours(): app.siansa.data.PictureColours = if (CardTrial.on) app.siansa.data.PictureColours.COVERS else LocalPictureColours.current
 
 /** The paint of a card in the strength shown ([trialColours]); [glass]: over its own picture where the look has it. */
 internal fun trialPaint(top: Color, foot: Color = top, glass: Boolean = false): CardPaint {
@@ -107,7 +178,8 @@ internal fun trialPaint(top: Color, foot: Color = top, glass: Boolean = false): 
     return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f), glass = glass && CardTrial.shown == CardTrial.GLASSY)
 }
 
-private const val TRIAL_GREY = 0.03f
+private const val TRIAL_GREY = 0f
+private const val GREY_LIGHTNESS = 0.28f
 private const val TRIAL_CONTRAST = 4.5f
 
 /** Whether the picture being drawn goes out into the card under its name; not the discs, which stand clear of it. */

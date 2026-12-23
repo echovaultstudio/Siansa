@@ -25,6 +25,34 @@ class CardTrialTest {
         assertEquals(3, bright.distinct().size)
     }
 
+    /** A picture of [parts]: how many pixels of each colour. */
+    private fun picture(vararg parts: Pair<Int, Long>): IntArray = parts.flatMap { (n, c) -> List(n) { c.toInt() } }.toIntArray()
+
+    @Test fun theColourSeenMostIsTaken() {
+        assertEquals(220f, hue(seenColour(picture(70 to 0xFF2A5AB8, 30 to 0xFFB83A2A))), 8f)
+        // A little lively colour on black is the one that's seen; the black's own tint isn't.
+        assertEquals(357f, hue(seenColour(picture(94 to 0xFF06161C, 6 to 0xFFD2141E))), 8f)
+        // Pale, but all over.
+        assertTrue(chroma(seenColour(picture(100 to 0xFFF0D2DA))) > 0.07f)
+    }
+
+    @Test fun aPictureWithHardlyAnyColourGivesGrey() {
+        val grey = listOf(
+            picture(100 to 0xFF06161C),
+            picture(80 to 0xFF303030, 20 to 0xFFB89A8C),
+            picture(50 to 0xFFFFFFFF, 50 to 0xFF000000),
+        )
+        for (p in grey) assertEquals(0f, chroma(seenColour(p)), 0.001f)
+    }
+
+    @Test fun aCardIsOneColourOnly() {
+        for (look in CardTrial.entries - CardTrial.NOW) for (c in hues.dropLast(2)) {
+            val (top, foot) = trialColours(c, look = look)
+            val apart = kotlin.math.abs(hue(top) - hue(foot)).let { minOf(it, 360f - it) }
+            assertTrue("$look $c: $apart", apart < 6f)
+        }
+    }
+
     @Test fun aGreyCoverStaysGrey() {
         val (top, foot) = trialColours(Color(0xFF808080), look = CardTrial.RICH)
         assertTrue(hsl(top).second < 0.05f && hsl(foot).second < 0.05f)

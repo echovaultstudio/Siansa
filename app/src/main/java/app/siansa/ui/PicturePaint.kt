@@ -216,7 +216,7 @@ internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
  * row's Colour is the cover's own, plain or as a glow, which [cardPaint] paints.
  */
 @Composable
-internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = LocalPictureColours.current) {
+internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = rowColours()) {
     PictureColours.COVERS, PictureColours.GLOW -> null
     PictureColours.MOOD -> rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() }
     else -> setPaint(palette, title)
