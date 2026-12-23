@@ -95,10 +95,15 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         shelvesAt[podcasts] = now
     }
 
-    /** The shelves of every book library, then every podcast library (Audiobookshelf's own home order). */
+    /**
+     * The shelves of every library of that kind, in Audiobookshelf's own home order. For podcasts, one more with all of
+     * them ([BookShelf.ALL]): its own shelves hold only the newest, and leave some out.
+     */
     suspend fun shelves(podcasts: Boolean): List<BookShelf> {
         val libs = libraries().filter { it.podcasts == podcasts }
-        val shelves = libs.flatMap { lib -> attempt("Shelves of ${lib.name}") { api.shelves(lib.id) } ?: emptyList() }
+        val own = libs.flatMap { lib -> attempt("Shelves of ${lib.name}") { api.shelves(lib.id) } ?: emptyList() }
+        val every = if (podcasts && libs.isNotEmpty()) attempt("All podcasts") { all(podcasts = true, BookSort.TITLE) } else null
+        val shelves = own + listOfNotNull(every?.let { BookShelf(BookShelf.ALL, "All podcasts", it) })
         shelves.forEach { s -> s.books.forEach { booksById[it.id] = it } }
         AppLog.i("Books", "${if (podcasts) "Podcast" else "Book"} shelves: ${shelves.size} from ${libs.size} libraries, ${shelves.sumOf { it.books.size }} items")
         return shelves

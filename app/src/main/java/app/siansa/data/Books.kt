@@ -69,7 +69,12 @@ data class BookProgress(
 }
 
 /** A shelf on the Books panel, as Audiobookshelf's own home has them ("Continue listening", "Recently added"). */
-data class BookShelf(val id: String, val label: String, val books: List<Book>)
+data class BookShelf(val id: String, val label: String, val books: List<Book>) {
+    companion object {
+        /** Not one of Audiobookshelf's: every podcast the user can see, after its own shelves ([BookRepository.shelves]). */
+        const val ALL = "siansa-all"
+    }
+}
 
 /** The hours and minutes a book takes: "12 h 11 min", "48 min". */
 fun bookLength(sec: Double): String {

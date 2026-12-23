@@ -29,6 +29,18 @@ class BooksCarouselTest {
         assertEquals(listOf("1", "2", "3", "4", "5"), cards.map { it.second.id })
     }
 
+    /** Six podcasts, more than the five books shown: all are there, one finished and one on no shelf of Audiobookshelf's too. */
+    @Test fun everyPodcastIsThere() {
+        val all = (1..6).map { book("$it", podcast = true) }
+        val shelved = all.take(5).map { "recently-added" to it } + all.map { app.siansa.data.BookShelf.ALL to it }
+        val cards = booksForCarousel(shelved, mapOf("2" to progress("2", 1000.0, finished = true), "3" to progress("3", 10.0)))
+        assertEquals(listOf("Pick up" to "3", "New" to "1", "New" to "4", "New" to "5", "" to "2", "" to "6"), cards.map { it.first to it.second.id })
+    }
+
+    /** The list of all podcasts didn't come: every one on Audiobookshelf's own shelves is still there. */
+    @Test fun podcastsFromTheShelvesAloneAreAllThere() =
+        assertEquals(7, booksForCarousel((1..7).map { "recently-added" to book("$it", podcast = true) }, emptyMap()).size)
+
     @Test fun theTitleBarTurnsSolidAsTheCoverScrollsAway() {
         assertEquals(0f, titleBarAlpha(0f, 200f))
         assertEquals(0f, titleBarAlpha(160f, 200f))
