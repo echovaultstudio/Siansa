@@ -60,7 +60,9 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 ## Downloads
 
 **Settings › Storage › Downloads** (or **Download** in the **+** of an artist, album, playlist or mix): music you download stays on the phone
-and plays without a connection. It isn't part of the song cache and is never removed by itself.
+and plays without a connection. It isn't part of the song cache and is never removed by itself. Each song's lyrics are
+saved with it, and so is what Siansa Beats (or the Siansa plugin) knows of its sound, so lyrics, levelling and smooth
+blends work offline too. Songs downloaded before get theirs in the background.
 
 - **Download on Wi-Fi only** (on by default).
 - **Download quality**: the original file, or Opus to save space.
@@ -445,7 +447,8 @@ keep ratings; Emby and Jellyfin have no five-star rating, so stars aren't offere
 ## Lyrics
 
 Lyrics come from your server (Navidrome's lyrics, or the lyrics file or tags it reads). Synced lyrics light up line
-by line, and word by word when your server sends word timings (Navidrome 0.63 or newer).
+by line, and word by word when your server sends word timings (Navidrome 0.63 or newer). A downloaded song's lyrics are
+on the phone with it.
 
 Open them with the speech bubble bottom left in now playing. The lines take the cover's place; the song's name, the
 seek bar and the buttons stay where they are. Tap a line to jump to it. To bring the cover back, tap the same button

@@ -76,8 +76,11 @@ fun <T> rankByName(query: String, items: List<T>, name: (T) -> String): List<T> 
             else -> 3
         }
     }
-    return items.withIndex().sortedWith(compareBy({ rank(it.value) }, { it.index })).map { it.value }
+    return sortedByRank(items, ::rank)
 }
+
+/** [items] by their [rank], worked out once for each and not at every comparison; ties keep their order. */
+private fun <T> sortedByRank(items: List<T>, rank: (T) -> Int): List<T> = items.map { rank(it) to it }.sortedBy { it.first }.map { it.second }
 
 /**
  * How well [name] answers a search for [query], 0 the best (listed "Digital Bath" above the
@@ -90,25 +93,27 @@ fun <T> rankByName(query: String, items: List<T>, name: (T) -> String): List<T> 
  * 4. every word typed starts a word of the name or of [also] (the artist and album: "moderat gita");
  * 5. the rest: a word typed is only inside another word ("gita" in "Digital").
  */
-fun searchRank(query: String, name: String, also: String = ""): Int {
-    val q = normalizeKey(query)
+fun searchRank(query: String, name: String, also: String = ""): Int = rankOf(normalizeKey(query), name) { also }
+
+/** [searchRank] for a query already normalised ([q]); [also] is only looked at when the name alone doesn't answer it. */
+private inline fun rankOf(q: String, name: String, also: () -> String): Int {
     val key = normalizeKey(name)
     if (q.isEmpty() || key.isEmpty()) return 5
-    val terms = q.split(' ').filter { it.isNotEmpty() }
-    val words = key.split(' ').filter { it.isNotEmpty() }
-    return when {
-        key == q -> 0
-        key.startsWith(q) -> 1
-        " $key".contains(" $q") -> 2
-        terms.containsAll(words) -> 3
-        (words + normalizeKey(also).split(' ')).let { all -> terms.all { term -> all.any { it.startsWith(term) } } } -> 4
-        else -> 5
-    }
+    if (key == q) return 0
+    if (key.startsWith(q)) return 1
+    if (" $key".contains(" $q")) return 2
+    val terms = q.split(' ')
+    val words = key.split(' ')
+    if (terms.containsAll(words)) return 3
+    val all = words + normalizeKey(also()).split(' ')
+    return if (terms.all { term -> all.any { it.startsWith(term) } }) 4 else 5
 }
 
 /** [items] with the ones that answer [query] best first ([searchRank]); ties keep their order. */
-fun <T> bestFirst(query: String, items: List<T>, name: (T) -> String, also: (T) -> String = { "" }): List<T> =
-    items.withIndex().sortedWith(compareBy({ searchRank(query, name(it.value), also(it.value)) }, { it.index })).map { it.value }
+fun <T> bestFirst(query: String, items: List<T>, name: (T) -> String, also: (T) -> String = { "" }): List<T> {
+    val q = normalizeKey(query)
+    return sortedByRank(items) { item -> rankOf(q, name(item)) { also(item) } }
+}
 
 /** Songs by their title (with their artist and album for the words that aren't in it), albums by their name (with their artist). */
 fun SearchResults.bestFirst(query: String): SearchResults = copy(

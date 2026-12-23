@@ -1,7 +1,7 @@
 package app.siansa.mix
 
 import app.siansa.data.Album
-import app.siansa.data.PlayEvent
+import app.siansa.data.SongPlayed
 import app.siansa.data.Song
 import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.normalizeKey
@@ -159,16 +159,15 @@ fun serverPlays(library: List<SongPlaysRow>, noted: Map<String, ServerPlays>, zo
 }
 
 /**
- * Each song's [PlayStats], from this phone's [history] and the server's counts as Siansa last saw them ([server]).
+ * Each song's [PlayStats], from the play [history] and the server's counts as Siansa last saw them ([server]).
  */
-fun playStats(history: List<PlayEvent>, server: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, PlayStats> {
+fun playStats(history: Map<String, SongPlayed>, server: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, PlayStats> {
     val out = HashMap<String, PlayStats>()
-    history.groupBy { it.id }.forEach { (id, events) ->
-        val heard = events.filter { !it.skipped }
+    history.forEach { (id, song) ->
         out[id] = PlayStats(
-            plays = heard.size.toLong(),
-            skips = events.size - heard.size,
-            lastPlayed = heard.maxOfOrNull { it.at }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() },
+            plays = song.plays.toLong(),
+            skips = song.skips,
+            lastPlayed = song.heardAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() },
         )
     }
     server.forEach { (id, plays) ->

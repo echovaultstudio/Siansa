@@ -1,11 +1,18 @@
 package app.siansa.net
 
 import app.siansa.data.AppSettings
+import app.siansa.data.PlayEvent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.net.URLEncoder
+
+/**
+ * Listens as Siansa Beats has them, one by one, in the order they were kept there: [next] is the number to go on after,
+ * and [takenAway] moves when listens were removed there or joined to another name's.
+ */
+class BeatsPlays(val plays: List<PlayEvent>, val next: Long, val more: Boolean, val takenAway: Long)
 
 /** A stretch of a listener's history in numbers, from Siansa Beats: what a report shows, and the listens per hour of the day. */
 class BeatsTotals(val totals: HistoryApi.Totals, val hours: List<Int>)
@@ -22,6 +29,12 @@ class BeatsHistory(private val get: suspend (pathAndQuery: String) -> JsonElemen
     /** Whether Siansa Beats is where the history is: "Scrobble to Siansa Beats" is on and it takes listens. */
     val on: Boolean get() = settings().beatsScrobbleReady
 
+    /** Whether it tells of each listen too (1.4.6), so the phone's own history can have them. */
+    val tellsEach: Boolean get() = on && BeatsSound.answers(BeatsListens.SINCE)
+
+    /** Whose history it is: the service and the listener. */
+    val whose: String get() = settings().let { "${it.beatsUrl.trimEnd('/')}|${BeatsListens.listener(it)}" }
+
     private fun listener(): String = URLEncoder.encode(BeatsListens.listener(settings()), "UTF-8")
 
     /**
@@ -34,6 +47,11 @@ class BeatsHistory(private val get: suspend (pathAndQuery: String) -> JsonElemen
     /** That stretch in numbers (Siansa Beats 0.33), the hours of the day counted in the time zone [zone]. */
     suspend fun totals(fromSec: Long, toSec: Long, zone: String): BeatsTotals =
         beatsTotals(get("$TOTALS?user=${listener()}&from=$fromSec&to=$toSec&tz=${URLEncoder.encode(zone, "UTF-8")}") as? JsonObject)
+            ?: throw ApiException("Siansa Beats sent an unexpected answer")
+
+    /** The listener's listens after the one numbered [after] (0: from the first), at most [limit]. */
+    suspend fun since(after: Long, limit: Int): BeatsPlays =
+        beatsPlays(get("${BeatsListens.SINCE}?user=${listener()}&after=$after&limit=$limit") as? JsonObject)
             ?: throw ApiException("Siansa Beats sent an unexpected answer")
 
     companion object {
@@ -57,6 +75,22 @@ fun beatsTop(answer: JsonObject?, kind: String): List<Played> =
         }
         Played(artist, title, o.number("listens") ?: 0)
     }
+
+/**
+ * Siansa Beats' answer to `listens/since`; null when it isn't one. A listen counts as heard for its song's length, and
+ * has no id when your server doesn't have the song.
+ */
+fun beatsPlays(answer: JsonObject?): BeatsPlays? {
+    val listens = answer?.get("listens") as? JsonArray ?: return null
+    val plays = listens.mapNotNull { row ->
+        val o = row as? JsonObject ?: return@mapNotNull null
+        PlayEvent(
+            id = o.text("id").orEmpty(), title = o.text("title") ?: return@mapNotNull null, artist = o.text("artist") ?: return@mapNotNull null,
+            at = (o.number("at") ?: return@mapNotNull null) * 1000, listenedMs = o.number("duration")?.let { it * 1000 },
+        )
+    }
+    return BeatsPlays(plays, answer.number("next") ?: return null, (answer["more"] as? JsonPrimitive)?.content == "true", answer.number("taken_away") ?: 0)
+}
 
 /** Siansa Beats' answer to `listens/totals`; null when it isn't one. */
 fun beatsTotals(answer: JsonObject?): BeatsTotals? {

@@ -1,6 +1,5 @@
 package app.siansa.net
 
-import app.siansa.data.PlayEvent
 import kotlinx.serialization.json.JsonObject
 import java.util.Locale
 
@@ -76,6 +75,3 @@ fun channelsLabel(channels: Int): String = when (channels) {
     2 -> "Stereo"
     else -> "$channels channels"
 }
-
-/** How many times siansa on this phone skipped the song early (Navidrome doesn't count skips). */
-fun skipCount(history: List<PlayEvent>, songId: String): Int = history.count { it.id == songId && it.skipped }

@@ -612,6 +612,40 @@ class ProfileStoreTest {
         assertEquals(listOf(30_000L, 60_000L, 120_000L, ProfileStore.BACK_OFF_MS, ProfileStore.BACK_OFF_MS), (1..5).map(ProfileStore::backOffMs))
     }
 
+    /** Without a connection a downloaded song is levelled and blended as with one: its profile is kept with it. */
+    @Test fun aDownloadedSongsProfileIsThereWithoutAConnection() = runBlocking {
+        val downloads = HashMap<String, Pair<kotlinx.serialization.json.JsonObject, Long>>()
+        val none = HashSet<String>()
+        fun started() = ProfileStore(
+            { path -> asked += path; reply(path) }, { settings }, { time },
+            kept = { ids -> ids.mapNotNull { downloads[it] } },
+            keep = { found, at -> found.forEach { (id, json) -> if (json != null) downloads[id] = json to at else none += id } },
+        )
+        assertTrue(started().fetchToKeep(listOf("a", "unknown")))
+        assertEquals(setOf("a"), downloads.keys)
+        assertEquals("Said of one it had nothing on", setOf("unknown"), none)
+        // The next start: it's there at once, and asked for only once it's due.
+        val online = started()
+        assertEquals(setOf("a"), online.fetch(listOf("a")).keys)
+        assertEquals(1, asked.size)
+        time += ProfileStore.RETRY_MISSING_MS + 1
+        reply = { throw java.net.ConnectException("Failed to connect") }
+        val offline = started()
+        val found = offline.fetch(listOf("a", "b"))
+        assertEquals(-9.0, found.getValue("a").refLufs!!, 0.01)
+        assertEquals(2, asked.size)
+        assertNotNull(offline.cached("a"))
+        assertFalse("Nothing more is asked for while it's away", offline.fetchToKeep(listOf("b")))
+        assertEquals(2, asked.size)
+    }
+
+    @Test fun profilesOnlyKeptAreNotHeldToPlay() = runBlocking {
+        assertTrue(store.fetchToKeep(listOf("a")))
+        assertNull(store.cached("a"))
+        settings = settings.copy(loudnessSource = LoudnessSource.TAGS)
+        assertFalse(store.fetchToKeep(listOf("a")))
+    }
+
     @Test fun nothingIsFetchedWithSongTags() = runBlocking {
         settings = settings.copy(loudnessSource = LoudnessSource.TAGS)
         assertTrue(store.fetch(listOf("a")).isEmpty())

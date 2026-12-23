@@ -18,6 +18,9 @@ object PickUps {
     /** Two plays further apart than this weren't one listen of the album. */
     const val SAME_LISTEN_MS = 6 * 3_600_000L
 
+    /** How far back the plays [find] goes by go: a last one that's just young enough, and the one before it. */
+    const val LOOK_BACK_MS = KEEP_MS + SAME_LISTEN_MS
+
     /**
      * Where to pick up [songs] (an album, in its order) from this phone's [history] (newest first), or null.
      *

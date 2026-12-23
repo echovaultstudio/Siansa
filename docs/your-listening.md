@@ -30,6 +30,17 @@ When you scrobble to more than one of them, the same listen usually reached each
 highest of them, never the sum. Months and years that are over are kept on the phone, so they open at once;
 the current one shows what the phone had and then updates with your latest plays (within 15 minutes).
 
+## Your play history
+
+Siansa keeps every play on your phone: which song, when, and how long you heard it. Recently played, Last played, the
+play counts of your own cards, your taste and your mixes come from it.
+
+With **Scrobble to Siansa Beats** on and Siansa Beats 1.4.6 or newer, it's in step with Siansa Beats: your listens go
+there, and what Siansa Beats has besides comes to the phone, half a minute after a start and then every half hour. That's
+what you played on your TV or another phone, and the years you brought in there from Last.fm or Koito. So Time Machine
+and Your listening also work without a connection, from the history on this phone. Listens you remove in Siansa Beats
+leave the phone too. Without Siansa Beats, the phone's own history works alone.
+
 ## Sonic fingerprint
 
 What the music you play most sounds like: average moods and genres, typical tempo and the most common scale,

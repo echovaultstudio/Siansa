@@ -260,6 +260,8 @@ data class AppSettings(
     val downloadLimitMb: Int = 0,
     /** Opus kbit/s for downloads, or 0 for the original file. */
     val downloadKbps: Int = 0,
+    /** Downloaded songs' lyrics are saved with them, for without a connection ([app.siansa.offline.DownloadExtras]). */
+    val downloadLyrics: Boolean = true,
     val homeOrder: List<HomeSection> = HomeSection.default,
     /** Home's rows as Arrange Home last left them, your cards each one of them ([HomeRow]); "" until then. */
     val homeRows: String = "",
@@ -776,6 +778,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         downloadWifiOnly = prefs.getBoolean("download_wifi_only", true),
         downloadLimitMb = prefs.getInt("download_limit_mb", 0),
         downloadKbps = prefs.getInt("download_kbps", 0),
+        downloadLyrics = prefs.getBoolean("download_lyrics", true),
         homeOrder = HomeSection.parse(prefs.getString("home_order", null)),
         homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
@@ -1008,6 +1011,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     ) {
         prefs.edit().putBoolean("download_wifi_only", wifiOnly).putInt("download_limit_mb", limitMb).putInt("download_kbps", kbps).apply()
         _state.value = _state.value.copy(downloadWifiOnly = wifiOnly, downloadLimitMb = limitMb, downloadKbps = kbps)
+    }
+
+    fun setDownloadLyrics(on: Boolean) {
+        prefs.edit().putBoolean("download_lyrics", on).apply()
+        _state.value = _state.value.copy(downloadLyrics = on)
     }
 
     fun setTimeMachineMissing(on: Boolean) {

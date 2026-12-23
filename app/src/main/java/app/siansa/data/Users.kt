@@ -45,6 +45,9 @@ object UserFiles {
 
     const val DATABASE = "library.db"
 
+    /** A user's play history ([PlayHistory]). */
+    const val PLAYS = "plays.db"
+
     /** A user's row, first line (#571): their login name, or a note when not set up yet. */
     fun title(user: String): String = user.ifBlank { "New user" }
 
@@ -368,6 +371,7 @@ object Users {
         UserFiles.portalFiles(id).forEach { File(context.filesDir, it).delete() }
         UserFiles.CACHE_FILES.forEach { File(context.cacheDir, UserFiles.scoped(it, id)).delete() }
         context.deleteDatabase(UserFiles.scoped(UserFiles.DATABASE, id))
+        context.deleteDatabase(UserFiles.scoped(UserFiles.PLAYS, id))
         prefs(context).edit().putString(KEY_IDS, (ids - id).joinToString(","))
             .putString(KEY_SHOWN, UserFiles.formatShown(shown(context) - id))
             .putStringSet(KEY_USER_NAMES, UserFiles.formatServerNames(userNames(context) - id.toString()))

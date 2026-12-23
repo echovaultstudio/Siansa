@@ -38,13 +38,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.data.AiProvider
-import app.siansa.data.AppJson
 import app.siansa.data.NavBarStyle
 import app.siansa.data.PlayEvent
 import app.siansa.data.SavedVibe
 import app.siansa.data.Song
 import app.siansa.data.SyncPhase
-import app.siansa.data.Users
 import app.siansa.mix.MixGenerator
 import app.siansa.mix.NewRelease
 import app.siansa.mix.SuggestedArtist
@@ -56,13 +54,11 @@ import app.siansa.pairing.Pairing
 import app.siansa.pairing.PhonePairing
 import app.siansa.ui.padAt
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -421,9 +417,6 @@ class ShowcaseTest {
                 back()
             }
             step("time machine") {
-                // The years before this one again (the phone kept only the latest plays), and no new song started
-                // meanwhile, which would cut them off once more.
-                writeHistory(past)
                 // The Portal's third page.
                 tab("Portal")
                 compose.onNodeWithTag("portalPager").performScrollToIndex(2)
@@ -630,7 +623,7 @@ class ShowcaseTest {
     /**
      * A listening past: this year's plays, most of them the favourite artists, mostly in the evening, and three years
      * before it, each with other favourites and its own time of day, for the time machine. What Your listening, the
-     * listening clock and On repeat are made from. Written straight to the history file, and to the store's memory.
+     * listening clock and On repeat are made from.
      */
     private fun seedHistory(songs: List<Song>) {
         if (songs.isEmpty()) return
@@ -663,22 +656,8 @@ class ShowcaseTest {
                 plays(1900, listOf("Neon Parish", "Midnight Atlas", "Tove Marin", "Static Avenue", "Brass Meridian"), nights, year - 2) +
                 plays(1300, listOf("Hollow Pines", "Ewan Hale", "Velvet Coast", "Rosa Venn", "Iris Okafor"), mornings, year - 3)
             ).sortedByDescending { it.at }
-        past = events
-        writeHistory(events)
+        runBlocking { graph.history.addAll(events) }
         println("Showcase: ${events.size} plays over four years, ${events.count { java.time.Instant.ofEpochMilli(it.at).atZone(zone).year == year }} this year")
-    }
-
-    /** All four years of plays: the phone keeps the latest 3000 once a song plays, so the time machine gets them back. */
-    private var past: List<PlayEvent> = emptyList()
-
-    private fun writeHistory(events: List<PlayEvent>) {
-        val file = File(app.filesDir, Users.scoped("history.json"))
-        file.writeText(AppJson.encodeToString(ListSerializer(PlayEvent.serializer()), events))
-        // The store keeps what it read in memory: give it the same list.
-        val json = graph.history.javaClass.getDeclaredField("json").apply { isAccessible = true }.get(graph.history)
-        val state = json.javaClass.getDeclaredField("_state").apply { isAccessible = true }.get(json)
-        @Suppress("UNCHECKED_CAST")
-        (state as MutableStateFlow<Any?>).value = events
     }
 
     /** A few vibes described in Flow, two of them pinned to Home. */

@@ -558,9 +558,9 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         emptyMap()
     }
 
-    /** What this phone and the server's counts say about each song's plays. */
+    /** What the play history and the server's counts say about each song's plays. */
     private suspend fun playStats(): Map<String, PlayStats> =
-        playStats(graph.history.all(), serverPlays(graph.library.songPlays(), graph.playCounts.latest()))
+        playStats(graph.history.bySong(), serverPlays(graph.library.songPlays(), graph.playCounts.latest()))
 
     private fun PinnedCard.trimmed() = copy(
         title = title.trim(), sound = sound.trim(), genre = genre.trim(), artist = artist.trim(), album = album.trim(), words = words.trim(),
