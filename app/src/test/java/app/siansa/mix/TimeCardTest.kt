@@ -137,8 +137,8 @@ class TimeCardTest {
         val file = listOf(java.io.File("src/main/java/app/siansa/mix/Insights.kt"), java.io.File("app/src/main/java/app/siansa/mix/Insights.kt")).first { it.isFile }
         val code = file.readText()
         assertFalse("A history lookup among the shown songs alone", Regex("""graph\.library\.songs\(""").containsMatchIn(code))
-        assertFalse("A history index of the shown songs alone", code.contains("graph.library.songTitles()"))
-        assertTrue(code.contains("graph.library.listeningTitles()"))
+        assertFalse("A history matched against the shown songs alone", code.contains("graph.library.songsTitled("))
+        assertTrue(code.contains("graph.library.listeningTitled("))
     }
 
     /** Issue #1788: a card made while other music was shown (your own hidden in Sources) is made again once it changes. */

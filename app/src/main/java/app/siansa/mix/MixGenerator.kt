@@ -695,7 +695,7 @@ class MixGenerator(private val graph: AppGraph) {
     private suspend fun inLibrary(hits: List<ClapHit>): HereSearch {
         val byId = graph.library.songs(hits.map { it.id }).associateBy { it.id }
         val missing = hits.filter { it.id !in byId }
-        val byName = if (missing.isEmpty()) emptyMap() else matchByName(missing, songIndex())
+        val byName = matchInLibrary(missing)
         val named = graph.library.songs(byName.values.toList()).associateBy { it.id }
         val here = hits.mapNotNull { h -> (byId[h.id] ?: byName[h.id]?.let { named[it] })?.let { h.id to it } }.toMap()
         return HereSearch(hits, here, foreign = byId.isEmpty())
@@ -735,24 +735,17 @@ class MixGenerator(private val graph: AppGraph) {
 
     /** How many of AudioMuse's [hits] are in the synced library, by id or by title and artist (beta testers #32). */
     suspend fun libraryMatch(hits: List<ClapHit>): LibraryMatch {
-        val index = songIndex()
         val byId = graph.library.songs(hits.map { it.id }).map { it.id }.toSet()
-        val byName = matchByName(hits.filter { it.id !in byId }, index)
-        return LibraryMatch(hits.size, hits.count { it.id in byId }, byName.size, index.size)
+        val byName = matchInLibrary(hits.filter { it.id !in byId })
+        return LibraryMatch(hits.size, hits.count { it.id in byId }, byName.size, graph.library.songCount())
     }
 
     /** Songs for AudioMuse ids, from the synced library where possible. */
     suspend fun resolveSongs(ids: List<String>): List<Song> = resolve(ids)
 
-    private var cachedIndex: Pair<Int, SongIndex>? = null
-
-    private suspend fun songIndex(): SongIndex {
-        val version = graph.library.version.value
-        cachedIndex?.takeIf { it.first == version }?.let { return it.second }
-        val index = SongIndex(graph.library.songTitles().map { SongIndex.Entry(it.id, it.title, it.artist) })
-        cachedIndex = version to index
-        return index
-    }
+    /** AudioMuse's [hits] by their id → the id of the song shown with the same title and artist (issue #416). */
+    private suspend fun matchInLibrary(hits: List<ClapHit>): Map<String, String> =
+        if (hits.isEmpty()) emptyMap() else matchByName(hits, SongIndex.of(graph.library.songsTitled(hits.map { it.title })))
 
     /**
      * AudioMuse's tracks as songs of the connected server (issue #416). Its ids only fit the server it analysed;
@@ -762,12 +755,8 @@ class MixGenerator(private val graph: AppGraph) {
     suspend fun resolveHits(hits: List<ClapHit>): List<Song> {
         val local = graph.library.songs(hits.map { it.id }).associateBy { it.id }
         val missing = hits.filter { it.id !in local }
-        val byName = HashMap<String, String>()
-        if (missing.isNotEmpty()) {
-            val index = songIndex()
-            byName += matchByName(missing, index)
-            if (byName.isNotEmpty()) AppLog.i("Mix", "Matched ${byName.size} of ${missing.size} tracks by title and artist")
-        }
+        val byName = matchInLibrary(missing)
+        if (byName.isNotEmpty()) AppLog.i("Mix", "Matched ${byName.size} of ${missing.size} tracks by title and artist")
         val matched = graph.library.songs(byName.values.toList()).associateBy { it.id }
         val rest = missing.filter { it.id !in byName }.map { it.id }
         val fetched = if (rest.isEmpty()) emptyMap() else resolve(rest).associateBy { it.id }
@@ -779,7 +768,7 @@ class MixGenerator(private val graph: AppGraph) {
             AppLog.i(
                 "Mix",
                 "AudioMuse-AI's ${hits.size} songs: ${local.size} by id, ${byName.size} by name in the library " +
-                    "(${songIndex().size} songs on the phone), ${fetched.size} fetched, ${onServer.size} found on the server by name, " +
+                    "(${graph.library.songCount()} songs on the phone), ${fetched.size} fetched, ${onServer.size} found on the server by name, " +
                     "${unresolved.size - onServer.size} not found",
             )
         }

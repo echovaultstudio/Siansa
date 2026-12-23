@@ -22,7 +22,8 @@ Navidrome or Emby users.
 With Audiobookshelf set up, Home gets **Your books**: what you're in the middle of, big, with the time left and Play to
 carry on where you were, and the next three under it. A started book says **Continue**; books you haven't started say
 **Up next** (the next in a series you're reading) or **New**. **Your podcasts** is the same, with
-**Pick up** on an episode you haven't finished. Each has at most five; the rest are in Your Library.
+**Pick up** on an episode you haven't finished. After those comes everything else you have on Audiobookshelf, by title: a row
+that swipes (Tiles, List, Carousel) has all of it, and its title opens the whole list.
 Both are panels in **Arrange Home**.
 
 ## In Your Library
