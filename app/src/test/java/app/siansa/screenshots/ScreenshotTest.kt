@@ -916,7 +916,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
                     names = app.siansa.ui.shownNames(listOf("Kids", "Christopherson")),
-                    whose = app.siansa.ui.rowOwners(true, "Max", listOf("Kids", "Christopherson")),
+                    whose = app.siansa.ui.rowOwners(app.siansa.ui.beatsRows(true).keys + app.siansa.ui.shownRows(true).keys, "Max", listOf("Kids", "Christopherson")),
                 )
             },
             // Arrange Home with Siansa Beats' rows: the line under a name wraps instead of being cut.
