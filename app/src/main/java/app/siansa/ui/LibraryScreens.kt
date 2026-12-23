@@ -357,7 +357,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     // a song of it is the one playing: that one is marked already.
     val player by graph.player.state.collectAsStateWithLifecycle()
     val playingId = player.current?.id
-    val pickUp by loadState(d to playingId) { d?.let { System.currentTimeMillis().let { now -> PickUps.find(it.songs, graph.history.between(now - PickUps.KEEP_MS), now) } } }
+    val pickUp by loadState(d to playingId) { d?.let { System.currentTimeMillis().let { now -> PickUps.find(it.songs, graph.history.between(now - PickUps.LOOK_BACK_MS), now) } } }
     val pick = pickUp.valueOrNull()?.takeIf { d != null && d.songs.none { it.id == playingId } }
     // Clear all images: every picture kept of the album, its songs' own and its shortcut's included,
     // cleared and fetched fresh, here, in Shortcuts, recent plays and the mini player. From the cover held, or ⊕.

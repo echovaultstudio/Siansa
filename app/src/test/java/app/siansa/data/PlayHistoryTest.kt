@@ -78,6 +78,14 @@ class PlayHistoryTest {
         assertEquals(many.subList(100, 110).reversed(), history.between(many[100].at, many[110].at))
     }
 
+    /** The play before the last one counts too, and can be older than a pick-up may be. */
+    @Test fun anAlbumStoppedAlmostAWeekAgoIsStillPickedUp() = runBlocking {
+        val album = (1..4).map { Song("m$it", "Track $it", durationSec = 300, track = it) }
+        now = start + PickUps.KEEP_MS
+        history.addAll(listOf(play("m1", start - 4 * minute, 300_000), play("m2", start + minute, 300_000)))
+        assertEquals(PickUp(1, start + minute, 2), PickUps.find(album, history.between(now - PickUps.LOOK_BACK_MS), now))
+    }
+
     @Test fun whatWasHeardMostGoesByName() = runBlocking {
         history.addAll(
             listOf(
