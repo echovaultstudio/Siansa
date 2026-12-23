@@ -20,8 +20,8 @@ import app.siansa.data.PlaylistDetail
 import app.siansa.data.SearchResults
 import app.siansa.data.SimilarArtist
 import app.siansa.data.Song
-import app.siansa.data.SongDates
-import app.siansa.data.SongDatesCache
+import app.siansa.data.SongFacts
+import app.siansa.data.SongFactsCache
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -74,6 +74,8 @@ class EmbyApi(
     private val remember: (Login) -> Unit = {},
     /** Talks to Jellyfin instead of Emby (issue #703). */
     private val jellyfin: Boolean = false,
+    /** Another shown user's login ([app.siansa.data.Guests]), not the user in use's: what it says of a song is theirs. */
+    private val another: Boolean = false,
 ) : MusicSource {
     override val kind: SourceKind = if (jellyfin) SourceKind.JELLYFIN else SourceKind.EMBY
 
@@ -260,9 +262,15 @@ class EmbyApi(
     private fun q(vararg params: Pair<String, Any?>): String =
         params.filter { it.second != null }.joinToString("&") { (k, v) -> k + "=" + enc(v.toString()) }
 
+    /**
+     * The extra fields asked for on lists. Emby 4.8 and later leave how often and when last a song was played out of a
+     * list unless these two are named; Jellyfin has them in every list, and no such fields.
+     */
+    private val fields = if (jellyfin) FIELDS else "$FIELDS,UserDataPlayCount,UserDataLastPlayedDate"
+
     /** Music items of the user, with the fields Siansa reads. */
     private suspend fun items(vararg params: Pair<String, Any?>): List<JsonObject> =
-        call(itemsPath() + q(*params, "Recursive" to "true", "Fields" to FIELDS)).arr("Items")
+        call(itemsPath() + q(*params, "Recursive" to "true", "Fields" to fields)).arr("Items")
 
     // ---- Where the per-user calls are: Emby's under /Users/{user}, Jellyfin 10.9's with ?userId= ----
 
@@ -348,7 +356,7 @@ class EmbyApi(
     }
 
     override suspend fun artists(folderId: String?): List<Artist> =
-        call("/Artists/AlbumArtists?" + q("UserId" to "{user}", "ParentId" to folderId, "Recursive" to "true", "Fields" to FIELDS))
+        call("/Artists/AlbumArtists?" + q("UserId" to "{user}", "ParentId" to folderId, "Recursive" to "true", "Fields" to fields))
             .arr("Items").map(::parseArtist)
 
     override suspend fun artist(id: String): ArtistDetail {
@@ -393,7 +401,7 @@ class EmbyApi(
     }
 
     override suspend fun songDetails(id: String): SongDetails {
-        val o = call(itemPath(id, q("Fields" to "$FIELDS,MediaSources,Path,People,Studios")))
+        val o = call(itemPath(id, q("Fields" to "$fields,MediaSources,Path,People,Studios")))
         val source = o.arr("MediaSources").firstOrNull()
         val audio = source?.arr("MediaStreams")?.firstOrNull { it.str("Type") == "Audio" }
         return SongDetails(
@@ -505,11 +513,11 @@ class EmbyApi(
     // ---- Similar ----
 
     override suspend fun similarSongs(songId: String, count: Int): List<Song> =
-        call("/Songs/" + enc(songId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to FIELDS))
+        call("/Songs/" + enc(songId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to fields))
             .arr("Items").map(::parseSong).filter { it.id != songId }
 
     override suspend fun artistRadio(artistId: String, count: Int): List<Song> =
-        call("/Items/" + enc(artistId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to FIELDS))
+        call("/Items/" + enc(artistId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to fields))
             .arr("Items").map(::parseSong)
 
     override suspend fun sonicSimilar(songId: String, count: Int): List<Pair<Song, Double>> = emptyList()
@@ -523,7 +531,7 @@ class EmbyApi(
             .map(::parsePlaylist)
 
     private suspend fun entries(playlistId: String): List<JsonObject> =
-        call("/Playlists/" + enc(playlistId) + "/Items?" + q("UserId" to "{user}", "Fields" to FIELDS)).arr("Items")
+        call("/Playlists/" + enc(playlistId) + "/Items?" + q("UserId" to "{user}", "Fields" to fields)).arr("Items")
 
     override suspend fun playlist(id: String): PlaylistDetail {
         val playlist = call(itemPath(id))
@@ -690,7 +698,13 @@ class EmbyApi(
     internal fun parseSong(o: JsonObject): Song {
         val user = o.obj("UserData")
         val id = o.str("Id").orEmpty()
-        SongDatesCache.remember(id, SongDates(null, o.str("DateCreated"), user?.str("LastPlayedDate")))
+        // Kept with the library. Emby and Jellyfin have no stars, and don't say when a song was liked.
+        val facts = SongFacts(
+            addedAt = isoMillis(o.str("DateCreated")) ?: 0,
+            playedAt = isoMillis(user?.str("LastPlayedDate")) ?: 0,
+            plays = user?.long("PlayCount") ?: 0,
+        )
+        if (another) SongFactsCache.heardFromAnother(id, facts) else SongFactsCache.heard(id, facts)
         val artistItems = o.arr("ArtistItems").mapNotNull { a -> ArtistRef(a.str("Id") ?: return@mapNotNull null, a.str("Name").orEmpty()) }
         val albumArtist = o.arr("AlbumArtists").firstOrNull()
         return Song(

@@ -458,7 +458,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
                 val needsFavourites = card.allRules.any { it.field == RuleField.FAVOURITE }
                 val favourites = if (needsFavourites) graph.library.starredSongs().mapNotNullTo(HashSet()) { it.albumId } else emptySet()
                 val stats = if (card.allRules.any { it.field in PLAY_FIELDS }) {
-                    albumPlayStats(playStats(), graph.library.allSongs().mapNotNull { s -> s.albumId?.let { s.id to it } }.toMap())
+                    playStats().let { albumPlayStats(it, graph.library.albumIdsOf(it.keys)) }
                 } else emptyMap()
                 val picked = pickRuleAlbums(graph.library.albums("name"), card, random, favourites = favourites, stats = stats)
                 // Playing the card plays its first albums in turn.
@@ -468,7 +468,8 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
                 val needsAlbums = card.allRules.any { it.field in ALBUM_FIELDS } || card.sort in setOf(CardSort.ADDED, CardSort.PLAYED)
                 val albumsById = if (needsAlbums) graph.library.albumsById() else emptyMap()
                 val stats = if (card.allRules.any { it.field in PLAY_FIELDS } || card.sort == CardSort.PLAYED) playStats() else emptyMap()
-                val picked = pickRuleSongs(graph.library.allSongs(), card, random, albums = albumsById, stats = stats)
+                val all = graph.library.songsForRules(artists = card.allRules.any { it.field == RuleField.ARTIST })
+                val picked = graph.library.songs(pickRuleSongs(all, card, random, albums = albumsById, stats = stats).map { it.id })
                 picked to if (card.look == CardLook.ALBUMS) albumIdsOf(picked).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
             }
         }
@@ -557,7 +558,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
 
     /** What this phone and the server's counts say about each song's plays. */
     private suspend fun playStats(): Map<String, PlayStats> =
-        playStats(graph.history.all(), graph.playCounts.latest())
+        playStats(graph.history.all(), serverPlays(graph.library.songPlays(), graph.playCounts.latest()))
 
     private fun PinnedCard.trimmed() = copy(
         title = title.trim(), sound = sound.trim(), genre = genre.trim(), artist = artist.trim(), album = album.trim(), words = words.trim(),

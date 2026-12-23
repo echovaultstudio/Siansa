@@ -3,6 +3,7 @@ package app.siansa.data
 import android.database.sqlite.SQLiteDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +26,7 @@ class LibraryUpdateTest {
                 "INSERT INTO albums VALUES ('1', 'One', 'The Host', 'host', NULL, 2, 400, 2020, NULL, NULL, 0, '', 0, 'one', 'the host', 'one|the host', 'x', 1, NULL, 1, '')",
             )
             db.execSQL("INSERT INTO meta VALUES ('syncedAt', '1700000000000')")
+            db.execSQL("INSERT INTO meta VALUES ('lastScan', '2026-12-01T10:00:00Z')")
             songs.forEach { (id, artist, artistId, albumId, credits) ->
                 db.execSQL(
                     "INSERT INTO songs VALUES (?, ?, ?, ?, 'One', ?, NULL, 200, 1, 1, 2020, NULL, NULL, NULL, NULL, NULL, 0, '', ?)",
@@ -45,13 +47,15 @@ class LibraryUpdateTest {
         )
         val library = LibraryRepository(context)
         runBlocking {
-            assertEquals("Nothing is synced again", "1700000000000", library.meta(LibraryRepository.META_SYNCED_AT))
+            assertEquals("The library stays, with the date it was synced", "1700000000000", library.meta(LibraryRepository.META_SYNCED_AT))
             assertEquals(setOf("a", "b", "loose"), library.allSongs().map { it.id }.toSet())
             assertEquals(listOf("a"), library.songsCredited(Artist("guest", "ROSALÍA")).map { it.id })
             assertEquals(listOf("a"), library.songsCredited(Artist("by-name", "Rosalía")).map { it.id })
             assertEquals(setOf("b", "loose"), library.songsCredited(Artist("n", "Another")).map { it.id }.toSet())
             assertEquals(Artist("guest", "ROSALÍA"), library.creditedArtist("guest"))
             assertEquals("And what a play finds each song by", listOf("b"), library.songsTitled(listOf("song B")).map { it.id })
+            assertNull("The next sync looks again", library.meta(LibraryRepository.META_LAST_SCAN))
+            assertEquals("And reads every song, for what the server says of them", setOf(""), library.albumSignatures().values.toSet())
         }
     }
 
