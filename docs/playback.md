@@ -321,7 +321,7 @@ one, or while the sleep timer lets a song finish.
 
 That goes for a DJ mix too: a TV or speaker plays each song by itself, so the mix's songs come in their order, without
 blends. **Start a mix** says "No blends on" and the device's name under DJ then, and a short note says so when a DJ mix
-starts or moves there, once for each device. On the phone the mix blends, over Bluetooth too.
+starts or moves there, once for each device until Siansa is closed. On the phone the mix blends, over Bluetooth too.
 
 ## Equaliser
 

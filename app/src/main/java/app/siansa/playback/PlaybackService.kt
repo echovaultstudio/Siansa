@@ -153,7 +153,7 @@ class PlaybackService : MediaLibraryService() {
     private fun sayDjElsewhere() {
         val player = session?.player ?: return
         if (player === phone) return
-        val device = (player as? DlnaPlayer)?.name ?: Cast.deviceName()
+        val device = playsOn() ?: Cast.deviceName()
         djElsewhere.note(device, djPlayback(player))?.let { graph.player.notice(it) }
     }
 

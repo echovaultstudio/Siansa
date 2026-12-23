@@ -7,7 +7,8 @@ fun playsOn(): String? = Dlna.selected.value?.name ?: Cast.status.value.device
 
 /**
  * A DJ mix on a TV or speaker. The device plays each song by itself, so the mix's songs follow each other without
- * blends, and nothing said so. A short note does, once for each device.
+ * blends, and nothing said so. A short note does, once for each device for as long as the playback service runs: told
+ * with every DJ mix, it would only be in the way.
  */
 internal class DjElsewhere {
     private val told = HashSet<String>()
