@@ -116,7 +116,7 @@ Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **S
 | **Shortcuts** | go back to something you know | Small tiles two to a row, 1 to 4 rows of them under **How many**. Its **Layout**: **Two a row**, or **Slim, with Play**: a slim card as wide as the page, whose ▶ plays it and which opens when you tap it anywhere else. Shortcuts has a slim card for each shortcut; any other row is one slim card, and a tap on it opens the whole row. |
 
 An artist's picture (Artist radios, Your listening) is a round photo wherever it's a picture of its own, and fills the
-card's picture in a hero, Stories, Spotlight and Wide. Something without a picture (a radio, a genre) has a card in its own
+card's picture in Stories, Spotlight and Wide. Something without a picture (a radio, a genre) has a card in its own
 colour.
 
 A row with **one thing** in it (a card with one mix, one album) is a hero in most types: a single tile or a carousel of one
