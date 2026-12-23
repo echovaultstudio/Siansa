@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -73,9 +74,6 @@ internal enum class LibraryKind(val label: String, val chip: Boolean = true) {
     BOOKS("Books"), PODCASTS("Podcasts"),
 }
 
-/** Music's parts, its sub-chips (issue #497). */
-private val MUSIC_PARTS = listOf(LibraryKind.ALBUM, LibraryKind.ARTIST, LibraryKind.SONG)
-
 internal enum class LibrarySort(val label: String) {
     RECENTS("Recents"), ADDED("Recently added"), ALPHABETICAL("Alphabetical"), CREATOR("Creator"), PLAYS("Most played")
 }
@@ -102,6 +100,8 @@ internal data class LibraryEntry(
     val alwaysPinned: Boolean = false,
     /** Shown under the Favourites chip (issues #275, #289): the Favourite albums card and Liked songs. */
     val favourite: Boolean = false,
+    /** A song's id: it plays on a tap, with those after it. */
+    val song: String? = null,
     /** A radio station, played on a tap instead of opening a page, with Edit in its ⋮ menu (issue #353). */
     val station: app.siansa.data.Station? = null,
     /** A podcast feed added on this phone, with Remove in its ⋮ menu (issue #353). */
@@ -110,7 +110,9 @@ internal data class LibraryEntry(
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 )
 
-internal class LibraryData(val entries: List<LibraryEntry>, val subFilters: Map<LibraryKind, List<String>>)
+internal class LibraryData(val entries: List<LibraryEntry>, val subFilters: Map<LibraryKind, List<String>>) {
+    val podcasts: Boolean = entries.any { it.kind == LibraryKind.PODCASTS }
+}
 
 /** Switches bottom tab the way the tab bar does. */
 private fun NavController.goToTab(route: String) = navigate(route) {
@@ -163,77 +165,27 @@ fun YourLibraryScreen(nav: NavController) {
     // Built again when a station or podcast is added, changed or removed, or a station's picture is found (issue #353).
     val ownStations by graph.stations.state.collectAsStateWithLifecycle()
     val stationPictures by graph.stations.pictures.collectAsStateWithLifecycle()
-    val data by produceState<Load<LibraryData>>(Load.Loading, version, mixes?.size, settings.navidromeUser, favouriteIds, favouriteArtistIds, favouriteRadios, online, ownStations, stationPictures) {
+    val data by produceState(
+        graph.shownPages.of<LibraryData>(LIBRARY_PAGE, "entries")?.let { Load.Ok(it) } ?: Load.Loading,
+        version, mixes?.size, settings.navidromeUser, favouriteIds, favouriteArtistIds, favouriteRadios, online, ownStations, stationPictures,
+    ) {
         val me = settings.navidromeUser
-        value = loadLibrary(graph, me)
-        if (refreshFromServer(graph, me)) value = loadLibrary(graph, me)
+        // What the page has stays when it can't be read again.
+        suspend fun read() = loadLibrary(graph, me).let { if (it is Load.Ok || value !is Load.Ok) value = it }
+        read()
+        if (refreshFromServer(graph, me)) read()
     }
 
     val selectedKind = kind?.let { runCatching { LibraryKind.valueOf(it) }.getOrNull() }
     val sortKey = LibraryChips.sortKey(selectedKind?.name)
     val selectedSort = sorts[sortKey]?.let { runCatching { LibrarySort.valueOf(it) }.getOrNull() } ?: LibrarySort.RECENTS
-    // Under Music: Albums, Artists or Songs, when one is picked.
-    val musicPart = if (selectedKind == LibraryKind.MUSIC) MUSIC_PARTS.firstOrNull { it.label == sub } else null
-    var grid by rememberGridMode(LibraryChips.viewKey(selectedKind?.name, musicPart?.name), default = oldGrid)
-    // Every song, only while Music is shown: there can be tens of thousands (issue #497).
-    val showSongs = selectedKind == LibraryKind.MUSIC && (musicPart == null || musicPart == LibraryKind.SONG)
-    val songs by produceState<SongEntries?>(null, showSongs, version) {
-        value = if (showSongs) runCatching { songEntries(graph) }.onFailure { AppLog.w("Library", "Songs failed: ${it.message}") }.getOrNull() else null
+    val ask = LibraryAsk(selectedKind, sub, tag, selectedSort, query, pinned)
+    var grid by rememberGridMode(LibraryChips.viewKey(selectedKind?.name, ask.part?.name), default = oldGrid)
+    val songs by produceState(graph.shownPages.of<List<LibraryEntry>>(LIBRARY_PAGE, "songs"), ask.songs, version) {
+        if (ask.songs) value = runCatching { songEntries(graph) }.onFailure { if (it is CancellationException) throw it else AppLog.w("Library", "Songs failed: ${it.message}") }.getOrDefault(value.orEmpty())
     }
     val all = data.valueOrNull()
-    val ordered = remember(all, songs, selectedKind, sub, tag, selectedSort, query, pinned) {
-        val list = (all?.entries.orEmpty() + (if (showSongs) songs?.entries.orEmpty() else emptyList()))
-            .filter {
-                when {
-                    // Songs only under Music.
-                    it.kind == LibraryKind.SONG -> selectedKind == LibraryKind.MUSIC && (musicPart == null || musicPart == LibraryKind.SONG)
-                    selectedKind == null -> true
-                    selectedKind == LibraryKind.MUSIC -> it.kind in MUSIC_PARTS && (musicPart == null || it.kind == musicPart)
-                    else -> it.kind == selectedKind || (it.alwaysPinned && selectedKind == LibraryKind.PLAYLIST && it.heart) ||
-                        (selectedKind == LibraryKind.FAVOURITES && it.favourite)
-                }
-            }
-            .filter { e -> (if (selectedKind == LibraryKind.MUSIC) tag else sub).let { it == null || it in e.tags } }
-            .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.contains(query, true) }
-        val sorted = when (selectedSort) {
-            LibrarySort.RECENTS -> list.sortedWith(compareByDescending<LibraryEntry> { it.recentAt }.thenByDescending { it.addedAt })
-            LibrarySort.ADDED -> list.sortedByDescending { it.addedAt }
-            LibrarySort.ALPHABETICAL -> AlphabetIndex.sort(list, { it.title })
-            LibrarySort.CREATOR -> AlphabetIndex.sort(list, { it.creator }, { it.title })
-            LibrarySort.PLAYS -> list.sortedWith(compareByDescending<LibraryEntry> { it.plays }.thenByDescending { it.recentAt })
-        }
-        // Pinned first (Liked songs and your listening always), then the rest in the chosen order.
-        val (top, rest) = sorted.partition { it.alwaysPinned || it.key in pinned }
-        top.sortedBy { if (it.alwaysPinned) 0 else 1 } to rest
-    }
-    val shown = remember(ordered) { ordered.first + ordered.second }
-    // A to Z bar for long lists sorted by name (or creator): where each letter starts in `shown`.
-    val letterStarts = remember(ordered, selectedSort) {
-        val name: ((LibraryEntry) -> String)? = when (selectedSort) {
-            LibrarySort.ALPHABETICAL -> { e -> e.title }
-            LibrarySort.CREATOR -> { e -> e.creator }
-            else -> null
-        }
-        val rest = ordered.second
-        if (name == null || !AlphabetIndex.shouldShow(rest.size, AlphabetIndex.starts(rest.map(name)))) null
-        else AlphabetIndex.starts(rest.map(name)).mapValues { it.value + ordered.first.size }
-    }
-    val letterOfShown = remember(letterStarts) {
-        letterStarts?.let { starts -> starts.entries.sortedBy { it.value }.map { it.value to it.key } }
-    }
-    // Long lists in any other order get a handle to drag through them instead, with a label for where
-    // you are (issue #374).
-    val scrollLabel: ((LibraryEntry) -> String)? = remember(selectedSort, letterStarts, shown.size) {
-        if (letterStarts != null || shown.size < AlphabetIndex.MIN_ITEMS) null
-        else when (selectedSort) {
-            LibrarySort.RECENTS -> { e -> FastScroll.monthLabel(e.recentAt, "Not played") }
-            LibrarySort.ADDED -> { e -> FastScroll.monthLabel(e.addedAt, "No date") }
-            LibrarySort.PLAYS -> { e -> FastScroll.playsLabel(e.plays) }
-            LibrarySort.ALPHABETICAL -> { e -> AlphabetIndex.letterOf(e.title).toString() }
-            LibrarySort.CREATOR -> { e -> AlphabetIndex.letterOf(e.creator).toString() }
-        }
-    }
-    val sideBar = letterStarts != null || scrollLabel != null
+    val list by rememberLibraryList(graph.shownPages, ask, all, songs)
     val scope = rememberCoroutineScope()
     val launcher = rememberPlayLauncher()
     var naming by remember { mutableStateOf(false) }
@@ -338,7 +290,7 @@ fun YourLibraryScreen(nav: NavController) {
                 k.chip && when (k) {
                     LibraryKind.BOOKS -> booksReady
                     // Audiobookshelf's podcasts and the feeds added on this phone (issue #353).
-                    LibraryKind.PODCASTS -> booksReady || all?.entries?.any { it.kind == LibraryKind.PODCASTS } == true
+                    LibraryKind.PODCASTS -> booksReady || all?.podcasts == true
                     else -> true
                 }
             }.map { it.name }).map { LibraryKind.valueOf(it) },
@@ -350,7 +302,7 @@ fun YourLibraryScreen(nav: NavController) {
                 else -> all?.subFilters?.get(selectedKind).orEmpty()
             },
             tag = tag,
-            tags = musicPart?.let { all?.subFilters?.get(it) }.orEmpty(),
+            tags = ask.part?.let { all?.subFilters?.get(it) }.orEmpty(),
             onKind = { k ->
                 kind = k?.name; sub = null; tag = null
                 // Opened chips come first next time (issue #497).
@@ -364,17 +316,16 @@ fun YourLibraryScreen(nav: NavController) {
         )
         when {
             status == null && loaded -> SyncPrompt(nav)
-            all == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LateSpinner() }
-            else -> {
+            list.waitsFor(ask) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LateSpinner() }
+            else -> list?.let { now ->
+                val shown = now.shown
                 // While an item is held, a tap anywhere on a row only puts it back.
                 val open = { e: LibraryEntry ->
                     when {
                         held != null -> held = null
                         // A song plays, with the songs after it in the list (up to a couple of hundred).
-                        e.kind == LibraryKind.SONG -> {
-                            val list = shown.filter { it.kind == LibraryKind.SONG }
-                            val at = list.indexOfFirst { it.key == e.key }.coerceAtLeast(0)
-                            val queue = list.drop(at).take(SONG_QUEUE).mapNotNull { songs?.byKey?.get(it.key) }
+                        e.song != null -> scope.launch {
+                            val queue = graph.library.songs(now.songsFrom(e))
                             if (queue.isNotEmpty()) graph.player.play(queue, 0)
                         }
                         // A radio station plays live (issue #353).
@@ -389,17 +340,16 @@ fun YourLibraryScreen(nav: NavController) {
                         libraryPrefs(context).edit().putString("sorts", LibraryChips.formatSorts(sorts)).apply()
                     }, onGrid = { grid = !grid })
                 }
-                val covers = remember(shown) { shown.map { it.coverArt } }
                 if (grid) {
                     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                     OnTabTappedAgain("library") { gridState.animateScrollToItem(0) }
-                    PrefetchCovers(gridState.firstVisibleItemIndex, gridState.layoutInfo.visibleItemsInfo.size, covers, 300)
+                    PrefetchCovers(gridState.firstVisibleItemIndex, gridState.layoutInfo.visibleItemsInfo.size, now.covers, 300)
                     Box(Modifier.fillMaxSize()) {
                         LazyVerticalGrid(
                             // Three across, like every grid (issue #289).
                             columns = GridCells.Fixed(gridColumns()),
                             state = gridState,
-                            contentPadding = PaddingValues(start = Space.Small, end = if (sideBar) AlphabetBarWidth + Space.Tight else Space.Small, bottom = bottomBarPadding(Space.Page)),
+                            contentPadding = PaddingValues(start = Space.Small, end = if (now.sideBar) AlphabetBarWidth + Space.Tight else Space.Small, bottom = bottomBarPadding(Space.Page)),
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) { sortBar() }
@@ -407,18 +357,18 @@ fun YourLibraryScreen(nav: NavController) {
                                 GridEntry(e, pinned = e.alwaysPinned || e.key in pinned, held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) })
                             }
                         }
-                        if (letterStarts != null && letterOfShown != null) {
-                            LibraryAlphabetBar(letterStarts, letterOfShown, { gridState.firstVisibleItemIndex }) { i -> scope.launch { gridState.scrollToItem(i) } }
-                        } else if (scrollLabel != null) {
-                            LibraryFastScroll(shown, scrollLabel, remember(gridState) { edgeScrollOf(gridState) })
+                        if (now.letterStarts != null && now.letterAt != null) {
+                            LibraryAlphabetBar(now.letterStarts, now.letterAt, { gridState.firstVisibleItemIndex }) { i -> scope.launch { gridState.scrollToItem(i) } }
+                        } else if (now.scrollLabel != null) {
+                            LibraryFastScroll(shown, now.scrollLabel, remember(gridState) { edgeScrollOf(gridState) })
                         }
                     }
                 } else {
                     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                     OnTabTappedAgain("library") { listState.animateScrollToItem(0) }
-                    PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
+                    PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, now.covers, 150)
                     Box(Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = if (sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {
+                        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = if (now.sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {
                             item { sortBar() }
                             items(shown, key = { it.key }) { e ->
                                 RowEntry(
@@ -441,10 +391,10 @@ fun YourLibraryScreen(nav: NavController) {
                                 }
                             }
                         }
-                        if (letterStarts != null && letterOfShown != null) {
-                            LibraryAlphabetBar(letterStarts, letterOfShown, { listState.firstVisibleItemIndex }) { i -> scope.launch { listState.scrollToItem(i) } }
-                        } else if (scrollLabel != null) {
-                            LibraryFastScroll(shown, scrollLabel, remember(listState) { edgeScrollOf(listState) })
+                        if (now.letterStarts != null && now.letterAt != null) {
+                            LibraryAlphabetBar(now.letterStarts, now.letterAt, { listState.firstVisibleItemIndex }) { i -> scope.launch { listState.scrollToItem(i) } }
+                        } else if (now.scrollLabel != null) {
+                            LibraryFastScroll(shown, now.scrollLabel, remember(listState) { edgeScrollOf(listState) })
                         }
                     }
                 }

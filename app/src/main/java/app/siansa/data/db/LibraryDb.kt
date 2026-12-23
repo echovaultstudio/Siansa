@@ -12,10 +12,10 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.siansa.data.Credits
+import app.siansa.data.SearchKey
 import app.siansa.data.creditedAs
 import app.siansa.mix.SongIndex
 
-/** A song as stored on the phone. [searchKey] is the normalised "title artist album" used by search. */
 /** Songs whose library is shown (issue #376): no album, or an album in a chosen library. */
 const val VISIBLE_SONG = " AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))"
 
@@ -32,12 +32,35 @@ const val SONGS_CREDITING = "SELECT * FROM songs WHERE (artistId = :artistId OR 
 /** The songs a play's title may mean ([LibraryDao.songsTitled], [LibraryDao.ownSongsTitled]). */
 const val SONGS_TITLED = "SELECT rowid AS place, id, title, artist FROM songs WHERE id IN (SELECT songId FROM song_titles WHERE title IN (:titles))"
 
-/** Artists with something in a shown library, or another user's (issue #376). */
-const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 1 AND artistId IS NOT NULL) OR id IN (SELECT artistId FROM songs WHERE artistId IS NOT NULL AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))) OR id IN (SELECT id FROM sources))"
+/**
+ * Artists with something in a shown library, or another user's (issue #376). Those with no album shown are looked up among
+ * the songs one by one, by [SongEntity.artistId]: a list of every song's artist reads every song.
+ */
+const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 1 AND artistId IS NOT NULL) OR id IN (SELECT id FROM sources) " +
+    "OR EXISTS (SELECT 1 FROM songs WHERE songs.artistId = artists.id" + FOUND_VISIBLE_SONG + "))"
+
+/** Songs with a genre in a shown library; from the index on both alone, without reading a song. */
+const val WITH_GENRE = "FROM songs WHERE genre > ''" + FOUND_VISIBLE_SONG
+
+/**
+ * The songs with [LibraryDao.songsFound]'s term in what they're searched by, from the index on it alone. When a letter or
+ * two are typed that's thousands, and only so many of them are read: every song called just what was typed is, then those
+ * whose title starts with it. INSTR, as LIKE takes Android several times as long: it folds the case of every letter, and
+ * these are all small already.
+ */
+const val SONGS_WITH = "SELECT rowid FROM songs WHERE searchKey >= :title || '${SearchKey.MARK}' AND searchKey < :title || '${SearchKey.AFTER_MARK}'" + FOUND_VISIBLE_SONG + " " +
+    "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE searchKey >= :term AND searchKey < :term || char(1114111)" + FOUND_VISIBLE_SONG + " LIMIT :limit) " +
+    "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE INSTR(searchKey, :term) > 0" + FOUND_VISIBLE_SONG + " LIMIT :limit)"
+
+/** A song as stored on the phone. [searchKey] is what search finds it by ([app.siansa.data.SearchKey]). */
 
 @Entity(
     tableName = "songs",
-    indices = [Index("albumId"), Index("artistId"), Index("genre"), Index("starred"), Index("stars")],
+    indices = [
+        Index("albumId"), Index("artistId"), Index("starred"), Index("stars"),
+        // With the album beside them, what's shown of a search and of the genres is worked out from the index, without the songs.
+        Index("genre", "albumId"), Index("searchKey", "albumId"),
+    ],
 )
 data class SongEntity(
     @PrimaryKey val id: String,
@@ -179,7 +202,17 @@ data class AlbumSignature(val id: String, val signature: String)
 data class AlbumCoverRow(val id: String, val coverArt: String?)
 data class AlbumGroupRow(val id: String, val groupKey: String, val songCount: Int, val visible: Boolean = true)
 data class AlbumTypeRow(val releaseTypes: String, val isCompilation: Boolean)
-data class GenreRow(val name: String, val songCount: Int)
+data class GenreRow(val name: String, val songCount: Int, val most: Int)
+/** A row of a list of every song, with where it is in the library ([place]). */
+interface Placed { val place: Long }
+data class PlacedSong(override val place: Long, @androidx.room.Embedded val song: SongEntity) : Placed
+/** A song in a list of all of them: what its row shows and is sorted by. */
+data class SongRow(
+    override val place: Long, val id: String, val title: String, val artist: String, val albumId: String?, val coverArt: String?,
+    val addedAt: Long, val playedAt: Long, val plays: Long,
+) : Placed
+/** A song a search found: what says how well it answers it. */
+data class SongFoundRow(val id: String, val title: String, val artist: String, val album: String, val artistId: String?, val searchKey: String)
 /** Just what matching songs by title and artist needs (issue #186's time machine), with where it is in the library. */
 data class SongTitleRow(val place: Long, val id: String, val title: String, val artist: String)
 /** A song's or an album's stars, when a song was liked, and how often and when last the server says it was played. */
@@ -189,9 +222,9 @@ data class SongPlaysRow(val id: String, val plays: Long, val playedAt: Long)
 data class SongAlbumRow(val id: String, val albumId: String)
 /** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
 data class SongRuleRow(
-    val id: String, val title: String, val artist: String, val album: String, val albumId: String?, val genre: String?, val year: Int?,
+    override val place: Long, val id: String, val title: String, val artist: String, val album: String, val albumId: String?, val genre: String?, val year: Int?,
     val durationSec: Int, val starred: Boolean, val credits: String,
-)
+) : Placed
 
 @Dao
 interface LibraryDao {
@@ -223,9 +256,13 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE id IN (:ids) AND id NOT IN (SELECT id FROM sources)")
     suspend fun ownSongs(ids: List<String>): List<SongEntity>
 
-    /** Every song, for Your Library's Songs (issue #497). */
-    @Query("SELECT * FROM songs WHERE 1 = 1" + VISIBLE_SONG)
-    suspend fun allSongs(): List<SongEntity>
+    /** The next [count] of every song shown, after the one at [after]. */
+    @Query("SELECT rowid AS place, * FROM songs WHERE rowid > :after" + FOUND_VISIBLE_SONG + " ORDER BY rowid LIMIT :count")
+    suspend fun allSongs(after: Long, count: Int): List<PlacedSong>
+
+    /** The same with just what a list of them shows. */
+    @Query("SELECT rowid AS place, id, title, artist, albumId, coverArt, addedAt, playedAt, plays FROM songs WHERE rowid > :after" + FOUND_VISIBLE_SONG + " ORDER BY rowid LIMIT :count")
+    suspend fun songRows(after: Long, count: Int): List<SongRow>
 
     /** The cover id of the album that [id] is a song on, or is itself: a song's picture is named after the song, a disc's after its album. */
     @Query("SELECT coverArt FROM albums WHERE id = COALESCE((SELECT albumId FROM songs WHERE id = :id), :id)")
@@ -259,16 +296,16 @@ interface LibraryDao {
     @Query("DELETE FROM album_credits WHERE albumId NOT IN (SELECT albumId FROM songs WHERE albumId IS NOT NULL)")
     suspend fun deleteUnusedCredits()
 
-    @Query("SELECT * FROM songs WHERE genre = :genre COLLATE NOCASE" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit")
+    @Query("SELECT * FROM songs WHERE rowid IN (SELECT rowid " + WITH_GENRE + " AND genre = :genre COLLATE NOCASE ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
     suspend fun songsOfGenre(genre: String, limit: Int): List<SongEntity>
 
     /** Random songs of the libraries and users shown (beta report 37b60d15). */
-    @Query("SELECT * FROM songs WHERE 1 = 1" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit")
+    @Query("SELECT * FROM songs WHERE rowid IN (SELECT rowid FROM songs WHERE 1 = 1" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
     suspend fun randomSongs(limit: Int): List<SongEntity>
 
-    // Spaces left out, so "im" finds "I'm" (stored as "i m") and "dont" finds "Don't" (issue #661).
-    @Query("SELECT * FROM songs WHERE REPLACE(searchKey, ' ', '') LIKE '%' || :term || '%'" + VISIBLE_SONG + " LIMIT :limit")
-    suspend fun searchSongs(term: String, limit: Int): List<SongEntity>
+    /** The songs called [title], and those with [term] in what they're searched by, with what says how well each answers the search. */
+    @Query("SELECT id, title, artist, album, artistId, searchKey FROM songs WHERE rowid IN (" + SONGS_WITH + ")")
+    suspend fun songsFound(title: String, term: String, limit: Int): List<SongFoundRow>
 
     @Query("SELECT * FROM songs WHERE starred = 1" + FOUND_VISIBLE_SONG)
     suspend fun starredSongs(): List<SongEntity>
@@ -314,12 +351,16 @@ interface LibraryDao {
     @Query("SELECT id, plays, playedAt FROM songs WHERE plays > 0")
     suspend fun songPlays(): List<SongPlaysRow>
 
-    @Query("SELECT id, title, artist, album, albumId, genre, year, durationSec, starred, credits FROM songs WHERE 1 = 1" + VISIBLE_SONG)
-    suspend fun songsForRules(): List<SongRuleRow>
-
     @Query(
-        "SELECT genre AS name, COUNT(*) AS songCount FROM songs WHERE genre IS NOT NULL AND genre != ''" + VISIBLE_SONG + " " +
-            "GROUP BY genre COLLATE NOCASE ORDER BY songCount DESC LIMIT :limit"
+        "SELECT rowid AS place, id, title, artist, album, albumId, genre, year, durationSec, starred, credits FROM songs WHERE rowid > :after" +
+            FOUND_VISIBLE_SONG + " ORDER BY rowid LIMIT :count",
+    )
+    suspend fun songsForRules(after: Long, count: Int): List<SongRuleRow>
+
+    /** The genres with the most songs; one spelled in several ways ("Hip-Hop", "hip-hop") is one, as most of its songs spell it ([GenreRow.most]). */
+    @Query(
+        "SELECT genre AS name, SUM(n) AS songCount, MAX(n) AS most FROM (SELECT genre, COUNT(*) AS n " + WITH_GENRE + " GROUP BY genre) " +
+            "GROUP BY genre COLLATE NOCASE ORDER BY songCount DESC, name LIMIT :limit",
     )
     suspend fun genres(limit: Int): List<GenreRow>
 
@@ -371,7 +412,7 @@ interface LibraryDao {
     @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (artistId = :artistId OR artistKey = :artistKey) ORDER BY year DESC")
     suspend fun albumsOfArtist(artistId: String, artistKey: String): List<AlbumEntity>
 
-    @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (REPLACE(sortKey, ' ', '') LIKE '%' || :term || '%' OR REPLACE(artistKey, ' ', '') LIKE '%' || :term || '%') ORDER BY sortKey LIMIT :limit")
+    @Query("SELECT * FROM albums WHERE isPrimary = 1 AND (INSTR(REPLACE(sortKey, ' ', ''), :term) > 0 OR INSTR(REPLACE(artistKey, ' ', ''), :term) > 0) ORDER BY sortKey LIMIT :limit")
     suspend fun searchAlbums(term: String, limit: Int): List<AlbumEntity>
 
     /** Albums tagged with [genre] (#558): the album's own genre, or any of its songs'; newest first. */
@@ -440,7 +481,7 @@ interface LibraryDao {
     @Query("SELECT * FROM artists WHERE sortKey = :key LIMIT 1")
     suspend fun artistByKey(key: String): ArtistEntity?
 
-    @Query("SELECT * FROM artists WHERE REPLACE(sortKey, ' ', '') LIKE '%' || :term || '%' AND " + VISIBLE_ARTIST + " ORDER BY sortKey LIMIT :limit")
+    @Query("SELECT * FROM artists WHERE INSTR(REPLACE(sortKey, ' ', ''), :term) > 0 AND " + VISIBLE_ARTIST + " ORDER BY sortKey LIMIT :limit")
     suspend fun searchArtists(term: String, limit: Int): List<ArtistEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -576,7 +617,7 @@ interface LibraryDao {
         SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class,
         AlbumCreditEntity::class, SongTitleEntity::class, AnswerEntity::class, PlaylistSongEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -702,9 +743,35 @@ abstract class LibraryDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 11 finds songs and counts genres from an index of just that. What each song is searched by is made anew
+         * from the song ([SearchKey]); nothing has to be synced again.
+         */
+        val ADD_SEARCH_INDEX = object : androidx.room.migration.Migration(10, 11) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.compileStatement("UPDATE `songs` SET `searchKey` = ? WHERE rowid = ?").use { set ->
+                    var after = Long.MIN_VALUE
+                    do {
+                        val before = after
+                        db.query("SELECT rowid, `title`, `artist`, `album`, `credits` FROM `songs` WHERE rowid > $after ORDER BY rowid LIMIT 4000").use { songs ->
+                            while (songs.moveToNext()) {
+                                after = songs.getLong(0)
+                                set.bindString(1, SearchKey.of(songs.getString(1), songs.getString(2), songs.getString(3), Credits.decode(songs.getString(4))))
+                                set.bindLong(2, after)
+                                set.executeUpdateDelete()
+                            }
+                        }
+                    } while (after != before)
+                }
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_songs_searchKey_albumId` ON `songs` (`searchKey`, `albumId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_songs_genre_albumId` ON `songs` (`genre`, `albumId`)")
+                db.execSQL("DROP INDEX IF EXISTS `index_songs_genre`")
+            }
+        }
+
         fun open(context: Context): LibraryDatabase =
             Room.databaseBuilder(context, LibraryDatabase::class.java, app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE))
-                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES, ADD_SONG_FACTS, ADD_ANSWERS)
+                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES, ADD_SONG_FACTS, ADD_ANSWERS, ADD_SEARCH_INDEX)
                 // The library can always be synced again, so any other schema change simply starts fresh.
                 .fallbackToDestructiveMigration()
                 .build()
