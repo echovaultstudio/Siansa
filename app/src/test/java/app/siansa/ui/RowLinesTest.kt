@@ -30,7 +30,7 @@ class RowLinesTest {
         pictureChoices(RowOf(section, beats = beats), CardRow(look, picture = picture))
 
     @Test fun anAlbumsListHasItsShowLinesAndItsColourToChoose() {
-        assertEquals(RowLines(layout = "Four to a card", amount = "The first ${app.siansa.mix.CoverRows.ON_HOME}", pictures = "Its cover", names = "Beside the picture"), lines(albums, HomeLook.LIST))
+        assertEquals(RowLines(layout = "Up to four to a card", pictures = "Its cover", names = "Beside the picture"), lines(albums, HomeLook.LIST))
     }
 
     @Test fun aTitleEverywhereButOnASlimCard() {
@@ -56,7 +56,7 @@ class RowLinesTest {
 
     @Test fun aLayoutWhereThereAreSeveral() {
         val fixed = HomeLook.OFFERED.associateWith { lines(mixes, it).layout }.filterValues { it != null }
-        assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Four to a card"), fixed)
+        assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Up to four to a card"), fixed)
         // Said only of a type with one way to be laid out, and Tiles has its sizes.
         for (look in HomeLook.OFFERED - HomeLook.TILES) assertEquals("$look", LookVariant.of(look).isEmpty(), look in fixed)
     }
@@ -70,7 +70,11 @@ class RowLinesTest {
         assertEquals("One card", lines(mixes, HomeLook.GRID, LookVariant.WIDE).amount)
         // Shortcuts' slim cards are counted as its tiles are.
         assertNull(lines(HomeSection.QUICK, HomeLook.GRID, LookVariant.WIDE).amount)
-        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)) assertEquals("$look", "All of them", lines(mixes, look).amount)
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST)) {
+            assertNull("$look", lines(mixes, look).amount)
+            // It never has more than four, picked under Which cards.
+            assertEquals("$look", "All of them", lines(HomeSection.ON_THIS_DAY, look).amount)
+        }
     }
 
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {

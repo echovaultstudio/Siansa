@@ -116,6 +116,19 @@ class EvenHomeTest {
         near("One pane's right margin", 360.dp - Space.Page, alone.right)
     }
 
+    /** A row that's swiped has as many cards as its How many says; a grid has its own number. */
+    @Test fun howManyLimitsARowThatsSwiped() {
+        var most by mutableStateOf(5)
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalRowMost provides most) { HomeLookRow(HomeLook.LIST, "row", "A row", items(12), openAll = {}) } }
+        }
+        // Five are three and two; six would be three and three.
+        assertEquals(5, compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().size)
+        most = 4
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().size)
+    }
+
     /** One gap between a grid's tiles, whichever it is: One featured had 4 dp, the others 8. */
     @Test fun everyGridHasTheSameGap() {
         start()

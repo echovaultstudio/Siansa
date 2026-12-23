@@ -85,7 +85,7 @@ There's nothing to pick there.
 | | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. |
 | **Look** | **Card type** | One of nine, for every row ([below](#card-types)). |
 | | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play. |
-| | **How many** | Shortcuts' rows, or a grid's columns and rows. |
+| | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | | **Names** | In tiles, a carousel and a grid: under the picture, or on it. |
 | | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **From the cover**, **Glow** or **Mood**. |

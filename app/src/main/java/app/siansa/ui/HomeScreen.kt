@@ -258,8 +258,12 @@ private fun HomeContent(nav: NavController) {
     // takes its place.
     val albumList = kotlinx.serialization.builtins.ListSerializer(Album.serializer())
     val playlists by keptLoadState(graph.homeStore, "playlists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Playlist.serializer())) { graph.library.refreshPlaylists { graph.source.playlists() }.let(graph.playlists.removed::visible) }
-    val recentAlbums by keptLoadState(graph.homeStore, "recent", version, albumList) { recentlyPlayedAlbums(graph) }
-    val recentArtists by keptLoadState(graph.homeStore, "artists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Artist.serializer())) { artistRadioArtists(graph) }
+    // As many as their rows have under How many, and never fewer than they come with, so a grid is still full.
+    fun mostOf(section: HomeSection): Int = maxOf(homeSettings.homeRow(section).most, HomeLook.mostOf(section))
+    val recentMost = mostOf(HomeSection.RECENT)
+    val recentAlbums by keptLoadState(graph.homeStore, "recent", version to recentMost, albumList) { recentlyPlayedAlbums(graph, recentMost) }
+    val artistMost = mostOf(HomeSection.ARTIST_RADIOS)
+    val recentArtists by keptLoadState(graph.homeStore, "artists", version to artistMost, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Artist.serializer())) { artistRadioArtists(graph, artistMost) }
     // Siansa Beats' artists beside yours: Forgotten artists, while Siansa Beats makes Home's mixes.
     val beatsAnswer by graph.beatsMixes.state.collectAsStateWithLifecycle()
     // Shortcuts pinned to Home.
@@ -281,9 +285,10 @@ private fun HomeContent(nav: NavController) {
             else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
     }
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
-    val newest by keptLoadState(graph.homeStore, "newest", version, albumList) {
-        if (graph.library.isSynced) graph.library.albums("newest").take(20)
-        else graph.source.albums("newest", 20, 0).distinctBy { it.name + "|" + it.artist }
+    val newestMost = mostOf(HomeSection.ADDED)
+    val newest by keptLoadState(graph.homeStore, "newest", version to newestMost, albumList) {
+        if (graph.library.isSynced) graph.library.albums("newest").take(newestMost)
+        else graph.source.albums("newest", newestMost, 0).distinctBy { it.name + "|" + it.artist }
     }
     val lovedKept by keptLoadState(graph.homeStore, "rediscover", version to today, kotlinx.serialization.builtins.ListSerializer(app.siansa.mix.RediscoveryKept.serializer())) {
         graph.insights.rediscover().map { app.siansa.mix.RediscoveryKept(it.album, it.lastPlayed?.toString(), it.plays) }
@@ -295,9 +300,10 @@ private fun HomeContent(nav: NavController) {
     }
     // The random picks stay as they are for a while: they used to be picked anew each time Home came back, so the row
     // had changed under you.
-    val rediscover by keptLoadState(graph.homeStore, "random", version, albumList, freshMs = RANDOM_FRESH_MS) {
-        if (graph.library.isSynced) graph.library.randomAlbums(20)
-        else graph.source.albums("random", 20, 0).distinctBy { it.name + "|" + it.artist }
+    val randomMost = mostOf(HomeSection.RANDOM)
+    val rediscover by keptLoadState(graph.homeStore, "random", version to randomMost, albumList, freshMs = RANDOM_FRESH_MS) {
+        if (graph.library.isSynced) graph.library.randomAlbums(randomMost)
+        else graph.source.albums("random", randomMost, 0).distinctBy { it.name + "|" + it.artist }
     }
     // The genres Siansa Beats hears, as last saved, or the songs' tags (the same list as Search).
     val genres by rememberBrowseGenres(12)
@@ -421,7 +427,7 @@ private fun HomeContent(nav: NavController) {
         }
         // As Tiles, the row's own: each tile says when its mix is being made.
         if (look != HomeLook.TILES) HomeLookRow(look, if (row == HomeSection.MADE_FOR_YOU) "made" else "more", row.label, made)
-        else Shelf(row.label, tiles, key = { it.first }) { it.second() }
+        else Shelf(row.label, tiles.take(LocalRowMost.current), key = { it.first }) { it.second() }
     }
     // Whether a row has something of this phone's own: a mix from your listening that can be made or was made today;
     // for Made for you, this hour's vibe or a card of your own too. A row with nothing isn't drawn, title and all.
@@ -662,7 +668,7 @@ private fun HomeContent(nav: NavController) {
                         val now = remember { System.currentTimeMillis() }
                         val beatsById = beatsArtistPicks.associateBy { it.artist.id }
                         val radios = app.siansa.mix.ArtistsFrom.pick(from, recentArtists.valueOrNull().orEmpty(), beatsArtistPicks.map { it.artist },
-                            app.siansa.mix.ArtistRadioPicks.HOME) { it.id }
+                            artistMost) { it.id }
                         val items = radios.map { (artist, fromBeats) ->
                             val line = beatsById[artist.id]?.takeIf { fromBeats }?.let { BeatsMixes.forgottenLine(it.person.last, now) }?.ifBlank { null }
                             HomeItem(artist.id, "${artist.name} radio", line ?: "With similar artists", freshCovers[artist.id] ?: artist.picture, round = true,
@@ -803,7 +809,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     val names = row.names.shown(row.picture)
     CompositionLocalProvider(
         LocalSectionTitleShown provides row.title, LocalCardLines provides row.lines, LocalLookVariant provides row.variant,
-        LocalGridSize provides row.gridSize, LocalCoverGridSize provides row.coverGrid, LocalCrateSize provides row.size,
+        LocalGridSize provides row.gridSize, LocalCoverGridSize provides row.coverGrid, LocalCrateSize provides row.size, LocalRowMost provides row.most,
         LocalCardNames provides names, LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON),
         LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides (row.ownColour ?: homeColour).now,
     ) {

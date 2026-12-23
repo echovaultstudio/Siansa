@@ -126,15 +126,16 @@ private fun BeatsMixesLook(key: String, title: String, mixes: List<CrateRecord>,
     val graph = LocalGraph.current
     // Its title opens its mixes as a list, as every row's does.
     val openRow = LocalOpenRow.current
+    val most = LocalRowMost.current
     val openAll: (() -> Unit)? = openRow?.takeIf { mixes.size > 1 }?.let { show -> { show(title, mixes.map(::homeItemOf)) } }
     when {
         // One mix alone is one big card, as any row of one thing.
         standsAlone(look, mixes.size, variantOf(look) == app.siansa.data.LookVariant.WIDE) -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
-        look == HomeLook.TILES -> SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) { Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) } }
+        look == HomeLook.TILES -> SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) { Shelf(title, mixes.take(most), key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) } }
         look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (no line under it).
             RowTitle(title, openAll, top)
-            RecordCrate(mixes)
+            RecordCrate(mixes.take(most))
         }
         else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
     }

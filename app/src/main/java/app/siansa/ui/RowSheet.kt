@@ -162,15 +162,17 @@ private fun LayoutLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, o
     }
 }
 
-/** How many of its things it shows at once: rows of shortcuts, or a grid's columns and rows. */
+/** How many of its things it shows: the most a row that's swiped has, rows of shortcuts, or a grid's columns and rows. */
 @Composable
 private fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val grid = row.look == HomeLook.COVER_GRID
+    val swipes = swiped(row.look)
     val rows = shortcutRows(row.gridSize)
     val under = Modifier.padding(bottom = Space.Medium)
-    ValueLine("How many", if (grid) row.coverGrid.onPhone.label else if (rows == 1) "1 row" else "$rows rows", open, "rowAmount", fixed = fixed, onClick = onToggle)
+    ValueLine("How many", when { swipes -> "Up to ${row.most}"; grid -> row.coverGrid.onPhone.label; rows == 1 -> "1 row"; else -> "$rows rows" }, open, "rowAmount", fixed = fixed, onClick = onToggle)
     if (!open || fixed != null) return
-    if (grid) CoverGridSteppers(row.coverGrid.onPhone, under) { onRow(row.copy(columns = it.columns, rows = it.rows)) }
+    if (swipes) StopSlider(HomeLook.MOST_STOPS, row.most, { "$it" }, { "rowMost-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(most = it)) }
+    else if (grid) CoverGridSteppers(row.coverGrid.onPhone, under) { onRow(row.copy(columns = it.columns, rows = it.rows)) }
     else StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(gridSize = it * 2)) }
 }
 
