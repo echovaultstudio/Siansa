@@ -23,10 +23,17 @@ class BooksCarouselTest {
         assertEquals(listOf("New" to "1"), cards.map { it.first to it.second.id })
     }
 
-    @Test fun atMostFiveCards() {
-        val shelved = (1..9).map { "recently-added" to book("$it") }
-        val cards = booksForCarousel(shelved, emptyMap())
-        assertEquals(listOf("1", "2", "3", "4", "5"), cards.map { it.second.id })
+    /** All are there, however many: one finished, and ones on no shelf of Audiobookshelf's; the started come first. */
+    @Test fun everyBookAndPodcastIsThere() {
+        for (podcast in listOf(false, true)) {
+            val all = (1..30).map { book("$it", podcast) }
+            val shelved = all.take(5).map { "recently-added" to it } + all.map { app.siansa.data.BookShelf.ALL to it }
+            val cards = booksForCarousel(shelved, mapOf("2" to progress("2", 1000.0, finished = true), "3" to progress("3", 10.0), "28" to progress("28", 10.0)))
+            val started = if (podcast) "Pick up" else "Continue"
+            assertEquals(30, cards.size)
+            assertEquals(listOf(started to "3", started to "28", "New" to "1", "New" to "4", "New" to "5", "" to "2", "" to "6"),
+                cards.take(7).map { it.first to it.second.id })
+        }
     }
 
     @Test fun theTitleBarTurnsSolidAsTheCoverScrollsAway() {

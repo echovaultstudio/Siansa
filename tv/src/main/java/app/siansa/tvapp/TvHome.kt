@@ -440,7 +440,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
             val podcasts = section == Section.PODCASTS
             runCatching { graph.books.refreshShelves(podcasts) }.onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "Books' shelves: ${it.message}") }
             val shelved = graph.books.shelvesState.value[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }
-            TvRow(section.label, app.siansa.ui.booksForCarousel(shelved, graph.books.progress.value).map { (label, book) -> TvItem.OfBook(book, label) })
+            TvRow(section.label, app.siansa.ui.booksForCarousel(shelved, graph.books.progress.value).take(ROW_SIZE).map { (label, book) -> TvItem.OfBook(book, label) })
         } else null
         // Your listening (issues #1341, #1343): the time chosen on the phone's card (Last 30 days at first), its top
         // songs to play and its most played artists; nothing without a listening history.

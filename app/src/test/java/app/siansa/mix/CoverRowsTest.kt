@@ -119,4 +119,19 @@ class CoverRowsTest {
         assertFalse(bookCardKeptForTheDay(CardContents.BOOKS, whole = true, empty = true))  // nothing came back
         assertFalse(bookCardKeptForTheDay(CardContents.LISTENING, whole = true, empty = false))  // follows what you play
     }
+
+    /** A list's panes are shared out: no pane is left with one line beside a full one. */
+    @Test fun aListsPanesAreEven() {
+        fun sizes(n: Int) = CoverRows.panes((1..n).toList()).map { it.size }
+        assertEquals(emptyList<Int>(), sizes(0))
+        assertEquals(listOf(1), sizes(1))
+        assertEquals(listOf(4), sizes(4))
+        assertEquals(listOf(3, 2), sizes(5))
+        assertEquals(listOf(4, 3), sizes(7))
+        assertEquals(listOf(3, 3, 3), sizes(9))
+        for (n in 1..40) {
+            assertEquals("$n in order", (1..n).toList(), CoverRows.panes((1..n).toList()).flatten())
+            assertTrue("$n: ${sizes(n)}", sizes(n).max() <= CoverRows.PER_COLUMN && sizes(n).max() - sizes(n).min() <= 1)
+        }
+    }
 }

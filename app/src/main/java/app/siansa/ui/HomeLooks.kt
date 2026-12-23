@@ -341,12 +341,11 @@ internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     own = item.own,
 )
 
-/** A row of Home as a list ([ListShelf]): the first [CoverRows.ON_HOME][app.siansa.mix.CoverRows.ON_HOME] of its things. */
+/** A row of Home as a list ([ListShelf]): all of its things, however many. */
 @Composable
 private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
-    val shown = items.take(app.siansa.mix.CoverRows.ON_HOME)
-    val playback = rememberRowPlayback(shown)
-    ListShelf(title, shown.map { item ->
+    val playback = rememberRowPlayback(items)
+    ListShelf(title, items.map { item ->
         CoverRowAction(coverRowOf(item), playback.playing(item), item.open, item.play?.let { { playback.press(item) } }, emptyList(), item.hold,
             seen = beatsCover(item.own, tiny = true) ?: topCover(item.mosaic, item.coverArt), songIds = item.songIds) { m -> ItemArt(item, m) }
     }, open)

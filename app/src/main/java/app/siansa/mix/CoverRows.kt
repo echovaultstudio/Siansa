@@ -31,11 +31,21 @@ data class CoverRow(
 
 /** What a card's rows are, from what it holds. */
 object CoverRows {
-    /** At most this many lines of a row on Home; its page has all of them. */
-    const val ON_HOME = 16
-
-    /** Lines to a pane on Home. */
+    /** At most this many lines to a pane on Home. */
     const val PER_COLUMN = 4
+
+    /**
+     * [lines] in panes of up to [PER_COLUMN], shared out so no pane has more than one line fewer than the first: five are
+     * three and two, never four and a nearly empty one.
+     */
+    fun <T> panes(lines: List<T>): List<List<T>> {
+        if (lines.isEmpty()) return emptyList()
+        val count = (lines.size + PER_COLUMN - 1) / PER_COLUMN
+        val each = lines.size / count
+        val longer = lines.size % count
+        var from = 0
+        return List(count) { i -> lines.subList(from, from + each + if (i < longer) 1 else 0).also { from += it.size } }
+    }
 
     fun album(album: Album): CoverRow = CoverRow(
         key = "album-${album.id}",
