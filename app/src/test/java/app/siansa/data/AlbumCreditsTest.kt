@@ -1,6 +1,5 @@
 package app.siansa.data
 
-import android.database.sqlite.SQLiteDatabase
 import app.siansa.data.db.SONGS_CREDITING
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -46,10 +45,7 @@ class AlbumCreditsTest {
     private fun on(artist: Artist) = runBlocking { library.songsCredited(artist).map { it.id } }
 
     /** Who is on which album, as the database has it now. */
-    private fun kept(): Set<Pair<String, String>> =
-        SQLiteDatabase.openDatabase(context.getDatabasePath(Users.scoped(UserFiles.DATABASE)).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            db.rawQuery("SELECT who, albumId FROM album_credits", null).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0) to c.getString(1)) } }
-        }
+    private fun kept(): Set<Pair<String?, String?>> = libraryRows(context, "SELECT who, albumId FROM album_credits").map { it[0] to it[1] }.toSet()
 
     @Test fun theSameSongsAsByReadingThemAll() {
         val one = album("1")
@@ -85,9 +81,7 @@ class AlbumCreditsTest {
     @Test fun everySongIsntReadForIt() {
         sync(listOf(album("1")), listOf(song("1", album("1"), "The Host", "host")))
         val sql = SONGS_CREDITING.replace(":artistId", "'host'").replace(":who", "'host', 'the host'")
-        val plan = SQLiteDatabase.openDatabase(context.getDatabasePath(Users.scoped(UserFiles.DATABASE)).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            db.rawQuery("EXPLAIN QUERY PLAN $sql", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(3)) } }
-        }
+        val plan = libraryPlan(context, sql)
         assertTrue("$plan", plan.any { "index_songs_artistId" in it } && plan.any { "album_credits" in it })
         assertTrue("$plan", plan.none { it.startsWith("SCAN") && "songs" in it })
     }

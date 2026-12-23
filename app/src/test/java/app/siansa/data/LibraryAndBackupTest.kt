@@ -1,7 +1,6 @@
 package app.siansa.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,9 +69,7 @@ class LibraryAndBackupTest {
      */
     @Test fun everyTableComesBackWithASync() {
         libraryWithASong()
-        val tables = SQLiteDatabase.openDatabase(context.getDatabasePath(Users.scoped(UserFiles.DATABASE)).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
-        }
-        assertEquals(setOf("songs", "albums", "artists", "playlists", "sources", "meta", "album_credits"), tables - setOf("android_metadata", "room_master_table", "sqlite_sequence"))
+        val tables = libraryRows(context, "SELECT name FROM sqlite_master WHERE type = 'table'").map { it[0] }.toSet()
+        assertEquals(setOf("songs", "albums", "artists", "playlists", "sources", "meta", "album_credits", "song_titles"), tables - setOf("android_metadata", "room_master_table", "sqlite_sequence"))
     }
 }
