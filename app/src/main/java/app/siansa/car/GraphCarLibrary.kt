@@ -28,7 +28,7 @@ class GraphCarLibrary(private val graph: AppGraph) : CarLibrary {
         graph.library.album(id)?.let { graph.library.songsOf(it) } ?: graph.source.album(id).songs
     override suspend fun artists(): List<Artist> = graph.library.artists()
     override suspend fun artist(id: String): Artist? = graph.library.artist(id)
-    override suspend fun artistSongs(id: String): List<Song> = graph.library.artist(id)?.let { graph.library.songsOf(it) }.orEmpty()
+    override suspend fun artistSongs(id: String): List<Song> = graph.library.artist(id)?.let { graph.library.allSongsOf(it) }.orEmpty()
     override suspend fun search(query: String): SearchResults = graph.source.search(query)
     override suspend fun anything(): List<Song> = graph.library.randomSongs(100)
 }

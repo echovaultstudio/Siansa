@@ -352,7 +352,32 @@ class LibraryRepository(context: Context) {
             .onlyDownloadedAlbums()
     }
 
-    /** The artist's songs, with those of names it's tagged in together with others (issue #359). */
+    /**
+     * All the artist's songs (issue #1839): what their page counts, plays and downloads. Every song on their releases
+     * ([albumsOf]), whoever it names first, in the page's order and as each release has them; then the songs they're
+     * credited on elsewhere ([songsCredited], the albums under Appears on). Nothing is left out as a double: a release
+     * in two formats has its songs in both.
+     */
+    suspend fun allSongsOf(artist: Artist): List<Song> {
+        val releases = albumsOf(artist)
+        val place = releases.withIndex().associate { (i, a) -> albumGroupKey(a.name, a.artist, a.folderId) to i }
+        // Every shown copy of the releases: an album that's twice in one library shows as one.
+        val placeOf = releases.map { it.id }.chunked(CHUNK).flatMap { dao.shownCopies(it) }
+            .associate { it.id to (place[it.groupKey] ?: releases.size) }
+        val onReleases = placeOf.keys.chunked(CHUNK).flatMap { dao.songsOfAlbums(it) }.map { it.toSong() }
+            .sortedWith(
+                compareBy({ placeOf[it.albumId] }, { it.albumId }, { it.disc ?: 1 }, { it.track ?: Int.MAX_VALUE }, { it.title }),
+            )
+            .onlyDownloadedSongs()
+        val all = (onReleases + songsCredited(artist) + songsOf(artist)).distinctBy { it.id }
+        AppLog.d("Library", "${artist.name}: ${onReleases.size} songs on ${releases.size} releases, ${all.size - onReleases.size} elsewhere")
+        return all
+    }
+
+    /**
+     * The songs that name the artist first, with those of names it's tagged in together with others (issue #359), on
+     * anyone's albums: for radios and popular songs. What their page counts and plays is [allSongsOf].
+     */
     suspend fun songsOf(artist: Artist): List<Song> {
         val also = CombinedArtists.containing(artist, combinedArtists())
         return (listOf(artist) + also)
