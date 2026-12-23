@@ -14,20 +14,16 @@ internal data class Held(val name: String, val by: String?, val bytes: Long) {
 internal fun RoomDatabase.bytes(): Long = openHelper.writableDatabase.path?.let { path -> listOf("", "-wal", "-shm").sumOf { File(path + it).length() } } ?: 0
 
 /**
- * Writes the database anew, without the room that changes and deletions left between what's in it; how many bytes that
- * freed. What's read meanwhile is still there, and what's written waits for it.
+ * Writes the database anew, without the room that changes and deletions left between what's in it, and with nothing left
+ * in the file SQLite keeps beside it; how many bytes less it takes then. What's read meanwhile is still there, and
+ * what's written waits for it.
  */
 internal fun RoomDatabase.pack(): Long {
-    settle()
     val before = bytes()
-    openHelper.writableDatabase.execSQL("VACUUM")
-    settle()
+    val file = openHelper.writableDatabase
+    file.execSQL("VACUUM")
+    file.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
     return (before - bytes()).coerceAtLeast(0)
-}
-
-/** Moves what SQLite has beside the database's file into it. */
-private fun RoomDatabase.settle() {
-    openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
 }
 
 /**

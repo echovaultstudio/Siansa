@@ -72,6 +72,7 @@ class DatabaseCareTest {
         library.putAlbumsAndSongs(emptyList(), emptyList(), emptyList(), gone)
         val before = care.bytes()
         val freed = care.compact()
+        assertEquals("As much as the page's number goes down", before - care.bytes(), freed)
         assertTrue("$freed freed of $before", freed > full / 4)
         assertTrue("${care.bytes()} of $full", care.bytes() < full * 3 / 4)
         assertEquals(songs.count { it.albumId !in gone }, library.songCount())
