@@ -13,18 +13,24 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.siansa.data.Credits
 import app.siansa.data.creditedAs
+import app.siansa.mix.SongIndex
 
 /** A song as stored on the phone. [searchKey] is the normalised "title artist album" used by search. */
 /** Songs whose library is shown (issue #376): no album, or an album in a chosen library. */
 const val VISIBLE_SONG = " AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))"
 
 /**
- * The songs an artist may be on ([LibraryDao.songsCrediting]). It ends in [VISIBLE_SONG] with a plus before albumId,
- * which keeps SQLite from finding the songs through the albums shown: that would read every song in the library.
+ * [VISIBLE_SONG] for songs a query finds by something else. The plus before albumId keeps SQLite from finding them
+ * through the albums shown instead: that would read every song in the library.
  */
+const val FOUND_VISIBLE_SONG = " AND (+albumId IS NULL OR +albumId IN (SELECT id FROM albums WHERE visible = 1))"
+
+/** The songs an artist may be on ([LibraryDao.songsCrediting]). */
 const val SONGS_CREDITING = "SELECT * FROM songs WHERE (artistId = :artistId OR albumId IS NULL OR " +
-    "albumId IN (SELECT albumId FROM album_credits WHERE who IN (:who))) " +
-    "AND (+albumId IS NULL OR +albumId IN (SELECT id FROM albums WHERE visible = 1))"
+    "albumId IN (SELECT albumId FROM album_credits WHERE who IN (:who)))" + FOUND_VISIBLE_SONG
+
+/** The songs a play's title may mean ([LibraryDao.songsTitled], [LibraryDao.ownSongsTitled]). */
+const val SONGS_TITLED = "SELECT rowid AS place, id, title, artist FROM songs WHERE id IN (SELECT songId FROM song_titles WHERE title IN (:titles))"
 
 /** Artists with something in a shown library, or another user's (issue #376). */
 const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 1 AND artistId IS NOT NULL) OR id IN (SELECT artistId FROM songs WHERE artistId IS NOT NULL AND (albumId IS NULL OR albumId IN (SELECT id FROM albums WHERE visible = 1))) OR id IN (SELECT id FROM sources))"
@@ -102,6 +108,14 @@ data class AlbumEntity(
 @Entity(tableName = "album_credits", primaryKeys = ["who", "albumId"])
 data class AlbumCreditEntity(val who: String, val albumId: String)
 
+/**
+ * What a song is found by when a play names it by its title: [title] is one of the keys of its title
+ * ([app.siansa.mix.SongIndex.keysOf]). Without it, every song in the library had to be read to match the plays of a
+ * listening report or a time machine page. Written and deleted with the songs, so it's never behind them.
+ */
+@Entity(tableName = "song_titles", primaryKeys = ["title", "songId"])
+data class SongTitleEntity(val title: String, val songId: String)
+
 /** What brackets each label in [AlbumEntity.labels]; a character no label has. */
 const val LABEL_MARK = "\u001F"
 
@@ -145,8 +159,8 @@ data class AlbumCoverRow(val id: String, val coverArt: String?)
 data class AlbumGroupRow(val id: String, val groupKey: String, val songCount: Int, val visible: Boolean = true)
 data class AlbumTypeRow(val releaseTypes: String, val isCompilation: Boolean)
 data class GenreRow(val name: String, val songCount: Int)
-/** Just what matching songs by title and artist needs (issue #186's time machine). */
-data class SongTitleRow(val id: String, val title: String, val artist: String)
+/** Just what matching songs by title and artist needs (issue #186's time machine), with where it is in the library. */
+data class SongTitleRow(val place: Long, val id: String, val title: String, val artist: String)
 
 @Dao
 interface LibraryDao {
@@ -157,12 +171,23 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE id IN (:ids)" + VISIBLE_SONG)
     suspend fun songs(ids: List<String>): List<SongEntity>
 
-    @Query("SELECT id, title, artist FROM songs WHERE 1 = 1" + VISIBLE_SONG)
-    suspend fun songTitles(): List<SongTitleRow>
+    /** The songs one of [titles] ([SongTitleEntity.title]) may mean; which it is, is for [app.siansa.mix.SongIndex] to say. */
+    @Query(SONGS_TITLED + FOUND_VISIBLE_SONG)
+    suspend fun songsTitled(titles: List<String>): List<SongTitleRow>
 
-    /** The user in use's own songs (not another user's), shown or not: what their history is matched against (issue #1788). */
-    @Query("SELECT id, title, artist FROM songs WHERE id NOT IN (SELECT id FROM sources)")
-    suspend fun ownSongTitles(): List<SongTitleRow>
+    /** The same of the user in use's own songs (not another user's), shown or not: what their history is matched against (issue #1788). */
+    @Query(SONGS_TITLED + " AND +id NOT IN (SELECT id FROM sources)")
+    suspend fun ownSongsTitled(titles: List<String>): List<SongTitleRow>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun putSongTitles(titles: List<SongTitleEntity>)
+
+    @Query("DELETE FROM song_titles WHERE songId IN (SELECT id FROM songs WHERE albumId IN (:albumIds))")
+    suspend fun deleteTitlesOfAlbums(albumIds: List<String>)
+
+    /** The titles of songs that aren't there any more. */
+    @Query("DELETE FROM song_titles WHERE songId NOT IN (SELECT id FROM songs)")
+    suspend fun deleteUnusedTitles()
 
     @Query("SELECT * FROM songs WHERE id IN (:ids) AND id NOT IN (SELECT id FROM sources)")
     suspend fun ownSongs(ids: List<String>): List<SongEntity>
@@ -260,6 +285,10 @@ interface LibraryDao {
 
     @Query("SELECT * FROM albums WHERE isPrimary = 1 ORDER BY sortKey")
     suspend fun albumsByName(): List<AlbumEntity>
+
+    /** The albums with one of these names, normalised. */
+    @Query("SELECT * FROM albums WHERE isPrimary = 1 AND sortKey IN (:names) ORDER BY sortKey")
+    suspend fun albumsNamed(names: List<String>): List<AlbumEntity>
 
     @Query("SELECT * FROM albums WHERE isPrimary = 1 ORDER BY created DESC")
     suspend fun albumsByNewest(): List<AlbumEntity>
@@ -437,9 +466,9 @@ interface LibraryDao {
 @Database(
     entities = [
         SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class,
-        AlbumCreditEntity::class,
+        AlbumCreditEntity::class, SongTitleEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -515,9 +544,27 @@ abstract class LibraryDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 8 keeps what each song is found by from a play's title ([SongTitleEntity]), made here like version 7's. */
+        val ADD_SONG_TITLES = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `song_titles` (`title` TEXT NOT NULL, `songId` TEXT NOT NULL, PRIMARY KEY(`title`, `songId`))")
+                db.compileStatement("INSERT OR IGNORE INTO `song_titles` (`title`, `songId`) VALUES (?, ?)").use { add ->
+                    db.query("SELECT `id`, `title` FROM `songs`").use { songs ->
+                        while (songs.moveToNext()) {
+                            add.bindString(2, songs.getString(0))
+                            for (title in SongIndex.keysOf(songs.getString(1))) {
+                                add.bindString(1, title)
+                                add.executeInsert()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         fun open(context: Context): LibraryDatabase =
             Room.databaseBuilder(context, LibraryDatabase::class.java, app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE))
-                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS)
+                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES)
                 // The library can always be synced again, so any other schema change simply starts fresh.
                 .fallbackToDestructiveMigration()
                 .build()
