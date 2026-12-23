@@ -81,7 +81,8 @@ jobs:
     # #535). Pushes to main and the nightly run use your own runner when the RUNS_ON variable names it (e.g.
     # ["self-hosted", "siansa"]), else GitHub's. Clear RUNS_ON to put everything on GitHub's while your runner is down.
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 30
+    # It takes 20 to 30 minutes on GitHub's runners: at a limit of 30 a slow one was stopped with every test passed.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 

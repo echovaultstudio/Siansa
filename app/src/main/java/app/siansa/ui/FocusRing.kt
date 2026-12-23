@@ -53,8 +53,8 @@ fun Modifier.focusRing(shape: Shape = ButtonDefaults.shape): Modifier {
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun Modifier.tvFocusGroup(): Modifier {
-    if (!app.siansa.BuildConfig.TV_APP) return this
+fun Modifier.tvFocusGroup(tv: Boolean = app.siansa.BuildConfig.TV_APP): Modifier {
+    if (!tv) return this
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Plain, not state: where the focus is changes nothing on screen, so it mustn't redraw the page around the row.
@@ -64,6 +64,8 @@ fun Modifier.tvFocusGroup(): Modifier {
         .focusGroup()
         .onFocusChanged {
             row.inside = it.hasFocus && !it.isFocused
+            // The scope posts it, so it comes after the key press that brought the focus here: Compose (from 1.11) takes a row
+            // whose focus moves on within the press as one that couldn't take it, and goes past it to the next wide control.
             if (it.isFocused) scope.launch { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
         }
         // While a chip in it has the focus, the row is no place to go: it surrounds the chip, so up, down or left from
