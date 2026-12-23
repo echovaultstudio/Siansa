@@ -147,7 +147,7 @@ fun HomeLookRow(
     val lines = LocalCardLines.current
     val most = LocalRowMost.current
     @Suppress("NAME_SHADOWING")
-    val items = androidx.compose.runtime.remember(items, tapPlays, lines, most) {
+    val items = androidx.compose.runtime.remember(items, tapPlays, lines, most, look) {
         // A type with a number of its own (a hero, a grid, shortcuts) takes what it shows from all of them.
         (if (swiped(look)) items.take(most) else items).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
     }
