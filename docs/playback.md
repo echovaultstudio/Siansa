@@ -486,6 +486,11 @@ that support it go straight on to the next song. Devices that don't get the next
 with a short gap. How well a device does this is up to the device: some speakers (the JBL Bar 800, for example)
 pause for a few seconds between songs whichever way they get them.
 
+**Jumping in a song on DLNA.** A song your server converts starts again from the place you pick, which takes a TV or
+speaker a second or two. In an original file, or an MP3, it goes there by itself, and some need a few seconds for that
+(the JBL Bar 800 about three). The seek bar waits at the new place until the music is there. A device that can't play a
+song from part-way in gets the whole song and is asked to jump in it.
+
 **The TV screen.** Casting to a Chromecast or Google TV shows Siansa on the TV: a Siansa screen while it connects
 (also when you pick the TV before playing anything: it then says "Connected. Pick a song on your phone.", and the
 music goes to the TV when you start it), then the song's cover (Siansa's icon for a song without one), title, artist and album with a progress bar, and whether it's paused. The TV remote's
