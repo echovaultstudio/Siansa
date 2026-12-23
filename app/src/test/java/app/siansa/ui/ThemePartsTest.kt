@@ -3,6 +3,7 @@ package app.siansa.ui
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import app.siansa.data.AppSettings
 import app.siansa.data.SCHEME_BOX_LIGHT
@@ -61,6 +62,17 @@ class ThemePartsTest {
         assertTrue(contrast(black.surfaceContainerLow, Color.Black) < 1.1f)
         val bright = black.withBoxes(BoxColour.MATCH, 10, dark = true, accent = amber)
         assertTrue(contrast(bright.surfaceContainerLow, Color.Black) > 1.35f)
+    }
+
+    /** A slider's track, a switch that's off and a grey button are seen on their box, however little the boxes stand out from the page. */
+    @Test fun whatIsOnABoxStaysInSight() {
+        for ((scheme, isDark) in listOf(dark to true, dark.copy(background = Color.Black) to true, light to false)) for (brightness in 0..10) {
+            val set = scheme.withBoxes(BoxColour.MATCH, brightness, isDark, amber)
+            // A glass box on the page: a veil of the words' colour over it.
+            val box = set.onSurface.copy(alpha = 0.07f).compositeOver(set.background)
+            val apart = (lightness(set.surfaceContainerHighest) - lightness(box)) * if (isDark) 1 else -1
+            assertTrue("$brightness on ${if (isDark) "a dark" else "a light"} page: $apart apart", apart > 0.02f)
+        }
     }
 
     @Test fun theBoxesTakeTheirOwnTint() {
