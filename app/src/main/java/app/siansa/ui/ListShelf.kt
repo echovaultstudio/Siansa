@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,13 +74,15 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
                     // A pane is in its first picture's colour, as every card is in its own.
                     val lead = panes[i].first()
                     val paint = cardPaint(lead.row.colors?.let { Color(it.first) to Color(it.second) } ?: tileColors(lead.row.title), lead.seen, lead.songIds)
-                    Column(
-                        Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).cardFill(paint, glassCardShape)
-                            .testTag("listPane").padding(horizontal = Space.Medium, vertical = Space.Tight),
-                    ) {
-                        panes[i].forEachIndexed { at, action ->
-                            if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = paint.text.copy(alpha = 0.14f))
-                            ListLine(action, paint)
+                    CompositionLocalProvider(LocalContentColor provides paint.text) {
+                        Column(
+                            Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).cardFill(paint, glassCardShape)
+                                .testTag("listPane").padding(horizontal = Space.Medium, vertical = Space.Tight),
+                        ) {
+                            panes[i].forEachIndexed { at, action ->
+                                if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = paint.text.copy(alpha = 0.14f))
+                                ListLine(action, paint)
+                            }
                         }
                     }
                 }

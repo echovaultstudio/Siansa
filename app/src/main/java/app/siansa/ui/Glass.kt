@@ -231,9 +231,10 @@ fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, dis
         modifier.size(IconSize.TapArea).clip(CircleShape).clickable(role = Role.Button, onClickLabel = said, onClick = onClick).focusRing(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
+        // Where the words around it are light, its mark is as bright as the dark theme's, in a light theme too.
         val ink = LocalContentColor.current
         if (disc) Box(Modifier.size(if (onPicture) QUIET_PLAY_PICTURE else QUIET_PLAY).clip(CircleShape).background(ink.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_FILL)), CircleShape))
-        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(if (disc && !onPicture) IconSize.Small else IconSize.Normal), tint = if (disc && !onPicture) Accent else ink)
+        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(if (disc && !onPicture) IconSize.Small else IconSize.Normal), tint = if (disc && !onPicture) playBright(Accent, ink) else ink)
     }
 }
 
