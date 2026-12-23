@@ -708,11 +708,22 @@ class LibraryRepository(context: Context) {
         dao.putSongTitles(songs.flatMap { song -> SongIndex.keysOf(song.title).map { SongTitleEntity(it, song.id) } })
     }
 
-    /** Albums go in with what their pages show besides, when the server's list of them said so. */
+    /**
+     * Albums go in with what their pages show besides, when the server's list of them said so. A list can say less than
+     * an album's own answer: what that said besides stays, and the list's doesn't count as a new one, so the page still asks.
+     */
     private suspend fun putAlbums(albums: List<Album>) {
-        val at = System.currentTimeMillis()
         dao.putAlbums(albums.map { it.toEntity() })
-        dao.putAnswers(albums.mapNotNull { album -> album.extra?.let { KeptAnswers.entity(AnswerKind.ALBUM, album.id, it, AlbumExtra.serializer(), at) } })
+        val listed = System.currentTimeMillis() - 2 * AnswerKind.ALBUM.freshMs // no longer new
+        val said = albums.mapNotNull { album -> album.extra?.let { album.id to it } }
+        val before = answers(AnswerKind.ALBUM, said.map { it.first }).associateBy { it.id }
+        dao.putAnswers(
+            said.map { (id, extra) ->
+                val kept = before[id]
+                val older = kept?.let { KeptAnswers.valueOf(it, AlbumExtra.serializer()) }
+                KeptAnswers.entity(AnswerKind.ALBUM, id, if (older == null) extra else extra.over(older), AlbumExtra.serializer(), maxOf(kept?.at ?: 0, listed))
+            },
+        )
     }
 
     /** When the songs liked were. Emby and Jellyfin only say that a song is liked: the day it was liked here stays then. */

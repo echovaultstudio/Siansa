@@ -36,7 +36,17 @@ private const val DAY_MS = 24 * HOUR_MS
 
 /** What a server says of an album besides what the library's list of albums has: its discs' names, version, first year, every genre and artist. */
 @Serializable
-data class AlbumExtra(val discTitles: Map<Int, String> = emptyMap(), val info: AlbumInfo = AlbumInfo(), val artists: List<ArtistRef> = emptyList())
+data class AlbumExtra(val discTitles: Map<Int, String> = emptyMap(), val info: AlbumInfo = AlbumInfo(), val artists: List<ArtistRef> = emptyList()) {
+    /** This, with what it doesn't say as [older] had it: a server's list of albums can say less than an album's own answer. */
+    fun over(older: AlbumExtra): AlbumExtra = AlbumExtra(
+        discTitles.ifEmpty { older.discTitles },
+        AlbumInfo(
+            info.version ?: older.info.version, info.originalYear ?: older.info.originalYear, info.labels.ifEmpty { older.info.labels },
+            info.genres.ifEmpty { older.info.genres }, info.moods.ifEmpty { older.info.moods }, info.explicit ?: older.info.explicit,
+        ),
+        artists.ifEmpty { older.artists },
+    )
+}
 
 /**
  * What servers answered about artists, albums and playlists, kept with the library: a page has it from its first moment,
@@ -47,10 +57,9 @@ class KeptAnswers(private val library: LibraryRepository, internal val now: () -
     class Kept<T>(val value: T, val at: Long)
 
     /** The answer of [kind] about [id] that's kept, however old; null when there's none (or it can't be read any more). */
-    suspend fun <T> read(kind: AnswerKind, id: String, serializer: KSerializer<T>): Kept<T>? {
+    suspend fun <T : Any> read(kind: AnswerKind, id: String, serializer: KSerializer<T>): Kept<T>? {
         val row = library.answer(kind.key, id) ?: return null
-        return runCatching { Kept(CacheJson.decodeFromString(serializer, row.value), row.at) }
-            .onFailure { AppLog.w("Library", "What was kept of ${kind.key} $id couldn't be read: ${it.message}") }.getOrNull()
+        return valueOf(row, serializer)?.let { Kept(it, row.at) }
     }
 
     suspend fun <T> keep(kind: AnswerKind, id: String, value: T, serializer: KSerializer<T>, at: Long = now()) = library.putAnswers(listOf(entity(kind, id, value, serializer, at)))
@@ -91,6 +100,10 @@ class KeptAnswers(private val library: LibraryRepository, internal val now: () -
     companion object {
         /** Answers nobody has asked for again in this long go, unless they [AnswerKind.lasts]. */
         const val MOST_AGE_MS = 180 * DAY_MS
+
+        /** What a kept answer says; null when it can't be read any more. */
+        fun <T : Any> valueOf(row: AnswerEntity, serializer: KSerializer<T>): T? = runCatching { CacheJson.decodeFromString(serializer, row.value) }
+            .onFailure { AppLog.w("Library", "What was kept of ${row.kind} ${row.id} couldn't be read: ${it.message}") }.getOrNull()
 
         fun <T> entity(kind: AnswerKind, id: String, value: T, serializer: KSerializer<T>, at: Long) = AnswerEntity(kind.key, id, CacheJson.encodeToString(serializer, value), at)
     }
