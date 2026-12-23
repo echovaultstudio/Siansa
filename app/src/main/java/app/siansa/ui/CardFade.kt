@@ -92,8 +92,11 @@ private const val WORDS_ON_FADE = 0.67f
 /** How a Siansa Beats cover is laid out, from its address: a group of artists in discs, or pictures filling it. */
 internal fun beatsDiscs(own: String?): Boolean {
     val mix = own?.takeIf { '#' in it }?.substringAfter("cover/", "")?.substringBefore('?') ?: return false
-    return mix.isNotEmpty() && "now-" !in mix && "daily-" !in mix
+    return mix.isNotEmpty() && FILLED.none { it in mix }
 }
+
+/** In the address of a cover its pictures fill: a For now, a daily mix, one of On this day's lists. */
+private val FILLED = listOf("now-", "daily-", "memory-")
 
 private class Disc(val x: Float, val y: Float, val wide: Float)
 

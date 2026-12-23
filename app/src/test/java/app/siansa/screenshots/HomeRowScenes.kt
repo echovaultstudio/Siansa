@@ -37,7 +37,12 @@ import app.siansa.ui.LocalPictureColours
 import app.siansa.ui.LocalPictureStyle
 import app.siansa.ui.OnThisDay
 import app.siansa.ui.RowOf
+import app.siansa.ui.BeatsPictures
+import app.siansa.ui.MixTiles
+import app.siansa.ui.PartPin
+import app.siansa.ui.PartTitle
 import app.siansa.ui.RowOwn
+import app.siansa.ui.recordOf
 import app.siansa.ui.RowSheet
 import app.siansa.ui.Space
 import app.siansa.ui.cameAs
@@ -47,8 +52,12 @@ import app.siansa.ui.cameAs
  * and a row drawn with what its cog sets.
  */
 
-/** Covers for scenes with no server to ask, by id: each its colour, going down into black. */
-private val COVERS = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+/** The id here of the cover Siansa Beats drew for one of On this day's lists. */
+private fun drawnFor(kind: TimeListKind) = "beats-cover:api/mixes/cover/2026-11-27-memory-${kind.id}?user=max&v=1&colour=none#named"
+
+/** Covers for scenes with no server to ask, by id: each its colour, going down into black. Siansa Beats' for On this day after them. */
+private val COVERS = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B)) +
+    OnThisDay.KINDS.zip(listOf(Color(0xFF7A5CFF), Color(0xFFE07A3F), Color(0xFF2FA36B), Color(0xFFB9B9C2))).flatMap { (kind, c) -> drawnFor(kind).let { listOf(it to c, app.siansa.net.BeatsCovers.tiny(it) to c) } }
 
 /** [content] with those covers, [scale] of life size where more has to fit one picture. */
 @Composable
@@ -62,16 +71,16 @@ internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalCoverDraw provides draw, LocalDensity provides Density(density.density * scale, density.fontScale), content = content)
 }
 
-/** A row of Home as its cog has it. */
+/** A row of Home as its cog has it; what Siansa Beats drew covers for ([HomeItem.own]) comes with them. */
 @Composable
 internal fun RowScene(title: String, items: List<HomeItem>, row: CardRow, play: (() -> Unit)? = {}) {
     CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS)) {
-        HomeLookRow(row.look, title, title, items, play = play)
+        BeatsPictures(drawn = items.any { it.own != null }) { HomeLookRow(row.look, title, title, items, play = play) }
     }
 }
 
-/** On this day's lists, the day's with [covers] and who's on it, as its row has them with [pictures]. */
-internal fun memories(pictures: PictureStyle = PictureStyle.AUTO, covers: List<String> = listOf("a", "d", "b", "c"), kinds: List<TimeListKind> = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_YEAR)): List<HomeItem> {
+/** On this day's lists, the day's with [covers] and who's on it, as its row has them with [pictures]; [beats]: Siansa Beats made them. */
+internal fun memories(pictures: PictureStyle = PictureStyle.AUTO, covers: List<String> = listOf("a", "d", "b", "c"), kinds: List<TimeListKind> = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_YEAR), beats: Boolean = false): List<HomeItem> {
     val artists = listOf("Deftones", "Moderat", "Christy Moore").mapIndexed { i, name -> CardArtist(name, 10 - i, "ar$i", coverArt = listOf("a", "d", "b")[i]) }
     return kinds.mapIndexed { i, kind ->
         // Each card's own most played first.
@@ -83,7 +92,20 @@ internal fun memories(pictures: PictureStyle = PictureStyle.AUTO, covers: List<S
             TimeListKind.LAST_MONTH -> TimeCardList(kind.id, "Last month", "OCT", "October 2026", songs(50), covers = own, year = 2026, month = 10, artists = faces)
             else -> TimeCardList(kind.id, "Your 2025", "2025", "2025", songs(50), covers = own, year = 2025, artists = faces)
         }
-        OnThisDay.item(list, pictures, seen = false, open = {}, play = {}, locale = java.util.Locale.UK)
+        OnThisDay.item(if (beats) list.copy(cover = drawnFor(kind)) else list, pictures, seen = false, open = {}, play = {}, locale = java.util.Locale.UK)
+    }
+}
+
+/** On this day as Siansa Beats makes it, each list with the cover it drew, as [looks]; with [portal], as the Portal's tiles under them. */
+@Composable
+internal fun BeatsMemoriesScene(looks: List<HomeLook>, scale: Float, portal: Boolean = false) = WithCovers(scale) {
+    val lists = memories(kinds = OnThisDay.KINDS, beats = true)
+    Column {
+        for (look in looks) RowScene(look.label, lists, CardRow(look))
+        if (portal) {
+            PartTitle("On this day", PartPin(true, "on_this_day") {})
+            MixTiles(lists.map(::recordOf))
+        }
     }
 }
 

@@ -13,9 +13,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Home's On this day: this day, this month and last year as cards ([item]), each with its most played picture, from the
- * look back lists Your listening's card already keeps. It comes as Stories and can be any card type, as every row. A tap
- * opens a card's list, as Your listening's Look back does; held, it plays. The day's card is new each morning.
+ * On this day, a row of Home and of the Portal: this day, this month and last year as cards ([item]), from the look back
+ * lists Your listening's card already keeps. Siansa Beats makes them, each with a cover it drew (1.5); without it the phone
+ * counts them from Koito's history, and their pictures are their albums' covers. It comes as Stories and can be any card type, as
+ * every row. A tap opens a card's list, as Your listening's Look back does; held, it plays. The day's card is new each morning.
  */
 object OnThisDay {
     /**
@@ -92,8 +93,8 @@ object OnThisDay {
 
     /**
      * [list] as a card any card type can draw: what it is, its date or how many songs, who's on it, and the picture its
-     * row's [pictures] says: its covers, its most played artist (else its covers), or none, its colour alone. [seen]: the
-     * day's card was opened or played, so it isn't new any more.
+     * row's [pictures] says: the cover Siansa Beats drew for it, its albums' covers, its most played artist (else its
+     * covers), or none, its colour alone. [seen]: the day's card was opened or played, so it isn't new any more.
      */
     fun item(list: TimeCardList, pictures: PictureStyle, seen: Boolean, open: () -> Unit, play: () -> Unit, locale: Locale = Locale.getDefault()): HomeItem {
         val words = words(list, locale)
@@ -102,9 +103,18 @@ object OnThisDay {
         return HomeItem(
             list.kind, words.title, words.line, face ?: covers.firstOrNull(), timeListColours(list.kind), round = face != null, open = open, play = play,
             meta = who(list), mosaic = covers, songIdList = list.songIds, page = timeListRoute(list.kind),
-            kicker = words.kicker, tag = list.tag, fresh = isNew(list, seen),
+            kicker = words.kicker, tag = list.tag, fresh = isNew(list, seen), own = list.cover,
         )
     }
+
+    /** Whether Siansa Beats made any of [lists]: their row then comes with the covers it drew, as every row it fills. */
+    fun byBeats(lists: List<TimeCardList>): Boolean = lists.any { it.cover != null }
+
+    /** What [list]'s own page shows at its top: the cover Siansa Beats drew where its row's [pictures] show that, else a few of its albums'. */
+    fun pagePictures(list: TimeCardList, pictures: PictureStyle): List<String> =
+        list.cover?.takeIf { pictures.shown(beats = true) == PictureStyle.BEATS }?.let { listOf(it) } ?: list.covers.take(PAGE_COVERS)
+
+    private const val PAGE_COVERS = 4
 
     /** The day's card: new each morning, so it has a ring and NEW. */
     fun isNew(list: TimeCardList, seen: Boolean = false): Boolean = list.kind == TimeListKind.DAY.id && !seen

@@ -162,12 +162,6 @@ private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, 
     val picture = pictureOf(item)
     PictureCard(item, picture, WIDE_HEIGHT, modifier) { paint ->
         if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopEnd).size(WIDE_PICTURE, WIDE_HEIGHT).fadeAcross())
-        // Its date on a chip: "27 NOV", "NOV 2025", "2025".
-        if (item.tag.isNotBlank()) Text(
-            item.tag.replace(' ', '\n'), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.TopStart).padding(Space.Page).clip(RoundedCornerShape(Corner.Piece))
-                .background(Color.Black.copy(alpha = CHIP_SCRIM)).padding(horizontal = Space.Small, vertical = Space.Tight),
-        )
         // The words stand on the card's own colour, wherever they reach the picture.
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT).padding(Space.Page),
             verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -179,6 +173,12 @@ private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, 
             }
             if (onPlay != null) GlassPlay(playing, if (playing) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("pictureCardPlay"), WIDE_PLAY, onPlay)
         }
+        // Its date on a chip: "27 NOV", "NOV 2025", "2025". Over the words' fade, which reaches it in large text.
+        if (item.tag.isNotBlank()) Text(
+            item.tag.replace(' ', '\n'), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopStart).padding(Space.Page).clip(RoundedCornerShape(Corner.Piece))
+                .background(Color.Black.copy(alpha = CHIP_SCRIM)).padding(horizontal = Space.Small, vertical = Space.Tight),
+        )
     }
 }
 

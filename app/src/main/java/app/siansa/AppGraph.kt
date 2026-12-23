@@ -91,6 +91,7 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
+import app.siansa.net.BeatsOnThisDay
 import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
 import app.siansa.net.BeatsCoverSource
@@ -582,6 +583,8 @@ class AppGraph(val app: Application) {
     // Your history is under your own server in Siansa Beats, whoever's music is shown (issue #1788: with your own
     // music hidden it was asked on the shown user's).
     val beatsHistory = BeatsHistory({ path -> beats.getAs(settings.current, path) }, { settings.current })
+    /** On this day's lists from that history, made by Siansa Beats (1.5) with a cover for each. */
+    val beatsOnThisDay = BeatsOnThisDay({ path -> beats.getAs(settings.current, path) }, { settings.current })
     /** The phone's play history in step with Siansa Beats' (1.4.6): what you played elsewhere, from there. */
     val playsInStep = PlaysInStep(beatsHistory, history) { ids -> library.genresOf(ids) }.also { plays ->
         scope.launch(CoroutineName("plays-in-step")) {
@@ -777,6 +780,8 @@ class AppGraph(val app: Application) {
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
         BeatsSound.restorePortal(prefs.getBoolean("portal", false))
         BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
+        BeatsSound.restoreOnThisDay(prefs.getBoolean("on_this_day", false))
+        BeatsSound.onOnThisDay = { has -> QuietWrites.save(prefs) { putBoolean("on_this_day", has) } }
         BeatsSound.restorePlans(prefs.getBoolean("plans", false))
         BeatsSound.onPlans = { has ->
             AppLog.i("Beats", if (has) "Siansa Beats plans the playlists with its AI: the phone's AI is off" else "Siansa Beats doesn't plan the playlists: the phone's AI is used, if set up")
@@ -791,7 +796,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")

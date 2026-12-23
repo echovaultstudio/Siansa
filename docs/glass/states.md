@@ -44,7 +44,7 @@ its choices go: which, under [Pictures and colours](#pictures-and-colours-what-s
 | Colour (Home's and each row's) | A card's fill | Fewer: see below |
 | A row with one thing in it | A hero | Kept |
 | Your listening: four pages, time drop-down | The card it comes as | Kept in the frame; its colour follows Colour, below |
-| On this day: which of its four cards | Its cards | Any card type, as every row; new today has an amber ring and NEW |
+| On this day: which of its four cards | Its cards, on Home and the Portal | Any card type, as every row, with Siansa Beats' covers where it makes the lists; new today has an amber ring and NEW |
 | Home's mixes: Siansa Beats or This phone | Which rows there are, the small Siansa Beats tag | Kept |
 | Your cards and Custom cards | Rows of their own, any card type | Kept |
 
