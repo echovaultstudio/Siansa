@@ -133,7 +133,7 @@ fun CarouselEditor(nav: NavController, id: String) {
     }
 
     Screen(
-        title = loaded?.title ?: "Home carousel",
+        title = loaded?.title.orEmpty(),
         nav = nav,
         actions = { IconButton(onClick = { save() }) { Icon(Icons.Rounded.Check, "Save") } },
     ) { padding ->

@@ -352,7 +352,8 @@ internal fun PlayerInfo(
     val local by loadState("artist-$artistId") {
         artistId?.let { id -> graph.library.artist(id)?.let { a -> Triple(a, graph.library.albumsOf(a).size, graph.library.allSongsOf(a).size) } }
     }
-    val info by loadState("info-$artistId") { artistId?.let { graph.source.artistInfo(it) } }
+    // The same as on the artist's page, so what one has read the other shows at once.
+    val info by pageState("artist/$artistId", "info") { artistId?.let { graph.source.artistInfo(it) } }
     val details by loadState("details-${song.id}") { graph.source.songDetails(song.id) }
     // While the server hasn't answered there's nothing of the song. When it can't (offline, a downloaded song), how the
     // song is playing still shows (issue #1038), with what the library knows of the file.

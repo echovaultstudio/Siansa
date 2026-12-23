@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -75,7 +76,7 @@ fun HeroPage(
     plain: Boolean = false,
     // Kept under the title bar while it's given (the artist's release-type tabs once scrolled to, issue #1029).
     pinned: (@Composable () -> Unit)? = null,
-    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
+    // A line under the name (the artist's releases and songs), "" while it isn't known. It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
     about: String = "",
     content: @Composable (pageModifier: Modifier) -> Unit,
 ) {
@@ -151,7 +152,8 @@ fun HeroPage(
         var pinnedPx by remember { mutableIntStateOf(0) }
         // The name and the line under it, as one block, rest this far above the picture's foot.
         var wordsHeight by remember { mutableIntStateOf(0) }
-        val nameTop = heroPx - wordsHeight - with(density) { Space.Medium.toPx() } - scrolledPx
+        val restsAt = heroPx - with(density) { Space.Medium.toPx() } - scrolledPx
+        val nameTop = restsAt - wordsHeight
         val barStep = if (nameHeight == 0) 0f else GlassBar.step(nameTop, nameHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() })
         // The wash runs out below the tabs when they're pinned under the bar.
         val washPx = statusPx + barPx + (if (pinned != null) pinnedPx else 0) + with(density) { GlassBar.TAIL.toPx() }
@@ -191,7 +193,9 @@ fun HeroPage(
                 .padding(start = Space.Page, end = Space.Page)
                 .onSizeChanged { wordsHeight = it.height }
                 .graphicsLayer {
-                    translationY = nameTop
+                    // By its height in this very frame: by the height it had in the last one, the name was too low for a
+                    // frame when it came, and jumped.
+                    translationY = restsAt - size.height
                     alpha = if (nameHeight == 0) 0f else GlassBar.pageTitle(barStep)
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,18 +209,17 @@ fun HeroPage(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.onSizeChanged { nameHeight = it.height }.testTag("heroName"),
             )
-            if (about.isNotEmpty()) {
-                Spacer(Modifier.height(Space.Tight))
-                Text(
-                    about,
-                    style = TextStyles.Detail.copy(shadow = Shadow(halo, Offset(0f, 1f), 8f)),
-                    color = ink.copy(alpha = 0.85f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("artistAbout"),
-                )
-            }
+            // The line has its room before there's something to say, so the name stays where it is when it comes.
+            Spacer(Modifier.height(Space.Tight))
+            Text(
+                about,
+                style = TextStyles.Detail.copy(shadow = Shadow(halo, Offset(0f, 1f), 8f)),
+                color = ink.copy(alpha = 0.85f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (about.isEmpty()) Modifier.clearAndSetSemantics { } else Modifier.testTag("artistAbout"),
+            )
         }
     }
 }

@@ -28,22 +28,25 @@ class ArtistPictureOnEveryServerTest {
     @Before @After fun forgetStandIns() = StandIns.forget()
 
     private var pauses = 0
+    private var releasesAsked = 0
 
     /** Runs [check] with each server's covers, of which it has [has]. */
     private fun onEvery(vararg has: String, check: suspend (server: TestServer, covers: CoversOfAServer) -> Unit) = runBlocking {
         for (server in EveryServer.all) {
             StandIns.forget()
             pauses = 0
+            releasesAsked = 0
             check(server, CoversOfAServer(RuntimeEnvironment.getApplication(), server, folder.newFolder()).also { it.has += has })
         }
     }
 
     private suspend fun CoversOfAServer.find(photo: String?, vararg releases: String, photoFinal: Boolean = true) =
-        findArtistPicture(photo, releases.toList(), photoFinal, pause = { pauses++ }, load = ::load)
+        findArtistPicture(photo, { releasesAsked++; releases.toList() }, photoFinal, pause = { pauses++ }, load = ::load)
 
     @Test fun theirPhoto() = onEvery("artist", "first") { server, covers ->
         assertEquals("$server", ArtistPicture.Photo, covers.find("artist", "first"))
         assertEquals("$server", listOf("artist"), covers.asked)
+        assertEquals("$server: a photo doesn't wait for the releases", 0, releasesAsked)
     }
 
     @Test fun aReleasesCoverWhenThereIsNoPhoto() = onEvery("second") { server, covers ->

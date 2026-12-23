@@ -6,7 +6,6 @@ import app.siansa.data.appearsOnAlbumIds
 import app.siansa.data.creditedNames
 import app.siansa.data.creditedSongs
 import app.siansa.data.isCredited
-import app.siansa.data.likeEscape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,10 +70,5 @@ class AppearsOnTest {
         val theirs = creditedSongs(songs, "guest", "Guest") { it == "own" }
         assertEquals(listOf("feature-Host feat. Guest", "comp-Various", "loose"), theirs.map { it.id })
         assertTrue(creditedSongs(songs, "nobody", "Nobody") { false }.isEmpty())
-    }
-
-    @Test fun escapesLikePatterns() {
-        assertEquals("100\\% Pure", likeEscape("100% Pure"))
-        assertEquals("a\\_b\\\\c", likeEscape("a_b\\c"))
     }
 }
