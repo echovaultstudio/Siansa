@@ -16,7 +16,7 @@ import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,6 +43,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TvRemoteSweepTest {
+    // The newer rule: a page's own work is posted on the main thread, as in the app. The older one ran it at once, on
+    // whatever thread it came back on: a row handed the focus on within the key press, and a list that was read in the
+    // background could change in the middle of its layout.
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

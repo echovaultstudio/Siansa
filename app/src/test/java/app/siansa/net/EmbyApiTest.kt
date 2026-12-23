@@ -345,6 +345,17 @@ class EmbyApiTest {
         assertEquals("Descending", asked.query["SortOrder"])
     }
 
+    /** Emby 4.8 and later says nothing of plays in a list unless they're asked for by name. */
+    @Test fun aListIsAskedForItsPlays() = runBlocking {
+        val server = FakeEmby { 200 to """{"Items":[$songJson]}""" }
+        val api = EmbyApi(server.client, { settings })
+        api.songsPage(0, 50, null)
+        api.removeFromPlaylist("p1", listOf(0))
+        val fields = server.seen.filter { it.method == "GET" && it.path.endsWith("/Items") }.map { it.query["Fields"].orEmpty().split(",") }
+        assertEquals("The library's songs and a playlist's", 2, fields.size)
+        fields.forEach { assertTrue("$it", it.containsAll(listOf("UserDataPlayCount", "UserDataLastPlayedDate", "DateCreated"))) }
+    }
+
     @Test fun aSongMarkedPlayedWithoutACountCountsAsOnePlay() = runBlocking {
         val marked = """{"Id":"s3","Name":"Landing","Type":"Audio","UserData":{"Played":true,"PlayCount":0}}"""
         val server = FakeEmby { 200 to """{"Items":[$marked]}""" }

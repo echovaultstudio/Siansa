@@ -117,7 +117,8 @@ fun TvLibrary() {
         }
         runCatching {
             if (shelf == Shelf.LIKED) {
-                // As the phone's Liked songs: Navidrome's list, which the library may not have marked yet.
+                // As the phone's Liked songs: what the library has, then the server's list.
+                if (liked == null) liked = app.siansa.ui.likedOnPhone(graph)
                 val next = app.siansa.ui.likedSongs(graph)
                 if (next != liked) liked = next
             } else {
@@ -363,6 +364,7 @@ internal fun removeQuestion(name: String, onPhone: Boolean): String =
 fun TvLiked() {
     val graph = LocalGraph.current
     val songs by produceState<List<Song>?>(null) {
+        value = app.siansa.ui.likedOnPhone(graph)
         value = runCatching { app.siansa.ui.likedSongs(graph) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Tv", "Couldn't load liked songs: ${it.message}") }
             .getOrDefault(emptyList())

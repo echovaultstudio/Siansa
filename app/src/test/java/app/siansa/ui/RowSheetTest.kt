@@ -99,10 +99,20 @@ class RowSheetTest {
         }
     }
 
+    @Test fun howManyIsPickedWhereTheRowIsSwiped() {
+        row = CardRow(HomeLook.LIST, most = 20)
+        opened = setOf("amount")
+        sheet()
+        compose.onNodeWithTag("rowAmount").assertIsEnabled().assertTextContains("Up to 20")
+        compose.onNodeWithTag("rowMost-50").performClick()
+        assertEquals(50, given.last().most)
+        compose.onNodeWithTag("rowAmount").assertTextContains("Up to 50")
+    }
+
     @Test fun aLineTheCardTypeSettlesSaysHowAndCantBePressed() {
         row = CardRow(HomeLook.LIST)
         sheet()
-        for ((line, says) in mapOf("rowLayout" to "Four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
+        for ((line, says) in mapOf("rowLayout" to "Up to four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
             compose.onNodeWithTag(line).assertIsNotEnabled().assertTextContains(says)
         }
         for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()

@@ -9,6 +9,18 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
+/** When a song was liked, added and last played, as ISO dates: how a kept playlist has them. */
+@Serializable
+data class SongDates(val starred: String? = null, val created: String? = null, val played: String? = null) {
+    fun facts() = SongFacts(likedAt = isoMillis(starred) ?: 0, addedAt = isoMillis(created) ?: 0, playedAt = isoMillis(played) ?: 0)
+
+    companion object {
+        private fun iso(at: Long): String? = at.takeIf { it > 0 }?.let { java.time.Instant.ofEpochMilli(it).toString() }
+
+        fun of(facts: SongFacts) = SongDates(iso(facts.likedAt), iso(facts.addedAt), iso(facts.playedAt))
+    }
+}
+
 /** A Navidrome playlist's songs as last read, with when Navidrome said it last changed (issue #251). */
 @Serializable
 data class CachedPlaylist(
@@ -24,7 +36,7 @@ data class CachedPlaylist(
     val dates: Map<String, SongDates> = emptyMap(),
 ) {
     fun toDetail(): PlaylistDetail {
-        dates.forEach { (id, d) -> if (SongDatesCache[id] == null) SongDatesCache.remember(id, d) }
+        dates.forEach { (id, d) -> if (SongFactsCache[id] == null) SongFactsCache.kept(id, d.facts()) }
         return detail()
     }
 
@@ -33,7 +45,7 @@ data class CachedPlaylist(
     companion object {
         fun of(d: PlaylistDetail) = CachedPlaylist(
             d.playlist.id, d.playlist.name, d.playlist.changed, d.playlist.owner, d.playlist.coverArt, d.playlist.comment, d.playlist.readonly, d.songs,
-            d.songs.mapNotNull { s -> SongDatesCache[s.id]?.let { s.id to it } }.toMap(),
+            d.songs.mapNotNull { s -> SongFactsCache[s.id]?.let { s.id to SongDates.of(it) } }.toMap(),
         )
     }
 }

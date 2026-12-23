@@ -11,14 +11,14 @@ class ListSortTest {
         Song("2", "Alpha", artist = "abba", album = "A", track = 2),
         Song("3", "gamma", artist = "Abba", album = "A", track = 1),
     )
-    private val dates = mapOf(
-        "1" to SongDates(created = "2026-01-05T10:00:00Z", played = "2026-10-01T08:00:00.5Z"),
-        "2" to SongDates(created = "2026-03-01T10:00:00Z"),
-        "3" to SongDates(created = null, played = "2026-09-01T08:00:00Z"),
+    private val facts = mapOf(
+        "1" to SongDates(created = "2026-01-05T10:00:00Z", played = "2026-10-01T08:00:00.5Z").facts(),
+        "2" to SongDates(created = "2026-03-01T10:00:00Z").facts(),
+        "3" to SongDates(created = null, played = "2026-09-01T08:00:00Z").facts(),
     )
 
     private fun sort(by: ListSort, heard: Map<String, Long> = emptyMap()) =
-        sortSongs(songs, by, { it }, { dates[it] }, { heard[it] }).map { it.id }
+        sortSongs(songs, by, { it }, { facts[it] }, { heard[it] }).map { it.id }
 
     @Test fun defaultKeepsTheListsOwnOrder() = assertEquals(listOf("1", "2", "3"), sort(ListSort.DEFAULT))
 

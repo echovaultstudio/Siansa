@@ -43,6 +43,7 @@ import app.siansa.data.SearchHistory
 import app.siansa.data.SelectorStore
 import app.siansa.data.SettingsRepository
 import app.siansa.data.ShownPages
+import app.siansa.data.SongFactsCache
 import app.siansa.data.StationRepository
 import app.siansa.data.StorageBudget
 import app.siansa.data.SyncPhase
@@ -147,6 +148,9 @@ import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+
+/** From the first news of songs until it's kept, so what a page read is written together. */
+private const val NEWS_PAUSE_MS = 10_000L
 
 /** Everything the app shares, created once in [SiansaApp]. */
 @OptIn(UnstableApi::class)
@@ -472,6 +476,14 @@ class AppGraph(val app: Application) {
                     .onFailure { AppLog.w("Cover", "Couldn't read the albums' cover versions: ${it.message}") }
             }
         }
+        // What the server says of songs as they're read (liked, played, their stars) is kept with the library a moment
+        // later; a sync, which reads them all, keeps it itself.
+        SongFactsCache.onNews = {
+            scope.launch {
+                do delay(NEWS_PAUSE_MS) while (sync.progress.value.running)
+                library.keepFacts()
+            }
+        }
     }
 
     val lastFm = LastFmApi(http)
@@ -480,13 +492,18 @@ class AppGraph(val app: Application) {
         beats = { path, body -> beats.post(path, body) }, sourceOf = { id -> library.userOf(id) },
         albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist },
         // A shown user's song is their listen in Siansa Beats (issue #1624).
-        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } })
+        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } },
+        // The server counts it; the phone's own copy of its plays follows without asking for the song again.
+        counted = { song, at -> library.played(song.id, at) })
     val favorites = Favorites(subsonic, source, lastFm, settings, library, scope, beats = { path, body -> beats.post(path, body) })
     /** Favourite albums, starred in Navidrome (issue #275). */
     val favouriteAlbums = FavouriteAlbums(app, source, scope)
     /** Favourite artists, starred in Navidrome (issue #397). */
     val favouriteArtists = FavouriteArtists(app, source, scope)
-    val ratings = Ratings(app, source, scope)
+    val ratings = Ratings(app, source, library, scope).also { ratings ->
+        // Every song's stars, from the library: at the start, and after each sync.
+        scope.launch { library.version.collectLatest { if (library.isSynced) ratings.learnFromLibrary() } }
+    }
     /** Radios hearted on their page: in Your Library › Favourites, and as custom cards. */
     val favouriteRadios = FavouriteRadios(app, scope)
 

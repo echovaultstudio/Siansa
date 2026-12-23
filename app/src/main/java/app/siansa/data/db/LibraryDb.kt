@@ -37,7 +37,7 @@ const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 
 
 @Entity(
     tableName = "songs",
-    indices = [Index("albumId"), Index("artistId"), Index("genre"), Index("starred")],
+    indices = [Index("albumId"), Index("artistId"), Index("genre"), Index("starred"), Index("stars")],
 )
 data class SongEntity(
     @PrimaryKey val id: String,
@@ -63,6 +63,14 @@ data class SongEntity(
      * featured or compilation artist is found and their page knows the song (beta testers #34).
      */
     @androidx.room.ColumnInfo(defaultValue = "") val credits: String = "",
+    /** The type of its file ("flac"), when the server says. */
+    val suffix: String? = null,
+    /** What the server says of it besides the tags: [app.siansa.data.SongFacts]. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val likedAt: Long = 0,
+    @androidx.room.ColumnInfo(defaultValue = "0") val addedAt: Long = 0,
+    @androidx.room.ColumnInfo(defaultValue = "0") val playedAt: Long = 0,
+    @androidx.room.ColumnInfo(defaultValue = "0") val plays: Long = 0,
+    @androidx.room.ColumnInfo(defaultValue = "0") val stars: Int = 0,
 )
 
 /**
@@ -161,6 +169,16 @@ data class AlbumTypeRow(val releaseTypes: String, val isCompilation: Boolean)
 data class GenreRow(val name: String, val songCount: Int)
 /** Just what matching songs by title and artist needs (issue #186's time machine), with where it is in the library. */
 data class SongTitleRow(val place: Long, val id: String, val title: String, val artist: String)
+/** A song's stars, and how often and when last the server says it was played. */
+data class SongStarsRow(val id: String, val stars: Int)
+data class LikedAtRow(val id: String, val likedAt: Long)
+data class SongPlaysRow(val id: String, val plays: Long, val playedAt: Long)
+data class SongAlbumRow(val id: String, val albumId: String)
+/** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
+data class SongRuleRow(
+    val id: String, val title: String, val artist: String, val album: String, val albumId: String?, val genre: String?, val year: Int?,
+    val durationSec: Int, val starred: Boolean, val credits: String,
+)
 
 @Dao
 interface LibraryDao {
@@ -196,9 +214,9 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE 1 = 1" + VISIBLE_SONG)
     suspend fun allSongs(): List<SongEntity>
 
-    /** The album cover id for a song's cover id (a song without its own picture shows its album's). */
-    @Query("SELECT a.coverArt FROM songs s JOIN albums a ON a.id = s.albumId WHERE s.coverArt = :songCover LIMIT 1")
-    suspend fun albumCoverOfSongCover(songCover: String): String?
+    /** The cover id of the album that [id] is a song on, or is itself: a song's picture is named after the song, a disc's after its album. */
+    @Query("SELECT coverArt FROM albums WHERE id = COALESCE((SELECT albumId FROM songs WHERE id = :id), :id)")
+    suspend fun albumCoverOf(id: String): String?
 
     /** Every cover id Navidrome gives songs (`dc-…` for a disc, `mf-…` for a song with its own picture). */
     @Query("SELECT DISTINCT coverArt FROM songs WHERE coverArt IS NOT NULL")
@@ -239,17 +257,49 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE REPLACE(searchKey, ' ', '') LIKE '%' || :term || '%'" + VISIBLE_SONG + " LIMIT :limit")
     suspend fun searchSongs(term: String, limit: Int): List<SongEntity>
 
-    @Query("SELECT * FROM songs WHERE starred = 1" + VISIBLE_SONG)
+    @Query("SELECT * FROM songs WHERE starred = 1" + FOUND_VISIBLE_SONG)
     suspend fun starredSongs(): List<SongEntity>
 
-    @Query("UPDATE songs SET starred = :starred WHERE id = :id")
-    suspend fun setStarred(id: String, starred: Boolean)
+    /** The songs shown that the user in use likes (not what another user shown with them does), the newest first. */
+    @Query("SELECT * FROM songs WHERE starred = 1" + FOUND_VISIBLE_SONG + " AND id NOT IN (SELECT id FROM sources) ORDER BY likedAt DESC, title COLLATE NOCASE")
+    suspend fun likedSongs(): List<SongEntity>
 
-    @Query("UPDATE songs SET starred = 0 WHERE starred = 1")
+    @Query("UPDATE songs SET starred = :starred, likedAt = :at WHERE id = :id")
+    suspend fun setStarred(id: String, starred: Boolean, at: Long)
+
+    /** None of the songs shown is liked by the user in use; another shown user's likes stay, and those in libraries that are off. */
+    @Query("UPDATE songs SET starred = 0, likedAt = 0 WHERE starred = 1" + FOUND_VISIBLE_SONG + " AND id NOT IN (SELECT id FROM sources)")
     suspend fun clearStarred()
 
-    @Query("UPDATE songs SET starred = 1 WHERE id IN (:ids)")
-    suspend fun markStarred(ids: List<String>)
+    /** When the songs liked were, of those it's known of. */
+    @Query("SELECT id, likedAt FROM songs WHERE starred = 1 AND likedAt > 0")
+    suspend fun likedDates(): List<LikedAtRow>
+
+    /** No [likedAt] leaves the date of a song that is liked: not every server says when that was. */
+    @Query("UPDATE songs SET likedAt = CASE WHEN :likedAt = 0 AND starred = 1 THEN likedAt ELSE :likedAt END, addedAt = :addedAt, playedAt = :playedAt, plays = :plays, stars = :stars WHERE id = :id")
+    suspend fun setFacts(id: String, likedAt: Long, addedAt: Long, playedAt: Long, plays: Long, stars: Int)
+
+    @Query("UPDATE songs SET plays = plays + 1, playedAt = MAX(playedAt, :at) WHERE id = :id")
+    suspend fun addPlay(id: String, at: Long)
+
+    @Query("UPDATE songs SET stars = :stars WHERE id = :id")
+    suspend fun setStars(id: String, stars: Int)
+
+    @Query("SELECT id, stars FROM songs WHERE stars > 0")
+    suspend fun ratedSongs(): List<SongStarsRow>
+
+    /** Of [ids], the songs with no stars; only those the server has said something of (they all have a date added then). */
+    @Query("SELECT id FROM songs WHERE id IN (:ids) AND stars = 0 AND addedAt > 0")
+    suspend fun unratedSongs(ids: List<String>): List<String>
+
+    @Query("SELECT id, albumId FROM songs WHERE albumId IS NOT NULL AND id IN (:ids)")
+    suspend fun albumIdsOf(ids: List<String>): List<SongAlbumRow>
+
+    @Query("SELECT id, plays, playedAt FROM songs WHERE plays > 0")
+    suspend fun songPlays(): List<SongPlaysRow>
+
+    @Query("SELECT id, title, artist, album, albumId, genre, year, durationSec, starred, credits FROM songs WHERE 1 = 1" + VISIBLE_SONG)
+    suspend fun songsForRules(): List<SongRuleRow>
 
     @Query(
         "SELECT genre AS name, COUNT(*) AS songCount FROM songs WHERE genre IS NOT NULL AND genre != ''" + VISIBLE_SONG + " " +
@@ -468,7 +518,7 @@ interface LibraryDao {
         SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class,
         AlbumCreditEntity::class, SongTitleEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -562,9 +612,25 @@ abstract class LibraryDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 9 keeps what the server says of each song besides its tags, and its file type. Forgetting the albums'
+         * signatures and the last scans makes the next sync fetch every song again, so they fill in without starting over.
+         */
+        val ADD_SONG_FACTS = object : androidx.room.migration.Migration(8, 9) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `songs` ADD COLUMN `suffix` TEXT")
+                for (fact in listOf("likedAt", "addedAt", "playedAt", "plays", "stars")) {
+                    db.execSQL("ALTER TABLE `songs` ADD COLUMN `$fact` INTEGER NOT NULL DEFAULT 0")
+                }
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_songs_stars` ON `songs` (`stars`)")
+                db.execSQL("UPDATE `albums` SET `signature` = ''")
+                db.execSQL("DELETE FROM `meta` WHERE `key` = 'lastScan' OR `key` LIKE 'guest.%.lastScan'")
+            }
+        }
+
         fun open(context: Context): LibraryDatabase =
             Room.databaseBuilder(context, LibraryDatabase::class.java, app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE))
-                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES)
+                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES, ADD_SONG_FACTS)
                 // The library can always be synced again, so any other schema change simply starts fresh.
                 .fallbackToDestructiveMigration()
                 .build()

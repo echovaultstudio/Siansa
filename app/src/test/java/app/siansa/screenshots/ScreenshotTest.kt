@@ -266,6 +266,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )) {}
                 }
             },
+            // Five podcasts as a list: three and two, the shorter pane closed under its last line. The first cover is black and
+            // white, so the pane is in the next one's colour.
+            Scene("home_list_colours") {
+                val covers = mapOf("list-grey" to "pale", "list-sea" to "sea", "list-city" to "city")
+                app.siansa.ui.CoverToneStore.put("list-grey", app.siansa.ui.CoverTones(Color(0xFF8A8A8A), Color(0xFF8A8A8A)))
+                app.siansa.ui.CoverToneStore.put("list-sea", app.siansa.ui.CoverTones(Color(0xFF1F6F78), Color(0xFF1F6F78)))
+                app.siansa.ui.CoverToneStore.put("list-city", app.siansa.ui.CoverTones(Color(0xFFD6453A), Color(0xFFD6453A)))
+                val draw: app.siansa.ui.CoverDraw = { id, px, modifier, shape, filter -> PRETEND_COVERS(covers[id], px, modifier, shape, filter) }
+                fun a(n: Int, cover: String, name: String, small: String, meta: String = "", progress: Float? = null, playing: Boolean = false) =
+                    app.siansa.ui.CoverRowAction(app.siansa.mix.CoverRow("$n", app.siansa.mix.CoverRow.Kind.EPISODE, cover, small, name, meta, progress), playing, {}, {}, emptyList())
+                val five = listOf(
+                    a(1, "list-grey", "The Dozen", "Continue · The Trail Went Cold", "46 min left", 0.3f),
+                    a(2, "list-sea", "A podcast whose name is long enough to be cut off", "New · Someone With A Long Name And A Guest", "1 h 12 min"),
+                    a(3, "list-city", "Rocket Hour", "New · Rocket Hour", playing = true),
+                    a(4, "list-city", "City Stories", "New · City Stories"),
+                    a(5, "list-grey", "Black and White", "New · Someone"),
+                )
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                        app.siansa.ui.ListShelf("Your podcasts", five) {}
+                        // The shorter pane, whole.
+                        app.siansa.ui.ListPane(five.drop(3), five, 3, Modifier.padding(horizontal = Space.Page).fillMaxWidth())
+                    }
+                }
+            },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -1728,6 +1753,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_tiles_open") {
                 CogScene(app.siansa.data.HomeSection.CAROUSEL, app.siansa.mix.CardRow(HomeLook.TILES, title = false, size = app.siansa.data.CrateSize.SMALL, names = app.siansa.data.CardNames.ON), opened = setOf("layout", "names", "colour"))
             },
+            // How many cards a row that's swiped has at most.
+            Scene("row_settings_most_open") { CogScene(app.siansa.data.HomeSection.PODCASTS, app.siansa.mix.CardRow(HomeLook.LIST, most = 20), opened = setOf("amount")) },
             // A grid's columns and rows, under How many.
             Scene("row_settings_grid_open") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.COVER_GRID), opened = setOf("layout", "amount")) },
             // An album's details with "Continue from 8", and its bar (issue #965, the layout): at rest; continuing (a ring

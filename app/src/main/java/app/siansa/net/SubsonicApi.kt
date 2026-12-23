@@ -1,8 +1,9 @@
 package app.siansa.net
 
 import app.siansa.mix.SongPlays
-import app.siansa.data.SongDates
-import app.siansa.data.SongDatesCache
+import app.siansa.data.SongFacts
+import app.siansa.data.SongFactsCache
+import app.siansa.data.StarRatings
 import app.siansa.data.Album
 import app.siansa.data.AlbumDetail
 import app.siansa.data.AppJson
@@ -54,6 +55,8 @@ import java.security.SecureRandom
  */
 class SubsonicApi(
     private val http: OkHttpClient,
+    /** Another shown user's login ([app.siansa.data.Guests]), not the user in use's: what it says of a song is theirs. */
+    private val another: Boolean = false,
     private val settings: () -> AppSettings,
 ) : MusicSource {
     override val kind: SourceKind = SourceKind.OPENSUBSONIC
@@ -567,10 +570,18 @@ class SubsonicApi(
             call("getStarred2", mapOf("musicFolderId" to folder)).obj("starred2")?.arr("song").orEmpty().map(::parseSong)
         }.distinctBy { it.id }
 
+    private fun factsOf(o: JsonObject) = SongFacts(
+        likedAt = isoMillis(o.str("starred")) ?: 0,
+        addedAt = isoMillis(o.str("created")) ?: 0,
+        playedAt = isoMillis(o.str("played")) ?: 0,
+        plays = o.long("playCount") ?: 0,
+        stars = o.int("userRating")?.takeIf { it in 1..StarRatings.MOST } ?: 0,
+    )
+
     private fun parseSong(o: JsonObject): Song {
         val gain = o.obj("replayGain")
-        // Kept aside for sorting lists by date liked, added or played (issue #257).
-        o.str("id")?.let { SongDatesCache.remember(it, SongDates(o.str("starred"), o.str("created"), o.str("played"))) }
+        // Kept with the library, for sorting lists by date liked, added or played (issue #257), its plays and its stars.
+        o.str("id")?.let { if (another) SongFactsCache.heardFromAnother(it, factsOf(o)) else SongFactsCache.heard(it, factsOf(o)) }
         return Song(
             id = o.str("id").orEmpty(),
             title = o.str("title") ?: "Unknown title",

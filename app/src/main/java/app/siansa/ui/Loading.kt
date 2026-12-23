@@ -52,19 +52,23 @@ fun <T> loadState(key: Any?, block: suspend () -> T): State<Load<T>> =
 /**
  * [loadState] for a [part] of a [page] (its route): it starts with what the page showed last
  * ([app.siansa.data.ShownPages]), there in the first frame, and what [block] reads takes its place. It's read again when
- * [key] changes. A read that fails leaves what the page shows.
+ * [key] changes. A read that fails leaves what the page shows. When [block] asks a server, [onPhone] is what the phone
+ * has of it meanwhile, a few frames after a page is opened for the first time; null when it has nothing.
  */
 @Composable
-fun <T> pageState(page: String, part: String, key: Any? = null, block: suspend () -> T): State<Load<T>> =
-    shownState(LocalGraph.current.shownPages, page, part, key, block)
+fun <T> pageState(page: String, part: String, key: Any? = null, onPhone: (suspend () -> T?)? = null, block: suspend () -> T): State<Load<T>> =
+    shownState(LocalGraph.current.shownPages, page, part, key, onPhone, block)
 
 /** [pageState], from what's kept in [shown]. */
 @android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
-internal fun <T> shownState(shown: app.siansa.data.ShownPages, page: String, part: String, key: Any?, block: suspend () -> T): State<Load<T>> {
+internal fun <T> shownState(
+    shown: app.siansa.data.ShownPages, page: String, part: String, key: Any?, onPhone: (suspend () -> T?)? = null, block: suspend () -> T,
+): State<Load<T>> {
     @Suppress("UNCHECKED_CAST")
     val first = remember<Load<T>>(page, part) { shown.of<Any>(page, part)?.let { Load.Ok(it as T) } ?: Load.Loading }
     return produceState(first, page, part, key) {
+        if (value !is Load.Ok) onPhone?.let { read -> tried("$page ($part) on the phone", read)?.let { value = Load.Ok(it) } }
         try {
             value = Load.Ok(block().also { shown.keep(page, part, it) })
         } catch (e: CancellationException) {
@@ -74,6 +78,16 @@ internal fun <T> shownState(shown: app.siansa.data.ShownPages, page: String, par
             if (value !is Load.Ok) value = Load.Err(e.message ?: e.javaClass.simpleName)
         }
     }
+}
+
+/** What [read] gives, or null when it fails: something else is read next. */
+private suspend fun <T> tried(what: String, read: suspend () -> T?): T? = try {
+    read()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    AppLog.w("Ui", "Reading $what failed: ${e.message}")
+    null
 }
 
 /**

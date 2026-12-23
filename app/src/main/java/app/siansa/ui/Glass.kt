@@ -220,25 +220,22 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
 }
 
 /**
- * Play on a line of a list: a small mark, on a faint [disc] or on nothing, so a list of them doesn't shout over the one
- * big Play above. It takes the press over 48 dp. [onPicture]: on a card over its own picture, where the accent could
- * clash with it: a larger disc, its mark in the colour of the words.
+ * Play on a line of a list: its mark alone, in the colour of the words, so a list of them doesn't shout over the one big
+ * Play above. It takes the press over 48 dp. [onPicture]: on a card over its own picture, on a faint disc.
  */
 @Composable
-fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, disc: Boolean = true, onPicture: Boolean = false, onClick: () -> Unit) {
+fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, onPicture: Boolean = false, onClick: () -> Unit) {
     val said = if (playing) "Pause $name" else "Play $name"
     Box(
         modifier.size(IconSize.TapArea).clip(CircleShape).clickable(role = Role.Button, onClickLabel = said, onClick = onClick).focusRing(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        // Where the words around it are light, its mark is as bright as the dark theme's, in a light theme too.
         val ink = LocalContentColor.current
-        if (disc) Box(Modifier.size(if (onPicture) QUIET_PLAY_PICTURE else QUIET_PLAY).clip(CircleShape).background(ink.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_FILL)), CircleShape))
-        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(if (disc && !onPicture) IconSize.Small else IconSize.Normal), tint = if (disc && !onPicture) playBright(Accent, ink) else ink)
+        if (onPicture) Box(Modifier.size(QUIET_PLAY_PICTURE).clip(CircleShape).background(ink.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_FILL)), CircleShape))
+        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(IconSize.Normal), tint = ink)
     }
 }
 
-private val QUIET_PLAY = 32.dp
 private val QUIET_PLAY_PICTURE = 40.dp
 
 /**

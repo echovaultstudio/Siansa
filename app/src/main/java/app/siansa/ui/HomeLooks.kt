@@ -102,6 +102,12 @@ val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
 internal fun standsAlone(look: HomeLook, count: Int, slim: Boolean = false): Boolean =
     count == 1 && !slim && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.COVER_GRID, HomeLook.GRID)
 
+/** Whether a row in [look] is swiped through, so it can have any number of cards. */
+internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST)
+
+/** How many cards the row being drawn has at most where it's swiped: its cog's How many. Its title still opens all of them. */
+val LocalRowMost = androidx.compose.runtime.compositionLocalOf { HomeLook.MOST }
+
 /** The layout the row being drawn has as [look] ([LookVariant.shown]). */
 @Composable
 internal fun variantOf(look: HomeLook): LookVariant? = LookVariant.shown(look, LocalLookVariant.current)
@@ -139,9 +145,11 @@ fun HomeLookRow(
     val tapPlays = LocalTapPlays.current
     // Without their lines when the row hides them, whichever look draws them.
     val lines = LocalCardLines.current
+    val most = LocalRowMost.current
     @Suppress("NAME_SHADOWING")
-    val items = androidx.compose.runtime.remember(items, tapPlays, lines) {
-        items.map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
+    val items = androidx.compose.runtime.remember(items, tapPlays, lines, most, look) {
+        // A type with a number of its own (a hero, a grid, shortcuts) takes what it shows from all of them.
+        (if (swiped(look)) items.take(most) else items).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
     }
     if (items.isEmpty()) return
     val open = all ?: items.first().open
@@ -341,12 +349,11 @@ internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     own = item.own,
 )
 
-/** A row of Home as a list ([ListShelf]): the first [CoverRows.ON_HOME][app.siansa.mix.CoverRows.ON_HOME] of its things. */
+/** A row of Home as a list ([ListShelf]): all of its things, however many. */
 @Composable
 private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
-    val shown = items.take(app.siansa.mix.CoverRows.ON_HOME)
-    val playback = rememberRowPlayback(shown)
-    ListShelf(title, shown.map { item ->
+    val playback = rememberRowPlayback(items)
+    ListShelf(title, items.map { item ->
         CoverRowAction(coverRowOf(item), playback.playing(item), item.open, item.play?.let { { playback.press(item) } }, emptyList(), item.hold,
             seen = beatsCover(item.own, tiny = true) ?: topCover(item.mosaic, item.coverArt), songIds = item.songIds) { m -> ItemArt(item, m) }
     }, open)

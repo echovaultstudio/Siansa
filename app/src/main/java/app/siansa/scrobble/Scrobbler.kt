@@ -51,6 +51,8 @@ class Scrobbler(
      * their listen, not the user in use's (issue #1624; Kids' plays make Kids' mixes).
      */
     private val listenerOf: (user: Int) -> String = { BeatsListens.listener(settings.current) },
+    /** A play of a song that began at a time (ms) went to the music server, which counts it. */
+    private val counted: suspend (song: Song, startedAtMs: Long) -> Unit = { _, _ -> },
 ) {
     private val pending = JsonFile(File(context.filesDir, Users.scoped("pending_scrobbles.json")), ListSerializer(PendingListen.serializer())) { emptyList() }
     private val flushLock = Mutex()
@@ -163,7 +165,10 @@ class Scrobbler(
         val s = settings.current
         return runCatching {
             when (target) {
-                NAVIDROME -> source.scrobble(item.song.id, submission = true, timeMs = item.startedAtSec * 1000)
+                NAVIDROME -> {
+                    source.scrobble(item.song.id, submission = true, timeMs = item.startedAtSec * 1000)
+                    runCatching { counted(item.song, item.startedAtSec * 1000) }.onFailure { AppLog.d("Scrobble", "The phone's own count wasn't kept: ${it.message}") }
+                }
                 // Still set up when it's sent (perhaps days later): a listen kept for a Siansa Beats that's gone is dropped.
                 BEATS -> if (s.beatsScrobbleReady) {
                     beats?.invoke(BeatsListens.PATH, BeatsListens.listen(beatsListener(item.song), item.song, item.startedAtSec, item.albumArtist))

@@ -42,6 +42,32 @@ class RowColourTest {
         assertTrue(paint.lights.isEmpty())
     }
 
+    /** A list's pane is grey only when every cover in the list is: a black and white one gives way to the next with a colour. */
+    @Test fun aListsPaneIsInItsFirstCoverWithAColour() {
+        val grey = Color(0xFF333333)
+        CoverToneStore.put("grey-1", CoverTones(grey, grey))
+        CoverToneStore.put("grey-2", CoverTones(grey, grey))
+        CoverToneStore.put("red-cover", CoverTones(Color(0xFFC02020), Color(0xFFC02020)))
+        CoverToneStore.put("teal-cover", CoverTones(Color(0xFF108090), Color(0xFF108090)))
+        fun line(cover: String) = CoverRowAction(app.siansa.mix.CoverRow(cover, app.siansa.mix.CoverRow.Kind.EPISODE, cover, "", cover, ""), false, {}, null, emptyList())
+        val (one, two, broken) = listOf("grey-1", "grey-2", "unreadable").map(::line)
+        val (red, teal, unread) = listOf("red-cover", "teal-cover", "not-read-yet").map(::line)
+        val leads = mutableMapOf<String, CoverRowAction>()
+        // One can't be read, the other is still being read.
+        val reader: suspend (String) -> CoverTones? = { if (it == "not-read-yet") kotlinx.coroutines.awaitCancellation() else null }
+        compose.setContent { CompositionLocalProvider(LocalCoverReader provides reader) {
+            leads["the pane's own"] = paneLead(listOf(one, broken, red, teal), listOf(one, broken, red, teal))
+            leads["another pane's"] = paneLead(listOf(one, two), listOf(teal, red, one, two))
+            leads["none"] = paneLead(listOf(two, one), listOf(two, one))
+            leads["waiting"] = paneLead(listOf(one, unread, red), listOf(one, unread, red))
+        } }
+        compose.waitForIdle()
+        assertEquals(red, leads["the pane's own"])
+        assertEquals(teal, leads["another pane's"])
+        assertEquals(two, leads["none"])
+        assertEquals("a cover before it isn't read yet", one, leads["waiting"])
+    }
+
     @Test fun aGlowIsTheSameCardWithLights() {
         CoverToneStore.put("two-colours", CoverTones(Color(0xFFC02020), Color(0xFFC02020), listOf(Color(0xFF2040C0))))
         val paint = painted(PictureColours.GLOW) { cardPaint(own, "two-colours") }

@@ -304,6 +304,20 @@ class RealServersTest(private val server: String) {
         assertTrue("$server: Landing among ${s.artist}'s played songs ${plays.map { it.song.title to it.playCount }}", landing != null && landing.playCount >= 1)
     }
 
+    /** What the library keeps of each song besides its tags: its file type, when it was added, how often and when last it was played. */
+    @Test fun everySongSaysWhenItWasAddedAndPlayed() = runBlocking {
+        val began = System.currentTimeMillis()
+        source().scrobble(song("Landing").id, submission = true, timeMs = began)
+        val songs = allSongs()
+        songs.forEach { s ->
+            assertNotNull("$server ${s.title}: file type", s.suffix)
+            assertTrue("$server ${s.title}: date added", (app.siansa.data.SongFactsCache[s.id]?.addedAt ?: 0) > 0)
+        }
+        val landing = app.siansa.data.SongFactsCache[songs.first { it.title == "Landing" }.id]!!
+        assertTrue("$server: Landing's plays, $landing", landing.plays >= 1)
+        assertTrue("$server: Landing was played just now, $landing", abs(landing.playedAt - began) < 10 * 60_000)
+    }
+
     /** Star ratings (issue #1043): kept by Navidrome, read back with the song's details, and taken off with 0. */
     @Test fun starRatingsAreKeptWhereTheServerHasThem() = runBlocking {
         val source = source()
