@@ -89,6 +89,12 @@ every picture at once, when you press it.
 - Still wrong? **Settings › Storage › Covers › Clear image cache** starts over, and the log (lines marked `Covers`) says
   what was removed and replaced.
 
+## Something in the library looks wrong or old
+
+**Sync now** under **Settings › Your server › Library sync** reads your whole library again. If that doesn't help, **Settings ›
+Storage › Database › Rebuild database** builds what Siansa keeps of it anew, artists' biographies and playlists' songs
+too. Your play history and downloads stay.
+
 ## Songs show the wrong length, or the seek bar jumps
 
 Some files carry a wrong length in their header (often Dolby E-AC3 .m4a). Siansa uses your server's length when

@@ -469,6 +469,9 @@ interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putAlbums(albums: List<AlbumEntity>)
 
+    @Query("DELETE FROM albums WHERE id NOT IN (SELECT id FROM sources)")
+    suspend fun deleteAllAlbums()
+
     @Query("DELETE FROM albums WHERE id IN (:ids)")
     suspend fun deleteAlbums(ids: List<String>)
 
@@ -592,6 +595,9 @@ interface LibraryDao {
     @Query("DELETE FROM answers WHERE kind = :kind")
     suspend fun deleteAnswers(kind: String)
 
+    @Query("DELETE FROM answers WHERE kind NOT IN (:kinds)")
+    suspend fun deleteAnswersBut(kinds: List<String>)
+
     @Query("DELETE FROM answers WHERE kind = :kind AND id = :id")
     suspend fun deleteAnswer(kind: String, id: String)
 
@@ -604,6 +610,9 @@ interface LibraryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putPlaylistSongs(songs: List<PlaylistSongEntity>)
+
+    @Query("DELETE FROM playlist_songs")
+    suspend fun deleteAllPlaylistSongs()
 
     @Query("DELETE FROM playlist_songs WHERE playlistId = :id")
     suspend fun deletePlaylistSongs(id: String)

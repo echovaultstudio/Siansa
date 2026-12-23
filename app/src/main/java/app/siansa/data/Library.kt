@@ -7,6 +7,7 @@ import app.siansa.data.db.AnswerEntity
 import app.siansa.data.db.LABEL_MARK
 import app.siansa.data.db.SongTitleRow
 import app.siansa.data.db.ArtistEntity
+import app.siansa.data.db.Held
 import app.siansa.data.db.LibraryDatabase
 import app.siansa.data.db.MetaEntity
 import app.siansa.data.db.PlaylistEntity
@@ -19,6 +20,9 @@ import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.db.SongRow
 import app.siansa.data.db.SongTitleEntity
 import app.siansa.data.db.SourceEntity
+import app.siansa.data.db.bytes
+import app.siansa.data.db.held
+import app.siansa.data.db.pack
 import app.siansa.mix.SongIndex
 import app.siansa.offline.OfflineShelf
 import app.siansa.offline.OnlyDownloaded
@@ -758,6 +762,29 @@ class LibraryRepository(context: Context) {
         }
     }
 
+    /**
+     * The library made anew of what the server just said: whatever else the database had goes in that same change, so the
+     * old library is there until the new one is whole. Since when songs are liked stays, as Emby and Jellyfin don't say,
+     * and so does what's kept with downloads. Playlists and other users' music stay until they've been read again too
+     * ([updatePlaylists], [Guests]).
+     */
+    suspend fun startOver(artists: List<Artist>, albums: List<Album>, songs: List<Song>) = db.withTransaction {
+        val liked = likedDates()
+        dao.deleteAllArtists()
+        dao.deleteAllAlbums()
+        dao.deleteAllSongs()
+        dao.deleteAllPlaylistSongs()
+        dao.deleteUnusedCredits()
+        dao.deleteUnusedTitles()
+        dao.deleteAnswersBut(listOf(AnswerKind.LYRICS.key, AnswerKind.MEASURES.key))
+        replaceArtists(artists)
+        putAlbumsAndSongs(albums, emptyList(), emptyList(), emptyList())
+        songs.chunked(500).forEach { chunk ->
+            dao.forgetSources(chunk.map { it.id })
+            putSongs(chunk, liked)
+        }
+    }
+
     /** Stores albums and their songs; [replaceSongsOf] are albums whose songs are swapped for [songs]. */
     suspend fun putAlbumsAndSongs(albums: List<Album>, songs: List<Song>, replaceSongsOf: Collection<String>, removedAlbums: Collection<String>) =
         db.withTransaction {
@@ -952,6 +979,17 @@ class LibraryRepository(context: Context) {
         dao.clearStarred()
         songs.forEach { dao.setStarred(it.id, true, SongFactsCache[it.id]?.likedAt?.takeIf { at -> at > 0 } ?: dates[it.id] ?: 0) }
     }
+
+    // ---- The database itself ([DatabaseCare]) ----
+
+    /** What it takes on the phone. */
+    fun bytes(): Long = db.bytes()
+
+    /** What's in it, table by table, and what was asked of servers by what it was about ([AnswerKind]). */
+    internal fun held(): List<Held> = db.openHelper.readableDatabase.held(apart = mapOf("answers" to "kind"))
+
+    /** Packs it; how many bytes that freed. */
+    fun pack(): Long = db.pack()
 
     // ---- Mapping ----
 

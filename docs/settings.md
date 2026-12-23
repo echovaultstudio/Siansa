@@ -129,10 +129,26 @@ songs load ahead are under [Playback](#playback).
 | **Downloads** | **Your downloads** (what's on the phone, opening the list to add or remove music), **Download on Wi-Fi only**, the download quality, the storage limit and **Remove all downloads**. See [Playback](playback.md#downloads). |
 | **Song cache** | Keeps songs as they play, up to the size chosen, with **Clear song cache**. **Off** keeps no song once it has played (from the next song); then up to 3 songs are loaded ahead, each held only until it plays. A new size applies after a restart. |
 | **Covers** | Covers and artist photos are kept on the phone as you see them, and when Siansa finds new albums on your server it fetches their covers, their songs' covers and their artists' photos (only those; where covers may not be downloaded then, they come when you see them). **Download all covers** fetches every one now, when you press it: every album, artist, playlist, song and disc cover, at the small size lists use and the big one now playing shows, and albums' animated covers whole while **Animated covers** is on, which can be 100 MB each; it looks each artist up first, also artists who are only credited on songs (a compilation, a featured singer), and at the end asks again every half minute, for up to ten minutes, for photos the server is still fetching (Navidrome gets them from Apple Music or Deezer a few at a time; those it has none for yet are counted apart, and pressing it again asks again), so their photo is downloaded even when Navidrome found it after your library was last read; with a limit on the image cache, give it room for them all. Two switches say where it may run: on Wi-Fi only, and on any Wi-Fi or only at home. And the **Image cache** (its size on a slider, 100 MB to 5 GB or no limit, and **Clear image cache**; a new size applies after a restart). |
-| **Library** | What the library database takes. The log is under [Help](#help). |
+| **Library** | **Database**: what Siansa keeps of your music and your plays, and how much room that takes. It opens a page of its own, below. The log is under [Help](#help). |
 
 The downloads themselves are also in Your Library (the download button at the top), with **Add music**,
 **Downloaded songs** and a link to these settings.
+
+### Database
+
+What Siansa knows of your music and what you played is in a database on the phone, so pages open at once and offline.
+
+- **What it holds**: how much room it takes, and about how much of that is your songs, albums and artists; what search
+  and the lists find them by; artists' biographies and similar artists; the lyrics and sound of downloaded songs; and
+  your [play history](your-listening.md#your-play-history).
+- **Save lyrics with downloads** (on at first): each downloaded song has its [lyrics](playback.md#lyrics) on the phone. Switched off, the
+  saved ones go; switched on again, they come back in the background, on a connection downloads may use.
+- **Compact database**: writes it anew without the room that changes left in it. It says how much that freed.
+- **Clear play history**: forgets what you played on this phone, so last played, play counts and what your mixes go by
+  start again. Siansa Beats keeps its own history, and only what you play from then on comes to the phone from there.
+- **Rebuild database**: reads your whole library from the server again and builds the database anew, for when something
+  in it looks wrong. The library you have stays until everything has been read, also when it's stopped or the connection
+  goes. Your play history, downloads and playlists on this phone stay.
 
 ## Home
 

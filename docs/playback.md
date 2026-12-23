@@ -62,7 +62,8 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 **Settings › Storage › Downloads** (or **Download** in the **+** of an artist, album, playlist or mix): music you download stays on the phone
 and plays without a connection. It isn't part of the song cache and is never removed by itself. Each song's lyrics are
 saved with it, and so is what Siansa Beats (or the Siansa plugin) knows of its sound, so lyrics, levelling and smooth
-blends work offline too. Songs downloaded before get theirs in the background.
+blends work offline too. Songs downloaded before get theirs in the background. To leave the lyrics out, switch off
+**Save lyrics with downloads** under **Settings › Storage › [Database](settings.md#database)**.
 
 - **Download on Wi-Fi only** (on by default).
 - **Download quality**: the original file, or Opus to save space.

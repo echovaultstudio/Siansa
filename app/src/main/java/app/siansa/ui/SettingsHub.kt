@@ -598,7 +598,7 @@ internal val cacheSizes = listOf(100, 250, 500, 1024, 2048, 5120, 0)
 // 0 is Off: songs stream without being kept on the phone.
 private val songCacheSizes = listOf(0, 512, 1024, 2048, 5120, 10240, 20480)
 
-private data class StorageUsage(val images: Long, val songs: Long, val downloads: Long, val library: Long, val logs: Long)
+private data class StorageUsage(val images: Long, val songs: Long, val downloads: Long, val database: Long, val logs: Long)
 
 /** Image and song cache sizes and usage, and what else the app keeps on the phone. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -621,7 +621,7 @@ fun StreamingDataScreen(nav: NavController) {
                 images = (SingletonImageLoader.get(context).diskCache?.size ?: 0L) + CoverStore.sizeBytes(),
                 songs = runCatching { graph.songCache.cacheSpace }.getOrDefault(0L),
                 downloads = graph.downloads.usedBytes(),
-                library = context.getDatabasePath(app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE)).length(),
+                database = graph.databaseCare.bytes(),
                 logs = AppLog.sizeBytes(),
             )
         }
@@ -686,13 +686,10 @@ fun StreamingDataScreen(nav: NavController) {
 
             // The log is under Help.
             SettingsGroup("Library", tag = "other-data-on-this-phone") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    Column(Modifier.weight(1f)) {
-                        SettingName("Library on the phone")
-                        Hint("What Siansa knows of your music, so pages open at once and offline.")
-                    }
-                    u?.let { SettingValue(formatBytes(it.library)) }
-                }
+                PageLink(
+                    "Database", "What Siansa knows of your music and what you played, so pages open at once and offline. See what it takes, and clean it up.",
+                    "storageDatabase", value = u?.let { formatBytes(it.database) },
+                ) { nav.navigate(DATABASE_PAGE) }
             }
             SettingsGroup("Related") {
                 RelatedLink("Load songs ahead", "Playback", "relatedLoadAhead", nav, "settings/sound", "streaming-quality")
