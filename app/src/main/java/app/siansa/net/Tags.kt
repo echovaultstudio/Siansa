@@ -32,6 +32,7 @@ data class SongTags(
  * An album's tags beyond the basics, for its page (issue #504): its version ("Deluxe edition"), the year it
  * first came out (a remaster says 2017, the album 1977), labels, every genre and mood, explicit.
  */
+@kotlinx.serialization.Serializable
 data class AlbumInfo(
     val version: String? = null,
     val originalYear: Int? = null,

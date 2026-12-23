@@ -4,6 +4,7 @@ import app.siansa.data.isoMillis
 import app.siansa.mix.SongPlays
 import app.siansa.data.Album
 import app.siansa.data.AlbumDetail
+import app.siansa.data.AlbumExtra
 import app.siansa.data.AppJson
 import app.siansa.data.AppSettings
 import app.siansa.data.Artist
@@ -784,6 +785,7 @@ class EmbyApi(
     internal fun parseAlbum(o: JsonObject): Album {
         val albumArtist = o.arr("AlbumArtists").firstOrNull()
         val user = o.obj("UserData")
+        val artists = o.arr("AlbumArtists").mapNotNull { a -> a.str("Id")?.let { ArtistRef(it, a.str("Name").orEmpty()) } }
         return Album(
             id = o.str("Id").orEmpty(),
             name = o.str("Name") ?: "Unknown album",
@@ -801,7 +803,8 @@ class EmbyApi(
             isCompilation = isVariousArtists(o.str("AlbumArtist") ?: albumArtist?.str("Name").orEmpty()),
             // Emby's Studios are the labels (#558).
             labels = o.arr("Studios").mapNotNull { it.str("Name")?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
-            artists = o.arr("AlbumArtists").mapNotNull { a -> a.str("Id")?.let { ArtistRef(it, a.str("Name").orEmpty()) } },
+            artists = artists,
+            extra = AlbumExtra(info = Tags.embyAlbum(o), artists = artists),
         )
     }
 

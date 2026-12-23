@@ -82,6 +82,7 @@ import app.siansa.data.SimilarArtist
 import app.siansa.mix.SimilarPlugin
 import app.siansa.data.Song
 import app.siansa.data.category
+import app.siansa.data.AnswerKind
 import app.siansa.data.isTopSongsFresh
 import app.siansa.data.quickTopSongs
 import app.siansa.data.splitOwnAlbums
@@ -175,6 +176,8 @@ internal fun aboutArtist(releases: Int, songs: Int, appearsOn: Int?): String = l
     if (songs > 0) "$songs ${if (songs == 1) "song" else "songs"}" else null,
 ).joinToString(" · ")
 
+private val ALIKE = kotlinx.serialization.builtins.ListSerializer(SimilarArtist.serializer())
+
 /** The release-type tabs' place in the artist page's grid: after the picture's spacer and the buttons (issue #1029). */
 private const val TABS_KEY = "release-type-tabs"
 /** The item with the artist's buttons (after the picture's room). */
@@ -201,11 +204,11 @@ private fun ArtistContent(nav: NavController, id: String) {
     // Who it is comes first, on its own: their name and photo are there before their songs and releases have been read.
     val who by produceState(p?.artist, id) { if (value == null) value = artistHere(graph, id) }
     val artist = p?.artist ?: who
-    val info by pageState(route, "info") { graph.source.artistInfo(id) }
-    // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there.
-    val soundsAlike by pageState<List<SimilarArtist>>(route, "alike") {
-        // None also means nobody answered: what the page has then stays.
-        graph.similar.artists(thePage().artist.name).ifEmpty { graph.shownPages.of<List<SimilarArtist>>(route, "alike").orEmpty() }
+    val info by pageState(route, "info", onPhone = { graph.kept.artistInfoHere(id) }) { graph.kept.artistInfo(id, graph.source) }
+    // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there. None also means nobody
+    // answered: what was kept then stays.
+    val soundsAlike by pageState(route, "alike", onPhone = { graph.kept.read(AnswerKind.ALIKE, id, ALIKE)?.value }) {
+        graph.kept.answer(AnswerKind.ALIKE, id, ALIKE, says = { it.isNotEmpty() }) { graph.similar.artists(thePage().artist.name) }
     }
     // Popular songs: the saved list shows at once; Navidrome is asked again only when it's a few days old.
     // Started with the page, not after it, so the request runs alongside the rest. Whatever shows first stays while

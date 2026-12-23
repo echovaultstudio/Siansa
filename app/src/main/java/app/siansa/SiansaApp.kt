@@ -72,6 +72,7 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
             if (graph.settings.current.navidromeReady) {
                 runCatching { AppLog.i("Server", graph.source.ping()) }
             }
+            runCatching { graph.kept.tidy() }.onFailure { AppLog.w("Library", "Old answers not tidied up: ${it.message}") }
             // A quick check at every start: usually just "nothing changed", or a few albums.
             if (graph.settings.current.navidromeReady) graph.sync.start(quiet = true)
         }
