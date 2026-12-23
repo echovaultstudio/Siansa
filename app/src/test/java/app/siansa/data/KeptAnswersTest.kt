@@ -89,6 +89,33 @@ class KeptAnswersTest {
         assertEquals(emptyMap<String, Int>(), library.rated())
     }
 
+    /** Another server's list of albums can say less than an album's own answer. */
+    @Test fun aSyncTakesNothingAwayFromWhatAnAlbumsOwnAnswerSaid() = runBlocking {
+        now = System.currentTimeMillis()
+        fun listed(extra: AlbumExtra?) = runBlocking { library.putAlbumsAndSongs(listOf(Album("a", "One", extra = extra)), emptyList(), emptyList(), emptyList()) }
+        suspend fun read() = kept.read(AnswerKind.ALBUM, "a", AlbumExtra.serializer())!!
+        var asked = 0
+        val own = AlbumExtra(mapOf(1 to "Day", 2 to "Night"), AlbumInfo("Deluxe", 1977, listOf("Label"), listOf("Jazz"), listOf("Calm"), true), listOf(ArtistRef("x", "X")))
+        suspend fun page() = kept.answer(AnswerKind.ALBUM, "a", AlbumExtra.serializer()) { asked++; own }
+        listed(AlbumExtra(info = AlbumInfo(genres = listOf("Soul"))))
+        assertEquals("There at once", AlbumInfo(genres = listOf("Soul")), read().value.info)
+        assertEquals("The page asks for the rest", own, page())
+        assertEquals(1, asked)
+        listed(AlbumExtra(info = AlbumInfo(genres = listOf("Funk"))))
+        assertEquals("Only what the list says is newer", own.copy(info = own.info.copy(genres = listOf("Funk"))), read().value)
+        page()
+        assertEquals("Asked within the hour: not again", 1, asked)
+        listed(null)
+        assertEquals(own.discTitles, read().value.discTitles)
+        // An hour later, and one from a list alone, still are kept.
+        now += 2 * hour
+        listed(AlbumExtra(info = AlbumInfo(genres = listOf("Funk"))))
+        page()
+        assertEquals(2, asked)
+        kept.tidy()
+        assertEquals(own, read().value)
+    }
+
     @Test fun anArtistsPhotoIsLookedUpOnceADayOnceItIsThere() = runBlocking {
         val server = Server(bio, photo = "ar-a_0")
         val someone = Artist("a", "Someone")

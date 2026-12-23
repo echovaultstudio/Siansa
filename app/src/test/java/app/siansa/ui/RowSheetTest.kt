@@ -102,7 +102,7 @@ class RowSheetTest {
     @Test fun aLineTheCardTypeSettlesSaysHowAndCantBePressed() {
         row = CardRow(HomeLook.LIST)
         sheet()
-        for ((line, says) in mapOf("rowLayout" to "Four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
+        for ((line, says) in mapOf("rowLayout" to "Up to four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
             compose.onNodeWithTag(line).assertIsNotEnabled().assertTextContains(says)
         }
         for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
