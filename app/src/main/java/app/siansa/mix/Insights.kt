@@ -1,6 +1,5 @@
 package app.siansa.mix
 
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.last
@@ -215,11 +214,13 @@ class Insights(private val graph: AppGraph) {
                 found.putIfAbsent(key(local.artist, local.name), Rediscovery(local, last.atZone(zone).toLocalDate(), album.playCount))
             }
         // Siansa Beats or Koito: favourites from 6–24 months ago, matched to albums in the library.
-        koito.await()?.forEach { played ->
+        val loved = koito.await().orEmpty()
+        val albums = AlbumIndex(loved)
+        loved.forEach { played ->
             val title = played.title ?: return@forEach
             val k = key(played.artist, title)
             if (k in found) return@forEach
-            val album = matchAlbum(played.artist, title) ?: return@forEach
+            val album = albums.find(played) ?: return@forEach
             found[k] = Rediscovery(album, null, played.count)
         }
         // Not if you've played any of it lately in Siansa.
@@ -241,8 +242,7 @@ class Insights(private val graph: AppGraph) {
      * The report for [window] as it comes in (#592): what the phone kept first, then a fresh one when that's stale.
      * A finished month or year never changes, so its Koito data is kept on the phone for good and the report shows
      * at once; the current one is asked again after [REPORT_FRESH_MS], the kept one showing meanwhile so the page
-     * isn't blank. The library may change in between, so the plays are matched against it again each time, from
-     * the song and album indexes (a few ms).
+     * isn't blank. The library may change in between, so the plays are matched against it again each time (a few ms).
      */
     fun reportUpdates(window: ReportWindow, tag: String): Flow<ListeningReport> = channelFlow {
         val s = graph.settings.current
@@ -258,6 +258,8 @@ class Insights(private val graph: AppGraph) {
 
         suspend fun build(remote: KoitoData?): ListeningReport {
             val report = if (remote != null) {
+                val songs = songIndex(remote.tracks)
+                val albums = AlbumIndex(remote.albums)
                 ListeningReport(
                     title = title, subtitle = subtitle,
                     minutes = remote.totals.minutes, plays = remote.totals.plays,
@@ -265,9 +267,9 @@ class Insights(private val graph: AppGraph) {
                     newArtists = remote.totals.newArtists,
                     topArtists = remote.artists.take(10).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) },
                     // Koito also counts plays from other apps and services: only songs and albums in your library are shown.
-                    topTracks = keepInLibrary(remote.tracks, 10) { matchSong(it.artist, it.title.orEmpty()) }
+                    topTracks = keepInLibrary(remote.tracks, 10) { p -> songs.find(p.artist, p.title.orEmpty())?.let { id -> graph.library.song(id) } }
                         .map { (p, song) -> RankedTrack(p.title.orEmpty(), p.artist, p.count, song) },
-                    topAlbums = keepInLibrary(remote.albums, 10) { matchAlbum(it.artist, it.title.orEmpty()) }
+                    topAlbums = keepInLibrary(remote.albums, 10) { albums.find(it) }
                         .map { (p, album) -> RankedAlbum(p.title.orEmpty(), p.artist, p.count, album) },
                     byHour = remote.hours?.takeIf { it.size == 24 }?.toIntArray() ?: hours(remote.times.map { it * 1000 }),
                     rising = rising(remote.artists, remote.previous).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) },
@@ -410,49 +412,29 @@ class Insights(private val graph: AppGraph) {
 
     // ---------------- Time machine (issue #186) ----------------
 
-    /** Every song by title, built once per library version ([SongIndex]). */
-    private var cachedIndex: Pair<Int, SongIndex>? = null
-    private val indexLock = kotlinx.coroutines.sync.Mutex()
+    /** The library's songs that [plays] may be, to match them against: any version of a played song counts (issue #661). */
+    private suspend fun songIndex(plays: List<Played>): SongIndex =
+        if (!graph.library.isSynced) SongIndex(emptyList())
+        else SongIndex.of(graph.library.listeningTitled(plays.mapNotNull { it.title }), versions = true)
 
-    private suspend fun songIndex(): SongIndex = indexLock.withLock {
-        val version = graph.library.version.value
-        cachedIndex?.takeIf { it.first == version }?.second ?: run {
-            val started = System.currentTimeMillis()
-            // Any version of a played song in the library counts here (issue #661); your own songs while they're hidden
-            // (issue #1788).
-            val index = SongIndex(graph.library.listeningTitles().map { SongIndex.Entry(it.id, it.title, it.artist) }, versions = true)
-            AppLog.d("TimeMachine", "Song index: ${index.size} songs in ${System.currentTimeMillis() - started}ms")
-            cachedIndex = version to index
-            index
-        }
-    }
-
-    /** Every album by name, built once per library version, for a report's top albums (#592). */
-    private var cachedAlbums: Pair<Int, Map<String, List<Album>>>? = null
-
-    private suspend fun albumIndex(): Map<String, List<Album>> = indexLock.withLock {
-        val version = graph.library.version.value
-        cachedAlbums?.takeIf { it.first == version }?.second ?: run {
-            val index = graph.library.albums("name").groupBy { normalizeKey(it.name) }.filterKeys { it.isNotEmpty() }
-            cachedAlbums = version to index
-            index
-        }
-    }
-
-    /** Builds the song index in the background once the library is loaded, so the time machine needn't (issue #319). */
-    fun warmUp() {
-        graph.scope.launch {
-            // Again after each change to the library, a moment after it settles.
-            graph.library.version.collectLatest {
-                kotlinx.coroutines.delay(2_000)
-                runCatching { songIndex() }
+    /** The library's albums that some plays may be, by name, for a report's top albums (#592). */
+    private inner class AlbumIndex(private val byName: Map<String, List<Album>>) {
+        /** The library's album with a play's title by its artist. */
+        fun find(play: Played): Album? {
+            val artist = normalizeKey(play.artist)
+            return byName[normalizeKey(play.title.orEmpty())]?.firstOrNull { album ->
+                artist.isEmpty() || normalizeKey(album.artist).contains(artist) || artist.contains(normalizeKey(album.artist))
             }
         }
     }
 
+    private suspend fun AlbumIndex(plays: List<Played>): AlbumIndex = AlbumIndex(
+        if (!graph.library.isSynced) emptyMap() else graph.library.albumsNamed(plays.mapNotNull { it.title }).groupBy { normalizeKey(it.name) },
+    )
+
     // Plays per service and period (issue #319). Finished months and years are kept on the phone for good: they
     // never change. The current one is asked again after 15 minutes. The library may change in between; the plays
-    // are matched against it again each time, which takes a few ms with the index built.
+    // are matched against it again each time, which takes a few ms.
     private val recentPlays = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Played>>>()
     private val keptPlays = app.siansa.data.JsonFile(
         java.io.File(graph.app.filesDir, app.siansa.data.Users.scoped("time_machine_plays.json")),
@@ -573,8 +555,8 @@ class Insights(private val graph: AppGraph) {
     /** [plays] matched against the library: the songs in it, and the ones not (issue #234). */
     private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, used: List<String>, pending: List<String>, complete: Boolean): TimeMachine {
         val started = System.currentTimeMillis()
-        // All of them against one index of the library, then the matched songs in one read.
-        val index = songIndex()
+        // All of them against the songs they may be, then the matched songs in one read.
+        val index = songIndex(plays)
         val only = graph.library.onlyDownloaded()
         val allowed = only?.shelf?.songs
         // With "downloaded only" on, songs in the library but not on the phone are left out, not marked missing.
@@ -636,22 +618,6 @@ class Insights(private val graph: AppGraph) {
     }
 
     private suspend fun findArtist(name: String): Artist? = runCatching { graph.library.artistByName(name) }.getOrNull()
-
-    /** The library's album with this title by this artist, from the album index (#592: one query per album before). */
-    private suspend fun matchAlbum(artist: String, title: String): Album? {
-        if (!graph.library.isSynced || title.isBlank()) return null
-        val a = normalizeKey(artist)
-        return albumIndex()[normalizeKey(title)]?.firstOrNull { album ->
-            a.isEmpty() || normalizeKey(album.artist).contains(a) || a.contains(normalizeKey(album.artist))
-        }
-    }
-
-    /** The library's song with this title by this artist, from the song index (#592: two searches per song before). */
-    private suspend fun matchSong(artist: String, title: String): Song? {
-        if (!graph.library.isSynced || title.isBlank()) return null
-        val id = songIndex().find(artist, title) ?: return null
-        return runCatching { graph.library.song(id) }.getOrNull()
-    }
 
     private fun key(artist: String, title: String) = normalizeKey(artist) + "|" + normalizeKey(title)
 

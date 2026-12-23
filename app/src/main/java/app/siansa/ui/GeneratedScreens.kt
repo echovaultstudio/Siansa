@@ -253,7 +253,7 @@ fun BlendScreen(nav: NavController, playlistId: String) {
     val songs by loadState(Triple(playlistId, round, loaded != null)) {
         loaded?.let { graph.radios.blend(it.second) }
     }
-    val title = name?.let { "More like $it" } ?: "More like this playlist"
+    val title = pageTitle(name?.let { "More like $it" }, source, "More like this playlist")
     val colors = tileColors("blend-$playlistId")
     CollectionPage(
         nav = nav,

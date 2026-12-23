@@ -72,7 +72,7 @@ fun CardScreen(nav: NavController, id: String) {
     val songs by loadStateFresh("card-songs-$id-$round-${c?.hashCode()}") {
         c?.let { graph.cards.songs(it, fresh = round > 0) }
     }
-    val title = c?.title ?: "Made for you"
+    val title = pageTitle(c?.title, card, "Made for you")
     val colors = tileColors(id)
     CollectionPage(
         nav = nav,

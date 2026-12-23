@@ -6,7 +6,6 @@ import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
 import app.siansa.data.PictureStyle
 import app.siansa.mix.CardRow
-import app.siansa.mix.CoverRows
 
 /** What a row of Home is made of, as far as its cog's choices go. */
 enum class RowKind {
@@ -92,12 +91,11 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             HomeLook.CAROUSEL -> "The middle one large"
             HomeLook.STORIES -> "Side by side"
             HomeLook.SPOTLIGHT -> "One at a time"
-            HomeLook.LIST -> "Four to a card"
+            HomeLook.LIST -> "Up to four to a card"
             else -> null
         },
         amount = when {
             row.look == HomeLook.BANNER -> if (layout == LookVariant.HERO) "One" else "Four"
-            row.look == HomeLook.LIST -> "The first ${CoverRows.ON_HOME}"
             featured -> "Six"
             oneSlim -> "One card"
             row.look == HomeLook.COVER_GRID || row.look == HomeLook.GRID -> null

@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
@@ -29,6 +32,8 @@ import coil3.request.ErrorResult
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** What fills the top of an artist's page. */
 internal sealed interface ArtistPicture {
@@ -46,15 +51,16 @@ internal enum class CoverIs { REAL, MISSING, UNKNOWN }
 /**
  * The first of [photo] and [releases] (cover ids, best first) that is a real picture; null while one before it isn't
  * known yet, so nothing is shown that is taken away again. No [photo] while the server is still being asked for one
- * ([photoFinal] false) isn't known yet either: it may turn out to have one.
+ * ([photoFinal] false) isn't known yet either: it may turn out to have one. Null [releases] haven't been read yet.
  */
-internal fun pickArtistPicture(photo: String?, releases: List<String>, photoFinal: Boolean = true, look: (String) -> CoverIs): ArtistPicture? {
+internal fun pickArtistPicture(photo: String?, releases: List<String>?, photoFinal: Boolean = true, look: (String) -> CoverIs): ArtistPicture? {
     if (photo == null && !photoFinal) return null
     if (photo != null) when (look(photo)) {
         CoverIs.REAL -> return ArtistPicture.Photo
         CoverIs.UNKNOWN -> return null
         CoverIs.MISSING -> Unit
     }
+    if (releases == null) return null
     for (id in releases) when (look(id)) {
         CoverIs.REAL -> return ArtistPicture.Release(id)
         CoverIs.UNKNOWN -> return null
@@ -65,25 +71,27 @@ internal fun pickArtistPicture(photo: String?, releases: List<String>, photoFina
 
 /**
  * Asks for [photo], then for the [releases]' covers, with [load], until one is a picture of its own, and gives what to
- * show ([pickArtistPicture]). The photo is worth a second try after a [pause] (null: none).
+ * show ([pickArtistPicture]). The photo is worth a second try after a [pause] (null: none), and it doesn't wait for the
+ * releases: they're only waited for when it isn't a picture of its own.
  */
 internal suspend fun findArtistPicture(
-    photo: String?, releases: List<String>, photoFinal: Boolean, pause: (suspend () -> Unit)?, load: suspend (String) -> ImageResult,
+    photo: String?, releases: suspend () -> List<String>, photoFinal: Boolean, pause: (suspend () -> Unit)?, load: suspend (String) -> ImageResult,
 ): ArtistPicture? {
     val seen = HashMap<String, CoverIs>()
-    for (cover in listOfNotNull(photo) + releases) {
-        val ask = suspend { askedOf(load(cover)) }
-        val got = (if (cover == photo && pause != null) askedTwice(pause, ask) else ask()) == Asked.CAME
+    suspend fun ask(cover: String): CoverIs {
+        val answer = suspend { askedOf(load(cover)) }
+        val got = (if (cover == photo && pause != null) askedTwice(pause, answer) else answer()) == Asked.CAME
         val standIn = StandIns.dueIn(CoverVersions.cacheId(cover)) != null
-        seen[cover] = when {
+        if (standIn) CoverToneStore.forget(cover)
+        return when {
             got && !standIn -> CoverIs.REAL
             cover == photo && !photoFinal -> CoverIs.UNKNOWN
             else -> CoverIs.MISSING
-        }
-        if (standIn) CoverToneStore.forget(cover)
-        if (seen[cover] != CoverIs.MISSING) break
+        }.also { seen[cover] = it }
     }
-    return pickArtistPicture(photo, releases, photoFinal) { seen[it] ?: CoverIs.UNKNOWN }
+    val covers = if (photo != null && ask(photo) != CoverIs.MISSING) emptyList() else releases()
+    for (cover in covers) if (ask(cover) != CoverIs.MISSING) break
+    return pickArtistPicture(photo, covers, photoFinal) { seen[it] ?: CoverIs.UNKNOWN }
 }
 
 /** How asking for a picture went: it came, the server has none (its answer said so), or the asking itself failed. */
@@ -116,31 +124,41 @@ internal const val RELEASES_TRIED = 3
 
 /**
  * What to show at the top of artist [id]'s page, settled once per visit so the page keeps its picture and colours while
- * it's open; null until then. [photo] is their picture's id, [releases] their covers', newest first. [photoFinal]: the
- * server has been asked for the photo, so a stand-in now means there is none.
+ * it's open; null until then. Once it's known who they are ([ready]): [photo] is their picture's id, and [releases] their
+ * releases' covers, newest first (null while those are read). [photoFinal]: the server has been asked for the photo, so a
+ * stand-in now means there is none.
  */
 @Composable
-internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, releases: List<String>, photoFinal: Boolean): ArtistPicture? {
+internal fun rememberArtistPicture(id: String, ready: Boolean, photo: String?, releases: List<String>?, photoFinal: Boolean): ArtistPicture? {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
+    // At any size: the page shows a small one from a list until it has its own ([Cover]).
     fun inMemory(cover: String): CoverIs = when {
         StandIns.dueIn(CoverVersions.cacheId(cover)) != null -> if (cover == photo && !photoFinal) CoverIs.UNKNOWN else CoverIs.MISSING
-        loader.memoryCache?.get(MemoryCache.Key(coverMemoryKey(cover, LARGE_COVER))) != null -> CoverIs.REAL
+        (coverFallbackKeys(cover, LARGE_COVER) + coverMemoryKey(cover, LARGE_COVER)).any { loader.memoryCache?.get(MemoryCache.Key(it)) != null } -> CoverIs.REAL
         else -> CoverIs.UNKNOWN
     }
-    // Known in the first frame when the pictures are in memory (coming back to the page).
-    var settled by remember(id) { mutableStateOf(if (ready) pickArtistPicture(photo, releases, photoFinal, ::inMemory) else null) }
-    LaunchedEffect(id, ready, photo, releases, photoFinal) {
+    var settled by remember(id) { mutableStateOf<ArtistPicture?>(null) }
+    // A picture in memory is there in the same frame as the artist's name. Only asked for, it came a frame or two later,
+    // and the page flashed grey without it each time it was opened.
+    val picture = settled ?: if (ready) pickArtistPicture(photo, releases, photoFinal, ::inMemory) else null
+    SideEffect { if (settled == null) settled = picture }
+    val covers by rememberUpdatedState(releases)
+    LaunchedEffect(id, ready, photo, photoFinal) {
         if (!ready || settled != null || (photo == null && !photoFinal)) return@LaunchedEffect
         // Without a connection only what's on the phone counts, so there's no waiting for a second try.
         val pause = if (graph.connection.state.value.offline) null else suspend { delay(ASK_AGAIN_MS) }
         // The same request the page then shows it with, so it's drawn from memory.
-        settled = findArtistPicture(photo, releases, photoFinal, pause) { loader.execute(coverRequest(context, graph, it, LARGE_COVER)) }?.also {
-            if (it != ArtistPicture.Photo) AppLog.d("Artist", "No photo of artist $id: ${if (it is ArtistPicture.Release) "cover ${it.id}, blurred" else "the theme's colour"}")
+        val found = findArtistPicture(photo, { snapshotFlow { covers }.filterNotNull().first() }, photoFinal, pause) {
+            loader.execute(coverRequest(context, graph, it, LARGE_COVER))
         }
+        if (found != null && found != ArtistPicture.Photo) {
+            AppLog.d("Artist", "No photo of artist $id: ${if (found is ArtistPicture.Release) "cover ${found.id}, blurred" else "the theme's colour"}")
+        }
+        settled = found
     }
-    return settled
+    return picture
 }
 
 /** [picture] drawn as the page's top; nothing while it isn't known, and for none: the page's colour is there behind it. */
