@@ -1,12 +1,16 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import app.siansa.data.carouselSize
 import app.siansa.data.cardNames
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
-import app.siansa.data.CardLook
+import app.siansa.data.PictureColours
+import app.siansa.data.moodKnown
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -77,12 +81,21 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         SourcesSheet(onDismiss)
         return
     }
+    val s by LocalGraph.current.settings.state.collectAsStateWithLifecycle()
+    // Its sample cards, and a row's in its cog, are as strong as Home's own.
+    androidx.compose.runtime.CompositionLocalProvider(LocalCardStrength provides CardStrength.of(s.homeIntensity)) { SavedArrangeHome(nav, s, asPage, onDismiss) }
+}
+
+/** Arrange Home with the saved settings ([s]): each change is saved as it's made. */
+@Composable
+private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSettings, asPage: Boolean, onDismiss: () -> Unit) {
     val graph = LocalGraph.current
-    val s by graph.settings.state.collectAsStateWithLifecycle()
     // A row set to another look here is that size at once: Home doesn't keep the height it had (keepRowHeight).
     androidx.compose.runtime.LaunchedEffect(s) { HomeRowHeights.clear() }
     // The pins are read from the phone when first asked for: until then Shortcuts' cog would list none.
     androidx.compose.runtime.LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
+    // What you played last, to try the cards' colour on.
+    androidx.compose.runtime.LaunchedEffect(Unit) { graph.recentPlays.all() }
     val beatsMakesMixes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // The notices are the top of Home (issue #872), not a section to move: shown or not in Settings › Home › Top of Home.
     val beatsOn = beatsMakesMixes && s.beatsFor(app.siansa.data.BeatsUse.MIXES)
@@ -103,7 +116,7 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cardCog by remember { mutableStateOf<String?>(null) }
     cards.firstOrNull { it.id == cardCog }?.let { card ->
-        CardRowSheet(card, s.homeCardLook, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
+        CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null }, moodKnown = s.moodKnown,
             onContents = {
                 cardCog = null
                 onDismiss()
@@ -124,19 +137,19 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         },
         // A card's cog: the same sheet as any row's, with the card's own lines.
         onOpenCard = { id -> cardCog = id },
-        listenColour = app.siansa.data.ListenColour.of(s.listenColour), onListenColour = { graph.settings.setListenColour(it.id) },
         memoryStyle = MemoryStyle.of(s.onThisDayStyle),
         onMemoryStyle = {
             AppLog.i("Home", "On this day's style: ${it.label}")
             graph.settings.save(graph.settings.current.copy(onThisDayStyle = it.id))
         },
-        memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), MemoryPicture.of(s.onThisDayPicture), s.onThisDayMood, s.onThisDayPlay,
-            moodKnown = s.audioMuseReady || s.beatsSoundReady, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled,
+        memoryLook = MemoryChoices(MemoryOf.of(s.onThisDayOf), s.onThisDayPlay, s.homeRowColours[HomeSection.ON_THIS_DAY],
+            moodKnown = s.moodKnown, history = OnThisDay.hasHistory(s), title = HomeSection.ON_THIS_DAY !in s.homeUntitled,
             hidden = OnThisDay.hidden(s.onThisDayHidden)),
         onMemoryLook = {
-            AppLog.i("Home", "On this day: ${it.of.label}, ${it.picture.label}, by mood ${it.mood}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}, hidden cards ${it.hidden.ifEmpty { "none" }}")
-            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPicture = it.picture.id, onThisDayMood = it.mood, onThisDayPlay = it.play,
+            AppLog.i("Home", "On this day: ${it.of.label}, colour ${it.colour?.label ?: "as Home"}, Play ${it.play}, title ${if (it.title) "shown" else "hidden"}, hidden cards ${it.hidden.ifEmpty { "none" }}")
+            graph.settings.save(graph.settings.current.copy(onThisDayOf = it.of.id, onThisDayPlay = it.play,
                 onThisDayHidden = OnThisDay.KINDS.map { k -> k.id }.filter { id -> id in it.hidden }.joinToString(",")))
+            if (it.colour != graph.settings.current.homeRowColours[HomeSection.ON_THIS_DAY]) graph.settings.setHomeRowColour(HomeSection.ON_THIS_DAY, it.colour)
             if (it.title != (HomeSection.ON_THIS_DAY !in graph.settings.current.homeUntitled)) graph.settings.setHomeTitleShown(HomeSection.ON_THIS_DAY, it.title)
         },
         gap = s.homeGap, onGapChange = {
@@ -210,11 +223,29 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
         },
         coverGrids = s.homeCoverGrids,
         pictures = s.homePictures,
-        pictureColours = s.homePictureColours,
-        onPictureColoursChange = { section, colours ->
-            AppLog.i("Home", "${section.label}: picture colours ${colours.label}")
-            graph.settings.setHomePictureColours(section, colours)
+        rowColours = s.homeRowColours,
+        onRowColourChange = { section, colour ->
+            AppLog.i("Home", "${section.label}: colour ${colour?.label ?: "as Home"}")
+            graph.settings.setHomeRowColour(section, colour)
         },
+        cardColours = cards.mapNotNull { card -> card.homeRow.ownColour?.let { card.id to it } }.toMap(),
+        homeColour = s.homeColour,
+        onHomeColour = {
+            AppLog.i("Home", "Cards' colour: ${it.label}")
+            graph.settings.setHomeColour(it)
+        },
+        homeIntensity = s.homeIntensity,
+        onHomeIntensity = {
+            AppLog.i("Home", "Cards' intensity: $it")
+            graph.settings.setHomeIntensity(it)
+        },
+        onAllAsHome = {
+            AppLog.i("Home", "Every row in Home's colour")
+            graph.settings.clearHomeRowColours()
+            scope.launch { cards.filter { it.homeRow.ownColour != null }.forEach { graph.pinnedCards.update(it.copy(row = it.homeRow.withColour(null))) } }
+        },
+        moodKnown = s.moodKnown,
+        colourSamples = colourSamples(graph.recentPlays.state.collectAsStateWithLifecycle().value.orEmpty()),
         onPictureChange = { section, style ->
             AppLog.i("Home", "${section.label}: pictures as ${style.label}")
             graph.settings.setHomePicture(section, style)
@@ -229,18 +260,8 @@ fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Bo
             graph.settings.setHomeCoverGrid(section, size)
         },
         onResetLooks = {
-            AppLog.i("Home", "Every row back in its own look, every card in Home's colour")
+            AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
-        },
-        cardLook = s.homeCardLook,
-        cardLooks = s.homeCardLooks,
-        onCardLookChange = { look ->
-            AppLog.i("Home", "Cards: ${look.label}")
-            graph.settings.setHomeCardLook(look)
-        },
-        onSectionCardLookChange = { section, look ->
-            AppLog.i("Home", "${section.label}'s cards: ${look.label}")
-            graph.settings.setHomeCardLook(section, look)
         },
         onOpenSettings = { section ->
             onDismiss()
@@ -296,9 +317,6 @@ fun ArrangeHomeSheet(
     onShortcutFill: (app.siansa.data.ShortcutFill) -> Unit = {},
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
-    // Your listening's colour (issue #1347), set in its cog.
-    listenColour: app.siansa.data.ListenColour = app.siansa.data.ListenColour.TEAL,
-    onListenColour: (app.siansa.data.ListenColour) -> Unit = {},
     memoryStyle: MemoryStyle = MemoryStyle.STORIES,
     onMemoryStyle: (MemoryStyle) -> Unit = {},
     memoryLook: MemoryChoices = MemoryChoices(),
@@ -325,8 +343,6 @@ fun ArrangeHomeSheet(
     pictures: Map<HomeSection, app.siansa.data.PictureStyle> = emptyMap(),
     // How the cards at a hero's foot show theirs.
     onPictureChange: (HomeSection, app.siansa.data.PictureStyle) -> Unit = { _, _ -> },
-    pictureColours: Map<HomeSection, app.siansa.data.PictureColours> = emptyMap(),
-    onPictureColoursChange: (HomeSection, app.siansa.data.PictureColours) -> Unit = { _, _ -> },
     onOpenSettings: (HomeSection) -> Unit = {},
     // The rows listed here, in Reset's order: all but the notices, which are the top of Home (issue #872), your cards
     // where Your cards was.
@@ -336,21 +352,29 @@ fun ArrangeHomeSheet(
     hiddenCards: Set<String> = emptySet(),
     onCardShown: (String, Boolean) -> Unit = { _, _ -> },
     onOpenCard: (String) -> Unit = {},
-    // How Home's coloured cards are painted, and the sections with a look of their own.
-    cardLook: CardLook = CardLook.DEFAULT,
-    cardLooks: Map<HomeSection, CardLook> = emptyMap(),
-    onCardLookChange: (CardLook) -> Unit = {},
-    onSectionCardLookChange: (HomeSection, CardLook) -> Unit = { _, _ -> },
+    // Where Home's cards take their colour from and how strong it is, set at the top; and the rows, and cards of yours (by
+    // their ids), with a colour of their own, set in their cogs. [colourSamples] are what the colour is tried on.
+    homeColour: PictureColours = PictureColours.COVERS,
+    onHomeColour: (PictureColours) -> Unit = {},
+    homeIntensity: Int = AppSettings.HOME_INTENSITY_MAX,
+    onHomeIntensity: (Int) -> Unit = {},
+    rowColours: Map<HomeSection, PictureColours> = emptyMap(),
+    onRowColourChange: (HomeSection, PictureColours?) -> Unit = { _, _ -> },
+    cardColours: Map<String, PictureColours> = emptyMap(),
+    onAllAsHome: () -> Unit = {},
+    moodKnown: Boolean = true,
+    colourSamples: List<ColourSample> = emptyList(),
+    // Its Colour open at first, for the screenshot test.
+    colourOpened: Boolean = false,
 ) {
     var picking by remember { mutableStateOf<HomeSection?>(null) }
     // Your listening's colour, under its cog (issue #1347).
     var colouring by remember { mutableStateOf(false) }
-    var colour by remember(listenColour) { mutableStateOf(listenColour) }
-    if (colouring) ListenColourDialog(colour, onPick = { colour = it; onListenColour(it) }) { colouring = false }
+    if (colouring) ListenColourDialog(rowColours[HomeSection.TIME_MACHINE], homeColour, moodKnown, onPick = { onRowColourChange(HomeSection.TIME_MACHINE, it) }) { colouring = false }
     var styling by remember { mutableStateOf(false) }
     var memory by remember(memoryStyle) { mutableStateOf(memoryStyle) }
     var look by remember(memoryLook) { mutableStateOf(memoryLook) }
-    if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }) { styling = false }
+    if (styling) MemoryStyleDialog(memory, onPick = { memory = it; onMemoryStyle(it) }, look = look, onLook = { look = it; onMemoryLook(it) }, home = homeColour) { styling = false }
     // The hidden rows by their keys: sections' and cards'.
     var hiddenItems by remember(hiddenCards) { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
     fun hiddenSections() = HomeSection.entries.filter { it.id in hiddenItems }.toSet()
@@ -387,15 +411,14 @@ fun ArrangeHomeSheet(
             onVariant = { onVariantChange(section, it) },
             picture = pictures[section] ?: app.siansa.data.PictureStyle.AUTO,
             onPicture = { onPictureChange(section, it) },
-            pictureColours = pictureColours[section] ?: app.siansa.data.PictureColours.COVERS,
-            onPictureColours = { onPictureColoursChange(section, it) },
             names = cardNames[section] ?: app.siansa.data.CardNames.AUTO,
             onNames = { onCardNamesChange(section, it) },
             crateSize = carouselSizes[section] ?: app.siansa.data.CrateSize.BIG,
             onCrateSize = { onCarouselSizeChange(section, it) },
-            cardLook = cardLooks[section] ?: CardLook.AS_HOME,
-            homeCardLook = cardLook,
-            onCardLook = { onSectionCardLookChange(section, it) },
+            rowColour = rowColours[section],
+            homeColour = homeColour,
+            onRowColour = { onRowColourChange(section, it) },
+            moodKnown = moodKnown,
         )
     }
     var items by remember { mutableStateOf(order) }
@@ -465,7 +488,11 @@ fun ArrangeHomeSheet(
         }
     }
 
+    val recoloured = homeColour != PictureColours.COVERS || homeIntensity != AppSettings.HOME_INTENSITY_MAX || rowColours.isNotEmpty()
     SheetOrPage(asPage, onDismiss) {
+        androidx.compose.foundation.layout.BoxWithConstraints {
+        // With Colour open, or in large letters, what's above the list scrolls by itself: the list keeps its room.
+        val topMost = maxHeight * ABOVE_LIST_MOST
         Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small)) {
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -492,14 +519,17 @@ fun ArrangeHomeSheet(
                             onHiddenChange(hiddenSections())
                         }
                         if (gap != AppSettings.HOME_GAP_DEFAULT) onGapChange(AppSettings.HOME_GAP_DEFAULT)
-                        if (looks.isNotEmpty() || cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty()) onResetLooks()
+                        if (looks.isNotEmpty() || recoloured) onResetLooks()
                     },
-                    enabled = items != sections || hiddenItems.any { key -> sections.any { it.card == null && it.key == key } } || gap != AppSettings.HOME_GAP_DEFAULT || looks.isNotEmpty() ||
-                        cardLook != CardLook.DEFAULT || cardLooks.isNotEmpty(),
+                    enabled = items != sections || hiddenItems.any { key -> sections.any { it.card == null && it.key == key } } || gap != AppSettings.HOME_GAP_DEFAULT || looks.isNotEmpty() || recoloured,
                 ) { Text("Reset") }
             }
-            // Every card on Home takes its colour from its own picture: there is no colour to choose for them all.
-            if (onCreateCard != null) SheetLabel("Cards")
+            Column(Modifier.heightIn(max = topMost).verticalScroll(rememberScrollState()).testTag("arrangeAbove")) {
+            SheetLabel("Cards")
+            HomeColourPart(
+                homeColour, homeIntensity, onHomeColour, onHomeIntensity, Modifier.padding(horizontal = Space.Page),
+                samples = colourSamples, apart = items.count { if (it.card != null) it.card in cardColours else it.section in rowColours }, onAllAsHome = onAllAsHome, moodKnown = moodKnown, opened = colourOpened,
+            )
             // A card of your own.
             if (onCreateCard != null) {
                 var creating by remember { mutableStateOf(false) }
@@ -511,6 +541,7 @@ fun ArrangeHomeSheet(
             }
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)
+            }
             @Composable
             fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
                     val section = row.section
@@ -570,6 +601,8 @@ fun ArrangeHomeSheet(
                                 val who = whose[section]
                                 if (row.card == null && who != null && section in holds) WhoseRowTag(arrangeTag(section, holds) ?: "Siansa Beats", who)
                                 else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
+                                // A row that doesn't follow Home's Colour says which one it has.
+                                (if (row.card != null) cardColours[row.card] else rowColours[section])?.let { OwnColour(it) }
                             }
                             IconButton(onClick = {
                                 hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
@@ -634,8 +667,29 @@ fun ArrangeHomeSheet(
                 }
             }
         }
+        }
     }
 }
+
+/** How much of the page what's above the list of rows may take, at most. */
+private const val ABOVE_LIST_MOST = 0.55f
+
+/** What Home's Colour is tried on: what you played last that has a cover, each cover once. */
+internal fun colourSamples(recent: List<app.siansa.data.RecentPlay>): List<ColourSample> =
+    recent.filter { it.cover != null }.distinctBy { it.cover }.take(COLOUR_SAMPLES).map { ColourSample(it.title, it.cover) }
+
+private const val COLOUR_SAMPLES = 3
+
+/** Under a row's name: the colour of its own it has, as a dot and its name. */
+@Composable
+private fun OwnColour(colour: PictureColours) {
+    Row(Modifier.padding(top = Space.Tight).testTag("arrangeRowColour"), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
+        ColourDot(colour, OWN_DOT)
+        Text("Its own colour: ${colour.label}", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private val OWN_DOT = 12.dp
 
 /**
  * The rows of Arrange Home that show Siansa Beats' mixes while they're on (their look is the row's),

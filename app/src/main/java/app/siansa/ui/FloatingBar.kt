@@ -315,26 +315,5 @@ internal fun miniSize(size: Float): MiniSize {
 /** The floating mini player's background behind see-through [glass] (0 to 1): solid at 0, a thin tint at 1. */
 internal fun miniGlassAlpha(glass: Float): Float = 1f - (1f - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
 
-/**
- * The mini player's background from its cover's [tone]: darkened so white text stays readable, but never near black,
- * so a dark cover still gives a coloured bar that stands out from the page.
- */
-internal fun miniBackground(tone: Color): Color {
-    val c = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
-    val max = maxOf(c.red, c.green, c.blue)
-    val min = minOf(c.red, c.green, c.blue)
-    val light = (max + min) / 2f
-    if (light >= MINI_LEAST_LIGHT) return c
-    val d = max - min
-    val saturation = if (d == 0f) 0f else d / (1f - kotlin.math.abs(2f * light - 1f))
-    val hue = when {
-        d == 0f -> 0f
-        max == c.red -> 60f * (((c.green - c.blue) / d).mod(6f))
-        max == c.green -> 60f * ((c.blue - c.red) / d + 2f)
-        else -> 60f * ((c.red - c.green) / d + 4f)
-    }
-    return Color.hsl(hue, saturation.coerceIn(0f, 1f), MINI_LEAST_LIGHT)
-}
-
-/** The least lightness of the mini player's background. */
-internal const val MINI_LEAST_LIGHT = 0.2f
+/** The mini player's background in its cover's [colour]: dark enough for white words, bright enough to stand out from the page. */
+internal fun miniBackground(colour: Color): Color = CoverPaint.bar(colour)

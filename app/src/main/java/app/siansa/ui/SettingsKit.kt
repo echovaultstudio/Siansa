@@ -203,7 +203,7 @@ internal fun SliderRow(
     }
 }
 
-private const val SLIDER_MOST_TICKS = 10
+internal const val SLIDER_MOST_TICKS = 10
 
 /** Whether [names] go side by side on one line of a phone as [PickOne]'s bar: a few, short. */
 internal fun fitsOnABar(names: List<String>): Boolean = names.size in 2..PICK_BAR_MOST && names.sumOf { it.length } <= PICK_BAR_LETTERS

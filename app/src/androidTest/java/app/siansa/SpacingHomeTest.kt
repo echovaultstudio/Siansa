@@ -1,6 +1,5 @@
 package app.siansa
 
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -338,7 +337,7 @@ class SpacingHomeTest : SpacingCheck() {
             list(app.siansa.mix.TimeListKind.LAST_MONTH, "Last month", "OCT"), list(app.siansa.mix.TimeListKind.LAST_YEAR, "Your 2025", "2025"),
         ), app.siansa.mix.TIME_CARD_MAKE)
         var air = 0.dp
-        compose.setContent { SiansaTheme { air = app.siansa.ui.headingAir(); Column(Modifier.testTag("top")) { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL,
+        compose.setContent { SiansaTheme { air = app.siansa.ui.headingAir(); Column(Modifier.testTag("top")) { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH,
             app.siansa.ui.ListeningActions({ emptyList() }, { _, _, _ -> }, {}, {}, {})) } } }
         val screen = compose.onRoot().getBoundsInRoot()
         val d = compose.density
@@ -374,19 +373,6 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("Round photo: as wide as it's tall", photo.right - photo.left, photo.bottom - photo.top, 0.5.dp)
         assertEven("Round photo: room left and right", photo.left - whole.left, whole.right - photo.right, 0.5.dp)
         assertEven("Round photo: room above and below", photo.top - whole.top, whole.bottom - photo.bottom, 0.5.dp)
-    }
-
-    /** Your listening's colours under its cog (issue #1347): three to a row, evenly spread, both rows alike. */
-    @Test fun listenColoursAreEvenlySpread() {
-        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Section)) { app.siansa.ui.ListenColourSwatches(app.siansa.data.ListenColour.TEAL) {} } } }
-        val all = compose.onNodeWithTag("listenColours").getBoundsInRoot()
-        val b = app.siansa.data.ListenColour.entries.map { compose.onNodeWithTag("listenColour-${it.id}").getBoundsInRoot() }
-        assertEven("Listen colours: the first starts at the edge", b[0].left, all.left, 1.dp)
-        assertEven("Listen colours: the third ends at the edge", b[2].right, all.right, 1.dp)
-        assertEven("Listen colours: the gaps in a row", b[1].left - b[0].right, b[2].left - b[1].right, 1.dp)
-        assertEven("Listen colours: the gap is a small step", b[1].left - b[0].right, Space.Small, 1.dp)
-        assertEven("Listen colours: the second row under the first", b[3].left, b[0].left, 1.dp)
-        assertEven("Listen colours: all as wide", b[4].right - b[4].left, b[1].right - b[1].left, 1.dp)
     }
 
     /** A cover grid with one featured: the gap under the big square is the gap between all of them. */
@@ -440,26 +426,34 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** Arrange Home's Cards (Your listening's swatches): three a row, each as wide, an even gap, page margins. */
-    @Test fun cardLookChooserIsEvenSwatches() {
+    /** Arrange Home's Colour, open: the sample cards, the swatches and the slider between the page's margins, evenly spread, with even gaps from one to the next. */
+    @Test fun homesColourPartIsEven() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.CardLookChooser(app.siansa.data.CardLook.PLUM, app.siansa.data.CardLook.forHome, Modifier.padding(horizontal = Space.Page)) {}
+                app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.GLOW, 60, {}, {}, Modifier.padding(horizontal = Space.Page), apart = 2, opened = true)
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        val cards = app.siansa.data.CardLook.forHome.map { compose.onNodeWithTag("cardLook-${it.id}").getBoundsInRoot() }
-        val width = cards[0].right - cards[0].left
-        cards.forEach { assertEven("Cards: each as wide as the first", it.right - it.left, width, 1.dp) }
-        cards.chunked(3).forEach { row ->
-            assertEven("Cards: left margin", row.first().left - screen.left, Space.Page, 1.dp)
-            // A full row reaches the right margin; the last row, with Vivid one more than six, may be shorter.
-            if (row.size == 3) assertEven("Cards: right margin", screen.right - row.last().right, Space.Page, 1.dp)
-            row.zipWithNext { a, b -> b.left - a.right }.forEach { assertEven("Cards: the gap between them", it, Space.Small, 1.dp) }
-        }
+        val samples = compose.onNodeWithTag("homeColourSamples").getBoundsInRoot()
+        assertEven("Samples: left margin", samples.left - screen.left, Space.Page, 1.dp)
+        assertEven("Samples: right margin", screen.right - samples.right, Space.Page, 1.dp)
+        val swatches = app.siansa.data.PictureColours.OFFERED.map { compose.onNodeWithTag("homeColour-${it.id}").getBoundsInRoot() }
+        assertEvenSwatches("Home's colours", swatches, samples.left, samples.right)
+        val slider = compose.onNodeWithTag("homeIntensity").getBoundsInRoot()
+        // A swatch has the same small step inside it above and below, so the slider's is one of its own.
+        assertEven("The swatches under the samples", swatches[0].top - samples.bottom, slider.top - compose.onNodeWithTag("homeColours").getBoundsInRoot().bottom, 1.dp)
+        assertEven("The slider's margins", slider.left - screen.left, screen.right - slider.right, 1.dp)
     }
 
-    /** A mix's tile whose name Siansa Beats wrote on its cover: the line under it stands where a name would, and the name once. */
+    private fun assertEvenSwatches(what: String, cells: List<androidx.compose.ui.unit.DpRect>, left: androidx.compose.ui.unit.Dp, right: androidx.compose.ui.unit.Dp) {
+        val width = cells[0].right - cells[0].left
+        cells.forEach { assertEven("$what: each as wide as the first", it.right - it.left, width, 1.dp) }
+        cells.zipWithNext { a, b -> assertEven("$what: the gap between them", b.left - a.right, Space.Small, 1.dp) }
+        assertEven("$what: the first starts at the edge", cells.first().left, left, 1.dp)
+        assertEven("$what: the last ends at the edge", cells.last().right, right, 1.dp)
+    }
+
+    /** A mix's tile with its name on the cover Siansa Beats drew: the line under it stands where a name would, and the name once. */
     @Test fun aLineUnderACoverWithItsNameOnItKeepsTheTilesGap() {
         val draw: app.siansa.ui.CoverDraw = { _, _, modifier, shape, _ -> androidx.compose.foundation.layout.Box(modifier.clip(shape).background(androidx.compose.ui.graphics.Color.DarkGray)) }
         compose.setContent {
@@ -471,29 +465,23 @@ class SpacingHomeTest : SpacingCheck() {
                 }
             }
         }
-        val picture = compose.onNodeWithTag("cardPicture-cover", useUnmergedTree = true).getBoundsInRoot()
+        val picture = compose.onNodeWithTag("cardPicture-discs", useUnmergedTree = true).getBoundsInRoot()
         val line = compose.onNodeWithText("Calm ambient", useUnmergedTree = true).getBoundsInRoot()
         assertEven("Drawn cover: the gap over its line", line.top - picture.bottom, Space.Small, 1.dp)
-        // Said once, by the picture, and written nowhere by the app.
-        compose.onNodeWithContentDescription("Velvet Undertow", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Velvet Undertow", useUnmergedTree = true).assertDoesNotExist()
+        // The name is written once, on the picture.
+        val name = compose.onNodeWithText("Velvet Undertow", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("The name is on the picture", name.top >= picture.top && name.bottom <= picture.bottom)
     }
 
-    /** A row's Card colour: As Home and the six, in one grid of even columns; the lone last one keeps the width. */
-    @Test fun rowCardColoursAreEvenSwatches() {
+    /** A row's Colour under its cog: As Home and its own three on one line, evenly spread. */
+    @Test fun aRowsColoursAreEvenSwatches() {
         compose.setContent {
-            SiansaTheme {
-                app.siansa.ui.ColourSwatches(
-                    app.siansa.data.CardLook.entries, app.siansa.data.CardLook.AS_HOME, { app.siansa.ui.cardSwatchFade(it, app.siansa.data.CardLook.TEAL) },
-                    { it.label }, { "rowColour-${it.id}" }, Modifier.padding(horizontal = Space.Page),
-                ) {}
-            }
+            SiansaTheme { Column(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.COVERS) {} } }
         }
-        val cells = app.siansa.data.CardLook.entries.map { compose.onNodeWithTag("rowColour-${it.id}").getBoundsInRoot() }
-        val width = cells[0].right - cells[0].left
-        cells.forEach { assertEven("Row colours: each as wide as the first", it.right - it.left, width, 1.dp) }
-        // Columns line up from row to row, the lone one under the first.
-        cells.chunked(3).forEach { row -> row.forEachIndexed { i, c -> assertEven("Row colours: in column $i", c.left, cells[i].left, 1.dp) } }
+        val all = compose.onNodeWithTag("rowColours").getBoundsInRoot()
+        val cells = listOf("home", "cover", "glow", "mood").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
+        assertEvenSwatches("Row colours", cells, all.left, all.right)
+        cells.forEach { assertEven("Row colours: on one line", it.top, cells[0].top, 0.5.dp) }
     }
 
     /** A slider of choices: each name centred under its stop, the outer two inside the edges. */

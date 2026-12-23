@@ -262,14 +262,14 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
             .semantics(mergeDescendants = true) {}
             .testTag(if (featured) "homeFeatured" else "homeCoverGridCell"),
     ) {
-        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f).saysName(item.title, beatsNames(item.own)), RoundedCornerShape(0.dp), if (featured) 600 else 300, own = item.own,
+        CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(0.dp), if (featured) 600 else 300, own = item.own,
             nameOver = true, songIds = item.songIds, artists = item.artists, round = item.round) { paint ->
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Its own deep shade, easing in.
-                    .background(nameFade(paint.deep))
+                    .nameFoot(paint, if (featured) Space.Large else Space.Section)
                     .padding(start = Space.Small, end = Space.Small, top = if (featured) Space.Large else Space.Section, bottom = Space.Small),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
@@ -342,7 +342,8 @@ private fun HomeList(title: String, items: List<HomeItem>, open: () -> Unit) {
     val shown = items.take(app.siansa.mix.CoverRows.ON_HOME)
     val playback = rememberRowPlayback(shown)
     ListShelf(title, shown.map { item ->
-        CoverRowAction(coverRowOf(item), playback.playing(item), item.open, item.play?.let { { playback.press(item) } }, emptyList(), item.hold) { m -> ItemArt(item, m) }
+        CoverRowAction(coverRowOf(item), playback.playing(item), item.open, item.play?.let { { playback.press(item) } }, emptyList(), item.hold,
+            seen = beatsCover(item.own, tiny = true) ?: topCover(item.mosaic, item.coverArt), songIds = item.songIds) { m -> ItemArt(item, m) }
     }, open)
 }
 
@@ -371,7 +372,7 @@ internal fun HomeItemTile(item: HomeItem, tile: androidx.compose.ui.unit.Dp = TI
         Column(Modifier.width(tile).clickable(onClickLabel = "Open ${item.title}", onClick = item.open).testTag("homeLookTile")) {
             // Siansa Beats writes the name on its own cover: only the line goes under it then.
             val written = on && beatsNames(item.own)
-            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f).saysName(item.title, written), songIds = item.songIds, artists = item.artists, own = item.own,
+            CardPicture(item.mosaic, item.coverArt, item.colors, item.title, Modifier.fillMaxWidth().aspectRatio(1f), songIds = item.songIds, artists = item.artists, own = item.own,
                 names = namesOnPicture(), line = item.subtitle)
             // On Auto, a picture with its name on it has just its line under it.
             val style = LocalPictureStyle.current
@@ -516,24 +517,23 @@ private fun HomeWide(id: String, title: String, items: List<HomeItem>, open: () 
 
 /**
  * One slim card as wide as the page: [item]'s small picture, its name and line, and ▶ ([onPlay]) at its end; without
- * one, only a tap, which opens it. Glass over its picture, or in the row's Colour, as a hero is.
+ * one, only a tap, which opens it. In its picture's colour, as a hero is.
  */
 @Composable
 internal fun WideCard(
     item: HomeItem, modifier: Modifier = Modifier, onPlay: (() -> Unit)? = null, playing: Boolean = false,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null, opens: String = item.title,
 ) {
-    val cover = beatsCover(item.own, item.songIds, tiny = true) ?: topCover(item.mosaic, item.coverArt)
-    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
+    val cover = beatsCover(item.own, tiny = true) ?: topCover(item.mosaic, item.coverArt)
+    val paint = cardPaint(item.colors, cover, item.songIds)
     Box(
         modifier.fillMaxWidth().clip(glassPieceShape).cardFill(paint, glassPieceShape)
             .holdClickable(onClickLabel = "Open $opens", onLongClick = item.hold, onClick = item.open).testTag("wideCard"),
     ) {
-        if (paint.glass) GlassBackdrop(cover)
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides paint.text) {
             Row(Modifier.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 if (cover != null) ItemArt(item, Modifier.size(QUICK_TILE_HEIGHT))
-                else Box(Modifier.size(QUICK_TILE_HEIGHT).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                else Box(Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER), contentAlignment = Alignment.Center) {
                     if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
                 }
                 Column(Modifier.weight(1f).padding(horizontal = Space.Medium, vertical = Space.Small)) {

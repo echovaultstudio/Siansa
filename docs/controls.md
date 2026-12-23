@@ -11,7 +11,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 | Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Flow | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
 | Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
-| An amount | **Slider** | `SliderRow` | |
+| An amount | **Slider** | `SliderRow`, or `SheetSlider` on one line of a sheet | |
 
 ## The pill
 

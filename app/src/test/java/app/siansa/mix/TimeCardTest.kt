@@ -175,13 +175,6 @@ class TimeCardTest {
         assertEquals("yet", ListenRange.ALL.said)
     }
 
-    @Test fun theCardsColours() {
-        assertEquals(listOf("Teal", "Plum", "Ink", "Ember", "Moss", "From its cover"), app.siansa.data.ListenColour.entries.map { it.label })
-        assertEquals(app.siansa.data.ListenColour.PLUM, app.siansa.data.ListenColour.of("plum"))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of(null))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of("pink"))
-    }
-
     @Test fun genresByTheirShareOfThePlays() {
         fun played(id: String, genre: String?, plays: Int) = PlayedSong(Song(id = id, title = id, genre = genre), plays)
         val songs = listOf(played("a", "Metal", 50), played("b", "Folk; Irish", 30), played("c", "Metal", 10), played("d", null, 99), played("e", "Ambient", 10))

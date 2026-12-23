@@ -124,18 +124,19 @@ a row with an arrow, and a box of text behind an **i**.
 
 ## Pictures and colours: what stays
 
-A pane is a card's own picture, blurred, so a card's fill comes from its picture. Choices that paint the card some
-other way are retired. A row set to a retired choice moves to the first one listed.
+A card's fill comes from its own picture. Choices that paint it some other way are retired. A row set to a retired choice
+moves to the first one listed.
 
 | Setting | Stays | Retired | Why |
 |---|---|---|---|
-| **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The pane already is the cover on its own blurred light |
+| **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The card already is the cover on its own colour |
 | | | Aura, Poster | They paint the whole card in colours of their own, with their own lettering |
 | | | Stickers, Taped, Cut-outs | Paper and tape, a different material from glass |
-| **Picture colours** | From the cover, Glow, Mood | Siansa, Mono | A fixed palette, the same on every card |
-| **Colour** | From the cover, Glow, Mood; Plain for shortcut tiles | Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **Colour** (Home's) | From the cover, Glow, Mood | | One choice for all of Home, with its Intensity |
+| **Colour** (a row's) | As Home, From the cover, Glow, Mood | Plain, Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **On this day's pictures** | Photo | Collage | Siansa Beats draws covers of several pictures |
 
 - A card with no picture at all (a radio, a genre, an empty mix) takes its own colour, as Aura did, without the
   movement.
-- **Your listening** keeps a colour of its own, picked on the card: it has no picture to take one from.
-- **Names › On the picture** stays: the name sits on a glass strip at the picture's foot.
+- **Your listening** takes the colour of its top song's cover.
+- **Names › On the picture** stays: the name sits where the picture goes out into the card's colour.

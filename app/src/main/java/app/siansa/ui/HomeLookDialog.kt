@@ -1,19 +1,16 @@
 package app.siansa.ui
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.siansa.data.cardNames
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
-import app.siansa.data.CardLook
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -74,9 +71,6 @@ internal fun HomeLookDialog(
     // How its cards' pictures show.
     picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     onPicture: (app.siansa.data.PictureStyle) -> Unit = {},
-    // Where its pictures' colours come from.
-    pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
-    onPictureColours: (app.siansa.data.PictureColours) -> Unit = {},
     // Shortcuts alone: how many rows of tiles it shows; null for every other row.
     shortcutRows: Int? = null,
     onShortcutRows: (Int) -> Unit = {},
@@ -89,10 +83,12 @@ internal fun HomeLookDialog(
     // Artist radios: whose artists (null: not offered).
     artistsFrom: app.siansa.mix.ArtistsFrom? = null,
     onArtistsFrom: (app.siansa.mix.ArtistsFrom) -> Unit = {},
-    // Its cards' colour: its own, or [CardLook.AS_HOME], which is [homeCardLook].
-    cardLook: CardLook = CardLook.AS_HOME,
-    homeCardLook: CardLook = CardLook.DEFAULT,
-    onCardLook: (CardLook) -> Unit = {},
+    // Its cards' colour: its own, or null, which is Home's ([homeColour]).
+    rowColour: app.siansa.data.PictureColours? = null,
+    homeColour: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
+    onRowColour: (app.siansa.data.PictureColours?) -> Unit = {},
+    // Whether there's a service that knows songs' moods.
+    moodKnown: Boolean = true,
     // Your cards: each card's look is its own, chosen in Settings; this opens it (null: the row's looks are listed).
     onOpenSettings: (() -> Unit)? = null,
     // As a carousel, each name and its details on the cover or under the row.
@@ -132,17 +128,15 @@ internal fun HomeLookDialog(
     var coverGridSize by remember(stateKey) { mutableStateOf(coverGrid) }
     var layout by remember(stateKey) { mutableStateOf(variant) }
     var pictureStyle by remember(stateKey) { mutableStateOf(picture) }
-    var pictureColour by remember(stateKey) { mutableStateOf(pictureColours) }
     var cardNames by remember(stateKey) { mutableStateOf(names) }
     var size by remember(stateKey) { mutableStateOf(crateSize) }
-    var colour by remember(stateKey) { mutableStateOf(cardLook) }
+    var colour by remember(stateKey) { mutableStateOf(rowColour) }
     var from by remember(stateKey) { mutableStateOf(artistsFrom ?: app.siansa.mix.ArtistsFrom.BOTH) }
     // One sheet in three parts (from the mockup): switches for what shows, then the look, then the
     // cards. Each choice is one line with what's chosen on it; a tap opens its options under it. Only what the chosen
     // look has is listed.
     var open by remember(stateKey) { mutableStateOf(opened) }
     fun toggle(part: String) { open = if (part in open) open - part else open + part }
-    val asHome = homeCardLook.resolved
     val variants = app.siansa.data.LookVariant.of(look)
     val style = app.siansa.data.LookVariant.shown(look, layout)
     // Only the choices that do something for this row as it's set. Your cards' row has its own few.
@@ -154,7 +148,7 @@ internal fun HomeLookDialog(
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("homeLookDialog")) {
             // What it is: a card in its colour, its name, and its look and pictures in a few words.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
-                CardLookSample(if (colour == CardLook.AS_HOME) asHome else colour, Modifier.size(SHEET_SAMPLE))
+                RowColourSample(colour ?: homeColour, Modifier.size(SHEET_SAMPLE))
                 Column(Modifier.weight(1f)) {
                     Text(label, style = TextStyles.Title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onOpenSettings == null) {
@@ -276,23 +270,11 @@ internal fun HomeLookDialog(
                     }
                 }
             }
-            // One Colour for the row, its cards' and their pictures': From the cover, Glow or Mood. Shortcut tiles are plain
-            // until they have one, so they have Plain too.
-            val plain = style == app.siansa.data.LookVariant.TWO
-            val chosenColour = RowColour.of(colour, pictureColour, plain)
-            val colourOptions = rowColours(options, chosenColour, plain)
+            // One Colour for the row, its cards' and their pictures': as Home, or one of its own.
             if (anyColour) {
                 if (lined) SheetRule()
-                ValueLine("Colour", chosenColour.label, "colour" in open, "rowColour", swatch = { RowColourDot(chosenColour) }) { toggle("colour") }
-            }
-            if (anyColour && "colour" in open) {
-                ColourSwatches(
-                    colourOptions, chosenColour, { it.fade }, { it.label },
-                    { "rowColour-${it.id}" }, Modifier.padding(bottom = Space.Medium).testTag("rowColours"),
-                ) {
-                    colour = it.look; pictureColour = it.set
-                    onCardLook(it.look); onPictureColours(it.set)
-                }
+                ValueLine("Colour", RowColour.of(colour).label, "colour" in open, "rowColour", swatch = { ColourDot(colour ?: homeColour) }) { toggle("colour") }
+                if ("colour" in open) RowColourPicker(colour, homeColour, Modifier.padding(bottom = Space.Medium), moodKnown) { colour = it; onRowColour(it) }
             }
 
             if (onOpenSettings == null) {
@@ -301,8 +283,8 @@ internal fun HomeLookDialog(
                         // As it came: the choices here first, so the sheet shows it at once.
                         look = defaultLook; layout = null; tiles = HomeLook.GRID_MOST; coverGridSize = app.siansa.data.CoverGridSize.DEFAULT
                         pictureStyle = app.siansa.data.PictureStyle.AUTO
-                        pictureColour = app.siansa.data.PictureColours.COVERS; cardNames = app.siansa.data.CardNames.AUTO
-                        size = app.siansa.data.CrateSize.BIG; colour = CardLook.AS_HOME; shown = true; lines = true; open = emptySet()
+                        cardNames = app.siansa.data.CardNames.AUTO
+                        size = app.siansa.data.CrateSize.BIG; colour = null; shown = true; lines = true; open = emptySet()
                         fill = app.siansa.data.ShortcutFill.RECENT
                         onReset()
                     },
@@ -425,95 +407,50 @@ internal fun Modifier.hairlineAbove(): Modifier {
  * every gap on Home grows or shrinks together.
  */
 @Composable
-internal fun SpacingRow(gap: Int, onChange: (Int) -> Unit) {
-    // As wide as the longest step's name at the phone's font size, on one line (issue #694), so the slider keeps
-    // its length as the name changes.
+internal fun SpacingRow(gap: Int, onChange: (Int) -> Unit) =
+    SheetSlider("Spacing", gap, 0..AppSettings.HOME_GAP_MAX, "homeSpacing", HOME_GAP_LABELS, ::homeGapLabel, Modifier.padding(horizontal = Space.Page), onChange = onChange)
+
+/**
+ * A slider on one line of a sheet: its [name], the slider in steps of [step], and where it's at in words ([label]). The
+ * words have the room of the longest of [longest] at the phone's font size, on one line (issue #694), so the slider
+ * keeps its length as they change. Tagged [tag], with "[tag]Slider" and "[tag]Label" inside. [onChange] as it moves,
+ * [onDone] when the finger lets go.
+ */
+@Composable
+internal fun SheetSlider(
+    name: String, value: Int, range: IntRange, tag: String, longest: List<String>, label: (Int) -> String, modifier: Modifier = Modifier,
+    step: Int = 1, onDone: () -> Unit = {}, onChange: (Int) -> Unit,
+) {
     val style = TextStyles.Detail
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val labelWidth = androidx.compose.runtime.remember(style, density) {
-        with(density) { HOME_GAP_LABELS.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
+    val labelWidth = androidx.compose.runtime.remember(style, density, longest) {
+        with(density) { longest.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("homeSpacing"), verticalAlignment = Alignment.CenterVertically) {
-        Text("Spacing", style = TextStyles.Body)
+    val places = (range.last - range.first) / step
+    Row(modifier.fillMaxWidth().testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = TextStyles.Body)
         Spacer(Modifier.width(Space.Page))
         Slider(
-            value = gap.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = 0f..AppSettings.HOME_GAP_MAX.toFloat(),
-            steps = AppSettings.HOME_GAP_MAX - 1,
+            value = value.toFloat(),
+            onValueChange = { onChange(range.first + ((it - range.first) / step).roundToInt() * step) },
+            onValueChangeFinished = onDone,
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            // A dot for each place only while they're few.
+            steps = if (places <= SLIDER_MOST_TICKS) places - 1 else 0,
             colors = sliderColours(),
-            modifier = Modifier.weight(1f).testTag("homeSpacingSlider"),
+            modifier = Modifier.weight(1f).testTag("${tag}Slider").semantics { contentDescription = name; stateDescription = label(value) },
         )
         Spacer(Modifier.width(Space.Page))
         Text(
-            homeGapLabel(gap),
+            label(value),
             style = style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.width(labelWidth).testTag("homeSpacingLabel"),
+            modifier = Modifier.width(labelWidth).testTag("${tag}Label"),
         )
     }
-}
-
-/** A small round swatch of [colours]: a wheel of its colours. */
-@Composable
-private fun ColoursSwatch(colours: app.siansa.data.PictureColours) {
-    val swatch = remember(colours) { swatchOf(colours) }
-    Box(
-        Modifier.size(SWATCH).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (swatch.size > 2) androidx.compose.ui.graphics.Brush.sweepGradient(swatch + swatch.first()) else androidx.compose.ui.graphics.Brush.linearGradient(swatch)),
-    )
-}
-
-private val SWATCH = 18.dp
-
-/**
- * A row's one Colour, for its cards and their pictures: From the cover, Glow (all of the cover's colours as soft
- * lights) or Mood (its songs'); and Plain, for shortcut tiles alone. Kept as a card colour ([look]) and where its
- * pictures' colours come from ([set]), as they were when they were two choices.
- */
-internal enum class RowColour(val id: String, val label: String, val look: CardLook, val set: app.siansa.data.PictureColours) {
-    PLAIN("plain", "Plain", CardLook.AS_HOME, app.siansa.data.PictureColours.COVERS),
-    COVER("cover", "From the cover", CardLook.COVER, app.siansa.data.PictureColours.COVERS),
-    GLOW("glow", "Glow", CardLook.AS_HOME, app.siansa.data.PictureColours.GLOW),
-    MOOD("mood", "Mood", CardLook.AS_HOME, app.siansa.data.PictureColours.MOOD);
-
-    /** Its swatch: grey for Plain, else the first two of its colours. */
-    val fade: Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>
-        get() = if (this == PLAIN) PLAIN_SWATCH else swatchOf(set).let { it[0] to it[1] }
-
-    companion object {
-        /**
-         * What a row has: its own card colour first (it wins over a set chosen before the two were one), else its set. A
-         * retired colour or set is read as the kept one it's drawn as. With neither, the cover's own, or Plain for a
-         * row of shortcut tiles ([plain]).
-         */
-        fun of(look: CardLook, set: app.siansa.data.PictureColours, plain: Boolean = false): RowColour = when {
-            look.now == CardLook.COVER -> COVER
-            set.now == app.siansa.data.PictureColours.GLOW -> GLOW
-            set.now == app.siansa.data.PictureColours.MOOD -> MOOD
-            else -> if (plain) PLAIN else COVER
-        }
-    }
-}
-
-private val PLAIN_SWATCH = androidx.compose.ui.graphics.Color(0xFF55555B) to androidx.compose.ui.graphics.Color(0xFF37373B)
-
-/**
- * The colours a row's cog offers: the same three whatever its card type, and [plain] first for shortcut tiles. A row
- * whose cards show no colour ([options]) has only the one [chosen].
- */
-internal fun rowColours(options: RowOptions, chosen: RowColour, plain: Boolean = false): List<RowColour> =
-    if (options.colour) RowColour.entries.filter { it != RowColour.PLAIN || plain } else listOf(chosen)
-
-/** The small dot on a row's Colour line. */
-@Composable
-private fun RowColourDot(c: RowColour) {
-    if (c == RowColour.GLOW || c == RowColour.MOOD) return ColoursSwatch(c.set)
-    val (top, foot) = c.fade
-    Box(Modifier.size(SWATCH).clip(CircleShape).background(Brush.verticalGradient(listOf(top, foot))))
 }
 
 /** How many small tiles a row as Shortcuts has: 2, 4, 6 or 8, two to a row. */

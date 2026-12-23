@@ -143,7 +143,7 @@ top of Home.
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
   **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
-- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' colours and the
+- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' **Colour** and **Intensity**, and the
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
   on…, Sources, Arrange Home): hold a row and drag it.
@@ -157,7 +157,7 @@ Everything about how Siansa looks is in the Design lab, by where it shows. Each 
 |---|---|
 | **Whole app** | **Colours** (below) · **Glass and text** (below) |
 | **Now playing** | **Now playing**: the **Background** behind the player (**Glow**, the cover's colours as lights that drift, still when your phone's animations are off; **Blur**, the cover enlarged and soft, at first; **Gradient**, its colours mixed at the top, running down into black) with its **Intensity** (how bright and strong it is: at 100 it shines, and words are easiest to read up to 50), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
-| **Pages** | **Home** opens Arrange Home, where each row's look, pictures and colours are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows |
+| **Pages** | **Home** opens Arrange Home, where the colour of its cards and how strong it is, and each row's look and pictures, are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows |
 | **Advanced** | **Back to Siansa's look** puts the glass, the font and the Play button back; colours are kept. It shows once something is changed |
 
 ### Colours
@@ -184,23 +184,22 @@ each with one plain choice:
   (the same colour the page's top is painted in; each cover's colours are kept on the phone, so a page seen before, or
   shown in a list, opens in its colours and they don't change while it's open),
   fading from song to song. On those pages only Play takes it;
-  Shuffle and the other buttons keep your theme's, and an artist's heart is red once they're a favourite. It's the colour that fills most of the
-  cover, a little calmer than on the cover itself, so it sits with the cover rather than shouting over it, and on a page
-  with a coloured header it stays in the header's family (a khaki header never gets a blue Play from the same picture): a sepia
-  cover with a red light in it gets tan, not red, and a muted colour stays muted; a cover in black and white gets
-  silver, and so does one with a few small spots of different colours. The colour is lightened or darkened as much as
-  it needs to be to stand out from what's behind it, in the light theme too.
+  Shuffle and the other buttons keep your theme's, and an artist's heart is red once they're a favourite. It's the colour you see most on the
+  cover, where a lively colour counts for more than a dull one, and the same one the page's top has: a sepia
+  cover with a red light in it gets tan, not red; a cover in black and white gets
+  silver, and so does one with a few small spots of different colours. The colour is light on a dark page and deep on a
+  light one, so it stands out on both. Siansa finds it with Material Color Utilities, the tool behind Android's own dynamic
+  colours.
 - **Status bar** (the clock and battery): **See-through** (the app shows behind it), **Black**, or **Hidden** for
   full screen. When it's hidden, swipe down from the top of the screen to see it for a moment; on phones with a camera hole at the top, pages stay just below it.
 
 ### Glass and text
 
-One card in Siansa's glass look and the sliders that shape it. **Behind the card** picks what the glass is tried on:
+One card as Siansa draws them and the sliders that shape it. **On the card** picks what it's tried on:
 **This song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
-picture, the last two being the hardest covers for words to read on. The sliders: **Blur** (how soft the picture
-behind a card is), **Glass strength** (how much of the picture shows through), **Corners** (from nearly square to
-round; covers follow it too) and **Edge** (the thin line around a card, down to none). Each stops where words on a
-card would get hard to read. **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
+picture, the last two being the hardest covers to take a colour from. The sliders: **Corners** (from nearly square to
+round; covers follow it too) and **Edge** (the thin line around a card, down to none). How strong Home's cards are is set
+in [Arrange Home](home-and-mixes.md#arrange-home). **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
 theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Home, Your Library, Search,
 the Portal's Your Sound and Settings, from the **Playing song**'s cover (at first; the theme's colour when nothing plays), always the **Theme
 colour**, or **None**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own

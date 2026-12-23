@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import app.siansa.data.CardLook
+import app.siansa.data.PictureColours
 import app.siansa.data.CoverGridSize
 import app.siansa.data.HomeLook
 import app.siansa.data.Song
@@ -85,7 +85,7 @@ class HomeCardPartsTest {
     /** A card kept with five columns is drawn with three on a phone, and its cog says so. */
     @Test fun aCardsGridSizeIsTheOneOnHome() {
         var kept = PinnedCard("c1", "Mine", row = CardRow(HomeLook.COVER_GRID, columns = 5, rows = 3))
-        compose.setContent { SiansaTheme { CardRowSheet(kept, CardLook.DEFAULT, onChange = { kept = it }, onDismiss = {}, sheet = false, opened = setOf("grid")) } }
+        compose.setContent { SiansaTheme { CardRowSheet(kept, PictureColours.COVERS, onChange = { kept = it }, onDismiss = {}, sheet = false, opened = setOf("grid")) } }
         compose.onNodeWithText(CoverGridSize(3, 5).label).assertExists()
         compose.onNodeWithText("15 covers.").assertExists()
         compose.onNodeWithTag("coverGridRows-more").performScrollTo().performClick()

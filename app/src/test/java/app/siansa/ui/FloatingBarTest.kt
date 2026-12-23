@@ -88,15 +88,12 @@ class FloatingBarTest {
         assertTrue(miniGlassAlpha(0.5f) in GLASS_CLEAREST..1f)
     }
 
-    @Test fun aDarkCoverStillGivesTheMiniPlayerAColour() {
-        fun light(c: androidx.compose.ui.graphics.Color) = (maxOf(c.red, c.green, c.blue) + minOf(c.red, c.green, c.blue)) / 2f
-        val black = miniBackground(androidx.compose.ui.graphics.Color.Black)
-        assertEquals(MINI_LEAST_LIGHT, light(black), 0.01f)
-        val darkTeal = miniBackground(androidx.compose.ui.graphics.Color(0xFF0E2A2A))
-        assertEquals(MINI_LEAST_LIGHT, light(darkTeal), 0.01f)
-        assertTrue("keeps its hue", darkTeal.green > darkTeal.red && darkTeal.blue > darkTeal.red)
-        // A bright cover is darkened as before.
-        val orange = androidx.compose.ui.graphics.Color(0xFFD4813A)
-        assertEquals(androidx.compose.ui.graphics.lerp(orange, androidx.compose.ui.graphics.Color.Black, 0.45f), miniBackground(orange))
+    @Test fun everyCoverGivesTheMiniPlayerAColourThatStandsOut() {
+        for (c in listOf(0xFF0E2A2A, 0xFFD4813A, 0xFF1E3A8A, 0xFFFFE94A)) {
+            val bar = miniBackground(androidx.compose.ui.graphics.Color(c))
+            // Never near black, and white words read on it.
+            assertTrue("$bar", CoverPaint.toneOf(bar) >= 18 && whiteContrast(bar) >= 7f && !CoverPaint.isGrey(bar))
+        }
+        assertTrue(CoverPaint.toneOf(miniBackground(androidx.compose.ui.graphics.Color.Black)) >= 18)
     }
 }

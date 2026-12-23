@@ -228,7 +228,7 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, modifier: Modifier) {
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Its own deep shade, easing in (not a grey-black fade with a line).
-                    .background(nameFade(paint.deep))
+                    .nameFoot(paint, Space.Large)
                     .padding(start = Space.Medium, end = Space.Medium, top = Space.Large, bottom = Space.Medium)
                     .testTag("crateOnCover"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),

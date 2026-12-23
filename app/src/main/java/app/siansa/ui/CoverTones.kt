@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.palette.graphics.Palette
 import app.siansa.AppGraph
 import app.siansa.data.LocalPlaylists
 import app.siansa.log.AppLog
@@ -42,7 +41,6 @@ data class CoverTones(val seed: Color?, val average: Color, val others: List<Col
     val main: Color
         get() = when {
             seed == null -> Color.Unspecified
-            DynamicAccent.chroma(seed) < DynamicAccent.GREY -> average
             else -> seed
         }
 
@@ -77,8 +75,8 @@ data class CoverTones(val seed: Color?, val average: Color, val others: List<Col
  * The file is replaced, not mixed, when the way colours are picked changes ([VERSION]).
  */
 object CoverToneStore {
-    /** Raised whenever [DynamicAccent.pick] or [CoverTones.main] change: the colours kept before are read again. */
-    const val VERSION = 2
+    /** Raised whenever [CoverPaint.read] or [CoverTones.main] change: the colours kept before are read again. */
+    const val VERSION = 4
 
     private val tones = ConcurrentHashMap<String, CoverTones>()
     private val reading = ConcurrentHashMap.newKeySet<String>()
@@ -92,6 +90,10 @@ object CoverToneStore {
     private fun key(coverId: String) = app.siansa.covers.CoverVersions.cacheId(coverId)
 
     fun get(coverId: String): CoverTones? = tones[key(coverId)]
+
+    /** Lets go of every cover's colours, so one test's don't show in the next. */
+    @androidx.annotation.VisibleForTesting
+    internal fun clear() = tones.clear()
 
     /** Drops what's kept for a cover that turned out to be the server's stand-in. */
     fun forget(coverId: String) {
@@ -155,7 +157,11 @@ object CoverToneStore {
         }
     }
 
-    /** Reads [coverId]'s colours from its small cover (on the phone after it has shown once). Null when it can't be read. */
+    /**
+     * Reads [coverId]'s colours from its small cover (on the phone after it has shown once). Of a group of artists Siansa
+     * Beats drew ([beatsDiscs]) only the big picture in the middle is read, as the rest is Siansa Beats' own ground. Null
+     * when it can't be read.
+     */
     suspend fun read(context: Context, graph: AppGraph, coverId: String): CoverTones? = withContext(Dispatchers.IO) {
         runCatching {
             val builder = ImageRequest.Builder(context)
@@ -167,21 +173,20 @@ object CoverToneStore {
                 .size(120)
                 .build()
             val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return@runCatching null
-            val bitmap = result.image.toBitmap()
-            // Every colour, black and white too (the palette leaves them out at first): a black and white cover is
-            // silver, and how much of a cover is black counts against a small bright spot (issue #994).
-            val palette = Palette.from(bitmap).maximumColorCount(16).clearFilters().generate()
-            val one = android.graphics.Bitmap.createScaledBitmap(bitmap, 1, 1, true).getPixel(0, 0)
-            // The pixels too: a small title's true colour is in them, not in the palette's blend of it (issue #1027).
-            val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
-            val swatches = palette.swatches.map { CoverSwatch(Color(it.rgb), it.population) }
-            val tones = CoverTones(DynamicAccent.pick(swatches, pixels), Color(one))
-            if (tones.seed == null) tones else tones.copy(others = coverOthers(swatches, tones.main))
+            val whole = result.image.toBitmap()
+            val bitmap = if (!beatsDiscs(coverId)) whole else {
+                val side = (minOf(whole.width, whole.height) * MIDDLE_DISC).toInt().coerceAtLeast(1)
+                android.graphics.Bitmap.createBitmap(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side)
+            }
+            CoverPaint.read(pixelsOf(bitmap))
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
             AppLog.w("Colours", "Couldn't read the colours of cover $coverId: ${it.message}")
         }.getOrNull()?.takeIf { it.seed != null }
     }
+
+    private fun pixelsOf(bitmap: android.graphics.Bitmap): IntArray =
+        IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
 
     /** How long after a change the colours are written, so many covers are one write (the tests don't wait as long). */
     @Volatile internal var saveAfterMs = 5_000L
@@ -207,31 +212,27 @@ fun rememberCoverTones(coverId: String?): CoverTones? {
     return tones
 }
 
+/** Reads a cover's colours for a card; none in screenshot scenes, which have no server. */
+val LocalCoverReader = androidx.compose.runtime.staticCompositionLocalOf<(suspend (String) -> CoverTones?)?> { null }
+
 /**
- * Up to two more colours a cover has a lot of, for now playing's background: the biggest [swatches] that are unlike
- * [main] and each other, in hue for colours and in brightness for greys. A cover of one colour gives none.
+ * The colour a card takes from the [picture] on it, the same as the page it opens has ([CoverTones.main]). A quiet grey
+ * until the picture is read, never a colour made up from the card's name.
  */
-internal fun coverOthers(swatches: List<CoverSwatch>, main: Color): List<Color> {
-    val all = swatches.sumOf { it.population }.coerceAtLeast(1)
-    val picked = mutableListOf(main)
-    for (s in swatches.sortedByDescending { it.population }) {
-        if (picked.size > CoverTones.OTHERS) break
-        if (s.population < all * OTHER_SHARE) break
-        if (picked.all { unlike(it, s.color) }) picked += s.color.copy(alpha = 1f)
+@Composable
+internal fun coverSeed(picture: String): Color =
+    rememberCardTones(picture)?.main?.takeIf { it != Color.Unspecified } ?: NO_ARTIST_TINT
+
+/** All the colours of the [picture] on a card, for its glow; null until they're read ([LocalCoverReader]). */
+@Composable
+internal fun rememberCardTones(picture: String): CoverTones? {
+    var tones by remember(picture) { mutableStateOf(CoverToneStore.get(picture)) }
+    val reader = LocalCoverReader.current
+    if (reader != null && tones == null) LaunchedEffect(picture) {
+        tones = reader(picture)?.also { CoverToneStore.put(picture, it) } ?: CoverTones.UNREADABLE
     }
-    return picked.drop(1)
+    return tones
 }
 
-/** Whether two colours read as different lights: far apart in hue, or, when either is a grey, in brightness. */
-internal fun unlike(a: Color, b: Color): Boolean {
-    val (ha, sa, la) = hslOf(a)
-    val (hb, sb, lb) = hslOf(b)
-    if (sa < GREYISH || sb < GREYISH) return kotlin.math.abs(la - lb) >= OTHER_LIGHT || (sa < GREYISH) != (sb < GREYISH) && maxOf(sa, sb) >= 0.3f
-    val turn = kotlin.math.abs(ha - hb).let { minOf(it, 360f - it) }
-    return turn >= OTHER_HUE || kotlin.math.abs(la - lb) >= OTHER_LIGHT * 1.5f
-}
-
-private const val OTHER_SHARE = 0.03f
-private const val OTHER_HUE = 28f
-private const val OTHER_LIGHT = 0.16f
-private const val GREYISH = 0.12f
+/** The largest square inside the middle disc, of the cover's side. */
+private const val MIDDLE_DISC = 0.42f
