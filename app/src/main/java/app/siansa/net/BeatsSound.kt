@@ -108,6 +108,23 @@ object BeatsSound {
         hasPortal.value = has
     }
 
+    /** Whether Siansa Beats makes On this day's lists (1.5, [BeatsOnThisDay]), as its capabilities last said; kept as [traits] is. */
+    private val hasOnThisDay = MutableStateFlow(false)
+    val onThisDay: StateFlow<Boolean> = hasOnThisDay.asStateFlow()
+
+    @Volatile
+    var onOnThisDay: ((Boolean) -> Unit)? = null
+
+    fun onThisDay(has: Boolean) {
+        if (hasOnThisDay.value == has) return
+        hasOnThisDay.value = has
+        onOnThisDay?.invoke(has)
+    }
+
+    fun restoreOnThisDay(has: Boolean) {
+        hasOnThisDay.value = has
+    }
+
     /**
      * Whether Siansa Beats plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`), as
      * its capabilities last said; kept as [traits] is. While it does, the phone's own AI isn't used ([beatsPlansReady]).

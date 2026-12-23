@@ -551,6 +551,9 @@ fun MixScreen(nav: NavController, id: String) {
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
+        // Its name is on its cover, as every page with a drawn cover, where its card had it there. A mix that's gone has no
+        // cover to say it.
+        showTitle = !mixPageNamed(MixPictures.of(id)) || mix is Load.Err,
         saveAsPlaylist = true,
         // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one.
         pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",

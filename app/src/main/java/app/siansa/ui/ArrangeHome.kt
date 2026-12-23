@@ -102,8 +102,10 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     // The users shown with the one in use: their Siansa Beats mixes are rows of their own (issue #1624).
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
     val others = (shownUsers - app.siansa.data.Users.active).sorted().map { app.siansa.net.BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) }
-    val beatsRows = beatsRows(beatsOn) + shownRows(beatsOn && others.isNotEmpty())
-    val whose = rowOwners(beatsOn, app.siansa.net.BeatsMixes.whoseName(s.navidromeUser), others)
+    // On this day is Siansa Beats' whoever makes Home's mixes: it goes by where your listens are.
+    val memories = app.siansa.net.BeatsOnThisDay.byBeats(s, app.siansa.net.BeatsSound.onThisDay.collectAsStateWithLifecycle().value)
+    val beatsRows = beatsRows(beatsOn, memories) + shownRows(beatsOn && others.isNotEmpty())
+    val whose = rowOwners(beatsRows.keys, app.siansa.net.BeatsMixes.whoseName(s.navidromeUser), others)
     // More of you is listed whoever makes Home's mixes (issue #1353): Siansa Beats', or this phone's On repeat and
     // Discover for you.
     val offered = setOf(HomeSection.NOTICES)
@@ -607,23 +609,26 @@ internal fun shownNames(others: List<String>): Map<HomeSection, String> {
 }
 
 /**
- * Whose mixes each of Siansa Beats' rows holds, said on its tag while several users are shown (issue #1624): the user
- * in use's ([me]) on their own rows, the [others]' on theirs. Empty with one user, as the tag then needn't say.
+ * Whose music each of the [rows] Siansa Beats fills holds, said on its tag while several users are shown (issue #1624): the
+ * user in use's ([me]) on their own rows, the [others]' on theirs. Empty with one user, as the tag then needn't say.
  */
-internal fun rowOwners(on: Boolean, me: String, others: List<String>): Map<HomeSection, String> {
-    if (!on || others.isEmpty()) return emptyMap()
+internal fun rowOwners(rows: Set<HomeSection>, me: String, others: List<String>): Map<HomeSection, String> {
+    if (others.isEmpty()) return emptyMap()
     val them = others.joinToString(", ")
-    return listOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU).associateWith { me } +
-        (HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values).associateWith { them }
+    val theirs = HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values
+    return rows.associateWith { if (it in theirs) them else me }
 }
 
-internal fun beatsRows(on: Boolean): Map<HomeSection, String> =
-    if (!on) emptyMap() else mapOf(
-        // The rows are named as on Siansa Beats' Mixes page, so this only says where they come from.
-        HomeSection.CAROUSEL to "From Siansa Beats",
-        HomeSection.MADE_FOR_YOU to "From Siansa Beats",
-        HomeSection.MORE_OF_YOU to "From Siansa Beats: On repeat, Rediscover, New for you",
-    )
+/** The rows Siansa Beats fills: its mixes' while it makes Home's ([on]), and On this day where it makes its lists ([memories]). */
+internal fun beatsRows(on: Boolean, memories: Boolean = false): Map<HomeSection, String> = buildMap {
+    // The rows are named as on Siansa Beats' own pages, so this only says where they come from.
+    if (on) {
+        put(HomeSection.CAROUSEL, "From Siansa Beats")
+        put(HomeSection.MADE_FOR_YOU, "From Siansa Beats")
+        put(HomeSection.MORE_OF_YOU, "From Siansa Beats: On repeat, Rediscover, New for you")
+    }
+    if (memories) put(HomeSection.ON_THIS_DAY, "From Siansa Beats")
+}
 
 /**
  * [arranged] with the sections it doesn't list (More of you while Siansa Beats' mixes are off) back where they were in

@@ -51,8 +51,12 @@ internal fun namesOnPicture(): Boolean? = when (LocalCardNames.current) {
  * of its own (an older Siansa Beats).
  */
 @Composable
-internal fun BeatsPictures(mixes: List<CrateRecord>, content: @Composable () -> Unit) {
-    val style = LocalPictureStyle.current.shown(beats = mixes.any { it.own != null })
+internal fun BeatsPictures(mixes: List<CrateRecord>, content: @Composable () -> Unit) = BeatsPictures(drawn = mixes.any { it.own != null }, content)
+
+/** The same for any row, [drawn] where what's in it has covers Siansa Beats drew (On this day's). */
+@Composable
+internal fun BeatsPictures(drawn: Boolean, content: @Composable () -> Unit) {
+    val style = LocalPictureStyle.current.shown(beats = drawn)
     val names = LocalCardNames.current.shown(style)
     CompositionLocalProvider(LocalPictureStyle provides style, LocalCardNames provides names, LocalCrateNamesOnCover provides (names == CardNames.ON), content = content)
 }
@@ -61,10 +65,11 @@ internal fun BeatsPictures(mixes: List<CrateRecord>, content: @Composable () -> 
 @Composable
 internal fun notedMixes(given: List<CrateRecord>): List<CrateRecord> {
     val style = LocalPictureStyle.current
-    return remember(given, style) {
+    val named = LocalCardNames.current != CardNames.UNDER
+    return remember(given, style, named) {
         given.map { m ->
-            m.copy(onOpen = { MixPictures.note(m.key, style, m.own); m.onOpen() },
-                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own); play() } })
+            m.copy(onOpen = { MixPictures.note(m.key, style, m.own, named); m.onOpen() },
+                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own, named); play() } })
         }
     }
 }

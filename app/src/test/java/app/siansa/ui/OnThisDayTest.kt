@@ -101,6 +101,21 @@ class OnThisDayTest {
         assertEquals(Triple(emptyList<String?>(), null, false), item(list, PictureStyle.PLAIN).let { Triple(it.mosaic, it.coverArt, it.round) })
     }
 
+    /** One Siansa Beats made has the cover it drew, whatever the row shows of it, and its own page the picture its card has. */
+    @Test fun aListFromSiansaBeatsHasItsCover() {
+        val drawn = "beats-cover:api/mixes/cover/2026-11-27-memory-year_ago?user=max&colour=none#named"
+        val list = month.copy(covers = listOf("al-1", "al-2", "al-3", "al-4", "al-5"), cover = drawn)
+        assertEquals(drawn to "al-1", item(list, PictureStyle.BEATS).let { it.own to it.coverArt })
+        assertEquals(null, item(month).own)
+        assertTrue(OnThisDay.byBeats(listOf(month, list)))
+        assertFalse(OnThisDay.byBeats(listOf(month, day)))
+        // Its pictures fill it, as a daily mix's do: they aren't taken out of it as discs.
+        assertFalse(beatsDiscs(drawn))
+        for (row in listOf(PictureStyle.AUTO, PictureStyle.BEATS)) assertEquals("$row", listOf(drawn), OnThisDay.pagePictures(list, row))
+        for (row in listOf(PictureStyle.MOSAIC, PictureStyle.PLAIN)) assertEquals("$row", listOf("al-1", "al-2", "al-3", "al-4"), OnThisDay.pagePictures(list, row))
+        assertEquals(listOf("al-1"), OnThisDay.pagePictures(month.copy(covers = listOf("al-1")), PictureStyle.AUTO))
+    }
+
     /** What any card type needs of it: its words, its date, its songs, and what a tap and a hold do. */
     @Test fun aCardIsAThingLikeAnyOtherRows() {
         val did = mutableListOf<String>()
