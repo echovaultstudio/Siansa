@@ -107,6 +107,9 @@ class EvenHomeTest {
         near("The page's margin", Space.Page, (panes[0].left / d).dp)
         val lines = compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().map { it.boundsInRoot.height / d }
         assertTrue(lines.all { abs(it - lines[0]) < 0.6f })
+        // Six are three and three: both panes end where their lines do.
+        val ends = compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().map { it.boundsInRoot.bottom }.max()
+        panes.forEach { near("Under a pane's last line", Space.Tight, ((it.bottom - ends) / d).dp) }
         // One pane alone fills the page between its margins.
         row(HomeLook.LIST, count = 3)
         val alone = compose.onNodeWithTag("listPane").getBoundsInRoot()
