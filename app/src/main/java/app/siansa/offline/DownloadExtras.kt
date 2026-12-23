@@ -35,8 +35,8 @@ class DownloadExtras(
     private val library: LibraryRepository,
     private val answers: KeptAnswers,
     private val source: MusicSource,
-    /** The downloaded songs; the app's lists of them, so it's cheap to ask. */
-    private val downloaded: () -> Map<String, Song>,
+    /** The downloaded songs, from the app's list of them, so it's cheap to ask; null while that hasn't been read yet. */
+    private val downloaded: () -> Map<String, Song>?,
     /** Whether lyrics are saved with downloads (Settings › Storage › Database). */
     private val lyricsOn: () -> Boolean,
     /** Whether the network may be used for downloads now. */
@@ -54,7 +54,7 @@ class DownloadExtras(
 
     /** The server's lyrics of [song] now; kept when it's a downloaded song. */
     suspend fun askLyrics(song: Song): Lyrics? = source.lyrics(song).also { found ->
-        if (lyricsOn() && song.id in downloaded()) answers.keep(AnswerKind.LYRICS, song.id, KeptLyrics(found), KeptLyrics.serializer())
+        if (lyricsOn() && song.id in downloaded().orEmpty()) answers.keep(AnswerKind.LYRICS, song.id, KeptLyrics(found), KeptLyrics.serializer())
     }
 
     /**
@@ -79,15 +79,25 @@ class DownloadExtras(
         if (kept == null || now != kept.value.lyrics) emit(now)
     }
 
-    /** Measures just asked for ([found]: song id → what was answered of it): those of downloaded songs are kept. */
-    suspend fun keepMeasures(found: Map<String, JsonObject>, at: Long) {
-        val here = downloaded()
-        val rows = found.filterKeys { it in here }.map { (id, json) -> AnswerEntity(AnswerKind.MEASURES.key, id, json.toString(), at) }
-        if (rows.isNotEmpty()) library.putAnswers(rows)
+    /**
+     * Measures just asked for ([found]: song id → what was answered of it, null when that was nothing): those of
+     * downloaded songs are kept. That there were none is kept too, so the song isn't asked for at every turn, and takes
+     * nothing away that was measured before.
+     */
+    suspend fun keepMeasures(found: Map<String, JsonObject?>, at: Long) {
+        val here = downloaded().orEmpty()
+        val asked = found.filterKeys { it in here }
+        if (asked.isEmpty()) return
+        val before = library.answers(AnswerKind.MEASURES, asked.filterValues { it == null }.keys).associate { it.id to it.value }
+        library.putAnswers(
+            asked.map { (id, json) ->
+                AnswerEntity(AnswerKind.MEASURES.key, id, json?.toString() ?: before[id] ?: NONE, if (json != null) at else at - MEASURE_AGAIN_MS + NONE_AGAIN_MS)
+            },
+        )
     }
 
     /** The measures kept of the songs [ids], as they were answered and when. */
-    suspend fun measures(ids: List<String>): List<Pair<JsonObject, Long>> = library.answers(AnswerKind.MEASURES, ids)
+    suspend fun measures(ids: List<String>): List<Pair<JsonObject, Long>> = library.answers(AnswerKind.MEASURES, ids).filter { it.value != NONE }
         .mapNotNull { row -> (runCatching { AppJson.parseToJsonElement(row.value) }.getOrNull() as? JsonObject)?.let { it to row.at } }
 
     /** Songs that aren't downloaded any more: what was kept of them goes with their files. */
@@ -121,7 +131,8 @@ class DownloadExtras(
     internal suspend fun settled() = job?.join()
 
     private suspend fun fetchMissing(why: String) {
-        val songs = downloaded()
+        // Not known yet: nothing is told apart from what went with its download.
+        val songs = downloaded() ?: return
         // Of songs whose download went while something was being asked for them.
         forget((library.answerIds(AnswerKind.MEASURES) + library.answerIds(AnswerKind.LYRICS)).filter { it !in songs })
         if (!lyricsOn()) library.deleteAnswers(AnswerKind.LYRICS)
@@ -144,6 +155,10 @@ class DownloadExtras(
         const val MEASURES_AT_ONCE = 500
         /** Measures are asked for again after a week: Siansa Beats may have analysed the song since. */
         const val MEASURE_AGAIN_MS = 7 * 24 * 60 * 60_000L
+        /** Those of a song that had none, after a day. */
+        const val NONE_AGAIN_MS = 24 * 60 * 60_000L
+        /** What's kept of a song that had no measures. */
+        const val NONE = "{}"
         /** Lyrics asked for side by side: a request each, so the server isn't flooded. */
         const val LYRICS_AT_ONCE = 3
     }

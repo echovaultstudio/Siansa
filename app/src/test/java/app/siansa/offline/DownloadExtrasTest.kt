@@ -38,6 +38,8 @@ class DownloadExtrasTest {
     private val sung = Lyrics(true, listOf(LyricLine(1_000, "One two", listOf(LyricWord(1_000, "One "), LyricWord(1_400, "two"))), LyricLine(3_000, "Three")))
 
     private val here = LinkedHashMap<String, Song>()
+    /** Whether the list of downloads has been read. */
+    private var read = true
     private var lyricsOn = true
     private var mayFetch = true
     /** What Siansa Beats knows; null while it's away. */
@@ -62,15 +64,15 @@ class DownloadExtrasTest {
     /** The extras of [here], working in [scope], with a Siansa Beats that measured [measured]. */
     private fun extras(scope: CoroutineScope): DownloadExtras {
         lateinit var made: DownloadExtras
-        made = DownloadExtras(library, kept, server, { here.toMap() }, { lyricsOn }, { mayFetch }, { ids ->
+        made = DownloadExtras(library, kept, server, { if (read) here.toMap() else null }, { lyricsOn }, { mayFetch }, { ids ->
             measuresAsked += ids
-            measured?.let { known -> made.keepMeasures(ids.filter { it in known }.associateWith(::profile), now) } != null
+            measured?.let { known -> made.keepMeasures(ids.associateWith { id -> if (id in known) profile(id) else null }, now) } != null
         }, scope)
         return made
     }
 
     private suspend fun lyricsKept() = library.answerIds(AnswerKind.LYRICS)
-    private suspend fun measuresKept() = library.answerIds(AnswerKind.MEASURES)
+    private suspend fun measuresKept() = library.answers(AnswerKind.MEASURES).filter { it.value.length > 2 }.map { it.id }.toSet()
 
     @Before fun open() {
         library = LibraryRepository(RuntimeEnvironment.getApplication())
@@ -188,14 +190,36 @@ class DownloadExtrasTest {
         extras.settled()
         assertEquals(setOf("a", "b"), lyricsKept())
         assertEquals(setOf("a"), measuresKept())
-        // One Siansa Beats didn't have yet is asked for again, and one it had once a week.
+        // One Siansa Beats didn't have yet is asked for again the next day, and one it had once a week.
+        val before = measuresAsked.size
+        extras.catchUp("downloaded")
+        extras.settled()
+        assertEquals(before, measuresAsked.size)
+        assertEquals("Not one with nothing in it", listOf(profile("a")), extras.measures(listOf("a", "b")).map { it.first })
+        now += day + 1
         extras.catchUp("at the start")
         extras.settled()
         assertEquals(listOf("b"), measuresAsked.last())
         now += 8 * day
+        measured = listOf("b")
         extras.catchUp("at the start")
         extras.settled()
         assertEquals(listOf("a", "b"), measuresAsked.last())
+        assertEquals("What was measured before stays", setOf("a", "b"), measuresKept())
+    }
+
+    @Test fun nothingGoesBeforeTheListOfDownloadsHasBeenRead() = runBlocking {
+        measured = listOf("a", "b")
+        val extras = extras(this)
+        extras.catchUp("downloaded")
+        extras.settled()
+        read = false
+        extras.catchUp("at the start")
+        extras.settled()
+        assertEquals(setOf("a", "b"), lyricsKept())
+        assertEquals(setOf("a", "b"), measuresKept())
+        extras.keepMeasures(mapOf("a" to null), now)
+        assertEquals(listOf(profile("a")), extras.measures(listOf("a")).map { it.first })
     }
 
     @Test fun songsDownloadedMeanwhileAreNotMissed() = runBlocking {
