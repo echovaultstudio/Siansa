@@ -10,9 +10,12 @@ import app.siansa.data.db.ArtistEntity
 import app.siansa.data.db.LibraryDatabase
 import app.siansa.data.db.MetaEntity
 import app.siansa.data.db.PlaylistEntity
+import app.siansa.data.db.Placed
 import app.siansa.data.db.PlaylistSongEntity
 import app.siansa.data.db.SongEntity
+import app.siansa.data.db.SongFoundRow
 import app.siansa.data.db.SongPlaysRow
+import app.siansa.data.db.SongRow
 import app.siansa.data.db.SongTitleEntity
 import app.siansa.data.db.SourceEntity
 import app.siansa.mix.SongIndex
@@ -43,12 +46,33 @@ fun searchMatches(key: String, terms: List<String>): Boolean {
     return terms.all { key.contains(it) || compact.contains(it) }
 }
 
-fun normalizeKey(value: String): String =
-    Normalizer.normalize(value, Normalizer.Form.NFKD)
-        .replace(MARKS, "")
-        .lowercase(Locale.ROOT)
-        .replace(NON_WORD, " ")
-        .trim()
+/** [value] for comparing names: in small letters, without accents, and with one space for anything between its words. */
+fun normalizeKey(value: String): String = plainKey(value) ?: Normalizer.normalize(value, Normalizer.Form.NFKD)
+    .replace(MARKS, "")
+    .lowercase(Locale.ROOT)
+    .replace(NON_WORD, " ")
+    .trim()
+
+/**
+ * [normalizeKey] for a name of plain (ASCII) characters, which most are, in one go over its letters; null for any other.
+ * A sync, a search and the matching of plays normalise names by the thousand, and this takes a tenth of the time.
+ */
+private fun plainKey(value: String): String? {
+    val key = StringBuilder(value.length)
+    var gap = false
+    for (c in value) {
+        if (c.code >= 128) return null
+        val kept = when (c) {
+            in 'a'..'z', in '0'..'9' -> c
+            in 'A'..'Z' -> c + ('a' - 'A')
+            else -> { gap = true; continue }
+        }
+        if (gap && key.isNotEmpty()) key.append(' ')
+        gap = false
+        key.append(kept)
+    }
+    return key.toString()
+}
 
 data class Genre(val name: String, val songCount: Int)
 
@@ -72,6 +96,12 @@ data class LibraryStatus(val syncedAt: Long, val artists: Int, val albums: Int, 
 
 private const val TYPE_SEPARATOR = "\u001F"
 private const val CHUNK = 900
+/** Rows read at a time of every song in the library. */
+private const val PAGE = 4000
+/** The songs a search looks at: a letter or two are in most of a large library's. */
+private const val MOST_FOUND = 3000
+/** The songs a search reads for the artists credited on them. */
+private const val MOST_CREDITING = 500
 
 /**
  * The synced library in an on-phone SQLite database. Screens ask for exactly what they show, so
@@ -177,8 +207,30 @@ class LibraryRepository(context: Context) {
 
     /** Every song in the libraries you sync, only downloaded ones while that's on (Your Library's Songs, issue #497). */
     suspend fun allSongs(): List<Song> {
-        val all = withContext(Dispatchers.IO) { dao.allSongs().map { it.toSong() } }
+        val all = everyRow({ after -> dao.allSongs(after, PAGE) }) { it.song.toSong() }.distinctBy { it.id }
         return onlyDownloaded()?.songs(all) ?: all
+    }
+
+    /** Every song shown, with just what a list of them shows and is sorted by; [songs] has the whole of those that play. */
+    suspend fun songRows(): List<SongRow> {
+        val all = everyRow({ after -> dao.songRows(after, PAGE) }) { it }.distinctBy { it.id }
+        val only = onlyDownloaded() ?: return all
+        return all.filter { it.id in only.shelf.songs }
+    }
+
+    /**
+     * [made] of every row [page] gives after a place, a page at a time: a long answer is read in parts anyway, and for
+     * each part Android goes through all the rows before it again. A song a sync puts in again meanwhile can come twice.
+     */
+    private suspend fun <T : Placed, R> everyRow(page: suspend (after: Long) -> List<T>, made: (T) -> R): List<R> = withContext(Dispatchers.IO) {
+        val all = ArrayList<R>()
+        var after = Long.MIN_VALUE
+        do {
+            val rows = page(after)
+            rows.mapTo(all, made)
+            after = rows.lastOrNull()?.place ?: after
+        } while (rows.size == PAGE)
+        all
     }
 
     suspend fun songs(ids: List<String>): List<Song> {
@@ -569,14 +621,12 @@ class LibraryRepository(context: Context) {
      * every artist credited on them only when [artists] are asked for, which takes as long as all the rest.
      */
     suspend fun songsForRules(artists: Boolean): List<Song> {
-        val all = withContext(Dispatchers.IO) {
-            dao.songsForRules().map {
-                Song(
-                    id = it.id, title = it.title, artist = it.artist, album = it.album, albumId = it.albumId, genre = it.genre, year = it.year,
-                    durationSec = it.durationSec, starred = it.starred, artists = if (artists) Credits.decode(it.credits) else emptyList(),
-                )
-            }
-        }
+        val all = everyRow({ after -> dao.songsForRules(after, PAGE) }) {
+            Song(
+                id = it.id, title = it.title, artist = it.artist, album = it.album, albumId = it.albumId, genre = it.genre, year = it.year,
+                durationSec = it.durationSec, starred = it.starred, artists = if (artists) Credits.decode(it.credits) else emptyList(),
+            )
+        }.distinctBy { it.id }
         return onlyDownloaded()?.songs(all) ?: all
     }
 
@@ -622,24 +672,33 @@ class LibraryRepository(context: Context) {
         val only = onlyDownloaded()
         val albumArtists = dao.searchArtists(first, 200).filter { all(it.sortKey) }.map { it.toArtist() }
             .let { CombinedArtists.withoutCombined(it, combinedArtists()) }
-        // Artists only credited on songs (featured, or on a compilation) aren't album artists (beta testers #34).
-        val found = dao.searchSongs(first, 3000).filter { all(it.searchKey) }.map { it.toSong() }
-        val credited = Credits.matching(
-            found,
-            terms,
-            albumArtists.map { it.id }.toSet(),
-        ).map { (ref, _) -> Artist(ref.id, ref.name) }
-        val artists = rankByName(query, albumArtists + credited) { it.name }
+        val found = dao.songsFound(first, MOST_FOUND).filter { all(it.searchKey) }
+        val artists = rankByName(query, albumArtists + creditedOn(found, first, terms, albumArtists.mapTo(HashSet()) { it.id })) { it.name }
         val albums = dao.searchAlbums(first, 400).filter { all(it.sortKey + " " + it.artistKey) }.map { it.toAlbum() }
-        val songs = found.distinctBy { songKey(it) }
         // The best answers first, before the lists are cut: the song called just what was typed, not the first of
-        // thousands with those letters somewhere in a word.
-        val best = SearchResults(artists, albums, songs).bestFirst(query)
+        // thousands with those letters somewhere in a word. Only the songs that show are read whole.
+        val songs = bestFirst(query, if (only == null) found else found.filter { it.id in only.shelf.songs }, { it.title }) { "${it.artist} ${it.album}" }
+            .asSequence().distinctBy { SearchKey.song(it.searchKey) }.take(100).map { it.id }.toList()
         SearchResults(
-            artists = (only?.artists(best.artists) ?: best.artists).take(30),
-            albums = (only?.albums(best.albums) ?: best.albums).take(40),
-            songs = (only?.songs(best.songs) ?: best.songs).take(100),
+            artists = (only?.artists(artists) ?: artists).take(30),
+            albums = bestFirst(query, only?.albums(albums) ?: albums, { it.name }) { it.artist }.take(40),
+            songs = songs(songs),
         )
+    }
+
+    /**
+     * Artists only credited on songs (featured, or on a compilation) aren't album artists (beta testers #34): those with
+     * every one of [terms] in their name, of the songs [found], besides the ones [known]. Of thousands of songs, those
+     * with a name that starts with the word looked for ([first]) are read first.
+     */
+    private suspend fun creditedOn(found: List<SongFoundRow>, first: String, terms: List<String>, known: Set<String>): List<Artist> {
+        val crediting = found.filter { row ->
+            searchMatches(SearchKey.credited(row.searchKey), terms) ||
+                (row.artistId != null && row.artistId !in known && searchMatches(SearchKey.artist(row.searchKey), terms))
+        }
+        val start = SearchKey.MARK + first
+        val ids = crediting.sortedBy { if (start in it.searchKey) 0 else 1 }.take(MOST_CREDITING).map { it.id }
+        return Credits.matching(songs(ids), terms, known).map { (ref, _) -> Artist(ref.id, ref.name) }
     }
 
     // ---- Writing (used by sync) ----
@@ -863,7 +922,7 @@ class LibraryRepository(context: Context) {
         return SongEntity(
             id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
             trackGain, albumGain, trackPeak, albumPeak, starred,
-            searchKey = normalizeKey("$title $artist $album ${artists.joinToString(" ") { it.name }}"),
+            searchKey = SearchKey.of(title, artist, album, artists),
             credits = Credits.encode(this),
             suffix = suffix, likedAt = facts.likedAt, addedAt = facts.addedAt, playedAt = facts.playedAt, plays = facts.plays, stars = facts.stars,
         )
