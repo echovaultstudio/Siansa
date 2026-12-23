@@ -116,6 +116,9 @@ in use: **Library sync**):
 - Every library on the server is kept on the phone, so turning one on or off is instant.
 - Who is on which album is kept too, guests included, so an artist's page finds all their songs without searching
   through the library or asking your server.
+- What your server says of each song besides its tags is kept as well: when it was added, liked and last played, how
+  often, its stars and its file type. Lists sort by it, and **Liked songs** opens from the phone, newest liked first,
+  also without a connection; your server is asked behind it for what you liked elsewhere.
 - An album that's in more than one library shows once for each, with the library's name.
 - Duplicate albums from different libraries are merged.
 

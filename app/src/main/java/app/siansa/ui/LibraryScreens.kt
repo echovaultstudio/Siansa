@@ -97,8 +97,7 @@ import app.siansa.data.PlaylistEditor
 import app.siansa.data.toPlaylist
 import app.siansa.data.ListSort
 import app.siansa.data.Song
-import app.siansa.data.SongDatesCache
-import app.siansa.data.isoMillis
+import app.siansa.data.SongFactsCache
 import app.siansa.data.sortSongs
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
@@ -114,20 +113,24 @@ import app.siansa.data.Artist
 import app.siansa.data.PickUps
 
 /**
- * The liked songs, as the Liked songs page shows them (and the TV app, issue #860): Navidrome's list, as the library has
- * them, or the library's own when Navidrome can't be reached. Songs liked just now are at the top even before Navidrome
+ * The liked songs, as the Liked songs page shows them (and the TV app, issue #860): the server's list, as the library has
+ * them, or the phone's own when the server can't be reached. Songs liked just now are at the top even before the server
  * lists them, unliked ones are gone, and the rest are newest liked first.
  */
-suspend fun likedSongs(graph: app.siansa.AppGraph): List<Song> =
-    runCatching { graph.source.starredSongs() }
-        .map { list ->
-            val local = graph.library.songs(list.map { it.id }).associateBy { it.id }
-            graph.library.keepSyncedSongs(list.map { local[it.id] ?: it }, "Liked songs")
-        }
-        .getOrElse { if (graph.library.isSynced) graph.library.starredSongs() else throw it }
-        .let { graph.favorites.mergeLiked(it) }
-        // Songs liked just now (no date from Navidrome yet) at the very top.
-        .sortedByDescending { isoMillis(SongDatesCache[it.id]?.starred) ?: Long.MAX_VALUE }
+suspend fun likedSongs(graph: app.siansa.AppGraph): List<Song> {
+    val server = runCatching { graph.source.starredSongs() }.getOrElse { return likedOnPhone(graph) ?: throw it }
+    graph.library.setLiked(server)
+    val local = graph.library.songs(server.map { it.id }).associateBy { it.id }
+    return newestLiked(graph, graph.library.keepSyncedSongs(server.map { local[it.id] ?: it }, "Liked songs"))
+}
+
+/** The liked songs as the phone has them, there at once and without a connection; null before the first sync. */
+suspend fun likedOnPhone(graph: app.siansa.AppGraph): List<Song>? =
+    if (graph.library.isSynced) newestLiked(graph, graph.library.likedSongs()) else null
+
+/** With what was liked and unliked here since; by title where the server doesn't say when (Emby and Jellyfin). */
+private fun newestLiked(graph: app.siansa.AppGraph, songs: List<Song>): List<Song> =
+    graph.favorites.mergeLiked(songs).sortedWith(compareByDescending<Song> { SongFactsCache[it.id]?.likedAt ?: 0L }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 
 /** Songs with a heart, newest first as Navidrome lists them. */
 @Composable
@@ -138,12 +141,12 @@ fun LikedScreen(nav: NavController) {
     val saved by graph.favorites.saved.collectAsStateWithLifecycle()
     var sort by remember { mutableStateOf(graph.listSort.get("liked")) }
     val heard by loadState("heard-at" to saved) { lastHeard(graph) }
-    val loaded by pageState("liked", "songs", changes to saved) { likedSongs(graph) }
+    val loaded by pageState("liked", "songs", changes to saved, onPhone = { likedOnPhone(graph) }) { likedSongs(graph) }
     val songs = when (val l = loaded) {
         is Load.Ok -> {
             // Right from the first frame: what the page showed last, with the hearts changed since.
             val liked = remember(l, changes) { graph.favorites.mergeLiked(l.value) }
-            Load.Ok(sortSongs(liked, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+            Load.Ok(sortSongs(liked, sort, { it }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }))
         }
         else -> l
     }
@@ -166,8 +169,8 @@ fun LikedScreen(nav: NavController) {
         offline = remember { likedOfflineItem() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
-            FastScroll.songLabel(sort, song, SongDatesCache[song.id], heard.valueOrNull()?.get(song.id))
-                ?: FastScroll.monthLabel(isoMillis(SongDatesCache[song.id]?.starred) ?: 0L, "Just now")
+            FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id))
+                ?: FastScroll.monthLabel(SongFactsCache[song.id]?.likedAt ?: 0L, "Just now")
         },
     )
 }
@@ -230,7 +233,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
     val heard by loadState("heard-at-playlist") { lastHeard(graph) }
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
     val order = remember(d, sort, heard) {
-        d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }) }
+        d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }) }
     }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
@@ -288,7 +291,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
             }
         },
         songMenu = if (editable) removeFromPlaylist else null,
-        scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongDatesCache[song.id], heard.valueOrNull()?.get(song.id)) },
+        scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id)) },
     )
 }
 

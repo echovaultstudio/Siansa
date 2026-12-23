@@ -20,8 +20,8 @@ import app.siansa.data.PlaylistDetail
 import app.siansa.data.SearchResults
 import app.siansa.data.SimilarArtist
 import app.siansa.data.Song
-import app.siansa.data.SongDates
-import app.siansa.data.SongDatesCache
+import app.siansa.data.SongFacts
+import app.siansa.data.SongFactsCache
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -74,6 +74,8 @@ class EmbyApi(
     private val remember: (Login) -> Unit = {},
     /** Talks to Jellyfin instead of Emby (issue #703). */
     private val jellyfin: Boolean = false,
+    /** Another shown user's login ([app.siansa.data.Guests]), not the user in use's: what it says of a song is theirs. */
+    private val another: Boolean = false,
 ) : MusicSource {
     override val kind: SourceKind = if (jellyfin) SourceKind.JELLYFIN else SourceKind.EMBY
 
@@ -690,7 +692,13 @@ class EmbyApi(
     internal fun parseSong(o: JsonObject): Song {
         val user = o.obj("UserData")
         val id = o.str("Id").orEmpty()
-        SongDatesCache.remember(id, SongDates(null, o.str("DateCreated"), user?.str("LastPlayedDate")))
+        // Kept with the library. Emby and Jellyfin have no stars, and don't say when a song was liked.
+        val facts = SongFacts(
+            addedAt = isoMillis(o.str("DateCreated")) ?: 0,
+            playedAt = isoMillis(user?.str("LastPlayedDate")) ?: 0,
+            plays = user?.long("PlayCount") ?: 0,
+        )
+        if (another) SongFactsCache.heardFromAnother(id, facts) else SongFactsCache.heard(id, facts)
         val artistItems = o.arr("ArtistItems").mapNotNull { a -> ArtistRef(a.str("Id") ?: return@mapNotNull null, a.str("Name").orEmpty()) }
         val albumArtist = o.arr("AlbumArtists").firstOrNull()
         return Song(
