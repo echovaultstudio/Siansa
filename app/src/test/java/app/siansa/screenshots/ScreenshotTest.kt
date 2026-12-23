@@ -1753,6 +1753,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_tiles_open") {
                 CogScene(app.siansa.data.HomeSection.CAROUSEL, app.siansa.mix.CardRow(HomeLook.TILES, title = false, size = app.siansa.data.CrateSize.SMALL, names = app.siansa.data.CardNames.ON), opened = setOf("layout", "names", "colour"))
             },
+            // How many cards a row that's swiped has at most.
+            Scene("row_settings_most_open") { CogScene(app.siansa.data.HomeSection.PODCASTS, app.siansa.mix.CardRow(HomeLook.LIST, most = 20), opened = setOf("amount")) },
             // A grid's columns and rows, under How many.
             Scene("row_settings_grid_open") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.COVER_GRID), opened = setOf("layout", "amount")) },
             // An album's details with "Continue from 8", and its bar (issue #965, the layout): at rest; continuing (a ring

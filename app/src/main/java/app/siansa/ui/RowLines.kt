@@ -99,6 +99,8 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             featured -> "Six"
             oneSlim -> "One card"
             row.look == HomeLook.COVER_GRID || row.look == HomeLook.GRID -> null
+            // On this day has four at most, and Which cards under its cog to pick them.
+            of.section != HomeSection.ON_THIS_DAY && swiped(row.look) -> null
             else -> "All of them"
         },
         pictures = when {
@@ -153,6 +155,7 @@ internal fun rowChanges(section: HomeSection, was: CardRow, now: CardRow): Strin
     "layout ${now.variant?.labelFor(section)}".takeIf { now.variant != was.variant },
     "tiles ${now.size.label}".takeIf { now.size != was.size },
     "${now.gridSize} tiles".takeIf { now.gridSize != was.gridSize },
+    "at most ${now.most} cards".takeIf { now.most != was.most },
     "a grid of ${now.coverGrid.label}".takeIf { now.coverGrid != was.coverGrid },
     "title ${if (now.title) "shown" else "hidden"}".takeIf { now.title != was.title },
     "descriptions ${if (now.lines) "shown" else "hidden"}".takeIf { now.lines != was.lines },
