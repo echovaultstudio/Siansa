@@ -1,11 +1,12 @@
 package app.siansa.mix
 
+import app.siansa.data.db.SongTitleRow
 import app.siansa.data.normalizeKey
 
 /**
- * Every song in the library by its title, for matching many songs from Siansa Beats or Koito at once (the time
- * machine checks up to 150). A library search per song took 10–100 ms each, about 12 s for one month on a
- * 40,000-song library; this is built once and then each match is a lookup.
+ * Songs of the library by their title, for matching many songs from Siansa Beats or Koito at once (the time machine
+ * checks up to 150): made from the ones their titles may mean ([app.siansa.data.LibraryRepository.songsTitled],
+ * [app.siansa.data.LibraryRepository.listeningTitled]), which the library finds by [keysOf].
  *
  * A song matches when its title is the same (in any case, accents and punctuation aside) and its artist is the
  * same, or one contains the other ("alt-J" and "alt-J feat. Conrad Sewell"), or they're the same but for "The"
@@ -47,6 +48,16 @@ class SongIndex(songs: List<Entry>, private val versions: Boolean = false) {
     }
 
     companion object {
+        /** From what the library [found], in its order. */
+        fun of(found: List<SongTitleRow>, versions: Boolean = false) = SongIndex(found.map { Entry(it.id, it.title, it.artist) }, versions)
+
+        /**
+         * What the library finds a song with this [title] by: every key of [TITLE_KEYS] but the first's spaces, which
+         * the second leaves out. A song that matches at any step shares one of these with the title looked for.
+         */
+        fun keysOf(title: String): Set<String> =
+            setOf(title, withoutVersion(title), baseTitle(title)).map { compactKey(it) }.filterTo(LinkedHashSet()) { it.isNotEmpty() }
+
         /** The title keys of each step, strictest first. */
         private val TITLE_KEYS: List<(String) -> String> = listOf(
             { normalizeKey(it) },
