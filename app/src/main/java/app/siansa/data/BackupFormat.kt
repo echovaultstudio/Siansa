@@ -57,8 +57,11 @@ object BackupRules {
         "emby" to setOf("token"),
     )
 
-    /** Files that are only a queue or a cache: restoring them later would do things twice. */
-    private val SKIPPED_FILES = setOf("pending_scrobbles.json")
+    /**
+     * Files that are only a queue or a cache: restoring them later would do things twice, or bring back playlists as the
+     * server had them then (kept with the library now, which comes back with a sync).
+     */
+    private val SKIPPED_FILES = setOf("pending_scrobbles.json", PlaylistCache.OLD_FILE)
 
     private val PREFS_NAME = Regex("[A-Za-z0-9_]+")
     private val FILE_NAME = Regex("[A-Za-z0-9_-]+\\.json")

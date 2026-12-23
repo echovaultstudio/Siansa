@@ -97,6 +97,8 @@ import app.siansa.data.PlaylistEditor
 import app.siansa.data.toPlaylist
 import app.siansa.data.ListSort
 import app.siansa.data.Song
+import app.siansa.data.AlbumExtra
+import app.siansa.data.AnswerKind
 import app.siansa.data.SongFactsCache
 import app.siansa.data.sortSongs
 import app.siansa.offline.OfflineItem
@@ -334,7 +336,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     val detail by pageState(route, "songs") {
         val album = graph.library.album(id)
         val songs = album?.let { graph.library.songsOf(it) }.orEmpty()
-        if (album != null && songs.isNotEmpty()) AlbumDetail(album, songs) else graph.source.album(id).also { ServerAlbums.put(id, it) }
+        if (album != null && songs.isNotEmpty()) AlbumDetail(album, songs) else graph.source.album(id)
     }
     val d = detail.valueOrNull()
     // The album itself comes first: its name, cover and artist are there before its songs have been read.
@@ -343,10 +345,12 @@ fun AlbumScreen(nav: NavController, id: String) {
         AlbumHead(found, found.artistId?.let { graph.library.artist(it)?.coverArt })
     }
     val album = d?.album ?: head.valueOrNull()?.album
-    // Disc titles, the version, original year, labels and genres aren't kept in the synced library: ask the
-    // server once (issue #504). Without them (offline, older server) discs are "Disc 1", "Disc 2"…
-    val serverAlbum by pageState(route, "server", d) { d?.let { serverAlbumOf(graph, it) } ?: graph.shownPages.of<AlbumDetail>(route, "server") }
-    val fromServer = serverAlbum.valueOrNull()
+    // Disc titles, the version, original year, every genre and artist (issue #504) are kept beside the library, and
+    // asked again behind that. Without them (an older server) discs are "Disc 1", "Disc 2"…
+    val asked by pageState(route, "extra", d, onPhone = { graph.kept.read(AnswerKind.ALBUM, id, AlbumExtra.serializer())?.value }) {
+        d?.let { albumExtraOf(graph, it) } ?: graph.shownPages.of<AlbumExtra>(route, "extra")
+    }
+    val extra = asked.valueOrNull()
     // Library artists by name, so a name like "Chase & Status" isn't split into two artists.
     val knownArtists by pageState("library", "artist-names") { graph.library.artists().map { normalizeKey(it.name) }.toSet() }
     // Where you stopped on an album you were listening to, from this phone's plays (issue #367). Not while
@@ -355,10 +359,6 @@ fun AlbumScreen(nav: NavController, id: String) {
     val playingId = player.current?.id
     val pickUp by loadState(d to playingId) { d?.let { PickUps.find(it.songs, graph.history.all(), System.currentTimeMillis()) } }
     val pick = pickUp.valueOrNull()?.takeIf { d != null && d.songs.none { it.id == playingId } }
-    // Your rating of the album (issue #1334), as the server has it, for its sheet.
-    LaunchedEffect(fromServer?.album?.id, fromServer?.album?.userRating) {
-        fromServer?.album?.let { graph.ratings.learn(it.id, it.userRating) }
-    }
     // Clear all images: every picture kept of the album, its songs' own and its shortcut's included,
     // cleared and fetched fresh, here, in Shortcuts, recent plays and the mini player. From the cover held, or ⊕.
     val coverLoader = coil3.SingletonImageLoader.get(LocalContext.current)
@@ -382,8 +382,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     var albumSheet by remember { mutableStateOf(false) }
     val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
     if (albumSheet && d != null) {
-        val album = fromServer?.album ?: d.album
-        AlbumActionsSheet(album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, album.name, album.coverArt) }) { albumSheet = false }
+        AlbumActionsSheet(d.album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
     }
     val download = rememberAlbumDownload(d?.album, d?.songs)
     CollectionPage(
@@ -395,7 +394,7 @@ fun AlbumScreen(nav: NavController, id: String) {
         songs = d?.songs,
         error = (detail as? Load.Err)?.message,
         numbered = true,
-        discTitles = fromServer?.discTitles ?: d?.discTitles.orEmpty(),
+        discTitles = extra?.discTitles ?: d?.discTitles.orEmpty(),
         showCovers = false,
         // Only artists beyond the album's own, as Navidrome's artist tags list them.
         subtitleOf = album?.let { own ->
@@ -429,9 +428,9 @@ fun AlbumScreen(nav: NavController, id: String) {
                     album.artist,
                     head.valueOrNull()?.artistCover,
                     album.artistId?.let { artistId ->
-                        { openArtists { albumArtistsOf(graph, album, fromServer?.album?.artists.orEmpty().ifEmpty { album.artists }, artistId) } }
+                        { openArtists { albumArtistsOf(graph, album, extra?.artists.orEmpty().ifEmpty { album.artists }, artistId) } }
                     },
-                    albumHeadline(album, fromServer?.info ?: d?.info ?: AlbumInfo()),
+                    albumHeadline(album, extra?.info ?: d?.info ?: AlbumInfo()),
                     // Where Play carries on, in the details line, and the download's state since
                     // Download went into the ⊕ (issue #1331).
                     note = listOfNotNull(
@@ -453,7 +452,7 @@ fun AlbumScreen(nav: NavController, id: String) {
         // Genres, labels, the version and the length at the foot of the page (#558).
         footer = {
             if (d != null) item(key = "album-foot") {
-                AlbumFootSection(albumFoot(d.album, fromServer?.info ?: d.info, d.songs.size, formatDuration(d.songs.sumOf { it.durationSec.toLong() })), nav)
+                AlbumFootSection(albumFoot(d.album, extra?.info ?: d.info, d.songs.size, formatDuration(d.songs.sumOf { it.durationSec.toLong() })), nav)
             }
         },
     )
@@ -476,39 +475,22 @@ internal fun albumCoverIds(album: Album, songs: List<Song>, standIn: String? = n
     (listOfNotNull(album.coverArt, standIn, "al-${album.id}") + songs.mapNotNull { it.coverArt }).filter { it.isNotBlank() }.distinct()
 
 /**
- * The album as the server has it, for what the synced library doesn't keep: disc titles, its version, the year
- * it first came out, labels, every genre (issue #504). Asked once per album while the app runs; null offline
- * or when the server can't be reached, and the page shows what the library has.
+ * What an album's page shows besides what the library has ([AlbumExtra]): what was kept of it while that's new, else the
+ * server's now, asked with its stars and its songs' plays. Null when neither has it: the page shows what the library has.
  */
-private suspend fun serverAlbumOf(graph: AppGraph, detail: AlbumDetail): AlbumDetail? {
-    val id = detail.album.id
-    ServerAlbums.get(id)?.let { return it }
-    if (graph.connection.current.offline) return null
-    return try {
-        graph.source.album(id).also {
-            ServerAlbums.put(id, it)
-            AppLog.d("Album", "From the server: ${it.discTitles.size} disc titles, ${it.info}")
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        AppLog.w("Album", "Album details not loaded: ${e.message}")
-        null
+private suspend fun albumExtraOf(graph: AppGraph, detail: AlbumDetail): AlbumExtra? = try {
+    graph.kept.answer(AnswerKind.ALBUM, detail.album.id, AlbumExtra.serializer()) {
+        if (graph.connection.current.offline) throw java.io.IOException("no connection")
+        val album = graph.source.album(detail.album.id)
+        graph.ratings.learn(album.album.id, album.album.userRating)
+        AppLog.d("Album", "From the server: ${album.discTitles.size} disc titles, ${album.info}")
+        AlbumExtra(album.discTitles, album.info, album.album.artists)
     }
-}
-
-/** Albums as the server last gave them, the most recent few. */
-private object ServerAlbums {
-    private const val KEEP = 40
-    private val map = object : LinkedHashMap<String, AlbumDetail>(KEEP, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AlbumDetail>?) = size > KEEP
-    }
-
-    @Synchronized fun get(id: String): AlbumDetail? = map[id]
-
-    @Synchronized fun put(id: String, detail: AlbumDetail) {
-        map[id] = detail
-    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    AppLog.d("Album", "Album details not loaded: ${e.message}")
+    null
 }
 
 /**

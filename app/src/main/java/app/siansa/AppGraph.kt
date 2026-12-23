@@ -25,6 +25,7 @@ import app.siansa.data.FavouriteArtists
 import app.siansa.data.FavouriteRadios
 import app.siansa.data.Guests
 import app.siansa.data.HistoryStore
+import app.siansa.data.KeptAnswers
 import app.siansa.data.LibraryRepository
 import app.siansa.data.LibrarySync
 import app.siansa.data.ListSortStore
@@ -43,6 +44,7 @@ import app.siansa.data.SearchHistory
 import app.siansa.data.SelectorStore
 import app.siansa.data.SettingsRepository
 import app.siansa.data.ShownPages
+import app.siansa.data.Song
 import app.siansa.data.SongFactsCache
 import app.siansa.data.StationRepository
 import app.siansa.data.StorageBudget
@@ -454,7 +456,9 @@ class AppGraph(val app: Application) {
     val library = LibraryRepository(app)
     /** What pages showed last, for their first frame when they're opened again. */
     val shownPages = ShownPages({ library.version.value })
-    val topSongs = TopSongs(app, source, library, scope)
+    /** What servers answered about artists, albums and playlists, kept with the library. */
+    val kept = KeptAnswers(library)
+    val topSongs = TopSongs(app, source, library, kept, scope)
 
     init {
         CoverStore.init(app)
@@ -682,9 +686,17 @@ class AppGraph(val app: Application) {
         }
     }
     /** Every Navidrome playlist's songs kept on the phone (issue #251). */
-    val playlistCache = PlaylistCache(app, source, library).also { cache ->
+    val playlistCache = PlaylistCache(app, source, library, kept).also { cache ->
         downloads.playlistSongs = { id -> cache.get(id).songs }
     }
+
+    /** An album's songs, to play it: the library's, or the server's for one the library doesn't have. */
+    suspend fun albumSongs(id: String): List<Song> =
+        library.album(id)?.let { library.songsOf(it) }.orEmpty().ifEmpty { source.album(id).songs }
+
+    /** A playlist's songs, to play it: one kept on this phone, or the server's, asked again only when it changed. */
+    suspend fun playlistSongs(id: String): List<Song> =
+        if (LocalPlaylists.isLocal(id)) localPlaylists.get(id)?.songs.orEmpty() else playlistCache.get(id).songs
     val playlists = PlaylistEditor(
         source,
         NavidromeNativeApi(http) { settings.current },
@@ -703,7 +715,7 @@ class AppGraph(val app: Application) {
     /** Similar songs, albums and artists (issue #223). */
     val similar = Similar(this)
     /** Fresh photos for Home's artist radios (beta report 95a30366). */
-    val artistPhotos = ArtistPhotos(source, library)
+    val artistPhotos = ArtistPhotos(source, library, kept).also { photos -> scope.launch { photos.load() } }
 
     // ---- What Siansa Beats answers about how songs sound (BeatsSound) ----
 

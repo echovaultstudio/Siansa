@@ -6,6 +6,7 @@ import app.siansa.data.SongFactsCache
 import app.siansa.data.StarRatings
 import app.siansa.data.Album
 import app.siansa.data.AlbumDetail
+import app.siansa.data.AlbumExtra
 import app.siansa.data.AppJson
 import app.siansa.data.AppSettings
 import app.siansa.data.Artist
@@ -608,8 +609,11 @@ class SubsonicApi(
         )
     }
 
-    private fun parseAlbum(o: JsonObject) = Album(
-        artists = o.arr("artists").mapNotNull { a -> a.str("id")?.let { ArtistRef(it, a.str("name").orEmpty()) } },
+    private fun albumArtists(o: JsonObject): List<ArtistRef> =
+        o.arr("artists").mapNotNull { a -> a.str("id")?.let { ArtistRef(it, a.str("name").orEmpty()) } }
+
+    internal fun parseAlbum(o: JsonObject) = Album(
+        artists = albumArtists(o),
         id = o.str("id").orEmpty(),
         name = o.str("name") ?: o.str("title") ?: "Unknown album",
         artist = o.str("artist") ?: o.str("displayArtist") ?: "",
@@ -626,6 +630,7 @@ class SubsonicApi(
         isCompilation = o.bool("isCompilation") == true || isVariousArtists(o.str("artist") ?: o.str("displayArtist").orEmpty()),
         played = o.str("played"),
         labels = o.arr("recordLabels").mapNotNull { it.str("name")?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
+        extra = AlbumExtra(parseDiscTitles(o), Tags.subsonicAlbum(o), albumArtists(o)),
         userRating = o.int("userRating")?.takeIf { it in 1..5 },
     )
 
