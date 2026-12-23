@@ -9,6 +9,8 @@ import app.siansa.data.db.PlayMarkEntity
 import app.siansa.data.db.PlayRow
 import app.siansa.data.db.PlaysDao
 import app.siansa.data.db.PlaysDatabase
+import app.siansa.data.db.bytes
+import app.siansa.data.db.pack
 import app.siansa.log.AppLog
 import app.siansa.net.Played
 import kotlinx.coroutines.Dispatchers
@@ -158,6 +160,12 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
         }
         AppLog.i("History", "The play history on this phone was cleared")
     }
+
+    /** What it takes on the phone. */
+    fun bytes(): Long = db.bytes()
+
+    /** Packs its database; how many bytes that freed. */
+    fun pack(): Long = db.pack()
 
     fun close() = db.close()
 

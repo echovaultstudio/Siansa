@@ -212,6 +212,27 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("A slider", "kitSlider")
     }
 
+    /** Settings › Storage › Database: its parts are a small step apart under the bar, from its left edge to its right one. */
+    @Test fun databasePartsLineUpWithTheirBar() {
+        val parts = app.siansa.data.DatabasePart.entries
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.DatabaseHolds(app.siansa.data.DatabaseSize(60_000_000, parts.associateWith { 12_000_000L })) }
+            }
+        }
+        val card = compose.onNodeWithTag("section-what-it-holds-body").getBoundsInRoot()
+        val bar = compose.onNodeWithTag("databaseBar").getBoundsInRoot()
+        assertEven("The bar's margin in the card", bar.left - card.left, card.right - bar.right, 1.dp)
+        val rows = parts.map { compose.onNodeWithTag("databasePart-${it.name.lowercase()}").getBoundsInRoot() }
+        assertEven("The bar to its parts", rows.first().top - bar.bottom, Space.Medium, 1.dp)
+        rows.forEach { row ->
+            assertEven("A part starts with the bar", row.left, bar.left, 1.dp)
+            assertEven("A part ends with the bar", row.right, bar.right, 1.dp)
+        }
+        rows.zipWithNext().forEach { (a, b) -> assertEven("Between two parts", b.top - a.bottom, Space.Small, 1.dp) }
+        assertEven("Under the last part", card.bottom - rows.last().bottom, Space.Page, 1.dp)
+    }
+
     /** Settings › Storage › Covers (a slider): the image cache's size ends with its slider, Clear a step under it. */
     @Test fun imageCacheSliderIsEvenlySpaced() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph

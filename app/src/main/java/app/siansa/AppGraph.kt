@@ -18,6 +18,7 @@ import app.siansa.data.Book
 import app.siansa.data.BookRepository
 import app.siansa.data.BookSpeeds
 import app.siansa.data.CarouselStore
+import app.siansa.data.DatabaseCare
 import app.siansa.data.EqualiserRepository
 import app.siansa.data.Favorites
 import app.siansa.data.FavouriteAlbums
@@ -469,6 +470,8 @@ class AppGraph(val app: Application) {
     /** How Liked songs and playlists are sorted (issue #257). */
     val listSort = ListSortStore(app)
     val library = LibraryRepository(app)
+    /** What the database takes on the phone, and packing it (Settings › Storage › Database). */
+    val databaseCare = DatabaseCare(library, history)
     /** What pages showed last, for their first frame when they're opened again. */
     val shownPages = ShownPages({ library.version.value })
     /** What servers answered about artists, albums and playlists, kept with the library. */
@@ -553,7 +556,7 @@ class AppGraph(val app: Application) {
         }
         // Other users' music is checked for changes after each library sync.
         scope.launch(CoroutineName("guest-sync")) {
-            sync.progress.map { it.phase }.distinctUntilChanged().collect { if (it == SyncPhase.DONE) guests.syncAll() }
+            sync.progress.map { it.phase to it.afresh }.distinctUntilChanged().collect { (phase, afresh) -> if (phase == SyncPhase.DONE) guests.syncAll(force = afresh) }
         }
         guests.start()
     }

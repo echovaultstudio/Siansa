@@ -51,6 +51,7 @@ class SettingsLayoutTest {
         assertTrue(source("StyleScreens.kt").contains("title = \"Navigation\""))
         assertTrue(source("ScrobblingScreen.kt").contains("Screen(title = \"Scrobbling\""))
         assertTrue(source("BackupScreen.kt").contains("Screen(title = \"Backup\""))
+        assertTrue(source("DatabaseScreen.kt").contains("Screen(title = \"Database\""))
         assertTrue(source("SettingsHub.kt").contains("Screen(title = \"Help\""))
         assertTrue(source("ServicesScreen.kt").contains("Screen(title = \"Services\""))
         assertTrue(source("SettingsSearch.kt").contains("Screen(title = \"Find a setting\""))
@@ -101,6 +102,10 @@ class SettingsLayoutTest {
         val storage = source("SettingsHub.kt").substringAfter("fun StreamingDataScreen(").substringBefore("fun restartApp(")
         for (part in listOf("DownloadsGroup(nav)", "SettingsGroup(\"Song cache\")", "CoversGroup()", "SettingsGroup(\"Library\"")) assertTrue("Storage misses $part", storage.contains(part))
         assertFalse("Loading ahead is still set on the Storage page", storage.contains("PreloadRow("))
+        // The database, opened from there: what it holds, what goes in with downloads, and cleaning up.
+        assertTrue("Storage doesn't open the database", storage.contains("nav.navigate(DATABASE_PAGE)"))
+        assertEquals(listOf("What it holds", "Clean up"), groups("DatabaseScreen.kt", "internal fun DatabaseHolds(", "private fun AskFirst("))
+        assertTrue(source("DatabaseScreen.kt").substringAfter("fun DatabaseScreen(").substringBefore("internal fun DatabaseHolds(").contains("\"Save lyrics with downloads\""))
         val downloads = source("DownloadsScreens.kt").substringAfter("fun DownloadsGroup(")
         for (part in listOf("\"Download on Wi-Fi only\"", "\"Download quality\"", "\"Storage limit\"", "\"Remove all downloads\"", "\"Download all covers\"", "\"Image cache\"", "nav.navigate(\"downloads\")")) {
             assertTrue("The downloads miss $part", downloads.contains(part))
@@ -141,7 +146,7 @@ class SettingsLayoutTest {
     @Test fun settingsPagesUseTheSharedControls() {
         val pages = listOf(
             "CrossfadeScreen.kt", "DiscoveryScreen.kt", "ScrobblingScreen.kt", "StyleScreens.kt", "ThemesScreen.kt", "SettingsPages.kt",
-            "BackupScreen.kt", "AboutScreen.kt", "EqualiserScreen.kt", "ConnectionsHub.kt", "BeatsMixSettingsScreen.kt",
+            "BackupScreen.kt", "DatabaseScreen.kt", "AboutScreen.kt", "EqualiserScreen.kt", "ConnectionsHub.kt", "BeatsMixSettingsScreen.kt",
         )
         for (page in pages) {
             val text = source(page)
