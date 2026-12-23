@@ -2,18 +2,27 @@ package app.siansa.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -39,6 +48,36 @@ fun <T> loadState(key: Any?, block: suspend () -> T): State<Load<T>> =
         }
         this.value = result
     }
+
+/**
+ * [loadState] for a [part] of a [page] (its route): it starts with what the page showed last
+ * ([app.siansa.data.ShownPages]), there in the first frame, and what [block] reads takes its place. It's read again when
+ * [key] changes. A read that fails leaves what the page shows.
+ */
+@android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
+@Composable
+fun <T> pageState(page: String, part: String, key: Any? = null, block: suspend () -> T): State<Load<T>> {
+    val shown = LocalGraph.current.shownPages
+    @Suppress("UNCHECKED_CAST")
+    val first = remember<Load<T>>(page, part) { shown.of<Any>(page, part)?.let { Load.Ok(it as T) } ?: Load.Loading }
+    return produceState(first, page, part, key) {
+        try {
+            value = Load.Ok(block().also { shown.keep(page, part, it) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Ui", "Loading $page ($part) failed: ${e.message}" + if (value is Load.Ok) " (showing what it had)" else "")
+            if (value !is Load.Ok) value = Load.Err(e.message ?: e.javaClass.simpleName)
+        }
+    }
+}
+
+/**
+ * The title of a page named after what it shows: its [name], and nothing while that's still being read ([load]). A
+ * stand-in word there ("Album") flashed before the name whenever a page took a moment. What [kind] of page it is shows
+ * only when there's no name to come: it can't be read, or it has none.
+ */
+fun pageTitle(name: String?, load: Load<*>, kind: String): String = name ?: if (load is Load.Loading) "" else kind
 
 /**
  * Like [loadState], for one of Home's rows ([name]): it starts with what the row showed last ([app.siansa.data.HomeStore]),
@@ -129,9 +168,7 @@ fun <T> loadStateFresh(key: Any?, block: suspend () -> T): State<Load<T>> =
 @Composable
 fun <T> LoadBox(load: Load<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     when (load) {
-        is Load.Loading -> Box(modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        is Load.Loading -> LateSpinner(modifier)
         is Load.Err -> ErrorText(load.message, modifier)
         // [modifier] (a page's padding) applies once it has loaded too: search's show-all pages started under the
         // title bar (issue #488). Pages pass their Scaffold padding here once, not again inside. Without a modifier
@@ -139,6 +176,29 @@ fun <T> LoadBox(load: Load<T>, modifier: Modifier = Modifier, content: @Composab
         is Load.Ok -> if (modifier == Modifier) content(load.value) else Box(modifier) { content(load.value) }
     }
 }
+
+/**
+ * The spinner of what's being loaded, across the page. It shows only when that takes a while ([SPINNER_AFTER_MS]): most
+ * of what the app shows is on the phone and there within a few frames, where a spinner only flashed. Its room is there
+ * from the start.
+ */
+@Composable
+fun LateSpinner(modifier: Modifier = Modifier, color: Color = ProgressIndicatorDefaults.circularColor) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPINNER_AFTER_MS)
+        late = true
+    }
+    Box(modifier.fillMaxWidth().padding(Space.Large).heightIn(min = SPINNER), contentAlignment = Alignment.Center) {
+        if (late) CircularProgressIndicator(color = color)
+    }
+}
+
+/** How long something is loaded before a spinner says so. */
+private const val SPINNER_AFTER_MS = 400L
+
+/** The spinner's own size. */
+private val SPINNER = 40.dp
 
 @Composable
 fun ErrorText(message: String, modifier: Modifier = Modifier) {

@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -277,7 +276,8 @@ fun CollectionPage(
                 songs.orEmpty(), offline, onSimilar,
                 title = title,
                 sheetCover = coverId ?: firstCover,
-                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() }?.let { PagePin(it, title, firstCover) },
+                // Not before the page has its name.
+                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
                 radioColour = radioColour,
@@ -351,9 +351,7 @@ fun CollectionPage(
                 }
             }
             when {
-                songs == null && error == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-                }
+                songs == null && error == null -> item { LateSpinner(color = Accent) }
                 error != null -> item { ErrorText(error) }
                 songs != null -> {
                     // The song playing now is always marked, even when the page lists another copy of it (issue #228).

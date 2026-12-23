@@ -472,7 +472,7 @@ fun VibeScreen(nav: NavController, id: String) {
     val colors = tileColors(vibe?.text?.ifEmpty { vibe.title } ?: id)
     CollectionPage(
         nav = nav,
-        title = vibe?.shownTitle ?: if (vibes == null) "Loading…" else "Vibe not found",
+        title = vibe?.shownTitle ?: if (vibes == null) "" else "Vibe not found",
         color = lerp(colors.first, Color.Black, 0.25f),
         songs = if (vibes == null) null else vibe?.songs.orEmpty(),
         error = if (vibes != null && vibe == null) "This vibe is no longer kept" else null,

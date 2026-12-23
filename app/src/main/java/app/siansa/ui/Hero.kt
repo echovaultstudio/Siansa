@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -75,7 +76,7 @@ fun HeroPage(
     plain: Boolean = false,
     // Kept under the title bar while it's given (the artist's release-type tabs once scrolled to, issue #1029).
     pinned: (@Composable () -> Unit)? = null,
-    // A line under the name (the artist's releases and songs). It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
+    // A line under the name (the artist's releases and songs), "" while it isn't known. It rides up with the name and fades out with it (it stayed on the picture and went behind the page as that slid up).
     about: String = "",
     content: @Composable (pageModifier: Modifier) -> Unit,
 ) {
@@ -205,18 +206,17 @@ fun HeroPage(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.onSizeChanged { nameHeight = it.height }.testTag("heroName"),
             )
-            if (about.isNotEmpty()) {
-                Spacer(Modifier.height(Space.Tight))
-                Text(
-                    about,
-                    style = TextStyles.Detail.copy(shadow = Shadow(halo, Offset(0f, 1f), 8f)),
-                    color = ink.copy(alpha = 0.85f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("artistAbout"),
-                )
-            }
+            // The line has its room before there's something to say, so the name stays where it is when it comes.
+            Spacer(Modifier.height(Space.Tight))
+            Text(
+                about,
+                style = TextStyles.Detail.copy(shadow = Shadow(halo, Offset(0f, 1f), 8f)),
+                color = ink.copy(alpha = 0.85f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (about.isEmpty()) Modifier.clearAndSetSemantics { } else Modifier.testTag("artistAbout"),
+            )
         }
     }
 }
