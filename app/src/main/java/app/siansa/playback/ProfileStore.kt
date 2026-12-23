@@ -35,8 +35,8 @@ class ProfileStore(
     private val beats: (suspend () -> BeatsApi.Capabilities)? = null,
     /** Downloaded songs' profiles as they were answered ([app.siansa.offline.DownloadExtras]), with when: there without a connection too. */
     private val kept: suspend (ids: List<String>) -> List<Pair<JsonObject, Long>> = { emptyList() },
-    /** Hands over what was answered, by song id and with when, for the downloaded songs among them to be kept. */
-    private val keep: suspend (found: Map<String, JsonObject>, at: Long) -> Unit = { _, _ -> },
+    /** Hands over what was answered of each song asked for (null: nothing) and when, for the downloaded ones among them to be kept. */
+    private val keep: suspend (found: Map<String, JsonObject?>, at: Long) -> Unit = { _, _ -> },
 ) {
     private val lock = Any()
     private val cache = object : LinkedHashMap<String, TrackProfile>(256, 0.75f, true) {
@@ -128,7 +128,8 @@ class ProfileStore(
         }
         val profiles = PluginProfiles.parse(answer)
         val time = now()
-        runCatching { keep(PluginProfiles.byId(answer), time) }
+        val found = PluginProfiles.byId(answer)
+        runCatching { keep(batch.associateWith { found[it] }, time) }
             .onFailure { if (it is CancellationException) throw it else AppLog.d("Loudness", "Profiles of downloads not kept: ${it.message}") }
         if (toPlay) synchronized(lock) {
             profiles.forEach {

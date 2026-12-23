@@ -43,11 +43,13 @@ const val VISIBLE_ARTIST = "(id IN (SELECT artistId FROM albums WHERE visible = 
 const val WITH_GENRE = "FROM songs WHERE genre > ''" + FOUND_VISIBLE_SONG
 
 /**
- * The songs with [LibraryDao.songsFound]'s term in what they're searched by, from the index on it alone: first those whose
- * title starts with it, so none of them is among the thousands left out when a letter or two are typed. INSTR, as LIKE
- * takes Android several times as long: it folds the case of every letter, and these are all small already.
+ * The songs with [LibraryDao.songsFound]'s term in what they're searched by, from the index on it alone. When a letter or
+ * two are typed that's thousands, and only so many of them are read: every song called just what was typed is, then those
+ * whose title starts with it. INSTR, as LIKE takes Android several times as long: it folds the case of every letter, and
+ * these are all small already.
  */
-const val SONGS_WITH = "SELECT rowid FROM (SELECT rowid FROM songs WHERE searchKey >= :term AND searchKey < :term || char(1114111)" + FOUND_VISIBLE_SONG + " LIMIT :limit) " +
+const val SONGS_WITH = "SELECT rowid FROM songs WHERE searchKey >= :title || '${SearchKey.MARK}' AND searchKey < :title || '${SearchKey.AFTER_MARK}'" + FOUND_VISIBLE_SONG + " " +
+    "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE searchKey >= :term AND searchKey < :term || char(1114111)" + FOUND_VISIBLE_SONG + " LIMIT :limit) " +
     "UNION SELECT rowid FROM (SELECT rowid FROM songs WHERE INSTR(searchKey, :term) > 0" + FOUND_VISIBLE_SONG + " LIMIT :limit)"
 
 /** A song as stored on the phone. [searchKey] is what search finds it by ([app.siansa.data.SearchKey]). */
@@ -309,9 +311,9 @@ interface LibraryDao {
     @Query("SELECT * FROM songs WHERE rowid IN (SELECT rowid FROM songs WHERE 1 = 1" + VISIBLE_SONG + " ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
     suspend fun randomSongs(limit: Int): List<SongEntity>
 
-    /** The songs with [term] in what they're searched by, with what says how well each answers the search. */
+    /** The songs called [title], and those with [term] in what they're searched by, with what says how well each answers the search. */
     @Query("SELECT id, title, artist, album, artistId, searchKey FROM songs WHERE rowid IN (" + SONGS_WITH + ")")
-    suspend fun songsFound(term: String, limit: Int): List<SongFoundRow>
+    suspend fun songsFound(title: String, term: String, limit: Int): List<SongFoundRow>
 
     @Query("SELECT * FROM songs WHERE starred = 1" + FOUND_VISIBLE_SONG)
     suspend fun starredSongs(): List<SongEntity>

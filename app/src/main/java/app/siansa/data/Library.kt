@@ -704,7 +704,7 @@ class LibraryRepository(context: Context) {
         val only = onlyDownloaded()
         val albumArtists = dao.searchArtists(first, 200).filter { all(it.sortKey) }.map { it.toArtist() }
             .let { CombinedArtists.withoutCombined(it, combinedArtists()) }
-        val found = dao.songsFound(first, MOST_FOUND).filter { all(it.searchKey) }
+        val found = dao.songsFound(SearchKey.compact(query), first, MOST_FOUND).filter { all(it.searchKey) }
         val artists = rankByName(query, albumArtists + creditedOn(found, first, terms, albumArtists.mapTo(HashSet()) { it.id })) { it.name }
         val albums = dao.searchAlbums(first, 400).filter { all(it.sortKey + " " + it.artistKey) }.map { it.toAlbum() }
         // The best answers first, before the lists are cut: the song called just what was typed, not the first of

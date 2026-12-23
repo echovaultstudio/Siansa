@@ -58,6 +58,11 @@ class QuickListsTest {
         sync(*many, song("x", "X"), song("copy", "X"), song("xs", "Xs and Os"))
         assertEquals("Once, before those with an x somewhere", listOf("X", "Xs and Os"), titles("x").take(2))
         assertEquals(100, titles("x").size)
+        // Among thousands that start with it too, which come before it in the index.
+        sync(*(1..3_500).map { song("n$it", "Again $it") }.toTypedArray(), song("a", "A"), song("a7", "A 7"))
+        assertEquals("A", titles("a").first())
+        assertEquals("A 7", titles("a 7").first())
+        assertEquals("A 7", titles("a7").first())
     }
 
     @Test fun artistsOnlyCreditedOnSongsAreFoundToo() {
@@ -123,9 +128,9 @@ class QuickListsTest {
     /** SQLite says how it finds them: from an index that has all of the answer, never by reading the songs themselves. */
     @Test fun noneOfThemReadsEverySong() {
         sync(song("a", "One", genre = "Jazz"))
-        fun plan(sql: String) = libraryPlan(context, sql.replace(":term", "'one'").replace(":limit", "10")).filter { "songs" in it }
+        fun plan(sql: String) = libraryPlan(context, sql.replace(":title", "'one'").replace(":term", "'one'").replace(":limit", "10")).filter { "songs" in it }
         val search = plan(SONGS_WITH)
-        assertTrue("$search", search.size == 2 && search.all { "COVERING INDEX index_songs_searchKey_albumId" in it })
+        assertTrue("$search", search.size == 3 && search.all { "COVERING INDEX index_songs_searchKey_albumId" in it })
         val genres = plan("SELECT genre, COUNT(*) $WITH_GENRE GROUP BY genre")
         assertTrue("$genres", genres.isNotEmpty() && genres.all { "COVERING INDEX index_songs_genre_albumId" in it })
         val artists = plan("SELECT * FROM artists WHERE $VISIBLE_ARTIST")

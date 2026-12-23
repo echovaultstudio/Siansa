@@ -323,8 +323,8 @@ class Downloads(
 
     fun isDownloaded(id: String): Boolean = id in _ids.value.done
 
-    /** The downloaded songs by their id. */
-    @Volatile var songs: Map<String, Song> = emptyMap()
+    /** The downloaded songs by their id; null until the list of them has been read, just after the start. */
+    @Volatile var songs: Map<String, Song>? = null
         private set
 
     fun usedBytes(): Long = _list.value.done.sumOf { it.bytes }
