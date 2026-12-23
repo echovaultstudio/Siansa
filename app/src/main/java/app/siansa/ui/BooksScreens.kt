@@ -101,25 +101,23 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
 
 /**
  * Which books the carousel shows and what each card says: started ones first ("Continue", "Pick up" for a
- * podcast), then "Up next" from the series shelf, then "New"; each book once, at most [BOOKS_MAX]. Podcasts are few and
- * come back with every episode, so all of them are there: the ones on no other shelf last, with no label, finished or not.
+ * podcast), then "Up next" from the series shelf, then "New"; each book once. Then every
+ * other one there is, by title and with no label, the finished ones too.
  */
 fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, BookProgress>): List<Pair<String, Book>> {
     val (every, own) = shelved.partition { (shelf, _) -> shelf == app.siansa.data.BookShelf.ALL }
     val seen = HashSet<String>()
     val out = ArrayList<Pair<String, Book>>()
     fun add(label: String, book: Book) { if (seen.add(book.id)) out += label to book }
-    own.filter { (_, b) -> progress[b.id]?.let { it.started && !it.finished } == true }
+    // Audiobookshelf's shelves can miss one that's started, too.
+    (own + every).filter { (_, b) -> progress[b.id]?.let { it.started && !it.finished } == true }
         .forEach { (_, b) -> add(if (b.podcast) "Pick up" else "Continue", b) }
     own.filter { (shelf, _) -> shelf.contains("series", ignoreCase = true) || shelf.contains("continue-series") }
         .forEach { (_, b) -> add("Up next", b) }
     own.forEach { (_, b) -> if (progress[b.id]?.finished != true) add("New", b) }
     every.forEach { (_, b) -> add("", b) }
-    return if (out.any { (_, b) -> b.podcast }) out else out.take(BOOKS_MAX)
+    return out
 }
-
-/** Books on Home: what you're in, then up next and new; the rest are in Your Library. */
-private const val BOOKS_MAX = 5
 
 /**
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down

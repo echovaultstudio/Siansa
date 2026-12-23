@@ -10,9 +10,11 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Home's podcasts are every one on Audiobookshelf, not only those on its own shelves. */
-class AllPodcastsTest {
+/** Home's books and podcasts are every one on Audiobookshelf, not only those on its own shelves. */
+class AllBooksTest {
     private fun item(id: String, type: String) = """{"id":"$id","mediaType":"$type","media":{"metadata":{"title":"T$id"}}}"""
+
+    private var bookReads = 0
 
     /** A server with a library of books and one of six podcasts, five of them on its shelf; [broken] paths fail. */
     private fun books(broken: String = "none"): BookRepository {
@@ -22,6 +24,7 @@ class AllPodcastsTest {
                 path == "/api/libraries" -> """{"libraries":[{"id":"b","name":"Books","mediaType":"book"},{"id":"p","name":"Podcasts","mediaType":"podcast"}]}"""
                 path.endsWith("/p/personalized") -> """[{"id":"recently-added","label":"New","type":"podcast","entities":[${(1..5).joinToString(",") { item("$it", "podcast") }}]}]"""
                 path.endsWith("/b/personalized") -> """[{"id":"recently-added","label":"New","type":"book","entities":[${item("b1", "book")}]}]"""
+                path.endsWith("/b/items") -> { bookReads++; """{"results":[${item("b1", "book")},${item("b2", "book")}]}""" }
                 path.endsWith("/p/items") -> """{"results":[${(1..6).joinToString(",") { item("$it", "podcast") }}]}"""
                 else -> "{}"
             }
@@ -42,7 +45,18 @@ class AllPodcastsTest {
         assertEquals(listOf("recently-added"), books(broken = "/p/items").shelves(podcasts = true).map { it.id })
     }
 
-    @Test fun booksKeepAudiobookshelfsOwnShelves() = runBlocking {
-        assertEquals(listOf("recently-added"), books().shelves(podcasts = false).map { it.id })
+    @Test fun everyBookToo() = runBlocking {
+        assertEquals(listOf("b1", "b2"), books().shelves(podcasts = false).last().books.map { it.id })
+    }
+
+    /** A large library is many pages: the whole list isn't read each time the shelves are. */
+    @Test fun theWholeListIsKeptForAWhile() = runBlocking {
+        val books = books()
+        books.shelves(podcasts = false, now = 1_000)
+        assertEquals(2, books.shelves(podcasts = false, now = 1_000 + BookRepository.FRESH_MS).last().books.size)
+        assertEquals(1, bookReads)
+        books.shelves(podcasts = false, now = 1_000 + BookRepository.ALL_FRESH_MS)
+        books.shelves(podcasts = false, force = true, now = 2_000 + BookRepository.ALL_FRESH_MS)
+        assertEquals(3, bookReads)
     }
 }

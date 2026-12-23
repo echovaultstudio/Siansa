@@ -71,7 +71,7 @@ data class BookProgress(
 /** A shelf on the Books panel, as Audiobookshelf's own home has them ("Continue listening", "Recently added"). */
 data class BookShelf(val id: String, val label: String, val books: List<Book>) {
     companion object {
-        /** Not one of Audiobookshelf's: every podcast the user can see, after its own shelves ([BookRepository.shelves]). */
+        /** Not one of Audiobookshelf's: every book, or podcast, the user can see, after its own shelves ([BookRepository.shelves]). */
         const val ALL = "siansa-all"
     }
 }
