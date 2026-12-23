@@ -581,6 +581,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("dj_needs_blends") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.RadioModeChoices(djNote = app.siansa.ui.DjNeedsBlends.NOTE) {}
+                    // On a TV or speaker, one with a long name.
+                    app.siansa.ui.RadioModeChoices(djNote = app.siansa.ui.DjNeedsBlends.note(untouched = true, device = "Upstairs Living Room Samsung Soundbar Q990D")) {}
                     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         Text(app.siansa.ui.DjNeedsBlends.TITLE, style = MaterialTheme.typography.headlineSmall)
                         Text(app.siansa.ui.DjNeedsBlends.WHY, style = MaterialTheme.typography.bodyMedium)

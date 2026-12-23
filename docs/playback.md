@@ -35,6 +35,8 @@ While Untouched playback is on:
   DJ mix, Untouched playback is on again by itself, from that song. Say **Not now** and nothing changes.
   The DJ mix bar in now playing is drawn fainter meanwhile, and **Start a mix** says "Pauses Untouched playback for
   the mix" under DJ. Keep playing in DJ mode, which adds songs by itself, doesn't ask: its songs play without blends.
+  Nor does a DJ mix you start while music plays on a TV or speaker, where nothing is blended: that one asks when it
+  comes back to the phone.
 - **The equaliser is off**, since it changes the sound.
 - **Levelling still works**: it only turns the volume of a song up or down.
 - Set **Streaming quality** to **Original** to get the file itself: Opus is a conversion made by your server.
@@ -316,6 +318,10 @@ fades and get their beats when the plugin measures them again: see the **Beat gr
 
 Crossfades only happen on this phone: on a TV or speaker, songs play back to back. They're not used with Repeat
 one, or while the sleep timer lets a song finish.
+
+That goes for a DJ mix too: a TV or speaker plays each song by itself, so the mix's songs come in their order, without
+blends. **Start a mix** says "No blends on" and the device's name under DJ then, and a short note says so when a DJ mix
+starts or moves there, once for each device. On the phone the mix blends, over Bluetooth too.
 
 ## Equaliser
 
