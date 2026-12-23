@@ -25,6 +25,10 @@ enum class AnswerKind(val key: String, val freshMs: Long, val lasts: Boolean = f
     ALBUM("album", HOUR_MS),
     /** A server's playlist, whose songs are beside it ([PlaylistCache]). */
     PLAYLIST("playlist", 0, lasts = true),
+    /** A downloaded song's lyrics ([app.siansa.offline.DownloadExtras]). */
+    LYRICS("lyrics", DAY_MS, lasts = true),
+    /** A downloaded song's loudness, beats and key, as Siansa Beats or the plugin answered ([app.siansa.offline.DownloadExtras]). */
+    MEASURES("measures", 0, lasts = true),
 }
 
 private const val HOUR_MS = 60L * 60 * 1000
@@ -38,7 +42,7 @@ data class AlbumExtra(val discTitles: Map<Int, String> = emptyMap(), val info: A
  * What servers answered about artists, albums and playlists, kept with the library: a page has it from its first moment,
  * also without a connection, and asks again behind that once it's no longer new.
  */
-class KeptAnswers(private val library: LibraryRepository, private val now: () -> Long = System::currentTimeMillis) {
+class KeptAnswers(private val library: LibraryRepository, internal val now: () -> Long = System::currentTimeMillis) {
     /** An answer and when it was asked. */
     class Kept<T>(val value: T, val at: Long)
 

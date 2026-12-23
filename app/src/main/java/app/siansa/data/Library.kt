@@ -532,6 +532,12 @@ class LibraryRepository(context: Context) {
 
     suspend fun answer(kind: String, id: String): AnswerEntity? = dao.answer(kind, id)
     suspend fun answers(kind: AnswerKind): List<AnswerEntity> = dao.answers(kind.key)
+    suspend fun answers(kind: AnswerKind, ids: Collection<String>): List<AnswerEntity> = ids.distinct().chunked(CHUNK).flatMap { dao.answersAbout(kind.key, it) }
+
+    /** What answers of [kind] are kept about, those asked for [since] then. */
+    suspend fun answerIds(kind: AnswerKind, since: Long = 0): Set<String> = dao.answerIds(kind.key, since).toSet()
+    suspend fun deleteAnswers(kind: AnswerKind, ids: Collection<String>) = ids.chunked(CHUNK).forEach { dao.deleteAnswersAbout(kind.key, it) }
+    suspend fun deleteAnswers(kind: AnswerKind) = dao.deleteAnswers(kind.key)
     suspend fun putAnswers(answers: List<AnswerEntity>) = dao.putAnswers(answers)
 
     /** Answers nobody has asked for again since [before] go, but those that last as long as what they're about. */

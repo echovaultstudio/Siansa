@@ -148,9 +148,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     val tint = rememberCoverColor(song?.cover)
     // The seek bar, Play, the liked heart and where it plays take the cover's colour (issues #970, #998).
     val dynamic = rememberDynamicColours(song?.cover, true)
-    // The song's lyrics, for the lyrics button and the preview card. Cleared as the song changes, so the
-    // button doesn't stay lit for a song without lyrics.
-    val lyrics by loadStateFresh("lyrics-${song?.id}") { song?.let { graph.source.lyrics(it) } }
+    // The song's lyrics, for the lyrics button and the preview card.
+    val lyrics by rememberLyrics(song)
     val songLyrics = lyrics.valueOrNull()
     val close by rememberUpdatedState(onClose)
 

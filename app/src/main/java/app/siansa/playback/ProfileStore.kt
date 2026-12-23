@@ -22,6 +22,9 @@ import kotlinx.serialization.json.JsonObject
  * nothing is asked for a while ([backOffMs]: half a minute after the first failure, growing to [BACK_OFF_MS]), so a
  * missing or broken service costs one request now and then, and a restart of Siansa Beats costs half a minute (it was down for a moment, five minutes of a Flow mix had no beat grids, and its blends clashed).
  *
+ * A downloaded song's profile is kept with it, and used from the phone ([kept]): with no connection its levelling and fades
+ * are as good as with one. It's asked for again as any other once that's due.
+ *
  * [get] does a GET of the plugin's path and query, answered by Siansa Beats or the plugin
  * ([app.siansa.AppGraph.siansaBeats]); [beats] asks Siansa Beats what it can do, for [check].
  */
@@ -30,6 +33,10 @@ class ProfileStore(
     private val settings: () -> AppSettings,
     private val now: () -> Long = System::currentTimeMillis,
     private val beats: (suspend () -> BeatsApi.Capabilities)? = null,
+    /** Downloaded songs' profiles as they were answered ([app.siansa.offline.DownloadExtras]), with when: there without a connection too. */
+    private val kept: suspend (ids: List<String>) -> List<Pair<JsonObject, Long>> = { emptyList() },
+    /** Hands over what was answered, by song id and with when, for the downloaded songs among them to be kept. */
+    private val keep: suspend (found: Map<String, JsonObject>, at: Long) -> Unit = { _, _ -> },
 ) {
     private val lock = Any()
     private val cache = object : LinkedHashMap<String, TrackProfile>(256, 0.75f, true) {
@@ -63,6 +70,7 @@ class ProfileStore(
     suspend fun fetch(ids: List<String>): Map<String, TrackProfile> {
         if (!active || ids.isEmpty()) return emptyMap()
         fetching.withLock {
+            recall(ids)
             val time = now()
             val need = synchronized(lock) {
                 if (time < backOffUntil) emptyList()
@@ -80,7 +88,27 @@ class ProfileStore(
         return synchronized(lock) { ids.mapNotNull { id -> cache[id]?.let { id to it } }.toMap() }
     }
 
-    private suspend fun fetchBatch(batch: List<String>): Boolean {
+    /** Profiles kept of downloaded songs, for those of [ids] not in memory yet. */
+    private suspend fun recall(ids: List<String>) {
+        val unknown = synchronized(lock) { ids.distinct().filter { it !in cache } }
+        if (unknown.isEmpty()) return
+        val found = runCatching { kept(unknown) }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+        synchronized(lock) {
+            found.forEach { (json, at) ->
+                val profile = PluginProfiles.profile(json) ?: return@forEach
+                cache[profile.trackId] = profile
+                freshUntil[profile.trackId] = at + refreshAfter(profile)
+            }
+        }
+    }
+
+    /** Asks for the profiles of [ids] to be kept only ([keep]), not to play them now. False when it can't be asked. */
+    suspend fun fetchToKeep(ids: List<String>): Boolean {
+        if (!active || synchronized(lock) { now() < backOffUntil }) return false
+        return PluginProfiles.batches(ids, settings().audioMuseUrl + PluginProfiles.PATH).all { fetchBatch(it, toPlay = false) }
+    }
+
+    private suspend fun fetchBatch(batch: List<String>, toPlay: Boolean = true): Boolean {
         val answer = try {
             get(PluginProfiles.PATH + PluginProfiles.query(batch)) as? JsonObject
         } catch (e: CancellationException) {
@@ -100,7 +128,9 @@ class ProfileStore(
         }
         val profiles = PluginProfiles.parse(answer)
         val time = now()
-        synchronized(lock) {
+        runCatching { keep(PluginProfiles.byId(answer), time) }
+            .onFailure { if (it is CancellationException) throw it else AppLog.d("Loudness", "Profiles of downloads not kept: ${it.message}") }
+        if (toPlay) synchronized(lock) {
             profiles.forEach {
                 cache[it.trackId] = it
                 freshUntil[it.trackId] = time + refreshAfter(it)

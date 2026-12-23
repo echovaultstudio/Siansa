@@ -323,6 +323,10 @@ class Downloads(
 
     fun isDownloaded(id: String): Boolean = id in _ids.value.done
 
+    /** The downloaded songs by their id. */
+    @Volatile var songs: Map<String, Song> = emptyMap()
+        private set
+
     fun usedBytes(): Long = _list.value.done.sumOf { it.bytes }
 
     /** Keeps [item] on the phone, with [songs] as its songs; already-downloaded songs aren't fetched again. */
@@ -438,6 +442,9 @@ class Downloads(
         }
     }
 
+    /** What's kept beside the songs: lyrics and measures; set by AppGraph. */
+    @Volatile var extras: DownloadExtras? = null
+
     /** A playlist's songs, from the copy kept on the phone while it's unchanged (issue #251); set by AppGraph. */
     @Volatile var playlistSongs: (suspend (String) -> List<Song>)? = null
 
@@ -464,6 +471,7 @@ class Downloads(
         val stopCurrent = _progress.value.current?.id in gone
         if (stopCurrent) job?.cancelAndJoin()
         gone.forEach { id -> File(dir, OfflinePlan.fileName(id)).delete() }
+        extras?.forget(gone)
         AppLog.i("Downloads", "Deleted ${gone.size} songs no longer chosen")
         if (stopCurrent && after.waiting.isNotEmpty()) start("carrying on")
     }
@@ -549,7 +557,11 @@ class Downloads(
         AppLog.i("Downloads", "Downloads done: ${done.size} songs, ${done.sumOf { it.bytes } / 1_048_576} MB", event = "download.batch_done",
             fields = mapOf("songs" to done.size, "bytes" to done.sumOf { it.bytes }))
         _progress.value = Progress(note = null)
+        extras?.catchUp("downloaded")
     }
+
+    /** Whether downloads may use the network that's there now ([AppSettings.downloadWifiOnly]). */
+    fun mayFetch(): Boolean = !settings.current.downloadWifiOnly || (Streaming.isUnmetered(context) && !Streaming.vpnOn(context))
 
     /** Saves one song: the original file, or Opus when kbps > 0. Returns its size, or null when Navidrome refused it. */
     private suspend fun download(song: Song, kbps: Int): Long? {
@@ -621,6 +633,7 @@ class Downloads(
 
     private fun publish(list: DownloadList) {
         _list.value = list
+        songs = list.done.associate { it.song.id to it.song }
         _ids.value = Ids(list.done.mapTo(HashSet()) { it.song.id }, list.waiting.mapTo(HashSet()) { it.id }, list.items.mapTo(HashSet()) { it.key })
         _shelf.value = OfflinePlan.shelf(list)
     }
