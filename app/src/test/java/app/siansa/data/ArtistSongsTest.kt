@@ -54,6 +54,25 @@ class ArtistSongsTest {
         assertEquals("One copy after the other", listOf(1, 1), counted().map { it.first() }.let { c -> listOf(c.take(2).distinct().size, c.drop(2).distinct().size) })
     }
 
+    @Test fun aLibraryThatIsntShownIsLeftOut() {
+        val flac = album("flac", "Obsidian", 2022, folder = "1")
+        val atmos = album("atmos", "Obsidian", 2022, folder = "2")
+        val hiddenOnly = album("hidden", "Alien", 2019, folder = "2")
+        val compilation = album("va", "Like a Version", 2021, artist = Artist("va", "Various Artists"), folder = "2")
+        sync(
+            listOf(flac, atmos, hiddenOnly, compilation),
+            listOf(song("f", "Clarity", flac, 1), song("a", "Clarity", atmos, 1), song("h", "Bloodline", hiddenOnly, 1), song("c", "Get Free", compilation, 20)),
+        )
+        runBlocking {
+            library.putFolderNames(listOf(MusicFolder("1", "FLAC"), MusicFolder("2", "Atmos")))
+            library.showFolders(setOf("1"))
+            assertEquals(listOf("flac"), library.albumsOf(jac).map { it.id })
+            assertEquals(listOf("f"), counted())
+            library.showFolders(setOf("1", "2"))
+            assertEquals(setOf("f", "a", "h", "c"), counted().toSet())
+        }
+    }
+
     @Test fun aCopyInTheSameLibraryCountsToo() {
         val one = album("one", "Obsidian", 2022).copy(songCount = 2)
         val other = album("other", "Obsidian", 2022).copy(songCount = 1)
