@@ -350,7 +350,7 @@ internal fun PlayerInfo(
     val graph = LocalGraph.current
     val artistId = song.artistId ?: song.artists.firstOrNull()?.id
     val local by loadState("artist-$artistId") {
-        artistId?.let { id -> graph.library.artist(id)?.let { a -> Triple(a, graph.library.albumsOf(a).size, graph.library.songsOf(a).size) } }
+        artistId?.let { id -> graph.library.artist(id)?.let { a -> Triple(a, graph.library.albumsOf(a).size, graph.library.releaseSongsOf(a).size) } }
     }
     val info by loadState("info-$artistId") { artistId?.let { graph.source.artistInfo(it) } }
     val details by loadState("details-${song.id}") { graph.source.songDetails(song.id) }

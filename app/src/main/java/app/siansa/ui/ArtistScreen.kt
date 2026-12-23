@@ -90,7 +90,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-/** An artist's page: their own [albums], and [others] they appear on as the server lists them (beta testers #34). */
+/** An artist's page: their own [albums], the [songs] on those, and [others] they appear on as the server lists them (beta testers #34). */
 private data class ArtistPage(val artist: Artist, val albums: List<Album>, val songs: List<Song>, val others: List<Album> = emptyList())
 
 /**
@@ -100,7 +100,7 @@ private data class ArtistPage(val artist: Artist, val albums: List<Album>, val s
  */
 private suspend fun artistPage(graph: app.siansa.AppGraph, id: String): ArtistPage {
     val local = graph.library.artist(id)
-    if (local != null) return ArtistPage(local, graph.library.albumsOf(local), graph.library.songsOf(local))
+    if (local != null) return ArtistPage(local, graph.library.albumsOf(local), graph.library.releaseSongsOf(local))
     val remote = graph.source.artist(id)
     val albums = graph.library.keepSyncedAlbums(remote.albums, "Artist page")
     val (own, others) = splitOwnAlbums(remote.artist, albums)
@@ -171,12 +171,14 @@ private fun ArtistContent(nav: NavController, id: String) {
             val loaded = snapshotFlow { page.valueOrNull() }.filterNotNull().first()
             // Nothing saved yet (issue #398): the artist's songs you've played most, straight away, instead of
             // waiting the second or two Navidrome takes to ask Last.fm. Its list replaces them when it comes.
-            if (value == null && loaded.songs.isNotEmpty()) {
+            // Only songs that name them first: a release of theirs can have others' songs too (a DJ mix).
+            val own = graph.library.songsOf(loaded.artist)
+            if (value == null && own.isNotEmpty()) {
                 val plays = graph.history.all().groupingBy { it.id }.eachCount()
-                value = quickTopSongs(loaded.songs, plays)
+                value = quickTopSongs(own, plays)
                 AppLog.d("Artist", "Popular songs: none saved, showing ${value?.size} of the artist's own first")
             }
-            value = keepFirstShown(value, graph.topSongs.refresh(loaded.artist, loaded.songs))
+            value = keepFirstShown(value, graph.topSongs.refresh(loaded.artist, own))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -198,7 +200,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     }
     val p = page.valueOrNull()
     val artistInfo = info.valueOrNull()
-    // What Play and Shuffle play: their own songs, or with no releases of their own, the songs they're credited on.
+    // What Play and Shuffle play: the songs on their releases, or with no releases of their own, the songs they're credited on.
     val playable = p?.let { if (it.albums.isEmpty()) credited.valueOrNull().orEmpty() else it.songs }.orEmpty()
     // The line under the name on the picture.
     val about = p?.let { aboutArtist(it.albums.size, playable.size, others.valueOrNull()?.size) }.orEmpty()

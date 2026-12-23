@@ -130,7 +130,9 @@ The same slide works on every list of songs: a playlist, a radio, a mix, a card,
 search results). A list of more than 300 songs mixes a random 300 of them.
 
 On an artist's page, the picture is at the top with the artist's name and how many releases and songs they have
-on it. It melts into its own colour, which runs on behind the buttons and into the page. An artist with no photo shows
+on it. The songs are those on the releases shown, each counted once: guests' songs on the artist's releases count, a
+release you have in two formats counts once, and songs on other artists' albums don't. **Play** and **Shuffle** play the
+same songs. The picture melts into its own colour, which runs on behind the buttons and into the page. An artist with no photo shows
 their newest release's cover, blurred, or your theme's colour when there's no cover either. Straight under it are the buttons: the **heart** on the left makes the artist a favourite (in your server too);
 **Radio**, **Shuffle** and **Play** on the right.
 

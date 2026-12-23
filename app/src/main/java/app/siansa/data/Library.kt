@@ -352,7 +352,40 @@ class LibraryRepository(context: Context) {
             .onlyDownloadedAlbums()
     }
 
-    /** The artist's songs, with those of names it's tagged in together with others (issue #359). */
+    /**
+     * The songs on the artist's releases ([albumsOf]), each once (issue #1839): what their page counts and plays, so
+     * the number of songs is that of the releases it shows. With them, their songs on no album at all, which no
+     * release has. An artist with no releases of their own: [songsOf].
+     */
+    suspend fun releaseSongsOf(artist: Artist): List<Song> = releaseSongs(artist, songsOf(artist))
+
+    /** [releaseSongsOf], and the artist's songs on others' albums too: what downloading the artist keeps on the phone. */
+    suspend fun songsToKeepOf(artist: Artist): List<Song> {
+        val theirs = songsOf(artist)
+        val onReleases = releaseSongs(artist, theirs)
+        val releases = copiesOf(albumsOf(artist)).keys
+        return (onReleases + theirs.filter { it.albumId !in releases }).distinctBy { it.id }
+    }
+
+    /** [releaseSongsOf], with [theirs], the artist's [songsOf]: of two copies of a song, the one in it is kept. */
+    private suspend fun releaseSongs(artist: Artist, theirs: List<Song>): List<Song> {
+        val releases = albumsOf(artist)
+        if (releases.isEmpty()) return theirs
+        val copies = copiesOf(releases)
+        val songs = copies.keys.chunked(CHUNK).flatMap { dao.songsOfAlbums(it) }.map { it.toSong() }
+        val found = songsOnReleases(releases, copies, songs, preferred = theirs.mapTo(HashSet()) { it.id })
+        AppLog.d("Library", "${artist.name}: ${found.size} songs on ${releases.size} releases, ${theirs.size} by their name")
+        return found.onlyDownloadedSongs() + theirs.filter { it.albumId.isNullOrBlank() }
+    }
+
+    /** Every shown copy of [releases], by album id: an album that's twice in one library is one release. */
+    private suspend fun copiesOf(releases: List<Album>): Map<String, Album> =
+        releases.map { it.id }.chunked(CHUNK).flatMap { dao.shownCopies(it) }.associate { it.id to it.toAlbum() }
+
+    /**
+     * The songs that name the artist first, with those of names it's tagged in together with others (issue #359), on
+     * anyone's albums: for radios and popular songs. What their page counts and plays is [releaseSongsOf].
+     */
     suspend fun songsOf(artist: Artist): List<Song> {
         val also = CombinedArtists.containing(artist, combinedArtists())
         return (listOf(artist) + also)

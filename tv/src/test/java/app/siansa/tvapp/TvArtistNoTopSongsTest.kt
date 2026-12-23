@@ -30,6 +30,6 @@ class TvArtistNoTopSongsTest {
     @Test fun playStillHasSongsWithoutTheLibrarysOwn() {
         assertTrue(artistPage.contains("PlayButtons(play = { artistSongs(graph, a) }"))
         val songs = browse.substringAfter("private suspend fun artistSongs(").substringBefore("\n}\n")
-        assertTrue(songs.contains("songsOf(artist).ifEmpty") && songs.contains("topSongs("))
+        assertTrue(songs.contains("releaseSongsOf(artist).ifEmpty") && songs.contains("topSongs("))
     }
 }
