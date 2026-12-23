@@ -157,6 +157,14 @@ class TimeCardTest {
         assertTrue(timeCardStale(card.copy(shown = ""), today, shown = own))
     }
 
+    /** The server has an artist's picture by its id alone: one that isn't in the library has none to ask for. */
+    @Test fun anArtistWhoIsntInTheLibraryHasNoPicture() {
+        assertNull(CardArtist("Low", 40).picture)
+        assertEquals("ar-ar1", CardArtist("Low", 40, "ar1").picture)
+        assertEquals("ar-ar1_5", CardArtist("Low", 40, "ar1", coverArt = "ar-ar1_5").picture)
+        assertEquals("From a card that kept its picture alone", "ar-ar1_5", CardArtist("Low", 40, coverArt = "ar-ar1_5").picture)
+    }
+
     /** Your listening's times (issue #1347): the days back from today each covers, today among them. */
     @Test fun theTimesTheCardCanBeSetTo() {
         assertEquals(listOf("Last 7 days", "Last 30 days", "Last year", "All time"), ListenRange.entries.map { it.label })

@@ -53,9 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.siansa.data.Artist
 import app.siansa.data.Song
-import app.siansa.data.picture
 import app.siansa.mix.CardArtist
 import app.siansa.mix.CardGenre
 import app.siansa.mix.ListenRange
@@ -105,7 +103,7 @@ internal fun listeningItems(card: TimeCard, range: ListenRange, openList: (Strin
             meta = songCount(list.songIds.size), songIdList = list.songIds, page = app.siansa.mix.timeListRoute(list.kind))
     }
     val artists = data.artists.mapNotNull { a ->
-        a.id?.let { id -> HomeItem("artist-$id", a.name, playCount(a.plays), Artist(id, a.name, coverArt = a.coverArt, imageUrl = a.imageUrl).picture, round = true, open = { openArtist(id) }) }
+        a.id?.let { id -> HomeItem("artist-$id", a.name, playCount(a.plays), a.picture, round = true, open = { openArtist(id) }) }
     }
     return listOfNotNull(songs) + artists.distinctBy { it.key }
 }
@@ -220,7 +218,7 @@ private fun Rule() = Box(Modifier.fillMaxWidth().padding(vertical = Space.Page).
 private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: ListeningActions) {
     RangeLine(range, actions, list?.let { { actions.openList(it.kind) } })
     if (list == null) return Nothing("songs played", range)
-    val songs by produceState(emptyList<Song>(), list.kind, list.songIds) { value = actions.songsOf(list.songIds) }
+    val songs by produceState(emptyList<Song>(), list.kind, list.songIds, actions) { value = actions.songsOf(list.songIds) }
     val plays = remember(list) { list.songIds.zip(list.plays).toMap() }
     val scope = rememberCoroutineScope()
     val draw = LocalCoverDraw.current
@@ -285,10 +283,9 @@ private fun ArtistsPage(range: ListenRange, artists: List<CardArtist>, actions: 
     RangeLine(range, actions)
     val first = artists.firstOrNull() ?: return Nothing("artists played", range)
     val draw = LocalCoverDraw.current
-    fun picture(a: CardArtist) = Artist(a.id ?: a.name, a.name, coverArt = a.coverArt, imageUrl = a.imageUrl).picture
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = first.id != null, onClickLabel = "Open ${first.name}") { first.id?.let(actions.openArtist) }.testTag("listeningArtist"),
         horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-        draw(picture(first), 300, Modifier.size(LISTEN_TOP_ARTIST).border(3.dp, LISTEN_ACCENT, CircleShape).padding(Space.Tight), CircleShape, null)
+        draw(first.picture, 300, Modifier.size(LISTEN_TOP_ARTIST).border(3.dp, LISTEN_ACCENT, CircleShape).padding(Space.Tight), CircleShape, null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text("#1 ARTIST", style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = LISTEN_WORDS, maxLines = 1)
             WholeWordsText(first.name, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
@@ -302,7 +299,7 @@ private fun ArtistsPage(range: ListenRange, artists: List<CardArtist>, actions: 
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = a.id != null, onClickLabel = "Open ${a.name}") { a.id?.let(actions.openArtist) }.testTag("listeningArtist"),
                 horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 2}", Modifier.width(LISTEN_RANK), style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
-                draw(picture(a), 150, Modifier.size(LISTEN_SMALL_COVER), CircleShape, null)
+                draw(a.picture, 150, Modifier.size(LISTEN_SMALL_COVER), CircleShape, null)
                 Text(a.name, Modifier.weight(1f), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(playCount(a.plays), style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
             }
