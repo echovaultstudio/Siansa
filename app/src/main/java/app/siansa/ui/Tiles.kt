@@ -200,7 +200,7 @@ fun QuickTile(
 ) {
     // Plain, unless its row has a colour of its own (#1261), in the colours its row's Colours say.
     val chosen = shortcutColours(title, songIds)
-    val paint = LocalShortcutLook.current?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
+    val paint = (LocalShortcutLook.current ?: app.siansa.data.CardLook.AS_HOME.takeIf { CardTrial.on })?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, coverArt, title, look) }
     // With no cover, its square is in its row's colours too, the other way round so it stands off the tile.
     val square = chosen?.let { it.second to it.first } ?: colors
     val style = LocalPictureStyle.current

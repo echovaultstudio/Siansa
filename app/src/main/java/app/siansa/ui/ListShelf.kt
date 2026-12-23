@@ -69,13 +69,16 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
                 flingBehavior = rememberSnapFlingBehavior(state),
             ) {
                 items(panes.size) { i ->
+                    // In a strength being tried, a pane is in its first picture's colour, as every card is.
+                    val lead = panes[i].first().row
+                    val paint = if (CardTrial.on) cardPaint(lead.colors?.let { Color(it.first) to Color(it.second) } ?: tileColors(lead.title), lead.cover, "list-$title-$i") else null
                     Column(
-                        Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).glassPlain(glassCardShape)
+                        Modifier.width(wide).heightIn(min = tall).clip(glassCardShape).then(if (paint != null) Modifier.cardFill(paint, glassCardShape) else Modifier.glassPlain(glassCardShape))
                             .testTag("listPane").padding(horizontal = Space.Medium, vertical = Space.Tight),
                     ) {
                         panes[i].forEachIndexed { at, action ->
-                            if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = MaterialTheme.colorScheme.outlineVariant)
-                            ListLine(action)
+                            if (at > 0) HorizontalDivider(thickness = LINE_RULE, color = paint?.text?.copy(alpha = 0.14f) ?: MaterialTheme.colorScheme.outlineVariant)
+                            ListLine(action, paint)
                         }
                     }
                 }
@@ -86,7 +89,7 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
 
 /** One line of a [ListShelf]: a tap opens it, held it does its other thing or shows its menu, ▶ plays it. */
 @Composable
-private fun ListLine(action: CoverRowAction) {
+private fun ListLine(action: CoverRowAction, paint: CardPaint?) {
     var menu by remember { mutableStateOf(false) }
     val row = action.row
     val held = action.hold ?: if (action.menu.isNotEmpty()) ({ menu = true }) else null
@@ -103,10 +106,10 @@ private fun ListLine(action: CoverRowAction) {
         }
         // Up to Play, whose touch area is the gap between them.
         Column(Modifier.weight(1f).padding(start = Space.Medium)) {
-            Text(row.title, style = lineName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(row.title, style = lineName(), color = paint?.text ?: Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · ")
             if (line.isNotBlank() && LocalCardLines.current) {
-                Text(keepParts(line), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = LINE_WORDS, overflow = TextOverflow.Ellipsis)
+                Text(keepParts(line), style = TextStyles.Small, color = paint?.faint ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = LINE_WORDS, overflow = TextOverflow.Ellipsis)
             }
         }
         action.play?.let { play -> QuietPlay(action.playing, row.title, Modifier.testTag("listLinePlay"), onClick = play) }

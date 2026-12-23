@@ -104,15 +104,40 @@ fun CardPicture(
     round: Boolean = false,
     // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
     own: String? = null,
+    // The colour it's painted in where its row's Colour is the covers' own, when it isn't its picture's (a try-out's).
+    tone: Color? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
+    if (style == PictureStyle.BEATS && CardTrial.on && px > TINY_PICTURE && own != null) {
+        // Siansa Beats' cover in a strength being tried: its pictures without its own name and colour, and the name and
+        // the fade as every other card's.
+        val drawn = BeatsCovers.drawn(own)
+        val main = rememberCoverTones(topCover(covers, cover) ?: drawn)?.main?.takeIf { it != Color.Unspecified } ?: colors.first
+        // Its name in Siansa Beats' own large letters, where Siansa Beats would have written it.
+        val written = (names == true || nameOver) && BeatsCovers.canName(own)
+        val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> TrialName(title, paint) } else content
+        @Composable fun whole(modifier: Modifier) = CardPicture(listOf(drawn), drawn, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
+            if (written) false else names, line, PictureStyle.COVER, songIds, artists, round, null, main, over)
+        if (beatsDiscs(own)) BoxWithConstraints(modifier) {
+            // The discs have their places on a square; a hero's picture is the cover as it is.
+            if (kotlin.math.abs(maxWidth.value - maxHeight.value) > 1f) whole(Modifier.fillMaxSize())
+            else {
+                val paint = (chosenPaint(title, songIds, colors)?.first ?: main).let { PicturePaint.of(it, it) }
+                TrialDiscs(drawn, paint.first, named = names == true || nameOver, px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs")) {
+                    if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
+                    over(paint)
+                }
+            }
+        } else whole(modifier)
+        return
+    }
     if (style == PictureStyle.BEATS) {
         // Its own cover, whole, in the row's colour; without one, as Auto shows it. Where its name goes on it, Siansa
         // Beats writes it when it can (1.4), and nothing here writes it again.
         val written = (names == true || nameOver) && BeatsCovers.canName(own)
         val drawn = own?.let { BeatsCovers.drawn(it, named = written, tiny = px <= TINY_PICTURE, colour = beatsColour(songIds)) }
         CardPicture(if (drawn != null) listOf(drawn) else covers, drawn ?: cover, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
-            if (written) false else names, line, if (drawn != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, if (written) NOTHING_OVER else content)
+            if (written) false else names, line, if (drawn != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, null, if (written) NOTHING_OVER else content)
         return
     }
     val draw = LocalCoverDraw.current
@@ -129,16 +154,17 @@ fun CardPicture(
     // Colour picks one, else the covers it shows; the row's card colour only for a picture with no covers.
     val chosen = chosenPaint(title, songIds, colors)
     val look = LocalCardLook.current
-    val paint = remember(palette, chosen, look, distinct, top, colors, title) {
+    val glow = glowCard
+    val paint = remember(palette, chosen, look, distinct, top, colors, title, tone, glow) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
-        pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
+        if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
             // With Glow a name's fade is the cover's colour lit up, not its deep shade.
-            .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = toBrightness(it.first, playingBrightness(GLOW_CARD))) else it }
+            .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = toBrightness(it.first, playingBrightness(glow))) else it }
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
-    val lights = remember(palette, paint) {
+    val lights = remember(palette, paint, glow) {
         if (palette != app.siansa.data.PictureColours.GLOW) emptyList()
-        else playingLights(CoverTones(paint.first, paint.first, listOf(paint.second)), paint.first, GLOW_CARD)
+        else playingLights(CoverTones(paint.first, paint.first, listOf(paint.second)), paint.first, glow)
     }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
@@ -210,7 +236,7 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
         if (wide < COLOUR_SMALLEST) return@BoxWithConstraints
         val roomy = wide >= COLOUR_MEDIUM
         Column(
-            Modifier.fillMaxWidth().background(nameFade(paint.deep))
+            Modifier.fillMaxWidth().nameFoot(paint, if (roomy) Space.Large else Space.Section)
                 .padding(start = Space.Small, end = Space.Small, top = if (roomy) Space.Large else Space.Section, bottom = Space.Small),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
@@ -237,8 +263,12 @@ internal fun Modifier.meshFill(paint: PicturePaint): Modifier = drawBehind {
 /** Its colours as a glow behind its middle, for a cover to sit on; with the row's Colour on Glow, its three [lights]. */
 private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>): Modifier = drawBehind {
     if (lights.isNotEmpty()) {
-        drawRect(glowGround(lights, GLOW_CARD))
-        drawGlow(lights, GLOW_STILL, GLOW_CARD)
+        drawRect(glowGround(lights, glowCard))
+        drawGlow(lights, GLOW_STILL, glowCard)
+        return@drawBehind
+    }
+    if (CardTrial.on) {
+        drawRect(Brush.linearGradient(trialColours(paint.first).toList()))
         return@drawBehind
     }
     drawRect(paint.deep)
@@ -263,7 +293,7 @@ internal data class PictureFade(private val shade: Color, private val shares: Li
 /** How much of the shade there is [t] of the way down the fade under a name (0 to 1). */
 internal fun nameShade(t: Float): Float = shareAt(NAME_SHADES, t)
 
-private fun shareAt(shares: List<Pair<Float, Float>>, t: Float): Float {
+internal fun shareAt(shares: List<Pair<Float, Float>>, t: Float): Float {
     val next = shares.indexOfFirst { it.first >= t }
     if (next < 0) return shares.last().second
     if (next == 0) return shares.first().second
@@ -343,8 +373,12 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
             val w = size.width
             val h = size.height
             if (lights.isNotEmpty()) {
-                drawRect(glowGround(lights, GLOW_CARD))
-                drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), GLOW_CARD)
+                drawRect(glowGround(lights, glowCard))
+                drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), glowCard)
+                return@drawBehind
+            }
+            if (CardTrial.on) {
+                drawRect(Brush.linearGradient(trialColours(paint.first).toList()))
                 return@drawBehind
             }
             drawRect(lerp(paint.deep, Color.Black, 0.35f))

@@ -111,12 +111,15 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
     val scope = rememberCoroutineScope()
     val data = card.range(range) ?: RangeData(range.id)
     val paint = listenPaint(colour, data.songs?.covers?.firstOrNull())
+    val tried = if (CardTrial.on) trialPaint(data.songs?.covers?.firstOrNull()?.let { rememberHeaderTint(it, "listening-tried") } ?: Color(colour.glow)) else null
     Column(
         Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(LISTEN_CORNER))
-            .background(Brush.verticalGradient(0f to paint.top, 1f to paint.foot))
+            // In a strength being tried it's in its top song's colour, as every card is.
+            .then(if (tried != null) Modifier.cardFill(tried, RoundedCornerShape(LISTEN_CORNER)) else Modifier.background(Brush.verticalGradient(0f to paint.top, 1f to paint.foot)))
             // A soft light in its top right corner, in the colour's own glow.
             .drawBehind {
+                if (tried != null) return@drawBehind
                 val radius = size.width * 0.62f
                 drawCircle(Brush.radialGradient(listOf(paint.glow.copy(alpha = 0.34f), Color.Transparent), Offset(size.width * 0.92f, 0f), radius), radius, Offset(size.width * 0.92f, 0f))
             }

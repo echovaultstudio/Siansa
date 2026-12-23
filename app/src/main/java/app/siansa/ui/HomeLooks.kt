@@ -269,7 +269,7 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Its own deep shade, easing in.
-                    .background(nameFade(paint.deep))
+                    .nameFoot(paint, if (featured) Space.Large else Space.Section)
                     .padding(start = Space.Small, end = Space.Small, top = if (featured) Space.Large else Space.Section, bottom = Space.Small),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {

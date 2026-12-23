@@ -88,6 +88,8 @@ class ControlsPolicyTest {
         "ArtistDiscovery.kt" to 1,
         "BackupScreen.kt" to 2,
         "BeatsMixSettingsScreen.kt" to 1,
+        // Which strength of card colour Home shows: a try-out's switch, only on its own branch.
+        "CardTrial.kt" to 1,
         "ConnectionsHub.kt" to 1,
         "CrossfadeScreen.kt" to 6,
         "DesignLabScreen.kt" to 6,

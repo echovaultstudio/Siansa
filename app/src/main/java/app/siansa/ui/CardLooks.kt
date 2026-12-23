@@ -92,7 +92,7 @@ internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: St
         LocalPictureColours.current == app.siansa.data.PictureColours.GLOW -> glowCardPaint(colors, tones)
         chosen != null -> richCardPaint(chosen.first, chosen.second, glass = false)
         cover == null -> ownCardPaint(colors)
-        canBlur -> richCardPaint(NO_ARTIST_TINT)
+        canBlur && !CardTrial.on -> richCardPaint(NO_ARTIST_TINT)
         else -> richCardPaint(rememberHeaderTint(tones, label))
     }
 }
@@ -105,9 +105,10 @@ internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: St
 @Composable
 internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
     val read = picture?.let { rememberCoverTones(it) }?.takeIf { it.main != Color.Unspecified }
-    return remember(read, own) {
-        val lights = playingLights(read ?: CoverTones(own.first, own.first, listOf(own.second)), own.first, GLOW_CARD)
-        CardPaint(glowGround(lights, GLOW_CARD), null, Color.White, Color.White.copy(alpha = 0.85f), lights, glass = false)
+    val glow = glowCard
+    return remember(read, own, glow) {
+        val lights = playingLights(read ?: CoverTones(own.first, own.first, listOf(own.second)), own.first, glow)
+        CardPaint(glowGround(lights, glow), null, Color.White, Color.White.copy(alpha = 0.85f), lights, glass = false)
     }
 }
 
@@ -120,7 +121,8 @@ internal const val GLOW_CARD = 0.45f
  * A pair too pale for white words is brought to the same style first ([richCardPaint]).
  */
 internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
-    if (wordsDarkOn(colors)) richCardPaint(colors.first, colors.second)
+    if (CardTrial.on) trialPaint(colors.first)
+    else if (wordsDarkOn(colors)) richCardPaint(colors.first, colors.second)
     else CardPaint(colors.first, Brush.linearGradient(listOf(colors.first, colors.second)), Color.White, Color.White.copy(alpha = 0.85f))
 
 /**
@@ -129,6 +131,7 @@ internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
  * there is one colour only), under white words. The same on a light page as on a dark one.
  */
 internal fun richCardPaint(top: Color, foot: Color = top, glass: Boolean = true): CardPaint {
+    if (CardTrial.on) return trialPaint(top, foot, glass)
     val a = richCardColour(top)
     val b = richCardColour(foot, deep = true, turn = if (foot == top) RICH_TURN else 0f)
     return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f), glass = glass)
@@ -234,7 +237,7 @@ fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier {
     // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
     // Glass: the pane's edge and top light over the fill.
-    val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawGlow(paint.lights, GLOW_STILL, GLOW_CARD) }
+    val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawGlow(paint.lights, GLOW_STILL, glowCard) }
     return background(paint.base, shape).then(wash).then(glow).glassEdge(shape)
 }
 
