@@ -25,13 +25,17 @@ object BeatsCovers {
     /**
      * The cover id for a mix's [path], or null when it isn't a mix's cover at Siansa Beats (an older one says none).
      * [named]: whether the mix's name goes on it (its `cover_named`, 1.4); null from an older one, whose covers are only
-     * ever shown as they are.
+     * ever shown as they are. The others are asked for as their pictures alone (`colour=none`, 1.4.3; one before that
+     * answers with its own colour in them), as the card they're on is painted here.
      */
     fun idOf(path: String?, named: Boolean? = null): String? {
         val clean = path?.trim()?.removePrefix("/") ?: return null
         if (!clean.startsWith(PATH) || clean.length == PATH.length || ".." in clean || "://" in clean || '#' in clean) return null
-        return PREFIX + clean + when (named) { null -> ""; true -> NAMED; false -> DRAWN }
+        return PREFIX + if (named == null) clean else clean.with("colour=none") + if (named) NAMED else DRAWN
     }
+
+    /** This path with [more] asked. */
+    private fun String.with(more: String): String = this + (if ('?' in this) "&" else "?") + more
 
     /** Whether the mix's name goes on the cover [id], in Siansa Beats' large letters. */
     fun canName(id: String?): Boolean = handles(id) && id!!.endsWith(NAMED)
@@ -40,11 +44,7 @@ object BeatsCovers {
      * The id of the same cover for a picture shown small: one album, not several. An older Siansa Beats' cover stays as
      * it is. Its colour and the mix's name are the app's own to paint, so neither is ever asked for.
      */
-    fun tiny(id: String): String {
-        if ('#' !in id) return id
-        val path = id.substringBefore('#')
-        return path + (if ('?' in path) "&" else "?") + "tiny=1"
-    }
+    fun tiny(id: String): String = if ('#' !in id) id else id.substringBefore('#').with("tiny=1")
 
     /**
      * Where the picture of [id] is at Siansa Beats' [base], [size] pixels a side or the next size up, without the mix's
@@ -53,7 +53,7 @@ object BeatsCovers {
     fun url(base: String, id: String, size: Int?): String {
         val path = id.removePrefix(PREFIX).substringBefore('#')
         val px = SIZES.firstOrNull { it >= (size ?: 300) } ?: SIZES.last()
-        return base.trimEnd('/') + "/" + path + (if ('?' in path) "&" else "?") + "size=$px&name=0"
+        return base.trimEnd('/') + "/" + path.with("size=$px&name=0")
     }
 
     /** Whether [url] is a mix's cover at Siansa Beats' [base]: the one picture request that carries the app's key. */

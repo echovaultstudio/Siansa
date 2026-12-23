@@ -6,8 +6,8 @@
   last year or all your listening. Your daily mixes are there too. Each one opens as a mix, so it can be pinned to
   Home from its **+**.
 - **A pin on each part of Your Sound** puts it on Home and takes it off again. **Where you're heading** and **Your
-  sound map** show as cards; Daily mixes, Your sides, Then and now, Forgotten favourites and your times, and From your
-  charts as rows of mixes, with any look. All of them can be moved under Arrange Home.
+  sound map** come as cards; Daily mixes, Your sides, Then and now, Forgotten favourites and your times, and From your
+  charts as rows of mixes. All of them can have any look and be moved under Arrange Home.
 - **Whose Your Sound.** With other users shown beside yours, a bar picks whose Your Sound you're looking at.
   Theirs can be pinned to Home too, named as theirs ("Kids' sides").
 - **Without Siansa Beats**, Your Sound has the mixes this phone makes (Your sound, On repeat, Discover for you, Smooth

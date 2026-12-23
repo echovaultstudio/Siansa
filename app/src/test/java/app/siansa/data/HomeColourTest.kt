@@ -18,6 +18,9 @@ class HomeColourTest {
     private fun settings() = SettingsRepository(context)
     private val prefs get() = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** What [section]'s cards are coloured by: its own choice, or Home's. */
+    private fun AppSettings.colourOf(section: HomeSection) = homeRow(section).ownColour ?: homeColour
+
     @Test fun homeStartsInTheCoversColourAtItsStrongest() {
         val s = settings().current
         assertEquals(PictureColours.COVERS, s.homeColour)
@@ -87,7 +90,7 @@ class HomeColourTest {
     }
 
     @Test fun retiredPicturesAndColourSetsAreReadAsTheFirstKept() {
-        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), PictureStyle.entries.filter { it.kept })
+        assertEquals(listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN), PictureStyle.entries.filter { it.kept })
         for (style in PictureStyle.entries) assertEquals("$style", if (style.kept) style else PictureStyle.AUTO, style.now)
         for (set in PictureColours.entries) assertEquals("$set", if (set.kept) set else PictureColours.COVERS, set.now)
     }

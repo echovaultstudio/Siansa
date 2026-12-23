@@ -1,6 +1,7 @@
 package app.siansa.tvapp
 
 import app.siansa.data.AppSettings
+import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.mix.TimeCardList
 import org.junit.Assert.assertEquals
@@ -22,10 +23,15 @@ class TvListeningRowsTest {
         assertTrue(TV_SECTIONS.containsAll(listOf(HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY)))
     }
 
-    @Test fun theirLookIsTheirOwn() {
-        // As on the phone, Your listening and On this day have no look to choose: Arrange Home says only shown or hidden.
-        assertEquals("Shown", rowSummary(HomeSection.ON_THIS_DAY, AppSettings()))
-        assertEquals("Shown · no title", rowSummary(HomeSection.TIME_MACHINE, AppSettings(homeUntitled = setOf(HomeSection.TIME_MACHINE))))
+    @Test fun theirLookIsChosenAsAnyRows() {
+        assertEquals("Shown · Tiles", rowSummary(HomeSection.ON_THIS_DAY, AppSettings()))
+        assertEquals("Shown · Tiles · no title", rowSummary(HomeSection.TIME_MACHINE, AppSettings(homeUntitled = setOf(HomeSection.TIME_MACHINE))))
+        val list = AppSettings(homeLooks = mapOf(HomeSection.ON_THIS_DAY to HomeLook.LIST, HomeSection.TIME_MACHINE to HomeLook.STORIES))
+        assertEquals("Shown · List", rowSummary(HomeSection.ON_THIS_DAY, list))
+        assertEquals(HomeLook.LIST, arranged(TvRow("x", emptyList()), HomeSection.ON_THIS_DAY, list).look)
+        // A look that's the phone's alone is Tiles here.
+        for (look in HomeLook.OFFERED - TV_LOOKS) assertEquals("$look", HomeLook.TILES, tvLook(HomeSection.TIME_MACHINE, look))
+        assertEquals("Shown · Tiles", rowSummary(HomeSection.TIME_MACHINE, list))
     }
 
     @Test fun onThisDaysCardsSayWhatThePhonesSay() {

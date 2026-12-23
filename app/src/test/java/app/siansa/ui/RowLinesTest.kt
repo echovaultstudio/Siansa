@@ -1,0 +1,161 @@
+package app.siansa.ui
+
+import app.siansa.data.CardNames
+import app.siansa.data.HomeLook
+import app.siansa.data.HomeSection
+import app.siansa.data.LookVariant
+import app.siansa.data.PictureColours
+import app.siansa.data.PictureStyle
+import app.siansa.mix.CardRow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Which of a cog's lines are a choice and which the row's card type settles, saying how. The cases are what was measured:
+ * every look drawn with every choice, and the pictures compared.
+ */
+class RowLinesTest {
+    private val mixes = HomeSection.MADE_FOR_YOU
+    private val albums = HomeSection.RECENT
+    private val coloured = HomeSection.RADIOS
+
+    private fun lines(section: HomeSection, look: HomeLook, variant: LookVariant? = null, picture: PictureStyle = PictureStyle.AUTO, names: CardNames = CardNames.AUTO, beats: Boolean = false) =
+        rowLines(RowOf(section, beats = beats), CardRow(look, variant, picture = picture, names = names))
+
+    private fun pictures(section: HomeSection, look: HomeLook = HomeLook.TILES, picture: PictureStyle = PictureStyle.AUTO, beats: Boolean = false) =
+        pictureChoices(RowOf(section, beats = beats), CardRow(look, picture = picture))
+
+    @Test fun anAlbumsListHasItsShowLinesAndItsColourToChoose() {
+        assertEquals(RowLines(layout = "Four to a card", amount = "The first ${app.siansa.mix.CoverRows.ON_HOME}", pictures = "Its cover", names = "Beside the picture"), lines(albums, HomeLook.LIST))
+    }
+
+    @Test fun aTitleEverywhereButOnASlimCard() {
+        // The one slim card is the row itself; Shortcuts has one for each of its own.
+        assertEquals("The card says it", lines(mixes, HomeLook.GRID, LookVariant.WIDE).title)
+        assertNull(lines(HomeSection.QUICK, HomeLook.GRID, LookVariant.WIDE).title)
+        // A hero has the row's name on it, which can be hidden too.
+        for (look in HomeLook.OFFERED) for (v in LookVariant.of(look).ifEmpty { listOf(null) } - LookVariant.WIDE) assertNull("$look $v", lines(mixes, look, v).title)
+    }
+
+    @Test fun descriptionsOnlyWhereACardShowsItsLine() {
+        for (v in LookVariant.of(HomeLook.BANNER)) assertNull(lines(mixes, HomeLook.BANNER, v).descriptions)
+        // Small shortcut tiles have room for a name alone; a slim card has a line.
+        assertNotNull(lines(mixes, HomeLook.GRID, LookVariant.TWO).descriptions)
+        assertNotNull(lines(HomeSection.QUICK, HomeLook.GRID).descriptions)
+        assertNull(lines(mixes, HomeLook.GRID, LookVariant.WIDE).descriptions)
+        assertNotNull(lines(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).descriptions)
+        assertNull(lines(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).descriptions)
+        // A cover with its name written on it by Siansa Beats has no room for a line.
+        assertNotNull(lines(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED, PictureStyle.BEATS, beats = true).descriptions)
+        for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)) assertNull("$look", lines(mixes, look).descriptions)
+    }
+
+    @Test fun aLayoutWhereThereAreSeveral() {
+        val fixed = HomeLook.OFFERED.associateWith { lines(mixes, it).layout }.filterValues { it != null }
+        assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Four to a card"), fixed)
+        // Said only of a type with one way to be laid out, and Tiles has its sizes.
+        for (look in HomeLook.OFFERED - HomeLook.TILES) assertEquals("$look", LookVariant.of(look).isEmpty(), look in fixed)
+    }
+
+    @Test fun howManyWhereItCanBeCounted() {
+        assertEquals("One", lines(mixes, HomeLook.BANNER, LookVariant.HERO).amount)
+        assertEquals("Four", lines(mixes, HomeLook.BANNER, LookVariant.HERO_THREE).amount)
+        assertEquals("Six", lines(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).amount)
+        assertNull(lines(mixes, HomeLook.COVER_GRID, LookVariant.EVEN).amount)
+        assertNull(lines(mixes, HomeLook.GRID, LookVariant.TWO).amount)
+        assertEquals("One card", lines(mixes, HomeLook.GRID, LookVariant.WIDE).amount)
+        // Shortcuts' slim cards are counted as its tiles are.
+        assertNull(lines(HomeSection.QUICK, HomeLook.GRID, LookVariant.WIDE).amount)
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)) assertEquals("$look", "All of them", lines(mixes, look).amount)
+    }
+
+    @Test fun picturesOnlyTheStylesThatChangeTheRow() {
+        val covers = listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)
+        // Mixes: every style, in every type, but the ones that are other rows' (BeatsCoversTest, and On this day's own).
+        for (look in HomeLook.OFFERED) assertEquals("$look", covers, pictures(mixes, look))
+        for (look in HomeLook.OFFERED) assertEquals("$look", covers + PictureStyle.ARTISTS + PictureStyle.PLAIN, pictures(HomeSection.ON_THIS_DAY, look))
+        // An album has one cover and a radio none: nothing to choose, and the line says what they have.
+        for (look in HomeLook.OFFERED) for ((section, says) in mapOf(albums to "Its cover", coloured to "Its colour", HomeSection.BOOKS to "Its cover", HomeSection.ARTIST_RADIOS to "Its photo")) {
+            assertEquals("$section $look", emptyList<PictureStyle>(), pictures(section, look))
+            assertEquals("$section $look", says, lines(section, look).pictures)
+        }
+        for (look in HomeLook.OFFERED) assertNull("$look", lines(mixes, look).pictures)
+        // A retired style chosen before isn't offered again: the row shows Auto.
+        assertFalse(PictureStyle.PILE in pictures(mixes, picture = PictureStyle.PILE))
+    }
+
+    @Test fun namesWhereTheyCanMove() {
+        for (section in listOf(albums, mixes, coloured)) {
+            for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) assertNull("$section $look", lines(section, look).names)
+        }
+        // One featured always has them on the pictures, and a card painted for each thing has them on it.
+        assertEquals("On the card", lines(mixes, HomeLook.COVER_GRID, LookVariant.FEATURED).names)
+        for (look in listOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)) assertEquals("$look", "On the card", lines(mixes, look).names)
+        for (look in listOf(HomeLook.LIST, HomeLook.GRID)) assertEquals("$look", "Beside the picture", lines(mixes, look).names)
+    }
+
+    @Test fun colourOnlyWhereACardShowsOne() {
+        // Covers as they are, with the names under them, show none.
+        for (look in listOf(HomeLook.TILES, HomeLook.COVER_GRID)) assertEquals("$look", "Covers as they are", lines(albums, look).colour)
+        for (cover in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) for (look in listOf(HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.CAROUSEL)) assertNotNull("$look $cover", lines(mixes, look, picture = cover, names = CardNames.UNDER).colour)
+        // Auto sets one cover on the card's colour where a mix's covers don't sit well together, and in a carousel any.
+        for (look in listOf(HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.CAROUSEL)) assertNull("$look", lines(mixes, look, names = CardNames.UNDER).colour)
+        assertNull(lines(albums, HomeLook.CAROUSEL, names = CardNames.UNDER).colour)
+        // A name on a cover stands on the card's colour.
+        for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) assertNull("$look", lines(albums, look, names = CardNames.ON).colour)
+        // So does a cover Siansa Beats drew, no picture at all, and an artist's round photo.
+        for (look in HomeLook.OFFERED) assertNull("$look", lines(mixes, look, picture = PictureStyle.BEATS, beats = true, names = CardNames.UNDER).colour)
+        assertNull(lines(HomeSection.ON_THIS_DAY, HomeLook.TILES, picture = PictureStyle.PLAIN, names = CardNames.UNDER).colour)
+        assertNull(lines(HomeSection.ARTIST_RADIOS, HomeLook.CAROUSEL, picture = PictureStyle.COVER, names = CardNames.UNDER).colour)
+        // Under its name in a tile a photo is as it is.
+        assertNotNull(lines(HomeSection.ON_THIS_DAY, HomeLook.TILES, picture = PictureStyle.ARTISTS, names = CardNames.UNDER).colour)
+        // A radio is all colour, in every type.
+        for (look in HomeLook.OFFERED) assertNull("$look", lines(coloured, look).colour)
+        // The others are cards of their own.
+        for (section in listOf(albums, mixes, HomeSection.QUICK)) {
+            for (look in HomeLook.OFFERED - HomeLook.TILES - HomeLook.CAROUSEL - HomeLook.COVER_GRID) assertNull("$section $look", lines(section, look).colour)
+            assertNull("$section", lines(section, HomeLook.COVER_GRID, LookVariant.FEATURED).colour)
+        }
+    }
+
+    /** Your listening's pages, where you're heading and the sound map: the card says most of it by itself; as any other type they're like the rest. */
+    @Test fun theCardARowComesWithHasItsOwnWords() {
+        for (section in HomeSection.entries.filter { it.ownCard }) {
+            val own = lines(section, HomeLook.BANNER)
+            assertNull("$section", own.title)
+            assertNull("$section: its layout is one of its Hero's", own.layout)
+            assertTrue("$section", listOf(own.descriptions, own.amount, own.names).none { it == null })
+            for (look in HomeLook.OFFERED - HomeLook.BANNER) assertEquals("$section $look", lines(if (section == HomeSection.TIME_MACHINE) albums else mixes, look).copy(pictures = null), lines(section, look).copy(pictures = null))
+        }
+        assertNull(lines(HomeSection.TIME_MACHINE, HomeLook.BANNER).colour)
+        // The map's colours are its sides'.
+        assertEquals("Each side its own", lines(HomeSection.PORTAL_MAP, HomeLook.BANNER).colour)
+        assertEquals("Each side its own", lines(HomeSection.SHOWN_MAP, HomeLook.BANNER).colour)
+        assertNull(lines(HomeSection.PORTAL_HEADING, HomeLook.BANNER).colour)
+    }
+
+    /** What the log says of a change: only what changed, in the cog's own words. */
+    @Test fun aChangeIsSaidInAFewWords() {
+        val was = CardRow(HomeLook.TILES)
+        assertEquals("", rowChanges(albums, was, was))
+        assertEquals("card type Stories, title hidden", rowChanges(albums, was, was.copy(look = HomeLook.STORIES, title = false)))
+        assertEquals("layout With its pages", rowChanges(HomeSection.TIME_MACHINE, was.copy(variant = LookVariant.HERO), was.copy(variant = LookVariant.OWN)))
+        assertEquals("a grid of 2×4, descriptions hidden, colour Mood", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.MOOD)))
+        assertEquals("colour as Home", rowChanges(albums, was.withColour(PictureColours.GLOW), was))
+    }
+
+    /** Mood for a card with no songs (a radio): the mood nearest its own colour. */
+    @Test fun aRadiosMoodIsTheOneNearestItsColour() {
+        fun mood(id: String) = app.siansa.mix.moodRadios.first { it.id == id }.let { r ->
+            moodName(nearestMoodPaint(androidx.compose.ui.graphics.Color(r.colors.first) to androidx.compose.ui.graphics.Color(r.colors.second)))
+        }
+        assertEquals("Relaxed", mood("chill"))
+        assertEquals("Intense", mood("workout"))
+        assertEquals("Party", mood("party"))
+        assertEquals("Sad", mood("melancholy"))
+    }
+}

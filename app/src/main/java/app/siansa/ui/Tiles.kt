@@ -213,9 +213,9 @@ fun QuickTile(
             // Its picture in the row's Pictures (every setting for every card), without its name:
             // the tile says that beside it.
             CardPicture(covers, coverArt, colors ?: tileColors(title), title, Modifier.size(QUICK_TILE_HEIGHT),
-                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), TINY_PICTURE, names = false, style = style, songIds = songIds, own = own)
+                RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), TINY_PICTURE, names = false, style = style, songIds = songIds, own = own, onCard = true)
         } else if (coverArt != null) {
-            Cover(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER))
+            LocalCoverDraw.current(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), null)
         } else {
             Box(
                 Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER),

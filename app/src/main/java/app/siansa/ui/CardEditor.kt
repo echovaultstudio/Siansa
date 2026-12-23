@@ -163,12 +163,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
             // A notice counts songs or albums from the library: not books, a sound or a radio.
             ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
                 // Albums come from the library, and only by rules that albums have. Books and episodes come from
-                // Audiobookshelf, without rules, as a List (issue #782).
+                // Audiobookshelf, without rules (issue #782).
                 change(
                     c.copy(
                         contents = contents,
                         source = if (contents != CardContents.SONGS) CardSource.LIBRARY else c.source,
                         rules = if (contents.fromBooks) emptyList() else c.rules.filter { if (contents == CardContents.ALBUMS) it.field.albums else it.field.songs },
+                        // Another kind of thing comes in its own look: books and episodes as a List, whose lines say how far you are.
+                        row = if (contents.fromBooks != c.contents.fromBooks) null else c.row,
                         look = when {
                             contents.fromBooks -> CardLook.COVER_ROWS
                             c.contents.fromBooks -> CardLook.TILES
