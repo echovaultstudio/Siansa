@@ -41,8 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -76,7 +74,7 @@ fun CardScreen(nav: NavController, id: String) {
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (card as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,

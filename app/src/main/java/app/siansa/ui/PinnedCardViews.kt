@@ -15,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -184,7 +182,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = content.valueOrNull()?.songs,
         error = (card as? Load.Err)?.message ?: (content as? Load.Err)?.message,
         saveAsPlaylist = true,

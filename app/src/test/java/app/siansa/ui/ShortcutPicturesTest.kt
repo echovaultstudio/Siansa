@@ -45,9 +45,9 @@ class ShortcutPicturesTest {
 
     @Test fun siansaBeatsCoverInEveryLayout() {
         val drawn = drawn(PictureStyle.BEATS)
-        val small = setOf<String?>(BeatsCovers.drawn(own, tiny = true, colour = "glow"))
-        assertEquals(small, drawn[null])
-        assertEquals(small, drawn[LookVariant.WIDE])
+        // The artist in its middle, taken out of the cover: the same one at every size.
+        assertEquals(setOf<String?>(own), drawn[null])
+        assertEquals(setOf<String?>(own), drawn[LookVariant.WIDE])
     }
 
     @Test fun itsAlbumsCoverWhenThatIsChosen() {

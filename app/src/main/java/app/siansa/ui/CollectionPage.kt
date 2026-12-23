@@ -79,7 +79,6 @@ import app.siansa.log.AppLog
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -240,7 +239,7 @@ fun CollectionPage(
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
     val dynamicOn = pageSettings.dynamicColours
     val ownColours = remember(coverId, coverColour, color, backdrop, dynamicOn) {
-        if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
+        if (dynamicOn && coverId == null) CoverPaint.play(coverColour ?: color, backdrop) else null
     }
     val playColours = fromCover ?: ownColours
     // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it.
@@ -433,7 +432,7 @@ internal data class DiscBand(val start: Color, val text: Color)
  * black, whichever reads better on the band.
  */
 internal fun discBand(cover: Color, dark: Boolean): DiscBand {
-    val start = if (dark) lerp(cover, Color.Black, 0.6f) else lerp(cover, Color.White, 0.75f)
+    val start = CoverPaint.band(cover, dark)
     val text = if (start.luminance() > 0.3f) Color(0xFF1A1A1A) else Color.White
     return DiscBand(start.copy(alpha = 1f), text)
 }

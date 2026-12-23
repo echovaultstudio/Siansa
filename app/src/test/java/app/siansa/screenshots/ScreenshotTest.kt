@@ -135,6 +135,9 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest(private val scene: Scene, private val dark: Boolean, private val fontScale: Float) {
     @get:Rule val compose = createComposeRule()
 
+    /** Each scene says which covers and moods have been read; none are left from the one before. */
+    @org.junit.Before fun nothingReadYet() { app.siansa.ui.CoverToneStore.clear(); app.siansa.ui.MoodColourStore.clear() }
+
     @Test fun looksAsApproved() {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -610,8 +613,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ShortcutTiles(tiles.take(3), app.siansa.data.LookVariant.WIDE, Modifier.padding(horizontal = Space.Page))
                 }
             },
-            // Shortcut tiles in their row's Colours:
-            // Siansa's set and Mono on tiles, Siansa's on wide cards, and the row's Card colour Soft with Mono.
+            // Shortcut tiles in each Colour, two a row and wide: from the cover (their own colours where they have none),
+            // Glow and Mood.
             Scene("shortcut_colours") {
                 val tiles = listOf(
                     app.siansa.ui.GridTile("s1", "On repeat", null, app.siansa.ui.tileColors("s1"), null, {}, subtitle = "Mix"),
@@ -620,15 +623,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.GridTile("s4", "Night Drive", null, app.siansa.ui.tileColors("s4"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
                 )
                 Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-                    for ((colours, card, variant) in listOf(
-                        Triple(app.siansa.data.PictureColours.SIANSA, null, null),
-                        Triple(app.siansa.data.PictureColours.MONO, null, null),
-                        Triple(app.siansa.data.PictureColours.SIANSA, null, app.siansa.data.LookVariant.WIDE),
-                        Triple(app.siansa.data.PictureColours.MONO, app.siansa.data.CardLook.PLUM, null),
-                    )) {
-                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides colours, app.siansa.ui.LocalShortcutLook provides app.siansa.ui.shortcutLookOf(card, colours)) {
-                            app.siansa.ui.ShortcutTiles(if (variant == null) tiles else tiles.take(2), variant, Modifier.padding(horizontal = Space.Page))
-                        }
+                    for (colour in app.siansa.data.PictureColours.OFFERED) CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides colour) {
+                        app.siansa.ui.ShortcutTiles(tiles, null, Modifier.padding(horizontal = Space.Page))
+                        app.siansa.ui.ShortcutTiles(tiles.takeLast(1), app.siansa.data.LookVariant.WIDE, Modifier.padding(horizontal = Space.Page))
                     }
                 }
             },
@@ -652,13 +649,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // A hero in each Card colour of its row (issue #1351; Your listening's six), top to bottom.
+            // A hero in each Colour (issue #1351), and at half of Home's Intensity.
             Scene("home_hero_card_colours") {
                 val item = app.siansa.ui.HomeItem("h1", "Clear-sky mix", "High-energy music, sung", open = {}, colors = Color(0xFF3A6FB0) to Color(0xFF30206A))
                 Column {
-                    for (look in app.siansa.data.CardLook.forHome) {
-                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardLook provides look) {
-                            app.siansa.ui.HomeLookRow(HomeLook.BANNER, "hero", look.label, listOf(item), play = {})
+                    for ((colour, intensity) in app.siansa.data.PictureColours.OFFERED.map { it to 100 } + (app.siansa.data.PictureColours.COVERS to 50)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides colour, app.siansa.ui.LocalCardStrength provides app.siansa.ui.CardStrength.of(intensity)) {
+                            app.siansa.ui.HomeLookRow(HomeLook.BANNER, "hero", "${colour.label}, $intensity", listOf(item), play = {})
                         }
                     }
                 }
@@ -726,7 +723,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     "pc-sponge" to Color(0xFFF0E070), "pc-maffay" to Color(0xFF151515),
                 )
                 // Their colours as the phone has read them, so the rule has covers' colours to paint with.
-                fakes.forEach { (id, c) -> app.siansa.ui.CoverToneStore.put(id, app.siansa.ui.CoverTones(c, c)) }
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(c, colorFilter = filter) })
@@ -734,7 +731,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val covers = listOf("pc-arne", "pc-arne", "pc-pinocchio", "pc-sponge", "pc-maffay")
                 val songs = covers.mapIndexed { i, c -> app.siansa.data.Song(id = "pc$i", title = "Song $i", albumId = "pc-a$c", coverArt = c) }
                 val mix = app.siansa.data.Mix("pc-mix", "beats-now", "2026-12-10", "Candlelit Cabin Chorus", "", "", songs, 0L, false)
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.MOSS) {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                         // Wrapping, so the card with no covers shows beside them.
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -742,21 +739,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                 Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                                     app.siansa.ui.CardPicture(covers, null, Color(0xFF7A2040) to Color(0xFF402030), "Candlelit Cabin Chorus, Made for Kids",
                                         Modifier.size(104.dp), style = style, showName = true)
-                                    Text("${style.label} · Moss", style = MaterialTheme.typography.labelMedium)
+                                    Text(style.label, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                             Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                                app.siansa.ui.CardPicture(emptyList(), null, Color(0xFF7A2040) to Color(0xFF402030), "No covers: Moss", Modifier.size(104.dp),
+                                app.siansa.ui.CardPicture(emptyList(), null, Color(0xFF7A2040) to Color(0xFF402030), "No covers", Modifier.size(104.dp),
                                     style = app.siansa.data.PictureStyle.GLOW, showName = true)
                                 Text("No covers", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                         // A mix's page: its colour behind its picture, as the page paints it.
                         Box(Modifier.fillMaxWidth().background(app.siansa.ui.mixPageColour(mix, mix.id, drawn = null)).padding(Space.Page), contentAlignment = Alignment.Center) {
-                            androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.DEFAULT) {
-                                app.siansa.ui.CardPicture(covers, null, app.siansa.ui.tileColors(mix.id), mix.title, Modifier.size(160.dp),
-                                    style = app.siansa.data.PictureStyle.CUTOUTS, names = false)
-                            }
+                            app.siansa.ui.CardPicture(covers, null, app.siansa.ui.tileColors(mix.id), mix.title, Modifier.size(160.dp),
+                                style = app.siansa.data.PictureStyle.CUTOUTS, names = false)
                         }
                     }
                 }
@@ -764,6 +759,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // On this day: the day's card new with its ring, a month's covers scattered, a year's two by two.
             Scene("on_this_day") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -784,6 +780,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Spotlight, with its artists.
             Scene("on_this_day_spotlight") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -795,16 +792,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 )
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.SPOTLIGHT, of = app.siansa.ui.MemoryOf.ARTISTS)
                     }
                 }
             },
-            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, mood = true), onDismiss = {}) },
+            Scene("on_this_day_styles_dialog") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.WIDE, onPick = {}, look = app.siansa.ui.MemoryChoices(of = app.siansa.ui.MemoryOf.ARTISTS, colour = app.siansa.data.PictureColours.MOOD), onDismiss = {}) },
             // Its cards switched on and off: two of the four hidden.
             Scene("on_this_day_cards_hidden") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(hidden = setOf("year_ago", "last_year")), onDismiss = {}) },
             // Last month's recap beside the others: its month under it.
             Scene("on_this_day_last_month") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -820,9 +818,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Without Siansa Beats or Koito: the cog says what it needs.
             Scene("on_this_day_needs_beats") { app.siansa.ui.MemoryStyleDialog(app.siansa.ui.MemoryStyle.STORIES, onPick = {}, look = app.siansa.ui.MemoryChoices(history = false), onDismiss = {}) },
-            // With its artists' pictures: round faces, scattered even on the year's card.
+            // With its artists' pictures.
             Scene("on_this_day_artists") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -837,15 +836,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 )
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     Column {
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, of = app.siansa.ui.MemoryOf.ARTISTS, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.STORIES, of = app.siansa.ui.MemoryOf.ARTISTS)
+                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = app.siansa.ui.MemoryStyle.WIDE, of = app.siansa.ui.MemoryOf.ARTISTS)
                     }
                 }
             },
-            // Each style's looks, top to bottom: a
-            // Photo of its albums; of both, coloured by mood; a Collage; a Collage of both.
+            // Each style in each Colour, top to bottom.
             Scene("on_this_day_layouts_stories") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -866,21 +865,22 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.STORIES
-                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
+                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
-                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
-                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
-                        }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
+                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
                         }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
             },
             Scene("on_this_day_layouts_spotlight") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -901,21 +901,22 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.SPOTLIGHT
-                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
+                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
-                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
-                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
-                        }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
+                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
                         }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
             },
             Scene("on_this_day_layouts_wide") {
                 val fakes = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B))
+                coversRead(fakes)
                 val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
                     val c = fakes[id] ?: Color.DarkGray
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
@@ -936,15 +937,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     Column {
                         val st = app.siansa.ui.MemoryStyle.WIDE
-                        // A photo of its albums; colour alone, by mood; a collage; colour alone, as it comes, without Play.
+                        // Its albums; colour alone, by mood; its albums in Glow; colour alone, as it comes, without Play.
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
-                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalMemoryMoodPaint provides { list ->
-                            if (list.kind == app.siansa.mix.TimeListKind.DAY.id) app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A))
-                            else app.siansa.ui.PicturePaint(Color(0xFFFF5A4A), Color(0xFFFF9A5C), Color(0xFF4A1612))
-                        }) {
-                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, mood = true)
+                        app.siansa.ui.MoodColourStore.put(lists[0].songIds, app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.MOOD) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR)
                         }
-                        app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, picture = app.siansa.ui.MemoryPicture.COLLAGE)
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
+                            app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st)
+                        }
                         app.siansa.ui.OnThisDayRow(lists, onPlay = {}, onOpen = {}, style = st, of = app.siansa.ui.MemoryOf.COLOUR, playButton = false)
                     }
                 }
@@ -958,7 +959,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        for (set in app.siansa.data.PictureColours.entries - app.siansa.data.PictureColours.MOOD) {
+                        for (set in app.siansa.data.PictureColours.OFFERED - app.siansa.data.PictureColours.MOOD) {
                             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
                                 Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                                     app.siansa.ui.CardPicture(listOf("b", "a", "c", "d"), null, Color(0xFF6B5E4E) to Color(0xFF3B3328), "Dusty Roads",
@@ -1076,6 +1077,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Home's Your listening card (issues #1341, #1343, #1347): each of its pages, with long names, in some of
             // its colours; a time with nothing; its colours under its cog; and its row in Arrange Home.
             Scene("listening_card") {
+                coversRead(mapOf("a" to Color(0xFF1F6F78)))
                 fun list(kind: String, title: String, tag: String, line: String, n: Int) =
                     app.siansa.mix.TimeCardList(kind, title, tag, line, (1..n).map { "$kind-$it" }, (1..n).map { 60 - it * 7 / 6 }, listOf("a"), year = 2025)
                 fun range(r: app.siansa.mix.ListenRange) = app.siansa.mix.RangeData(r.id, list(r.listKind, "Top songs", "", r.label, 50),
@@ -1092,7 +1094,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.TEAL, actions) } }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.MONTH, actions) } }
             },
             Scene("listening_card_artists") {
                 fun list(kind: String, title: String, tag: String, line: String, n: Int) =
@@ -1111,7 +1113,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = card.ranges.map { it.copy(songs = null) }), app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.PLUM, actions) } }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = card.ranges.map { it.copy(songs = null) }), app.siansa.mix.ListenRange.MONTH, actions) } }
             },
             Scene("listening_card_genres") {
                 fun list(kind: String, title: String, tag: String, line: String, n: Int) =
@@ -1130,7 +1132,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = card.ranges.map { it.copy(songs = null, artists = emptyList()) }), app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.EMBER, actions) } }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = card.ranges.map { it.copy(songs = null, artists = emptyList()) }), app.siansa.mix.ListenRange.MONTH, actions) } }
             },
             Scene("listening_card_back") {
                 fun list(kind: String, title: String, tag: String, line: String, n: Int) =
@@ -1149,7 +1151,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = emptyList()), app.siansa.mix.ListenRange.MONTH, app.siansa.data.ListenColour.INK, actions) } }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card.copy(ranges = emptyList()), app.siansa.mix.ListenRange.MONTH, actions) } }
             },
             Scene("listening_card_nothing") {
                 fun list(kind: String, title: String, tag: String, line: String, n: Int) =
@@ -1168,10 +1170,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     val c = app.siansa.ui.tileColors(id ?: "none")
                     Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c.first, c.second))) })
                 }
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.WEEK, app.siansa.data.ListenColour.MOSS, actions) } }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.WEEK, actions) } }
             },
             Scene("listening_colours") {
-                Column(Modifier.padding(Space.Section)) { app.siansa.ui.ListenColourSwatches(app.siansa.data.ListenColour.PLUM) {} }
+                Column(Modifier.padding(Space.Section)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.GLOW, moodKnown = false) {} }
             },
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
@@ -1187,7 +1189,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("card_cog") {
                 val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
                     row = app.siansa.mix.CardRow(app.siansa.data.HomeLook.CAROUSEL))
-                app.siansa.ui.CardRowSheet(card, app.siansa.data.CardLook.DEFAULT, onChange = {}, onDismiss = {}, onContents = {}, sheet = false, opened = setOf("name"))
+                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, sheet = false, opened = setOf("name"))
             },
             // A row of one thing: one big card, in place of one tile, or a carousel of one.
             Scene("row_of_one") {
@@ -1198,8 +1200,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.LIST, "one-list", "A list of one", one)
                 }
             },
-            // Every row has the same cog (#1261); Shortcuts has a colour. Your cards each a row of their own, by their
-            // names, one hidden.
+            // Every row has the same cog (#1261); Shortcuts and a card have a colour of their own. Your cards each a row of
+            // their own, by their names, one hidden.
             Scene("arrange_home_every_row") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK), app.siansa.data.HomeRow.card("c1"),
@@ -1208,8 +1210,35 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     looks = mapOf(app.siansa.data.HomeSection.MORE_OF_YOU to app.siansa.data.HomeLook.LIST),
-                    cardLooks = mapOf(app.siansa.data.HomeSection.QUICK to app.siansa.data.CardLook.EMBER),
+                    rowColours = mapOf(app.siansa.data.HomeSection.QUICK to app.siansa.data.PictureColours.GLOW), cardColours = mapOf("c1" to app.siansa.data.PictureColours.MOOD),
                 )
+            },
+            // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
+            // rows that have their own.
+            Scene("arrange_home_colour") {
+                val fakes = mapOf("ac-1" to Color(0xFF1F6F78), "ac-2" to Color(0xFFC2185B), "ac-3" to Color(0xFFE8D44D))
+                coversRead(fakes)
+                val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, filter ->
+                    val c = fakes[id] ?: Color.DarkGray
+                    Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.White)), colorFilter = filter) })
+                }
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                    app.siansa.ui.ArrangeHomeSheet(
+                        order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TODAY, app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
+                        hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {},
+                        homeIntensity = 60, rowColours = mapOf(app.siansa.data.HomeSection.RADIOS to app.siansa.data.PictureColours.GLOW),
+                        colourSamples = listOf("Portishead", "An Extraordinarily Long Album Name", "Sunday").mapIndexed { i, t -> app.siansa.ui.ColourSample(t, "ac-${i + 1}") },
+                        colourOpened = true,
+                    )
+                }
+            },
+            // The same part in each colour and at each end of Intensity, with nothing of yours to try it on yet.
+            Scene("home_colour_part") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    for (colour in app.siansa.data.PictureColours.OFFERED) app.siansa.ui.ColourSamples(emptyList(), colour, app.siansa.ui.CardStrength.FULL)
+                    for (intensity in listOf(50, 0)) app.siansa.ui.ColourSamples(emptyList(), app.siansa.data.PictureColours.COVERS, app.siansa.ui.CardStrength.of(intensity))
+                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.MOOD, 0, {}, {}, apart = 1, moodKnown = false, opened = true)
+                }
             },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
             Scene("home_cover_grid") {
@@ -1224,11 +1253,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("cover_grid_size") {
                 Column(Modifier.padding(Space.Page)) { app.siansa.ui.CoverGridSteppers(app.siansa.data.CoverGridSize(3, 2)) {} }
             },
-            // Shortcut tiles in their row's own colour (#1261), a long name among them; plain without one.
+            // Shortcut tiles at Home's Intensity (#1261), a long name among them: all of it, half and none.
             Scene("shortcut_tiles_coloured") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    for (look in listOf(null, app.siansa.data.CardLook.TEAL, app.siansa.data.CardLook.EMBER)) {
-                        androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalShortcutLook provides look) {
+                    for (intensity in listOf(100, 50, 0)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalCardStrength provides app.siansa.ui.CardStrength.of(intensity)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 app.siansa.ui.QuickTile("Liked songs", null, Color(0xFF4B2BD6) to Color(0xFF8FD3C8), {}, Modifier.weight(1f))
                                 app.siansa.ui.QuickTile("Extraordinarily Long Playlist Name", null, null, {}, Modifier.weight(1f))
@@ -1305,24 +1334,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Arrange Home's spacing ("Compact", issue #694).
             Scene("arrange_spacing") { SpacingRow(gap = 1) {} },
-            // The cards' colour (25 Nov: Your listening's six swatches), Plum chosen; and Today's mix in
-            // each colour, as the cog's sheet shows it.
-            Scene("card_looks") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-                    app.siansa.ui.CardLookChooser(app.siansa.data.CardLook.PLUM, app.siansa.data.CardLook.forHome) {}
-                    app.siansa.data.CardLook.forHome.forEach { app.siansa.ui.CardLookSample(it, Modifier.fillMaxWidth(), big = true) }
-                }
-            },
             // A card painted after its own padding, as Today's mix is (the wash sat a padding inside
             // the solid, a grey frame): the colour must reach the rounded edge.
             Scene("card_fill_edge") {
-                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardLook provides app.siansa.data.CardLook.MOSS) {
-                    val paint = app.siansa.ui.cardPaint(Color(0xFFD6338A) to Color(0xFF4A1470))
-                    Box(
-                        Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium)
-                            .clip(RoundedCornerShape(16.dp)).cardFill(paint, RoundedCornerShape(16.dp)),
-                    ) { Text("To the edge", Modifier.padding(Space.Page), color = paint.text) }
-                }
+                val paint = app.siansa.ui.cardPaint(Color(0xFFD6338A) to Color(0xFF4A1470))
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium)
+                        .clip(RoundedCornerShape(16.dp)).cardFill(paint, RoundedCornerShape(16.dp)),
+                ) { Text("To the edge", Modifier.padding(Space.Page), color = paint.text) }
             },
             // A list to rearrange (Nav Bar, Mini Player; issue #701).
             Scene("arrange_list") {
@@ -1768,19 +1787,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.BANNER, titleShown = true, onTitleShown = {},
                     linesShown = false, onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.HERO_THREE,
                     picture = app.siansa.data.PictureStyle.COVER,
-                    pictureColours = app.siansa.data.PictureColours.MOOD, sheet = false)
+                    rowColour = app.siansa.data.PictureColours.MOOD, sheet = false)
             },
             Scene("row_settings_open") {
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.BANNER, titleShown = true, onTitleShown = {},
                     linesShown = false, onPick = {}, onDismiss = {}, variant = app.siansa.data.LookVariant.HERO_THREE,
                     picture = app.siansa.data.PictureStyle.COVER,
-                    pictureColours = app.siansa.data.PictureColours.MOOD, sheet = false, opened = setOf("look", "style", "picture"))
+                    rowColour = app.siansa.data.PictureColours.MOOD, sheet = false, opened = setOf("look", "style", "picture"))
             },
-            // One colour list whatever the card type: Radios as a carousel has every colour, as its
-            // tiles have.
+            // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), cardLook = app.siansa.data.CardLook.AS_HOME, homeCardLook = app.siansa.data.CardLook.EMBER)
+                    onPick = {}, onDismiss = {}, sheet = false, opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
             },
             // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
             // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last
@@ -1788,17 +1806,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("beats_covers") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_LARGE) },
             Scene("beats_covers_small") { BeatsCoversScene(app.siansa.data.CardNames.ON, app.siansa.data.PictureColours.COVERS, BEATS_SMALL) },
             Scene("beats_covers_names_under") { BeatsCoversScene(app.siansa.data.CardNames.UNDER, app.siansa.data.PictureColours.GLOW, listOf(app.siansa.data.HomeLook.CAROUSEL, app.siansa.data.HomeLook.COVER_GRID)) },
-            // Its cog: Names has the two places, Colour the three.
+            // Its cog: Names has the two places, Colour the four.
             Scene("row_settings_beats_covers") {
                 app.siansa.ui.HomeLookDialog(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeLook.CAROUSEL, titleShown = true, onTitleShown = {},
-                    onPick = {}, onDismiss = {}, picture = app.siansa.data.PictureStyle.BEATS, pictureColours = app.siansa.data.PictureColours.GLOW, beats = true,
+                    onPick = {}, onDismiss = {}, picture = app.siansa.data.PictureStyle.BEATS, rowColour = app.siansa.data.PictureColours.GLOW, beats = true,
                     sheet = false, opened = setOf("names", "colour"))
             },
             // Glow on cards: a hero and a radio's tiles in their own colours as soft lights, and shortcut tiles.
             Scene("glow_cards") {
                 val radios = app.siansa.mix.moodRadios.take(3).map { r -> app.siansa.ui.HomeItem(r.id, r.name, "Always playing", colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
-                CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW,
-                    app.siansa.ui.LocalShortcutLook provides app.siansa.ui.shortcutLookOf(null, app.siansa.data.PictureColours.GLOW)) {
+                CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.GLOW) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         HomeLookRow(HomeLook.BANNER, "radios", "Radios", radios, play = {})
                         app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "glow-tiles", "As tiles", radios)
@@ -1806,18 +1823,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // And every card type takes every colour: Radios' tiles in Mood (each the mood nearest its own colour) and in
-            // Siansa's; and painted pictures in a card colour, Ember and Teal.
+            // Radios' tiles in every colour (in Mood each is the mood nearest its own colour), and pictures without a cover.
             Scene("colours_on_every_card") {
                 val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    for (set in listOf(app.siansa.data.PictureColours.MOOD, app.siansa.data.PictureColours.SIANSA)) {
+                    for (set in app.siansa.data.PictureColours.OFFERED) {
                         CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
                             app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.TILES, "radios-${set.id}", set.label, radios)
                         }
                     }
-                    for (look in listOf(app.siansa.data.CardLook.EMBER, app.siansa.data.CardLook.TEAL)) {
-                        CompositionLocalProvider(app.siansa.ui.LocalCardLook provides look, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.AURA) {
+                    for (look in listOf(app.siansa.data.PictureColours.COVERS, app.siansa.data.PictureColours.GLOW)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides look, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.AURA) {
                             Row(Modifier.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 for (name in listOf("Late drive", "Sunday")) {
                                     app.siansa.ui.CardPicture(emptyList(), null, Color(0xFFD6338A) to Color(0xFF4A1470), "$name in ${look.label}", Modifier.size(app.siansa.ui.HOME_TILE))
@@ -1882,7 +1898,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(vertical = Space.Page)) {
                     listOf(Color(0xFFE8E21E), Color(0xFFAD6B41), Color(0xFF808080)).forEach { seed ->
                         val page = app.siansa.ui.pageBackdrop(surface, Color(0xFF3A2A20))
-                        val colours = app.siansa.ui.DynamicAccent.of(seed, page)!!
+                        val colours = app.siansa.ui.CoverPaint.play(seed, page)
                         Box(Modifier.fillMaxWidth().background(page).padding(horizontal = Space.Page)) {
                             app.siansa.ui.WithAccent(colours.controls, colours.onControls) {
                                 app.siansa.ui.ArtistButtons(
@@ -2091,8 +2107,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Color(0xFF6A4744) to Color(0xFFCDC9C7), Color(0xFFE9E1CF) to Color(0xFFF4F1EA), Color(0xFF808080) to Color(0xFF808080),
                         Color(0xFFB8BCC4) to Color(0xFF9A9CA4), Color(0xFF947D72) to Color(0xFF4A3F3A), Color(0xFF7F7F7F) to Color(0xFF1C1C1C),
                     ).forEach { (seed, average) ->
-                        val backdrop = app.siansa.ui.DynamicAccent.backdropOf(average)
-                        val c = app.siansa.ui.DynamicAccent.of(seed, backdrop)
+                        val backdrop = app.siansa.ui.playerBackdrop(average)
+                        val c = app.siansa.ui.CoverPaint.play(seed, backdrop)
                         Row(
                             Modifier.fillMaxWidth().background(backdrop).padding(Space.Medium),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -2670,6 +2686,9 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
     return app.siansa.net.BeatsMixSettings.Settings("max", settings, values, 7)
 }
 
+/** The colours of these covers as the phone has read them: a scene has no server to read them from. */
+private fun coversRead(covers: Map<String, Color>) = covers.forEach { (id, c) -> app.siansa.ui.CoverToneStore.put(id, app.siansa.ui.CoverTones(c, c)) }
+
 private val BEATS_LARGE = listOf(app.siansa.data.HomeLook.BANNER, app.siansa.data.HomeLook.CAROUSEL)
 private val BEATS_SMALL = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.GRID, app.siansa.data.HomeLook.LIST)
 
@@ -2683,15 +2702,16 @@ private fun BeatsCoversScene(names: app.siansa.data.CardNames, colours: app.sian
     val items = mixes.mapIndexed { i, (name, line, _) ->
         app.siansa.ui.HomeItem("m$i", name, line, open = {}, play = {}, mosaic = listOf("c$i"), own = app.siansa.net.BeatsCovers.idOf("api/mixes/cover/$i?user=max&v=1", named = i < 3))
     }
-    // What Siansa Beats would send: the mix's colour, a disc, and the name in large letters when it's asked for.
+    items.forEachIndexed { i, item -> app.siansa.ui.CoverToneStore.put(item.own!!, app.siansa.ui.CoverTones(mixes[i].third, mixes[i].third)) }
+    // What Siansa Beats sends: a group's artists in discs, one in the middle and one in each corner. The app sets them on the
+    // card's own colour and writes the name.
     val draw: app.siansa.ui.CoverDraw = { id, _, modifier, shape, _ ->
         val i = id.orEmpty().substringAfter("cover/").take(1).toIntOrNull()
-        androidx.compose.foundation.layout.BoxWithConstraints(modifier.clip(shape).background(i?.let { mixes[it].third } ?: Color.DarkGray)) {
-            Box(Modifier.size(maxWidth * 0.5f).align(androidx.compose.ui.Alignment.TopCenter).background(Color.White.copy(alpha = if ("glow" in id.orEmpty()) 0.45f else 0.2f), androidx.compose.foundation.shape.CircleShape))
-            if (i != null && "name=1" in id.orEmpty()) androidx.compose.material3.Text(mixes[i].first, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * 0.13f).toSp() }, lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * 0.14f).toSp() },
-                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(maxWidth * 0.06f)) // spacing: exact (part of the picture)
-        }
+        Box(modifier.clip(shape).background(i?.let { mixes[it].third } ?: Color.DarkGray).drawBehind {
+            fun disc(x: Float, y: Float, wide: Float, shade: Float) = drawCircle(Color.White.copy(alpha = shade), size.width * wide / 2, androidx.compose.ui.geometry.Offset(size.width * x, size.width * y))
+            for ((x, y) in listOf(0.095f to 0.215f, 0.905f to 0.215f, 0.095f to 0.80f, 0.905f to 0.80f)) disc(x, y, 0.40f, 0.15f)
+            disc(0.5f, 0.5f, 0.60f, 0.35f)
+        })
     }
     CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw, app.siansa.ui.LocalPictureStyle provides app.siansa.data.PictureStyle.BEATS,
         app.siansa.ui.LocalPictureColours provides colours,

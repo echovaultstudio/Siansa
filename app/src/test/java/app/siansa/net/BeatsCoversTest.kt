@@ -8,6 +8,7 @@ import app.siansa.ui.MixPictures
 import app.siansa.ui.rowOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,28 +52,22 @@ class BeatsCoversTest {
         assertTrue(BeatsCovers.canName(id))
         // As it comes, and on a page: without its name.
         assertEquals("$b/$path&size=300&name=0", BeatsCovers.url(b, id, 300))
-        assertEquals(id, BeatsCovers.drawn(id))
-        val glow = BeatsCovers.drawn(id, named = true, colour = "glow")
-        assertEquals("$b/$path&name=1&colour=glow&size=640", BeatsCovers.url(b, glow, 640))
-        val small = BeatsCovers.drawn(id, tiny = true, colour = "ff6b35-112233")
-        assertEquals("$b/$path&tiny=1&colour=ff6b35-112233&size=300&name=0", BeatsCovers.url(b, small, 150))
-        assertEquals("$b/api/mixes/cover/k?name=1&size=300", BeatsCovers.url(b, BeatsCovers.drawn(BeatsCovers.idOf("api/mixes/cover/k", named = true)!!, named = true), 300))
-        // Each is a cover of its own to the cover cache, and still Siansa Beats'.
-        assertEquals(3, setOf(id, glow, small).size)
-        assertTrue(BeatsCovers.handles(glow))
+        // Small: one album. Its colour and name are the app's to paint, so neither is asked for.
+        val small = BeatsCovers.tiny(id)
+        assertEquals("$b/$path&tiny=1&size=300&name=0", BeatsCovers.url(b, small, 150))
+        assertEquals("$b/api/mixes/cover/k?tiny=1&size=300&name=0", BeatsCovers.url(b, BeatsCovers.tiny(BeatsCovers.idOf("api/mixes/cover/k", named = true)!!), 300))
+        // A cover of its own to the cover cache, and still Siansa Beats'.
+        assertNotEquals(id, small)
+        assertTrue(BeatsCovers.handles(small))
     }
 
     @Test fun aNameItCantWriteAndAnOlderSiansaBeats() {
-        // Letters its font hasn't: in colour, never with the name.
         val other = BeatsCovers.idOf(path, named = false)!!
         assertFalse(BeatsCovers.canName(other))
-        assertEquals(other, BeatsCovers.drawn(other, named = true))
-        assertTrue("colour=glow" in BeatsCovers.drawn(other, named = true, colour = "glow"))
-        assertFalse("name=1" in BeatsCovers.drawn(other, named = true, colour = "glow"))
         // Before 1.4: only ever as it is.
         val old = BeatsCovers.idOf(path)!!
         assertFalse(BeatsCovers.canName(old))
-        assertEquals(old, BeatsCovers.drawn(old, named = true, tiny = true, colour = "glow"))
+        assertEquals(old, BeatsCovers.tiny(old))
         assertNull(BeatsCovers.idOf("$path#named"))
     }
 

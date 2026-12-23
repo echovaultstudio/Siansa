@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,7 +144,7 @@ fun LikedScreen(nav: NavController) {
     CollectionPage(
         nav = nav,
         title = "Liked songs",
-        color = lerp(heart.first, Color.Black, 0.2f),
+        color = CoverPaint.page(heart.first),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->

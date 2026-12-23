@@ -91,13 +91,7 @@ class OnThisDayTest {
         assertEquals(OnThisDay.Pictures(listOf("al-1"), round = false), OnThisDay.pictures(month.copy(covers = listOf("al-1")), artists = true))
     }
 
-    /** Its pictures' layouts: Collage as it comes. */
-    @Test fun itsPicturesAreAPhotoOrACollage() {
-        assertEquals(listOf("Photo", "Collage"), MemoryPicture.entries.map { it.label })
-        // The five there were for a day: Top one is Photo, the rest a collage; Photo as it comes.
-        assertEquals(MemoryPicture.PHOTO, MemoryPicture.of("one"))
-        assertEquals(listOf(MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE, MemoryPicture.COLLAGE), listOf("collage", "grid", "fan", "own").map { MemoryPicture.of(it) })
-        assertEquals(MemoryPicture.PHOTO, MemoryPicture.of(null))
+    @Test fun itShowsAlbumsArtistsOrColourAlone() {
         assertEquals(listOf("Albums", "Artists", "Colour"), MemoryOf.entries.map { it.label })
         // Both, there for an afternoon, is Artists.
         assertEquals(MemoryOf.ARTISTS, MemoryOf.of("both"))

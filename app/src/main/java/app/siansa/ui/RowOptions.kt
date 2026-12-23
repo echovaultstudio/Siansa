@@ -37,13 +37,9 @@ data class RowOptions(
     /** The picture styles that change the row; empty: Pictures isn't offered. */
     val pictures: List<PictureStyle>,
     val names: Boolean,
-    /** The card colours (From the cover). */
-    val cardColours: Boolean,
-    /** The sets each card takes its colours from (Glow, Mood). */
-    val colourSets: Boolean,
-) {
-    val colour: Boolean get() = cardColours || colourSets
-}
+    /** Whether its cards show a colour, so there's one to choose. */
+    val colour: Boolean,
+)
 
 /** The styles that are a picture of the covers as they are: the row's colour sets don't touch them. */
 private val PLAIN_STYLES = setOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)
@@ -88,15 +84,14 @@ fun rowOptions(section: HomeSection, look: HomeLook, variant: LookVariant?, chos
         featured -> false
         else -> look == HomeLook.TILES || look == HomeLook.COVER_GRID || carousel
     }
-    val cardColours = hero || shortcuts || (kind == RowKind.COLOURED && look == HomeLook.TILES)
     val painted = picture !in PLAIN_STYLES || chosen !in PLAIN_STYLES
-    val colourSets = when {
+    val colour = when {
         // Artist radios' round photos stand on the colour whatever their picture.
         carousel -> kind == RowKind.COLOURED || section == HomeSection.ARTIST_RADIOS || placed == CardNames.ON || (picture != PictureStyle.MOSAIC && picture != PictureStyle.COVER)
-        hero || shortcuts || featured -> true
-        kind == RowKind.COLOURED -> look == HomeLook.LIST || look == HomeLook.COVER_GRID
-        // A painted picture (Aura, Poster…) takes the set's colours; a mosaic or a cover is as it is.
-        else -> pictures.isNotEmpty() && painted
+        // The card itself is painted: a hero, a shortcut, a list's pane, a radio's tile.
+        hero || shortcuts || featured || look == HomeLook.LIST || kind == RowKind.COLOURED -> true
+        // A cover as it is has only the fade under a name on it; a picture Siansa Beats drew stands on the colour.
+        else -> placed == CardNames.ON || (pictures.isNotEmpty() && painted)
     }
-    return RowOptions(title, descriptions, pictures, names, cardColours, colourSets)
+    return RowOptions(title, descriptions, pictures, names, colour)
 }

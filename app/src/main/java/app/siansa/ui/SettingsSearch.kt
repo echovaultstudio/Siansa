@@ -96,7 +96,7 @@ object SettingsIndex {
         SettingEntry("Status bar", "Colours", "settings/themes", "status-bar", "phone's top bar clock battery see-through black hidden full screen"),
         SettingEntry("Animated covers", "Player", "settings/now-playing", "animated-covers", "gif webp moving"),
         SettingEntry("Design lab", "Design lab", "settings/design-lab", words = "look visual customise theme interface appearance"),
-        SettingEntry("Glass and text", "Design lab", "settings/design-lab/glass", "lab-glass", "glass blur strength corners round edge outline sliders font letters rubik nunito geologica manrope poppins original"),
+        SettingEntry("Glass and text", "Design lab", "settings/design-lab/glass", "lab-glass", "glass corners round edge outline sliders font letters rubik nunito geologica manrope poppins original"),
         SettingEntry("Surfaces", "Design lab", "settings/design-lab/glass", "lab-surfaces", "glass solid boxes tiles pills chips filters release types notices cards"),
         SettingEntry("Page tops", "Design lab", "settings/design-lab/glass", "lab-page-tops", "colour top of page playing song theme none wash library search settings"),
         SettingEntry("Now playing background", "Design lab", "settings/design-lab/now-playing", "lab-background", "blur gradient glow animated reflection intensity behind player cover"),

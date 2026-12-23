@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.data.moodKnown
 import app.siansa.net.wordsReady
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Radio
@@ -267,7 +268,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 EditorHeading("On Home")
                 val r = c.homeRow
                 ValueLine("Look", rowSummary(r.look, r.picture), false, "cardLookLine") { looking = true }
-                if (looking) CardRowSheet(c, graph.settings.current.homeCardLook, onChange = { change(it) }, onDismiss = { looking = false })
+                if (looking) CardRowSheet(c, graph.settings.current.homeColour, onChange = { change(it) }, onDismiss = { looking = false }, moodKnown = graph.settings.current.moodKnown)
             }
 
             problem?.let { ErrorText(it, Modifier.testTag("cardProblem")) }

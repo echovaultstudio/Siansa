@@ -59,10 +59,6 @@ class HomeLookTest {
         assertEquals(setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU), app.siansa.ui.beatsRows(true).keys)
     }
 
-    @Test fun shortcutTilesArePlainAsHomeEveryOtherRowTakesHomesColour() {
-        assertEquals(mapOf(HomeSection.CARDS to CardLook.MOSS, HomeSection.QUICK to CardLook.COVER), CardLook.parse("cards:moss,quick:cover"))
-    }
-
     @Test fun anyRowCanBeACarousel() {
         // Every look for every row, the carousel too.
         val looks = mapOf(HomeSection.RECENT to HomeLook.CAROUSEL, HomeSection.CAROUSEL to HomeLook.CAROUSEL)

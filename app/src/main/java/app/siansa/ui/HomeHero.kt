@@ -38,7 +38,7 @@ import app.siansa.data.HomeLook
  * and on the fade stand [title] (the row's name) in small capitals, the item's name and line, and Play. [under] are the
  * row's next things, each on a line of its own with its name and line in full and a quiet Play.
  *
- * An artist's photo stays round, whole above the words. The card is glass over the picture, or in the row's Colour. Its name stands on the card, so no picture here has one
+ * An artist's photo stays round, whole above the words. The card is in its picture's colour, as its Colour says. Its name stands on the card, so no picture here has one
  * written on it. [title] opens the whole row when [openAll] does; [extra] is one more button beside Play (Today's
  * mix's Make a new mix).
  */
@@ -53,8 +53,8 @@ internal fun HomeHero(
     openAll: (() -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
 ) {
-    val cover = beatsCover(item.own, item.songIds) ?: topCover(item.mosaic, item.coverArt)
-    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
+    val cover = beatsCover(item.own) ?: topCover(item.mosaic, item.coverArt)
+    val paint = cardPaint(item.colors, cover, item.songIds)
     val shape = glassCardShape
     val words = paint.text
     Box(
@@ -66,7 +66,6 @@ internal fun HomeHero(
             .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
             .testTag("homeHero"),
     ) {
-        if (paint.glass) GlassBackdrop(cover)
         if (cover != null) { if (item.round) HeroPhoto(cover) else HeroPicture(item) }
         CompositionLocalProvider(LocalContentColor provides words) {
             Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {
@@ -105,15 +104,18 @@ internal fun HomeHero(
 private fun HeroPicture(item: HomeItem) {
     CardPicture(
         item.mosaic, item.coverArt, item.colors, item.title,
-        Modifier.fillMaxWidth().height(HERO_PICTURE).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-            drawContent()
-            drawRect(HERO_SHADE)
-            drawRect(HERO_FADE, blendMode = BlendMode.DstIn)
-        }.testTag("homeHeroPicture"),
+        Modifier.fillMaxWidth().height(HERO_PICTURE).heroFade().testTag("homeHeroPicture"),
         RectangleShape, LARGE_COVER, names = false,
         style = plainStyle(item.own),
         songIds = item.songIds, artists = item.artists, own = item.own,
     )
+}
+
+/** A hero's fade on the picture it's put on: darker on the way down, then out into the card. */
+internal fun Modifier.heroFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    drawRect(HERO_SHADE)
+    drawRect(HERO_FADE, blendMode = BlendMode.DstIn)
 }
 
 /** An artist's photo on a hero: round, as everywhere, and whole above the words, on the card itself. */
@@ -162,5 +164,7 @@ private val HERO_KICKER = 1.3.sp // text: exact (letters set apart)
 private const val HERO_RULE = 0.14f
 private val PROGRESS_LINE = 4.dp
 
-private val HERO_SHADE = PictureFade(Color.Black, listOf(0f to 0f, 0.3f to 0f, 0.72f to 0.42f, 1f to 0.42f))
-private val HERO_FADE = PictureFade(Color.Black, listOf(0f to 1f, 0.36f to 1f, 0.5f to 0.72f, 0.64f to 0.34f, 0.78f to 0.12f, 0.92f to 0.03f, 1f to 0f))
+internal val HERO_SHADE_SHARES = listOf(0f to 0f, 0.3f to 0f, 0.72f to 0.42f, 1f to 0.42f)
+internal val HERO_FADE_SHARES = listOf(0f to 1f, 0.36f to 1f, 0.5f to 0.72f, 0.64f to 0.34f, 0.78f to 0.12f, 0.92f to 0.03f, 1f to 0f)
+private val HERO_SHADE = PictureFade(Color.Black, HERO_SHADE_SHARES)
+private val HERO_FADE = PictureFade(Color.Black, HERO_FADE_SHARES)

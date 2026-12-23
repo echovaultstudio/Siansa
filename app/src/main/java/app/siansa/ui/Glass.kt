@@ -172,19 +172,6 @@ fun Modifier.glassEdge(shape: Shape): Modifier {
 @Composable
 fun Modifier.glassPlain(shape: Shape): Modifier = background(MaterialTheme.colorScheme.surfaceContainerHigh, shape).glassEdge(shape)
 
-/**
- * The picture [coverId] behind a large card's content (Today's mix, a hero, a book), blurred and dimmed: the first
- * thing in the card's box. Nothing where there's no picture or no blur (before Android 12): the card's own fill shows.
- */
-@Composable
-fun BoxScope.GlassBackdrop(coverId: String?) {
-    if (coverId == null || !canBlur) return
-    val look = LocalGlassLook.current
-    LocalCoverDraw.current(coverId, GLASS_COVER_PX, Modifier.matchParentSize().graphicsLayer { scaleX = BEHIND_SCALE; scaleY = BEHIND_SCALE }.blur(look.blurDp.dp), RectangleShape, null)
-    // Dimmed dark on a light page too: a card's words are white on both.
-    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = look.dim)))
-}
-
 /** The picture behind a pane is asked for this small: it's only ever seen blurred. */
 private const val GLASS_COVER_PX = 64
 
@@ -454,7 +441,7 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
 }
 
 /** What a glow's three [lights] lie on: the first of them, much darker. */
-internal fun glowGround(lights: List<Color>, amount: Float): Color = toBrightness(lights[0], playingBrightness(amount) * GLOW_GROUND)
+internal fun glowGround(lights: List<Color>, amount: Float): Color = CoverPaint.asBrightAs(lights[0], playingBrightness(amount) * GLOW_GROUND)
 
 /** The three [lights] of a glow, soft and running together: where they are at [drift] (0 to 1), as wide as [amount] says. */
 internal fun DrawScope.drawGlow(lights: List<Color>, drift: Float, amount: Float) {
@@ -470,59 +457,45 @@ internal fun DrawScope.drawGlow(lights: List<Color>, drift: Float, amount: Float
 }
 
 /**
+ * The three colours of a glow: [main] and two [others]. Those it lacks are made from its main one: turned in hue, or for a
+ * grey the same grey again.
+ */
+private fun glowColours(main: Color, others: List<Color>): List<Color> {
+    fun made(by: Double): Color = if (CoverPaint.isGrey(main)) main else CoverPaint.turned(main, by)
+    return listOf(main, others.getOrNull(0) ?: made(GLOW_HUE), others.getOrNull(1) ?: made(-GLOW_HUE))
+}
+
+/** The three lights of a glowing card in [strength]: as bright and as full of colour as every other card, a grey's in three shades. */
+internal fun cardLights(main: Color, others: List<Color>, strength: CardStrength): List<Color> {
+    val shares = if (CoverPaint.isGrey(main)) GREY_LIGHTS else listOf(1.0, 1.0, 1.0)
+    return glowColours(main, others).mapIndexed { i, c -> CoverPaint.cardLight(c, strength, shares[i]) }
+}
+
+/** What a glowing card's [lights] lie on: the deep end of the first of them. */
+internal fun cardGround(lights: List<Color>, strength: CardStrength): Color = CoverPaint.card(lights[0], strength = strength).second
+
+/** How far a card's lights reach, of now playing's range. */
+internal const val CARD_GLOW = 0.44f
+private val GREY_LIGHTS = listOf(0.82, 1.0, 0.63)
+
+/**
  * The three lights of now playing's background at [amount]: the cover's main colour and its two others, each at the
  * brightness [amount] asks for and stronger in colour as it rises. A cover with fewer colours gets the missing ones
  * from its main one: turned in hue, or for a grey cover a step lighter and a step darker.
  */
 internal fun playingLights(tones: CoverTones?, tint: Color, amount: Float): List<Color> {
-    val main = tones?.main?.takeIf { it != Color.Unspecified } ?: tint.copy(alpha = 1f)
-    val others = tones?.others.orEmpty()
-    val (hue, saturation, lightness) = hslOf(main)
-    val grey = saturation < PLAYING_GREY
-    fun made(i: Int): Color =
-        if (grey) Color.hsl(hue, saturation, (lightness + if (i == 0) 0.22f else -0.18f).coerceIn(0.12f, 0.9f))
-        else Color.hsl((hue + if (i == 0) GLOW_HUE else -GLOW_HUE).mod(360f), saturation, lightness)
-    val three = listOf(main, others.getOrNull(0) ?: made(0), others.getOrNull(1) ?: made(1))
+    val three = glowColours(tones?.main?.takeIf { it != Color.Unspecified } ?: tint.copy(alpha = 1f), tones?.others.orEmpty())
+    val grey = CoverPaint.isGrey(three[0])
     val bright = playingBrightness(amount)
     // A grey cover's lights differ in brightness alone: its lightest is as bright as a colour would be, the other two
     // steps under it. None is ever brighter than the amount asks for, so words read on all of them.
     val steps = if (grey) listOf(0.68f, 1f, 0.42f) else listOf(1f, 1f, 1f)
-    return three.mapIndexed { i, c -> toBrightness(richer(c, amount), bright * steps[i]) }
+    val chroma = LIGHT_CHROMA_LEAST + (LIGHT_CHROMA_MOST - LIGHT_CHROMA_LEAST) * amount
+    return three.mapIndexed { i, c -> CoverPaint.light(c, bright * steps[i], chroma) }
 }
 
 /** How bright now playing's background is at [amount], as the eye sees it (0 black, 1 white). */
 internal fun playingBrightness(amount: Float): Float = PLAYING_BRIGHT_LEAST + (PLAYING_BRIGHT_MOST - PLAYING_BRIGHT_LEAST) * amount.coerceIn(0f, 1f)
-
-/** [c] with more colour in it as [amount] rises; a grey stays a grey. */
-internal fun richer(c: Color, amount: Float): Color {
-    val (hue, saturation, lightness) = hslOf(c)
-    if (saturation < PLAYING_GREY) return c
-    return Color.hsl(hue, (saturation * (0.85f + 0.75f * amount)).coerceIn(0f, 1f), lightness)
-}
-
-/**
- * [c] made as bright as [target] (the eye's brightness, 0 to 1), its hue kept: darkened by scaling, or lightened by
- * scaling and then, when a channel is full, by mixing in white. Black has no hue to keep and becomes a grey.
- */
-internal fun toBrightness(c: Color, target: Float): Color {
-    fun lin(v: Float): Float = if (v <= 0.04045f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
-    fun srgb(v: Float): Float = (if (v <= 0.0031308f) v * 12.92f else 1.055f * Math.pow(v.toDouble(), 1 / 2.4).toFloat() - 0.055f).coerceIn(0f, 1f)
-    val r = lin(c.red); val g = lin(c.green); val b = lin(c.blue)
-    val now = 0.2126f * r + 0.7152f * g + 0.0722f * b
-    val want = target.coerceIn(0f, 1f)
-    if (now < 0.0005f) return srgb(want).let { Color(it, it, it) }
-    val k = want / now
-    var nr = r * k; var ng = g * k; var nb = b * k
-    val top = maxOf(nr, ng, nb)
-    if (top > 1f) {
-        // Full in a channel: the rest of the way is white mixed in.
-        nr /= top; ng /= top; nb /= top
-        val at = 0.2126f * nr + 0.7152f * ng + 0.0722f * nb
-        val white = ((want - at) / (1f - at)).coerceIn(0f, 1f)
-        nr += (1f - nr) * white; ng += (1f - ng) * white; nb += (1f - nb) * white
-    }
-    return Color(srgb(nr), srgb(ng), srgb(nb))
-}
 
 /** A colour's brightness as the eye sees it, 0 to 1, with the screen's curve taken out. */
 internal fun brightnessOf(c: Color): Float {
@@ -548,8 +521,9 @@ internal fun blurShade(average: Color?, amount: Float, sharp: Boolean = false): 
 // The eye's brightness of the background: under 0.183 white words have 4.5 to 1, which the middle (0.18) keeps.
 private const val PLAYING_BRIGHT_LEAST = 0.07f
 private const val PLAYING_BRIGHT_MOST = 0.29f
-private const val PLAYING_GREY = 0.12f
-private const val GLOW_HUE = 38f
+private const val LIGHT_CHROMA_LEAST = 24.0
+private const val LIGHT_CHROMA_MOST = 64.0
+private const val GLOW_HUE = 38.0
 private const val GLOW_TURN_MS = 14_000
 private const val GLOW_GROUND = 0.3f
 private const val GLOW_REACH_LEAST = 0.5f

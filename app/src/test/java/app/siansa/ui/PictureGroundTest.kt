@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import app.siansa.data.Mix
 import app.siansa.data.Song
 import org.junit.Assert.assertEquals
@@ -17,32 +16,30 @@ class PictureGroundTest {
     private val blue = Color(0xFF2F6FB0)
     private val tones = mapOf("arne" to green, "pinocchio" to blue, "black" to Color(0xFF101010))
     private val tone: (String) -> Color? = { tones[it] }
-    private val moss = PicturePaint(Color(0xFF6B8E23), Color(0xFF8FBC4F), Color(0xFF2F3F10))
     private val own = Color(0xFF7A2040) to Color(0xFF402030)
 
-    @Test fun aPictureOfCoversIsPaintedInTheCoversColoursNotTheCardColour() {
-        val paint = pictureGround(chosen = null, look = moss, top = "arne", distinct = listOf("arne", "pinocchio"), fallback = own, tone = tone)
+    @Test fun aPictureOfCoversIsPaintedInTheCoversColours() {
+        val paint = pictureGround(chosen = null, top = "arne", distinct = listOf("arne", "pinocchio"), fallback = own, tone = tone)
         assertEquals(PicturePaint.of(green, blue), paint)
-        assertNotEquals(moss, paint)
     }
 
-    @Test fun theCardColourPaintsOnlyAPictureWithNoCovers() {
-        assertEquals(moss, pictureGround(chosen = null, look = moss, top = null, distinct = emptyList(), fallback = own, tone = tone))
+    @Test fun withNoCoversItsTheCardsOwn() {
+        assertEquals(PicturePaint.of(own.first, own.second), pictureGround(chosen = null, top = null, distinct = emptyList(), fallback = own, tone = tone))
     }
 
-    @Test fun aSetOrMoodsTheRowPicksWin() {
+    @Test fun theMoodsWinWhenTheyreItsColour() {
         val mood = PicturePaint(Color.Red, Color.Yellow, Color.Black)
-        assertEquals(mood, pictureGround(chosen = mood, look = moss, top = "arne", distinct = listOf("arne"), fallback = own, tone = tone))
+        assertEquals(mood, pictureGround(chosen = mood, top = "arne", distinct = listOf("arne"), fallback = own, tone = tone))
     }
 
     @Test fun withOneColourAmongTheCoversTheSecondIsAShadeOfItNotTheCardsOwn() {
         val (first, second) = pictureColors("arne", listOf("arne"), own, tone)
         assertEquals(green, first)
-        assertEquals(lerp(green, Color.Black, 0.4f), second)
+        assertEquals(CoverPaint.deeper(green), second)
     }
 
     @Test fun coversWhoseColoursArentReadYetFallBackToTheCardsOwn() {
-        assertEquals(PicturePaint.of(own.first, own.second), pictureGround(null, null, "unknown", listOf("unknown"), own, tone))
+        assertEquals(PicturePaint.of(own.first, own.second), pictureGround(null, "unknown", listOf("unknown"), own, tone))
     }
 
     private val kids = listOf(
@@ -55,8 +52,8 @@ class PictureGroundTest {
         // Two covers, green then blue: the page is the first cover's green as the picture paints it (made bright
         // enough), darkened as a page is, whatever colour the mix's id makes (Gitar's review of #1673).
         val green = PicturePaint.of(this.green, blue).first
-        assertEquals(lerp(green, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
-        assertNotEquals(lerp(tileColors(mix.selectorId).first, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
+        assertEquals(CoverPaint.page(green), mixPageColour(mix, mix.id, drawn = null, tone = tone))
+        assertNotEquals(CoverPaint.page(tileColors(mix.selectorId).first), mixPageColour(mix, mix.id, drawn = null, tone = tone))
     }
 
     @Test fun aMixsMosaicPageTakesTheCoversTheMosaicShows() {
@@ -68,7 +65,7 @@ class PictureGroundTest {
         // A cover the mosaic doesn't show never sets the page's colour.
         val tones5 = mapOf("c5" to Color.Red)
         val idColours = tileColors("m1")
-        assertEquals(lerp(PicturePaint.of(idColours.first, idColours.second).first, Color.Black, 0.25f), mixPageColour(mix.copy(songs = six), "m1", null, mosaic = true, tone = { tones5[it] }))
+        assertEquals(CoverPaint.page(PicturePaint.of(idColours.first, idColours.second).first), mixPageColour(mix.copy(songs = six), "m1", null, mosaic = true, tone = { tones5[it] }))
     }
 
     @Test fun aMixsPageShowingTheCoverSiansaBeatsDrewTakesThatCoversColour() {

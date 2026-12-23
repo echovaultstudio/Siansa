@@ -61,7 +61,10 @@ class TvActivity : ComponentActivity() {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
             // The user's colours, always dark: a TV is watched in a dim room.
             val choice = themeChoiceOf(settings).copy(mode = ThemeMode.DARK)
-            CompositionLocalProvider(LocalGraph provides graph) {
+            CompositionLocalProvider(
+                LocalGraph provides graph,
+                app.siansa.ui.LocalCoverReader provides { id -> app.siansa.ui.CoverToneStore.read(applicationContext, graph, id) },
+            ) {
                 SiansaTheme(choice) {
                     TvSurface { TvRoot(searches) }
                 }

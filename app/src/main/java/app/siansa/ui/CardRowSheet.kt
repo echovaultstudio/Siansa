@@ -14,9 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
-import app.siansa.data.CardLook
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureColours
 import app.siansa.mix.CardRow
 import app.siansa.mix.CardSource
 import app.siansa.mix.PinnedCard
@@ -37,9 +37,10 @@ internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource
 @Composable
 internal fun CardRowSheet(
     card: PinnedCard,
-    homeCardLook: CardLook,
+    homeColour: PictureColours,
     onChange: (PinnedCard) -> Unit,
     onDismiss: () -> Unit,
+    moodKnown: Boolean = true,
     onContents: (() -> Unit)? = null,
     sheet: Boolean = true,
     opened: Set<String> = emptySet(),
@@ -60,9 +61,7 @@ internal fun CardRowSheet(
         coverGrid = r.coverGrid.onPhone, onCoverGrid = { g -> row { it.copy(columns = g.columns, rows = g.rows) } },
         variant = r.variant, onVariant = { v -> row { it.copy(variant = v) } },
         picture = r.picture, onPicture = { p -> row { it.copy(picture = p) } },
-        pictureColours = r.pictureColours, onPictureColours = { p -> row { it.copy(pictureColours = p) } },
-        cardLook = CardLook.entries.firstOrNull { it.name == r.colour } ?: CardLook.AS_HOME, homeCardLook = homeCardLook,
-        onCardLook = { look -> row { it.copy(colour = if (look == CardLook.AS_HOME) "" else look.name) } },
+        rowColour = r.ownColour, homeColour = homeColour, onRowColour = { own -> row { it.withColour(own) } }, moodKnown = moodKnown,
         names = r.names, onNames = { n -> row { it.copy(names = n) } },
         crateSize = r.size, onCrateSize = { size -> row { it.copy(size = size) } },
         onHome = c.shown, onOnHome = { set(c.copy(shown = it)) },

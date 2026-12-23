@@ -196,7 +196,7 @@ internal fun MixMosaicTile(given: CrateRecord) {
         val names = LocalCardNames.current
         // Siansa Beats writes the name on its own cover: only the line goes under it then.
         val written = names == app.siansa.data.CardNames.ON && beatsNames(record.own)
-        CardPicture(record.covers, null, colors, record.name, square.saysName(record.name, written), own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
+        CardPicture(record.covers, null, colors, record.name, square, own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
             artists = remember(record.songs) { artistLine(record.songs) },
             names = namesOnPicture(), line = if (LocalCardLines.current) record.caption else "")
         // Under it, two lines each (genres were cut off); on it, when the row's Names says so.
