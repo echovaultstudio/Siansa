@@ -104,18 +104,17 @@ fun CardPicture(
     round: Boolean = false,
     // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
     own: String? = null,
-    // The colour it's painted in where its row's Colour is the covers' own, when it isn't its picture's (a try-out's).
+    // The colour it's painted in where its row's Colour is the covers' own, when it isn't its top cover's.
     tone: Color? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
-    if (style == PictureStyle.BEATS && CardTrial.on && px > TINY_PICTURE && own != null) {
-        // Siansa Beats' cover in a strength being tried: its pictures without its own name and colour, and the name and
-        // the fade as every other card's.
+    if (style == PictureStyle.BEATS && px > TINY_PICTURE && own != null) {
+        // Siansa Beats' cover as every other card is: its pictures, with the card's own colour, fade and name.
         val drawn = BeatsCovers.drawn(own)
-        val main = trialSeed(drawn, discs = beatsDiscs(own))
+        val main = coverSeed(drawn, discs = beatsDiscs(own))
         // Its name in Siansa Beats' own large letters, where Siansa Beats would have written it.
         val written = (names == true || nameOver) && BeatsCovers.canName(own)
-        val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> TrialName(title, paint) } else content
+        val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> BeatsName(title, paint) } else content
         @Composable fun whole(modifier: Modifier) = CardPicture(listOf(drawn), drawn, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
             if (written) false else names, line, PictureStyle.COVER, songIds, artists, round, null, main, over)
         if (beatsDiscs(own)) BoxWithConstraints(modifier) {
@@ -123,7 +122,7 @@ fun CardPicture(
             if (kotlin.math.abs(maxWidth.value - maxHeight.value) > 1f) whole(Modifier.fillMaxSize())
             else {
                 val paint = (chosenPaint(title, songIds, colors)?.first ?: main).let { PicturePaint.of(it, it) }
-                TrialDiscs(drawn, paint.first, named = names == true || nameOver, px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs")) {
+                BeatsDiscs(drawn, paint.first, named = names == true || nameOver, px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs")) {
                     if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
                     over(paint)
                 }
@@ -141,7 +140,7 @@ fun CardPicture(
         return
     }
     val draw = LocalCoverDraw.current
-    val palette = rowColours()
+    val palette = rowPalette()
     val ownName = names != false && !nameOver
     val distinct = remember(covers) { covers.filterNotNull().distinct() }
     val top = remember(covers, cover) { topCover(covers, cover) }
@@ -156,12 +155,12 @@ fun CardPicture(
     val look = LocalCardLook.current
     val glow = glowCard
     @Suppress("NAME_SHADOWING")
-    val tone = tone ?: if (CardTrial.on && top != null) trialSeed(top) else null
+    val tone = tone ?: top?.let { coverSeed(it) }
     val paint = remember(palette, chosen, look, distinct, top, colors, title, tone, glow) {
         // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
         if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
             // With Glow a name's fade is the cover's colour lit up, not its deep shade.
-            .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = toBrightness(it.first, playingBrightness(glow))) else it }
+            .let { if (palette == app.siansa.data.PictureColours.GLOW) it.copy(deep = CoverPaint.asBrightAs(it.first, playingBrightness(glow))) else it }
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
     val lights = remember(palette, paint, glow) {
@@ -269,10 +268,7 @@ private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>): Modifie
         drawGlow(lights, GLOW_STILL, glowCard)
         return@drawBehind
     }
-    if (CardTrial.on) {
-        drawRect(Brush.linearGradient(trialColours(paint.first).toList()))
-        return@drawBehind
-    }
+    drawRect(Brush.linearGradient(CoverPaint.card(paint.first).toList()))
     drawRect(paint.deep)
     drawRect(Brush.radialGradient(listOf(paint.first, paint.first.copy(alpha = 0f)), Offset(size.width * 0.38f, size.height * 0.34f), size.width * 0.62f))
     drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.7f, size.height * 0.7f), size.width * 0.55f))
@@ -379,17 +375,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
                 drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), glowCard)
                 return@drawBehind
             }
-            if (CardTrial.on) {
-                drawRect(Brush.linearGradient(trialColours(paint.first).toList()))
-                return@drawBehind
-            }
-            drawRect(lerp(paint.deep, Color.Black, 0.35f))
-            fun blob(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x * w, y * h), r * w))
-            blob(paint.first, 0.28f + 0.18f * kotlin.math.sin(a), 0.3f + 0.12f * kotlin.math.cos(a), 0.9f)
-            blob(paint.second, 0.72f + 0.16f * kotlin.math.cos(a + 1f), 0.74f + 0.14f * kotlin.math.sin(a + 1f), 0.85f)
-            blob(paint.first.copy(alpha = 0.6f), 0.55f + 0.22f * kotlin.math.sin(2f * a + 2f), 0.2f + 0.16f * kotlin.math.cos(a + 2f), 0.5f)
-            drawRect(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.38f)))
-            grain()
+            drawRect(Brush.linearGradient(CoverPaint.card(paint.first).toList()))
         },
     ) {
         val roomy = maxWidth >= COLOUR_MEDIUM
@@ -411,7 +397,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
 private fun FrostPicture(paint: PicturePaint, top: String?, title: String, artists: String, named: Boolean, px: Int) {
     val draw = LocalCoverDraw.current
     val drift = rememberDrift(FROST_BREATH_MS, title.hashCode())
-    BoxWithConstraints(Modifier.fillMaxSize().background(lerp(paint.deep, Color.Black, 0.3f))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(paint.deep)) {
         val wide = maxWidth
         val roomy = wide >= COLOUR_MEDIUM
         draw(top, FROST_LIGHT_PX, Modifier.fillMaxSize().graphicsLayer {
@@ -449,7 +435,7 @@ private fun PosterPicture(paint: PicturePaint, covers: List<String>, title: Stri
     val draw = LocalCoverDraw.current
     val accent = paint.first
     val ink = if (accent.luminance() > POSTER_DARK_TEXT) POSTER_INK else Color.White
-    val wash = remember(accent) { wash(lerp(accent, Color.Black, 0.82f), lerp(accent, Color.White, 0.55f)) }
+    val wash = remember(accent) { wash(CoverPaint.ground(accent), CoverPaint.band(accent, dark = false)) }
     fun cover(i: Int) = covers.getOrNull(i % covers.size.coerceAtLeast(1))
     BoxWithConstraints(Modifier.fillMaxSize().background(accent)) {
         val wide = maxWidth
@@ -620,7 +606,7 @@ internal fun coverMain(id: String): Color? = CoverToneStore.get(id)?.main?.takeI
 internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>, tone: (String) -> Color? = ::coverMain): Pair<Color, Color> {
     val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull(tone)
     val first = mains.firstOrNull() ?: return fallback
-    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, Color.Black, 0.4f))
+    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: CoverPaint.deeper(first))
 }
 
 /**

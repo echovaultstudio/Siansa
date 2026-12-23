@@ -231,51 +231,14 @@ private val LocalMemoryLook = androidx.compose.runtime.staticCompositionLocalOf 
  */
 val LocalMemoryMoodPaint = androidx.compose.runtime.staticCompositionLocalOf<@Composable (TimeCardList) -> PicturePaint?> { { rememberMoodPaint(it.songIds) } }
 
-/**
- * A card's colours and its mood's name. By mood from how
- * its songs sound, when that's known; else the colours of its kind, and no name. [glow] is a second bright colour, for
- * a card that's colour alone.
- */
-private data class MemoryColours(val light: Color, val dark: Color, val glow: Color, val mood: String?)
-
+/** The mood a card says, with Colour by mood on: from how its songs sound, when that's known. */
 @Composable
-private fun memoryColours(list: TimeCardList): Triple<Color, Color, String?> = memoryPaint(list).let { Triple(it.light, it.dark, it.mood) }
+private fun moodOf(list: TimeCardList): String? = if (LocalMemoryLook.current.mood) LocalMemoryMoodPaint.current(list)?.let(::moodName) else null
 
+/** The card's paint, as every card's: its picture's colour, or its kind's when it has no picture. */
 @Composable
-private fun memoryPaint(list: TimeCardList): MemoryColours {
-    val paint = if (LocalMemoryLook.current.mood) LocalMemoryMoodPaint.current(list) else null
-    val (light, dark) = timeListColours(list.kind)
-    // Without a mood, the glow is the card's own colour a step round the wheel, so it isn't flat.
-    return if (paint == null) MemoryColours(light, dark, hsl(light).let { (h, sat, l) -> hslColor(h + GLOW_TURN, sat, (l + 0.08f).coerceAtMost(0.75f)) }, null)
-    else MemoryColours(paint.first, paint.deep, paint.second, moodName(paint))
-}
-
-private const val GLOW_TURN = 38f
-
-/**
- * The card's paint in a strength being tried ([CardTrial]), null for the cards as they are: its picture's colour, or its
- * kind's when it has no picture.
- */
-@Composable
-private fun memoryTried(list: TimeCardList, face: OnThisDay.Pictures): CardPaint? {
-    if (!CardTrial.on) return null
-    val top = face.ids.firstOrNull() ?: return trialPaint(memoryPaint(list).light)
-    return trialPaint(trialSeed(top), glass = true)
-}
-
-/**
- * Colour alone: over the card's
- * own gradient, a soft light of its colour from the top left and of its second colour from the right.
- */
-@Composable
-private fun BoxScope.ColourGlow(list: TimeCardList) {
-    val c = memoryPaint(list)
-    Box(Modifier.matchParentSize().testTag("onThisDayGlow").drawBehind {
-        val reach = maxOf(size.width, size.height)
-        drawRect(Brush.radialGradient(listOf(c.light.copy(alpha = 0.9f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.08f), radius = reach * 0.75f))
-        drawRect(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.8f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * 0.95f, size.height * 0.4f), radius = reach * 0.6f))
-    })
-}
+private fun memoryCardPaint(list: TimeCardList, face: OnThisDay.Pictures): CardPaint =
+    coverCardPaint(face.ids.firstOrNull()?.let { coverSeed(it) } ?: timeListColours(list.kind).first)
 
 /** A picture's shape: an artist's is round, an album's a rounded square. */
 private fun pictureShape(round: Boolean): androidx.compose.ui.graphics.Shape =
@@ -360,10 +323,9 @@ private fun Modifier.fadeIn(mask: Brush): Modifier =
  * [solid] of the way down.
  */
 @Composable
-private fun BoxScope.PhotoDown(id: String, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, solid: Float) {
-    val px = with(LocalDensity.current) { height.toPx() }
+private fun BoxScope.PhotoDown(id: String, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
     LocalCoverDraw.current(id, COVER_PX * 2, Modifier.align(Alignment.TopCenter).size(width, height)
-        .then(if (CardTrial.on) Modifier.heroFade() else Modifier.fadeIn(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = px * solid, endY = px))), RectangleShape, null)
+        .heroFade(), RectangleShape, null)
 }
 
 /** Stories' Photo: 170 of the card's 236 dp, whole for the first two fifths. */
@@ -388,23 +350,21 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
     val words = OnThisDay.words(list)
     val look = LocalMemoryLook.current
     val new = OnThisDay.isNew(list, look.seen)
-    val (light, dark, moodName) = memoryColours(list)
+    val moodName = moodOf(list)
     val shape = RoundedCornerShape(SPOT_CORNER)
     val face = OnThisDay.shown(list, look.of)
-    val tried = memoryTried(list, face)
+    val paint = memoryCardPaint(list, face)
     Box(
         Modifier.size(SPOT_WIDTH, SPOT_HEIGHT)
             .clip(shape)
             .then(if (new) Modifier.border(MEMORY_RING, MEMORY_ACCENT, shape) else Modifier)
             .memoryTap(words.title, onPlay, onOpen)
             .graphicsLayer {}
-            .then(if (tried != null) Modifier.cardFill(tried, shape) else Modifier.background(Brush.linearGradient(listOf(MEMORY_FOOT, dark, light))))
+            .cardFill(paint, shape)
             .testTag("onThisDayCard"),
     ) {
-        if (tried?.glass == true) GlassBackdrop(face.ids.firstOrNull())
-        if (look.of == MemoryOf.COLOUR && tried == null) ColourGlow(list)
         val top = face.ids.firstOrNull()
-        if ((look.picture == MemoryPicture.PHOTO || tried != null) && top != null) PhotoDown(top, SPOT_WIDTH, SPOT_PHOTO, PHOTO_SOLID)
+        if (top != null) PhotoDown(top, SPOT_WIDTH, SPOT_PHOTO)
         else {
             Text(
                 OnThisDay.backdrop(list), fontSize = SPOT_BACKDROP_SIZE, fontWeight = FontWeight.Black, letterSpacing = (-8).sp, lineHeight = SPOT_BACKDROP_SIZE,
@@ -413,8 +373,6 @@ private fun SpotlightCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> 
             )
             Placed(face.ids, SPOT_CIRCLES, CircleShape)
         }
-        if (tried == null) Box(Modifier.align(Alignment.BottomCenter).size(SPOT_WIDTH, SPOT_FADE)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(OnThisDay.withMood(OnThisDay.spotlightKicker(list, look.seen), moodName), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                 color = if (new) MEMORY_ACCENT else Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -439,37 +397,23 @@ private val SPOT_CIRCLES = listOf(Place(0, 22.dp, 34.dp, 150.dp), Place(1, 150.d
 private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit) {
     val words = OnThisDay.words(list)
     val look = LocalMemoryLook.current
-    val (light, dark, moodName) = memoryColours(list)
+    val moodName = moodOf(list)
     val shape = RoundedCornerShape(WIDE_CORNER)
     val new = OnThisDay.isNew(list, look.seen)
     val face = OnThisDay.shown(list, look.of)
-    val tried = memoryTried(list, face)
+    val paint = memoryCardPaint(list, face)
     Box(
         Modifier.size(WIDE_WIDTH, WIDE_HEIGHT)
             .clip(shape)
             .then(if (new) Modifier.border(MEMORY_RING, MEMORY_ACCENT, shape) else Modifier)
             .memoryTap(words.title, onPlay, onOpen)
             .graphicsLayer {}
-            .then(if (tried != null) Modifier.cardFill(tried, shape)
-                else Modifier.background(Brush.radialGradient(listOf(light, dark, MEMORY_FOOT), center = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, 0f), radius = 900f)))
+            .cardFill(paint, shape)
             .testTag("onThisDayCard"),
     ) {
-        if (tried?.glass == true) GlassBackdrop(face.ids.firstOrNull())
-        if (look.of == MemoryOf.COLOUR && tried == null) ColourGlow(list)
-        val covers = face.ids.take(3)
-        val pictureShape = pictureShape(face.round)
         val draw = LocalCoverDraw.current
-        if (look.picture == MemoryPicture.PHOTO || tried != null) covers.firstOrNull()?.let { top ->
-            val solid = with(LocalDensity.current) { WIDE_PHOTO.toPx() } * WIDE_PHOTO_SOLID
-            draw(top, COVER_PX * 2, Modifier.align(Alignment.TopEnd).size(WIDE_PHOTO, WIDE_HEIGHT)
-                .fadeIn(if (tried != null) HERO_FADE_ACROSS else Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = solid)), RectangleShape, null)
-        } else covers.forEachIndexed { n, cover ->
-            // Fanned at the right, the last on top.
-            val fromRight = (covers.size - 1 - n)
-            draw(cover, COVER_PX / 2,
-                Modifier.align(Alignment.TopEnd).padding(top = Space.Page, end = Space.Page).offset(x = -WIDE_FAN_STEP * fromRight)
-                    .size(WIDE_COVER).rotate(WIDE_LEANS[(n + 3 - covers.size) % 3]).shadow(MEMORY_SHADOW, pictureShape),
-                pictureShape, null)
+        face.ids.firstOrNull()?.let { top ->
+            draw(top, COVER_PX * 2, Modifier.align(Alignment.TopEnd).size(WIDE_PHOTO, WIDE_HEIGHT).fadeIn(HERO_FADE_ACROSS), RectangleShape, null)
         }
         // The date on a small chip: "27 NOV", "NOV 2025", "2025".
         Text(
@@ -478,11 +422,8 @@ private fun WideCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit)
             modifier = Modifier.align(Alignment.TopStart).padding(Space.Page).clip(RoundedCornerShape(MEMORY_COVER_CORNER))
                 .background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = Space.Small, vertical = Space.Tight),
         )
-        if (tried == null) Box(Modifier.align(Alignment.BottomCenter).size(WIDE_WIDTH, WIDE_FADE)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
-        // In a strength being tried the words stand on the card's own colour, not on black.
-        val foot = if (tried != null) Modifier.trialFoot(tried.base, tried.base, Space.Page, WIDE_HEIGHT) else Modifier
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().then(foot).padding(Space.Page), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+        // The words stand on the card's own colour, not on black.
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT).padding(Space.Page), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             Column(Modifier.weight(1f)) {
                 Text(OnThisDay.withMood(words.kicker, moodName, moodFirst = true), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("onThisDayKicker"))
@@ -511,11 +452,11 @@ private fun NewTag(modifier: Modifier = Modifier) {
 private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Unit) {
     val words = OnThisDay.words(list)
     val look = LocalMemoryLook.current
-    val (light, dark, moodName) = memoryColours(list)
+    val moodName = moodOf(list)
     val shape = RoundedCornerShape(MEMORY_CORNER)
     val new = OnThisDay.isNew(list, look.seen)
     val face = OnThisDay.shown(list, look.of)
-    val tried = memoryTried(list, face)
+    val paint = memoryCardPaint(list, face)
     Box(
         Modifier.size(MEMORY_WIDTH, MEMORY_HEIGHT)
             .clip(shape)
@@ -523,18 +464,13 @@ private fun MemoryCard(list: TimeCardList, onPlay: () -> Unit, onOpen: () -> Uni
             .memoryTap(words.title, onPlay, onOpen)
             // Its own layer: the pictures are drawn once and kept while the row scrolls.
             .graphicsLayer {}
-            .then(if (tried != null) Modifier.cardFill(tried, shape) else Modifier.background(Brush.verticalGradient(listOf(light, dark, MEMORY_FOOT))))
+            .cardFill(paint, shape)
             .testTag("onThisDayCard"),
     ) {
-        if (tried?.glass == true) GlassBackdrop(face.ids.firstOrNull())
-        if (look.of == MemoryOf.COLOUR && tried == null) ColourGlow(list)
         val top = face.ids.firstOrNull()
-        if ((look.picture == MemoryPicture.PHOTO || tried != null) && top != null) PhotoDown(top, MEMORY_WIDTH, STORY_PHOTO, PHOTO_SOLID)
+        if (top != null) PhotoDown(top, MEMORY_WIDTH, STORY_PHOTO)
         else Collage(list, face, Modifier.align(Alignment.TopCenter).padding(top = Space.Large).size(MEMORY_COLLAGE), MEMORY_COLLAGE)
         if (new) NewTag(Modifier.align(Alignment.TopStart).padding(Space.Medium))
-        // The words on a dark fade at the foot, so they read on any covers.
-        if (tried == null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(MEMORY_WIDTH, MEMORY_FADE)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
         Column(Modifier.align(Alignment.BottomStart).padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             if (moodName != null) Text(moodName.uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
                 color = Color.White.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.testTag("onThisDayKicker"))

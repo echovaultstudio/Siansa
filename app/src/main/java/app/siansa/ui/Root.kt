@@ -402,6 +402,9 @@ fun SiansaRoot() {
           }
         }
 
+        // The try-out's switch, over every page so colours can be compared where they are.
+        CardTrialBar(Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding + Space.Small))
+
         // Up next, from the floating mini player held: above it, closed by a tap outside or Back.
         if (upNextOpen && floating && player.hasMedia) {
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { upNextOpen = false } }.testTag("miniUpNextScrim"))

@@ -76,10 +76,6 @@ fun HomeScreen(nav: NavController) = GlassType {
     Box(Modifier.fillMaxSize()) {
         PageTopWash()
         HomeContent(nav)
-        // The try-out's switch stays in view, so the cards can be compared where they are.
-        val context = androidx.compose.ui.platform.LocalContext.current
-        remember(context) { CardTrial.load(context) }
-        CardTrialBar(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = bottomBarPadding(Space.Small)))
     }
 }
 

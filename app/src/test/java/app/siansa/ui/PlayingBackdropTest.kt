@@ -13,16 +13,14 @@ class PlayingBackdropTest {
 
     @Test fun aColourComesOutAsBrightAsAsked() {
         for (c in covers) for (target in listOf(0.05f, 0.185f, 0.3f)) {
-            assertEquals("$c at $target", target, brightnessOf(toBrightness(c, target)), 0.012f)
+            assertEquals("$c at $target", target, brightnessOf(CoverPaint.asBrightAs(c, target)), 0.012f)
         }
     }
 
     @Test fun aColourKeepsItsHue() {
         val red = Color(0xFF8C121E)
-        val (was, _, _) = hslOf(red)
         for (target in listOf(0.05f, 0.2f)) {
-            val (now, _, _) = hslOf(toBrightness(red, target))
-            assertEquals(was, now, 2f)
+            assertTrue(CoverPaint.hueApart(CoverPaint.hueOf(red), CoverPaint.hueOf(CoverPaint.asBrightAs(red, target))) < 5)
         }
     }
 
@@ -60,8 +58,7 @@ class PlayingBackdropTest {
         val teal = Color(0xFF2F8C96); val rose = Color(0xFFC8506A); val sand = Color(0xFFE0A560)
         val lights = playingLights(CoverTones(teal, teal, listOf(rose, sand)), teal, 0.5f)
         listOf(teal, rose, sand).zip(lights).forEach { (from, light) ->
-            val turn = kotlin.math.abs(hslOf(from).first - hslOf(light).first).let { minOf(it, 360f - it) }
-            assertTrue("$from gave $light", turn < 8f)
+            assertTrue("$from gave $light", CoverPaint.hueApart(CoverPaint.hueOf(from), CoverPaint.hueOf(light)) < 8)
         }
     }
 

@@ -40,21 +40,11 @@ data class PicturePaint(val first: Color, val second: Color, val deep: Color, va
 /** Where the row being drawn takes its picture colours from. */
 val LocalPictureColours = androidx.compose.runtime.compositionLocalOf { PictureColours.COVERS }
 
-/**
- * A colour made bright enough for a card: at least so
- * colourful and between mid and light. A grey one (a black and white cover) turns a cool silver, never flat grey.
- */
-internal fun lift(c: Color): Color {
-    val (h, s, l) = hsl(c)
-    if (s < GREY_SATURATION || chroma(c) < GREY_CHROMA) return hslColor(SILVER_HUE, SILVER_SATURATION, max(l, SILVER_LIGHT))
-    return hslColor(h, max(s, LIFT_SATURATION), l.coerceIn(LIFT_LIGHT_LOW, LIFT_LIGHT_HIGH))
-}
+/** A colour made bright enough for a card's light; a grey one (a black and white cover) turns a cool silver. */
+internal fun lift(c: Color): Color = CoverPaint.bright(c)
 
 /** A deep shade of [c] (the same colour, dark), for a picture's ground and a name's fade. */
-internal fun deep(c: Color): Color {
-    val (h, s, _) = hsl(c)
-    return hslColor(h, min(s, DEEP_SATURATION), DEEP_LIGHT)
-}
+internal fun deep(c: Color): Color = CoverPaint.ground(c)
 
 /** A set's pair for the card [key]: the same card always takes the same pair, the cards of a row different ones. */
 internal fun setPaint(colours: PictureColours, key: String): PicturePaint? {
@@ -216,7 +206,7 @@ internal fun lookPaint(look: app.siansa.data.CardLook): PicturePaint? {
  * row's Colour is the cover's own, plain or as a glow, which [cardPaint] paints.
  */
 @Composable
-internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = rowColours()) {
+internal fun chosenPaint(title: String, songIds: List<String>, own: Pair<Color, Color>): PicturePaint? = when (val palette = rowPalette()) {
     PictureColours.COVERS, PictureColours.GLOW -> null
     PictureColours.MOOD -> rememberMoodPaint(songIds) ?: nearestMoodPaint(own).takeIf { songIds.isEmpty() }
     else -> setPaint(palette, title)
@@ -264,16 +254,6 @@ internal fun hslColor(h: Float, s: Float, l: Float): Color {
     return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f))
 }
 
-private const val GREY_SATURATION = 0.12f
-private const val GREY_CHROMA = 0.06f
-private const val SILVER_HUE = 220f
-private const val SILVER_SATURATION = 0.3f
-private const val SILVER_LIGHT = 0.7f
-private const val LIFT_SATURATION = 0.58f
-private const val LIFT_LIGHT_LOW = 0.5f
-private const val LIFT_LIGHT_HIGH = 0.68f
-private const val DEEP_SATURATION = 0.7f
-private const val DEEP_LIGHT = 0.12f
 private const val MOOD_SATURATION_LOW = 0.6f
 private const val MOOD_LIGHT_LOW = 0.48f
 private const val MOOD_LIGHT_HIGH = 0.66f

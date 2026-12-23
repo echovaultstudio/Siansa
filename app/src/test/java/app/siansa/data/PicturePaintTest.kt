@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import app.siansa.net.TrackFeatures
 import app.siansa.ui.hsl
+import app.siansa.ui.CoverPaint
 import app.siansa.ui.lift
 import app.siansa.ui.moodPaint
 import app.siansa.ui.setPaint
@@ -22,15 +23,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class)
 class PicturePaintTest {
     @Test fun aDullColourIsMadeBright() {
-        val (_, s, l) = hsl(lift(Color(0xFF6B5E4E)))
-        assertTrue("colourful enough: $s", s >= 0.57f)
-        assertTrue("bright enough: $l", l in 0.49f..0.69f)
+        val c = lift(Color(0xFF6B5E4E))
+        assertTrue("$c", CoverPaint.toneOf(c) > 60 && !CoverPaint.isGrey(c))
     }
 
     @Test fun aGreyCoverTurnsSilverNotGrey() {
-        val (h, s, l) = hsl(lift(Color(0xFF777777)))
-        assertEquals(220f, h, 1f)
-        assertTrue(s > 0.2f && l >= 0.69f)
+        val c = lift(Color(0xFF777777))
+        assertTrue("cool and light: $c", c.blue > c.red && CoverPaint.toneOf(c) > 70)
     }
 
     @Test fun aSetGivesACardTheSamePairEveryTime() {

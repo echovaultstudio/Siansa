@@ -54,7 +54,7 @@ internal fun HomeHero(
     extra: (@Composable () -> Unit)? = null,
 ) {
     val cover = beatsCover(item.own, item.songIds) ?: topCover(item.mosaic, item.coverArt)
-    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
+    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds)
     val shape = glassCardShape
     val words = paint.text
     Box(
@@ -66,7 +66,6 @@ internal fun HomeHero(
             .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
             .testTag("homeHero"),
     ) {
-        if (paint.glass) GlassBackdrop(cover)
         if (cover != null) { if (item.round) HeroPhoto(cover) else HeroPicture(item) }
         CompositionLocalProvider(LocalContentColor provides words) {
             Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {

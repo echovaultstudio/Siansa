@@ -235,7 +235,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     // a lookup found), else once the picture is settled.
     val colourOf = pictureId.takeIf { (picture != null && photoLookedUp) || CoverToneStore.has(it) }
     val coverTint = rememberCoverColor(colourOf)
-    val tint = if (picture == ArtistPicture.None) coverTone(MaterialTheme.colorScheme.primary) else coverTint
+    val tint = if (picture == ArtistPicture.None) CoverPaint.page(MaterialTheme.colorScheme.primary) else coverTint
 
     // The releases heading picks a type (issue #1029): All releases, Albums, EPs, Singles, DJ-mixes… one at a time,
     // only while the page is open. Once scrolled up to the title bar, it stays pinned under it.

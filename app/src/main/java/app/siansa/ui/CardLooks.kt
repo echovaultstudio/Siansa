@@ -73,30 +73,22 @@ fun cardPaint(
     // False for a shortcut tile, which takes its row's set itself or keeps its own colours ([shortcutPaint]).
     rowSet: Boolean = true,
 ): CardPaint {
-    if (CardTrial.on) return trialPaint(if (picture != null) trialSeed(picture) else colors.first)
-    if (rowSet) chosenPaint(label, songIds, colors)?.let { return richCardPaint(it.first, it.second, glass = false) }
-    if (LocalPictureColours.current == app.siansa.data.PictureColours.GLOW) return glowCardPaint(colors, picture)
-    // A card with no picture is filled with its own two colours; with one, with its picture's colour in their style.
-    if (picture == null) return ownCardPaint(colors)
-    return richCardPaint(rememberHeaderTint(picture, label))
+    if (rowSet) chosenPaint(label, songIds, colors)?.let { return coverCardPaint(it.first, it.second) }
+    if (rowPalette() == app.siansa.data.PictureColours.GLOW) return glowCardPaint(colors, picture)
+    return coverCardPaint(if (picture != null) coverSeed(picture) else colors.first)
 }
 
 /**
- * The paint of a card that is a pane of glass over its own picture ([GlassBackdrop]): a hero, Shortcuts' wide card. The
- * row's Colour when it has one: Mood from [songIds], Glow from the picture's own ([tones]); else a quiet grey until the
- * [cover] shows, its colour where a phone can't blur it, or the card's own [colors] when it has no cover.
+ * The paint of a card with its picture at its top or side (a hero, Shortcuts' wide card): the row's Colour when it has
+ * one, Mood from [songIds] or Glow; else the colour of the [cover] it shows, or the card's own [colors] with none.
  */
 @Composable
-internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: String, songIds: List<String>, tones: String? = cover): CardPaint {
-    // In a strength being tried: over the picture it shows, in that picture's colour.
-    if (CardTrial.on) return if (cover != null) trialPaint(trialSeed(cover), glass = true) else trialPaint(colors.first)
+internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: String, songIds: List<String>): CardPaint {
     val chosen = shortcutColours(label, songIds)
     return when {
-        LocalPictureColours.current == app.siansa.data.PictureColours.GLOW -> glowCardPaint(colors, tones)
-        chosen != null -> richCardPaint(chosen.first, chosen.second, glass = false)
-        cover == null -> ownCardPaint(colors)
-        canBlur -> richCardPaint(NO_ARTIST_TINT)
-        else -> richCardPaint(rememberHeaderTint(tones, label))
+        rowPalette() == app.siansa.data.PictureColours.GLOW -> glowCardPaint(colors, cover)
+        chosen != null -> coverCardPaint(chosen.first, chosen.second)
+        else -> coverCardPaint(if (cover != null) coverSeed(cover) else colors.first)
     }
 }
 
@@ -107,89 +99,33 @@ internal fun paneCardPaint(colors: Pair<Color, Color>, cover: String?, label: St
  */
 @Composable
 internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
-    val read = picture?.let { rememberCoverTones(it) }?.takeIf { it.main != Color.Unspecified }
+    val read = picture?.let { rememberCardTones(it) }?.takeIf { it.main != Color.Unspecified }
     val glow = glowCard
     return remember(read, own, glow) {
         val lights = playingLights(read ?: CoverTones(own.first, own.first, listOf(own.second)), own.first, glow)
-        CardPaint(glowGround(lights, glow), null, Color.White, Color.White.copy(alpha = 0.85f), lights, glass = false)
+        CardPaint(glowGround(lights, glow), null, Color.White, Color.White.copy(alpha = 0.85f), lights)
     }
 }
 
-/** How bright a card's glow is, of now playing's range: white words stand out on it at 4.5 to 1. */
-internal const val GLOW_CARD = 0.45f
+/** How bright a card's glow is, of now playing's range: as bright as the other cards. */
+internal val glowCard: Float get() = CardTrial.shown.glow
 
 /**
- * A card filled with its own two colours as they are (docs/glass/rules.md › The card colour): the bright one at the
- * top left running into the deep one at the bottom right, under white words, as a radio or a genre has always been.
- * A pair too pale for white words is brought to the same style first ([richCardPaint]).
+ * The paint of every card with a colour, whether a picture's, a mood's or its own (a radio, a genre): [top]'s hue,
+ * running from the top left into the deep end of [foot]'s, under white words ([CoverPaint.card]). All of them are as
+ * bright and as strong as each other, on a light page as on a dark one.
  */
-internal fun ownCardPaint(colors: Pair<Color, Color>): CardPaint =
-    if (CardTrial.on) trialPaint(colors.first)
-    else if (wordsDarkOn(colors)) richCardPaint(colors.first, colors.second)
-    else CardPaint(colors.first, Brush.linearGradient(listOf(colors.first, colors.second)), Color.White, Color.White.copy(alpha = 0.85f))
-
-/**
- * The paint of a card whose colour comes from a picture or a mood: [top]'s hue made as rich as a card's own colours
- * are ([richCardColour]), running into the deep end of [foot]'s hue (of its own, a little round the colour wheel, when
- * there is one colour only), under white words. The same on a light page as on a dark one.
- */
-internal fun richCardPaint(top: Color, foot: Color = top, glass: Boolean = true): CardPaint {
-    if (CardTrial.on) return trialPaint(top, foot, glass)
-    val a = richCardColour(top)
-    val b = richCardColour(foot, deep = true, turn = if (foot == top) RICH_TURN else 0f)
-    return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f), glass = glass)
+internal fun coverCardPaint(top: Color, foot: Color = top): CardPaint {
+    val (a, b) = CoverPaint.card(top, foot)
+    return CardPaint(a, Brush.linearGradient(listOf(a, b)), Color.White, Color.White.copy(alpha = 0.85f))
 }
 
-/**
- * [tint] as a card's colour, in the style of the colours cards are given ([tileColors]): its own hue, strong and of a
- * middling brightness, so a row of cards reads as one family whatever their covers. The brightness comes down, hue by
- * hue, until white words read on it ([RICH_CONTRAST] to 1): a yellow ends deeper than a blue. A colour with next to
- * no colour in it (a grey cover) stays grey. [deep]: the far end of the card's fade, much darker, [turn] degrees round
- * the colour wheel from [tint].
- */
-internal fun richCardColour(tint: Color, deep: Boolean = false, turn: Float = 0f): Color {
-    val r = tint.red
-    val g = tint.green
-    val b = tint.blue
-    val most = maxOf(r, g, b)
-    val least = minOf(r, g, b)
-    val spread = most - least
-    val light = (most + least) / 2f
-    val saturation = if (spread == 0f) 0f else spread / (1f - kotlin.math.abs(2f * light - 1f)).coerceAtLeast(0.0001f)
-    val own = when {
-        spread == 0f -> 0f
-        most == r -> 60f * (((g - b) / spread).mod(6f))
-        most == g -> 60f * ((b - r) / spread + 2f)
-        else -> 60f * ((r - g) / spread + 4f)
-    }
-    val grey = saturation < RICH_GREY_BELOW
-    if (deep) return Color.hsl((own + turn).mod(360f), if (grey) saturation else RICH_DEEP_SATURATION, RICH_DEEP_LIGHTNESS)
-    val strength = if (grey) saturation else RICH_SATURATION
-    return Color.hsl(own, strength, readableLightness(own, strength, RICH_LIGHTNESS))
-}
-
-/** [from], or the nearest brightness under it at which white words read on [hue] at [saturation]. */
-private fun readableLightness(hue: Float, saturation: Float, from: Float): Float {
-    var lightness = from
-    while (lightness > RICH_DEEP_LIGHTNESS && whiteContrast(Color.hsl(hue, saturation, lightness)) < RICH_CONTRAST) lightness -= 0.01f
-    return lightness
-}
+/** The row's Colour; every row's is its covers' own while the strengths are tried ([CardTrial.coversOnly]), so only the strength differs. */
+@Composable
+internal fun rowPalette(): app.siansa.data.PictureColours = if (CardTrial.coversOnly) app.siansa.data.PictureColours.COVERS else LocalPictureColours.current
 
 /** How white words stand out on [fill] (WCAG's ratio, 1 to 21). */
 internal fun whiteContrast(fill: Color): Float = 1.05f / (fill.luminance() + 0.05f)
-
-/** A card's bright end: how much colour and how bright, as the colours cards are given. */
-internal const val RICH_SATURATION = 0.60f
-internal const val RICH_LIGHTNESS = 0.46f
-/** Its deep end. */
-internal const val RICH_DEEP_SATURATION = 0.62f
-internal const val RICH_DEEP_LIGHTNESS = 0.20f
-/** How far round the colour wheel a card of one colour fades, in degrees. */
-internal const val RICH_TURN = 14f
-/** Below this much colour a cover counts as grey, and its card is grey too. */
-internal const val RICH_GREY_BELOW = 0.12f
-/** White words on a card's bright end stand out at least this much; a card's name is large and bold. */
-internal const val RICH_CONTRAST = 3f
 
 /** Vivid's swatch and stand-in fade: a full pink to purple, as its sample card. */
 internal val VIVID_SAMPLE = Color(0xFFD6338A) to Color(0xFF4A1470)
@@ -209,7 +145,7 @@ internal fun shortcutLookOf(cardColour: CardLook?, colours: app.siansa.data.Pict
 @Composable
 internal fun shortcutColours(title: String, songIds: List<String> = emptyList()): Pair<Color, Color>? {
     // With songs, their moods or nothing (its own colours until they're read); a set always.
-    val palette = rowColours()
+    val palette = rowPalette()
     val mood = if (palette == app.siansa.data.PictureColours.MOOD) rememberMoodPaint(songIds) else null
     return (mood ?: setPaint(palette, title))?.let { it.first to it.second }
 }
@@ -222,7 +158,7 @@ internal fun shortcutColours(title: String, songIds: List<String> = emptyList())
 internal fun shortcutPaint(own: Pair<Color, Color>, chosen: Pair<Color, Color>?, picture: String?, title: String, look: CardLook): CardPaint {
     // A row's own Card colour paints its tiles in it; without one or in Vivid, they take its chosen colours themselves.
     if (chosen == null || (look != CardLook.AS_HOME && look != CardLook.VIVID)) return cardPaint(own, picture, title, rowSet = false)
-    return richCardPaint(chosen.first, chosen.second)
+    return coverCardPaint(chosen.first, chosen.second)
 }
 
 /** Whether words on a fill of [colours] should be dark: the fill is light where the words begin. */

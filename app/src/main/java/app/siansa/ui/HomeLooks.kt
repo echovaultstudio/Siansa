@@ -524,7 +524,7 @@ internal fun WideCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null, opens: String = item.title,
 ) {
     val cover = beatsCover(item.own, item.songIds, tiny = true) ?: topCover(item.mosaic, item.coverArt)
-    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds, tones = topCover(item.mosaic, item.coverArt))
+    val paint = paneCardPaint(item.colors, cover, item.title, item.songIds)
     Box(
         modifier.fillMaxWidth().clip(glassPieceShape).cardFill(paint, glassPieceShape)
             .holdClickable(onClickLabel = "Open $opens", onLongClick = item.hold, onClick = item.open).testTag("wideCard"),

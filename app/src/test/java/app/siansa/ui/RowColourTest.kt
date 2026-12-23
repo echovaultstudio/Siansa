@@ -39,8 +39,8 @@ class RowColourTest {
     /** White words on a glow, wherever they are on it: WCAG's 4.5 to 1, for a yellow or white cover as for a black one. */
     @Test fun whiteWordsReadOnAGlow() {
         for (c in listOf(Color.Yellow, Color.White, Color.Black, Color.Red, Color.Green, Color.Blue, Color(0xFFE8D44D), Color(0xFF808080))) {
-            val lights = playingLights(CoverTones(c, c), c, GLOW_CARD)
-            for (light in lights + glowGround(lights, GLOW_CARD)) assertTrue("$c: ${whiteContrast(light)}", whiteContrast(light) >= 4.4f)
+            val lights = playingLights(CoverTones(c, c), c, glowCard)
+            for (light in lights + glowGround(lights, glowCard)) assertTrue("$c: ${whiteContrast(light)}", whiteContrast(light) >= 4.4f)
         }
     }
 

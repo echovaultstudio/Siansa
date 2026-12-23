@@ -198,9 +198,9 @@ fun QuickTile(
     // The cover Siansa Beats drew for it, for its row's Pictures.
     own: String? = null,
 ) {
-    // Plain, unless its row has a colour of its own (#1261), in the colours its row's Colours say.
+    // In its picture's colour, or the colours its row's Colours say (#1261).
     val chosen = shortcutColours(title, songIds)
-    val paint = (LocalShortcutLook.current ?: app.siansa.data.CardLook.AS_HOME.takeIf { CardTrial.on })?.let { look -> shortcutPaint(colors ?: tileColors(title), chosen, if (CardTrial.on) beatsCover(own, songIds, tiny = true) ?: coverArt else coverArt, title, look) }
+    val paint = (LocalShortcutLook.current ?: app.siansa.data.CardLook.AS_HOME).let { look -> shortcutPaint(colors ?: tileColors(title), chosen, beatsCover(own, songIds, tiny = true) ?: coverArt, title, look) }
     // With no cover, its square is in its row's colours too, the other way round so it stands off the tile.
     val square = chosen?.let { it.second to it.first } ?: colors
     val style = LocalPictureStyle.current
@@ -208,7 +208,7 @@ fun QuickTile(
         modifier
             .height(QUICK_TILE_HEIGHT)
             .clip(RoundedCornerShape(QUICK_TILE_CORNER))
-            .then(if (paint != null) Modifier.cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER)) else Modifier.glassPlain(RoundedCornerShape(QUICK_TILE_CORNER)))
+            .cardFill(paint, RoundedCornerShape(QUICK_TILE_CORNER))
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -236,7 +236,7 @@ fun QuickTile(
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            color = paint?.text ?: androidx.compose.ui.graphics.Color.Unspecified,
+            color = paint.text,
         )
     }
 }

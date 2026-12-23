@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import app.siansa.data.Mix
 import app.siansa.data.Song
 import org.junit.Assert.assertEquals
@@ -38,7 +37,7 @@ class PictureGroundTest {
     @Test fun withOneColourAmongTheCoversTheSecondIsAShadeOfItNotTheCardsOwn() {
         val (first, second) = pictureColors("arne", listOf("arne"), own, tone)
         assertEquals(green, first)
-        assertEquals(lerp(green, Color.Black, 0.4f), second)
+        assertEquals(CoverPaint.deeper(green), second)
     }
 
     @Test fun coversWhoseColoursArentReadYetFallBackToTheCardsOwn() {
@@ -55,8 +54,8 @@ class PictureGroundTest {
         // Two covers, green then blue: the page is the first cover's green as the picture paints it (made bright
         // enough), darkened as a page is, whatever colour the mix's id makes (Gitar's review of #1673).
         val green = PicturePaint.of(this.green, blue).first
-        assertEquals(lerp(green, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
-        assertNotEquals(lerp(tileColors(mix.selectorId).first, Color.Black, 0.25f), mixPageColour(mix, mix.id, drawn = null, tone = tone))
+        assertEquals(CoverPaint.page(green), mixPageColour(mix, mix.id, drawn = null, tone = tone))
+        assertNotEquals(CoverPaint.page(tileColors(mix.selectorId).first), mixPageColour(mix, mix.id, drawn = null, tone = tone))
     }
 
     @Test fun aMixsMosaicPageTakesTheCoversTheMosaicShows() {
@@ -68,7 +67,7 @@ class PictureGroundTest {
         // A cover the mosaic doesn't show never sets the page's colour.
         val tones5 = mapOf("c5" to Color.Red)
         val idColours = tileColors("m1")
-        assertEquals(lerp(PicturePaint.of(idColours.first, idColours.second).first, Color.Black, 0.25f), mixPageColour(mix.copy(songs = six), "m1", null, mosaic = true, tone = { tones5[it] }))
+        assertEquals(CoverPaint.page(PicturePaint.of(idColours.first, idColours.second).first), mixPageColour(mix.copy(songs = six), "m1", null, mosaic = true, tone = { tones5[it] }))
     }
 
     @Test fun aMixsPageShowingTheCoverSiansaBeatsDrewTakesThatCoversColour() {

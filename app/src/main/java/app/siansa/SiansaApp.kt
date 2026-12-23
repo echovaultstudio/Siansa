@@ -40,6 +40,7 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         graph.mixResume.watch()
         // The cover colours kept on the phone, so pages seen before have theirs in their first frame (CoverToneStore).
         Thread({ app.siansa.ui.CoverToneStore.load(this) }, "cover-tones").start()
+        app.siansa.ui.CardTrial.load(this)
         // Mixes' colours by mood, kept the same way (MoodColourStore).
         Thread({ app.siansa.ui.MoodColourStore.load(this) }, "mood-colours").start()
         // A step count each time the app comes to the front, so the next mix can tell walking from sitting

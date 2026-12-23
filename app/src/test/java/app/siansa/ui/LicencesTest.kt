@@ -26,7 +26,7 @@ class LicencesTest {
         "androidx.lifecycle" to "Lifecycle",
         "androidx.navigation" to "Navigation",
         "androidx.work" to "WorkManager",
-        "androidx.palette" to "Palette",
+        "com.materialkolor" to "Material Color Utilities",
         "androidx.profileinstaller" to "Profile Installer",
         "androidx.mediarouter" to "MediaRouter",
         "org.jellyfin.media3" to "org.jellyfin.media3:media3-ffmpeg-decoder",

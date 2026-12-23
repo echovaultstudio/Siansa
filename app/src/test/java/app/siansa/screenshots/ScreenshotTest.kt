@@ -1882,7 +1882,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(vertical = Space.Page)) {
                     listOf(Color(0xFFE8E21E), Color(0xFFAD6B41), Color(0xFF808080)).forEach { seed ->
                         val page = app.siansa.ui.pageBackdrop(surface, Color(0xFF3A2A20))
-                        val colours = app.siansa.ui.DynamicAccent.of(seed, page)!!
+                        val colours = app.siansa.ui.CoverPaint.play(seed, page)
                         Box(Modifier.fillMaxWidth().background(page).padding(horizontal = Space.Page)) {
                             app.siansa.ui.WithAccent(colours.controls, colours.onControls) {
                                 app.siansa.ui.ArtistButtons(
@@ -2091,8 +2091,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Color(0xFF6A4744) to Color(0xFFCDC9C7), Color(0xFFE9E1CF) to Color(0xFFF4F1EA), Color(0xFF808080) to Color(0xFF808080),
                         Color(0xFFB8BCC4) to Color(0xFF9A9CA4), Color(0xFF947D72) to Color(0xFF4A3F3A), Color(0xFF7F7F7F) to Color(0xFF1C1C1C),
                     ).forEach { (seed, average) ->
-                        val backdrop = app.siansa.ui.DynamicAccent.backdropOf(average)
-                        val c = app.siansa.ui.DynamicAccent.of(seed, backdrop)
+                        val backdrop = app.siansa.ui.playerBackdrop(average)
+                        val c = app.siansa.ui.CoverPaint.play(seed, backdrop)
                         Row(
                             Modifier.fillMaxWidth().background(backdrop).padding(Space.Medium),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

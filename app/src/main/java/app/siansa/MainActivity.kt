@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 LocalGraph provides graph,
                 app.siansa.ui.LocalPlayingCover provides playingCover,
                 // Cards coloured by their songs' moods read them through the graph.
+                app.siansa.ui.LocalCoverReader provides { id, middle -> app.siansa.ui.CoverToneStore.read(applicationContext, graph, id, middle) },
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
                 app.siansa.ui.LocalGlassLook provides glassLook,
             ) {

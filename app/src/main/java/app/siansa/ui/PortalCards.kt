@@ -35,7 +35,7 @@ import app.siansa.net.BeatsPortal
 @Composable
 private fun MixPane(item: HomeItem?, name: String, inside: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.(CardPaint) -> Unit) {
     val cover = item?.let { beatsCover(it.own, it.songIds) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = paneCardPaint(item?.colors ?: tileColors(name), cover, name, item?.songIds.orEmpty(), tones = item?.let { topCover(it.mosaic, it.coverArt) })
+    val paint = paneCardPaint(item?.colors ?: tileColors(name), cover, name, item?.songIds.orEmpty())
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)

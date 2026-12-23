@@ -60,7 +60,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalFocusManager
@@ -473,7 +472,7 @@ fun VibeScreen(nav: NavController, id: String) {
     CollectionPage(
         nav = nav,
         title = vibe?.shownTitle ?: if (vibes == null) "Loading…" else "Vibe not found",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = if (vibes == null) null else vibe?.songs.orEmpty(),
         error = if (vibes != null && vibe == null) "This vibe is no longer kept" else null,
         cover = { m -> GeneratedCover(vibe?.shownTitle ?: "", colors, m) },

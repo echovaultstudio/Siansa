@@ -29,15 +29,7 @@ val LyricsTextColors = LyricsColors(
  * The lyrics screen's background, top to bottom: [tint] darkening towards the bottom, and darker overall
  * when the cover's colour is too bright for white text.
  */
-fun lyricsBackground(tint: Color): List<Color> {
-    var base = tint.copy(alpha = 1f)
-    var steps = 0
-    while (steps < 30 && ThemeTones.contrast(Color.White.toArgb(), lerp(base, Color.Black, 0.1f).toArgb()) < LYRICS_WHITE_CONTRAST) {
-        base = lerp(base, Color.Black, 0.1f)
-        steps++
-    }
-    return listOf(lerp(base, Color.Black, 0.1f), lerp(base, Color.Black, 0.4f))
-}
+fun lyricsBackground(tint: Color): List<Color> = CoverPaint.lyrics(tint)
 
 /** How readable [fg] (which may be see-through) is at its worst on the [background] colours. */
 fun worstContrast(fg: Color, background: List<Color>): Double =

@@ -21,6 +21,10 @@ import org.robolectric.annotation.Config
 class ShortcutPicturesTest {
     @get:Rule val compose = createComposeRule()
 
+    // The row's own Colour is asked for, as it is without the try-out.
+    @org.junit.Before fun rowsOwn() { CardTrial.coversOnly = false }
+    @org.junit.After fun asItWas() { CardTrial.coversOnly = true }
+
     private val own = BeatsCovers.idOf("api/mixes/cover/k?user=max&v=1", named = true)!!
     private val tile = GridTile("k", "On repeat", "album", Color.Red to Color.Blue, onClick = {}, covers = listOf("album"), own = own)
 
