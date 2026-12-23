@@ -1,4 +1,3 @@
 ### Added
-- **Design lab.** Settings › Theme has a new switch, Design lab. Turn it on to open a page with one card in Siansa's
-  coming glass look and sliders for its blur, glass strength, corners, edge and Play button, and a choice of six fonts. For now the sliders shape
-  that card only.
+- **Design lab.** Settings › Look › Design lab is where you set how Siansa looks: sliders for the blur, strength, corners and
+  edge of its glass, a choice of fonts, and the Play button's style and size.
