@@ -178,6 +178,9 @@ Your listening as mixes, read by Siansa Beats (1.3 or newer, with its mixes swit
 the last **90 days**, the last **Year** or **All time**.
 
 - **Daily mixes**: Siansa Beats' Made for you.
+- **On this day**: what you played a year ago today, this month last year, last month and last year, each a list to open and
+  play. The same cards as [Home's On this day](home-and-mixes.md#arrange-home), and yours only. They come from your play
+  history, so they're here with Koito too.
 - **Where you're heading**: how the last 30 days differ from the time before them (tempo, energy, mood), and **Next
   steps**, a mix one step further that way, mostly songs you've played little, with its cover and ▶.
 - **Your sides**: the few kinds of music you play most, a card for each: its share of your plays, its two main genres,
@@ -195,10 +198,10 @@ covers). Each one opens as a mix page, with the same buttons as every mix: **+**
 and Add to playlist. They're new each day and aren't saved to your music server.
 
 **The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily
-mixes, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, and From
+mixes, On this day, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, and From
 your charts. A filled pin means it's on Home. It's the same as the row's eye under **Arrange Home**, where the row can
 be moved, and a row of mixes given any look (Where you're heading and the sound map show as they do here). These
-are made from the stretch picked here; the daily mixes are the day's, whatever the stretch.
+are made from the stretch picked here; the daily mixes and On this day are the day's, whatever the stretch.
 
 Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: the **Made for you** row
 leaves Home once, when Siansa Beats 1.3 is first connected. **For now** and **More of you** stay on Home.

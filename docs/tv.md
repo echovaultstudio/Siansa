@@ -83,7 +83,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   tick. Its circle of arrows turns while a sync runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
   played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
-  this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
+  this day (a year ago today, last year this month, last month and last year, with the covers Siansa Beats 1.5 draws for them: OK plays one), Rediscover, Radios, Your
   playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
   Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
   book's page), with your cards among them, each a row of

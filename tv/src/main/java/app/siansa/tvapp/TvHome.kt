@@ -730,7 +730,8 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCov
         // The cover Siansa Beats drew for it, as the phone's Siansa Beats rows show (issue #1717), else its first song's.
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, tvBeatsMixCover(item.mix, item.songs), { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
             modifier, width = width, wide = wide)
-        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
+        // On this day's with the cover Siansa Beats drew for it, as its mixes have.
+        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.cover ?: item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
         is TvItem.OfCardSong -> item.songs[item.index].let { song ->
             TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide)
         }

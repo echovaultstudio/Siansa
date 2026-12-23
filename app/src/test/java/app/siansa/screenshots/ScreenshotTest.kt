@@ -786,6 +786,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     Column { for (look in listOf(HomeLook.STORIES, HomeLook.WIDE)) RowScene("On this day", memories(artists), app.siansa.mix.CardRow(look, picture = artists)) }
                 }
             },
+            // As Siansa Beats makes it, with the covers it drew: its own three card types and the Portal's tiles, then the others.
+            Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
+            Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.45f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
             Scene("on_this_day_layouts_stories") { MemoryColoursScene(HomeLook.STORIES, 0.65f) },
             Scene("on_this_day_layouts_spotlight") { MemoryColoursScene(HomeLook.SPOTLIGHT, 0.47f) },
@@ -919,9 +922,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Arrange Home with Siansa Beats' rows: the line under a name wraps instead of being cut.
             Scene("arrange_home_beats_rows") {
                 app.siansa.ui.ArrangeHomeSheet(
-                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
+                    order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    holds = app.siansa.ui.beatsRows(true),
+                    holds = app.siansa.ui.beatsRows(true, memories = true),
                 )
             },
             // Home's Your listening card (issues #1341, #1343, #1347): each of its pages, with long names, in some of

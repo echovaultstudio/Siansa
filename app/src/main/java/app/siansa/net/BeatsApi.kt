@@ -131,6 +131,7 @@ class BeatsApi(
         BeatsSound.traits(caps.traits)
         BeatsSound.mixes(caps.mixes)
         BeatsSound.portal(caps.portal)
+        BeatsSound.onThisDay(caps.onThisDay)
         BeatsSound.plans(caps.plans)
         BeatsSound.blendPicks.value = caps.blendPicks
         BeatsSound.meets.value = caps.meet
@@ -260,6 +261,8 @@ class BeatsApi(
         val mixes: Boolean = false,
         /** Whether it makes the Portal's Your Sound (1.3, `/api/v1/portal`). */
         val portal: Boolean = false,
+        /** Whether it makes On this day's lists (1.5, `/api/v1/on-this-day`). */
+        val onThisDay: Boolean = false,
         /** Whether it plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`). */
         val plans: Boolean = false,
         /** Whether its AI picks among DJ blends that fit about as well (0.76, `POST /api/v1/blend-pick`). */
@@ -290,6 +293,7 @@ class BeatsApi(
                     traits = feature("traits")?.get("available")?.toString() == "true",
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
                     portal = feature("portal")?.get("available")?.toString() == "true",
+                    onThisDay = feature("on_this_day")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",
                     blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
                     meet = feature("meet")?.get("available")?.toString() == "true",

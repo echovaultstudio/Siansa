@@ -167,6 +167,38 @@ class RowSheetTest {
         compose.onNodeWithTag("rowSummary").assertTextContains("Stories")
     }
 
+    /** Every row in Arrange Home has a cog, and each opens the sheet with that row in it; a change there is that row's. */
+    @Test fun everyRowInArrangeHomeOpensItsOwn() {
+        val changed = mutableListOf<HomeSection>()
+        var hidden = emptySet<HomeSection>()
+        val listed = HomeSection.entries.filter { it.lookable }
+        var at by mutableStateOf(listed.first())
+        compose.setContent {
+            SiansaTheme {
+                key(at) {
+                    // With Siansa Beats: its rows are tagged, and come with its covers.
+                    ArrangeHomeSheet(listOf(app.siansa.data.HomeRow.of(at)), emptySet(), onChange = {}, onHiddenChange = { hidden = it }, onDismiss = {}, asPage = true,
+                        holds = beatsRows(true, memories = true) + shownRows(true), onRowChange = { section, _ -> changed += section }, own = RowOwn(artistsFrom = ArtistsFrom.BOTH))
+                }
+            }
+        }
+        for (section in listed) {
+            at = section
+            compose.waitForIdle()
+            compose.onNodeWithTag("homeLookCog").performClick()
+            compose.onNodeWithTag("rowSheet").assertExists()
+            for (line in lines) compose.onNodeWithTag(line).assertExists()
+            compose.onNodeWithTag("rowOnHome").performClick()
+            assertEquals("$section", setOf(section), hidden)
+            compose.onNodeWithTag("homeTitleShown").performClick()
+            assertEquals(section, changed.last())
+            compose.onNodeWithTag("rowSettingsDone").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("rowSheet").assertDoesNotExist()
+        }
+        assertEquals(listed, changed)
+    }
+
     /** One of your cards has the same sheet, with its name and contents under This row. */
     @Test fun aCardOfYoursHasTheSameSheet() {
         var kept = PinnedCard("c1", "Mine", row = CardRow(HomeLook.SPOTLIGHT))

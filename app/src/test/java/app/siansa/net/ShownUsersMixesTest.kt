@@ -64,6 +64,7 @@ class ShownUsersMixesTest {
         // Two-tone tags while several are shown: Max's own rows and Kids'.
         val whose = rowOwners(true, "Max", listOf("Kids"))
         assertEquals("Max", whose[HomeSection.MADE_FOR_YOU])
+        assertEquals("Max", whose[HomeSection.ON_THIS_DAY])
         assertEquals("Kids", whose[HomeSection.SHOWN_NOW])
         assertTrue(rowOwners(true, "Max", emptyList()).isEmpty())
         assertTrue(rowOwners(false, "Max", listOf("Kids")).isEmpty())

@@ -324,16 +324,6 @@ private fun HomeContent(nav: NavController) {
         { graph.source.album(albums.first().id).songs.also { if (albums.size == 1) StartedList.started("album/${albums.first().id}", it) } },
     ) { albums.drop(1).take(PLAY_ALBUMS - 1).flatMap { a -> runCatching { graph.source.album(a.id).songs }.getOrDefault(emptyList()) } }
 
-    // Plays one of the look back lists, or your top songs: read from the phone's library first.
-    fun playList(list: app.siansa.mix.TimeCardList) {
-        scope.launch {
-            val songs = withContext(Dispatchers.IO) { graph.library.songs(list.songIds) }
-            if (songs.isEmpty()) return@launch
-            StartedList.started(app.siansa.mix.timeListRoute(list.kind), songs)
-            graph.player.play(songs)
-        }
-    }
-
     // The gap between sections, from Arrange Home's spacing slider (#554).
     // Pulled down: everything on Home loads again, Siansa Beats' mixes asked afresh. It loads behind
     // the page: the logo turns for its own moment and never waits for this. A pull while it's still loading shows the logo and starts nothing new.
@@ -702,25 +692,12 @@ private fun HomeContent(nav: NavController) {
                                     setRange = { graph.settings.setListenRange(it.id) },
                                 )
                             })
-                        else HomeLookRow(look, "time-machine", section.label, listeningItems(card, range, openList, { nav.navigate("artist/$it") }, ::playList))
+                        else HomeLookRow(look, "time-machine", section.label, listeningItems(card, range, openList, { nav.navigate("artist/$it") }, graph::playTimeList))
                     }
                 }
                 // On this day: this day, this month and last year, like a photo app's memories.
-                HomeSection.ON_THIS_DAY -> OnThisDay.lists(timeCard, OnThisDay.hasHistory(homeSettings), OnThisDay.hidden(homeSettings.onThisDayHidden)).takeIf { it.isNotEmpty() && homeSettings.navidromeReady }?.let { lists ->
-                    titledItem(row, homeSettings.homeColour, "on-this-day") {
-                        // Today's card opened or played once: it isn't new any more.
-                        val seenNow: (app.siansa.mix.TimeCardList) -> Unit = { list ->
-                            val day = timeCard?.day
-                            if (OnThisDay.isNew(list) && day != null && homeSettings.onThisDaySeen != day) {
-                                AppLog.i("Home", "On this day: today's card seen")
-                                graph.settings.save(graph.settings.current.copy(onThisDaySeen = day))
-                            }
-                        }
-                        val seen = OnThisDay.seen(homeSettings.onThisDaySeen, timeCard?.day)
-                        HomeLookRow(look, "on-this-day", section.label, lists.map { list ->
-                            OnThisDay.item(list, row.picture, seen, open = { seenNow(list); nav.navigate(app.siansa.mix.timeListRoute(list.kind)) }, play = { seenNow(list); playList(list) })
-                        })
-                    }
+                HomeSection.ON_THIS_DAY -> memoriesOf(timeCard, homeSettings).takeIf { it.isNotEmpty() }?.let { lists ->
+                    titledItem(row, homeSettings.homeColour, "on-this-day") { OnThisDayRow(nav, section.label, timeCard?.day, lists, row) }
                 }
                 // The shown users' Siansa Beats mixes (issue #1624): Kids' beside Max's, rows of their own.
                 HomeSection.SHOWN_NOW, HomeSection.SHOWN_MADE, HomeSection.SHOWN_MORE -> if (beatsMixesShown) {
