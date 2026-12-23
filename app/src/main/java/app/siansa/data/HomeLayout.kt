@@ -227,6 +227,27 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         const val GRID_MOST = 8
         val GRID_SIZES = listOf(2, 4, 6, 8)
 
+        /** How many cards a row that's swiped may have, and the stops its cog offers: each has a cover to fetch, and the title opens the rest. */
+        const val MOST = 50
+        val MOST_STOPS = listOf(5, 10, 15, 20, 30, 40, MOST)
+
+        /**
+         * How many [section]'s row comes with. Those picked out of the whole library are short, as their title opens a longer
+         * list; every other has all it holds, up to [MOST].
+         */
+        fun mostOf(section: HomeSection): Int = when (section) {
+            HomeSection.ARTIST_RADIOS -> 10
+            HomeSection.RECENT -> 15
+            HomeSection.ADDED, HomeSection.RANDOM -> 20
+            else -> MOST
+        }
+
+        /** Reads the rows' own How many ("recent:30,books:10"); unknown sections and numbers that aren't a stop are dropped. */
+        fun parseMost(saved: String?): Map<HomeSection, Int> = saved.orEmpty().split(',').mapNotNull { pair ->
+            val section = HomeSection.entries.firstOrNull { it.id == pair.substringBefore(':').trim() } ?: return@mapNotNull null
+            pair.substringAfter(':', "").trim().toIntOrNull()?.takeIf { it in MOST_STOPS }?.let { section to it }
+        }.toMap()
+
         /** Reads the saved grid sizes ("recent:4,genres:8"); unknown sections and sizes out of 2..8 are dropped. */
         fun parseGridSizes(saved: String?): Map<HomeSection, Int> {
             if (saved.isNullOrBlank()) return emptyMap()

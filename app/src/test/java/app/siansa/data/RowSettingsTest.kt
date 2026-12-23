@@ -25,7 +25,7 @@ class RowSettingsTest {
 
     /** Every choice other than how any row comes. */
     private val set = CardRow(HomeLook.WIDE, LookVariant.NO_PLAY, title = false, lines = false, gridSize = 4, columns = 2, rows = 5,
-        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL).withColour(PictureColours.MOOD)
+        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL, most = 30).withColour(PictureColours.MOOD)
 
     @Test fun everyRowKeepsEverythingItsCogSetsAndGoesBack() {
         for (section in rows) {
@@ -40,13 +40,20 @@ class RowSettingsTest {
         }
     }
 
+    /** Every row comes with a number its cog can pick, and only such numbers are read back. */
+    @Test fun howManyIsOneOfItsStops() {
+        for (section in rows) assertTrue("$section", AppSettings().homeRow(section).most in HomeLook.MOST_STOPS)
+        assertEquals(mapOf(HomeSection.RECENT to 30), HomeLook.parseMost("recent:30,genres:12,nope:20,added:x,books:500"))
+        assertEquals(emptyMap<HomeSection, Int>(), HomeLook.parseMost(null))
+    }
+
     /** A choice never made isn't saved: the row goes on as it comes, with Siansa Beats' mixes or without. */
     @Test fun onlyWhatWasChangedIsSaved() {
         val made = HomeSection.MADE_FOR_YOU
         settings().setHomeRow(made, settings().current.homeRow(made, beats = true).copy(title = false), beats = true)
         val s = settings().current
         assertEquals(setOf(made), s.homeUntitled)
-        assertTrue(s.homeLooks.isEmpty() && s.homeVariants.isEmpty() && s.homePictures.isEmpty() && s.homeGridSizes.isEmpty() && s.homeCoverGrids.isEmpty() && s.homeRowColours.isEmpty())
+        assertTrue(s.homeLooks.isEmpty() && s.homeVariants.isEmpty() && s.homePictures.isEmpty() && s.homeGridSizes.isEmpty() && s.homeMost.isEmpty() && s.homeCoverGrids.isEmpty() && s.homeRowColours.isEmpty())
         assertEquals(HomeLook.CAROUSEL, s.homeRow(made, beats = true).look)
         assertEquals(HomeLook.TILES, s.homeRow(made).look)
     }
