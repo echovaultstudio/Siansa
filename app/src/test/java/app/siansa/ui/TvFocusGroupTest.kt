@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-television-xhdpi", application = Application::class)
 class TvFocusGroupTest {
+    // The newer rule: a scope's work is posted, as in the app. The older one ran it at once, within the key press.
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Composable private fun Chip(name: String) = Box(Modifier.size(90.dp, 32.dp).clickable {}.testTag(name))
