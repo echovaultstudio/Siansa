@@ -80,12 +80,15 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
     // empty for a moment, then grew, pushing the page down). Read again only when a minute old.
     val shelvesAll by graph.books.shelvesState.collectAsStateWithLifecycle()
     LaunchedEffect(podcasts) { graph.books.refreshShelves(podcasts) }
-    val cards = booksForCarousel(shelvesAll[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress)
+    // Worked out again only when something they say has changed: a library can be thousands of books.
+    val shelves = shelvesAll[podcasts].orEmpty()
+    val cards = remember(shelves, progress) { booksForCarousel(shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress) }
     if (cards.isEmpty()) return
     val title = if (podcasts) "Your podcasts" else "Your books"
     // The one playing shows ⏸, wherever it is on the row (#553).
     val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
-    val items = cards.map { (label, book) ->
+    val playingNow = playing.book?.id.takeIf { playing.playing }
+    val items = remember(cards, playingNow, nav) { cards.map { (label, book) ->
         // Its shelf and who it's by, how long it is and how far you are, with the bar (issue #789).
         val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
         val at = progress[book.id]?.takeIf { it.started && !it.finished }?.currentSec ?: 0.0
@@ -93,9 +96,9 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
             book.id, book.title, label, book.cover, tileColors("book-${book.id}"), open = { nav.navigate("book/${book.id}") },
             play = { AppLog.i("Books", "Play \"${book.title}\" from Home"); graph.bookPlayer.playOrToggle(book, at) },
             meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress,
-            playing = playing.book?.id == book.id && playing.playing,
+            playing = playingNow == book.id,
         )
-    }
+    } }
     HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
 }
 
