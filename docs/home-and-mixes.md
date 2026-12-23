@@ -112,7 +112,7 @@ Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **S
 | **Spotlight** | see each one large | Big cards, one at a time, the next one peeking in. The picture takes most of the card, and there's room for all that's known of it. |
 | **Wide** | play one of a few | Wide cards, one at a time, the picture at the right. Its **Layout**: **With Play** or **Without Play** (a tap and a hold still open and play). |
 | **Grid** | see them all at once | The covers across the screen, with nothing to swipe. Its **Layout**: **Even**, with 2 or 3 columns and 1 to 6 rows under **How many**, or **One featured**: the first card two by two, five smaller ones around it, names on their covers. What doesn't fit is left out (the title opens the rest). |
-| **List** | read before you choose | Four lines to a card, each a small picture, the name, up to two lines about it, and ▶ where it can be played; swipe sideways for the next four. A tap on a line opens it. Books and podcasts show how far you are along the cover. |
+| **List** | read before you choose | Up to four lines to a card, each a small picture, the name, up to two lines about it, and ▶ where it can be played; swipe sideways for more. The card takes its colour from the first cover on it that has one, else from another in the list. A tap on a line opens it. Books and podcasts show how far you are along the cover. |
 | **Shortcuts** | go back to something you know | Small tiles two to a row, 1 to 4 rows of them under **How many**. Its **Layout**: **Two a row**, or **Slim, with Play**: a slim card as wide as the page, whose ▶ plays it and which opens when you tap it anywhere else. Shortcuts has a slim card for each shortcut; any other row is one slim card, and a tap on it opens the whole row. |
 
 An artist's picture (Artist radios, Your listening) is a round photo wherever it's a picture of its own, and fills the
@@ -167,7 +167,7 @@ another. The picture on a card fades into that colour, the same way on each. Thi
 radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
-  one, and a black and white cover gives a grey card. A page you open from it has the same colour, always at its strongest.
+  one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
 - **Mood**: from the moods of its songs (happy is gold, relaxed teal, sad blue, party pink, intense red…). It needs Siansa
   Beats or AudioMuse-AI. A radio or a genre takes the mood nearest its own colour: Chill is Relaxed's teal, Workout
