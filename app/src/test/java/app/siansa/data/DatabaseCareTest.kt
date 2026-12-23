@@ -60,7 +60,7 @@ class DatabaseCareTest {
         assertTrue("$all", all.of(DatabasePart.PLAYS) > empty.of(DatabasePart.PLAYS))
     }
 
-    /** What's counted from the length of what's in the tables, beside what SQLite itself says each takes, where it can say. */
+    /** Deleted albums leave half-empty pages behind, which only writing the file anew gets rid of. */
     @Test fun packingItFreesWhatIsNoLongerUsedAndKeepsTheRest() = runBlocking {
         val songs = (1..6_000).map(::song)
         sync(songs)
