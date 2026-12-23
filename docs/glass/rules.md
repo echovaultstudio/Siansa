@@ -48,7 +48,7 @@ listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else the list's; it's grey only when every cover in the list is. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
 | **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
 | **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
 | **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
@@ -63,7 +63,7 @@ In code: `CoverPaint`, `CardStrength`, `cardPaint`, `cardFill`.
 
 | Button | Rule |
 |---|---|
-| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. On a line of a list it's quiet: a small mark in the accent on a faint disc of 32, or the mark alone on a hero's lines, so the one filled Play stands out. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
+| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. On a line of a list it's quiet: the mark alone in the colour of the words, in a list as on a hero's lines, so the one filled Play stands out. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
 | **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or an icon alone (like, download, more). |
 | **An icon button** | Its mark alone, with no disc or ring behind it, over a picture too: now playing's close, more, lyrics, where it plays and queue, and back and more over an album's or artist's picture. Play is the only button on a disc. |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
