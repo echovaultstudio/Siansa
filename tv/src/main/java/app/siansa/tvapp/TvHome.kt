@@ -25,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import app.siansa.AppGraph
 import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.Genre
+import app.siansa.data.PictureColours
 import app.siansa.data.Playlist
 import app.siansa.data.RecentPlay
 import app.siansa.data.cover
@@ -48,9 +50,12 @@ import app.siansa.log.AppLog
 import app.siansa.mix.MoodRadio
 import app.siansa.mix.moodRadios
 import app.siansa.net.wordsReady
+import app.siansa.ui.CardStrength
 import app.siansa.ui.browseGenres
+import app.siansa.ui.LocalCardStrength
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.LocalNav
+import app.siansa.ui.LocalPictureColours
 import app.siansa.ui.LocalSnack
 import app.siansa.ui.Space
 import app.siansa.ui.artistRadioArtists
@@ -107,8 +112,8 @@ sealed interface TvItem {
 /**
  * [landscape]: wide cards that scroll sideways, however many there are (Today's mix). On Home, each row also carries
  * what Arrange Home says of its section (issue #895): its [look] (one of [TV_LOOKS]), whether its title shows
- * ([titled]), whether its cards show their lines ([lines]), a cover grid's columns and rows ([coverGrid]), and how many
- * cards a shortcut grid holds ([gridSize]). [key] tells rows apart in the list.
+ * ([titled]), whether its cards show their lines ([lines]), a cover grid's columns and rows ([coverGrid]), how many
+ * cards a shortcut grid holds ([gridSize]), and its cards' own [colour] (null: Home's). [key] tells rows apart in the list.
  */
 data class TvRow(
     val title: String,
@@ -119,6 +124,7 @@ data class TvRow(
     val lines: Boolean = true,
     val coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
     val gridSize: Int = TV_GRID_SIZE,
+    val colour: PictureColours? = null,
     val key: String = title,
 )
 
@@ -177,7 +183,7 @@ private suspend fun cardRow(graph: AppGraph, card: app.siansa.mix.PinnedCard): T
         look = r.look.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES,
         titled = r.title, lines = r.lines,
         coverGrid = cardGrid(r),
-        gridSize = r.gridSize, key = app.siansa.data.HomeRow.CARD + card.id,
+        gridSize = r.gridSize, colour = r.ownColour, key = app.siansa.data.HomeRow.CARD + card.id,
     )
 }
 
@@ -197,6 +203,7 @@ internal fun arranged(row: TvRow, section: Section, settings: app.siansa.data.Ap
     lines = section !in settings.homeNoLines,
     coverGrid = settings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT,
     gridSize = settings.homeGridSizes[section] ?: TV_GRID_SIZE,
+    colour = settings.homeRowColours[section],
     key = if (section in Section.SHOWN) section.id + ":" + row.title else section.id,
 )
 
@@ -527,7 +534,7 @@ fun TvHome() {
     val keys = HomeReadKeys(
         library = version,
         arrangement = listOf(settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
-            settings.homeCoverGrids, settings.homeGridSizes, settings.homeRows),
+            settings.homeCoverGrids, settings.homeGridSizes, settings.homeRowColours, settings.homeRows),
         beatsMixes = beatsMixes?.shelves,
         shownUsers = shownUsers,
         listening = listOf(settings.listenRange, settings.onThisDayHidden),
@@ -565,7 +572,8 @@ fun TvHome() {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    LazyColumn(
+    // Its cards' Colour and Intensity, as Arrange Home has them.
+    CompositionLocalProvider(LocalPictureColours provides settings.homeColour, LocalCardStrength provides CardStrength.of(settings.homeIntensity)) { LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Space.Small, bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Section),
@@ -622,7 +630,7 @@ fun TvHome() {
         // Each row's key apart from the column's own items (issue #1664): Shortcuts' key is its section's, "quick", the
         // same as the pill bar's, and two items with one key stopped the app as Home opened.
         items(loaded, key = { homeRowKey(it) }) { row -> TvItemRow(row) }
-    }
+    } }
 }
 
 /** A Home row's key in Home's column, apart from the column's own items (the pill bar, the sync line, the empty text). */
@@ -637,7 +645,8 @@ fun TvItemRow(row: TvRow) {
     val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.LIST else app.siansa.data.HomeLook.TILES
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         if (row.titled) Text(row.title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
-        androidx.compose.runtime.CompositionLocalProvider(
+        CompositionLocalProvider(
+            LocalPictureColours provides (row.colour ?: LocalPictureColours.current).now,
             // A cover grid of more columns than [CoverGridSize.NAMED_COLUMNS] has no room for names, as on the phone.
             LocalTileNames provides (look != app.siansa.data.HomeLook.COVER_GRID || row.coverGrid.named),
             LocalTileLines provides row.lines,
@@ -729,11 +738,12 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCov
         }
         // The cover Siansa Beats drew for it, as the phone's Siansa Beats rows show (issue #1717), else its first song's.
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, tvBeatsMixCover(item.mix, item.songs), { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
-            modifier, width = width, wide = wide)
+            modifier, width = width, wide = wide, songIds = item.mix.songIds)
         // On this day's with the cover Siansa Beats drew for it, as its mixes have.
-        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.cover ?: item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
+        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.cover ?: item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide,
+            songIds = item.list.songIds)
         is TvItem.OfCardSong -> item.songs[item.index].let { song ->
-            TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide)
+            TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide, songIds = listOf(song.id))
         }
         is TvItem.OfReport -> TvTile(item.report.title, "Your listening · ${item.report.period.lowercase().replaceFirstChar { it.uppercase() }}", null,
             { nav.navigate("report/${item.report.id}") }, modifier, width = width, colors = tileColors("report-${item.report.id}"), wide = wide)

@@ -4,6 +4,8 @@ import app.siansa.data.AppSettings
 import app.siansa.data.CoverGridSize
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureColours
+import app.siansa.ui.RowColour
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,6 +66,21 @@ class TvArrangeHomeTest {
         assertEquals("Shown · Grid 3×2 · no title",
             rowSummary(HomeSection.ADDED, AppSettings(homeLooks = mapOf(HomeSection.ADDED to HomeLook.COVER_GRID), homeUntitled = setOf(HomeSection.ADDED))))
         assertEquals("Shown · Shortcuts of 6", rowSummary(HomeSection.ADDED, AppSettings(homeLooks = mapOf(HomeSection.ADDED to HomeLook.GRID))))
+    }
+
+    /** A row's cards are in Home's colour, or in one of their own, which its line says. */
+    @Test fun aRowHasHomesColourOrItsOwn() {
+        val own = AppSettings(homeRowColours = mapOf(HomeSection.GENRES to PictureColours.GLOW))
+        assertEquals(PictureColours.GLOW, arranged(row, HomeSection.GENRES, own).colour)
+        assertEquals(null, arranged(row, HomeSection.ADDED, own).colour)
+        assertEquals("Shown · Tiles · its own colour: Glow", rowSummary(HomeSection.GENRES, own))
+        assertEquals("Shown · Tiles", rowSummary(HomeSection.ADDED, own))
+        // Each press is the next one and round again; Mood only where something knows the songs' moods.
+        fun round(moodKnown: Boolean) = generateSequence(RowColour.HOME) { nextColour(it, moodKnown) }.take(5).toList()
+        assertEquals(listOf(RowColour.HOME, RowColour.COVER, RowColour.GLOW, RowColour.MOOD, RowColour.HOME), round(moodKnown = true))
+        assertEquals(listOf(RowColour.HOME, RowColour.COVER, RowColour.GLOW, RowColour.HOME, RowColour.COVER), round(moodKnown = false))
+        // A row on Mood from before nothing knew them goes back to Home's.
+        assertEquals(RowColour.HOME, nextColour(RowColour.MOOD, moodKnown = false))
     }
 
     @Test fun theTvListsTheRowsItDraws() {

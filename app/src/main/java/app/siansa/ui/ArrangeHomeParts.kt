@@ -125,18 +125,21 @@ internal fun SheetSlider(
         with(density) { longest.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
     }
     val places = (range.last - range.first) / step
+    fun place(at: Float): Int = range.first + ((at - range.first) / step).roundToInt() * step
     Row(modifier.fillMaxWidth().testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = TextStyles.Body)
         Spacer(Modifier.width(Space.Page))
         Slider(
             value = value.toFloat(),
-            onValueChange = { onChange(range.first + ((it - range.first) / step).roundToInt() * step) },
+            onValueChange = { onChange(place(it)) },
             onValueChangeFinished = onDone,
             valueRange = range.first.toFloat()..range.last.toFloat(),
             // A dot for each place only while they're few.
             steps = if (places <= SLIDER_MOST_TICKS) places - 1 else 0,
             colors = sliderColours(),
-            modifier = Modifier.weight(1f).testTag("${tag}Slider").semantics { contentDescription = name; stateDescription = label(value) },
+            modifier = Modifier.weight(1f).focusRing(MaterialTheme.shapes.small)
+                .tvSliderKeys(value.toFloat(), range.first.toFloat()..range.last.toFloat(), step.toFloat(), onStep = { onChange(place(it)) }, onDone = onDone)
+                .testTag("${tag}Slider").semantics { contentDescription = name; stateDescription = label(value) },
         )
         Spacer(Modifier.width(Space.Page))
         Text(

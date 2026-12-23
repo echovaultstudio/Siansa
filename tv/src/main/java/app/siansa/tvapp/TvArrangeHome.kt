@@ -25,18 +25,24 @@ import app.siansa.data.CoverGridSize
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeRow
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureColours
 import app.siansa.data.SettingsRepository
+import app.siansa.data.moodKnown
 import app.siansa.log.AppLog
 import app.siansa.mix.CardRow
 import app.siansa.mix.PinnedCard
+import app.siansa.ui.HomeColourPart
 import app.siansa.ui.LocalGraph
+import app.siansa.ui.RowColour
 import app.siansa.ui.Space
 import app.siansa.ui.TextStyles
+import app.siansa.ui.colourSamples
 
 /**
  * Arrange Home on the TV itself (issue #895): the order of Home's rows (your cards among them), which show, and each
- * row's look, title and lines, kept in the same settings the phone's Arrange Home uses (each server or user on the TV
- * has its own; a card's in the card). OK on a
+ * row's look, title, lines and colour, kept in the same settings the phone's Arrange Home uses (each server or user on the
+ * TV has its own; a card's in the card). Above them, the Colour and Intensity of all of Home's cards, the phone's own part
+ * ([HomeColourPart]). OK on a
  * row opens what can be done to it; Move up and Move down keep the list open, so a row can be moved several places.
  */
 @Composable
@@ -44,7 +50,8 @@ fun TvArrangeHome() {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val saved by graph.pinnedCards.state.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { graph.pinnedCards.all() } }
+    val recent by graph.recentPlays.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { graph.pinnedCards.all(); graph.recentPlays.all() } }
     val cards = saved.orEmpty().filter { !it.notice }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var open by remember { mutableStateOf<HomeRow?>(null) }
@@ -62,10 +69,31 @@ fun TvArrangeHome() {
             graph.settings.setHomeHidden(if (on) settings.homeHidden - HomeSection.NOTICES else settings.homeHidden + HomeSection.NOTICES)
             AppLog.i("Tv", "Home: notices ${if (on) "shown" else "hidden"}")
         })
+        val rows = tvRows(settings, cards)
+        Text("Cards", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
+        HomeColourPart(
+            settings.homeColour, settings.homeIntensity,
+            onColour = {
+                AppLog.i("Tv", "Home: cards' colour ${it.label}")
+                graph.settings.setHomeColour(it)
+            },
+            onIntensity = {
+                AppLog.i("Tv", "Home: cards' intensity $it")
+                graph.settings.setHomeIntensity(it)
+            },
+            samples = colourSamples(recent.orEmpty()),
+            apart = rows.count { row -> (if (row.card != null) cards.firstOrNull { it.id == row.card }?.homeRow?.ownColour else settings.homeRowColours[row.section]) != null },
+            onAllAsHome = {
+                AppLog.i("Tv", "Home: every row in Home's colour")
+                graph.settings.clearHomeRowColours()
+                scope.launch { cards.filter { it.homeRow.ownColour != null }.forEach { graph.pinnedCards.update(it.copy(row = it.homeRow.withColour(null))) } }
+            },
+            moodKnown = settings.moodKnown,
+        )
         Text("Arrange Home", style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Space.Section))
         Text("OK on a row to move it, hide it or choose its look.", style = TextStyles.Body,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.Small))
-        tvRows(settings, cards).forEach { row ->
+        rows.forEach { row ->
             val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
             val hidden = if (card != null) !card.shown else row.section in settings.homeHidden
             TvSettingRow(
@@ -99,7 +127,7 @@ fun TvArrangeHome() {
         val move: (Boolean) -> Unit = { up -> graph.settings.setHomeRows(movedAmong(all, row, up) { it in listed }) }
         val card = row.card?.let { id -> cards.firstOrNull { it.id == id } }
         if (card != null) {
-            CardChoices(card, move, { next -> scope.launch { graph.pinnedCards.update(next) } }, { shown -> scope.launch { graph.pinnedCards.setShown(card.id, shown) } }) { open = null }
+            CardChoices(card, settings.moodKnown, move, { next -> scope.launch { graph.pinnedCards.update(next) } }, { shown -> scope.launch { graph.pinnedCards.setShown(card.id, shown) } }) { open = null }
         } else {
             RowChoices(row.section, settings, graph.settings, move) { open = null }
         }
@@ -133,6 +161,8 @@ private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepo
         add("Title: ${if (titled) "shown" else "hidden"}" to { store.setHomeTitleShown(section, !titled) })
         val lines = section !in s.homeNoLines
         add("Lines under the covers: ${if (lines) "shown" else "hidden"}" to { store.setHomeLinesShown(section, !lines) })
+        val colour = RowColour.of(s.homeRowColours[section])
+        add("Colour: ${colour.label}" to { store.setHomeRowColour(section, nextColour(colour, s.moodKnown).own) })
     }
     // Every choice keeps the list open: it shows what each press did, and Back closes it.
     TvChoices(section.label, choices, onDismiss, keepOpen = choices.map { it.first }.toSet())
@@ -143,7 +173,7 @@ private fun RowChoices(section: HomeSection, s: AppSettings, store: SettingsRepo
  * phone; [save] keeps the card with them, [show] shows or hides it.
  */
 @Composable
-private fun CardChoices(card: PinnedCard, move: (Boolean) -> Unit, save: (PinnedCard) -> Unit, show: (Boolean) -> Unit, onDismiss: () -> Unit) {
+private fun CardChoices(card: PinnedCard, moodKnown: Boolean, move: (Boolean) -> Unit, save: (PinnedCard) -> Unit, show: (Boolean) -> Unit, onDismiss: () -> Unit) {
     val r = card.homeRow
     val look = r.look.takeIf { it in TV_LOOKS } ?: HomeLook.TILES
     fun keep(row: CardRow) = save(card.copy(row = row))
@@ -163,6 +193,8 @@ private fun CardChoices(card: PinnedCard, move: (Boolean) -> Unit, save: (Pinned
         }
         add("Title: ${if (r.title) "shown" else "hidden"}" to { keep(r.copy(title = !r.title)) })
         add("Lines under the covers: ${if (r.lines) "shown" else "hidden"}" to { keep(r.copy(lines = !r.lines)) })
+        val colour = RowColour.of(r.ownColour)
+        add("Colour: ${colour.label}" to { keep(r.withColour(nextColour(colour, moodKnown).own)) })
     }
     TvChoices(card.title, choices, onDismiss, keepOpen = choices.map { it.first }.toSet())
 }
@@ -177,13 +209,13 @@ internal fun cardSummary(card: PinnedCard): String {
         HomeLook.GRID -> "${look.label} of ${r.gridSize}"
         else -> look.label
     }
-    return listOfNotNull("Your card", "Shown", lookWords, "no title".takeIf { !r.title }, "no lines".takeIf { !r.lines }).joinToString(" · ")
+    return listOfNotNull("Your card", "Shown", lookWords, "no title".takeIf { !r.title }, "no lines".takeIf { !r.lines }, ownColour(r.ownColour)).joinToString(" · ")
 }
 
 /** The TV's rows in Home's order. */
 internal fun tvOrder(s: AppSettings): List<HomeSection> = s.homeOrder.filter { it in TV_SECTIONS }
 
-/** "Shown · Tiles", "Shown · Cover grid 3×2 · no title", "Hidden". */
+/** "Shown · Tiles", "Shown · Cover grid 3×2 · no title", "Shown · List · its own colour: Glow", "Hidden". */
 internal fun rowSummary(section: HomeSection, s: AppSettings): String {
     if (section in s.homeHidden) return "Hidden"
     val look = tvLook(section, s.homeLooks[section])
@@ -192,9 +224,12 @@ internal fun rowSummary(section: HomeSection, s: AppSettings): String {
         HomeLook.GRID -> "${look.label} of ${s.homeGridSizes[section] ?: TV_GRID_SIZE}"
         else -> look.label
     }
-    return listOfNotNull("Shown", lookWords, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines })
+    return listOfNotNull("Shown", lookWords, "no title".takeIf { section in s.homeUntitled }, "no lines".takeIf { section in s.homeNoLines }, ownColour(s.homeRowColours[section]))
         .joinToString(" · ")
 }
+
+/** A row's [own] colour as its line says it; null for a row in Home's. */
+private fun ownColour(own: PictureColours?): String? = own?.let { "its own colour: ${it.now.label}" }
 
 /** [order] with [section] swapped with the nearest one before (or after) it that's also in [among]; the same if none is. */
 internal fun movedAmong(order: List<HomeSection>, section: HomeSection, up: Boolean, among: Collection<HomeSection>): List<HomeSection> =
@@ -207,6 +242,12 @@ internal fun <T> movedAmong(order: List<T>, item: T, up: Boolean, listed: (T) ->
     val indices = if (up) (from - 1 downTo 0) else (from + 1 until order.size)
     val to = indices.firstOrNull { listed(order[it]) } ?: return order
     return order.toMutableList().apply { this[from] = order[to]; this[to] = item }
+}
+
+/** A row's colour after [colour], round again after the last: Mood only where something knows the songs' moods ([moodKnown]). */
+internal fun nextColour(colour: RowColour, moodKnown: Boolean): RowColour {
+    val offered = RowColour.entries.filter { moodKnown || it != RowColour.MOOD }
+    return offered[(offered.indexOf(colour) + 1).mod(offered.size)]
 }
 
 /** The TV look after [look], round again after the last. */
