@@ -148,7 +148,8 @@ list, shortcuts) the cover has none.
 
 Siansa Beats 1.4.3 or newer sends those pictures alone, and the app paints everything round and over them: the card's
 **Colour** and **Intensity** are the ground behind the artists and what a picture fades into, as on every other card. An older Siansa Beats
-has its own colour in the picture. A Siansa Beats mix's own page shows the picture its card has.
+has its own colour in the picture. A Siansa Beats mix's own page shows the picture its card has, with its name in the same
+large letters on it, or under it when **Names** puts it there.
 
 A row set before to a picture that's no longer offered (Glow,
 Frost, Aura, Poster, Stickers, Taped, Cut-outs) shows Auto. A card without enough covers for its style shows one

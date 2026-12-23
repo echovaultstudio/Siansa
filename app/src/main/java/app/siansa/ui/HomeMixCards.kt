@@ -79,7 +79,8 @@ fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.sians
 
 /**
  * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
- * look, with the cover Siansa Beats drew where that's the look), else four of its covers as before.
+ * look, with the cover Siansa Beats drew where that's the look, its name on it as there: [mixPageNamed]), else four of its
+ * covers as before.
  */
 @Composable
 fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
@@ -89,7 +90,7 @@ fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
         return
     }
     val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = false, style = shown.style.now,
+    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = mixPageNamed(shown), style = shown.style.now,
         songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
 }
 
@@ -122,6 +123,13 @@ internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
  * of its kind of mix, which is the one its made-up pictures are drawn in.
  */
 internal fun mixPageCover(shown: MixPictures.Shown?): String? = shown?.takeIf { it.style == app.siansa.data.PictureStyle.BEATS }?.own
+
+/**
+ * Whether a mix's page has its name on its cover, as its card had, and so no title under it: in Siansa Beats' large letters
+ * ([BeatsName]), unless its row has the names under the pictures. Every other picture has the title under it, and so has a
+ * cover those letters don't go on (a name Siansa Beats has none for, or an older Siansa Beats).
+ */
+internal fun mixPageNamed(shown: MixPictures.Shown?): Boolean = shown?.named == true && app.siansa.net.BeatsCovers.canName(mixPageCover(shown))
 
 /** Four of [covers] in a square, two by two (one when there are fewer than four). */
 @Composable

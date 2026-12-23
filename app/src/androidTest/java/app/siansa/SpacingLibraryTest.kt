@@ -898,4 +898,50 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("The genre's name inside the bar: $inBar in $bar", inBar.top >= bar.top && inBar.bottom <= bar.bottom)
         assertEven("The genre's name in the middle", (inBar.left + inBar.right) / 2, (screen.left + screen.right) / 2, 1.dp)
     }
+
+    /**
+     * A mix's page with the cover Siansa Beats drew: its name is on the cover, as on its card, with what's said of the mix
+     * straight under it; opened from a row with the names under the pictures, it's the title between the two. Once either way,
+     * as far under the cover.
+     */
+    @Test fun aMixesNameIsOnItsCoverOrUnderIt() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val name = "Kickdrum Freeway Relay"
+        val said = "Relentless bass and rolling breaks"
+        val songs = (1..20).map { app.siansa.data.Song(id = "mix-$it", title = "Song $it", artist = "Artist", album = "Album") }
+        for (on in listOf(true, false)) {
+            val mix = app.siansa.data.Mix("beats-on-$on", "beats-daily-1", java.time.LocalDate.now().toString(), name, said, "", songs, System.currentTimeMillis(), aiNamed = false)
+            kotlinx.coroutines.runBlocking { graph.mixes.save(mix) }
+            app.siansa.ui.MixPictures.note(mix.id, app.siansa.data.PictureStyle.BEATS, app.siansa.net.BeatsCovers.idOf("api/mixes/cover/flow-1?user=max&v=1", named = true), named = on)
+        }
+        var opened by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+                app.siansa.ui.LocalCoverDraw provides { _, _, modifier, _, _ -> Box(modifier.background(Color.Gray)) },
+            ) {
+                SiansaTheme { androidx.compose.runtime.key(opened) { app.siansa.ui.MixScreen(nav, "beats-on-$opened") } }
+            }
+        }
+        /** Where [text] is on the page: once, not counting the title bar's. */
+        fun once(text: String): androidx.compose.ui.unit.DpRect {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(said).fetchSemanticsNodes().isNotEmpty() }
+            val there = compose.onAllNodes(androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasTestTag("barTitle").not(), useUnmergedTree = true)
+            there.assertCountEquals(1)
+            return there[0].getBoundsInRoot()
+        }
+        fun cover() = compose.onNodeWithTag("cardPicture-discs", useUnmergedTree = true).getBoundsInRoot()
+
+        val line = once(said)
+        val written = once(name)
+        assertTrue("The name on the cover: $written on ${cover()}", written.top >= cover().top && written.bottom <= cover().bottom)
+        assertEven("What's said of the mix, under the cover", line.top - cover().bottom, Space.Page, 1.dp)
+        opened = false
+        compose.waitForIdle()
+        assertTrue("What's said of the mix, under the title", once(said).top >= once(name).bottom)
+        assertEven("The title, under the cover", once(name).top - cover().bottom, Space.Page, 1.dp)
+    }
 }

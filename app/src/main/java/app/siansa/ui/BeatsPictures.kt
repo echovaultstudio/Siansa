@@ -61,10 +61,11 @@ internal fun BeatsPictures(mixes: List<CrateRecord>, content: @Composable () -> 
 @Composable
 internal fun notedMixes(given: List<CrateRecord>): List<CrateRecord> {
     val style = LocalPictureStyle.current
-    return remember(given, style) {
+    val named = LocalCardNames.current != CardNames.UNDER
+    return remember(given, style, named) {
         given.map { m ->
-            m.copy(onOpen = { MixPictures.note(m.key, style, m.own); m.onOpen() },
-                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own); play() } })
+            m.copy(onOpen = { MixPictures.note(m.key, style, m.own, named); m.onOpen() },
+                onPlay = m.onPlay?.let { play -> { MixPictures.note(m.key, style, m.own, named); play() } })
         }
     }
 }
