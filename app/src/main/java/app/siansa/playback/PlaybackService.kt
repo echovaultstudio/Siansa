@@ -963,11 +963,10 @@ class PlaybackService : MediaLibraryService() {
     /** Saves the queue as it is now ([LastQueue]); an empty queue leaves the last one saved. */
     private fun saveQueue() {
         val player = session?.player ?: return
-        val count = player.mediaItemCount
-        if (count == 0) return
-        val songs = (0 until count).map { player.getMediaItemAt(it).toSong() }
-        val saved = savedQueueOf(songs, player.currentMediaItemIndex, player.currentPosition) ?: return
-        graph.lastQueue.save(saved)
+        // Only the songs that are kept are read in full: a long queue would hold up the app every few seconds (issue #1804).
+        val kept = savedPlacesOf(player.mediaItemCount, player.currentMediaItemIndex) { player.getMediaItemAt(it).mediaId } ?: return
+        val songs = kept.places.map { player.getMediaItemAt(it).toSong() }
+        graph.lastQueue.save(SavedQueue(songs, kept.index, player.currentPosition.coerceAtLeast(0)))
     }
 
     private val saveQueueSoon = Runnable { runCatching { saveQueue() }.onFailure { AppLog.d("Player", "Couldn't save the queue: ${it.message}") } }

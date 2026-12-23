@@ -16,20 +16,23 @@ data class SavedQueue(val songs: List<Song>, val index: Int, val positionMs: Lon
 /** At most this many songs are kept, around the one playing, so a huge queue doesn't make every save slow. */
 internal const val SAVED_QUEUE_MAX = 500
 
+/** Which songs of a queue are saved: their [places] in it, in order, and [index], the one playing's place among them. */
+internal data class SavedPlaces(val places: List<Int>, val index: Int)
+
 /**
- * What to save of a queue: its own songs only (a radio station or another app's media has no address on the
- * server), at most [max] of them around the one playing. Null when there's nothing to resume (no songs, or the one
- * playing isn't one of Siansa's own).
+ * Which of a queue of [count] songs to save, told by their ids alone ([idAt]), so only the ones that are kept need to be
+ * read in full (issue #1804): the queue's own songs only (a radio station or another app's media has no address on the
+ * server), at most [max] of them around the one playing. It looks no further from the one playing than it needs to.
+ * Null when there's nothing to resume (no songs, or the one playing isn't one of Siansa's own).
  */
-internal fun savedQueueOf(songs: List<Song>, index: Int, positionMs: Long, max: Int = SAVED_QUEUE_MAX): SavedQueue? {
-    val current = songs.getOrNull(index) ?: return null
-    if (OutsideMedia.isOutside(current.id)) return null
-    val own = songs.filterNot { OutsideMedia.isOutside(it.id) }
+internal fun savedPlacesOf(count: Int, index: Int, max: Int = SAVED_QUEUE_MAX, idAt: (Int) -> String): SavedPlaces? {
+    if (index !in 0 until count || OutsideMedia.isOutside(idAt(index))) return null
+    val own = { at: Int -> !OutsideMedia.isOutside(idAt(at)) }
     // Counted by place, not by song: the same song can be in the queue twice.
-    val at = songs.subList(0, index).count { !OutsideMedia.isOutside(it.id) }
-    val from = (at - max / 2).coerceIn(0, (own.size - max).coerceAtLeast(0))
-    val kept = own.subList(from, minOf(own.size, from + max))
-    return SavedQueue(kept, at - from, positionMs.coerceAtLeast(0))
+    val after = (index until count).asSequence().filter(own).take(max).toList()
+    // Half before the one playing, more when fewer than half come after it.
+    val before = (index - 1 downTo 0).asSequence().filter(own).take(maxOf(max / 2, max - after.size)).toList().asReversed()
+    return SavedPlaces(before + after.take(max - before.size), before.size)
 }
 
 /**
@@ -40,7 +43,10 @@ internal fun savedQueueOf(songs: List<Song>, index: Int, positionMs: Long, max: 
 class LastQueue(private val context: Context) {
     private fun prefs() = context.getSharedPreferences(Users.scoped("last_queue"), Context.MODE_PRIVATE)
 
-    /** The songs last written, so saving only where the music is (every few seconds while it plays) stays cheap. */
+    /**
+     * The songs last written, so saving only where the music is (every few seconds while it plays) stays cheap. Read and
+     * set only by the writes themselves, one after another on [QuietWrites]' thread.
+     */
     @Volatile private var written: Pair<String, List<Song>>? = null
 
     /** The queue last saved, or null. */
@@ -53,17 +59,17 @@ class LastQueue(private val context: Context) {
         return queue.takeIf { it.songs.isNotEmpty() && it.index in it.songs.indices }
     }
 
-    /** Saves [queue] off the main thread; its songs only when they changed since the last save. */
+    /** Saves [queue], all of it off the main thread; its songs only when they changed since the last save. */
     fun save(queue: SavedQueue) {
+        // Whose queue it is, settled now: the user could change before it's written.
         val file = Users.scoped("last_queue")
-        val changed = written?.let { (f, songs) -> f != file || songs != queue.songs } ?: true
-        val text = if (changed) AppJson.encodeToString(ListSerializer(Song.serializer()), queue.songs) else null
-        val mine = file to queue.songs
-        if (changed) written = mine
         // A failed write forgets what was written, so the next save writes the songs again and they never pair with
         // another queue's place.
-        QuietWrites.save(prefs(), onFailed = { if (written === mine) written = null }) {
-            if (text != null) putString(SONGS, text)
+        QuietWrites.save(prefs(), onFailed = { written = null }) {
+            if (written?.let { (f, songs) -> f != file || songs != queue.songs } != false) {
+                putString(SONGS, AppJson.encodeToString(ListSerializer(Song.serializer()), queue.songs))
+                written = file to queue.songs
+            }
             putInt(INDEX, queue.index)
             putLong(POSITION, queue.positionMs)
         }
