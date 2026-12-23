@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
  * A song as it was heard: its plays name it by [n], so tens of thousands of them are a few bytes each. [songId] is its
  * id on the music server, "" for one the server doesn't have.
  */
-@Entity(tableName = "heard", indices = [Index("songId", "title", "artist", unique = true)])
+@Entity(tableName = "heard", indices = [Index("songId")])
 data class HeardEntity(
     @PrimaryKey(autoGenerate = true) val n: Long = 0,
     val songId: String,
@@ -26,11 +26,12 @@ data class HeardEntity(
 )
 
 /**
- * A play of the song [n] that began [at] (ms). [heardMs] is how long it was heard, null while it isn't known, and [here]
- * whether it was on this phone, not one Siansa Beats told of.
+ * A play of the song [n] that began [at] (ms), which is what it's kept by: of two that began in the same millisecond, one
+ * is a millisecond later. [heardMs] is how long it was heard, null while it isn't known, and [here] whether it was on
+ * this phone, not one Siansa Beats told of.
  */
-@Entity(tableName = "plays", primaryKeys = ["at", "n"], indices = [Index("n", "at", "skipped")])
-data class PlayEntity(val at: Long, val n: Long, val heardMs: Long? = null, val skipped: Boolean = false, val here: Boolean = true)
+@Entity(tableName = "plays", indices = [Index("n", "at", "skipped")])
+data class PlayEntity(@PrimaryKey val at: Long, val n: Long, val heardMs: Long? = null, val skipped: Boolean = false, val here: Boolean = true)
 
 /** What the history keeps of itself, such as how far it has read Siansa Beats' ([app.siansa.data.PlayHistory]). */
 @Entity(tableName = "marks")
@@ -70,6 +71,10 @@ interface PlaysDao {
     @Query("SELECT DISTINCT h.songId FROM plays p JOIN heard h ON h.n = p.n WHERE p.at >= :since AND h.songId != ''")
     suspend fun idsSince(since: Long): List<String>
 
+    /** Every song ever heard. */
+    @Query("SELECT DISTINCT songId FROM heard WHERE songId != ''")
+    suspend fun ids(): List<String>
+
     @Query("$BY_SONG WHERE h.songId != '' GROUP BY h.songId")
     suspend fun bySong(): List<HeardRow>
 
@@ -89,20 +94,21 @@ interface PlaysDao {
     @Query("SELECT COUNT(*) FROM plays WHERE here = 0")
     suspend fun countFromElsewhere(): Int
 
-    @Query("SELECT n FROM heard WHERE songId = :songId AND title = :title AND artist = :artist")
-    suspend fun numberOf(songId: String, title: String, artist: String): Long?
+    /** The songs with one of these ids, or for "" with one of these [titles]. */
+    @Query("SELECT * FROM heard WHERE songId IN (:ids) AND (songId != '' OR title IN (:titles))")
+    suspend fun heard(ids: List<String>, titles: List<String>): List<HeardEntity>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun putHeard(song: HeardEntity): Long
+    @Insert
+    suspend fun putHeard(songs: List<HeardEntity>): List<Long>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun putPlays(plays: List<PlayEntity>)
 
-    @Query("UPDATE plays SET heardMs = :heardMs, skipped = :skipped WHERE at = :at AND n = :n")
-    suspend fun setHeard(at: Long, n: Long, heardMs: Long, skipped: Boolean)
+    @Query("UPDATE plays SET heardMs = :heardMs, skipped = :skipped WHERE at = :at")
+    suspend fun setHeard(at: Long, heardMs: Long, skipped: Boolean)
 
-    @Query("DELETE FROM plays WHERE at = :at AND n = :n")
-    suspend fun deletePlay(at: Long, n: Long)
+    @Query("DELETE FROM plays WHERE at IN (:at)")
+    suspend fun deletePlays(at: List<Long>)
 
     @Query("DELETE FROM plays WHERE here = 0")
     suspend fun deleteFromElsewhere()

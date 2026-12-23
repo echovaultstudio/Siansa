@@ -75,7 +75,7 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
      */
     suspend fun add(event: PlayEvent, durationSec: Int = 0) = change {
         val last = newestHere()?.takeIf { it.songId == event.id }
-        if (last != null && !heardEnough(last.heardMs ?: 0, durationSec)) deletePlay(last.at, last.n)
+        if (last != null && !heardEnough(last.heardMs ?: 0, durationSec)) deletePlays(listOf(last.at))
         put(listOf(event), here = true)
     }
 
@@ -85,7 +85,7 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
     /** Records how long a song was heard; under 30 s (and under 40% of it) counts as a skip. */
     suspend fun finish(id: String, startedAt: Long, listenedMs: Long, durationSec: Int) = change {
         val play = nearest(id, startedAt)?.takeIf { abs(it.at - startedAt) < 120_000 } ?: return@change
-        setHeard(play.at, play.n, listenedMs, skipped = listenedMs < 30_000 && (durationSec <= 0 || listenedMs < durationSec * 400L))
+        setHeard(play.at, listenedMs, skipped = listenedMs < 30_000 && (durationSec <= 0 || listenedMs < durationSec * 400L))
     }
 
     // ---- reading ----
@@ -104,7 +104,7 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
     suspend fun between(fromMs: Long, toMs: Long = Long.MAX_VALUE): List<PlayEvent> = dao().between(fromMs, toMs).map { it.event() }
 
     /** The songs heard since [sinceMs], skipped ones too; without it, every song ever heard. */
-    suspend fun playedSince(sinceMs: Long = Long.MIN_VALUE): Set<String> = dao().idsSince(sinceMs).toSet()
+    suspend fun playedSince(sinceMs: Long? = null): Set<String> = dao().let { if (sinceMs == null) it.ids() else it.idsSince(sinceMs) }.toSet()
 
     /** Every song's plays, by its id. */
     suspend fun bySong(): Map<String, SongPlayed> {
@@ -180,20 +180,38 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
      */
     private suspend fun PlaysDao.put(plays: List<PlayEvent>, here: Boolean) {
         if (plays.isEmpty()) return
-        val others = Near(between(plays.minOf { it.at } - SAME_MS, plays.maxOf { it.at } + SAME_MS + 1).filter { it.here != here })
-        val numbers = HashMap<String, Long>()
-        val rows = plays.mapNotNull { play ->
-            val same = others.like(play)
-            if (same != null) if (here) deletePlay(same.at, same.n) else return@mapNotNull null
-            val n = numbers.getOrPut(play.id + "\n" + play.title + "\n" + play.artist) { number(play) }
-            PlayEntity(play.at, n, play.listenedMs, play.skipped, here)
-        }
-        putPlays(rows)
+        val around = between(plays.minOf { it.at } - SAME_MS, plays.maxOf { it.at } + SAME_MS + plays.size)
+        val others = Near(around.filter { it.here != here })
+        val (known, new) = plays.map { it to others.like(it) }.partition { it.second != null }
+        val replaced = if (here) known.mapNotNullTo(HashSet()) { it.second?.at } else emptySet()
+        replaced.chunked(CHUNK).forEach { deletePlays(it) }
+        val toPut = (if (here) known + new else new).map { it.first }
+        val numbers = numbers(toPut)
+        val taken = around.filter { it.at !in replaced }.associateTo(HashMap()) { it.at to it.n }
+        putPlays(
+            toPut.mapNotNull { play ->
+                val n = numbers.getValue(play.song())
+                var at = play.at
+                while (taken[at].let { it != null && it != n }) at++
+                if (taken.put(at, n) != null) null else PlayEntity(at, n, play.listenedMs, play.skipped, here)
+            },
+        )
     }
 
-    private suspend fun PlaysDao.number(play: PlayEvent): Long =
-        putHeard(HeardEntity(songId = play.id, title = play.title, artist = play.artist, genre = play.genre)).takeIf { it > 0 }
-            ?: numberOf(play.id, play.title, play.artist) ?: error("The song ${play.id} couldn't be kept")
+    /** The numbers of the songs these [plays] are of; those not heard before are added. */
+    private suspend fun PlaysDao.numbers(plays: List<PlayEvent>): Map<List<String>, Long> {
+        val numbers = HashMap<List<String>, Long>()
+        val songs = plays.distinctBy { it.song() }
+        for (some in songs.chunked(CHUNK)) {
+            heard(some.map { it.id }.distinct(), some.filter { it.id.isEmpty() }.map { it.title }).forEach { numbers.putIfAbsent(listOf(it.songId, it.title, it.artist), it.n) }
+        }
+        val new = songs.filter { it.song() !in numbers }
+        putHeard(new.map { HeardEntity(songId = it.id, title = it.title, artist = it.artist, genre = it.genre) }).forEachIndexed { i, n -> numbers[new[i].song()] = n }
+        return numbers
+    }
+
+    /** What tells one song from another here. */
+    private fun PlayEvent.song() = listOf(id, title, artist)
 
     /** Plays by their song, to look for one of the same song at nearly the same time. */
     private class Near(plays: List<PlayRow>) {
@@ -212,6 +230,8 @@ class PlayHistory(context: Context, private val user: Int = Users.active, privat
         private const val LATELY = 3000
         /** Two plays of one song that began this close are one: the phone and Siansa Beats note the start a moment apart. */
         private const val SAME_MS = 60_000L
+        /** The most values in one question to the database, for each of its lists. */
+        private const val CHUNK = 400
         private const val BEATS = "beats"
         private const val CLEARED = "cleared"
 

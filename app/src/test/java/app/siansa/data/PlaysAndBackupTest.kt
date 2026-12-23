@@ -83,11 +83,12 @@ class PlaysAndBackupTest {
     }
 
     @Test fun eachLoginsAreInIt() {
-        context.getSharedPreferences("users", Context.MODE_PRIVATE)
+        context.getSharedPreferences("users", Context.MODE_PRIVATE).edit().putString("ids", "0,2,3").commit()
+        assertEquals(listOf(0, 2, 3), Users.ids(context))
         history { it.addAll(listOf(play("mine", start))) }
         runBlocking { PlayHistory(context, 2).let { h -> h.addAll(listOf(play("hers", start))); h.close() } }
-        val users = Users.ids(context)
-        val files = BackupRules.unpack(runBlocking { backups.create() }).files.keys
-        assertEquals(users.map { UserFiles.scoped("history.json", it) }.filter { it == "history.json" || 2 in users }.toSet(), files.filter { UserFiles.base(it) == "history.json" }.toSet())
+        val files = BackupRules.unpack(runBlocking { backups.create() }).files
+        assertEquals("The third has no plays", setOf("history.json", "history__u2.json"), files.keys.filter { UserFiles.base(it) == "history.json" }.toSet())
+        assertEquals(true, "hers" in files.getValue("history__u2.json").toString())
     }
 }
