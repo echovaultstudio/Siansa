@@ -152,6 +152,10 @@ An artist with no releases of their own in your library (one who only features o
 compilation) shows **Their songs**, the songs they're credited on, in place of popular songs, and **Play** and
 **Shuffle** play those. **Appears on** lists the albums they're on.
 
+**Go to artist** in a song's menu and an artist's page open from the library on the phone, so they're there straight away
+and work without a connection, also for an artist who is only featured on songs. Only an artist no song in your library
+credits is asked from your server.
+
 - **Similar songs** come from the best source your setup has: Navidrome's sonic similarity (if the AudioMuse-AI
   Navidrome plugin is installed), else AudioMuse-AI directly, else Navidrome's similar songs (or Emby's Instant
   Mix).

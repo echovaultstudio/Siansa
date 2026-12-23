@@ -114,6 +114,8 @@ in use: **Library sync**):
   fetched again.
 - **Sync now** runs a sync by hand.
 - Every library on the server is kept on the phone, so turning one on or off is instant.
+- Who is on which album is kept too, guests included, so an artist's page finds all their songs without searching
+  through the library or asking your server.
 - An album that's in more than one library shows once for each, with the library's name.
 - Duplicate albums from different libraries are merged.
 
