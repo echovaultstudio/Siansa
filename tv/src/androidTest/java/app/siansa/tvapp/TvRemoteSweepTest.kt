@@ -228,7 +228,7 @@ class TvRemoteSweepTest {
     @Test fun connections() = check(app.siansa.ui.SettingsTiles.SERVER.title) { app.siansa.ui.ConnectionsHub(LocalNav.current) }
     @Test fun services() = check(app.siansa.ui.SettingsTiles.SERVICES.title) { app.siansa.ui.ServicesScreen(LocalNav.current) }
     @Test fun sync() = check("Library sync") { app.siansa.ui.SyncScreen(LocalNav.current) }
-    @Test fun report() = check("Report a problem") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
+    @Test fun report() = check("Report or suggest") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
     @Test fun logs() = check("Show the log") { TvLog() }
     @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
     // The phone's pages the TV opens for #895: a listening report (the Library). No Discover (issue #1684).

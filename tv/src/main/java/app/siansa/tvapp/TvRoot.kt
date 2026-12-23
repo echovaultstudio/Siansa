@@ -101,7 +101,7 @@ private val TABS = listOf(
 
 /**
  * The TV app's frame: sign-in until a server is set, then the tabs along the top and the page under them. Every page of
- * the phone app is there too (its settings pages, sync, Report a problem…), opened from the TV's own pages. Back goes
+ * the phone app is there too (its settings pages, sync, Report or suggest…), opened from the TV's own pages. Back goes
  * back a page, then to Home, then leaves the app.
  */
 @Composable

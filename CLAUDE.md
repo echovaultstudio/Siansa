@@ -110,8 +110,8 @@ implements them and opens a pull request. Labels show where each one is: `claude
   the label is still required: it covers a change elsewhere that shows on a page. Never merge (or call ready) a
   pull request whose emulator tests were skipped or failed: fix the failures on the branch, or, when they were
   already failing on `dev`, fix them in their own pull request first. A check that never ran is not a pass.
-- Reports from the app (Settings › Help › Report a problem) are issues in this repository, with the log kept in the
-  private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
+- Reports from the app (Settings › Help › Report or suggest) are issues in this repository, labelled `report` and by kind
+  (`bug`, `enhancement` or `feedback`); a bug's log is kept in the private logs repository. GitHub closes a fixed issue on merge, and the release comments on it with the version that
   has the fix (`scripts/notify_fixed.py`, issue #433).
 - Describe before and after, and how it was tested.
 - **Read every AI review in full before merging, every time, whichever bot wrote it.** The review bots change from time

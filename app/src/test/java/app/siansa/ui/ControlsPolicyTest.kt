@@ -97,6 +97,8 @@ class ControlsPolicyTest {
         // The Portal: whose Your Sound it is (with other users shown), and the stretch of listening it's made of (once more
         // in the sample the screenshot tests draw).
         "PortalScreen.kt" to 3,
+        // Report or suggest: a bug, a feature request or feedback.
+        "ProblemReportScreen.kt" to 1,
         "ProfilePicture.kt" to 1,
         "RowSettingsParts.kt" to 1,
         "ScrobblingScreen.kt" to 1,

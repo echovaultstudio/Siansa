@@ -10,12 +10,31 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.Base64
 
 /**
- * A problem report sent from the app (issue #414): what happened and what was expected, plus the whole
- * diagnostics archive. It goes to the Siansa beta server, which keeps the log privately and opens an issue in
+ * What a report is: how the server knows it ([wire], which gives its issue the right label), its name on the page, what
+ * it asks for and whether the log goes with it. Only a bug needs the log; an idea or feedback is words alone.
+ */
+enum class ReportKind(
+    val wire: String,
+    val label: String,
+    val first: String,
+    /** The second question; null when one answer is enough. */
+    val second: String?,
+    val send: String,
+    val thanks: String,
+    val needsLog: Boolean,
+) {
+    BUG("bug", "Bug", "What happened?", "What did you expect to happen?", "Send report", "Your bug report is in", true),
+    IDEA("idea", "Feature request", "What would you like Siansa to do?", "Why would it help you?", "Send request", "Your feature request is in", false),
+    FEEDBACK("feedback", "Feedback", "What would you like to tell us?", null, "Send feedback", "Your feedback is in", false),
+}
+
+/**
+ * A report sent from the app (issue #414): a bug, a feature request or feedback ([ReportKind]). A bug carries the whole
+ * diagnostics archive. It goes to the Siansa server, which keeps the log privately and opens an issue in
  * the Siansa repository with the words and a report id. The app never holds a GitHub key.
  *
- * The request is the archive (a ZIP) as the body and the words, app and phone details in one header,
- * [header], as base64 JSON: nothing in the URL, and the archive is streamed from disk.
+ * The request is the archive (a ZIP) as the body, empty without a log, and the words, app and phone details in one
+ * header, [header], as base64 JSON: nothing in the URL, and the archive is streamed from disk.
  */
 object Report {
     const val URL = "https://siansa.app/report"
@@ -28,25 +47,39 @@ object Report {
         text.trim().replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n").take(MAX_TEXT).trim()
 
     /**
-     * What's missing before the report can go, in plain words; null when it's ready. A report always carries the log
+     * What's missing before the report can go, in plain words; null when it's ready. A bug always carries the log
      * (#567): debug logs must be on and have recorded something, and the tester confirms they repeated the problem a
-     * few times with them on, so the log shows it more than once.
+     * few times with them on, so the log shows it more than once. An idea or feedback needs only its words.
      */
-    fun problem(happened: String, expected: String, logging: Boolean = true, logBytes: Long = 1, repeated: Boolean = true): String? = when {
+    fun problem(
+        happened: String, expected: String, logging: Boolean = true, logBytes: Long = 1, repeated: Boolean = true, kind: ReportKind = ReportKind.BUG,
+    ): String? = when (kind) {
+        ReportKind.BUG -> bugProblem(happened, expected, logging, logBytes, repeated)
+        ReportKind.IDEA -> when {
+            clean(happened).length < MIN_HAPPENED -> "Say what you'd like, in a few words."
+            clean(expected).length < MIN_EXPECTED -> "Say why it would help you."
+            else -> null
+        }
+        ReportKind.FEEDBACK -> if (clean(happened).length < MIN_HAPPENED) "Say it in a few words." else null
+    }
+
+    private fun bugProblem(happened: String, expected: String, logging: Boolean, logBytes: Long, repeated: Boolean): String? = when {
         !logging -> "Turn on debug logs, repeat the problem a few times, then send the report."
         logBytes <= 0 -> "The log is empty. Repeat the problem a few times with debug logs on, then send the report."
         clean(happened).length < MIN_HAPPENED -> "Say what happened, in a few words."
         clean(expected).length < MIN_EXPECTED -> "Say what you expected to happen."
-        !repeated -> "Repeat the problem a few times with debug logs on, then tick the box."
+        !repeated -> "Repeat the problem a few times with debug logs on, then turn on the switch."
         else -> null
     }
 
     /** The words and details the server needs, as base64 (URL-safe) JSON for one HTTP header. */
-    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String): String {
+    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG): String {
         val json = JsonObject(
             linkedMapOf(
+                "kind" to JsonPrimitive(kind.wire),
                 "happened" to JsonPrimitive(clean(happened)),
-                "expected" to JsonPrimitive(clean(expected)),
+                // What was typed under a question this kind doesn't ask stays on the phone.
+                "expected" to JsonPrimitive(if (kind.second == null) "" else clean(expected)),
                 "app" to JsonPrimitive(about["app_version"]?.toString().orEmpty()),
                 "android" to JsonPrimitive(about["android"]?.toString().orEmpty()),
                 "device" to JsonPrimitive(about["device"]?.toString().orEmpty()),

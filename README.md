@@ -138,7 +138,7 @@ rounded bar over the page, with the mini player just above it and the page showi
 ## Contributing and reporting
 
 Bug reports and feature requests go in this repository's [issues](https://github.com/echovaultstudio/Siansa/issues),
-or **Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome: how the
+or **Settings › Help › Report or suggest** in the app: a bug (the log goes along), a feature request or feedback. Pull requests are welcome: how the
 app is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence

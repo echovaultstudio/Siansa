@@ -1,7 +1,7 @@
 # Install Siansa and report a problem
 
 Siansa is a music player for your own Navidrome, Emby or Jellyfin server, with mixes made for the moment. Found a
-problem? Please report it from the app (Settings › Help › Report a problem). Thank you!
+problem? Please report it from the app (Settings › Help › Report or suggest). Thank you!
 Problems and ideas go in the [Siansa repository on GitHub](https://github.com/echovaultstudio/Siansa/issues), where the code is too.
 
 Website: <https://siansa.app>
@@ -30,7 +30,7 @@ the project went public, and F-Droid can't update across a key change. You'll ne
 
 ## Report a problem
 
-The quickest way is in the app: **Settings › Help › Report a problem** sends the log along. Or on GitHub:
+The quickest way is in the app: **Settings › Help › Report or suggest** with **Bug** picked sends the log along. Or on GitHub:
 
 1. [Open a bug report](https://github.com/echovaultstudio/Siansa/issues/new?template=bug_report.yml) and fill in the short form.
 2. Look at the [open issues](https://github.com/echovaultstudio/Siansa/issues) first. Someone may have reported it already: add a 👍 or a comment instead.
@@ -45,7 +45,8 @@ in Siansa, go to **Settings › Help › Show the log**, then **Share**, and att
 
 ## Suggest an idea
 
-[Open a feature request](https://github.com/echovaultstudio/Siansa/issues/new?template=feature_request.yml). Please keep it to one idea per issue.
+In the app, **Settings › Help › Report or suggest** with **Feature request** or **Feedback** picked: just write, no log is sent.
+Or on GitHub, [open a feature request](https://github.com/echovaultstudio/Siansa/issues/new?template=feature_request.yml). Please keep it to one idea per issue.
 
 ## Questions or something private
 

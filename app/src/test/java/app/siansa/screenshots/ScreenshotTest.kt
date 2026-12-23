@@ -2115,6 +2115,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.PlaySlidesSettings(app.siansa.ui.PlaySlides(left = app.siansa.ui.PlaySlide.START_A_MIX)) {}
                 }
             },
+            // Report or suggest: what each kind asks for.
+            Scene("report_bug") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.ReportBody(
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true),
+                        app.siansa.ui.ReportActions(),
+                    )
+                }
+            },
+            Scene("report_idea") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.ReportBody(
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.IDEA, "A sleep timer that fades the music out slowly", "I often fall asleep with music on", logging = true, repeated = true),
+                        app.siansa.ui.ReportActions(),
+                    )
+                }
+            },
+            Scene("report_feedback") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.ReportBody(
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.FEEDBACK, "The new album pages look great, and the DJ mixes are the best part of the app", "", logging = true, repeated = true),
+                        app.siansa.ui.ReportActions(),
+                    )
+                }
+            },
             // Let AI pick close blends (issue #1522): on, with Siansa Beats' AI; and without it, saying what it needs.
             Scene("ai_blend_picks") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {

@@ -1,7 +1,7 @@
 # Troubleshooting
 
 First steps for any problem: update Siansa, turn on **Debug logs** (**Settings › Help**), make the problem happen a
-few times, then use **Report a problem** there. See [Reporting problems](privacy-and-logs.md#report-a-problem).
+few times, then use **Report or suggest** there, with **Bug** picked. See [Reporting problems](privacy-and-logs.md#report-a-problem).
 
 ## Can't connect to my server
 

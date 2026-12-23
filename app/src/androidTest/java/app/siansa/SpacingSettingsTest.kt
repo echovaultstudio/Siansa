@@ -317,6 +317,27 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("Load ahead", "preload-wifi")
     }
 
+    /** Report or suggest: its three kinds are even, and picking one asks its own questions. */
+    @Test fun reportKindsAreEvenAndEachAsksItsOwn() {
+        compose.setContent {
+            SiansaTheme {
+                val kind = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.siansa.log.ReportKind.BUG) }
+                Box(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.ReportBody(
+                        app.siansa.ui.ReportForm(kind.value, "", "", logging = true, repeated = false),
+                        app.siansa.ui.ReportActions(onKind = { kind.value = it }),
+                    )
+                }
+            }
+        }
+        assertBarIsEven("Report or suggest", listOf("bug", "idea", "feedback").map { "reportKind-$it" })
+        compose.onNodeWithTag("reportKind-idea").performClick()
+        compose.onAllNodesWithTag("report-steps").assertCountEquals(0)
+        compose.onAllNodesWithTag("report-expected").assertCountEquals(1)
+        compose.onNodeWithTag("reportKind-feedback").performClick()
+        compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
+    }
+
     /** Settings › Scrobbling (issue #270): the row says what's picked at its right edge, and opens the list of shares. */
     @Test fun scrobblePercentChipsAreEvenlySpaced() {
         compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.ScrobblePercentChips(50) { } } } }
