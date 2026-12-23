@@ -321,8 +321,8 @@ private fun HomeContent(nav: NavController) {
     // Plays a row of albums (issue #655): the first at once, the next few added as they load.
     fun playAlbums(label: String, albums: List<Album>) = launch.progressive(
         label,
-        { graph.source.album(albums.first().id).songs.also { if (albums.size == 1) StartedList.started("album/${albums.first().id}", it) } },
-    ) { albums.drop(1).take(PLAY_ALBUMS - 1).flatMap { a -> runCatching { graph.source.album(a.id).songs }.getOrDefault(emptyList()) } }
+        { graph.albumSongs(albums.first().id).also { if (albums.size == 1) StartedList.started("album/${albums.first().id}", it) } },
+    ) { albums.drop(1).take(PLAY_ALBUMS - 1).flatMap { a -> runCatching { graph.albumSongs(a.id) }.getOrDefault(emptyList()) } }
 
     // Plays one of the look back lists, or your top songs: read from the phone's library first.
     fun playList(list: app.siansa.mix.TimeCardList) {
@@ -542,8 +542,8 @@ private fun HomeContent(nav: NavController) {
                             val id = r.route.substringAfter('/').substringBefore('?')
                             return when {
                                 mix != null -> ({ graph.mixResume.play(mix) })
-                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.source.album(id).songs.also { StartedList.started(r.route, it) } } })
-                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.source.playlist(id).songs.also { StartedList.started(r.route, it) } } })
+                                r.route.startsWith("album/") -> ({ launch(r.title) { graph.albumSongs(id).also { StartedList.started(r.route, it) } } })
+                                r.route.startsWith("playlist/") -> ({ launch(r.title) { graph.playlistSongs(id).also { StartedList.started(r.route, it) } } })
                                 else -> null
                             }
                         }
@@ -644,7 +644,7 @@ private fun HomeContent(nav: NavController) {
                             // Whose it is beside its songs, and held (or tapped, with Play on tap) it plays, as its own tile did.
                             HomeItem(p.id, p.name, (if (p.songCount > 0) "${p.songCount} songs" else "") + (p.owner?.let { " · $it" } ?: ""), p.coverArt,
                                 open = { nav.navigate("playlist/${p.id}") }, page = "playlist/${p.id}",
-                                play = { launch(p.name) { graph.source.playlist(p.id).songs.also { StartedList.started("playlist/${p.id}", it) } } })
+                                play = { launch(p.name) { graph.playlistSongs(p.id).also { StartedList.started("playlist/${p.id}", it) } } })
                         }, openAll = nav.openAll(app.siansa.ui.HomeSection.Playlists))
                     }
                 }

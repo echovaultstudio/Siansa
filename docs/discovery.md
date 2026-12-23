@@ -154,7 +154,8 @@ compilation) shows **Their songs**, the songs they're credited on, in place of p
 
 **Go to artist** in a song's menu and an artist's page open from the library on the phone, so they're there straight away
 and work without a connection, also for an artist who is only featured on songs. Only an artist no song in your library
-credits is asked from your server.
+credits is asked from your server. Their biography, similar artists and popular songs are kept on the phone too: they
+show at once, and your server is asked again behind that when they're more than a day old (popular songs, three days).
 
 - **Similar songs** come from the best source your setup has: Navidrome's sonic similarity (if the AudioMuse-AI
   Navidrome plugin is installed), else AudioMuse-AI directly, else Navidrome's similar songs (or Emby's Instant

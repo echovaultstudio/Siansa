@@ -106,6 +106,8 @@ data class AlbumEntity(
     @androidx.room.ColumnInfo(defaultValue = "1") val visible: Boolean = true,
     /** Its record labels, each between two [LABEL_MARK]s ("‹A›‹B›"), so one can be matched whole (#558). */
     @androidx.room.ColumnInfo(defaultValue = "''") val labels: String = "",
+    /** Its stars (issue #1334), as the server said with the last sync; 0 for none. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val stars: Int = 0,
 )
 
 /**
@@ -123,6 +125,17 @@ data class AlbumCreditEntity(val who: String, val albumId: String)
  */
 @Entity(tableName = "song_titles", primaryKeys = ["title", "songId"])
 data class SongTitleEntity(val title: String, val songId: String)
+
+/**
+ * What a server answered about something in the library ([app.siansa.data.KeptAnswers]): [kind] is what was asked
+ * ([app.siansa.data.AnswerKind]), [id] what about, [value] the answer as JSON, and [at] when it was asked (ms).
+ */
+@Entity(tableName = "answers", primaryKeys = ["kind", "id"])
+data class AnswerEntity(val kind: String, val id: String, val value: String, val at: Long)
+
+/** The song at [place] of a server's playlist; [outside] is the song itself as JSON when the library doesn't have it. */
+@Entity(tableName = "playlist_songs", primaryKeys = ["playlistId", "place"])
+data class PlaylistSongEntity(val playlistId: String, val place: Int, val songId: String, val outside: String?)
 
 /** What brackets each label in [AlbumEntity.labels]; a character no label has. */
 const val LABEL_MARK = "\u001F"
@@ -169,8 +182,8 @@ data class AlbumTypeRow(val releaseTypes: String, val isCompilation: Boolean)
 data class GenreRow(val name: String, val songCount: Int)
 /** Just what matching songs by title and artist needs (issue #186's time machine), with where it is in the library. */
 data class SongTitleRow(val place: Long, val id: String, val title: String, val artist: String)
-/** A song's stars, and how often and when last the server says it was played. */
-data class SongStarsRow(val id: String, val stars: Int)
+/** A song's or an album's stars, and how often and when last the server says a song was played. */
+data class StarsRow(val id: String, val stars: Int)
 data class SongPlaysRow(val id: String, val plays: Long, val playedAt: Long)
 data class SongAlbumRow(val id: String, val albumId: String)
 /** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
@@ -279,12 +292,15 @@ interface LibraryDao {
     @Query("UPDATE songs SET stars = :stars WHERE id = :id")
     suspend fun setStars(id: String, stars: Int)
 
-    @Query("SELECT id, stars FROM songs WHERE stars > 0")
-    suspend fun ratedSongs(): List<SongStarsRow>
+    @Query("UPDATE albums SET stars = :stars WHERE id = :id")
+    suspend fun setAlbumStars(id: String, stars: Int)
 
-    /** Of [ids], the songs with no stars; only those the server has said something of (they all have a date added then). */
-    @Query("SELECT id FROM songs WHERE id IN (:ids) AND stars = 0 AND addedAt > 0")
-    suspend fun unratedSongs(ids: List<String>): List<String>
+    @Query("SELECT id, stars FROM songs WHERE stars > 0 UNION ALL SELECT id, stars FROM albums WHERE stars > 0")
+    suspend fun rated(): List<StarsRow>
+
+    /** Of [ids], the songs and albums with no stars; songs only once the server has said something of them (they all have a date added then). */
+    @Query("SELECT id FROM songs WHERE id IN (:ids) AND stars = 0 AND addedAt > 0 UNION ALL SELECT id FROM albums WHERE id IN (:ids) AND stars = 0")
+    suspend fun unrated(ids: List<String>): List<String>
 
     @Query("SELECT id, albumId FROM songs WHERE albumId IS NOT NULL AND id IN (:ids)")
     suspend fun albumIdsOf(ids: List<String>): List<SongAlbumRow>
@@ -499,6 +515,36 @@ interface LibraryDao {
     @Query("SELECT * FROM albums")
     suspend fun allAlbums(): List<AlbumEntity>
 
+    // What servers answered
+    @Query("SELECT * FROM answers WHERE kind = :kind AND id = :id")
+    suspend fun answer(kind: String, id: String): AnswerEntity?
+
+    @Query("SELECT * FROM answers WHERE kind = :kind")
+    suspend fun answers(kind: String): List<AnswerEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAnswers(answers: List<AnswerEntity>)
+
+    @Query("DELETE FROM answers WHERE kind = :kind AND id = :id")
+    suspend fun deleteAnswer(kind: String, id: String)
+
+    @Query("DELETE FROM answers WHERE kind IN (:kinds) AND at < :before")
+    suspend fun deleteOldAnswers(kinds: List<String>, before: Long)
+
+    // Playlists' songs
+    @Query("SELECT * FROM playlist_songs WHERE playlistId = :id ORDER BY place")
+    suspend fun playlistSongs(id: String): List<PlaylistSongEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPlaylistSongs(songs: List<PlaylistSongEntity>)
+
+    @Query("DELETE FROM playlist_songs WHERE playlistId = :id")
+    suspend fun deletePlaylistSongs(id: String)
+
+    /** Every song of [ids], in a library that's off too: what's on a playlist is the server's to say. */
+    @Query("SELECT * FROM songs WHERE id IN (:ids)")
+    suspend fun anySongs(ids: List<String>): List<SongEntity>
+
     // Meta
     @Query("SELECT value FROM meta WHERE `key` = :key")
     suspend fun meta(key: String): String?
@@ -510,9 +556,9 @@ interface LibraryDao {
 @Database(
     entities = [
         SongEntity::class, AlbumEntity::class, ArtistEntity::class, PlaylistEntity::class, MetaEntity::class, SourceEntity::class,
-        AlbumCreditEntity::class, SongTitleEntity::class,
+        AlbumCreditEntity::class, SongTitleEntity::class, AnswerEntity::class, PlaylistSongEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -622,9 +668,25 @@ abstract class LibraryDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 10 keeps what servers answered, playlists' songs and albums' stars. Forgetting the last scan makes the
+         * next sync read the album list again, which carries the stars and most of what an album's page shows.
+         */
+        val ADD_ANSWERS = object : androidx.room.migration.Migration(9, 10) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `answers` (`kind` TEXT NOT NULL, `id` TEXT NOT NULL, `value` TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(`kind`, `id`))")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `playlist_songs` (`playlistId` TEXT NOT NULL, `place` INTEGER NOT NULL, `songId` TEXT NOT NULL, " +
+                        "`outside` TEXT, PRIMARY KEY(`playlistId`, `place`))",
+                )
+                db.execSQL("ALTER TABLE `albums` ADD COLUMN `stars` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("DELETE FROM `meta` WHERE `key` = 'lastScan'")
+            }
+        }
+
         fun open(context: Context): LibraryDatabase =
             Room.databaseBuilder(context, LibraryDatabase::class.java, app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE))
-                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES, ADD_SONG_FACTS)
+                .addMigrations(ADD_SOURCES, ADD_ARTIST_MBID, ADD_ALBUM_FOLDERS, ADD_SONG_CREDITS, ADD_ALBUM_LABELS, ADD_ALBUM_CREDITS, ADD_SONG_TITLES, ADD_SONG_FACTS, ADD_ANSWERS)
                 // The library can always be synced again, so any other schema change simply starts fresh.
                 .fallbackToDestructiveMigration()
                 .build()
