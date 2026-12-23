@@ -595,8 +595,9 @@ interface LibraryDao {
     @Query("DELETE FROM answers WHERE kind = :kind")
     suspend fun deleteAnswers(kind: String)
 
-    @Query("DELETE FROM answers WHERE kind NOT IN (:kinds)")
-    suspend fun deleteAnswersBut(kinds: List<String>)
+    /** Every answer goes but those of [kinds], and those about other users' music. */
+    @Query("DELETE FROM answers WHERE kind NOT IN (:kinds) AND id NOT IN (SELECT id FROM sources)")
+    suspend fun deleteAllAnswersBut(kinds: List<String>)
 
     @Query("DELETE FROM answers WHERE kind = :kind AND id = :id")
     suspend fun deleteAnswer(kind: String, id: String)
@@ -611,7 +612,7 @@ interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putPlaylistSongs(songs: List<PlaylistSongEntity>)
 
-    @Query("DELETE FROM playlist_songs")
+    @Query("DELETE FROM playlist_songs WHERE playlistId NOT IN (SELECT id FROM sources)")
     suspend fun deleteAllPlaylistSongs()
 
     @Query("DELETE FROM playlist_songs WHERE playlistId = :id")

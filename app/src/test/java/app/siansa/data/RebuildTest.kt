@@ -2,6 +2,7 @@ package app.siansa.data
 
 import android.app.Application
 import android.content.Context
+import app.siansa.data.db.PlaylistSongEntity
 import app.siansa.net.MusicSource
 import app.siansa.net.SubsonicApi
 import kotlinx.coroutines.runBlocking
@@ -105,8 +106,20 @@ class RebuildTest {
 
     @Test fun anotherUsersMusicStaysUntilItHasBeenReadAgain() = runBlocking {
         oldLibrary()
-        library.putSource(3, GuestMusic(artists = listOf(Artist("guest", "Guest", 1)), albums = listOf(Album("9", "Theirs", "Guest", "guest")), songs = listOf(Song("z", "Theirs too", "Guest", "guest", "Theirs", "9"))))
+        library.putSource(
+            3,
+            GuestMusic(
+                artists = listOf(Artist("guest", "Guest", 1)), albums = listOf(Album("9", "Theirs", "Guest", "guest")),
+                songs = listOf(Song("z", "Theirs too", "Guest", "guest", "Theirs", "9")), playlists = listOf(Playlist("theirs", "Their evening", 1)),
+            ),
+        )
+        for ((playlist, song) in listOf("p" to "a", "theirs" to "z")) {
+            library.putPlaylist(KeptAnswers.entity(AnswerKind.PLAYLIST, playlist, Playlist(playlist, playlist), Playlist.serializer(), 1), listOf(PlaylistSongEntity(playlist, 0, song, null)))
+        }
         sync(afresh = true)
+        assertEquals("Their playlists' songs with it; yours are read again as one is opened", listOf(listOf("theirs", "z")), libraryRows(context, "SELECT playlistId, songId FROM playlist_songs"))
+        assertEquals(listOf("lyrics a", "measures a", "playlist theirs"), kept())
+        assertEquals(listOf("Evening", "Their evening"), library.playlists().map { it.name })
         assertEquals(listOf("First", "Theirs too", "Third"), songs())
         assertEquals(3, library.userOf("z"))
         assertEquals("Theirs", library.album("9")?.name)

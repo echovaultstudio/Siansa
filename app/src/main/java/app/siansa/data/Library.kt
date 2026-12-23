@@ -776,7 +776,7 @@ class LibraryRepository(context: Context) {
         dao.deleteAllPlaylistSongs()
         dao.deleteUnusedCredits()
         dao.deleteUnusedTitles()
-        dao.deleteAnswersBut(listOf(AnswerKind.LYRICS.key, AnswerKind.MEASURES.key))
+        dao.deleteAllAnswersBut(listOf(AnswerKind.LYRICS.key, AnswerKind.MEASURES.key))
         replaceArtists(artists)
         putAlbumsAndSongs(albums, emptyList(), emptyList(), emptyList())
         songs.chunked(500).forEach { chunk ->

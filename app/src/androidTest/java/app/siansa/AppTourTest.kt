@@ -31,6 +31,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import app.siansa.data.DatabasePart
 import app.siansa.data.SettingsRepository
 import app.siansa.playback.CrossfadeMode
 import app.siansa.playback.LoudnessSource
@@ -410,6 +411,39 @@ class AppTourTest {
                 shot("19-settings-downloads-covers")
                 back()
                 idle(400)
+            }
+            // The database on this phone's own SQLite: counted, packed and made anew from the server, with the library
+            // in it as before.
+            step("database") {
+                fun press(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+                fun came(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                settingsRow("Storage")
+                press("storageDatabase")
+                compose.waitUntil(20_000) { came("databaseSize") }
+                idle(1500)
+                shot("19-settings-database")
+                val size = kotlinx.coroutines.runBlocking { graph.databaseCare.size() }
+                if (size.of(DatabasePart.MUSIC) <= 0 || size.parts.values.sum() != size.bytes) problems += "The database's parts aren't the whole of it: $size"
+                press("databaseCompact")
+                compose.waitUntil(30_000) { came("databaseCompact-result") }
+                val packed = compose.onNodeWithTag("databaseCompact-result", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+                if (!packed.startsWith("✓")) problems += "The database wasn't compacted: $packed"
+                val before = graph.library.status.value
+                press("databaseRebuild")
+                compose.waitUntil(5_000) { came("databaseYes") }
+                shot("19-settings-database-rebuild", popups = true)
+                compose.onNodeWithTag("databaseYes").performClick()
+                compose.waitUntil(5_000) { graph.sync.progress.value.afresh }
+                compose.waitUntil(90_000) { !graph.sync.progress.value.running }
+                idle(1000)
+                shot("19-settings-database-rebuilt")
+                val after = graph.library.status.value
+                println("Tour: rebuilt $before into $after")
+                if (graph.sync.progress.value.phase != SyncPhase.DONE || after?.songs != before?.songs || after?.albums != before?.albums) {
+                    problems += "Rebuilding the database left $after of $before: ${graph.sync.progress.value.error}"
+                }
+                back()
+                back()
             }
             step("themes") {
                 // Two presets shown on Home and on the Themes page, then back to Siansa colours.

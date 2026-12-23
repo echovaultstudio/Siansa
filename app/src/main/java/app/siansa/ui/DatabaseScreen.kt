@@ -222,7 +222,7 @@ private fun AskFirst(title: String, text: String, yes: String, no: String, onNo:
         onDismissRequest = onNo,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onYes) { Text(yes) } },
+        confirmButton = { TextButton(onClick = onYes, modifier = Modifier.testTag("databaseYes")) { Text(yes) } },
         dismissButton = { TextButton(onClick = onNo) { Text(no) } },
     )
 }
