@@ -308,6 +308,8 @@ data class AppSettings(
     val homeLooks: Map<HomeSection, HomeLook> = emptyMap(),
     /** How many tiles a row shown as [HomeLook.GRID] has (2 to 8); not in it: 8. */
     val homeGridSizes: Map<HomeSection, Int> = emptyMap(),
+    /** How many cards a row that's swiped has at most, where it was changed; the others come as [HomeLook.mostOf]. */
+    val homeMost: Map<HomeSection, Int> = emptyMap(),
     /** Home's sections shown without their title (issue #961). */
     val homeUntitled: Set<HomeSection> = emptySet(),
     /** Shortcuts as its own tiles comes without a title, so there it's this that shows one ([homeRow]). */
@@ -809,6 +811,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homePictures = PictureStyle.parse(prefs.getString("home_pictures", null)),
         homeRowColours = PictureColours.parse(prefs.getString("home_picture_colours", null)),
         homeGridSizes = HomeLook.parseGridSizes(prefs.getString("home_grid_sizes", null)),
+        homeMost = HomeLook.parseMost(prefs.getString("home_most", null)),
         homeUntitled = HomeSection.parseHidden(prefs.getString("home_untitled", null)),
         shortcutsTitled = prefs.getBoolean("shortcuts_titled", false),
         homeNoLines = HomeSection.parseHidden(prefs.getString("home_no_lines", null)),
@@ -1149,7 +1152,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun resetHomeRow(section: HomeSection) {
         val now = _state.value
         val next = now.copy(
-            homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeVariants = now.homeVariants - section,
+            homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeMost = now.homeMost - section, homeVariants = now.homeVariants - section,
             homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
             homeRowColours = now.homeRowColours - section,
             homeNames = now.homeNames - section,
@@ -1158,6 +1161,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         )
         prefs.edit()
             .putString("home_looks", HomeLook.format(next.homeLooks)).putString("home_grid_sizes", HomeLook.formatGridSizes(next.homeGridSizes))
+            .putString("home_most", HomeLook.formatGridSizes(next.homeMost))
             .putString("home_variants", LookVariant.format(next.homeVariants)).putString("home_cover_grid_sizes", CoverGridSize.format(next.homeCoverGrids))
             .putString("home_pictures", PictureStyle.format(next.homePictures))
             .putString("home_picture_colours", PictureColours.format(next.homeRowColours)).putString("home_names", CardNames.format(next.homeNames))
@@ -1187,6 +1191,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         if (row.title != was.title) { if (section == HomeSection.QUICK && row.look == HomeLook.GRID) setShortcutsTitled(row.title) else setHomeTitleShown(section, row.title) }
         if (row.lines != was.lines) setHomeLinesShown(section, row.lines)
         if (row.gridSize != was.gridSize) { if (section == HomeSection.QUICK) setHomeShortcuts(row.gridSize) else setHomeGridSize(section, row.gridSize) }
+        if (row.most != was.most) setHomeMost(section, row.most)
         if (row.coverGrid != was.coverGrid) setHomeCoverGrid(section, row.coverGrid)
         if (row.picture != was.picture) setHomePicture(section, row.picture)
         if (row.names != was.names) setHomeNames(section, row.names)
@@ -1371,6 +1376,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeGridSizes = sizes)
     }
 
+    /** How many cards [section]'s row has at most where it's swiped, one of [HomeLook.MOST_STOPS]. */
+    fun setHomeMost(section: HomeSection, most: Int) {
+        val rows = _state.value.homeMost + (section to most)
+        prefs.edit().putString("home_most", HomeLook.formatGridSizes(rows)).apply()
+        _state.value = _state.value.copy(homeMost = rows)
+    }
+
     /** [section]'s way of laying out its look ([LookVariant]). */
     fun setHomeVariant(section: HomeSection, variant: LookVariant) {
         val variants = _state.value.homeVariants + (section to variant)
@@ -1420,8 +1432,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     /** Every row back in its own look, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {
@@ -1668,6 +1680,7 @@ fun AppSettings.homeRow(section: HomeSection, beats: Boolean = false): app.sians
         look, homeVariants[section], title = if (quick && look == HomeLook.GRID) shortcutsTitled else section !in homeUntitled, lines = section !in homeNoLines,
         gridSize = if (quick) homeShortcuts else homeGridSizes[section] ?: HomeLook.GRID_MOST, columns = grid.columns, rows = grid.rows,
         picture = homePictures[section] ?: PictureStyle.AUTO, names = cardNames(section), size = carouselSize(section),
+        most = homeMost[section] ?: HomeLook.mostOf(section),
     ).withColour(homeRowColours[section])
 }
 

@@ -116,6 +116,32 @@ class EvenHomeTest {
         near("One pane's right margin", 360.dp - Space.Page, alone.right)
     }
 
+    /** A row that's swiped has as many cards as its How many says; a grid has its own number. */
+    @Test fun howManyLimitsARowThatsSwiped() {
+        var most by mutableStateOf(5)
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalRowMost provides most) { HomeLookRow(HomeLook.LIST, "row", "A row", items(12), openAll = {}) } }
+        }
+        // Five are three and two; six would be three and three.
+        assertEquals(5, compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().size)
+        most = 4
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().size)
+    }
+
+    /** Another card type takes its own number at once, though the row's cards are the same ones. */
+    @Test fun aRowsNewTypeCountsItsCardsAgain() {
+        val same = items(12)
+        var look by mutableStateOf(HomeLook.LIST)
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalRowMost provides 4, LocalGridSize provides 8) { HomeLookRow(look, "row", "A row", same, openAll = {}) } }
+        }
+        compose.onNodeWithText("Mix 5").assertDoesNotExist()
+        look = HomeLook.GRID
+        compose.waitForIdle()
+        compose.onNodeWithText("Mix 5").assertExists()
+    }
+
     /** One gap between a grid's tiles, whichever it is: One featured had 4 dp, the others 8. */
     @Test fun everyGridHasTheSameGap() {
         start()

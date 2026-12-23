@@ -37,7 +37,7 @@ its choices go: which, under [Pictures and colours](#pictures-and-colours-what-s
 | Arrange › Spacing: Tight to Airy | The gap between sections | Kept |
 | Arrange › Sections: order, hidden, Title on or off, Descriptions on or off | Each row | Kept. A card with no line under its name keeps its height |
 | Card type: Hero, Carousel, Tiles, Stories, Spotlight, Wide, Grid, List, Shortcuts | Each row's shape, whatever the row | Nine, each for a job of its own; a hero, a list and a slim card are the panes |
-| Per type: Layout (a hero on its own, with the next three or as the card made for the row; tiles big or small; wide cards with or without Play; a grid even or with one featured), How many (1 to 4 rows of shortcuts; a grid's 2 or 3 columns and 1 to 6 rows) | The row's layout | Kept |
+| Per type: Layout (a hero on its own, with the next three or as the card made for the row; tiles big or small; wide cards with or without Play; a grid even or with one featured), How many (5 to 50 cards in a row that's swiped; 1 to 4 rows of shortcuts; a grid's 2 or 3 columns and 1 to 6 rows) | The row's layout | Kept |
 | Names: Auto, Under the picture, On the picture | Tiles, Carousel, Grid | Kept. On the picture: on a glass strip at its foot |
 | Pictures | What a card's picture is | Fewer: see below |
 | Picture colours | A picture's colours | Fewer: see below |

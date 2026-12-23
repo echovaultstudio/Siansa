@@ -145,9 +145,11 @@ class DownloadExtrasTest {
         assertEquals(setOf("b"), measuresKept())
         // One that went while the app wasn't looking.
         here -= "b"
+        here["c"] = Song("c", "Song c")
         extras.catchUp("at the start")
         extras.settled()
-        assertEquals(emptySet<String>(), lyricsKept() + measuresKept())
+        assertEquals(setOf("c"), lyricsKept())
+        assertEquals(emptySet<String>(), measuresKept())
     }
 
     @Test fun lyricsTurnedOffGoAndComeBackOnceTheyAreOn() = runBlocking {
@@ -218,6 +220,14 @@ class DownloadExtrasTest {
         extras.settled()
         assertEquals(setOf("a", "b"), lyricsKept())
         assertEquals(setOf("a", "b"), measuresKept())
+        // Nor when that list couldn't be read, and has nothing in it.
+        read = true
+        val before = here.toMap()
+        here.clear()
+        extras.catchUp("at the start")
+        extras.settled()
+        assertEquals(setOf("a", "b"), lyricsKept())
+        here += before
         extras.keepMeasures(mapOf("a" to null), now)
         assertEquals(listOf(profile("a")), extras.measures(listOf("a")).map { it.first })
     }
