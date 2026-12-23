@@ -55,7 +55,7 @@ internal suspend fun artistRadioArtists(graph: AppGraph, count: Int = ArtistRadi
     }
     val library = graph.library.artists()
     val byKey = library.associateBy { normalizeKey(it.name) }
-    val mostPlayed = graph.history.all().groupingBy { normalizeKey(it.artist) }.eachCount()
+    val mostPlayed = graph.history.lately().groupingBy { normalizeKey(it.artist) }.eachCount()
         .entries.sortedByDescending { it.value }.mapNotNull { byKey[it.key] }
     val picked = mixArtistRadios(recent, similar, mostPlayed + library.shuffled(), count)
     // Their photos as the server has them now, once per run (beta report 95a30366); the tiles pick them up at once.

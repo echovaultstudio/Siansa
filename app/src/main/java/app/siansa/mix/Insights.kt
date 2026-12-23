@@ -174,7 +174,7 @@ class Insights(private val graph: AppGraph) {
         val s = graph.settings.current
         val now = Instant.now()
         val cutoff = now.minus(150, ChronoUnit.DAYS)
-        val recentlyPlayedIds = graph.history.all().filter { !it.skipped }.map { it.id }.toSet()
+        val recentlyPlayedIds = graph.history.bySong().filterValues { it.heardAt >= cutoff.toEpochMilli() }.keys
 
         val navidrome = async {
             runCatching { graph.source.albums("frequent", 500, 0) }
@@ -250,9 +250,7 @@ class Insights(private val graph: AppGraph) {
         val fromSec = from.atStartOfDay(zone).toEpochSecond()
         val toSec = to.atStartOfDay(zone).toEpochSecond()
         val prevSec = prevFrom.atStartOfDay(zone).toEpochSecond()
-        val history = graph.history.all()
-        val inRange = history.filter { it.at / 1000 in fromSec until toSec && !it.skipped }
-        val before = history.filter { it.at / 1000 in prevSec until fromSec && !it.skipped }
+        val (inRange, before) = graph.history.between(prevSec * 1000, toSec * 1000).filter { !it.skipped }.partition { it.at >= fromSec * 1000 }
         val (genresUp, genresDown) = genreShift(inRange, before)
         AppLog.d("Report", "$tag: $from to $to")
 
@@ -406,7 +404,7 @@ class Insights(private val graph: AppGraph) {
             rising = rising(artists, prevArtists).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) },
             fading = fading(artists, prevArtists),
             genresUp = genresUp, genresDown = genresDown,
-            source = "From Siansa's own history (scrobble to Siansa Beats or Koito under Scrobbling & history for the full picture)",
+            source = phoneHistory() + if (graph.history.hasBeats()) "" else " (scrobble to Siansa Beats or Koito under Scrobbling & history for the full picture)",
         )
     }
 
@@ -481,11 +479,19 @@ class Insights(private val graph: AppGraph) {
         val s = graph.settings.current
         val fromSec = window.from.atStartOfDay(zone).toEpochSecond()
         val toSec = window.to.atStartOfDay(zone).toEpochSecond()
+        suspend fun fromPhone() = graph.history.between(fromSec * 1000, toSec * 1000).filter { !it.skipped && it.artist.isNotBlank() }
+            .groupBy { it.artist }.entries.sortedByDescending { it.value.size }.take(limit).map { Played(artist = it.key, count = it.value.size.toLong()) }
         val plays: List<Played> = when {
-            graph.beatsHistory.on -> graph.beatsHistory.top("artists", fromSec, toSec, limit)
+            graph.beatsHistory.on -> try {
+                graph.beatsHistory.top("artists", fromSec, toSec, limit)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Out of reach: what it told the phone of before.
+                if (graph.history.hasBeats()) fromPhone() else throw e
+            }
             s.listenBrainzReady && graph.historyApi.isKoito(s.listenBrainzUrl) -> graph.historyApi.koitoTop(s.listenBrainzUrl, s.listenBrainzToken, "artists", fromSec, toSec, limit)
-            else -> graph.history.all().filter { it.at / 1000 in fromSec until toSec && !it.skipped && it.artist.isNotBlank() }
-                .groupBy { it.artist }.entries.sortedByDescending { it.value.size }.take(limit).map { Played(artist = it.key, count = it.value.size.toLong()) }
+            else -> fromPhone()
         }
         return plays.filter { it.artist.isNotBlank() }.take(limit).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) }
     }
@@ -517,7 +523,7 @@ class Insights(private val graph: AppGraph) {
                 if (final) send(fromHistory(window, fromSec, toSec, limit, "${sources.joinToString(" and ")} couldn't be reached", complete = false))
                 return@withLock
             }
-            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, used, waiting, complete = failed.isEmpty()))
+            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, timeMachineSource(used, waiting), complete = failed.isEmpty(), pending = waiting))
         }
         val missing = sources.filter { !got.containsKey(it) }
         if (missing.isNotEmpty()) {
@@ -553,7 +559,7 @@ class Insights(private val graph: AppGraph) {
     }
 
     /** [plays] matched against the library: the songs in it, and the ones not (issue #234). */
-    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, used: List<String>, pending: List<String>, complete: Boolean): TimeMachine {
+    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, source: String, complete: Boolean, pending: List<String> = emptyList()): TimeMachine {
         val started = System.currentTimeMillis()
         // All of them against the songs they may be, then the matched songs in one read.
         val index = songIndex(plays)
@@ -569,20 +575,20 @@ class Insights(private val graph: AppGraph) {
             val song = id?.let { songs[it] ?: return@mapNotNull null }
             RankedTrack(p.title.orEmpty(), p.artist, p.count, song)
         }
-        val tm = TimeMachine(window.label, tracks, timeMachineSource(used, pending), complete = complete, pending = pending)
+        val tm = TimeMachine(window.label, tracks, source, complete = complete, pending = pending)
         AppLog.d("TimeMachine", "${window.label}: ${tm.tracks.size - tm.missing} songs in the library, ${tm.missing} not, matched in ${System.currentTimeMillis() - started}ms · ${tm.source}")
         return tm
     }
 
-    /** From Siansa's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. */
-    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine {
-        val events = graph.history.all().filter { it.at / 1000 in fromSec until toSec && !it.skipped }
-        val songs = graph.library.listeningSongs(events.map { it.id }.distinct()).associateBy { it.id }
-        val tracks = events.groupBy { it.id }.entries.filter { songs[it.key] != null }
-            .sortedByDescending { it.value.size }.take(limit)
-            .map { (id, list) -> RankedTrack(list.first().title, list.first().artist, list.size.toLong(), songs[id]) }
-        return TimeMachine(window.label, tracks, "From Siansa's own history. $why", complete = complete)
-    }
+    /**
+     * From the phone's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. It's as full as
+     * Siansa Beats' when it's in step with it ([app.siansa.data.PlaysInStep]).
+     */
+    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine =
+        matched(window, graph.history.mostHeard(fromSec * 1000, toSec * 1000, limit * 3), limit, "${phoneHistory()}. $why", complete)
+
+    /** How the phone's own history is called on a page made from it. */
+    private suspend fun phoneHistory(): String = if (graph.history.hasBeats()) "From your history on this phone" else "From Siansa's own history"
 
     private fun hours(timesMs: List<Long>): IntArray {
         val counts = IntArray(24)

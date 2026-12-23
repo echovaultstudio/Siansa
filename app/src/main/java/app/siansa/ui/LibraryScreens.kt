@@ -357,7 +357,7 @@ fun AlbumScreen(nav: NavController, id: String) {
     // a song of it is the one playing: that one is marked already.
     val player by graph.player.state.collectAsStateWithLifecycle()
     val playingId = player.current?.id
-    val pickUp by loadState(d to playingId) { d?.let { PickUps.find(it.songs, graph.history.all(), System.currentTimeMillis()) } }
+    val pickUp by loadState(d to playingId) { d?.let { System.currentTimeMillis().let { now -> PickUps.find(it.songs, graph.history.between(now - PickUps.KEEP_MS), now) } } }
     val pick = pickUp.valueOrNull()?.takeIf { d != null && d.songs.none { it.id == playingId } }
     // Clear all images: every picture kept of the album, its songs' own and its shortcut's included,
     // cleared and fetched fresh, here, in Shortcuts, recent plays and the mini player. From the cover held, or ⊕.
@@ -587,11 +587,7 @@ internal object ShownMixes {
 }
 
 /** When each song was last heard in Siansa, from the play history (issue #257). */
-private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> {
-    val at = HashMap<String, Long>()
-    graph.history.all().forEach { e -> if ((at[e.id] ?: 0L) < e.at) at[e.id] = e.at }
-    return at
-}
+private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> = graph.history.bySong().mapValues { it.value.startedAt }
 
 /**
  * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.

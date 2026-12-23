@@ -24,6 +24,12 @@ object BeatsListens {
     /** Songs left before they counted as a listen (Siansa Beats 0.64). */
     const val SKIPS = "/api/v1/skips"
 
+    /** A listener's listens one by one, for the phone's own history (Siansa Beats 1.4.6). */
+    const val SINCE = "/api/v1/listens/since"
+
+    /** What says that it takes listens and tells of them, among all it answers ([BeatsSound]): nothing of how songs sound. */
+    val PATHS = setOf(PATH, SKIPS, SINCE)
+
     /** The listener's name for Siansa Beats: the music server's user name (none with an API key alone). */
     fun listener(settings: AppSettings): String = settings.navidromeUser.trim()
 

@@ -460,8 +460,8 @@ class MixGenerator(private val graph: AppGraph) {
         runCatching { graph.playCounts.record(server, today) }
         val before = graph.playCounts.countsOn(today - OnRepeat.WINDOW_DAYS)
         val fromServer = server.mapNotNull { p -> OnRepeat.serverScore(p, before[p.song.id], now)?.let { p.song.id to it } }.toMap()
-        val fromPhone = graph.history.all()
-            .filter { !it.skipped && now - it.at < OnRepeat.WINDOW_DAYS * DAY_MS }
+        val fromPhone = graph.history.between(now - OnRepeat.WINDOW_DAYS * DAY_MS)
+            .filter { !it.skipped }
             .groupingBy { it.id }.eachCount()
         val ids = OnRepeat.rank(fromServer, fromPhone, taste?.favouriteSongs.orEmpty(), skipped)
         AppLog.i(
@@ -481,7 +481,7 @@ class MixGenerator(private val graph: AppGraph) {
     private suspend fun discoverMix(taste: TasteProfile?, skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
         if (!s.soundReady) throw MixException("Set up AudioMuse-AI in Settings first")
-        val heard = graph.history.all().map { it.id }.toSet()
+        val heard = graph.history.playedSince()
         var seeds = taste?.favouriteSongs.orEmpty().shuffled().take(8)
         if (seeds.size < 3) {
             seeds = runCatching { graph.audioMuse.sonicFingerprint(20, s.fingerprintUser, s.fingerprintPassword) }
@@ -646,7 +646,7 @@ class MixGenerator(private val graph: AppGraph) {
                 .getOrDefault(emptyMap())
         } else emptyMap()
         val familiarity = if (tuning.familiar != 0) {
-            graph.history.all().groupingBy { it.artist.lowercase() }.eachCount()
+            graph.history.lately().groupingBy { it.artist.lowercase() }.eachCount()
         } else emptyMap()
         // The genres picked go by each song's genres.
         val genres = if (tuning.sounds.any { it.genre && it.value != 0 }) {

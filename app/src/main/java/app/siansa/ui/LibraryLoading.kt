@@ -38,15 +38,10 @@ private fun parseTime(text: String?): Long =
  * and your server, which knows of plays in other apps and on other devices too.
  */
 internal suspend fun songEntries(graph: app.siansa.AppGraph): List<LibraryEntry> = withContext(Dispatchers.Default) {
-    val heardAt = HashMap<String, Long>()
-    val plays = HashMap<String, Long>()
-    graph.history.all().forEach { e ->
-        if (e.skipped) return@forEach
-        heardAt.merge(e.id, e.at) { a, b -> maxOf(a, b) }
-        plays.merge(e.id, 1L) { a, b -> a + b }
-    }
+    val heard = graph.history.bySong()
     val entries = graph.library.songRows().map { song ->
-        songEntry(song, maxOf(heardAt[song.id] ?: 0, song.playedAt), maxOf(plays[song.id] ?: 0, song.plays))
+        val here = heard[song.id]
+        songEntry(song, maxOf(here?.heardAt ?: 0, song.playedAt), maxOf(here?.plays?.toLong() ?: 0, song.plays))
     }
     graph.shownPages.keep(LIBRARY_PAGE, "songs", entries)
     AppLog.i("Library", "Songs: ${entries.size}")
@@ -196,18 +191,17 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // And favourite artists the same way (issue #397).
     val favouriteArtists = graph.favouriteArtists.artists
 
-    // What you've played: Siansa's own history, and Navidrome's recently played albums (other apps too).
-    val history = graph.history.all()
-    val heard = runCatching { graph.library.songs(history.map { it.id }.distinct()) }.getOrDefault(emptyList()).associateBy { it.id }
+    // What you've played: the play history, and Navidrome's recently played albums (other apps too).
+    val history = graph.history.bySong()
     val albumRecent = HashMap<String, Long>()
     val artistRecent = HashMap<String, Long>()
     val artistPlays = HashMap<String, Long>()
-    history.forEach { ev ->
-        val song = heard[ev.id] ?: return@forEach
-        song.albumId?.let { albumRecent.merge(it, ev.at) { a, b -> maxOf(a, b) } }
+    runCatching { graph.library.songsBy(history.keys) }.getOrDefault(emptyList()).forEach { song ->
+        val played = history.getValue(song.id)
+        song.albumId?.let { albumRecent.merge(it, played.startedAt) { a, b -> maxOf(a, b) } }
         val artistKey = song.artistId ?: song.artist.lowercase()
-        artistRecent.merge(artistKey, ev.at) { a, b -> maxOf(a, b) }
-        if (!ev.skipped) artistPlays.merge(artistKey, 1L) { a, b -> a + b }
+        artistRecent.merge(artistKey, played.startedAt) { a, b -> maxOf(a, b) }
+        artistPlays.merge(artistKey, played.plays.toLong()) { a, b -> a + b }
     }
     val recentAlbums = lastRecent?.takeIf { it.first == me }?.second.orEmpty()
     graph.library.keepSyncedAlbums(recentAlbums, "Recently played").forEach { a ->
