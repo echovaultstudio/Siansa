@@ -136,7 +136,7 @@ class LibraryRepository(context: Context) {
     suspend fun song(id: String): Song? = dao.song(id)?.toSong()
 
     /** The album cover of the song whose own cover is [songCover] ("mf-<the song's id>…"). */
-    suspend fun albumCoverOfSongCover(songCover: String): String? = GuestMusic.itemOfCover(songCover)?.let { dao.albumCoverOfSong(it) }
+    suspend fun albumCoverOfSongCover(songCover: String): String? = GuestMusic.itemOfCover(songCover)?.let { dao.albumCoverOf(it) }
 
     /** The cover ids songs show, exactly as Navidrome sends them (its cover settings decide which picture). */
     suspend fun songCoverIds(): List<String> = withContext(Dispatchers.IO) { dao.songCoverIds() }
@@ -630,6 +630,7 @@ class LibraryRepository(context: Context) {
     /** Stores albums and their songs; [replaceSongsOf] are albums whose songs are swapped for [songs]. */
     suspend fun putAlbumsAndSongs(albums: List<Album>, songs: List<Song>, replaceSongsOf: Collection<String>, removedAlbums: Collection<String>) =
         db.withTransaction {
+            val liked = likedDates()
             replaceSongsOf.toList().chunked(CHUNK).forEach { deleteSongsOfAlbums(it) }
             removedAlbums.toList().chunked(CHUNK).forEach {
                 deleteSongsOfAlbums(it)
@@ -641,30 +642,34 @@ class LibraryRepository(context: Context) {
             }
             songs.chunked(500).forEach { chunk ->
                 dao.forgetSources(chunk.map { it.id })
-                putSongs(chunk)
+                putSongs(chunk, liked)
             }
         }
 
     suspend fun replaceAllSongs(songs: List<Song>) = db.withTransaction {
+        val liked = likedDates()
         dao.deleteAllSongs()
         dao.deleteUnusedCredits()
         dao.deleteUnusedTitles()
         songs.chunked(500).forEach { chunk ->
             dao.forgetSources(chunk.map { it.id })
-            putSongs(chunk)
+            putSongs(chunk, liked)
         }
     }
 
     /**
      * Songs go into the library with what they're found by, and out with it: who is on their albums, for an artist's
-     * songs, and their titles, for plays.
+     * songs, and their titles, for plays. [liked] is when the songs liked were, from before they went ([likedDates]).
      */
-    private suspend fun putSongs(songs: List<Song>) {
-        dao.putSongs(songs.map { it.toEntity() })
+    private suspend fun putSongs(songs: List<Song>, liked: Map<String, Long> = emptyMap()) {
+        dao.putSongs(songs.map { it.toEntity(liked) })
         SongFactsCache.stored(songs.map { it.id })
         dao.putAlbumCredits(albumCredits(songs))
         dao.putSongTitles(songs.flatMap { song -> SongIndex.keysOf(song.title).map { SongTitleEntity(it, song.id) } })
     }
+
+    /** When the songs liked were. Emby and Jellyfin only say that a song is liked: the day it was liked here stays then. */
+    private suspend fun likedDates(): Map<String, Long> = dao.likedDates().associate { it.id to it.likedAt }
 
     private suspend fun deleteSongsOfAlbums(ids: List<String>) {
         dao.deleteTitlesOfAlbums(ids)
@@ -793,8 +798,10 @@ class LibraryRepository(context: Context) {
 
     /** The server says you like [songs], and no others of the libraries shown (it's asked about those only). */
     suspend fun setLiked(songs: List<Song>) = db.withTransaction {
+        keepFacts()
+        val dates = likedDates()
         dao.clearStarred()
-        songs.forEach { dao.setStarred(it.id, true, SongFactsCache[it.id]?.likedAt ?: 0) }
+        songs.forEach { dao.setStarred(it.id, true, SongFactsCache[it.id]?.likedAt?.takeIf { at -> at > 0 } ?: dates[it.id] ?: 0) }
     }
 
     // ---- Mapping ----
@@ -811,14 +818,15 @@ class LibraryRepository(context: Context) {
         )
     }
 
-    private fun Song.toEntity(): SongEntity {
+    private fun Song.toEntity(liked: Map<String, Long>): SongEntity {
         val facts = SongFactsCache[id] ?: SongFacts()
         return SongEntity(
             id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
             trackGain, albumGain, trackPeak, albumPeak, starred,
             searchKey = normalizeKey("$title $artist $album ${artists.joinToString(" ") { it.name }}"),
             credits = Credits.encode(this),
-            suffix = suffix, likedAt = facts.likedAt, addedAt = facts.addedAt, playedAt = facts.playedAt, plays = facts.plays, stars = facts.stars,
+            suffix = suffix, likedAt = facts.likedAt.takeIf { it > 0 || !starred } ?: liked[id] ?: 0,
+            addedAt = facts.addedAt, playedAt = facts.playedAt, plays = facts.plays, stars = facts.stars,
         )
     }
 
