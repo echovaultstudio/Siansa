@@ -20,26 +20,25 @@ class HomeLookTest {
         assertTrue(HomeLook.parse("").isEmpty())
     }
 
-    @Test fun yourCardsAndNoticesKeepTheirOwnLooks() {
-        assertFalse(HomeSection.CARDS.lookable)
-        // Notices are always a row of chips (issue #784).
-        assertFalse(HomeSection.NOTICES.lookable)
-        // The Time Machine card's look is fixed (issue #1341).
-        assertFalse(HomeSection.TIME_MACHINE.lookable)
-        // On this day's too.
-        assertFalse(HomeSection.ON_THIS_DAY.lookable)
-        val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY) + HomeSection.entries.filter { it.card }
-        assertTrue(HomeSection.entries.filter { it !in fixed }.all { it.lookable })
+    @Test fun everyRowsLookCanBeChanged() {
+        // Your cards each keep theirs with the card, and the notices are always a row of chips (issue #784).
+        assertEquals(listOf(HomeSection.NOTICES, HomeSection.CARDS), HomeSection.entries.filter { !it.lookable })
         assertTrue(HomeLook.parse("cards:banner").isEmpty())
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
 
-    /** Six types, from the biggest picture to the smallest, each for a job of its own. */
-    @Test fun aRowCanBeOneOfSixTypes() {
-        assertEquals(listOf("Hero", "Carousel", "Tiles", "Grid", "List", "Shortcuts"), HomeLook.OFFERED.map { it.label })
+    /** Nine types, three to a line in the cog, each for a job of its own. */
+    @Test fun aRowCanBeOneOfNineTypes() {
+        assertEquals(listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts"), HomeLook.OFFERED.map { it.label })
         assertEquals(HomeLook.OFFERED.toSet(), HomeLook.entries.filter { it.kept }.toSet())
-        // One of your cards can be any of them too.
-        assertEquals(HomeLook.OFFERED, app.siansa.ui.cardLooks(app.siansa.mix.PinnedCard("c1", "Mine")))
+        // Any row can be any of them, and one of your cards too, whatever it holds.
+        for (look in HomeLook.OFFERED) {
+            for (section in HomeSection.entries.filter { it.lookable }) assertEquals("$section $look", look, HomeLook.of(section, look))
+            for (contents in app.siansa.mix.CardContents.entries) {
+                val card = app.siansa.mix.PinnedCard("c1", "Mine", contents = contents, row = app.siansa.mix.CardRow(look))
+                assertEquals("$contents $look", look, card.homeRow.look)
+            }
+        }
     }
 
     @Test fun moreOfYouIsARowOfItsOwnAfterMadeForYou() {
@@ -57,10 +56,6 @@ class HomeLookTest {
         // #1261 (every row gets every option): it was the carousel and Tiles only.
         for (look in HomeLook.OFFERED) assertEquals("$look", look, HomeLook.of(HomeSection.MADE_FOR_YOU, look, beats = true))
         assertEquals(setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU), app.siansa.ui.beatsRows(true).keys)
-    }
-
-    @Test fun shortcutTilesArePlainAsHomeEveryOtherRowTakesHomesColour() {
-        assertEquals(mapOf(HomeSection.CARDS to CardLook.MOSS, HomeSection.QUICK to CardLook.COVER), CardLook.parse("cards:moss,quick:cover"))
     }
 
     @Test fun anyRowCanBeACarousel() {
@@ -102,6 +97,9 @@ class HomeLookTest {
         for (s in listOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)) for (beats in listOf(false, true)) assertEquals("$s", HomeLook.BANNER, HomeLook.default(s, beats))
         for (s in listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.REDISCOVER, HomeSection.RADIOS, HomeSection.PLAYLISTS, HomeSection.RECENT,
             HomeSection.ARTIST_RADIOS, HomeSection.ADDED, HomeSection.GENRES, HomeSection.RANDOM)) assertEquals("$s", HomeLook.TILES, HomeLook.default(s))
+        // On this day comes as Stories, and a row with a card made for it as that card, a layout of its Hero.
+        assertEquals(HomeLook.STORIES, HomeLook.default(HomeSection.ON_THIS_DAY))
+        for (s in HomeSection.entries.filter { it.ownCard }) assertEquals("$s", HomeLook.BANNER to LookVariant.OWN, AppSettings().homeRow(s).let { it.look to it.layout(s) })
         // Siansa Beats' other rows come as a carousel.
         for (s in listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU)) assertEquals("$s", HomeLook.CAROUSEL, HomeLook.default(s, beats = true))
     }

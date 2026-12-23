@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +75,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -106,6 +106,8 @@ import app.siansa.offline.likedOfflineItem
 import app.siansa.offline.offlineItem
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.siansa.data.favouriteArtistList
 import app.siansa.data.Artist
@@ -136,16 +138,20 @@ fun LikedScreen(nav: NavController) {
     val saved by graph.favorites.saved.collectAsStateWithLifecycle()
     var sort by remember { mutableStateOf(graph.listSort.get("liked")) }
     val heard by loadState("heard-at" to saved) { lastHeard(graph) }
-    val loaded by loadState(changes to saved) { likedSongs(graph) }
+    val loaded by pageState("liked", "songs", changes to saved) { likedSongs(graph) }
     val songs = when (val l = loaded) {
-        is Load.Ok -> Load.Ok(sortSongs(l.value, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+        is Load.Ok -> {
+            // Right from the first frame: what the page showed last, with the hearts changed since.
+            val liked = remember(l, changes) { graph.favorites.mergeLiked(l.value) }
+            Load.Ok(sortSongs(liked, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+        }
         else -> l
     }
     val heart = LikedGradient
     CollectionPage(
         nav = nav,
         title = "Liked songs",
-        color = lerp(heart.first, Color.Black, 0.2f),
+        color = CoverPaint.page(heart.first),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
@@ -154,7 +160,7 @@ fun LikedScreen(nav: NavController) {
             }
         },
         header = {
-            CollectionByline(null, null, null, "${songs.valueOrNull()?.size ?: 0} songs")
+            CollectionByline(null, null, null, songs.valueOrNull()?.let { "${it.size} songs" }.orEmpty())
         },
         aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
@@ -180,7 +186,9 @@ fun PlaylistScreen(nav: NavController, id: String) {
     // (beta #18: playlists the server rewrites every hour). [checking] turns the cog in the title bar.
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
-    val detail by loadState(id to version) {
+    // While it loads again after a change, the page keeps showing the playlist as it was.
+    val route = "playlist/$id"
+    val detail by pageState(route, "songs", version) {
         val remote = if (onPhone) {
             val local = graph.localPlaylists.get(id) ?: throw IllegalStateException("This playlist isn't on this phone any more")
             PlaylistDetail(local.toPlaylist(), local.songs)
@@ -212,10 +220,12 @@ fun PlaylistScreen(nav: NavController, id: String) {
             version++
         }
     }
-    // While it loads again after a change, the page keeps showing the playlist as it was.
-    var last by remember { mutableStateOf<PlaylistDetail?>(null) }
-    LaunchedEffect(detail) { detail.valueOrNull()?.let { last = it } }
-    val d = detail.valueOrNull() ?: last
+    val d = detail.valueOrNull()
+    // The playlist itself comes first, as the list of playlists has it: its name and cover are there before its songs.
+    val listed by pageState(route, "head") {
+        if (onPhone) graph.localPlaylists.get(id)?.toPlaylist() else graph.library.playlists().firstOrNull { it.id == id }
+    }
+    val playlist = d?.playlist ?: listed.valueOrNull()
     var sort by remember { mutableStateOf(graph.listSort.get("playlist")) }
     val heard by loadState("heard-at-playlist") { lastHeard(graph) }
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
@@ -226,12 +236,12 @@ fun PlaylistScreen(nav: NavController, id: String) {
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
         SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
             // Positions are only right for the playlist as Navidrome has it now, not while it loads again.
-            val playlist = detail.valueOrNull()?.playlist
-            if (playlist == null || removing) launcher.notify("One moment, the playlist is still loading")
+            val loaded = detail.valueOrNull()?.playlist
+            if (loaded == null || removing) launcher.notify("One moment, the playlist is still loading")
             else {
                 removing = true
                 scope.launch {
-                    graph.playlists.remove(playlist.id, order?.getOrNull(index) ?: index)
+                    graph.playlists.remove(loaded.id, order?.getOrNull(index) ?: index)
                         .onSuccess { launcher.notify("Removed ${song.title}"); version++ }
                         .onFailure { launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
                     removing = false
@@ -241,23 +251,27 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     CollectionPage(
         nav = nav,
-        title = d?.playlist?.name ?: "Playlist",
-        color = rememberCoverColor(d?.playlist?.coverArt),
+        title = pageTitle(playlist?.name, detail, "Playlist"),
+        color = rememberCoverColor(playlist?.coverArt),
         // Its buttons in the cover's colour, with Dynamic colours on pages (issue #1028).
-        coverId = d?.playlist?.coverArt,
+        coverId = playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, glassPieceShape) },
+        cover = { m -> PageCover(playlist?.coverArt, known = playlist != null || detail is Load.Err, m) },
         header = {
-            d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
+            playlist?.comment?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
-                if (onPhone) "On this phone" else d?.playlist?.owner,
+                if (onPhone) "On this phone" else playlist?.owner,
                 null,
                 null,
-                if (d == null) "" else "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}",
+                when {
+                    d != null -> "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}"
+                    playlist != null -> "Playlist · ${playlist.songCount} songs · ${formatDuration(playlist.durationSec.toLong())}"
+                    else -> ""
+                },
             )
         },
         // The sort is the list's: under the dock, at the left, over the songs.
@@ -313,19 +327,25 @@ fun AlbumScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     // An album artist that's several artists in one name offers each of them (issue #359).
     val openArtists = rememberArtistsOpener()
-    val detail by loadState(id) {
+    val route = "album/$id"
+    val detail by pageState(route, "songs") {
         val album = graph.library.album(id)
         val songs = album?.let { graph.library.songsOf(it) }.orEmpty()
         if (album != null && songs.isNotEmpty()) AlbumDetail(album, songs) else graph.source.album(id).also { ServerAlbums.put(id, it) }
     }
     val d = detail.valueOrNull()
-    val artistCover by loadState(d?.album?.artistId) { d?.album?.artistId?.let { graph.library.artist(it)?.coverArt } }
+    // The album itself comes first: its name, cover and artist are there before its songs have been read.
+    val head by pageState(route, "head") {
+        val found = graph.library.album(id) ?: snapshotFlow { detail.valueOrNull() }.filterNotNull().first().album
+        AlbumHead(found, found.artistId?.let { graph.library.artist(it)?.coverArt })
+    }
+    val album = d?.album ?: head.valueOrNull()?.album
     // Disc titles, the version, original year, labels and genres aren't kept in the synced library: ask the
     // server once (issue #504). Without them (offline, older server) discs are "Disc 1", "Disc 2"…
-    val serverAlbum by loadState(d) { d?.let { serverAlbumOf(graph, it) } }
+    val serverAlbum by pageState(route, "server", d) { d?.let { serverAlbumOf(graph, it) } ?: graph.shownPages.of<AlbumDetail>(route, "server") }
     val fromServer = serverAlbum.valueOrNull()
     // Library artists by name, so a name like "Chase & Status" isn't split into two artists.
-    val knownArtists by loadState("artist-names") { graph.library.artists().map { normalizeKey(it.name) }.toSet() }
+    val knownArtists by pageState("library", "artist-names") { graph.library.artists().map { normalizeKey(it.name) }.toSet() }
     // Where you stopped on an album you were listening to, from this phone's plays (issue #367). Not while
     // a song of it is the one playing: that one is marked already.
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -366,23 +386,23 @@ fun AlbumScreen(nav: NavController, id: String) {
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
         nav = nav,
-        title = d?.album?.name ?: "Album",
-        color = rememberCoverColor(d?.album?.coverArt),
-        coverId = d?.album?.coverArt,
+        title = pageTitle(album?.name, detail, "Album"),
+        color = rememberCoverColor(album?.coverArt),
+        coverId = album?.coverArt,
         songs = d?.songs,
         error = (detail as? Load.Err)?.message,
         numbered = true,
         discTitles = fromServer?.discTitles ?: d?.discTitles.orEmpty(),
         showCovers = false,
         // Only artists beyond the album's own, as Navidrome's artist tags list them.
-        subtitleOf = d?.album?.let { album ->
+        subtitleOf = album?.let { own ->
             val known = knownArtists.valueOrNull().orEmpty()
-            val subtitle: (Song) -> String? = { song -> extraArtists(song, album.artistId, album.artist) { normalizeKey(it) in known } }
+            val subtitle: (Song) -> String? = { song -> extraArtists(song, own.artistId, own.artist) { normalizeKey(it) in known } }
             subtitle
         },
         cover = { m ->
             // The album's id stands in for a missing cover only where that works (issue #792).
-            val standIn = d?.album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
+            val standIn = album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
             // Held: a card with what can be done with the cover (25 Nov: it stays, beside
             // the same in the album's ⊕).
             val buzz = rememberBuzz()
@@ -397,21 +417,22 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), glassPieceShape)
+            if (album == null && detail !is Load.Err) Box(m) else BigCover(album?.coverArt, album?.coverArt ?: standIn, m.then(held), glassPieceShape)
         },
         header = {
-            if (d != null) {
+            // Its lines have their room before they're known, so the buttons under them stay where they are.
+            if (album == null) CollectionBylineRoom() else {
                 CollectionByline(
-                    d.album.artist,
-                    artistCover.valueOrNull(),
-                    d.album.artistId?.let { artistId ->
-                        { openArtists { albumArtistsOf(graph, d.album, fromServer?.album?.artists.orEmpty().ifEmpty { d.album.artists }, artistId) } }
+                    album.artist,
+                    head.valueOrNull()?.artistCover,
+                    album.artistId?.let { artistId ->
+                        { openArtists { albumArtistsOf(graph, album, fromServer?.album?.artists.orEmpty().ifEmpty { album.artists }, artistId) } }
                     },
-                    albumHeadline(d.album, fromServer?.info ?: d.info),
+                    albumHeadline(album, fromServer?.info ?: d?.info ?: AlbumInfo()),
                     // Where Play carries on, in the details line, and the download's state since
                     // Download went into the ⊕ (issue #1331).
                     note = listOfNotNull(
-                        pick?.let { "Continue from ${PickUps.trackLabel(d.songs, it.continueIndex)}" },
+                        pick?.let { "Continue from ${PickUps.trackLabel(d?.songs.orEmpty(), it.continueIndex)}" },
                         download?.let { downloadNote(it) },
                     ).joinToString(" · ").ifEmpty { null },
                 )
@@ -420,9 +441,9 @@ fun AlbumScreen(nav: NavController, id: String) {
         lastPlayed = pick?.let { it.lastIndex to "Last played · ${PickUps.whenLabel(it.at)}" },
         // The album's own bar, and Play continuing where you stopped (issue #965; was "Continue from", #367).
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
-        offline = d?.album?.offlineItem(),
+        offline = album?.offlineItem(),
         // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
-        rowExtras = { d?.album?.let { FavouriteAlbumButton(it) } },
+        rowExtras = { album?.let { FavouriteAlbumButton(it) } },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
         onSimilar = d?.songs?.firstOrNull()?.id?.takeIf { graph.settings.current.soundReady }?.let { id -> { nav.openSimilarAlbums(id) } },
@@ -433,6 +454,15 @@ fun AlbumScreen(nav: NavController, id: String) {
             }
         },
     )
+}
+
+/** An album and its artist's photo: what the top of its page shows, there before its songs have been read. */
+private data class AlbumHead(val album: Album, val artistCover: String?)
+
+/** A page's cover at its full size; nothing yet while what it's of isn't [known], where the note of a missing cover flashed. */
+@Composable
+private fun PageCover(cover: String?, known: Boolean, modifier: Modifier) {
+    if (known) Cover(cover, LARGE_COVER, modifier, glassPieceShape) else Box(modifier)
 }
 
 /**
@@ -530,7 +560,7 @@ fun MixScreen(nav: NavController, id: String) {
     val drawnColour = rememberCoverColor(drawn)
     CollectionPage(
         nav = nav,
-        title = m?.title ?: "Mix",
+        title = pageTitle(m?.title, mix, "Mix"),
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,

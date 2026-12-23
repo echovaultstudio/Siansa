@@ -41,8 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -53,6 +51,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.ViewColumn
+import androidx.compose.material.icons.rounded.AmpStories
+import androidx.compose.material.icons.rounded.CropLandscape
+import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
@@ -71,12 +72,12 @@ fun CardScreen(nav: NavController, id: String) {
     val songs by loadStateFresh("card-songs-$id-$round-${c?.hashCode()}") {
         c?.let { graph.cards.songs(it, fresh = round > 0) }
     }
-    val title = c?.title ?: "Made for you"
+    val title = pageTitle(c?.title, card, "Made for you")
     val colors = tileColors(id)
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (card as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
@@ -193,6 +194,9 @@ fun CardsSettingsScreen(nav: NavController) {
 internal fun lookIcon(look: app.siansa.data.HomeLook) = when (look.now) {
     app.siansa.data.HomeLook.BANNER -> Icons.Rounded.ViewDay
     app.siansa.data.HomeLook.CAROUSEL -> Icons.Rounded.ViewCarousel
+    app.siansa.data.HomeLook.STORIES -> Icons.Rounded.AmpStories
+    app.siansa.data.HomeLook.SPOTLIGHT -> Icons.Rounded.CropPortrait
+    app.siansa.data.HomeLook.WIDE -> Icons.Rounded.CropLandscape
     app.siansa.data.HomeLook.LIST -> Icons.Rounded.FormatListBulleted
     app.siansa.data.HomeLook.GRID -> Icons.Rounded.ViewAgenda
     app.siansa.data.HomeLook.COVER_GRID -> Icons.Rounded.GridView

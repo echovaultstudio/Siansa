@@ -97,8 +97,8 @@ answers at once: left and right move along the choices (OK picks one) or move th
 - **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
   **Move down**), which show, and each row's look: **Tiles** (covers in a row), **List** (cards with the details beside the cover),
   **Grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
-  **Shortcuts** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
-  covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
+  **Shortcuts** (small cards in rows of three, 2 to 8 of them), Your listening and On this day too; its title shown or
+  hidden, and the lines under its covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and

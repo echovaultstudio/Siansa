@@ -133,8 +133,7 @@ private fun BeatsMixesLook(key: String, title: String, mixes: List<CrateRecord>,
         look == HomeLook.TILES -> SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) { Shelf(title, mixes, key = { it.key }, onOpenAll = openAll) { m -> MixMosaicTile(m) } }
         look == HomeLook.CAROUSEL -> {
             // Just the title: the mixes say the rest (no line under it).
-            if (openAll != null && LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = openAll), top = top)
-            else SectionTitle(title, top = top)
+            RowTitle(title, openAll, top)
             RecordCrate(mixes)
         }
         else -> HomeLookRow(look, key, title, mixes.map(::homeItemOf), play = { graph.player.play(mixes.first().songs) }, songs = mixes.first().songs)
@@ -196,7 +195,7 @@ internal fun MixMosaicTile(given: CrateRecord) {
         val names = LocalCardNames.current
         // Siansa Beats writes the name on its own cover: only the line goes under it then.
         val written = names == app.siansa.data.CardNames.ON && beatsNames(record.own)
-        CardPicture(record.covers, null, colors, record.name, square.saysName(record.name, written), own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
+        CardPicture(record.covers, null, colors, record.name, square, own = record.own, songIds = remember(record.songs) { record.songs.map { it.id } },
             artists = remember(record.songs) { artistLine(record.songs) },
             names = namesOnPicture(), line = if (LocalCardLines.current) record.caption else "")
         // Under it, two lines each (genres were cut off); on it, when the row's Names says so.

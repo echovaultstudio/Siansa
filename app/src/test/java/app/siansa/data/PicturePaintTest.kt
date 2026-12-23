@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import app.siansa.net.TrackFeatures
 import app.siansa.ui.hsl
+import app.siansa.ui.CoverPaint
 import app.siansa.ui.lift
 import app.siansa.ui.moodPaint
-import app.siansa.ui.setPaint
 import app.siansa.ui.stickerSpots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -22,21 +22,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class)
 class PicturePaintTest {
     @Test fun aDullColourIsMadeBright() {
-        val (_, s, l) = hsl(lift(Color(0xFF6B5E4E)))
-        assertTrue("colourful enough: $s", s >= 0.57f)
-        assertTrue("bright enough: $l", l in 0.49f..0.69f)
+        val c = lift(Color(0xFF6B5E4E))
+        assertTrue("$c", CoverPaint.toneOf(c) > 60 && !CoverPaint.isGrey(c))
     }
 
     @Test fun aGreyCoverTurnsSilverNotGrey() {
-        val (h, s, l) = hsl(lift(Color(0xFF777777)))
-        assertEquals(220f, h, 1f)
-        assertTrue(s > 0.2f && l >= 0.69f)
-    }
-
-    @Test fun aSetGivesACardTheSamePairEveryTime() {
-        assertEquals(setPaint(PictureColours.SIANSA, "Night Drive"), setPaint(PictureColours.SIANSA, "Night Drive"))
-        assertNull(setPaint(PictureColours.COVERS, "Night Drive"))
-        assertNull(setPaint(PictureColours.MOOD, "Night Drive"))
+        val c = lift(Color(0xFF777777))
+        assertTrue("cool and light: $c", c.blue > c.red && CoverPaint.toneOf(c) > 70)
     }
 
     private fun song(id: String, arousal: Double?, vararg traits: Pair<String, Double>) =
@@ -56,17 +48,6 @@ class PicturePaintTest {
     @Test fun noMoodsNoColour() {
         assertNull(moodPaint(listOf(song("1", null))))
         assertNull(moodPaint(emptyList()))
-    }
-
-    @Test fun keptPerRowAndClearedByReset() {
-        fun settings() = SettingsRepository(ApplicationProvider.getApplicationContext())
-        settings().setHomePictureColours(HomeSection.MADE_FOR_YOU, PictureColours.MOOD)
-        settings().setHomePictureColours(HomeSection.QUICK, PictureColours.MONO)
-        settings().setHomePictureColours(HomeSection.QUICK, PictureColours.COVERS)
-        assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureColours.MOOD), settings().state.value.homePictureColours)
-        assertEquals(mapOf(HomeSection.QUICK to PictureColours.MONO), PictureColours.parse("quick:mono,nothing:siansa,made_for_you:neon"))
-        settings().resetHomeLooks()
-        assertEquals(emptyMap<HomeSection, PictureColours>(), settings().state.value.homePictureColours)
     }
 
     @Test fun stickersSitTheSameForOneCardAndDifferentlyForAnother() {

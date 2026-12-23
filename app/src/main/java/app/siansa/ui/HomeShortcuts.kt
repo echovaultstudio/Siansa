@@ -22,7 +22,7 @@ internal const val QUICK_MIN = 2
 internal val SHORTCUT_ROWS = 1..4
 
 /**
- * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's [look] and its layout: a wide
+ * How many shortcuts Home shows for the [saved] number (2 to 8, two to a row) in the row's [look] and its layout: a slim
  * card is a row of its own, so the rows chosen stay the rows shown. A layout kept from Shortcuts doesn't count in another look.
  */
 internal fun shortcutCount(saved: Int, look: app.siansa.data.HomeLook, variant: app.siansa.data.LookVariant?): Int =
@@ -72,7 +72,7 @@ internal fun pinnedShortcuts(
     return quickShortcuts(rest, emptyList(), count, pinned)
 }
 
-/** What a shortcut is, under its name on a wide card: "Mix", "Album", "Your hearts"… */
+/** What a shortcut is, under its name wherever a card has a line: "Mix", "Album", "Your hearts"… */
 internal fun shortcutKind(route: String): String = when {
     route == "liked" -> "Your hearts"
     route.startsWith("mix/") || route.startsWith(app.siansa.data.LATEST_MIX) -> "Mix"

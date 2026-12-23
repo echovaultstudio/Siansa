@@ -170,16 +170,6 @@ data class AppSettings(
     val phoneSmoothRun: Boolean = true,
     /** Whose artists Home's Artist radios are ([app.siansa.mix.ArtistsFrom]): yours, Siansa Beats', or both. */
     val artistRadiosFrom: String = app.siansa.mix.ArtistsFrom.BOTH.id,
-    /** On this day's style ([app.siansa.ui.MemoryStyle]): Stories, Prints or Wide. */
-    val onThisDayStyle: String = "stories",
-    /** Whose pictures On this day shows ([app.siansa.ui.MemoryOf]): its albums, its artists or both. */
-    val onThisDayOf: String = "albums",
-    /** How On this day's pictures sit ([app.siansa.ui.MemoryPicture]): a photo fading into the card, or a collage. */
-    val onThisDayPicture: String = "photo",
-    /** On this day's cards take their colour from how their songs sound, and say the mood. */
-    val onThisDayMood: Boolean = false,
-    /** On this day's Wide cards have their Play button. */
-    val onThisDayPlay: Boolean = true,
     /** On this day's cards hidden in its cog, by kind ("day,last_month"). */
     val onThisDayHidden: String = "",
     /** The day of the last On this day card whose day card was opened or played: it shows no NEW. */
@@ -318,6 +308,8 @@ data class AppSettings(
     val homeGridSizes: Map<HomeSection, Int> = emptyMap(),
     /** Home's sections shown without their title (issue #961). */
     val homeUntitled: Set<HomeSection> = emptySet(),
+    /** Shortcuts as its own tiles comes without a title, so there it's this that shows one ([homeRow]). */
+    val shortcutsTitled: Boolean = false,
     // The rows whose cards don't show their lines: what's in a mix, an album's artist.
     val homeNoLines: Set<HomeSection> = emptySet(),
     /** Rows shown as a carousel with each mix's name and details on its cover, not under the row. */
@@ -328,22 +320,21 @@ data class AppSettings(
     val homeCarouselCompact: Set<HomeSection> = emptySet(),
     /** Rows whose tiles are small. */
     val homeCarouselSmall: Set<HomeSection> = emptySet(),
-    /** How Home's coloured cards are painted, and the cards with a look of their own. */
-    val homeCardLook: CardLook = CardLook.DEFAULT,
-    val homeCardLooks: Map<HomeSection, CardLook> = emptyMap(),
+    /** Where every card on Home takes its colour from, and how strong it is: 0, dark with a touch of colour, to 100, the most. */
+    val homeColour: PictureColours = PictureColours.COVERS,
+    val homeIntensity: Int = HOME_INTENSITY_MAX,
     /** The columns and rows of each row shown as a cover grid (#1263); a row not in it has [CoverGridSize.DEFAULT]. */
     val homeCoverGrids: Map<HomeSection, CoverGridSize> = emptyMap(),
     /** Each row's way of laying out its look ([LookVariant]): shortcut tiles, featured, hero. */
     val homeVariants: Map<HomeSection, LookVariant> = emptyMap(),
     /** How each row's card pictures show; a row not in it is [PictureStyle.AUTO]. */
     val homePictures: Map<HomeSection, PictureStyle> = emptyMap(),
-    /** Where each row's picture colours come from; a row not in it takes its covers'. */
-    val homePictureColours: Map<HomeSection, PictureColours> = emptyMap(),
+    /** The rows with a colour of their own; a row not in it follows [homeColour]. */
+    val homeRowColours: Map<HomeSection, PictureColours> = emptyMap(),
     /** The gap between Home's sections (#554), as a step of the spacing scale: 0 tight … 4 airy. 2 is the default. */
     val homeGap: Int = HOME_GAP_DEFAULT,
-    /** Your listening's card on Home (issue #1347): the time it's set to ([app.siansa.mix.ListenRange.id]) and its colour ([ListenColour.id]). */
+    /** Your listening's card on Home (issue #1347): the time it's set to ([app.siansa.mix.ListenRange.id]). */
     val listenRange: String = "month",
-    val listenColour: String = "teal",
     /** Show only music on the phone, across the whole app (issue #141). */
     val downloadedOnly: Boolean = false,
     /** The time machine lists songs that aren't in your library, marked (issue #234). */
@@ -506,6 +497,7 @@ data class AppSettings(
     companion object {
         const val HOME_GAP_DEFAULT = 2
         const val HOME_GAP_MAX = 4
+        const val HOME_INTENSITY_MAX = 100
 
         /** The skips the book player offers, in seconds (issue #521). */
         val BOOK_SKIP_CHOICES = listOf(10, 15, 30, 45, 60, 90)
@@ -583,6 +575,10 @@ private fun decode(value: String): String = runCatching { URLDecoder.decode(valu
 /** The store for AudioMuse, the AI service and Audiobookshelf, shared by every user and server (issue #416). */
 private const val CONNECTIONS = "connections"
 private const val SEEDED = "seeded"
+/** Where a row's colours were kept before there was one Colour ([SettingsRepository]). */
+private val COLOURS_BEFORE = listOf("home_card_look", "home_card_looks", "listen_colour", "on_this_day_mood", "on_this_day_picture")
+/** Where On this day's look was kept before its cog was every row's ([SettingsRepository]). */
+private val MEMORIES_BEFORE = listOf("on_this_day_style", "on_this_day_of", "on_this_day_artists", "on_this_day_play")
 private const val PORTAL_ROWS = "home_portal_rows"
 private const val PORTAL_DAILY = "home_portal_daily"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
@@ -603,7 +599,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             edit.apply()
         }
     }
-    private val _state = MutableStateFlow(load().let(::portalRowsOnce).let(::cardTypesNow))
+    private val _state = MutableStateFlow(load().let(::portalRowsOnce).let(::cardTypesNow).let(::rowColoursNow).let(::memoriesNow))
     val state: StateFlow<AppSettings> = _state.asStateFlow()
 
     /**
@@ -630,6 +626,47 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_carousel_small", HomeSection.formatHidden(now.homeCarouselSmall)).apply()
         val changed = HomeSection.entries.filter { read.homeLooks[it] != now.homeLooks[it] || read.homeVariants[it] != now.homeVariants[it] || read.carouselSize(it) != now.carouselSize(it) }
         AppLog.i("Home", "Card types from before as they are now: " + changed.joinToString { "${it.id} ${read.homeLooks[it]?.id ?: "as it came"} to ${now.homeLooks[it]?.id ?: "as it comes"}" })
+        return now
+    }
+
+    /**
+     * One Colour for each row, or none of its own ([PictureColours.fromBefore]): the card colours, Your listening's own and
+     * On this day's Colour by mood from before are read once and let go. Asked every time the settings are read, as a
+     * backup from before can bring them back.
+     */
+    private fun rowColoursNow(read: AppSettings): AppSettings {
+        val before = COLOURS_BEFORE.filter { prefs.contains(it) }
+        if (before.isEmpty()) return read
+        val rows = PictureColours.fromBefore(read.homeRowColours, prefs.getString("home_card_looks", null), prefs.getBoolean("on_this_day_mood", false))
+        prefs.edit().putString("home_picture_colours", PictureColours.format(rows)).also { edit -> before.forEach { edit.remove(it) } }.apply()
+        AppLog.i("Home", "Card colours from before as they are now: " + rows.entries.joinToString { "${it.key.id} ${it.value.id}" }.ifEmpty { "every row as Home" })
+        return read.copy(homeRowColours = rows)
+    }
+
+    /**
+     * On this day's cog is every row's: its style is its card type, whose pictures it showed its Pictures, and Wide's Play
+     * button that type's layout. Read once and let go, as [rowColoursNow]'s are.
+     */
+    private fun memoriesNow(read: AppSettings): AppSettings {
+        val before = MEMORIES_BEFORE.filter { prefs.contains(it) }
+        if (before.isEmpty()) return read
+        val row = HomeSection.ON_THIS_DAY
+        // Prints was Spotlight's name before, and Both, there for an afternoon, the artists.
+        val look = when (prefs.getString("on_this_day_style", null)) { "spotlight", "prints" -> HomeLook.SPOTLIGHT; "wide" -> HomeLook.WIDE; else -> null }
+        val picture = when (prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums") {
+            "artists", "both" -> PictureStyle.ARTISTS
+            "colour" -> PictureStyle.PLAIN
+            else -> null
+        }
+        val variant = LookVariant.NO_PLAY.takeIf { !prefs.getBoolean("on_this_day_play", true) }
+        val now = read.copy(
+            homeLooks = read.homeLooks + listOfNotNull(look?.let { row to it }),
+            homePictures = read.homePictures + listOfNotNull(picture?.let { row to it }),
+            homeVariants = read.homeVariants + listOfNotNull(variant?.let { row to it }),
+        )
+        prefs.edit().putString("home_looks", HomeLook.format(now.homeLooks)).putString("home_pictures", PictureStyle.format(now.homePictures))
+            .putString("home_variants", LookVariant.format(now.homeVariants)).also { edit -> before.forEach { edit.remove(it) } }.apply()
+        AppLog.i("Home", "On this day's look from before as it is now: " + listOfNotNull(look?.label ?: "Stories", picture?.label, variant?.label).joinToString(", "))
         return now
     }
 
@@ -683,12 +720,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         fadeOutMs = fadeChoice(prefs.getInt("fade_out_ms", AppSettings.DEFAULT_FADE_OUT_MS)),
         phoneSmoothRun = prefs.getBoolean("phone_smooth_run", true),
         artistRadiosFrom = prefs.getString("artist_radios_from", null) ?: app.siansa.mix.ArtistsFrom.BOTH.id,
-        onThisDayStyle = prefs.getString("on_this_day_style", null) ?: "stories",
-        // Artists' pictures, a switch for two days, is Artists.
-        onThisDayOf = prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums",
-        onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
-        onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
-        onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
         onThisDayHidden = prefs.getString("on_this_day_hidden", null).orEmpty(),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
@@ -768,15 +799,15 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         topBar = TopBarStyle.parse(prefs.getString("top_bar", null)),
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
-        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it.kept && it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
-        homeCardLooks = CardLook.parse(prefs.getString("home_card_looks", null)),
+        homeColour = PictureColours.of(prefs.getString("home_colour", null)),
+        homeIntensity = prefs.getInt("home_intensity", AppSettings.HOME_INTENSITY_MAX).coerceIn(0, AppSettings.HOME_INTENSITY_MAX),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
         homePictures = PictureStyle.parse(prefs.getString("home_pictures", null)),
-        // One Colour per row: a row's own card colour wins over a set chosen before.
-        homePictureColours = PictureColours.parse(prefs.getString("home_picture_colours", null)) - CardLook.parse(prefs.getString("home_card_looks", null)).keys,
+        homeRowColours = PictureColours.parse(prefs.getString("home_picture_colours", null)),
         homeGridSizes = HomeLook.parseGridSizes(prefs.getString("home_grid_sizes", null)),
         homeUntitled = HomeSection.parseHidden(prefs.getString("home_untitled", null)),
+        shortcutsTitled = prefs.getBoolean("shortcuts_titled", false),
         homeNoLines = HomeSection.parseHidden(prefs.getString("home_no_lines", null)),
         homeCarouselOnCover = HomeSection.parseHidden(prefs.getString("home_carousel_on_cover", null)),
         homeNames = CardNames.parse(prefs.getString("home_names", null)),
@@ -784,7 +815,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeCarouselSmall = HomeSection.parseHidden(prefs.getString("home_carousel_small", null)),
         homeGap = prefs.getInt("home_gap", AppSettings.HOME_GAP_DEFAULT).coerceIn(0, AppSettings.HOME_GAP_MAX),
         listenRange = prefs.getString("listen_range", null) ?: "month",
-        listenColour = prefs.getString("listen_colour", null) ?: "teal",
         downloadedOnly = prefs.getBoolean("downloaded_only", false),
         timeMachineMissing = prefs.getBoolean("time_machine_missing", true),
         badBlendButton = prefs.getBoolean("bad_blend_button", app.siansa.playback.LastBlend.onByDefault),
@@ -937,11 +967,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putInt("fade_out_ms", s.fadeOutMs)
             .putBoolean("phone_smooth_run", s.phoneSmoothRun)
             .putString("artist_radios_from", s.artistRadiosFrom)
-            .putString("on_this_day_style", s.onThisDayStyle)
-            .putString("on_this_day_of", s.onThisDayOf)
-            .putString("on_this_day_picture", s.onThisDayPicture)
-            .putBoolean("on_this_day_mood", s.onThisDayMood)
-            .putBoolean("on_this_day_play", s.onThisDayPlay)
             .putString("on_this_day_hidden", s.onThisDayHidden)
             .putString("on_this_day_seen", s.onThisDaySeen)
             .putBoolean("discover_on", s.discoverOn)
@@ -1110,16 +1135,16 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
     /**
-     * [section] as it came (under its cog): its look, its look's layout and sizes,
-     * its pictures, colours and names, its title and its cards' lines. Where it is on Home and whether it shows stay.
+     * [section] as it came: everything under its cog, the same for every row ([homeRow]) and what only this one has.
+     * Where it is on Home and whether it shows stay, and what's pinned to Shortcuts: that's the listener's own, not a look.
      */
     fun resetHomeRow(section: HomeSection) {
         val now = _state.value
         val next = now.copy(
             homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeVariants = now.homeVariants - section,
             homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
-            homePictureColours = now.homePictureColours - section,
-            homeNames = now.homeNames - section, homeCardLooks = now.homeCardLooks - section,
+            homeRowColours = now.homeRowColours - section,
+            homeNames = now.homeNames - section,
             homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
             homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
         )
@@ -1127,16 +1152,57 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_looks", HomeLook.format(next.homeLooks)).putString("home_grid_sizes", HomeLook.formatGridSizes(next.homeGridSizes))
             .putString("home_variants", LookVariant.format(next.homeVariants)).putString("home_cover_grid_sizes", CoverGridSize.format(next.homeCoverGrids))
             .putString("home_pictures", PictureStyle.format(next.homePictures))
-            .putString("home_picture_colours", PictureColours.format(next.homePictureColours)).putString("home_names", CardNames.format(next.homeNames))
-            .putString("home_card_looks", CardLook.format(next.homeCardLooks))
+            .putString("home_picture_colours", PictureColours.format(next.homeRowColours)).putString("home_names", CardNames.format(next.homeNames))
             .putString("home_carousel_on_cover", HomeSection.formatHidden(next.homeCarouselOnCover))
             .putString("home_carousel_compact", HomeSection.formatHidden(next.homeCarouselCompact))
             .putString("home_carousel_small", HomeSection.formatHidden(next.homeCarouselSmall))
             .putString("home_no_lines", HomeSection.formatHidden(next.homeNoLines)).putString("home_untitled", HomeSection.formatHidden(next.homeUntitled))
             .apply()
         _state.value = next
-        // Shortcuts' fill is its own (what's pinned stays: that's the listener's, not a look).
-        if (section == HomeSection.QUICK) setShortcutsFill(ShortcutFill.RECENT)
+        when (section) {
+            HomeSection.QUICK -> { setShortcutsFill(ShortcutFill.RECENT); setHomeShortcuts(HomeLook.GRID_MOST); setShortcutsTitled(false) }
+            HomeSection.ON_THIS_DAY -> setHiddenMemories(emptySet())
+            HomeSection.TIME_MACHINE -> setListenRange(app.siansa.mix.ListenRange.default.id)
+            HomeSection.ARTIST_RADIOS -> setArtistRadiosFrom(app.siansa.mix.ArtistsFrom.BOTH)
+            else -> Unit
+        }
+    }
+
+    /**
+     * [section]'s row as its cog has it now ([homeRow]). Only what changed is saved, so a choice never touched goes on
+     * being what the row comes as. [beats] while Siansa Beats fills it.
+     */
+    fun setHomeRow(section: HomeSection, row: app.siansa.mix.CardRow, beats: Boolean = false) {
+        val was = current.homeRow(section, beats)
+        if (row.look != was.look) setHomeLook(section, row.look)
+        if (row.variant != was.variant) row.variant?.let { setHomeVariant(section, it) }
+        if (row.title != was.title) { if (section == HomeSection.QUICK && row.look == HomeLook.GRID) setShortcutsTitled(row.title) else setHomeTitleShown(section, row.title) }
+        if (row.lines != was.lines) setHomeLinesShown(section, row.lines)
+        if (row.gridSize != was.gridSize) { if (section == HomeSection.QUICK) setHomeShortcuts(row.gridSize) else setHomeGridSize(section, row.gridSize) }
+        if (row.coverGrid != was.coverGrid) setHomeCoverGrid(section, row.coverGrid)
+        if (row.picture != was.picture) setHomePicture(section, row.picture)
+        if (row.names != was.names) setHomeNames(section, row.names)
+        if (row.size != was.size) setHomeCarouselSize(section, row.size)
+        if (row.ownColour != was.ownColour) setHomeRowColour(section, row.ownColour)
+    }
+
+    /** Whether Shortcuts as its own tiles shows its title: it comes without one. */
+    fun setShortcutsTitled(shown: Boolean) {
+        prefs.edit().putBoolean("shortcuts_titled", shown).apply()
+        _state.value = _state.value.copy(shortcutsTitled = shown)
+    }
+
+    /** On this day's cards hidden under its cog, by kind ([app.siansa.ui.OnThisDay.hidden]). */
+    fun setHiddenMemories(kinds: Set<String>) {
+        val kept = app.siansa.ui.OnThisDay.KINDS.map { it.id }.filter { it in kinds }.joinToString(",")
+        prefs.edit().putString("on_this_day_hidden", kept).apply()
+        _state.value = _state.value.copy(onThisDayHidden = kept)
+    }
+
+    /** Whose artists Artist radios are. */
+    fun setArtistRadiosFrom(from: app.siansa.mix.ArtistsFrom) {
+        prefs.edit().putString("artist_radios_from", from.id).apply()
+        _state.value = _state.value.copy(artistRadiosFrom = from.id)
     }
 
     /** Shows or hides the lines of [section]'s cards. */
@@ -1312,11 +1378,29 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homePictures = styles - styles.filterValues { it == PictureStyle.AUTO }.keys)
     }
 
-    /** Where [section]'s picture colours come from. */
-    fun setHomePictureColours(section: HomeSection, colours: PictureColours) {
-        val chosen = _state.value.homePictureColours + (section to colours)
-        prefs.edit().putString("home_picture_colours", PictureColours.format(chosen)).apply()
-        _state.value = _state.value.copy(homePictureColours = chosen - chosen.filterValues { it == PictureColours.COVERS }.keys)
+    /** Where every card on Home takes its colour from; a row with its own keeps it. */
+    fun setHomeColour(colour: PictureColours) {
+        prefs.edit().putString("home_colour", colour.id).apply()
+        _state.value = _state.value.copy(homeColour = colour)
+    }
+
+    /** How strong the colour of Home's cards is, 0 to [AppSettings.HOME_INTENSITY_MAX]. */
+    fun setHomeIntensity(amount: Int) {
+        val kept = amount.coerceIn(0, AppSettings.HOME_INTENSITY_MAX)
+        prefs.edit().putInt("home_intensity", kept).apply()
+        _state.value = _state.value.copy(homeIntensity = kept)
+    }
+
+    /** [section]'s own colour, or null to follow Home's. */
+    fun setHomeRowColour(section: HomeSection, colour: PictureColours?) =
+        saveRowColours(_state.value.homeRowColours.let { if (colour == null) it - section else it + (section to colour) })
+
+    /** Every row in Home's colour. */
+    fun clearHomeRowColours() = saveRowColours(emptyMap())
+
+    private fun saveRowColours(rows: Map<HomeSection, PictureColours>) {
+        prefs.edit().putString("home_picture_colours", PictureColours.format(rows)).apply()
+        _state.value = _state.value.copy(homeRowColours = rows)
     }
 
     /** The columns and rows of [section] as a cover grid (#1263). */
@@ -1326,24 +1410,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeCoverGrids = sizes)
     }
 
-    /** Every row back in its own look, and every card in Home's colour. */
+    /** Every row back in its own look, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_card_look").remove("home_card_looks").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeCardLook = CardLook.DEFAULT, homeCardLooks = emptyMap(), homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homePictureColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
-    }
-
-    /** How every coloured card on Home is painted. */
-    fun setHomeCardLook(look: CardLook) {
-        val chosen = if (look == CardLook.AS_HOME) CardLook.DEFAULT else look
-        prefs.edit().putString("home_card_look", chosen.id).apply()
-        _state.value = _state.value.copy(homeCardLook = chosen)
-    }
-
-    /** One section's cards in a look of their own; [CardLook.AS_HOME] puts it back with the rest. */
-    fun setHomeCardLook(section: HomeSection, look: CardLook) {
-        val looks = (_state.value.homeCardLooks - section) + (if (look != CardLook.AS_HOME) mapOf(section to look) else emptyMap())
-        prefs.edit().putString("home_card_looks", CardLook.format(looks)).apply()
-        _state.value = _state.value.copy(homeCardLooks = looks)
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {
@@ -1419,12 +1489,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         app.siansa.log.AppLog.i("Settings", "Your listening shows: $id")
         prefs.edit().putString("listen_range", id).apply()
         _state.value = _state.value.copy(listenRange = id)
-    }
-
-    fun setListenColour(id: String) {
-        app.siansa.log.AppLog.i("Settings", "Your listening's colour: $id")
-        prefs.edit().putString("listen_colour", id).apply()
-        _state.value = _state.value.copy(listenColour = id)
     }
 
     fun setAiBlendPicks(on: Boolean) {
@@ -1579,6 +1643,24 @@ internal fun AppSettings.withCardTypesNow(): AppSettings {
         homeCarouselCompact = emptySet(),
         homeCarouselSmall = cards.filterValues { it.size == CrateSize.SMALL }.keys,
     )
+}
+
+/** Whether a service that knows songs' moods is set up: what a card's Mood is read from. */
+val AppSettings.moodKnown: Boolean get() = audioMuseReady || beatsSoundReady
+
+/**
+ * [section]'s row as Home shows it: everything its cog sets, a choice never made as the row comes ([HomeLook.default]);
+ * [beats] while Siansa Beats fills it. Shortcuts counts its tiles in [AppSettings.homeShortcuts].
+ */
+fun AppSettings.homeRow(section: HomeSection, beats: Boolean = false): app.siansa.mix.CardRow {
+    val look = HomeLook.of(section, homeLooks[section], beats)
+    val grid = homeCoverGrids[section] ?: CoverGridSize.DEFAULT
+    val quick = section == HomeSection.QUICK
+    return app.siansa.mix.CardRow(
+        look, homeVariants[section], title = if (quick && look == HomeLook.GRID) shortcutsTitled else section !in homeUntitled, lines = section !in homeNoLines,
+        gridSize = if (quick) homeShortcuts else homeGridSizes[section] ?: HomeLook.GRID_MOST, columns = grid.columns, rows = grid.rows,
+        picture = homePictures[section] ?: PictureStyle.AUTO, names = cardNames(section), size = carouselSize(section),
+    ).withColour(homeRowColours[section])
 }
 
 /** Where [section]'s cards show their names: its own choice, a carousel's older "on the cover", or Auto. */

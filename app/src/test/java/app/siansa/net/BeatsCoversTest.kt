@@ -5,9 +5,13 @@ import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.PictureStyle
 import app.siansa.ui.MixPictures
-import app.siansa.ui.rowOptions
+import app.siansa.mix.CardRow
+import app.siansa.ui.RowOf
+import app.siansa.ui.pictureChoices
+import app.siansa.ui.rowLines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,30 +53,26 @@ class BeatsCoversTest {
         val b = "http://beats.lan:8090"
         val id = BeatsCovers.idOf(path, named = true)!!
         assertTrue(BeatsCovers.canName(id))
-        // As it comes, and on a page: without its name.
-        assertEquals("$b/$path&size=300&name=0", BeatsCovers.url(b, id, 300))
-        assertEquals(id, BeatsCovers.drawn(id))
-        val glow = BeatsCovers.drawn(id, named = true, colour = "glow")
-        assertEquals("$b/$path&name=1&colour=glow&size=640", BeatsCovers.url(b, glow, 640))
-        val small = BeatsCovers.drawn(id, tiny = true, colour = "ff6b35-112233")
-        assertEquals("$b/$path&tiny=1&colour=ff6b35-112233&size=300&name=0", BeatsCovers.url(b, small, 150))
-        assertEquals("$b/api/mixes/cover/k?name=1&size=300", BeatsCovers.url(b, BeatsCovers.drawn(BeatsCovers.idOf("api/mixes/cover/k", named = true)!!, named = true), 300))
-        // Each is a cover of its own to the cover cache, and still Siansa Beats'.
-        assertEquals(3, setOf(id, glow, small).size)
-        assertTrue(BeatsCovers.handles(glow))
+        // As it comes, and on a page: its pictures alone, without its name or a colour over them. Both are the app's to paint.
+        assertEquals("$b/$path&colour=none&size=300&name=0", BeatsCovers.url(b, id, 300))
+        // Small: one album.
+        val small = BeatsCovers.tiny(id)
+        assertEquals("$b/$path&colour=none&tiny=1&size=300&name=0", BeatsCovers.url(b, small, 150))
+        assertEquals("$b/api/mixes/cover/k?colour=none&tiny=1&size=300&name=0", BeatsCovers.url(b, BeatsCovers.tiny(BeatsCovers.idOf("api/mixes/cover/k", named = true)!!), 300))
+        // Kept on the phone apart from the cover it was before, with Siansa Beats' colour in it, so that one is never shown again.
+        assertNotEquals(BeatsCovers.PREFIX + path, id.substringBefore('#'))
+        // A cover of its own to the cover cache, and still Siansa Beats'.
+        assertNotEquals(id, small)
+        assertTrue(BeatsCovers.handles(small))
     }
 
     @Test fun aNameItCantWriteAndAnOlderSiansaBeats() {
-        // Letters its font hasn't: in colour, never with the name.
         val other = BeatsCovers.idOf(path, named = false)!!
         assertFalse(BeatsCovers.canName(other))
-        assertEquals(other, BeatsCovers.drawn(other, named = true))
-        assertTrue("colour=glow" in BeatsCovers.drawn(other, named = true, colour = "glow"))
-        assertFalse("name=1" in BeatsCovers.drawn(other, named = true, colour = "glow"))
         // Before 1.4: only ever as it is.
         val old = BeatsCovers.idOf(path)!!
         assertFalse(BeatsCovers.canName(old))
-        assertEquals(old, BeatsCovers.drawn(old, named = true, tiny = true, colour = "glow"))
+        assertEquals(old, BeatsCovers.tiny(old))
         assertNull(BeatsCovers.idOf("$path#named"))
     }
 
@@ -93,16 +93,17 @@ class BeatsCoversTest {
     }
 
     @Test fun siansaBeatsOwnCoverIsALookOfTheRowsItFills() {
-        val beats = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = true).pictures
-        val phone = rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.TILES, null, beats = false).pictures
+        fun pictures(look: HomeLook, beats: Boolean) = pictureChoices(RowOf(HomeSection.MADE_FOR_YOU, beats = beats), CardRow(look))
+        fun colour(row: CardRow) = rowLines(RowOf(HomeSection.MADE_FOR_YOU, beats = true), row).colour
+        val beats = pictures(HomeLook.TILES, beats = true)
+        val phone = pictures(HomeLook.TILES, beats = false)
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
         assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
         // Every type shows it, so every type offers it.
-        for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in rowOptions(HomeSection.MADE_FOR_YOU, look, null, beats = true).pictures)
-        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, PictureStyle.BEATS, beats = true).colour)
-        // It comes with it, so there's no Auto there: the colour paints it from the start.
-        assertTrue(rowOptions(HomeSection.MADE_FOR_YOU, HomeLook.LIST, null, beats = true).colour)
+        for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in pictures(look, beats = true))
+        // It comes with it, so there's no Auto there: the card's colour is round it from the start.
+        for (picture in listOf(PictureStyle.BEATS, PictureStyle.AUTO)) for (look in HomeLook.OFFERED) assertNull("$look $picture", colour(CardRow(look, picture = picture)))
         assertEquals(listOf(PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), beats)
         assertTrue(PictureStyle.AUTO in phone)
         // One picked for the row stays, and a retired one is as none picked.

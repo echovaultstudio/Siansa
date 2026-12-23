@@ -47,7 +47,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -79,7 +79,6 @@ import app.siansa.log.AppLog
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -240,7 +239,7 @@ fun CollectionPage(
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
     val dynamicOn = pageSettings.dynamicColours
     val ownColours = remember(coverId, coverColour, color, backdrop, dynamicOn) {
-        if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
+        if (dynamicOn && coverId == null) CoverPaint.play(coverColour ?: color, backdrop) else null
     }
     val playColours = fromCover ?: ownColours
     // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it.
@@ -277,7 +276,8 @@ fun CollectionPage(
                 songs.orEmpty(), offline, onSimilar,
                 title = title,
                 sheetCover = coverId ?: firstCover,
-                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() }?.let { PagePin(it, title, firstCover) },
+                // Not before the page has its name.
+                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
                 radioColour = radioColour,
@@ -351,9 +351,7 @@ fun CollectionPage(
                 }
             }
             when {
-                songs == null && error == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-                }
+                songs == null && error == null -> item { LateSpinner(color = Accent) }
                 error != null -> item { ErrorText(error) }
                 songs != null -> {
                     // The song playing now is always marked, even when the page lists another copy of it (issue #228).
@@ -433,7 +431,7 @@ internal data class DiscBand(val start: Color, val text: Color)
  * black, whichever reads better on the band.
  */
 internal fun discBand(cover: Color, dark: Boolean): DiscBand {
-    val start = if (dark) lerp(cover, Color.Black, 0.6f) else lerp(cover, Color.White, 0.75f)
+    val start = CoverPaint.band(cover, dark)
     val text = if (start.luminance() > 0.3f) Color(0xFF1A1A1A) else Color.White
     return DiscBand(start.copy(alpha = 1f), text)
 }
@@ -744,7 +742,7 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (avatarCover != null) {
-                    Cover(avatarCover, 80, Modifier.size(26.dp), CircleShape)
+                    Cover(avatarCover, 80, Modifier.size(BYLINE_AVATAR), CircleShape)
                     Spacer(Modifier.width(Space.Small))
                 }
                 Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
@@ -765,6 +763,18 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
             textAlign = headAlign(),
             modifier = Modifier.testTag("collectionDetails"),
         )
+    }
+}
+
+/** The artist's photo before their name in [CollectionByline]. */
+private val BYLINE_AVATAR = 26.dp
+
+/** The room a [CollectionByline] with an artist and a line of details takes, while what it says isn't known. */
+@Composable
+internal fun CollectionBylineRoom() {
+    Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Spacer(Modifier.height(BYLINE_AVATAR))
+        Text("", style = TextStyles.Detail)
     }
 }
 

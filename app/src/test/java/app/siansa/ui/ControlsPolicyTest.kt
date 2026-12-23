@@ -65,11 +65,11 @@ class ControlsPolicyTest {
         "DiscoveryScreen.kt" to 8,
         "DownloadsScreens.kt" to 3,
         "EqualiserScreen.kt" to 1,
-        "HomeColourDialogs.kt" to 3,
-        "HomeLookDialog.kt" to 3,
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
+        // Every row's cog: whether it's on Home, its title and its cards' descriptions.
+        "RowSheet.kt" to 3,
         "ScrobblingScreen.kt" to 5,
         "SettingsHub.kt" to 4,
         "SettingsPages.kt" to 2,
@@ -122,7 +122,6 @@ class ControlsPolicyTest {
     private val pickMarks = mapOf(
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
-        "HomeColourDialogs.kt" to 1,
         "PlaylistEditing.kt" to 1,
         "ReleaseTypeFilter.kt" to 1,
         "SettingsKit.kt" to 1,
@@ -136,7 +135,8 @@ class ControlsPolicyTest {
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "GlassPieces.kt" to 4,
-        "HomeColourDialogs.kt" to 2,
+        // The swatches of a colour, in Arrange Home and in every cog.
+        "HomeColour.kt" to 1,
         "HomeSources.kt" to 2,
         "Motion.kt" to 1,
         "NoticeColours.kt" to 2,

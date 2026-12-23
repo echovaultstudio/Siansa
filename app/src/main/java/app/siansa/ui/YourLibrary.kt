@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -365,7 +364,7 @@ fun YourLibraryScreen(nav: NavController) {
         )
         when {
             status == null && loaded -> SyncPrompt(nav)
-            all == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            all == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LateSpinner() }
             else -> {
                 // While an item is held, a tap anywhere on a row only puts it back.
                 val open = { e: LibraryEntry ->

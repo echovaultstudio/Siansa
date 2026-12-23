@@ -11,7 +11,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 | Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Flow | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
 | Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
-| An amount | **Slider** | `SliderRow` | |
+| An amount | **Slider** | `SliderRow`, or `SheetSlider` on one line of a sheet | |
 
 ## The pill
 
@@ -35,6 +35,16 @@ chip in Settings.
 ## The switch
 
 The knob stretches as it slides and lands round (docs/motion.md). Its colours change at Fast.
+
+## A row's cog
+
+Every row of Home has the same cog: one sheet (`RowSheet`), with the same lines in the same places, built from `SwitchLine`
+and `ValueLine`. `RowSheetTest` measures where each line is for every row and every card type, in large text too.
+
+- A new choice is a line for every row. Where a card type settles it, the line stays and says how in a few words, quiet and
+  with nothing to press (`rowLines`).
+- What only one row has goes in the last part, **This row** (`RowOwn`).
+- A line's words fit one line at 130 % text.
 
 ## Adding a control
 

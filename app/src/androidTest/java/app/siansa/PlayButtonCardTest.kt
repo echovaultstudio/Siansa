@@ -19,7 +19,7 @@ class PlayButtonCardTest {
     @get:Rule val compose = createComposeRule()
 
     /** A wide card: the card opens, only its ▶ plays. */
-    @Test fun onlyThePlayOfAWideCardPlays() {
+    @Test fun onlyThePlayOfASlimCardPlays() {
         var opened = 0
         var played = 0
         val items = (1..6).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", open = {}) }
@@ -34,7 +34,7 @@ class PlayButtonCardTest {
         }
         compose.onNodeWithText("Recently added").performClick()
         assertEquals("a tap on the name opens the row", 1 to 0, opened to played)
-        compose.onNodeWithTag("wideCardPlay", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("slimCardPlay", useUnmergedTree = true).performClick()
         assertEquals("a tap on ▶ plays", 1 to 1, opened to played)
     }
 

@@ -32,19 +32,19 @@ its choices go: which, under [Pictures and colours](#pictures-and-colours-what-s
 | Notices: shown or not; each Pinned, Automatic or Off; icon colours; Your own notices | The chips at the top | Kept. None, one, or more than fit (they scroll under a fade) |
 | Home menu: order of Roll the dice, Play on…, Sources, Arrange Home | The pill the round button opens | Kept |
 | The round button | Ring while the source filter hides music, dot while casting, spinning while syncing, red when a sync failed, the dice while rolling | Kept, drawn around the login's picture (a photo, or letters on a colour) |
-| Shortcuts: 2 to 8; Rows 1 to 4; Layout: Two a row, Wide with Play | Shortcuts | Each tile a glass piece, a wide card glass over its picture |
+| Shortcuts: 2 to 8, or 1 to 4 rows; Layout: Two a row, Slim with Play | Shortcuts | Each tile a glass piece, a slim card glass over its picture |
 | Play on tap | Tap plays or opens | Kept (no look) |
 | Arrange › Spacing: Tight to Airy | The gap between sections | Kept |
 | Arrange › Sections: order, hidden, Title on or off, Descriptions on or off | Each row | Kept. A card with no line under its name keeps its height |
-| Card type: Hero, Carousel, Tiles, Grid, List, Shortcuts | Each row's shape | Six, each for a job of its own (there were nine); a hero, a list and a wide card are the panes |
-| Per type: Layout (a hero on its own or with the next three, a grid even or with one featured), Size (Big, Small), Tiles (2, 4, 6, 8), Columns 2 or 3, Rows 1 to 6 | The row's layout | Kept |
+| Card type: Hero, Carousel, Tiles, Stories, Spotlight, Wide, Grid, List, Shortcuts | Each row's shape, whatever the row | Nine, each for a job of its own; a hero, a list and a slim card are the panes |
+| Per type: Layout (a hero on its own, with the next three or as the card made for the row; tiles big or small; wide cards with or without Play; a grid even or with one featured), How many (1 to 4 rows of shortcuts; a grid's 2 or 3 columns and 1 to 6 rows) | The row's layout | Kept |
 | Names: Auto, Under the picture, On the picture | Tiles, Carousel, Grid | Kept. On the picture: on a glass strip at its foot |
 | Pictures | What a card's picture is | Fewer: see below |
 | Picture colours | A picture's colours | Fewer: see below |
 | Colour (Home's and each row's) | A card's fill | Fewer: see below |
 | A row with one thing in it | A hero | Kept |
-| Your listening: four pages, time drop-down, its colour | The card | Kept in the frame; its colour choices follow Colour, below |
-| On this day | Its cards | Not redrawn |
+| Your listening: four pages, time drop-down | The card it comes as | Kept in the frame; its colour follows Colour, below |
+| On this day: which of its four cards | Its cards | Any card type, as every row; new today has an amber ring and NEW |
 | Home's mixes: Siansa Beats or This phone | Which rows there are, the small Siansa Beats tag | Kept |
 | Your cards and Custom cards | Rows of their own, any card type | Kept |
 
@@ -124,18 +124,19 @@ a row with an arrow, and a box of text behind an **i**.
 
 ## Pictures and colours: what stays
 
-A pane is a card's own picture, blurred, so a card's fill comes from its picture. Choices that paint the card some
-other way are retired. A row set to a retired choice moves to the first one listed.
+A card's fill comes from its own picture. Choices that paint it some other way are retired. A row set to a retired choice
+moves to the first one listed.
 
 | Setting | Stays | Retired | Why |
 |---|---|---|---|
-| **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The pane already is the cover on its own blurred light |
+| **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The card already is the cover on its own colour |
 | | | Aura, Poster | They paint the whole card in colours of their own, with their own lettering |
 | | | Stickers, Taped, Cut-outs | Paper and tape, a different material from glass |
-| **Picture colours** | From the cover, Glow, Mood | Siansa, Mono | A fixed palette, the same on every card |
-| **Colour** | From the cover, Glow, Mood; Plain for shortcut tiles | Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **Colour** (Home's) | From the cover, Glow, Mood | | One choice for all of Home, with its Intensity |
+| **Colour** (a row's) | As Home, From the cover, Glow, Mood | Plain, Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **Pictures**, On this day's own | Artists, Colour alone | Collage | Siansa Beats draws covers of several pictures |
 
 - A card with no picture at all (a radio, a genre, an empty mix) takes its own colour, as Aura did, without the
   movement.
-- **Your listening** keeps a colour of its own, picked on the card: it has no picture to take one from.
-- **Names › On the picture** stays: the name sits on a glass strip at the picture's foot.
+- **Your listening** takes the colour of its top song's cover.
+- **Names › On the picture** stays: the name sits where the picture goes out into the card's colour.

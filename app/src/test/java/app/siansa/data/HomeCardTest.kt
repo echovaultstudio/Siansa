@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A Home arranged when there were nine card types comes back in the six there are, each row as the nearest one. */
+/** A Home arranged when there were other card types comes back in the ones there are, each row as the nearest one. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class HomeCardTest {

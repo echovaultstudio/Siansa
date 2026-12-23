@@ -175,13 +175,6 @@ class TimeCardTest {
         assertEquals("yet", ListenRange.ALL.said)
     }
 
-    @Test fun theCardsColours() {
-        assertEquals(listOf("Teal", "Plum", "Ink", "Ember", "Moss", "From its cover"), app.siansa.data.ListenColour.entries.map { it.label })
-        assertEquals(app.siansa.data.ListenColour.PLUM, app.siansa.data.ListenColour.of("plum"))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of(null))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of("pink"))
-    }
-
     @Test fun genresByTheirShareOfThePlays() {
         fun played(id: String, genre: String?, plays: Int) = PlayedSong(Song(id = id, title = id, genre = genre), plays)
         val songs = listOf(played("a", "Metal", 50), played("b", "Folk; Irish", 30), played("c", "Metal", 10), played("d", null, 99), played("e", "Ambient", 10))
@@ -258,13 +251,12 @@ class TimeCardTest {
         assertEquals(2025 to 11, timeMachineStart(2030, 3, today))
     }
 
-    /** In Arrange Home it's a row like any other, after More of you, named Your listening; its look is fixed, so its cog has its colour alone. */
-    @Test fun itIsARowOfHomeWithAFixedLook() {
-        assertTrue(HomeSection.TIME_MACHINE.fixed)
+    /** In Arrange Home it's a row like any other, after More of you, named Your listening; it comes as the card made for it. */
+    @Test fun itIsARowOfHomeLikeAnyOther() {
         assertEquals("Your listening", HomeSection.TIME_MACHINE.label)
         assertEquals("time_machine", HomeSection.TIME_MACHINE.id)
-        assertFalse(HomeSection.TIME_MACHINE.lookable)
-        assertEquals(listOf(HomeSection.TIME_MACHINE), HomeSection.entries.filter { it.fixed })
+        assertTrue(HomeSection.TIME_MACHINE.lookable)
+        assertTrue(HomeSection.TIME_MACHINE.ownCard)
         // A saved order from before it existed gets it after More of you.
         val order = HomeSection.parse("quick,more_of_you,recent").filterNot { it.shown || it.portal }  // the shown users' rows (issue #1624) and the Portal's left out
         assertEquals(HomeSection.TIME_MACHINE, order[order.indexOf(HomeSection.MORE_OF_YOU) + 1])
