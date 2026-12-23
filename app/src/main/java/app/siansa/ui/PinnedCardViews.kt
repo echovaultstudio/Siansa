@@ -83,19 +83,23 @@ private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> U
     val scope = rememberCoroutineScope()
     val look = card.homeLook
     // Albums, songs, books or episodes with their details beside them, and more to do with each when held (issue #782).
-    // Books and episodes only come in this look.
     if (look == app.siansa.data.HomeLook.LIST) {
         ListCard(nav, card, content, open)
         return
     }
     // As any row of Home in that card type:
-    // its songs or albums as the row's cards, with every choice the row's cog has. It had its own, older drawing.
+    // its songs, albums, books or episodes as the row's cards, with every choice the row's cog has.
     val songs = content.songs
+    if (card.contents.fromBooks) {
+        // Each is its own, with how far along you are; there's no Play for all of them.
+        HomeLookRow(look, "pinned-${card.id}", card.title, rememberCoverRowActions(nav, card, content).map(::itemOf), openAll = open)
+        return
+    }
     val items = pinnedItems(card, content, { i -> play(songs, i, false) }) { nav.navigate("album/$it") }
     val variant = variantOf(look)
-    val wide = variant == app.siansa.data.LookVariant.WIDE
-    // A hero and a wide card are the card's own: its name and how many songs, with a Play for all of them.
-    if (look == app.siansa.data.HomeLook.BANNER || wide) {
+    val slim = variant == app.siansa.data.LookVariant.WIDE
+    // A hero and a slim card are the card's own: its name and how many songs, with a Play for all of them.
+    if (look == app.siansa.data.HomeLook.BANNER || slim) {
         val itself = HomeItem("pinned-${card.id}", card.title, listOfNotNull(countText(card, songs), card.detail).joinToString(" · ").takeIf { LocalCardLines.current }.orEmpty(),
             items.firstOrNull()?.coverArt, tileColors(card.id), open = open, songs = songs)
         val player by graph.player.state.collectAsStateWithLifecycle()
@@ -103,7 +107,7 @@ private fun PinnedCardLook(card: PinnedCard, content: CardContent, open: () -> U
             { album -> scope.launch { graph.player.play(graph.library.songsOf(album)) } }) { i -> play(songs, i, false) }
         val playback = rememberRowPlayback(listOf(itself) + under)
         val start = if (songs.isEmpty()) null else ({ playback.press(itself) { play(songs, 0, false) } })
-        if (wide) WideCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
+        if (slim) SlimCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
         else HomeHero("Your card", itself, start, playback.playing(itself), under, playback, open)
         return
     }

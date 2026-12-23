@@ -125,8 +125,8 @@ data class TvRow(
 /**
  * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
  * their details beside the cover ([HomeLook.LIST]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
- * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (the hero and the
- * carousel) are for a touch screen.
+ * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (the hero, the carousel,
+ * stories, spotlight and wide cards) are for a touch screen.
  */
 val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.LIST, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
 

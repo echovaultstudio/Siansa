@@ -56,7 +56,8 @@ internal fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: Crate
     // The pin is over the card's corner, so the title keeps its place with it or without.
     Box(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section)) {
         MixPane(item, heading.mix.name, PaddingValues(Space.Page), Modifier.testTag("portalHeading")) { paint ->
-            Text(title.uppercase(), style = TextStyles.Small.copy(letterSpacing = CARD_KICKER, fontWeight = FontWeight.Bold), color = paint.text.copy(alpha = 0.9f),
+            // The row's name, where its title shows: on Home it can be hidden.
+            if (LocalSectionTitleShown.current) Text(title.uppercase(), style = TextStyles.Small.copy(letterSpacing = CARD_KICKER, fontWeight = FontWeight.Bold), color = paint.text.copy(alpha = 0.9f),
                 modifier = if (pin != null) Modifier.padding(end = Space.Large) else Modifier)
             Text(BeatsPortal.headingLine(heading.said, own), style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Tight, bottom = Space.Medium))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {

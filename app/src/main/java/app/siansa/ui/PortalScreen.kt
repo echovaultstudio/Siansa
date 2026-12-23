@@ -207,7 +207,9 @@ internal fun yourSoundNote(lack: PortalLack): String = when (lack) {
  * the Portal's order. The Portal's own rows and Home's pinned ones are made from this, so they show the same.
  */
 internal fun portalPart(portal: BeatsPortal.Portal, section: HomeSection, own: Boolean = true): List<Pair<BeatsMixes.BeatsMix, String>> = when (section) {
-    HomeSection.PORTAL_SIDES -> portal.sides.map { it.mix to BeatsPortal.sideLine(it, own) }
+    // As a row rather than its own card: the mix one step further with the move in a sentence, and the sides on the map.
+    HomeSection.PORTAL_HEADING -> listOfNotNull(portal.heading?.let { it.mix to BeatsPortal.headingLine(it.said, own) })
+    HomeSection.PORTAL_SIDES, HomeSection.PORTAL_MAP -> portal.sides.map { it.mix to BeatsPortal.sideLine(it, own) }
     HomeSection.PORTAL_THEN -> portal.thenNow.map { m -> m.mix to listOfNotNull(m.tempo?.let { "${Math.round(it)} BPM" }, m.mix.genres.firstOrNull()).joinToString(" · ") }
     HomeSection.PORTAL_TIMES -> listOfNotNull(portal.forgotten?.let { it to "Played a lot, then left alone" }) +
         portal.times.map { t -> t.mix to listOf(t.hours, BeatsPortal.ofPlays(t.share, own)).filter { it.isNotBlank() }.joinToString(" · ") }
@@ -535,8 +537,8 @@ fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, othe
 }
 
 /**
- * Where you're heading or the sound map as a card of Home ([HomeSection.card]), once pinned on the Portal: as it is
- * there, without its pin. A shown users' has each of theirs ([others]).
+ * Where you're heading or the sound map as the card it is on the Portal, once pinned from there, without its pin: how its
+ * row comes ([HomeSection.ownCard]). A shown users' has each of theirs ([others]).
  */
 @Composable
 fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> = emptyList()) {

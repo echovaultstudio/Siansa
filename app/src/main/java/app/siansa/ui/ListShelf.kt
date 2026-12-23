@@ -58,7 +58,7 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
     val panes = actions.chunked(CoverRows.PER_COLUMN)
     if (panes.isEmpty()) return
     Column(Modifier.testTag("homeLookList")) {
-        if (LocalSectionTitleShown.current) SectionTitle(title, Modifier.clickable(onClickLabel = "Show all", onClick = open)) else SectionTitle(title)
+        RowTitle(title, open)
         val state = rememberLazyListState()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = if (panes.size > 1) maxWidth - PANE_PEEK else maxWidth - Space.Page * 2
