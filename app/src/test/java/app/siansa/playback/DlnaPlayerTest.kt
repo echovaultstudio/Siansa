@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import app.siansa.data.Song
+import app.siansa.net.SourceKind
 import app.siansa.playback.TestSpeaker.Jumps
 import app.siansa.playback.TestSpeaker.PartWay
 import app.siansa.playback.dlna.Dlna
@@ -48,8 +49,9 @@ class DlnaPlayerTest {
     /** Lets [ms] pass, for the phone and the speaker. */
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
+    /** Ids in the server's own style, but not the one the other tests play: songs are kept by their id for the whole run. */
     private fun songs(server: TestServer, type: String) =
-        listOf(server.songId, server.songId.dropLast(1) + "0", server.songId.dropLast(1) + "1").map { id ->
+        listOf("aa", "ab", "ac").map { server.songId.dropLast(2) + if (server.kind == SourceKind.EMBY) "9" + (it[1] - 'a') else it }.map { id ->
             Song(id = id, title = "Song $id", artist = "Artist", album = "Album", durationSec = (LENGTH / 1000).toInt(), suffix = type)
                 .also { SongRegistry.register(listOf(it)) }
         }
