@@ -468,7 +468,8 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
                 val needsAlbums = card.allRules.any { it.field in ALBUM_FIELDS } || card.sort in setOf(CardSort.ADDED, CardSort.PLAYED)
                 val albumsById = if (needsAlbums) graph.library.albumsById() else emptyMap()
                 val stats = if (card.allRules.any { it.field in PLAY_FIELDS } || card.sort == CardSort.PLAYED) playStats() else emptyMap()
-                val picked = graph.library.songs(pickRuleSongs(graph.library.songsForRules(), card, random, albums = albumsById, stats = stats).map { it.id })
+                val all = graph.library.songsForRules(artists = card.allRules.any { it.field == RuleField.ARTIST })
+                val picked = graph.library.songs(pickRuleSongs(all, card, random, albums = albumsById, stats = stats).map { it.id })
                 picked to if (card.look == CardLook.ALBUMS) albumIdsOf(picked).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
             }
         }

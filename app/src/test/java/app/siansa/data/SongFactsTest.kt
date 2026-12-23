@@ -165,7 +165,7 @@ class SongFactsTest {
             card(CardRule(RuleField.YEAR, RuleOp.AT_LEAST, "1990"), CardRule(RuleField.FAVOURITE, RuleOp.YES)), card(CardRule(RuleField.LENGTH, RuleOp.AT_MOST, "5")),
         )) {
             val full = pickRuleSongs(library.allSongs().sortedBy { it.id }, card, kotlin.random.Random(1)).map { it.id }
-            assertEquals(card.detail, full, pickRuleSongs(library.songsForRules().sortedBy { it.id }, card, kotlin.random.Random(1)).map { it.id })
+            assertEquals(card.detail, full, pickRuleSongs(library.songsForRules(artists = card.rules.any { it.field == RuleField.ARTIST }).sortedBy { it.id }, card, kotlin.random.Random(1)).map { it.id })
         }
     }
 

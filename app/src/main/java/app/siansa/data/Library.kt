@@ -524,13 +524,16 @@ class LibraryRepository(context: Context) {
     /** How often each song was played, as the server says. */
     suspend fun songPlays(): List<SongPlaysRow> = withContext(Dispatchers.IO) { dao.songPlays() }
 
-    /** Every song shown with only what a card's rules go by: a card of your own looks at them all to pick its songs. */
-    suspend fun songsForRules(): List<Song> {
+    /**
+     * Every song shown with only what a card's rules go by: a card of your own looks at them all to pick its songs. With
+     * every artist credited on them only when [artists] are asked for, which takes as long as all the rest.
+     */
+    suspend fun songsForRules(artists: Boolean): List<Song> {
         val all = withContext(Dispatchers.IO) {
             dao.songsForRules().map {
                 Song(
                     id = it.id, title = it.title, artist = it.artist, album = it.album, albumId = it.albumId, genre = it.genre, year = it.year,
-                    durationSec = it.durationSec, starred = it.starred, artists = Credits.decode(it.credits),
+                    durationSec = it.durationSec, starred = it.starred, artists = if (artists) Credits.decode(it.credits) else emptyList(),
                 )
             }
         }
