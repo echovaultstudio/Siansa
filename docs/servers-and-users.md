@@ -119,6 +119,8 @@ in use: **Library sync**):
 - What your server says of each song besides its tags is kept as well: when it was added, liked and last played, how
   often, its stars and its file type. Lists sort by it, and **Liked songs** opens from the phone, newest liked first,
   also without a connection; your server is asked behind it for what you liked elsewhere.
+- What your server said about artists (biography, similar artists, popular songs) and albums (the discs' names, the first
+  year, every genre) is kept with it, and so are your playlists' songs. Pages show it at once and without a connection.
 - An album that's in more than one library shows once for each, with the library's name.
 - Duplicate albums from different libraries are merged.
 

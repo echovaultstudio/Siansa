@@ -70,6 +70,6 @@ class LibraryAndBackupTest {
     @Test fun everyTableComesBackWithASync() {
         libraryWithASong()
         val tables = libraryRows(context, "SELECT name FROM sqlite_master WHERE type = 'table'").map { it[0] }.toSet()
-        assertEquals(setOf("songs", "albums", "artists", "playlists", "sources", "meta", "album_credits", "song_titles"), tables - setOf("android_metadata", "room_master_table", "sqlite_sequence"))
+        assertEquals(setOf("songs", "albums", "artists", "playlists", "sources", "meta", "album_credits", "song_titles", "answers", "playlist_songs"), tables - setOf("android_metadata", "room_master_table", "sqlite_sequence"))
     }
 }

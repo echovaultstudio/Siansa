@@ -3,12 +3,14 @@ package app.siansa.data
 import android.content.Context
 import androidx.room.withTransaction
 import app.siansa.data.db.AlbumEntity
+import app.siansa.data.db.AnswerEntity
 import app.siansa.data.db.LABEL_MARK
 import app.siansa.data.db.SongTitleRow
 import app.siansa.data.db.ArtistEntity
 import app.siansa.data.db.LibraryDatabase
 import app.siansa.data.db.MetaEntity
 import app.siansa.data.db.PlaylistEntity
+import app.siansa.data.db.PlaylistSongEntity
 import app.siansa.data.db.SongEntity
 import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.db.SongTitleEntity
@@ -301,6 +303,8 @@ class LibraryRepository(context: Context) {
         return onlyDownloaded()?.artists(list) ?: list
     }
     suspend fun artist(id: String): Artist? = dao.artist(id)?.toArtist()
+    /** Which of [ids] are in the library's list of artists. */
+    suspend fun artistIds(ids: Collection<String>): Set<String> = ids.chunked(CHUNK).flatMap { dao.knownArtistIds(it) }.toSet()
     suspend fun artistByName(name: String): Artist? = dao.artistByKey(normalizeKey(name))?.toArtist()
 
     @Volatile private var combined: Map<String, CombinedArtist>? = null
@@ -494,8 +498,11 @@ class LibraryRepository(context: Context) {
     /** A song was liked or not any more, here on the phone. */
     suspend fun setStarred(id: String, starred: Boolean) = change(id) { dao.setStarred(id, starred, if (starred) System.currentTimeMillis() else 0) }
 
-    /** A song got [stars] on the phone; 0 takes them away. */
-    suspend fun setStars(id: String, stars: Int) = change(id) { dao.setStars(id, stars) }
+    /** A song or an album got [stars] on the phone; 0 takes them away. */
+    suspend fun setStars(id: String, stars: Int) = change(id) {
+        dao.setStars(id, stars)
+        dao.setAlbumStars(id, stars)
+    }
 
     /** A play of a song that began [at] counted, and was sent to the server. */
     suspend fun played(id: String, at: Long) = change(id) { dao.addPlay(id, at) }
@@ -515,11 +522,38 @@ class LibraryRepository(context: Context) {
         AppLog.d("Library", "Kept what the server said of ${news.size} songs")
     }
 
-    /** Every rated song's stars. */
-    suspend fun ratedSongs(): Map<String, Int> = dao.ratedSongs().associate { it.id to it.stars }
+    /** The stars of every rated song and album. */
+    suspend fun rated(): Map<String, Int> = dao.rated().associate { it.id to it.stars }
 
-    /** The songs of [ids] that the server says have no stars. */
-    suspend fun unratedSongs(ids: Collection<String>): Set<String> = ids.chunked(CHUNK).flatMap { dao.unratedSongs(it) }.toSet()
+    /** The songs and albums of [ids] that the server says have no stars. */
+    suspend fun unrated(ids: Collection<String>): Set<String> = ids.chunked(CHUNK).flatMap { dao.unrated(it) }.toSet()
+
+    // ---- What servers answered (KeptAnswers) ----
+
+    suspend fun answer(kind: String, id: String): AnswerEntity? = dao.answer(kind, id)
+    suspend fun answers(kind: AnswerKind): List<AnswerEntity> = dao.answers(kind.key)
+    suspend fun putAnswers(answers: List<AnswerEntity>) = dao.putAnswers(answers)
+
+    /** Answers nobody has asked for again since [before] go, but those that last as long as what they're about. */
+    suspend fun deleteOldAnswers(before: Long) = dao.deleteOldAnswers(AnswerKind.entries.filter { !it.lasts }.map { it.key }, before)
+
+    /** A server's playlist ([head]) and its [songs], in its order: from the library, or as they are where it doesn't have them. */
+    suspend fun putPlaylist(head: AnswerEntity, songs: List<PlaylistSongEntity>) = db.withTransaction {
+        dao.putAnswers(listOf(head))
+        dao.deletePlaylistSongs(head.id)
+        songs.chunked(CHUNK).forEach { dao.putPlaylistSongs(it) }
+    }
+
+    suspend fun playlistSongs(id: String): List<PlaylistSongEntity> = dao.playlistSongs(id)
+
+    /** The songs of [ids] the library has, by their id, in a library that's off too. */
+    suspend fun anySongs(ids: Collection<String>): Map<String, Song> =
+        ids.distinct().chunked(CHUNK).flatMap { dao.anySongs(it) }.associate { it.id to it.toSong() }
+
+    suspend fun deletePlaylist(id: String) = db.withTransaction {
+        dao.deleteAnswer(AnswerKind.PLAYLIST.key, id)
+        dao.deletePlaylistSongs(id)
+    }
 
     /** How often each song was played, as the server says. */
     suspend fun songPlays(): List<SongPlaysRow> = withContext(Dispatchers.IO) { dao.songPlays() }
@@ -638,7 +672,7 @@ class LibraryRepository(context: Context) {
             }
             albums.chunked(500).forEach { chunk ->
                 dao.forgetSources(chunk.map { it.id })
-                dao.putAlbums(chunk.map { it.toEntity() })
+                putAlbums(chunk)
             }
             songs.chunked(500).forEach { chunk ->
                 dao.forgetSources(chunk.map { it.id })
@@ -666,6 +700,24 @@ class LibraryRepository(context: Context) {
         SongFactsCache.stored(songs.map { it.id })
         dao.putAlbumCredits(albumCredits(songs))
         dao.putSongTitles(songs.flatMap { song -> SongIndex.keysOf(song.title).map { SongTitleEntity(it, song.id) } })
+    }
+
+    /**
+     * Albums go in with what their pages show besides, when the server's list of them said so. A list can say less than
+     * an album's own answer: what that said besides stays, and the list's doesn't count as a new one, so the page still asks.
+     */
+    private suspend fun putAlbums(albums: List<Album>) {
+        dao.putAlbums(albums.map { it.toEntity() })
+        val listed = System.currentTimeMillis() - 2 * AnswerKind.ALBUM.freshMs // no longer new
+        val said = albums.mapNotNull { album -> album.extra?.let { album.id to it } }
+        val before = said.map { it.first }.chunked(CHUNK).flatMap { dao.answersAbout(AnswerKind.ALBUM.key, it) }.associateBy { it.id }
+        dao.putAnswers(
+            said.map { (id, extra) ->
+                val kept = before[id]
+                val older = kept?.let { KeptAnswers.valueOf(it, AlbumExtra.serializer()) }
+                KeptAnswers.entity(AnswerKind.ALBUM, id, if (older == null) extra else extra.over(older), AlbumExtra.serializer(), maxOf(kept?.at ?: 0, listed))
+            },
+        )
     }
 
     /** When the songs liked were. Emby and Jellyfin only say that a song is liked: the day it was liked here stays then. */
@@ -727,7 +779,7 @@ class LibraryRepository(context: Context) {
                 knownPlaylists = known(music.playlists.map { it.id }) { dao.knownPlaylistIds(it) },
             )
             plan.artists.chunked(CHUNK).forEach { chunk -> dao.putArtists(chunk.map { it.toEntity() }) }
-            plan.albums.chunked(500).forEach { chunk -> dao.putAlbums(chunk.map { it.toEntity() }) }
+            plan.albums.chunked(500).forEach { putAlbums(it) }
             plan.songs.chunked(500).forEach { putSongs(it) }
             // After the user in use's own playlists.
             dao.putPlaylists(plan.playlists.mapIndexed { i, p ->
@@ -847,6 +899,7 @@ class LibraryRepository(context: Context) {
         signature = signature(),
         folderId = folderId,
         labels = markLabels(labels),
+        stars = userRating ?: 0,
     )
 
     private fun ArtistEntity.toArtist() = Artist(id, name, albumCount, coverArt, imageUrl, mbid)

@@ -419,7 +419,7 @@ fun TvArtist(id: String) {
     val similar by produceState<List<Artist>>(emptyList(), artist) {
         val a = artist ?: return@produceState
         value = runCatching {
-            graph.source.artistInfo(a.id).similar.mapNotNull { s -> s.id?.let { Artist(id = it, name = s.name, coverArt = s.coverArt) } }
+            graph.kept.artistInfo(a.id, graph.source).similar.mapNotNull { s -> s.id?.let { Artist(id = it, name = s.name, coverArt = s.coverArt) } }
         }.getOrDefault(emptyList())
     }
     // The photo Navidrome found when the artist was looked up, not the placeholder the library may still have

@@ -7,7 +7,6 @@ import app.siansa.data.TopSongsEntry
 import app.siansa.data.isTopSongsFresh
 import app.siansa.data.nextTopSongs
 import app.siansa.data.preferLocal
-import app.siansa.data.putTopSongs
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,13 +72,6 @@ class TopSongsTest {
         assertEquals(listOf("own"), next.songs.map { it.id })
         assertFalse(next.fromServer)
         assertTrue(isTopSongsFresh(next, 100L))
-    }
-
-    @Test fun putsNewestFirstReplacesAndTrims() {
-        val list = listOf(entry("a", 1L, "1"), entry("b", 2L, "2"), entry("c", 3L, "3"))
-        val result = putTopSongs(list, entry("b", 9L, "9"), max = 2)
-        assertEquals(listOf("b", "a"), result.map { it.artistId })
-        assertEquals(9L, result[0].savedAt)
     }
 
     @Test fun savesAndReadsBack() {
