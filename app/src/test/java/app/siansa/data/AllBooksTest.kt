@@ -1,6 +1,7 @@
 package app.siansa.data
 
 import app.siansa.net.AudiobookshelfApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -16,6 +17,9 @@ class AllBooksTest {
 
     private var bookReads = 0
 
+    /** While set, the list of every book waits for it. */
+    @Volatile private var held: java.util.concurrent.CountDownLatch? = null
+
     /** A server with a library of books and one of six podcasts, five of them on its shelf; [broken] paths fail. */
     private fun books(broken: String = "none"): BookRepository {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
@@ -24,7 +28,7 @@ class AllBooksTest {
                 path == "/api/libraries" -> """{"libraries":[{"id":"b","name":"Books","mediaType":"book"},{"id":"p","name":"Podcasts","mediaType":"podcast"}]}"""
                 path.endsWith("/p/personalized") -> """[{"id":"recently-added","label":"New","type":"podcast","entities":[${(1..5).joinToString(",") { item("$it", "podcast") }}]}]"""
                 path.endsWith("/b/personalized") -> """[{"id":"recently-added","label":"New","type":"book","entities":[${item("b1", "book")}]}]"""
-                path.endsWith("/b/items") -> { bookReads++; """{"results":[${item("b1", "book")},${item("b2", "book")}]}""" }
+                path.endsWith("/b/items") -> { bookReads++; held?.await(); """{"results":[${item("b1", "book")},${item("b2", "book")}]}""" }
                 path.endsWith("/p/items") -> """{"results":[${(1..6).joinToString(",") { item("$it", "podcast") }}]}"""
                 else -> "{}"
             }
@@ -58,5 +62,22 @@ class AllBooksTest {
         books.shelves(podcasts = false, now = 1_000 + BookRepository.ALL_FRESH_MS)
         books.shelves(podcasts = false, force = true, now = 2_000 + BookRepository.ALL_FRESH_MS)
         assertEquals(3, bookReads)
+    }
+
+    /** A new login while Home's shelves are being read: what the read brings isn't kept as the new server's. */
+    @Test fun forgettingWaitsForAReadUnderWay() = runBlocking {
+        val books = books()
+        held = java.util.concurrent.CountDownLatch(1)
+        val read = launch(kotlinx.coroutines.Dispatchers.IO) { books.refreshShelves(podcasts = false) }
+        while (bookReads == 0) kotlinx.coroutines.delay(10)
+        val forget = launch(kotlinx.coroutines.Dispatchers.IO) { books.forget() }
+        kotlinx.coroutines.delay(100)
+        assertEquals("it waits for the read", true, forget.isActive)
+        held!!.countDown()
+        read.join()
+        forget.join()
+        held = null
+        books.refreshShelves(podcasts = false)
+        assertEquals("asked again after it", 2, bookReads)
     }
 }

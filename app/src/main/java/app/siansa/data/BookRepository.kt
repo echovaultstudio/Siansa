@@ -59,8 +59,11 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
 
     suspend fun libraries(): List<AbsLibrary> = libraries ?: api.libraries().also { libraries = it }
 
-    /** After a scan or a new login (#582): the next read asks the server for everything again. */
-    suspend fun forget() {
+    /**
+     * After a scan or a new login (#582): the next read asks the server for everything again. It waits for a read that's
+     * under way, so that one can't put what the server said before back in after this.
+     */
+    suspend fun forget() = refreshing.withLock {
         libraries = null
         shelvesAt.clear()
         everything.clear()
