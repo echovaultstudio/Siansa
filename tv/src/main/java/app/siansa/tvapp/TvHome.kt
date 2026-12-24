@@ -3,14 +3,12 @@ package app.siansa.tvapp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,17 +42,20 @@ import app.siansa.AppGraph
 import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.Genre
+import app.siansa.data.PictureColours
 import app.siansa.data.Playlist
 import app.siansa.data.RecentPlay
 import app.siansa.data.cover
 import app.siansa.log.AppLog
 import app.siansa.mix.MoodRadio
 import app.siansa.mix.moodRadios
-import app.siansa.net.soundReady
 import app.siansa.net.wordsReady
+import app.siansa.ui.CardStrength
 import app.siansa.ui.browseGenres
+import app.siansa.ui.LocalCardStrength
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.LocalNav
+import app.siansa.ui.LocalPictureColours
 import app.siansa.ui.LocalSnack
 import app.siansa.ui.Space
 import app.siansa.ui.artistRadioArtists
@@ -110,8 +112,8 @@ sealed interface TvItem {
 /**
  * [landscape]: wide cards that scroll sideways, however many there are (Today's mix). On Home, each row also carries
  * what Arrange Home says of its section (issue #895): its [look] (one of [TV_LOOKS]), whether its title shows
- * ([titled]), whether its cards show their lines ([lines]), a cover grid's columns and rows ([coverGrid]), and how many
- * cards a shortcut grid holds ([gridSize]). [key] tells rows apart in the list.
+ * ([titled]), whether its cards show their lines ([lines]), a cover grid's columns and rows ([coverGrid]), how many
+ * cards a shortcut grid holds ([gridSize]), and its cards' own [colour] (null: Home's). [key] tells rows apart in the list.
  */
 data class TvRow(
     val title: String,
@@ -122,20 +124,21 @@ data class TvRow(
     val lines: Boolean = true,
     val coverGrid: app.siansa.data.CoverGridSize = app.siansa.data.CoverGridSize.DEFAULT,
     val gridSize: Int = TV_GRID_SIZE,
+    val colour: PictureColours? = null,
     val key: String = title,
 )
 
 /**
  * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
- * their details beside the cover ([HomeLook.COVER_ROWS]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
- * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (big cards, the carousel, a
- * banner, a list, a play button) are for a touch screen.
+ * their details beside the cover ([HomeLook.LIST]), covers in a grid across the screen ([HomeLook.COVER_GRID]),
+ * and small cards in rows of three, as Shortcuts ([HomeLook.GRID]). The phone's others (the hero, the carousel,
+ * stories, spotlight and wide cards) are for a touch screen.
  */
-val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.COVER_ROWS, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
+val TV_LOOKS = listOf(app.siansa.data.HomeLook.TILES, app.siansa.data.HomeLook.LIST, app.siansa.data.HomeLook.COVER_GRID, app.siansa.data.HomeLook.GRID)
 
 /** The look [section] shows on the TV for what's [saved]: that, when the TV draws it; else as it came, Tiles. */
 fun tvLook(section: Section, saved: app.siansa.data.HomeLook?): app.siansa.data.HomeLook =
-    saved?.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES
+    saved?.now?.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES
 
 /**
  * The rows the TV's Home has (Notices are its pills at the top, not a row): what Arrange Home on the TV lists. No
@@ -180,7 +183,7 @@ private suspend fun cardRow(graph: AppGraph, card: app.siansa.mix.PinnedCard): T
         look = r.look.takeIf { it in TV_LOOKS } ?: app.siansa.data.HomeLook.TILES,
         titled = r.title, lines = r.lines,
         coverGrid = cardGrid(r),
-        gridSize = r.gridSize, key = app.siansa.data.HomeRow.CARD + card.id,
+        gridSize = r.gridSize, colour = r.ownColour, key = app.siansa.data.HomeRow.CARD + card.id,
     )
 }
 
@@ -200,6 +203,7 @@ internal fun arranged(row: TvRow, section: Section, settings: app.siansa.data.Ap
     lines = section !in settings.homeNoLines,
     coverGrid = settings.homeCoverGrids[section] ?: app.siansa.data.CoverGridSize.DEFAULT,
     gridSize = settings.homeGridSizes[section] ?: TV_GRID_SIZE,
+    colour = settings.homeRowColours[section],
     key = if (section in Section.SHOWN) section.id + ":" + row.title else section.id,
 )
 
@@ -230,7 +234,7 @@ suspend fun homeRows(graph: AppGraph, onRead: (List<TvRow>) -> Unit = {}): List<
     // All at once (issue #1074): read one after another, Home waited for the sum of them, and a slow one (Rediscover
     // asking a listen server that doesn't answer, artist radios asking for similar artists) held up the rest.
     // Home's rows as the phone has them (HomeRow.of): its sections, and each of your cards a row of its own wherever
-    // Arrange Home put it (the owner, 1 Dec), each shown or hidden by itself.
+    // Arrange Home put it, each shown or hidden by itself.
     val cards = runCatching { graph.pinnedCards.all() }.getOrDefault(emptyList()).filter { !it.notice }
     val shown = tvRows(settings, cards).filter { row ->
         if (row.card != null) cards.firstOrNull { it.id == row.card }?.shown == true else row.section !in settings.homeHidden
@@ -443,7 +447,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
             val podcasts = section == Section.PODCASTS
             runCatching { graph.books.refreshShelves(podcasts) }.onFailure { if (it is CancellationException) throw it; AppLog.w("Tv", "Books' shelves: ${it.message}") }
             val shelved = graph.books.shelvesState.value[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }
-            TvRow(section.label, app.siansa.ui.booksForCarousel(shelved, graph.books.progress.value).map { (label, book) -> TvItem.OfBook(book, label) })
+            TvRow(section.label, app.siansa.ui.booksForCarousel(shelved, graph.books.progress.value).take(ROW_SIZE).map { (label, book) -> TvItem.OfBook(book, label) })
         } else null
         // Your listening (issues #1341, #1343): the time chosen on the phone's card (Last 30 days at first), its top
         // songs to play and its most played artists; nothing without a listening history.
@@ -454,7 +458,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
             val artists = data?.artists.orEmpty().mapNotNull { a -> a.id?.let { graph.library.artist(it) } }.map { TvItem.OfArtist(it) }
             TvRow(Section.TIME_MACHINE.label, listOfNotNull(songs) + artists)
         }
-        // On this day (the owner, 27 Nov): a year ago today, last year this month, last month and last year, as the
+        // On this day: a year ago today, last year this month, last month and last year, as the
         // phone's card has them (OnThisDay), those hidden in its cog left out.
         Section.ON_THIS_DAY -> timeCard?.let { card ->
             val s = settings(graph)
@@ -464,7 +468,7 @@ private suspend fun homeRow(graph: AppGraph, section: Section, timeCard: app.sia
         Section.REDISCOVER -> TvRow("Rediscover", graph.insights.rediscover().take(ROW_SIZE).map { TvItem.OfAlbum(it.album, rediscoverSubtitle(it)) })
         Section.RADIOS -> if (settings(graph).wordsReady) TvRow("Radios", moodRadios.map { TvItem.OfMood(it) }) else null
         Section.PLAYLISTS -> TvRow("Your playlists", graph.playlists.removed.visible(library.playlists()).take(ROW_SIZE).map { TvItem.OfPlaylist(it) })
-        // Not on the TV (the owner, 14 Nov): Jump back in already has what was played lately, albums included.
+        // Not on the TV: Jump back in already has what was played lately, albums included.
         Section.RECENT -> null
         Section.ARTIST_RADIOS -> TvRow("Artist radios", artistRadioArtists(graph, ROW_SIZE).also { picked ->
             // Their photos as the phone's Home: Navidrome finds an artist's photo when they're looked up (ArtistPhotos).
@@ -523,14 +527,14 @@ fun TvHome() {
     val shownUsers by graph.guests.shown.collectAsStateWithLifecycle()
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     // What Home is read from (issue #1683): a read started again each time one of these changed, and one that changed
-    // while Home was read threw that read away and started over. The owner's speed log (#1682) had Home read 20 times in
+    // while Home was read threw that read away and started over. The speed log (#1682) had Home read 20 times in
     // 5 seconds and never once to the end, asking Siansa Beats and Navidrome again each time. Now a read always runs to
     // the end, and whatever changed meanwhile makes one more read after it. Siansa Beats' mixes count by what's in them,
     // not by when they were asked, so asking again for the same mixes doesn't read Home again.
     val keys = HomeReadKeys(
         library = version,
         arrangement = listOf(settings.homeOrder, settings.homeHidden, settings.homeLooks, settings.homeUntitled, settings.homeNoLines,
-            settings.homeCoverGrids, settings.homeGridSizes, settings.homeRows),
+            settings.homeCoverGrids, settings.homeGridSizes, settings.homeRowColours, settings.homeRows),
         beatsMixes = beatsMixes?.shelves,
         shownUsers = shownUsers,
         listening = listOf(settings.listenRange, settings.onThisDayHidden),
@@ -568,13 +572,14 @@ fun TvHome() {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    LazyColumn(
+    // Its cards' Colour and Intensity, as Arrange Home has them.
+    CompositionLocalProvider(LocalPictureColours provides settings.homeColour, LocalCardStrength provides CardStrength.of(settings.homeIntensity)) { LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = Space.Small, bottom = Space.Large),
         verticalArrangement = Arrangement.spacedBy(Space.Section),
     ) {
         // One bar of pills (issue #996): Shuffle, Liked songs and Sync, then the notices, side by side in one track
-        // instead of a row of notices over a row of buttons. No Today's mix pill (the owner, 14 Nov): it played the
+        // instead of a row of notices over a row of buttons. No Today's mix pill: it played the
         // hour's mix, which is a card in Today's mixes.
         item("quick") {
             TvPillBar(Modifier.testTag("tvPillBar")) {
@@ -583,11 +588,10 @@ fun TvHome() {
                         onClick = { play.label("your library") { graph.library.randomSongs(SHUFFLE_SONGS) } })
                 }
                 item("liked") {
-                    // Opens the list, as Liked songs does on the phone (the owner, 14 Nov: it started playing instead).
+                    // Opens the list, as Liked songs does on the phone (it started playing instead).
                     TvButton("Liked songs", Icons.Rounded.Favorite, quiet = true, iconTint = app.siansa.ui.HeartRed, onClick = { nav.navigate(TvRoutes.LIKED) })
                 }
-                // Sources, as the phone's Home pill with the same arrows (issue #1709; the owner, 12 Dec: "on phone when pressing
-                // the sync button it shows toggles for users on same server and they can be shown together"): OK opens
+                // Sources, as the phone's Home pill with the same arrows (issue #1709): OK opens
                 // the Sources page, with Sync all, each server's switch, its sync and its libraries. The arrows turn
                 // while a sync runs and go red when it failed.
                 item("sync") { SyncPillButton(sync, onOpen = { nav.navigate(TvRoutes.SOURCES) { launchSingleTop = true } }) }
@@ -626,7 +630,7 @@ fun TvHome() {
         // Each row's key apart from the column's own items (issue #1664): Shortcuts' key is its section's, "quick", the
         // same as the pill bar's, and two items with one key stopped the app as Home opened.
         items(loaded, key = { homeRowKey(it) }) { row -> TvItemRow(row) }
-    }
+    } }
 }
 
 /** A Home row's key in Home's column, apart from the column's own items (the pill bar, the sync line, the empty text). */
@@ -638,16 +642,17 @@ internal const val WIDE_SLOTS = 3
 /** A titled row of covers that fills the screen, scrolling sideways as the remote moves along it when there are many. */
 @Composable
 fun TvItemRow(row: TvRow) {
-    val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.COVER_ROWS else app.siansa.data.HomeLook.TILES
+    val look = row.look ?: if (row.landscape) app.siansa.data.HomeLook.LIST else app.siansa.data.HomeLook.TILES
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
         if (row.titled) Text(row.title, style = TextStyles.Title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = TV_EDGE))
-        androidx.compose.runtime.CompositionLocalProvider(
+        CompositionLocalProvider(
+            LocalPictureColours provides (row.colour ?: LocalPictureColours.current).now,
             // A cover grid of more columns than [CoverGridSize.NAMED_COLUMNS] has no room for names, as on the phone.
             LocalTileNames provides (look != app.siansa.data.HomeLook.COVER_GRID || row.coverGrid.named),
             LocalTileLines provides row.lines,
         ) {
             when (look) {
-                app.siansa.data.HomeLook.COVER_ROWS -> WholeTiles(Space.Page) {
+                app.siansa.data.HomeLook.LIST -> WholeTiles(Space.Page) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = TV_EDGE, vertical = Space.Small),
                         horizontalArrangement = Arrangement.spacedBy(Space.Page),
@@ -671,8 +676,7 @@ fun TvItemRow(row: TvRow) {
 }
 
 /**
- * Covers in a row (Tiles), all at the cover size picked (issue #1687; the owner, 11 Dec: "it should just show smaller
- * covers with more space"): a row of a few leaves the rest empty, and one of more than fit across scrolls. Before, a
+ * Covers in a row (Tiles), all at the cover size picked (issue #1687): a row of a few leaves the rest empty, and one of more than fit across scrolls. Before, a
  * row of up to three showed wide cards and one of four or five covers sharing the width (issue #996).
  */
 @Composable
@@ -734,10 +738,12 @@ fun TvItemTile(item: TvItem, modifier: Modifier = Modifier, width: Dp = LocalCov
         }
         // The cover Siansa Beats drew for it, as the phone's Siansa Beats rows show (issue #1717), else its first song's.
         is TvItem.OfBeatsMix -> TvTile(item.mix.name, item.mix.caption, tvBeatsMixCover(item.mix, item.songs), { play.beatsMix(item) { nav.navigate(TvRoutes.mix(it)) } },
-            modifier, width = width, wide = wide)
-        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide)
+            modifier, width = width, wide = wide, songIds = item.mix.songIds)
+        // On this day's with the cover Siansa Beats drew for it, as its mixes have.
+        is TvItem.OfTimeList -> TvTile(item.title, item.line, item.list.cover ?: item.list.covers.firstOrNull(), { play.timeList(item.list) }, modifier, width = width, wide = wide,
+            songIds = item.list.songIds)
         is TvItem.OfCardSong -> item.songs[item.index].let { song ->
-            TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide)
+            TvTile(song.title, song.artist, song.cover, { play.from(item.songs, item.index) }, modifier, width = width, wide = wide, songIds = listOf(song.id))
         }
         is TvItem.OfReport -> TvTile(item.report.title, "Your listening · ${item.report.period.lowercase().replaceFirstChar { it.uppercase() }}", null,
             { nav.navigate("report/${item.report.id}") }, modifier, width = width, colors = tileColors("report-${item.report.id}"), wide = wide)
@@ -847,7 +853,7 @@ private fun SyncPillButton(sync: app.siansa.data.SyncProgress, onOpen: () -> Uni
         val turning = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync")
         turning.animateFloat(
             0f, -FULL_TURN,
-            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(SYNC_TURN_MS, easing = androidx.compose.animation.core.LinearEasing)),
+            app.siansa.ui.Motion.busy(),
             label = "sync-turn",
         ).value
     } else {
@@ -866,7 +872,6 @@ private fun SyncPillButton(sync: app.siansa.data.SyncProgress, onOpen: () -> Uni
 }
 
 private const val FULL_TURN = 360f
-private const val SYNC_TURN_MS = 1_400
 
 /** A landscape card's width: three and a bit across the screen, so it shows there are more to the right. */
 

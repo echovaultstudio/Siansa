@@ -3,14 +3,27 @@ package app.siansa.data
 import android.content.Context
 import androidx.room.withTransaction
 import app.siansa.data.db.AlbumEntity
+import app.siansa.data.db.AnswerEntity
 import app.siansa.data.db.LABEL_MARK
 import app.siansa.data.db.SongTitleRow
 import app.siansa.data.db.ArtistEntity
+import app.siansa.data.db.Held
 import app.siansa.data.db.LibraryDatabase
 import app.siansa.data.db.MetaEntity
 import app.siansa.data.db.PlaylistEntity
+import app.siansa.data.db.Placed
+import app.siansa.data.db.PlaylistSongEntity
 import app.siansa.data.db.SongEntity
+import app.siansa.data.db.SongByRow
+import app.siansa.data.db.SongFoundRow
+import app.siansa.data.db.SongPlaysRow
+import app.siansa.data.db.SongRow
+import app.siansa.data.db.SongTitleEntity
 import app.siansa.data.db.SourceEntity
+import app.siansa.data.db.bytes
+import app.siansa.data.db.held
+import app.siansa.data.db.pack
+import app.siansa.mix.SongIndex
 import app.siansa.offline.OfflineShelf
 import app.siansa.offline.OnlyDownloaded
 import app.siansa.log.AppLog
@@ -23,8 +36,6 @@ import java.io.File
 import java.text.Normalizer
 import java.util.Locale
 
-private val MARKS = Regex("\\p{M}+")
-private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 /** A name with a join in it (", ", " & ", " feat"…): it may be several artists in one. */
 private val JOINED = Regex(",\\s|\\s&\\s|\\s(feat|ft|vs|x)\\.?\\s", RegexOption.IGNORE_CASE)
 
@@ -38,12 +49,58 @@ fun searchMatches(key: String, terms: List<String>): Boolean {
     return terms.all { key.contains(it) || compact.contains(it) }
 }
 
-fun normalizeKey(value: String): String =
-    Normalizer.normalize(value, Normalizer.Form.NFKD)
-        .replace(MARKS, "")
-        .lowercase(Locale.ROOT)
-        .replace(NON_WORD, " ")
-        .trim()
+/**
+ * [value] for comparing names: in small letters, without accents, and with one space for whatever is between its words.
+ * Worked out in one go over its letters, without patterns: a sync, a search and the matching of plays do it by the thousand.
+ */
+fun normalizeKey(value: String): String {
+    val plain = if (value.all { it.code < ASCII }) value else withoutAccents(value)
+    val key = StringBuilder(plain.length)
+    var gap = false
+    var i = 0
+    while (i < plain.length) {
+        val c = plain.codePointAt(i)
+        i += Character.charCount(c)
+        if (!inWord(c)) {
+            gap = true
+            continue
+        }
+        if (gap && key.isNotEmpty()) key.append(' ')
+        gap = false
+        key.appendCodePoint(if (c in 'A'.code..'Z'.code) c + ('a' - 'A') else c)
+    }
+    return key.toString()
+}
+
+private const val ASCII = 128
+
+/** [value] in small letters, each with its accents and other marks taken off. */
+private fun withoutAccents(value: String): String {
+    val parts = Normalizer.normalize(value, Normalizer.Form.NFKD)
+    val plain = StringBuilder(parts.length)
+    var i = 0
+    while (i < parts.length) {
+        val c = parts.codePointAt(i)
+        i += Character.charCount(c)
+        if (c < ASCII || !isMark(c)) plain.appendCodePoint(c)
+    }
+    return plain.toString().lowercase(Locale.ROOT)
+}
+
+/** A letter or a number of any script. */
+private fun inWord(c: Int): Boolean = when {
+    c < ASCII -> c in 'a'.code..'z'.code || c in 'A'.code..'Z'.code || c in '0'.code..'9'.code
+    Character.isLetter(c) -> true
+    else -> when (Character.getType(c).toByte()) {
+        Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
+        else -> false
+    }
+}
+
+private fun isMark(c: Int): Boolean = when (Character.getType(c).toByte()) {
+    Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+    else -> false
+}
 
 data class Genre(val name: String, val songCount: Int)
 
@@ -67,6 +124,12 @@ data class LibraryStatus(val syncedAt: Long, val artists: Int, val albums: Int, 
 
 private const val TYPE_SEPARATOR = "\u001F"
 private const val CHUNK = 900
+/** Rows read at a time of every song in the library. */
+private const val PAGE = 4000
+/** The songs a search looks at: a letter or two are in most of a large library's. */
+private const val MOST_FOUND = 3000
+/** The songs a search reads for the artists credited on them. */
+private const val MOST_CREDITING = 500
 
 /**
  * The synced library in an on-phone SQLite database. Screens ask for exactly what they show, so
@@ -132,24 +195,34 @@ class LibraryRepository(context: Context) {
 
     suspend fun song(id: String): Song? = dao.song(id)?.toSong()
 
-    suspend fun albumCoverOfSongCover(songCover: String): String? = dao.albumCoverOfSongCover(songCover)
+    /** The album cover of the song whose own cover is [songCover] ("mf-<the song's id>…"). */
+    suspend fun albumCoverOfSongCover(songCover: String): String? = GuestMusic.itemOfCover(songCover)?.let { dao.albumCoverOf(it) }
 
     /** The cover ids songs show, exactly as Navidrome sends them (its cover settings decide which picture). */
     suspend fun songCoverIds(): List<String> = withContext(Dispatchers.IO) { dao.songCoverIds() }
 
-    /** Songs by id, in the order asked for; ids the library doesn't have are left out. */
-    /** Every song's id, title and artist, for matching many songs from other services at once. */
-    suspend fun songTitles(): List<SongTitleRow> = withContext(Dispatchers.IO) { dao.songTitles() }
+    /**
+     * The songs shown that one of [titles] may mean, for [SongIndex] to say which it is: matching many songs from other
+     * services takes one lookup of their titles, not a read of the whole library.
+     */
+    suspend fun songsTitled(titles: Collection<String>): List<SongTitleRow> =
+        titled(titles.map { SongIndex.compactKey(it) }) { dao.songsTitled(it) }
 
     /**
-     * The songs your listening history is matched against: the songs shown, or while the music of the user in use is
-     * hidden ([ownHidden]), that user's own songs, since the history is theirs (issue #1788: hidden, none of the plays
-     * matched and Your listening was empty).
+     * The songs your listening history may mean by [titles], any version of them: from the songs shown, or while the
+     * music of the user in use is hidden ([ownHidden]), from that user's own songs, since the history is theirs (issue
+     * #1788: hidden, none of the plays matched and Your listening was empty).
      */
-    suspend fun listeningTitles(): List<SongTitleRow> =
-        withContext(Dispatchers.IO) { if (_ownHidden.value) dao.ownSongTitles() else dao.songTitles() }
+    suspend fun listeningTitled(titles: Collection<String>): List<SongTitleRow> =
+        titled(titles.flatMap { SongIndex.keysOf(it) }) { if (_ownHidden.value) dao.ownSongsTitled(it) else dao.songsTitled(it) }
 
-    /** Songs by id for your listening history, in the order asked for, from the songs [listeningTitles] has. */
+    /** In the library's order, so the same one of several copies of a song is found whatever it's looked up with. */
+    private suspend fun titled(keys: List<String>, find: suspend (List<String>) -> List<SongTitleRow>): List<SongTitleRow> =
+        withContext(Dispatchers.IO) {
+            keys.filter { it.isNotEmpty() }.distinct().chunked(CHUNK).flatMap { find(it) }.distinctBy { it.id }.sortedBy { it.place }
+        }
+
+    /** Songs by id for your listening history, in the order asked for, from the songs [listeningTitled] finds. */
     suspend fun listeningSongs(ids: List<String>): List<Song> {
         if (!_ownHidden.value) return songs(ids)
         if (ids.isEmpty()) return emptyList()
@@ -157,16 +230,43 @@ class LibraryRepository(context: Context) {
         return ids.mapNotNull { found[it]?.toSong() }
     }
 
+    /** How many songs the libraries shown have. */
+    suspend fun songCount(): Int = dao.songCount()
+
     /** Every song in the libraries you sync, only downloaded ones while that's on (Your Library's Songs, issue #497). */
     suspend fun allSongs(): List<Song> {
-        val all = withContext(Dispatchers.IO) { dao.allSongs().map { it.toSong() } }
+        val all = everyRow({ after -> dao.allSongs(after, PAGE) }) { it.song.toSong() }.distinctBy { it.id }
         return onlyDownloaded()?.songs(all) ?: all
+    }
+
+    /** Every song shown, with just what a list of them shows and is sorted by; [songs] has the whole of those that play. */
+    suspend fun songRows(): List<SongRow> {
+        val all = everyRow({ after -> dao.songRows(after, PAGE) }) { it }.distinctBy { it.id }
+        val only = onlyDownloaded() ?: return all
+        return all.filter { it.id in only.shelf.songs }
+    }
+
+    /**
+     * [made] of every row [page] gives after a place, a page at a time: a long answer is read in parts anyway, and for
+     * each part Android goes through all the rows before it again. A song a sync puts in again meanwhile can come twice.
+     */
+    private suspend fun <T : Placed, R> everyRow(page: suspend (after: Long) -> List<T>, made: (T) -> R): List<R> = withContext(Dispatchers.IO) {
+        val all = ArrayList<R>()
+        var after = Long.MIN_VALUE
+        do {
+            val rows = page(after)
+            rows.mapTo(all, made)
+            after = rows.lastOrNull()?.place ?: after
+        } while (rows.size == PAGE)
+        all
     }
 
     suspend fun songs(ids: List<String>): List<Song> {
         if (ids.isEmpty()) return emptyList()
-        val found = ids.distinct().chunked(CHUNK).flatMap { dao.songs(it) }.associateBy { it.id }
-        return ids.mapNotNull { found[it]?.toSong() }
+        return withContext(Dispatchers.IO) {
+            val found = ids.distinct().chunked(CHUNK).flatMap { dao.songs(it) }.associateBy { it.id }
+            ids.mapNotNull { found[it]?.toSong() }
+        }
     }
 
     /**
@@ -218,6 +318,10 @@ class LibraryRepository(context: Context) {
     suspend fun songsOfAlbums(ids: List<String>): List<Song> =
         withContext(Dispatchers.IO) { ids.chunked(CHUNK).flatMap { dao.songsOfAlbums(it) }.map { it.toSong() } }
 
+    /** The album each of the songs [ids] is on. */
+    suspend fun albumIdsOf(ids: Collection<String>): Map<String, String> =
+        ids.chunked(CHUNK).flatMap { dao.albumIdsOf(it) }.associate { it.id to it.albumId }
+
     /** Songs of an album and its copies in other libraries, without duplicates, in disc and track order. */
     suspend fun songsOf(album: Album): List<Song> {
         val ids = album.allIds
@@ -248,6 +352,10 @@ class LibraryRepository(context: Context) {
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(limit).map { it.key }
     }
 
+    /** The albums with one of these [names], in any case and without their accents and punctuation; what's shown only. */
+    suspend fun albumsNamed(names: Collection<String>): List<Album> =
+        names.map { normalizeKey(it) }.filter { it.isNotEmpty() }.distinct().chunked(CHUNK).flatMap { dao.albumsNamed(it) }.map { it.toAlbum() }.onlyDownloadedAlbums()
+
     /** Every album tagged with [genre] (#558), newest first; what's shown only, as the other album lists. */
     suspend fun albumsWithGenre(genre: String): List<Album> = dao.albumsWithGenre(genre.trim()).map { it.toAlbum() }.onlyDownloadedAlbums()
 
@@ -277,6 +385,8 @@ class LibraryRepository(context: Context) {
         return onlyDownloaded()?.artists(list) ?: list
     }
     suspend fun artist(id: String): Artist? = dao.artist(id)?.toArtist()
+    /** Which of [ids] are in the library's list of artists. */
+    suspend fun artistIds(ids: Collection<String>): Set<String> = ids.chunked(CHUNK).flatMap { dao.knownArtistIds(it) }.toSet()
     suspend fun artistByName(name: String): Artist? = dao.artistByKey(normalizeKey(name))?.toArtist()
 
     @Volatile private var combined: Map<String, CombinedArtist>? = null
@@ -352,7 +462,32 @@ class LibraryRepository(context: Context) {
             .onlyDownloadedAlbums()
     }
 
-    /** The artist's songs, with those of names it's tagged in together with others (issue #359). */
+    /**
+     * All the artist's songs (issue #1839): what their page counts, plays and downloads. Every song on their releases
+     * ([albumsOf]), whoever it names first, in the page's order and as each release has them; then the songs they're
+     * credited on elsewhere ([songsCredited], the albums under Appears on). Nothing is left out as a double: a release
+     * in two formats has its songs in both.
+     */
+    suspend fun allSongsOf(artist: Artist): List<Song> {
+        val releases = albumsOf(artist)
+        val place = releases.withIndex().associate { (i, a) -> albumGroupKey(a.name, a.artist, a.folderId) to i }
+        // Every shown copy of the releases: an album that's twice in one library shows as one.
+        val placeOf = releases.map { it.id }.chunked(CHUNK).flatMap { dao.shownCopies(it) }
+            .associate { it.id to (place[it.groupKey] ?: releases.size) }
+        val onReleases = placeOf.keys.chunked(CHUNK).flatMap { dao.songsOfAlbums(it) }.map { it.toSong() }
+            .sortedWith(
+                compareBy({ placeOf[it.albumId] }, { it.albumId }, { it.disc ?: 1 }, { it.track ?: Int.MAX_VALUE }, { it.title }),
+            )
+            .onlyDownloadedSongs()
+        val all = (onReleases + songsCredited(artist) + songsOf(artist)).distinctBy { it.id }
+        AppLog.d("Library", "${artist.name}: ${onReleases.size} songs on ${releases.size} releases, ${all.size - onReleases.size} elsewhere")
+        return all
+    }
+
+    /**
+     * The songs that name the artist first, with those of names it's tagged in together with others (issue #359), on
+     * anyone's albums: for radios and popular songs. What their page counts and plays is [allSongsOf].
+     */
     suspend fun songsOf(artist: Artist): List<Song> {
         val also = CombinedArtists.containing(artist, combinedArtists())
         return (listOf(artist) + also)
@@ -364,6 +499,23 @@ class LibraryRepository(context: Context) {
 
     private suspend fun List<Song>.onlyDownloadedSongs(): List<Song> = onlyDownloaded()?.songs(this) ?: this
 
+    /** The songs shown to look for [artist] on, by their id and their name: [isCredited] says which they're on. */
+    private suspend fun songsThatMayCredit(artist: Artist): List<Song> =
+        dao.songsCrediting(artist.id, listOf(artist.id, normalizeKey(artist.name)).filter { it.isNotEmpty() }.distinct()).map { it.toSong() }
+
+    /**
+     * The artist [id] by the songs that credit them, for one with no album of their own (a featured singer, someone on a
+     * compilation), who isn't in the library's list of artists: their page opens from the phone too. Null when no song
+     * shown names them by that id.
+     */
+    suspend fun creditedArtist(id: String): Artist? =
+        dao.songsCrediting(id, listOf(id)).firstNotNullOfOrNull { song ->
+            val named = Credits.decode(song.credits).firstOrNull { it.id == id }?.name
+                // The main artist's name is the song's artist text, when that's one name and not "A feat. B".
+                ?: song.artist.takeIf { song.artistId == id && creditedNames(it).size == 1 }
+            named?.let { Artist(id, it) }
+        }
+
     /**
      * Albums the artist appears on without being the album artist (a feature, a compilation, a split),
      * newest first. Only from the synced library; empty before a sync.
@@ -371,7 +523,7 @@ class LibraryRepository(context: Context) {
     suspend fun appearsOn(artist: Artist): List<Album> {
         val ownKey = normalizeKey(artist.name)
         val own = albumsOf(artist).map { it.id }.toSet()
-        val songs = dao.songsCrediting(artist.id, "%" + likeEscape(artist.name) + "%").map { it.toSong() }
+        val songs = songsThatMayCredit(artist)
         val ids = appearsOnAlbumIds(songs, artist.id, artist.name) { it in own }
         return ids.mapNotNull { album(it) }
             .distinctBy { it.id }
@@ -383,11 +535,11 @@ class LibraryRepository(context: Context) {
 
     /**
      * The songs [artist] is credited on, on others' albums (a feature, a compilation), of what's shown: what their page
-     * plays when they have no releases of their own (the owner, 14 Nov). Ordered by album and track.
+     * plays when they have no releases of their own. Ordered by album and track.
      */
     suspend fun songsCredited(artist: Artist): List<Song> {
         val own = albumsOf(artist).map { it.id }.toSet()
-        val found = dao.songsCrediting(artist.id, "%" + likeEscape(artist.name) + "%").map { it.toSong() }
+        val found = songsThatMayCredit(artist)
         val songs = creditedSongs(found, artist.id, artist.name) { it in own }
             .sortedWith(compareBy<Song>({ it.album }, { it.disc ?: 0 }, { it.track ?: 0 }))
         val shown = onlyDownloaded()?.songs(songs) ?: songs
@@ -414,6 +566,12 @@ class LibraryRepository(context: Context) {
      */
     suspend fun hidesSome(): Boolean = _ownHidden.value || leavesOutLibraries()
 
+    /** Whose each of the songs [ids] is and which album it's on, of those shown. */
+    suspend fun songsBy(ids: Collection<String>): List<SongByRow> = ids.chunked(CHUNK).flatMap { dao.songsBy(it) }
+
+    /** The genre of each of these songs that has one. */
+    suspend fun genresOf(ids: Collection<String>): Map<String, String> = ids.chunked(CHUNK).flatMap { dao.genresOf(it) }.associate { it.id to it.genre }
+
     suspend fun songsOfGenre(genre: String, limit: Int): List<Song> {
         val only = onlyDownloaded()
         return dao.songsOfGenre(genre, if (only != null) 100_000 else limit).map { it.toSong() }.distinctBy { songKey(it) }
@@ -422,7 +580,91 @@ class LibraryRepository(context: Context) {
 
     suspend fun starredSongs(): List<Song> = dao.starredSongs().map { it.toSong() }.distinctBy { songKey(it) }.onlyDownloadedSongs()
 
-    suspend fun setStarred(id: String, starred: Boolean) = dao.setStarred(id, starred)
+    /** The songs you like, the newest liked first. */
+    suspend fun likedSongs(): List<Song> = dao.likedSongs().map { it.toSong() }.onlyDownloadedSongs()
+
+    /** A song was liked or not any more, here on the phone. */
+    suspend fun setStarred(id: String, starred: Boolean) = change(id) { dao.setStarred(id, starred, if (starred) System.currentTimeMillis() else 0) }
+
+    /** A song or an album got [stars] on the phone; 0 takes them away. */
+    suspend fun setStars(id: String, stars: Int) = change(id) {
+        dao.setStars(id, stars)
+        dao.setAlbumStars(id, stars)
+    }
+
+    /** A play of a song that began [at] counted, and was sent to the server. */
+    suspend fun played(id: String, at: Long) = change(id) { dao.addPlay(id, at) }
+
+    /** What's known of a song is kept first, so [what] changes that, and lists see it at once. */
+    private suspend fun change(id: String, what: suspend () -> Unit) {
+        keepFacts()
+        what()
+        song(id)
+    }
+
+    /** Keeps what servers said of songs since the last time ([SongFactsCache]) with the songs the library has. */
+    suspend fun keepFacts() {
+        val news = SongFactsCache.takeNews()
+        if (news.isEmpty()) return
+        db.withTransaction { news.forEach { (id, f) -> dao.setFacts(id, f.likedAt, f.addedAt, f.playedAt, f.plays, f.stars) } }
+        AppLog.d("Library", "Kept what the server said of ${news.size} songs")
+    }
+
+    /** The stars of every rated song and album. */
+    suspend fun rated(): Map<String, Int> = dao.rated().associate { it.id to it.stars }
+
+    /** The songs and albums of [ids] that the server says have no stars. */
+    suspend fun unrated(ids: Collection<String>): Set<String> = ids.chunked(CHUNK).flatMap { dao.unrated(it) }.toSet()
+
+    // ---- What servers answered (KeptAnswers) ----
+
+    suspend fun answer(kind: String, id: String): AnswerEntity? = dao.answer(kind, id)
+    suspend fun answers(kind: AnswerKind): List<AnswerEntity> = dao.answers(kind.key)
+    suspend fun answers(kind: AnswerKind, ids: Collection<String>): List<AnswerEntity> = ids.distinct().chunked(CHUNK).flatMap { dao.answersAbout(kind.key, it) }
+
+    /** What answers of [kind] are kept about, those asked for [since] then. */
+    suspend fun answerIds(kind: AnswerKind, since: Long = 0): Set<String> = dao.answerIds(kind.key, since).toSet()
+    suspend fun deleteAnswers(kind: AnswerKind, ids: Collection<String>) = ids.chunked(CHUNK).forEach { dao.deleteAnswersAbout(kind.key, it) }
+    suspend fun deleteAnswers(kind: AnswerKind) = dao.deleteAnswers(kind.key)
+    suspend fun putAnswers(answers: List<AnswerEntity>) = dao.putAnswers(answers)
+
+    /** Answers nobody has asked for again since [before] go, but those that last as long as what they're about. */
+    suspend fun deleteOldAnswers(before: Long) = dao.deleteOldAnswers(AnswerKind.entries.filter { !it.lasts }.map { it.key }, before)
+
+    /** A server's playlist ([head]) and its [songs], in its order: from the library, or as they are where it doesn't have them. */
+    suspend fun putPlaylist(head: AnswerEntity, songs: List<PlaylistSongEntity>) = db.withTransaction {
+        dao.putAnswers(listOf(head))
+        dao.deletePlaylistSongs(head.id)
+        songs.chunked(CHUNK).forEach { dao.putPlaylistSongs(it) }
+    }
+
+    suspend fun playlistSongs(id: String): List<PlaylistSongEntity> = dao.playlistSongs(id)
+
+    /** The songs of [ids] the library has, by their id, in a library that's off too. */
+    suspend fun anySongs(ids: Collection<String>): Map<String, Song> =
+        ids.distinct().chunked(CHUNK).flatMap { dao.anySongs(it) }.associate { it.id to it.toSong() }
+
+    suspend fun deletePlaylist(id: String) = db.withTransaction {
+        dao.deleteAnswer(AnswerKind.PLAYLIST.key, id)
+        dao.deletePlaylistSongs(id)
+    }
+
+    /** How often each song was played, as the server says. */
+    suspend fun songPlays(): List<SongPlaysRow> = withContext(Dispatchers.IO) { dao.songPlays() }
+
+    /**
+     * Every song shown with only what a card's rules go by: a card of your own looks at them all to pick its songs. With
+     * every artist credited on them only when [artists] are asked for, which takes as long as all the rest.
+     */
+    suspend fun songsForRules(artists: Boolean): List<Song> {
+        val all = everyRow({ after -> dao.songsForRules(after, PAGE) }) {
+            Song(
+                id = it.id, title = it.title, artist = it.artist, album = it.album, albumId = it.albumId, genre = it.genre, year = it.year,
+                durationSec = it.durationSec, starred = it.starred, artists = if (artists) Credits.decode(it.credits) else emptyList(),
+            )
+        }.distinctBy { it.id }
+        return onlyDownloaded()?.songs(all) ?: all
+    }
 
     suspend fun playlists(): List<Playlist> = dao.playlists().map {
         Playlist(it.id, it.name, it.songCount, it.durationSec, it.coverArt, it.owner, it.comment, it.changed)
@@ -466,24 +708,33 @@ class LibraryRepository(context: Context) {
         val only = onlyDownloaded()
         val albumArtists = dao.searchArtists(first, 200).filter { all(it.sortKey) }.map { it.toArtist() }
             .let { CombinedArtists.withoutCombined(it, combinedArtists()) }
-        // Artists only credited on songs (featured, or on a compilation) aren't album artists (beta testers #34).
-        val found = dao.searchSongs(first, 3000).filter { all(it.searchKey) }.map { it.toSong() }
-        val credited = Credits.matching(
-            found,
-            terms,
-            albumArtists.map { it.id }.toSet(),
-        ).map { (ref, _) -> Artist(ref.id, ref.name) }
-        val artists = rankByName(query, albumArtists + credited) { it.name }
+        val found = dao.songsFound(SearchKey.compact(query), first, MOST_FOUND).filter { all(it.searchKey) }
+        val artists = rankByName(query, albumArtists + creditedOn(found, first, terms, albumArtists.mapTo(HashSet()) { it.id })) { it.name }
         val albums = dao.searchAlbums(first, 400).filter { all(it.sortKey + " " + it.artistKey) }.map { it.toAlbum() }
-        val songs = found.distinctBy { songKey(it) }
         // The best answers first, before the lists are cut: the song called just what was typed, not the first of
-        // thousands with those letters somewhere in a word.
-        val best = SearchResults(artists, albums, songs).bestFirst(query)
+        // thousands with those letters somewhere in a word. Only the songs that show are read whole.
+        val songs = bestFirst(query, if (only == null) found else found.filter { it.id in only.shelf.songs }, { it.title }) { "${it.artist} ${it.album}" }
+            .asSequence().distinctBy { SearchKey.song(it.searchKey) }.take(100).map { it.id }.toList()
         SearchResults(
-            artists = (only?.artists(best.artists) ?: best.artists).take(30),
-            albums = (only?.albums(best.albums) ?: best.albums).take(40),
-            songs = (only?.songs(best.songs) ?: best.songs).take(100),
+            artists = (only?.artists(artists) ?: artists).take(30),
+            albums = bestFirst(query, only?.albums(albums) ?: albums, { it.name }) { it.artist }.take(40),
+            songs = songs(songs),
         )
+    }
+
+    /**
+     * Artists only credited on songs (featured, or on a compilation) aren't album artists (beta testers #34): those with
+     * every one of [terms] in their name, of the songs [found], besides the ones [known]. Of thousands of songs, those
+     * with a name that starts with the word looked for ([first]) are read first.
+     */
+    private suspend fun creditedOn(found: List<SongFoundRow>, first: String, terms: List<String>, known: Set<String>): List<Artist> {
+        val crediting = found.filter { row ->
+            searchMatches(SearchKey.credited(row.searchKey), terms) ||
+                (row.artistId != null && row.artistId !in known && searchMatches(SearchKey.artist(row.searchKey), terms))
+        }
+        val start = SearchKey.MARK + first
+        val ids = crediting.sortedBy { if (start in it.searchKey) 0 else 1 }.take(MOST_CREDITING).map { it.id }
+        return Credits.matching(songs(ids), terms, known).map { (ref, _) -> Artist(ref.id, ref.name) }
     }
 
     // ---- Writing (used by sync) ----
@@ -511,30 +762,95 @@ class LibraryRepository(context: Context) {
         }
     }
 
+    /**
+     * The library made anew of what the server just said: whatever else the database had goes in that same change, so the
+     * old library is there until the new one is whole. Since when songs are liked stays, as Emby and Jellyfin don't say,
+     * and so does what's kept with downloads. Playlists and other users' music stay until they've been read again too
+     * ([updatePlaylists], [Guests]).
+     */
+    suspend fun startOver(artists: List<Artist>, albums: List<Album>, songs: List<Song>) = db.withTransaction {
+        val liked = likedDates()
+        dao.deleteAllArtists()
+        dao.deleteAllAlbums()
+        dao.deleteAllSongs()
+        dao.deleteAllPlaylistSongs()
+        dao.deleteUnusedCredits()
+        dao.deleteUnusedTitles()
+        dao.deleteAllAnswersBut(listOf(AnswerKind.LYRICS.key, AnswerKind.MEASURES.key))
+        replaceArtists(artists)
+        putAlbumsAndSongs(albums, emptyList(), emptyList(), emptyList())
+        songs.chunked(500).forEach { chunk ->
+            dao.forgetSources(chunk.map { it.id })
+            putSongs(chunk, liked)
+        }
+    }
+
     /** Stores albums and their songs; [replaceSongsOf] are albums whose songs are swapped for [songs]. */
     suspend fun putAlbumsAndSongs(albums: List<Album>, songs: List<Song>, replaceSongsOf: Collection<String>, removedAlbums: Collection<String>) =
         db.withTransaction {
-            replaceSongsOf.toList().chunked(CHUNK).forEach { dao.deleteSongsOfAlbums(it) }
+            val liked = likedDates()
+            replaceSongsOf.toList().chunked(CHUNK).forEach { deleteSongsOfAlbums(it) }
             removedAlbums.toList().chunked(CHUNK).forEach {
-                dao.deleteSongsOfAlbums(it)
+                deleteSongsOfAlbums(it)
                 dao.deleteAlbums(it)
             }
             albums.chunked(500).forEach { chunk ->
                 dao.forgetSources(chunk.map { it.id })
-                dao.putAlbums(chunk.map { it.toEntity() })
+                putAlbums(chunk)
             }
             songs.chunked(500).forEach { chunk ->
                 dao.forgetSources(chunk.map { it.id })
-                dao.putSongs(chunk.map { it.toEntity() })
+                putSongs(chunk, liked)
             }
         }
 
     suspend fun replaceAllSongs(songs: List<Song>) = db.withTransaction {
+        val liked = likedDates()
         dao.deleteAllSongs()
+        dao.deleteUnusedCredits()
+        dao.deleteUnusedTitles()
         songs.chunked(500).forEach { chunk ->
             dao.forgetSources(chunk.map { it.id })
-            dao.putSongs(chunk.map { it.toEntity() })
+            putSongs(chunk, liked)
         }
+    }
+
+    /**
+     * Songs go into the library with what they're found by, and out with it: who is on their albums, for an artist's
+     * songs, and their titles, for plays. [liked] is when the songs liked were, from before they went ([likedDates]).
+     */
+    private suspend fun putSongs(songs: List<Song>, liked: Map<String, Long> = emptyMap()) {
+        dao.putSongs(songs.map { it.toEntity(liked) })
+        SongFactsCache.stored(songs.map { it.id })
+        dao.putAlbumCredits(albumCredits(songs))
+        dao.putSongTitles(songs.flatMap { song -> SongIndex.keysOf(song.title).map { SongTitleEntity(it, song.id) } })
+    }
+
+    /**
+     * Albums go in with what their pages show besides, when the server's list of them said so. A list can say less than
+     * an album's own answer: what that said besides stays, and the list's doesn't count as a new one, so the page still asks.
+     */
+    private suspend fun putAlbums(albums: List<Album>) {
+        dao.putAlbums(albums.map { it.toEntity() })
+        val listed = System.currentTimeMillis() - 2 * AnswerKind.ALBUM.freshMs // no longer new
+        val said = albums.mapNotNull { album -> album.extra?.let { album.id to it } }
+        val before = answers(AnswerKind.ALBUM, said.map { it.first }).associateBy { it.id }
+        dao.putAnswers(
+            said.map { (id, extra) ->
+                val kept = before[id]
+                val older = kept?.let { KeptAnswers.valueOf(it, AlbumExtra.serializer()) }
+                KeptAnswers.entity(AnswerKind.ALBUM, id, if (older == null) extra else extra.over(older), AlbumExtra.serializer(), maxOf(kept?.at ?: 0, listed))
+            },
+        )
+    }
+
+    /** When the songs liked were. Emby and Jellyfin only say that a song is liked: the day it was liked here stays then. */
+    private suspend fun likedDates(): Map<String, Long> = dao.likedDates().associate { it.id to it.likedAt }
+
+    private suspend fun deleteSongsOfAlbums(ids: List<String>) {
+        dao.deleteTitlesOfAlbums(ids)
+        dao.deleteSongsOfAlbums(ids)
+        dao.deleteCreditsOfAlbums(ids)
     }
 
     // ---- Other users' music (issue #141) ----
@@ -552,14 +868,18 @@ class LibraryRepository(context: Context) {
     suspend fun removeSource(user: Int) {
         combined = null
         serverArtists.clear()
-        db.withTransaction {
-            dao.deleteSongsOfSource(user)
-            dao.deleteAlbumsOfSource(user)
-            dao.deleteArtistsOfSource(user)
-            dao.deletePlaylistsOfSource(user)
-            dao.deleteSource(user)
-        }
+        db.withTransaction { deleteEverythingOf(user) }
         recomputePrimaries()
+    }
+
+    private suspend fun deleteEverythingOf(user: Int) {
+        dao.deleteSongsOfSource(user)
+        dao.deleteUnusedCredits()
+        dao.deleteUnusedTitles()
+        dao.deleteAlbumsOfSource(user)
+        dao.deleteArtistsOfSource(user)
+        dao.deletePlaylistsOfSource(user)
+        dao.deleteSource(user)
     }
 
     /**
@@ -571,11 +891,7 @@ class LibraryRepository(context: Context) {
         combined = null
         serverArtists.clear()
         val added = db.withTransaction {
-            dao.deleteSongsOfSource(user)
-            dao.deleteAlbumsOfSource(user)
-            dao.deleteArtistsOfSource(user)
-            dao.deletePlaylistsOfSource(user)
-            dao.deleteSource(user)
+            deleteEverythingOf(user)
             suspend fun known(ids: List<String>, query: suspend (List<String>) -> List<String>) =
                 ids.distinct().chunked(CHUNK).flatMap { query(it) }.toSet()
             val plan = GuestMusic.plan(
@@ -587,8 +903,8 @@ class LibraryRepository(context: Context) {
                 knownPlaylists = known(music.playlists.map { it.id }) { dao.knownPlaylistIds(it) },
             )
             plan.artists.chunked(CHUNK).forEach { chunk -> dao.putArtists(chunk.map { it.toEntity() }) }
-            plan.albums.chunked(500).forEach { chunk -> dao.putAlbums(chunk.map { it.toEntity() }) }
-            plan.songs.chunked(500).forEach { chunk -> dao.putSongs(chunk.map { it.toEntity() }) }
+            plan.albums.chunked(500).forEach { putAlbums(it) }
+            plan.songs.chunked(500).forEach { putSongs(it) }
             // After the user in use's own playlists.
             dao.putPlaylists(plan.playlists.mapIndexed { i, p ->
                 PlaylistEntity(p.id, p.name, p.songCount, p.durationSec, p.coverArt, p.owner, p.comment, p.changed, GUEST_POSITION + user * 10_000 + i)
@@ -656,10 +972,24 @@ class LibraryRepository(context: Context) {
     suspend fun putFolderNames(folders: List<MusicFolder>) =
         putMeta(META_FOLDER_NAMES, folders.joinToString("\n") { "${it.id}\t${it.name.replace('\n', ' ').replace('\t', ' ')}" })
 
-    suspend fun setStarredIds(ids: Collection<String>) = db.withTransaction {
+    /** The server says you like [songs], and no others of the libraries shown (it's asked about those only). */
+    suspend fun setLiked(songs: List<Song>) = db.withTransaction {
+        keepFacts()
+        val dates = likedDates()
         dao.clearStarred()
-        ids.toList().chunked(CHUNK).forEach { dao.markStarred(it) }
+        songs.forEach { dao.setStarred(it.id, true, SongFactsCache[it.id]?.likedAt?.takeIf { at -> at > 0 } ?: dates[it.id] ?: 0) }
     }
+
+    // ---- The database itself ([DatabaseCare]) ----
+
+    /** What it takes on the phone. */
+    fun bytes(): Long = db.bytes()
+
+    /** What's in it, table by table, and what was asked of servers by what it was about ([AnswerKind]). */
+    internal fun held(): List<Held> = db.openHelper.readableDatabase.held(apart = mapOf("answers" to "kind"))
+
+    /** Packs it; how many bytes that freed. */
+    fun pack(): Long = db.pack()
 
     // ---- Mapping ----
 
@@ -667,17 +997,25 @@ class LibraryRepository(context: Context) {
 
     private fun splitTypes(value: String): List<String> = if (value.isEmpty()) emptyList() else value.split(TYPE_SEPARATOR)
 
-    private fun SongEntity.toSong() = Song(
-        id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
-        trackGain, albumGain, trackPeak, albumPeak, starred, artists = Credits.decode(credits),
-    )
+    private fun SongEntity.toSong(): Song {
+        SongFactsCache.kept(id, SongFacts(likedAt, addedAt, playedAt, plays, stars))
+        return Song(
+            id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
+            trackGain, albumGain, trackPeak, albumPeak, starred, artists = Credits.decode(credits), suffix = suffix,
+        )
+    }
 
-    private fun Song.toEntity() = SongEntity(
-        id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
-        trackGain, albumGain, trackPeak, albumPeak, starred,
-        searchKey = normalizeKey("$title $artist $album ${artists.joinToString(" ") { it.name }}"),
-        credits = Credits.encode(this),
-    )
+    private fun Song.toEntity(liked: Map<String, Long>): SongEntity {
+        val facts = SongFactsCache[id] ?: SongFacts()
+        return SongEntity(
+            id, title, artist, artistId, album, albumId, coverArt, durationSec, track, disc, year, genre,
+            trackGain, albumGain, trackPeak, albumPeak, starred,
+            searchKey = SearchKey.of(title, artist, album, artists),
+            credits = Credits.encode(this),
+            suffix = suffix, likedAt = facts.likedAt.takeIf { it > 0 || !starred } ?: liked[id] ?: 0,
+            addedAt = facts.addedAt, playedAt = facts.playedAt, plays = facts.plays, stars = facts.stars,
+        )
+    }
 
     private fun AlbumEntity.toAlbum() = Album(
         id = id, name = name, artist = artist, artistId = artistId, coverArt = coverArt, songCount = songCount,
@@ -696,6 +1034,7 @@ class LibraryRepository(context: Context) {
         signature = signature(),
         folderId = folderId,
         labels = markLabels(labels),
+        stars = userRating ?: 0,
     )
 
     private fun ArtistEntity.toArtist() = Artist(id, name, albumCount, coverArt, imageUrl, mbid)

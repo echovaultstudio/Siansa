@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What a vibe's own songs have to offer for shaping it (the owner, 11 Nov), and the pad. */
+/** What a vibe's own songs have to offer for shaping it, and the pad. */
 class MixSoundsTest {
     private fun g(vararg names: String) = names.map { SongGenre(it, 0.5) }
 

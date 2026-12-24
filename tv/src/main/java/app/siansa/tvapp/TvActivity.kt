@@ -27,6 +27,7 @@ import app.siansa.playback.PassthroughRenderer
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.ThemeMode
+import app.siansa.ui.drawEdgeToEdge
 import app.siansa.ui.themeChoiceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,11 +43,13 @@ class TvActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // As on the phone, and as Android 15 does by itself; always dark, so any bar's icons are light.
+        window.drawEdgeToEdge(lightStatus = false, lightNavigation = false)
         val graph = (application as SiansaApp).graph
         graph.player.connect()
         searches.value = queryOf(intent)
         AppLog.i("Tv", "TV app opened")
-        // The TV never plays animated covers (the owner, 14 Nov): one switched on before is switched off for good.
+        // The TV never plays animated covers: one switched on before is switched off for good.
         if (graph.settings.current.animatedCovers) {
             graph.settings.setAnimatedCovers(false)
             AppLog.i("Tv", "Animated covers switched off: the TV app doesn't play them")
@@ -58,7 +61,10 @@ class TvActivity : ComponentActivity() {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
             // The user's colours, always dark: a TV is watched in a dim room.
             val choice = themeChoiceOf(settings).copy(mode = ThemeMode.DARK)
-            CompositionLocalProvider(LocalGraph provides graph) {
+            CompositionLocalProvider(
+                LocalGraph provides graph,
+                app.siansa.ui.LocalCoverReader provides { id -> app.siansa.ui.CoverToneStore.read(applicationContext, graph, id) },
+            ) {
                 SiansaTheme(choice) {
                     TvSurface { TvRoot(searches) }
                 }

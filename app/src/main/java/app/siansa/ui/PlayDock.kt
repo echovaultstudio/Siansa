@@ -1,0 +1,135 @@
+package app.siansa.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+/** The dock's slim bar, as tall as an icon button. */
+internal val DOCK_BAR = 40.dp
+
+/** The round bump round Play: Play's 56 dp with room for its ring, sticking out above and below the bar. */
+internal val DOCK_BUMP = 72.dp
+
+/** One button's place on the bar. */
+internal val DOCK_SLOT = 44.dp
+
+/**
+ * The places on each side of Play (style kit › Page buttons, docs/design-set.md): + always first on the left, then
+ * the heart; the similar button then Shuffle on the right, Shuffle always last. A side with fewer buttons than the
+ * other gets empty places next to Play, so Play stays in the middle and + and Shuffle stay at the ends.
+ */
+internal data class DockSides(val left: Int, val emptyLeft: Int, val right: Int, val emptyRight: Int)
+
+internal fun dockSides(heart: Boolean, similar: Boolean, shuffle: Boolean): DockSides {
+    val left = 1 + (if (heart) 1 else 0)
+    val right = (if (similar) 1 else 0) + (if (shuffle) 1 else 0)
+    return DockSides(left, (right - left).coerceAtLeast(0), right, (left - right).coerceAtLeast(0))
+}
+
+/**
+ * The dock's outline: a bar [bar] tall with round ends, and a round bump [bump] wide in its middle where Play sits.
+ * One outline, so glass is filled and edged once (no darker overlap where the bump meets the bar). No bump: a plain
+ * bar (a page with nothing to play yet).
+ */
+internal class DockShape(private val bar: Dp, private val bump: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val barPx = with(density) { bar.toPx() }
+        val bumpPx = with(density) { bump.toPx() }
+        val top = (size.height - barPx) / 2f
+        val path = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + barPx, CornerRadius(barPx / 2f))) }
+        if (bumpPx <= 0f) return Outline.Generic(path)
+        val disc = Path().apply { addOval(Rect(Offset(size.width / 2f, size.height / 2f), bumpPx / 2f)) }
+        return Outline.Generic(Path.combine(PathOperation.Union, path, disc))
+    }
+
+    override fun equals(other: Any?) = other is DockShape && other.bar == bar && other.bump == bump
+    override fun hashCode() = 31 * bar.hashCode() + bump.hashCode()
+}
+
+/**
+ * The buttons of every page that plays a list (an artist, an album, a playlist, a mix; style kit › Page buttons): a
+ * slim bar under the picture with Play in a round bump in its middle. + is always at the far left and opens the page's
+ * sheet ([PageActionsSheet]: Pin to Home, Download, Add to queue, Add to playlist); Shuffle is always at the far right;
+ * the [heart] and the [similar] button stand beside Play where a page has them. The bar is glass or the theme's solid
+ * box colour, as the Design lab's Surfaces says ([glassBoxFill], [glassBoxEdge]). [play] is the page's
+ * [BigPlayButton]; null for none (a page with nothing to play), and the bar has no bump.
+ */
+@Composable
+internal fun PlayDock(
+    onPlus: () -> Unit,
+    play: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    dim: Float = 1f,
+    heart: (@Composable () -> Unit)? = null,
+    similar: (@Composable () -> Unit)? = null,
+    onShuffle: (() -> Unit)? = null,
+    below: Dp = Space.BelowPlayButton,
+) {
+    val sides = dockSides(heart != null, similar != null, onShuffle != null)
+    val shape = remember(play != null) { DockShape(DOCK_BAR, if (play != null) DOCK_BUMP else 0.dp) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    PlayButtonRow(modifier, horizontalArrangement = Arrangement.Center, below = below) {
+        Row(
+            Modifier
+                .height(if (play != null) DOCK_BUMP else DOCK_BAR)
+                .background(glassBoxFill, shape)
+                .glassBoxEdge(shape)
+                .padding(horizontal = Space.Tight)
+                .testTag("playDock"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DockSlot {
+                IconButton(onClick = onPlus, enabled = enabled, modifier = Modifier.alpha(dim).testTag("pagePlus")) {
+                    Icon(Icons.Rounded.AddCircleOutline, "More for this page", tint = ink, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+            if (heart != null) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
+            repeat(sides.emptyLeft) { DockSlot {} }
+            if (play != null) Box(Modifier.size(DOCK_BUMP).alpha(dim), contentAlignment = Alignment.Center) { play() }
+            repeat(sides.emptyRight) { DockSlot {} }
+            if (similar != null) DockSlot { Box(Modifier.alpha(dim)) { similar() } }
+            if (onShuffle != null) DockSlot {
+                IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.alpha(dim).testTag("shuffleAll")) {
+                    // Plain: only Play takes the page's colour.
+                    Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+        }
+    }
+}
+
+/** One button's place on the dock's bar, empty or not. */
+@Composable
+private fun DockSlot(content: @Composable () -> Unit) {
+    Box(Modifier.width(DOCK_SLOT), contentAlignment = Alignment.Center) { content() }
+}

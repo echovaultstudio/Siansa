@@ -8,7 +8,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Listens sent to Siansa Beats (0.29, the owner, 11 Nov: it keeps the listening history itself, with a page for it,
+ * Listens sent to Siansa Beats (0.29, it keeps the listening history itself, with a page for it,
  * and can send listens on to Last.fm): "Scrobble to Siansa Beats" in Settings › Scrobbling & history, offered once Siansa Beats
  * is set up and says it takes listens.
  *
@@ -21,16 +21,21 @@ object BeatsListens {
     const val NOW = "/api/v1/listens/now"
     const val LOVES = "/api/v1/loves"
 
-    /** Songs left before they counted as a listen (Siansa Beats 0.64; the owner, 22 Nov: "skips need to be registered by Beats"). */
+    /** Songs left before they counted as a listen (Siansa Beats 0.64). */
     const val SKIPS = "/api/v1/skips"
+
+    /** A listener's listens one by one, for the phone's own history (Siansa Beats 1.4.6). */
+    const val SINCE = "/api/v1/listens/since"
+
+    /** What says that it takes listens and tells of them, among all it answers ([BeatsSound]): nothing of how songs sound. */
+    val PATHS = setOf(PATH, SKIPS, SINCE)
 
     /** The listener's name for Siansa Beats: the music server's user name (none with an API key alone). */
     fun listener(settings: AppSettings): String = settings.navidromeUser.trim()
 
     /**
      * One finished listen, started at [startedAtSec], as Siansa Beats takes it. [albumArtist] (Siansa Beats 0.37) goes
-     * on to Last.fm, which finds a collaboration's or a compilation's album, and its cover, by it (the owner, 12 Nov:
-     * no pictures on Last.fm for songs credited "A • B").
+     * on to Last.fm, which finds a collaboration's or a compilation's album, and its cover, by it (no pictures on Last.fm for songs credited "A • B").
      */
     fun listen(user: String, song: Song, startedAtSec: Long, albumArtist: String? = null): String = buildJsonObject {
         put("user", user)

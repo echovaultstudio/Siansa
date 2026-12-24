@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What goes into Siansa Beats' mixes (0.56; the owner, 17 Nov): read, grouped and changed as Siansa Beats says. */
+/** What goes into Siansa Beats' mixes (0.56): read, grouped and changed as Siansa Beats says. */
 class BeatsMixSettingsTest {
     private val answer = """{"schema_version":1,"user":"max","keep_days":7,
         "settings":{"now":true,"now_count":4,"daily":false,"daily_count":5,"size":40,"leave_genres":["Metal"],"ai_names":true,"later":true},

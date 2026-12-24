@@ -60,7 +60,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,6 +67,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -169,13 +169,13 @@ internal fun makeVibe(
 internal fun vibeMakingBusy(): Boolean = VibeMaking.busy.collectAsStateWithLifecycle().value
 
 /**
- * Flow (issue #339, renamed in #369; the mood pad, the owner's pick of 15 Nov): say what you want to hear, or shape
+ * Flow (issue #339, renamed in #369; the mood pad): say what you want to hear, or shape
  * it: drag the pad's dot for the mood, pick sounds and genres with +, choose whose music. The page takes the mood's
  * colour, and the arrow beside the words makes the vibe and plays it. Recent vibes below (the last five, plus
  * pinned ones), each one tap from playing again, and each can be renamed or deleted.
  */
 @Composable
-fun DscvrScreen(nav: NavController) {
+fun DscvrScreen(nav: NavController, top: Dp? = null) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val aiProblem = rememberAiProblem()
@@ -192,7 +192,7 @@ fun DscvrScreen(nav: NavController) {
     LaunchedEffect(Unit) { graph.savedVibes.all() }
     var renaming by remember { mutableStateOf<SavedVibe?>(null) }
 
-    // One player (the owner, 15 Nov): nothing of Flow's own stands in the mini player's place. The arrow beside the
+    // One player: nothing of Flow's own stands in the mini player's place. The arrow beside the
     // words starts the mix, with or without words, and puts the keyboard away.
     val focus = LocalFocusManager.current
 
@@ -204,17 +204,20 @@ fun DscvrScreen(nav: NavController) {
     }
 
     val flowState = androidx.compose.foundation.lazy.rememberLazyListState()
-    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage")) {
+    OnTabTappedAgain("dscvr") { flowState.animateScrollToItem(0) }
+    ListScrollBox(flowState, Modifier.fillMaxSize().testTag("flowPage"), top = top) {
         MoodGlow(look)
         LazyColumn(
             state = flowState,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().aboveKeyboard(),
-            contentPadding = PaddingValues(top = Space.Page, bottom = bottomBarPadding(Space.Section)),
+            // As the Portal's Create a Vibe it begins under the Portal's title, [top] high, which is its own.
+            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.padding(top = top) else Modifier.statusBarsPadding()).aboveKeyboard(),
+            contentPadding = PaddingValues(top = if (top != null) Space.Tight else Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "top") {
                 Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        if (top == null) Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        else Spacer(Modifier.weight(1f))
                         if (aiProblem == null) {
                             TextButton(onClick = { flow.reset() }, enabled = !tuning.isNeutral || text.isNotEmpty(), modifier = Modifier.testTag("flowReset")) {
                                 Text("Reset")
@@ -251,7 +254,7 @@ fun DscvrScreen(nav: NavController) {
                         tuning, look, hold,
                         onChange = { flow.set(it, settled = false) },
                         onSettled = { flow.set(flow.tuning.value, settled = true) },
-                        // The owner, 15 Nov: say right under the pad that it also steers a vibe that's playing.
+                        // Says right under the pad that it also steers a vibe that's playing.
                         padNote = FLOW_PAD_NOTE,
                         modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium),
                     )
@@ -287,7 +290,7 @@ internal fun flowLiveLine(name: String, steering: Boolean): String =
 /**
  * The mood's colour glowing down from the top of the page, behind everything: all of it at the top, none at its end,
  * on [GlassBar.colour]'s curve in many dithered steps under the same grain as the title bar's wash, so it shows no
- * lines (the owner, 15 Nov: a plain radial fade did).
+ * lines (a plain radial fade did).
  */
 @Composable
 private fun MoodGlow(look: MoodLook) {
@@ -301,7 +304,7 @@ private val MOOD_GLOW = 320.dp
 
 /**
  * "Or say it" (issue #369): the words for a vibe in one pill, and the round arrow at its end that plays the vibe, as
- * does the keyboard's Go. The arrow is how a vibe starts, with words or with only the mood and picks (the owner, 15 Nov).
+ * does the keyboard's Go. The arrow is how a vibe starts, with words or with only the mood and picks.
  */
 @Composable
 private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy: Boolean, onGo: () -> Unit, modifier: Modifier = Modifier) {
@@ -310,8 +313,8 @@ private fun AskPill(text: String, onText: (String) -> Unit, look: MoodLook, busy
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(scheme.surfaceContainer)
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+            .background(glassBoxFill)
+            .glassBoxEdge(CircleShape)
             .padding(start = Space.Medium, end = Space.Tight, top = Space.Tight, bottom = Space.Tight)
             .testTag("auraBox"),
         verticalAlignment = Alignment.CenterVertically,
@@ -402,6 +405,7 @@ internal fun RenameVibeDialog(vibe: SavedVibe, onDismiss: () -> Unit, onRename: 
                 onValueChange = { name = it.take(60) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("renameVibe"),
+                shape = FieldShape.Line,
             )
         },
         confirmButton = { TextButton(onClick = { onRename(name) }) { Text("Rename") } },
@@ -432,7 +436,7 @@ fun VibeScreen(nav: NavController, id: String) {
     var retuning by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var savedAs by rememberSaveable { mutableStateOf<String?>(null) }
-    // What's picked: the AI's own sounds and mine, never a fixed list (the owner, 11 Nov; picked with +, 15 Nov).
+    // What's picked: the AI's own sounds and mine, never a fixed list (picked with +, 15 Nov).
     val shown = tuning ?: vibe?.tuning ?: VibeTuning()
     val hold = remember { MoodHold() }
     val look = rememberMoodLook(shown, hold)
@@ -468,18 +472,18 @@ fun VibeScreen(nav: NavController, id: String) {
     val colors = tileColors(vibe?.text?.ifEmpty { vibe.title } ?: id)
     CollectionPage(
         nav = nav,
-        title = vibe?.shownTitle ?: if (vibes == null) "Loading…" else "Vibe not found",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        title = vibe?.shownTitle ?: if (vibes == null) "" else "Vibe not found",
+        color = CoverPaint.page(colors.first),
         songs = if (vibes == null) null else vibe?.songs.orEmpty(),
         error = if (vibes != null && vibe == null) "This vibe is no longer kept" else null,
         cover = { m -> GeneratedCover(vibe?.shownTitle ?: "", colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         // Rename or delete the vibe (issue #369).
         actions = {
             if (vibe != null) Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Color.White) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = {
@@ -493,7 +497,7 @@ fun VibeScreen(nav: NavController, id: String) {
         },
         header = {
             if (vibe != null) {
-                Text(vibe.description, style = TextStyles.Detail)
+                Text(vibe.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
                 CollectionByline(
                     null, null, null,

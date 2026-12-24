@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher icon's bars without its half circles, for Home's pull to load again (the owner, 22 Nov), which draws
+<!-- The launcher icon's bars without its half circles, for Home's pull to load again, which draws
      the half circles itself so they can turn. The same drawing as the TV's tv_brand_bars.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"

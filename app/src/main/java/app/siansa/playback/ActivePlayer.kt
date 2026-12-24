@@ -34,7 +34,7 @@ internal fun activeAfter(active: MiniFor, before: Players, now: Players): MiniFo
  * Whose notification (and so whose lock screen and quick settings player) shows: the one playing; with neither
  * playing, the mini player's owner while it has something loaded, else whichever has. The service has one
  * notification for its two sessions, and each session's news used to take it: a podcast paused an hour ago came
- * back over the song that was playing (the owner's lock screen, 2 Dec). [active] is the mini player's owner.
+ * back over the song that was playing (the lock screen). [active] is the mini player's owner.
  */
 internal fun notificationFor(active: MiniFor, now: Players): MiniFor = when {
     now.musicPlaying -> MiniFor.MUSIC
@@ -46,7 +46,7 @@ internal fun notificationFor(active: MiniFor, now: Players): MiniFor = when {
     else -> MiniFor.NONE
 }
 
-/** What the mini player's place holds: one at a time, a Discover preview over the rest (the owner, 9 Dec). */
+/** What the mini player's place holds: one at a time, a Discover preview over the rest. */
 enum class MiniSlot { NONE, MUSIC, BOOK, PREVIEW }
 
 /** A preview playing takes the place of the song or the book (they're paused for it), never beside them. */

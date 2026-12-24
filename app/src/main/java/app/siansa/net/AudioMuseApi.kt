@@ -47,7 +47,7 @@ data class TrackFeatures(
     val energySource: String? = null,
     /**
      * How energetic the song is to a listener, about 1 (calm) to 9: Siansa Beats' arousal (0.35, Essentia's emoMusic
-     * model), null from AudioMuse-AI or an older Siansa Beats. The owner's trial (12 Nov) found it follows what he
+     * model), null from AudioMuse-AI or an older Siansa Beats. The trial (12 Nov) found it follows what he
      * hears far better than [energy], which is a song's loudness.
      */
     val arousal: Double? = null,
@@ -119,7 +119,7 @@ class AudioMuseApi(
     private val settings: () -> AppSettings,
 ) {
     /**
-     * What songs sound like, asked of Siansa Beats when it answers [path] (the owner, 11 Nov), else of AudioMuse:
+     * What songs sound like, asked of Siansa Beats when it answers [path], else of AudioMuse:
      * [query] for a GET, [payload] (a JSON object) for a POST, about the songs [about]. When Siansa Beats fails and
      * AudioMuse is set up, AudioMuse is asked; without AudioMuse, Siansa Beats' reason is the answer.
      */
@@ -495,7 +495,7 @@ class AudioMuseApi(
         /**
          * AudioMuse's web server turns away a request line over about 4 KB (HTTP 400, an HTML page): 251 songs'
          * ids in one /api/sync asked for 6 KB, and a playlist's DJ mix lost its tempo and key and was only shuffled
-         * (the owner's log, 8 Nov). Batches of at most [SYNC_BATCH] ids whose list stays within [budget] bytes,
+         * (a log from use). Batches of at most [SYNC_BATCH] ids whose list stays within [budget] bytes,
          * leaving room for the address and the other parameters.
          */
         fun syncBatches(ids: List<String>, budget: Int = SYNC_IDS_BUDGET): List<List<String>> {
@@ -588,7 +588,7 @@ class AudioMuseApi(
 }
 
 /**
- * Where the plugin's API is on an AudioMuse server. Siansa Dev (the owner, 9 Nov): Siansa Beats (dev), which does
+ * Where the plugin's API is on an AudioMuse server. Siansa Dev: Siansa Beats (dev), which does
  * all the Siansa plugin does, with Siansa Beats' beat grids, and is the one plugin going forward.
  */
 const val PLUGIN_PREFIX = "/plugins/siansa_beats/"

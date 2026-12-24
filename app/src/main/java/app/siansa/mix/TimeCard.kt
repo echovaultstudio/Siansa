@@ -1,14 +1,16 @@
 package app.siansa.mix
 
+import app.siansa.data.Artist
 import app.siansa.data.Song
+import app.siansa.data.picture
+import app.siansa.net.BeatsOnThisDay
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Home's Time Machine card (issue #1341; the owner, 23 Nov: "a pinnable card from time machine, showing playlists like
- * this time last year, this day last year, your previous month"): which lists it can hold, in the order they're tried.
+ * Home's Time Machine card (issue #1341): which lists it can hold, in the order they're tried.
  */
 enum class TimeListKind(val id: String) {
     YEAR_AGO("year_ago"),
@@ -23,8 +25,7 @@ enum class TimeListKind(val id: String) {
 }
 
 /**
- * The times Your listening's card can be set to (issue #1347; the owner, 23 Nov: "past 30 days or last month, last
- * week, last year, all time"): the days back from today it covers, today among them, or everything.
+ * The times Your listening's card can be set to (issue #1347): the days back from today it covers, today among them, or everything.
  */
 enum class ListenRange(val id: String, val label: String, val days: Int?) {
     WEEK("week", "Last 7 days", 7),
@@ -118,7 +119,13 @@ fun timeCardPlans(today: LocalDate, locale: Locale = Locale.getDefault()): List<
 
 /** An artist on the card: its name and plays, and where its page and picture are when it's in the library. */
 @Serializable
-data class CardArtist(val name: String, val plays: Int, val id: String? = null, val coverArt: String? = null, val imageUrl: String? = null)
+data class CardArtist(val name: String, val plays: Int, val id: String? = null, val coverArt: String? = null, val imageUrl: String? = null) {
+    /**
+     * What its picture is drawn by; null for one that isn't in the library. The server knows artists by their id only:
+     * asked for a picture by a name it answered with an error, each time the card showed.
+     */
+    val picture: String? get() = id?.let { Artist(it, name, coverArt = coverArt).picture } ?: coverArt
+}
 
 /** A genre on the card, with its share of the year's plays in percent. */
 @Serializable
@@ -161,8 +168,10 @@ data class TimeCardList(
     val covers: List<String> = emptyList(),
     val year: Int,
     val month: Int? = null,
-    /** Its most played artists, for On this day's pictures when it shows artists (the owner, 27 Nov). */
+    /** Its most played artists, for On this day's pictures when it shows artists. */
     val artists: List<CardArtist> = emptyList(),
+    /** The cover Siansa Beats drew for it (its id here, [app.siansa.net.BeatsCovers]); null for a list the phone made itself. */
+    val cover: String? = null,
 )
 
 /** The card as kept on the phone: the [day] it was made for (ISO), and its lists, the big one first. */
@@ -192,8 +201,8 @@ data class TimeCard(
 
 /**
  * The make of card this version keeps: 2 had Your listening's pages and each song's plays, 3 has them for each time,
- * 4 has five artists and five genres (the owner, 23 Nov: "only shows top 4 and not top 5… the same for genres and songs"),
- * 5 has each look back list's artists, for On this day (the owner, 27 Nov).
+ * 4 has five artists and five genres,
+ * 5 has each look back list's artists, for On this day.
  */
 const val TIME_CARD_MAKE = 5
 
@@ -204,13 +213,39 @@ const val TIME_CARD_MAKE = 5
 fun cardShown(ownHidden: Boolean, users: Set<Int>): String =
     (if (ownHidden) "own hidden" else "own") + users.sorted().joinToString("") { " +$it" }
 
+/**
+ * The looks back Siansa Beats makes itself (1.5): On this day's. The two older ones are the phone's own to count, to fill
+ * the card where one of these has too few songs.
+ */
+val BEATS_LISTS: Set<TimeListKind> = setOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_MONTH, TimeListKind.LAST_YEAR)
+
+/**
+ * The lists Siansa Beats [made] as the card keeps them, by kind: each in its plan's words, with its songs that are on this
+ * phone ([songsOf], in its order), its artists by a song of theirs in it, and its cover. One with fewer songs here than its
+ * plan needs is left out.
+ */
+suspend fun beatsCardLists(
+    made: List<BeatsOnThisDay.DayList>, plans: List<TimeListPlan>, songsOf: suspend (List<String>) -> List<Song>, artistOf: suspend (String) -> Artist?,
+): Map<TimeListKind, TimeCardList> = made.mapNotNull { list ->
+    val plan = plans.firstOrNull { it.kind.id == list.kind && it.kind in BEATS_LISTS } ?: return@mapNotNull null
+    val here = songsOf(list.songs.map { it.first }).associateBy { it.id }
+    val songs = list.songs.mapNotNull { (id, plays) -> here[id]?.let { PlayedSong(it, plays) } }
+    if (songs.size < plan.fewest) return@mapNotNull null
+    val artists = list.people.take(TIME_LIST_ARTISTS).map { person ->
+        val id = here[person.song]?.artistId
+        val artist = id?.let { artistOf(it) }
+        CardArtist(person.name, person.plays, id, artist?.coverArt, artist?.imageUrl)
+    }
+    plan.kind to keptList(plan, songs).copy(artists = artists, cover = list.cover)
+}.toMap()
+
 /** What's in the card's file: nothing until it was first made. */
 @Serializable
 data class TimeCardKept(val card: TimeCard? = null)
 
 /**
  * Whether the card must be made again: there's none, it was made for another day ("this day last year" moved on),
- * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (the owner, 28 Nov: with Siansa Beats off for a night, the card was made from the
+ * longer than [CARD_FRESH_MS] before [now], or from another history than [from] (with Siansa Beats off for a night, the card was made from the
  * phone's own history, with no look back, and stayed so all day after Siansa Beats was on again), or while other
  * music was shown than [shown] ([cardShown], issue #1788).
  */
@@ -220,24 +255,24 @@ fun timeCardStale(card: TimeCard?, today: LocalDate, from: String? = null, now: 
 
 /**
  * How long Your listening's card counts as up to date. It was made once a day, so what was played since didn't show
- * until the next day, and two installs made at different hours disagreed (the owner, 30 Nov: "different numbers on dev
- * and main app"). Made again when Home opens after this long; the card there is stays until the new one is made.
+ * until the next day, and two installs made at different hours disagreed. Made again when Home opens after this long; the card there is stays until the new one is made.
  */
 const val CARD_FRESH_MS = 2 * 3_600_000L
 
 /**
- * Which history the card's plays come from, as [app.siansa.mix.Insights.topOnce] asks it: Siansa Beats' when that's on,
- * else Koito's, else the phone's own.
+ * Which history the card's plays come from, as [app.siansa.mix.Insights.topOnce] asks it: Siansa Beats' when that's on
+ * (with its own [lists] or without, so the card is made again once it makes them), else Koito's, else the phone's own.
  */
-fun cardHistory(beats: Boolean, koito: Boolean): String = when {
-    beats -> "beats"
+fun cardHistory(beats: Boolean, koito: Boolean, lists: Boolean = false): String = when {
+    beats -> if (lists) "beats, its lists" else "beats"
     koito -> "koito"
     else -> "phone"
 }
 
 /**
  * The card for [today] from [plans], asking [songsOf] for each list's songs in the library (null: its plays couldn't
- * be fetched) until [TIME_CARD_LISTS] have enough. Null when a list couldn't be fetched and the card would be short
+ * be fetched) until [TIME_CARD_LISTS] have enough. With Siansa Beats' own lists ([made]) those are taken as they are, and
+ * only what it doesn't make is asked for. Null when a list couldn't be fetched and the card would be short
  * of lists because of it: then the one already on the phone stays, and it's tried again later. A card with no lists
  * (no history yet) is a card: Home shows nothing for it.
  */
@@ -246,12 +281,17 @@ suspend fun buildTimeCard(
     plans: List<TimeListPlan>,
     // A list's artists, when they can be had: without them it shows its covers.
     artistsOf: suspend (TimeListPlan) -> List<CardArtist>? = { null },
+    made: Map<TimeListKind, TimeCardList>? = null,
     songsOf: suspend (TimeListPlan) -> List<PlayedSong>?,
 ): TimeCard? {
     val lists = ArrayList<TimeCardList>()
     var failed = false
     for (plan in plans) {
         if (lists.size >= TIME_CARD_LISTS) break
+        if (made != null && plan.kind in BEATS_LISTS) {
+            made[plan.kind]?.let { lists += it }
+            continue
+        }
         val songs = songsOf(plan)
         if (songs == null) { failed = true; continue }
         if (songs.size < plan.fewest) continue
@@ -269,7 +309,7 @@ private fun keptList(plan: TimeListPlan, songs: List<PlayedSong>, kind: String =
 /**
  * Your listening's whole card for [today] (issues #1343, #1347): the look back lists ([buildTimeCard]), and for each
  * [ListenRange] its songs, artists ([artistsOf]) and genres (counted from its [GENRE_SONGS] most played, by
- * [genresOf]). [songsOf] is asked with how many songs are wanted. Null when any of it couldn't be fetched: the card on
+ * [genresOf]). [made] are the looks back Siansa Beats made. [songsOf] is asked with how many songs are wanted. Null when any of it couldn't be fetched: the card on
  * the phone stays, and it's tried again later.
  */
 suspend fun buildListeningCard(
@@ -278,8 +318,9 @@ suspend fun buildListeningCard(
     songsOf: suspend (TimeListPlan, Int) -> List<PlayedSong>?,
     artistsOf: suspend (TimeWindow) -> List<CardArtist>?,
     genresOf: suspend (List<Song>) -> ((Song) -> List<String>),
+    made: Map<TimeListKind, TimeCardList>? = null,
 ): TimeCard? {
-    val back = buildTimeCard(today, plans, artistsOf = { artistsOf(it.window) }) { songsOf(it, TIME_LIST_SONGS) } ?: return null
+    val back = buildTimeCard(today, plans, artistsOf = { artistsOf(it.window) }, made = made) { songsOf(it, TIME_LIST_SONGS) } ?: return null
     val ranges = ListenRange.entries.map { range ->
         val plan = rangePlan(range, today)
         val songs = songsOf(plan, GENRE_SONGS) ?: return null

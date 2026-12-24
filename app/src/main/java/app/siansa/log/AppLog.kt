@@ -59,7 +59,7 @@ object AppLog {
 
     /**
      * Each request in full ([NetLog]): its whole address, headers and answer. Off, a request is one short line and
-     * covers are counted ([RequestTally]), so a few minutes of the log aren't all requests (the owner, 30 Nov).
+     * covers are counted ([RequestTally]), so a few minutes of the log aren't all requests.
      */
     @Volatile
     var fullRequests: Boolean = false

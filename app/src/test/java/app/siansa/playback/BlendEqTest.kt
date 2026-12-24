@@ -7,8 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The three-band EQ of a DJ blend and the vocal rule (the owner, 19 Nov: "2 vocal tracks can be mixed but not where both
- * vocals can be heard").
+ * The three-band EQ of a DJ blend and the vocal rule.
  */
 class BlendEqTest {
     /** A voice heard: its song's mids within this of full, while it's still in the mix. */

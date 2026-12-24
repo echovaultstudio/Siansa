@@ -1,5 +1,6 @@
 package app.siansa.data
 
+import app.siansa.log.AppLog
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,12 +16,12 @@ import java.net.URLDecoder
 import app.siansa.net.SourceKind
 
 /**
- * How songs are levelled. Smart (the owner, 26 Nov) picks for itself: one level for an album playing in order, the
+ * How songs are levelled. Smart picks for itself: one level for an album playing in order, the
  * album's for one album shuffled, each song's own otherwise.
  */
 enum class ReplayGainMode(val label: String) { TRACK("Track"), ALBUM("Album"), OFF("Off"), SMART("Smart") }
 
-/** The phone's top bar, with the clock and battery (issue #681, Settings › Theme › Status bar). */
+/** The phone's top bar, with the clock and battery (issue #681, Settings › Design lab › Status bar). */
 enum class TopBarStyle(val label: String, val hint: String) {
     CLEAR("See-through", "The app shows behind the phone's top bar."),
     BLACK("Black", "A black top bar, so nothing shows behind the clock and icons."),
@@ -34,10 +35,13 @@ enum class TopBarStyle(val label: String, val hint: String) {
 /** The floating bar's glass to begin with: a little of the page shows through, blurred. */
 const val FLOATING_GLASS_DEFAULT = 30
 
+/** How see-through the classic bar is at first, in percent: a little, so a page is felt under it and the tabs still read. */
+const val CLASSIC_GLASS_DEFAULT = 10
+
 /** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
 const val FLOATING_MINI_SIZE_DEFAULT = 50
 
-/** The bottom bar's look (Settings › Navigation; the owner, 4 Dec). */
+/** The bottom bar's look (Settings › Design lab › Navigation). */
 enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     CLASSIC("classic", "Classic", "Fixed to the bottom, as before"),
     FLOATING("floating", "Floating", "A rounded bar over the page, the mini player above it. Hold the mini player for Up next");
@@ -51,15 +55,32 @@ enum class NavBarStyle(val id: String, val label: String, val hint: String) {
 const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 
 /**
- * A fresh install's theme (the owner, 0.52.0-dev; issue #728 had Mono with Amber): Siansa's own colours, grey pages and
+ * A fresh install's theme (issue #728 had Mono with Amber): Siansa's own colours, grey pages and
  * cards, and the accent matching the theme, which is Siansa's amber.
  */
 const val DEFAULT_THEME_COLOURS = "SIANSA"
 const val DEFAULT_THEME_SELECTION = "THEME"
 const val DEFAULT_SURFACE_COLOUR = "GREY"
-/** How far the boxes stand out from the background: 0 (barely) to 10; 2 is the look before it could be set. */
+/** How far the boxes stand out from the background: 0 (barely) to 10; [SCHEME_BOX_LIGHT] is as the colour scheme has them. */
 val BOX_LIGHT = 0..10
-const val DEFAULT_BOX_LIGHT = 2
+const val SCHEME_BOX_LIGHT = 2
+
+/**
+ * The page and the boxes as an install starts with them, until they're set. Which one it started with is kept with its
+ * settings ([SettingsRepository]), so a change here is for new installs: a phone that has Siansa already keeps the look it
+ * has, and a restored backup brings back the look it was made with.
+ */
+enum class StartColours(val pureBlack: Boolean, val boxLight: Int) {
+    /** The TV app, and every phone from before there was another: grey pages when dark, the boxes as the scheme has them. */
+    GREY(pureBlack = false, boxLight = SCHEME_BOX_LIGHT),
+    /** A new install on a phone: black pages when dark, with boxes that barely stand out. */
+    BLACK(pureBlack = true, boxLight = 0);
+
+    companion object {
+        /** The one kept as [saved]; with none kept, it's from before there was another. */
+        fun of(saved: String?): StartColours = entries.firstOrNull { it.name == saved } ?: GREY
+    }
+}
 
 /**
  * The accent when none was saved: "Match theme", on a fresh install and for someone who picked their colours
@@ -121,6 +142,11 @@ data class AppSettings(
      * and no `u`/`t`/`s`, once the server lists `apiKeyAuthentication`. Kept encrypted, like the password.
      */
     val navidromeApiKey: String = "",
+    /**
+     * Jellyfin's token for this phone from a Quick Connect sign-in, instead of the username and password; its own
+     * field, so an OpenSubsonic key left over from another kind of server is never taken for one. Kept encrypted.
+     */
+    val jellyfinToken: String = "",
     val proxyUser: String = "",
     val proxyPassword: String = "",
     val audioMuseUrl: String = "",
@@ -133,7 +159,7 @@ data class AppSettings(
      */
     val audioMuseServer: String = "",
     /**
-     * Siansa Beats (Siansa Dev, the owner, 10 Nov): the service that measures each song's loudness, fades, key and beat
+     * Siansa Beats (Siansa Dev): the service that measures each song's loudness, fades, key and beat
      * grid and hears the genres, asked directly at its address with its API key (or password). Empty: those come from
      * the Siansa Beats (dev) plugin on AudioMuse when it's there, the songs' tags otherwise.
      */
@@ -162,27 +188,16 @@ data class AppSettings(
     val fadeOutMs: Int = DEFAULT_FADE_OUT_MS,
     /** The phone's own Smooth run in More of you (issue #1389), while this phone makes Home's mixes. */
     val phoneSmoothRun: Boolean = true,
-    /** Whose artists Home's Artist radios are ([app.siansa.mix.ArtistsFrom], the owner, 26 Nov): yours, Siansa Beats', or both. */
+    /** Whose artists Home's Artist radios are ([app.siansa.mix.ArtistsFrom]): yours, Siansa Beats', or both. */
     val artistRadiosFrom: String = app.siansa.mix.ArtistsFrom.BOTH.id,
-    /** On this day's style ([app.siansa.ui.MemoryStyle], the owner, 27 Nov): Stories, Prints or Wide. */
-    val onThisDayStyle: String = "stories",
-    /** Whose pictures On this day shows ([app.siansa.ui.MemoryOf]): its albums, its artists or both (the owner, 29 Nov). */
-    val onThisDayOf: String = "albums",
-    /** How On this day's pictures sit ([app.siansa.ui.MemoryPicture]): a photo fading into the card, or a collage. */
-    val onThisDayPicture: String = "photo",
-    /** On this day's cards take their colour from how their songs sound, and say the mood (the owner, 29 Nov). */
-    val onThisDayMood: Boolean = false,
-    /** On this day's Wide cards have their Play button (the owner, 29 Nov: "hide play button on the cards"). */
-    val onThisDayPlay: Boolean = true,
-    /** On this day's cards hidden in its cog, by kind ("day,last_month"; the owner, 1 Dec). */
+    /** On this day's cards hidden in its cog, by kind ("day,last_month"). */
     val onThisDayHidden: String = "",
-    /** The day of the last On this day card whose day card was opened or played: it shows no NEW (the owner, 27 Nov). */
+    /** The day of the last On this day card whose day card was opened or played: it shows no NEW. */
     val onThisDaySeen: String = "",
-    /** A tap on a card on Home plays it straight away (the owner, 27 Nov); held, it opens. Off: a tap opens it first. */
+    /** A tap on a card on Home plays it straight away; held, it opens. Off: a tap opens it first. */
     val homeTapPlays: Boolean = false,
     /**
-     * The Discover page (issue #1600; the owner, 8 Dec: "discovery should be a toggleable feature on / off… also
-     * individually"): off, its chip in Your Library and its card on Search are gone and nothing is asked of any
+     * The Discover page (issue #1600): off, its chip in Your Library and its card on Search are gone and nothing is asked of any
      * outside service for it.
      */
     val discoverOn: Boolean = true,
@@ -195,13 +210,12 @@ data class AppSettings(
     /** The albums you don't have by an artist you play. */
     val discoverMissing: Boolean = true,
     /**
-     * The users on this phone whose music Discover leaves out of what it goes on (their ids, "2,3"; the owner, 8 Dec:
-     * "toggle on / off different servers because now I have kids music being mixed in").
+     * The users on this phone whose music Discover leaves out of what it goes on (their ids, "2,3").
      */
     val discoverServersOff: String = "",
     val aiTitles: Boolean = true,
     /**
-     * Services switched off under Settings › Services (the owner, 13 Nov): [Service] ids. One that's off is left
+     * Services switched off under Settings › Services: [Service] ids. One that's off is left
      * alone and shown nowhere, as if it weren't set up, while its login stays for when it's switched back on.
      */
     val servicesOff: Set<String> = emptySet(),
@@ -211,19 +225,20 @@ data class AppSettings(
     /** Image cache limit in MB; 0 = no limit. */
     val imageCacheMb: Int = 500,
     val animatedCovers: Boolean = animatedCoversByDefault(app.siansa.BuildConfig.TV_APP),
+    /** How the glass panes look, as set in the Design lab. */
+    val glassLook: GlassLook = GlassLook.Default,
     /**
-     * The cover's colours, everywhere (one switch in Style, the owner's 10 Nov): now playing's seek bar, Play and device
-     * name (issue #970), and the Play and other buttons of album, artist and playlist pages (issue #1028).
+     * The cover's colours, everywhere: now playing's seek bar, Play and device name (issue #970), and the Play and other
+     * buttons of album, artist and playlist pages (issue #1028). Always on (docs/glass/rules.md): there is no switch.
      */
-    val dynamicColours: Boolean = false,
+    val dynamicColours: Boolean = true,
     /** Download all covers (Settings): on any Wi-Fi, rather than only on the same local network as Navidrome. */
     val coverDownloadAnyWifi: Boolean = false,
     /** Covers only on Wi-Fi (never over a VPN or mobile data); off, on any connection (issue #299). */
     val coverDownloadWifiOnly: Boolean = true,
     val logging: Boolean = false,
     /**
-     * Each request written in full while the log is on: its whole address, headers and answer (issue #180). Off (the
-     * owner, 30 Nov: "these logs are huge even though I just switched them on"): one short line a request, covers counted.
+     * Each request written in full while the log is on: its whole address, headers and answer (issue #180). Off: one short line a request, covers counted.
      */
     val logFullRequests: Boolean = false,
     /** What of the moment the vibes may use for today's mix (Vibes panel, issue #247). */
@@ -240,7 +255,7 @@ data class AppSettings(
     /** "Scrobble to Siansa Beats": listens go to its listening history (Siansa Beats 0.29, [app.siansa.net.BeatsListens]). */
     val scrobbleBeats: Boolean = false,
     /**
-     * What the app doesn't ask Siansa Beats for, switched off under its card on Connections (the owner, 17 Nov):
+     * What the app doesn't ask Siansa Beats for, switched off under its card on Connections:
      * [BeatsUse] ids. Empty: everything it can. Scrobbling and loudness keep their own settings ([scrobbleBeats],
      * [loudnessSource]), which the same card switches.
      */
@@ -265,6 +280,8 @@ data class AppSettings(
     val downloadLimitMb: Int = 0,
     /** Opus kbit/s for downloads, or 0 for the original file. */
     val downloadKbps: Int = 0,
+    /** Downloaded songs' lyrics are saved with them, for without a connection ([app.siansa.offline.DownloadExtras]). */
+    val downloadLyrics: Boolean = true,
     val homeOrder: List<HomeSection> = HomeSection.default,
     /** Home's rows as Arrange Home last left them, your cards each one of them ([HomeRow]); "" until then. */
     val homeRows: String = "",
@@ -272,7 +289,7 @@ data class AppSettings(
     val miniButtons: List<MiniButton> = MiniButton.default,
     val navTabs: List<NavTab> = NavTab.default,
     /**
-     * The bottom bar's look (Settings › Navigation; the owner, 4 Dec): fixed along the bottom as always, or a rounded
+     * The bottom bar's look (Settings › Design lab › Navigation): fixed along the bottom as always, or a rounded
      * bar floating over the page with the mini player above it ([NavBarStyle]).
      */
     val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
@@ -283,11 +300,13 @@ data class AppSettings(
     /** The floating bar's mini player: swiped left for the next song, right for the one before. */
     val floatingSwipe: Boolean = true,
     /**
-     * How much of the page shows through the floating bar, 0 to 100 (the owner, 4 Dec): 0 solid, higher more
+     * How much of the page shows through the floating bar, 0 to 100: 0 solid, higher more
      * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
      */
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
-    /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one) (the owner, 4 Dec). */
+    /** How see-through the classic bar is, 0 (solid) to 100. */
+    val classicGlass: Int = CLASSIC_GLASS_DEFAULT,
+    /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one). */
     val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
     /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
     val floatingMiniGlass: Int = 0,
@@ -295,10 +314,8 @@ data class AppSettings(
     val homeMenu: List<HomeMenuItem> = HomeMenuItem.default,
     /** How many shortcuts Home shows at its top, 2 to 8 (issue #934). */
     val homeShortcuts: Int = 8,
-    /** What fills Shortcuts after what's pinned ([ShortcutFill]; the owner, 30 Nov). */
+    /** What fills Shortcuts after what's pinned ([ShortcutFill]). */
     val shortcutsFill: String = ShortcutFill.RECENT.id,
-    /** On: now playing's lyrics, device and queue buttons (issue #294). Off: the earlier look, lyrics card peeking in. */
-    val nowPlayingLyricsButton: Boolean = true,
     /** About this song says how the song is playing: original, converted, downloaded or cached (issue #1038). */
     val nowPlayingStreamInfo: Boolean = true,
     /** Star ratings on Now Playing, and where they show (issue #1043). */
@@ -313,43 +330,44 @@ data class AppSettings(
     val homeLooks: Map<HomeSection, HomeLook> = emptyMap(),
     /** How many tiles a row shown as [HomeLook.GRID] has (2 to 8); not in it: 8. */
     val homeGridSizes: Map<HomeSection, Int> = emptyMap(),
+    /** How many cards a row that's swiped has at most, where it was changed; the others come as [HomeLook.mostOf]. */
+    val homeMost: Map<HomeSection, Int> = emptyMap(),
     /** Home's sections shown without their title (issue #961). */
     val homeUntitled: Set<HomeSection> = emptySet(),
-    // The rows whose cards don't show their lines (the owner, 22 Nov): what's in a mix, an album's artist.
+    /** Shortcuts as its own tiles comes without a title, so there it's this that shows one ([homeRow]). */
+    val shortcutsTitled: Boolean = false,
+    // The rows whose cards don't show their lines: what's in a mix, an album's artist.
     val homeNoLines: Set<HomeSection> = emptySet(),
-    /** Rows shown as a carousel with each mix's name and details on its cover, not under the row (the owner, 19 Nov). */
+    /** Rows shown as a carousel with each mix's name and details on its cover, not under the row. */
     val homeCarouselOnCover: Set<HomeSection> = emptySet(),
-    /** Where each row's cards show their names (the owner, 21 Nov); see [cardNames]. */
+    /** Where each row's cards show their names; see [cardNames]. */
     val homeNames: Map<HomeSection, CardNames> = emptyMap(),
-    /** Rows shown as the compact carousel: smaller sleeves, three in view (the owner, 20 Nov), not the big one. */
+    /** Rows saved as the compact carousel or as compact tiles, before there were two sizes: none once they're read ([withCardTypesNow]). */
     val homeCarouselCompact: Set<HomeSection> = emptySet(),
-    /** Rows shown as the small carousel: a strip of squares, each named under it (the owner, 20 Nov). */
+    /** Rows whose tiles are small. */
     val homeCarouselSmall: Set<HomeSection> = emptySet(),
-    /** How Home's coloured cards are painted (the owner, 13 Nov), and the cards with a look of their own. */
-    val homeCardLook: CardLook = CardLook.DEFAULT,
-    val homeCardLooks: Map<HomeSection, CardLook> = emptyMap(),
+    /** Where every card on Home takes its colour from, and how strong it is: 0, dark with a touch of colour, to 100, the most. */
+    val homeColour: PictureColours = PictureColours.COVERS,
+    val homeIntensity: Int = HOME_INTENSITY_MAX,
     /** The columns and rows of each row shown as a cover grid (#1263); a row not in it has [CoverGridSize.DEFAULT]. */
     val homeCoverGrids: Map<HomeSection, CoverGridSize> = emptyMap(),
-    /** Each row's way of laying out its look ([LookVariant], the owner, 20 Nov): shortcut tiles, featured, hero. */
+    /** Each row's way of laying out its look ([LookVariant]): shortcut tiles, featured, hero. */
     val homeVariants: Map<HomeSection, LookVariant> = emptyMap(),
-    /** How each row's card pictures show (the owner, 20 Nov); a row not in it is [PictureStyle.AUTO]. */
+    /** How each row's card pictures show; a row not in it is [PictureStyle.AUTO]. */
     val homePictures: Map<HomeSection, PictureStyle> = emptyMap(),
-    /** Where each row's picture colours come from (the owner, 20 Nov); a row not in it takes its covers'. */
-    // How the cards at a hero's foot show their pictures, apart from the hero's own (the owner, 22 Nov).
-    val homeHeroCardPictures: Map<HomeSection, PictureStyle> = emptyMap(),
-    val homePictureColours: Map<HomeSection, PictureColours> = emptyMap(),
+    /** The rows with a colour of their own; a row not in it follows [homeColour]. */
+    val homeRowColours: Map<HomeSection, PictureColours> = emptyMap(),
     /** The gap between Home's sections (#554), as a step of the spacing scale: 0 tight … 4 airy. 2 is the default. */
     val homeGap: Int = HOME_GAP_DEFAULT,
-    /** Your listening's card on Home (issue #1347): the time it's set to ([app.siansa.mix.ListenRange.id]) and its colour ([ListenColour.id]). */
+    /** Your listening's card on Home (issue #1347): the time it's set to ([app.siansa.mix.ListenRange.id]). */
     val listenRange: String = "month",
-    val listenColour: String = "teal",
     /** Show only music on the phone, across the whole app (issue #141). */
     val downloadedOnly: Boolean = false,
     /** The time machine lists songs that aren't in your library, marked (issue #234). */
     val timeMachineMissing: Boolean = true,
     /**
      * Now playing shows "Bad blend" during a DJ blend and for a minute after it, to mark a change that sounded wrong
-     * (Settings › Help; the owner, 12 Nov). On by default in Siansa Dev only.
+     * (Settings › Help). On by default in Siansa Dev only.
      */
     val badBlendButton: Boolean = app.siansa.playback.LastBlend.onByDefault,
     /** How each kind of notice on Home shows (issue #784): pinned, automatic (the default) or off. */
@@ -357,21 +375,32 @@ data class AppSettings(
     /** Theme (issue #148): "AUTO", "LIGHT" or "DARK"; colours by name ("MONO", "OCEAN"…); pure black when dark. */
     val themeMode: String = "AUTO",
     val themeColours: String = DEFAULT_THEME_COLOURS,
-    val pureBlack: Boolean = false,
+    /** What this install's page and boxes started as: what [pureBlack] and [boxLight] are until they're set, and go back to. */
+    val startColours: StartColours = StartColours.BLACK,
+    val pureBlack: Boolean = startColours.pureBlack,
     /** The seed for "Your colour" (issue #148, step 2), as ARGB. */
     val themeSeed: Int = DEFAULT_THEME_SEED,
+    /**
+     * This login's picture (Settings › the picture at the top): a colour by name (blank: Siansa's gradient), up to two
+     * letters (blank: the first letter of the user name), and a photo as a small round-cropped JPEG in base64 (blank:
+     * none, the letters show). Kept with this login's other settings, so each login has its own.
+     */
+    val pictureColour: String = "",
+    val pictureLetters: String = "",
+    val picturePhoto: String = "",
     /** The accent colour, by name ("AMBER", "THEME"…), issues #313, #728. */
     val themeSelection: String = DEFAULT_THEME_SELECTION,
     /** Pages, cards, sheets and menus, by name ("GREY", "WARM", "COOL", "THEME"), issue #761. */
     val surfaceColour: String = DEFAULT_SURFACE_COLOUR,
     /**
-     * The theme's other parts (the owner, 6 Dec: "a standardised and global theming scheme"): the boxes' colour by
+     * The theme's other parts: the boxes' colour by
      * name ("MATCH", "GREY", "WARM", "COOL", "ACCENT"), how far they stand out from the background (0 to 10), whether
      * each has a thin outline, how strong the text is ("SOFT", "NORMAL", "STRONG"), and the colour of what's set now
-     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set.
+     * ("FROST", "ACCENT", "GREY"). The defaults are the look before these could be set, but for how far the boxes stand
+     * out, which goes by [startColours].
      */
     val boxColour: String = "MATCH",
-    val boxLight: Int = DEFAULT_BOX_LIGHT,
+    val boxLight: Int = startColours.boxLight,
     val boxOutline: Boolean = false,
     val textStrength: String = "NORMAL",
     val valueColour: String = "FROST",
@@ -387,13 +416,12 @@ data class AppSettings(
     val loudnessTarget: Int = DEFAULT_LOUDNESS_TARGET,
     val crossfade: CrossfadeMode = CrossfadeMode.OFF,
     /**
-     * Untouched playback (the owner, 22 Nov): each song goes straight to the phone's output at its own sample rate and
+     * Untouched playback: each song goes straight to the phone's output at its own sample rate and
      * bit depth, past Siansa's mixer and equaliser. Nothing can be blended then: crossfades and DJ blends are off.
      */
     val untouchedPlayback: Boolean = false,
     /**
-     * Untouched playback set aside while a DJ mix plays (issue #1345; the owner, 23 Nov: "temporary… goes back off if
-     * new session without those is started"). Never saved: the switch stays on, and a restart starts untouched again.
+     * Untouched playback set aside while a DJ mix plays (issue #1345). Never saved: the switch stays on, and a restart starts untouched again.
      */
     val untouchedPaused: Boolean = false,
     /** How far a song radio may wander from its first song (issue #256). */
@@ -436,10 +464,19 @@ data class AppSettings(
     val fingerprintPassword: String get() = if (sourceKind == SourceKind.OPENSUBSONIC) navidromePassword else ""
 
     val navidromeReady: Boolean
-        get() = navidromeUrl.isNotBlank() && (hasApiKey || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
+        get() = navidromeUrl.isNotBlank() && (hasApiKey || hasQuickConnect || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
+
+    /**
+     * Whether there's somewhere for Siansa to play from: a music server, or Audiobookshelf alone. Until there is, the
+     * phone shows only its setup ([app.siansa.ui.SiansaRoot]).
+     */
+    val hasServer: Boolean get() = navidromeReady || booksSetUp
 
     /** An API key for an OpenSubsonic server (issue #493); Emby and Jellyfin have their own login. */
     val hasApiKey: Boolean get() = sourceKind == SourceKind.OPENSUBSONIC && navidromeApiKey.isNotBlank()
+
+    /** A Jellyfin sign-in by Quick Connect: the token Jellyfin gave this phone ([jellyfinToken]), with no password. */
+    val hasQuickConnect: Boolean get() = sourceKind == SourceKind.JELLYFIN && jellyfinToken.isNotBlank()
     val audioMuseReady: Boolean
         get() = audioMuseUrl.isNotBlank() && Service.AUDIOMUSE.id !in servicesOff
     /** Siansa Beats is set up: the app asks it directly, and not the plugin. */
@@ -464,7 +501,7 @@ data class AppSettings(
     fun withConnectionsFrom(page: AppSettings, kind: SourceKind = sourceKind): AppSettings = copy(
         sourceKind = kind,
         navidromeUrl = page.navidromeUrl, navidromeUser = page.navidromeUser, navidromePassword = page.navidromePassword,
-        navidromeApiKey = page.navidromeApiKey,
+        navidromeApiKey = page.navidromeApiKey, jellyfinToken = page.jellyfinToken,
         proxyUser = page.proxyUser, proxyPassword = page.proxyPassword,
         audioMuseUrl = page.audioMuseUrl, audioMuseToken = page.audioMuseToken,
         audioMuseUser = page.audioMuseUser, audioMusePassword = page.audioMusePassword, audioMuseServer = page.audioMuseServer,
@@ -481,7 +518,7 @@ data class AppSettings(
      */
     fun withServerFrom(page: AppSettings): AppSettings = copy(
         navidromeUrl = page.navidromeUrl, navidromeUser = page.navidromeUser, navidromePassword = page.navidromePassword,
-        navidromeApiKey = page.navidromeApiKey,
+        navidromeApiKey = page.navidromeApiKey, jellyfinToken = page.jellyfinToken,
         proxyUser = page.proxyUser, proxyPassword = page.proxyPassword, audioMuseServer = page.audioMuseServer,
     )
 
@@ -495,6 +532,7 @@ data class AppSettings(
     companion object {
         const val HOME_GAP_DEFAULT = 2
         const val HOME_GAP_MAX = 4
+        const val HOME_INTENSITY_MAX = 100
 
         /** The skips the book player offers, in seconds (issue #521). */
         val BOOK_SKIP_CHOICES = listOf(10, 15, 30, 45, 60, 90)
@@ -510,7 +548,7 @@ data class AppSettings(
         const val DEFAULT_LOUDNESS_TARGET = -18
         const val DEFAULT_CROSSFADE_SECONDS = 6
         /**
-         * A mix stays where it is by default: Steady vibes with no surprises (the owner, 0.52.0-dev; it was 20 % since
+         * A mix stays where it is by default: Steady vibes with no surprises (it was 20 % since
          * issue #649). Each new song radio starts from it again ([SettingsRepository.resetMixShape]).
          */
         const val DEFAULT_MIX_SURPRISE = 0
@@ -572,6 +610,13 @@ private fun decode(value: String): String = runCatching { URLDecoder.decode(valu
 /** The store for AudioMuse, the AI service and Audiobookshelf, shared by every user and server (issue #416). */
 private const val CONNECTIONS = "connections"
 private const val SEEDED = "seeded"
+/** Where a row's colours were kept before there was one Colour ([SettingsRepository]). */
+private val COLOURS_BEFORE = listOf("home_card_look", "home_card_looks", "listen_colour", "on_this_day_mood", "on_this_day_picture")
+/** Where On this day's look was kept before its cog was every row's ([SettingsRepository]). */
+private val MEMORIES_BEFORE = listOf("on_this_day_style", "on_this_day_of", "on_this_day_artists", "on_this_day_play")
+private const val START_COLOURS = "start_colours"
+private const val PORTAL_ROWS = "home_portal_rows"
+private const val PORTAL_DAILY = "home_portal_daily"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
 // Siansa Beats' address and key (beats_url, beats_key) are only ever in the shared store: they came after #416.
 
@@ -590,8 +635,86 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             edit.apply()
         }
     }
-    private val _state = MutableStateFlow(load())
+    private val _state = MutableStateFlow(load().let(::portalRowsOnce).let(::cardTypesNow).let(::rowColoursNow).let(::memoriesNow))
     val state: StateFlow<AppSettings> = _state.asStateFlow()
+
+    /**
+     * The Portal's rows leave Home once ([HomeSection.withPortalRows]): its parts start hidden. Noted in the settings,
+     * so a row pinned back stays.
+     */
+    private fun portalRowsOnce(read: AppSettings): AppSettings {
+        if (prefs.getBoolean(PORTAL_ROWS, false)) return read
+        val hidden = HomeSection.withPortalRows(read.homeHidden)
+        prefs.edit().putBoolean(PORTAL_ROWS, true).putString("home_hidden", HomeSection.formatHidden(hidden)).apply()
+        return read.copy(homeHidden = hidden)
+    }
+
+    /**
+     * Each row's card type, layout and size as Home has them now ([HomeCard]), kept that way: a type, layout or size
+     * there is no more is saved as the nearest one. Asked every time the settings are read, as a backup from before can
+     * bring one back; there's nothing to change once it's done.
+     */
+    private fun cardTypesNow(read: AppSettings): AppSettings {
+        val now = read.withCardTypesNow()
+        if (now == read) return read
+        prefs.edit().putString("home_looks", HomeLook.format(now.homeLooks)).putString("home_variants", LookVariant.format(now.homeVariants))
+            .putString("home_carousel_compact", HomeSection.formatHidden(now.homeCarouselCompact))
+            .putString("home_carousel_small", HomeSection.formatHidden(now.homeCarouselSmall)).apply()
+        val changed = HomeSection.entries.filter { read.homeLooks[it] != now.homeLooks[it] || read.homeVariants[it] != now.homeVariants[it] || read.carouselSize(it) != now.carouselSize(it) }
+        AppLog.i("Home", "Card types from before as they are now: " + changed.joinToString { "${it.id} ${read.homeLooks[it]?.id ?: "as it came"} to ${now.homeLooks[it]?.id ?: "as it comes"}" })
+        return now
+    }
+
+    /**
+     * One Colour for each row, or none of its own ([PictureColours.fromBefore]): the card colours, Your listening's own and
+     * On this day's Colour by mood from before are read once and let go. Asked every time the settings are read, as a
+     * backup from before can bring them back.
+     */
+    private fun rowColoursNow(read: AppSettings): AppSettings {
+        val before = COLOURS_BEFORE.filter { prefs.contains(it) }
+        if (before.isEmpty()) return read
+        val rows = PictureColours.fromBefore(read.homeRowColours, prefs.getString("home_card_looks", null), prefs.getBoolean("on_this_day_mood", false))
+        prefs.edit().putString("home_picture_colours", PictureColours.format(rows)).also { edit -> before.forEach { edit.remove(it) } }.apply()
+        AppLog.i("Home", "Card colours from before as they are now: " + rows.entries.joinToString { "${it.key.id} ${it.value.id}" }.ifEmpty { "every row as Home" })
+        return read.copy(homeRowColours = rows)
+    }
+
+    /**
+     * On this day's cog is every row's: its style is its card type, whose pictures it showed its Pictures, and Wide's Play
+     * button that type's layout. Read once and let go, as [rowColoursNow]'s are.
+     */
+    private fun memoriesNow(read: AppSettings): AppSettings {
+        val before = MEMORIES_BEFORE.filter { prefs.contains(it) }
+        if (before.isEmpty()) return read
+        val row = HomeSection.ON_THIS_DAY
+        // Prints was Spotlight's name before, and Both, there for an afternoon, the artists.
+        val look = when (prefs.getString("on_this_day_style", null)) { "spotlight", "prints" -> HomeLook.SPOTLIGHT; "wide" -> HomeLook.WIDE; else -> null }
+        val picture = when (prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums") {
+            "artists", "both" -> PictureStyle.ARTISTS
+            "colour" -> PictureStyle.PLAIN
+            else -> null
+        }
+        val variant = LookVariant.NO_PLAY.takeIf { !prefs.getBoolean("on_this_day_play", true) }
+        val now = read.copy(
+            homeLooks = read.homeLooks + listOfNotNull(look?.let { row to it }),
+            homePictures = read.homePictures + listOfNotNull(picture?.let { row to it }),
+            homeVariants = read.homeVariants + listOfNotNull(variant?.let { row to it }),
+        )
+        prefs.edit().putString("home_looks", HomeLook.format(now.homeLooks)).putString("home_pictures", PictureStyle.format(now.homePictures))
+            .putString("home_variants", LookVariant.format(now.homeVariants)).also { edit -> before.forEach { edit.remove(it) } }.apply()
+        AppLog.i("Home", "On this day's look from before as it is now: " + listOfNotNull(look?.label ?: "Stories", picture?.label, variant?.label).joinToString(", "))
+        return now
+    }
+
+    /**
+     * Siansa Beats' daily mixes leave Home for the Portal ([HomeSection.DAILY]), once: the first time the phone app has
+     * a Siansa Beats that makes the Portal, whenever that is. Pinned back, they stay. The TV has no Portal, so it never asks this.
+     */
+    fun dailyMixesToPortal() {
+        if (prefs.getBoolean(PORTAL_DAILY, false)) return
+        prefs.edit().putBoolean(PORTAL_DAILY, true).apply()
+        setHomeHidden(_state.value.homeHidden + HomeSection.DAILY)
+    }
 
     init {
         // The Bad blend button's switch, where playback looks for it (it notes a blend only while the button is on).
@@ -601,12 +724,25 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     private fun secret(key: String) = SecretBox.decrypt(prefs.getString(key, "") ?: "")
 
-    private fun load(): AppSettings = AppSettings(
+    /**
+     * What this install's colours started as. Settings with nothing in them yet are a new install's, or a login just
+     * added: a phone's start as [StartColours.BLACK], and that's kept with them here, before anything else is.
+     */
+    private fun startColours(): StartColours {
+        if (app.siansa.BuildConfig.TV_APP) return StartColours.GREY
+        if (prefs.all.isEmpty()) prefs.edit().putString(START_COLOURS, StartColours.BLACK.name).apply()
+        return StartColours.of(prefs.getString(START_COLOURS, null))
+    }
+
+    private fun load(): AppSettings = load(startColours())
+
+    private fun load(start: StartColours): AppSettings = AppSettings(
         sourceKind = SourceKind.parse(prefs.getString("source_kind", null)),
         navidromeUrl = prefs.getString("nd_url", "") ?: "",
         navidromeUser = prefs.getString("nd_user", "") ?: "",
         navidromePassword = secret("nd_pass"),
         navidromeApiKey = secret("nd_api_key"),
+        jellyfinToken = secret("jf_token"),
         proxyUser = prefs.getString("proxy_user", "") ?: "",
         proxyPassword = secret("proxy_pass"),
         audioMuseUrl = shared.getString("am_url", "") ?: "",
@@ -632,12 +768,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         fadeOutMs = fadeChoice(prefs.getInt("fade_out_ms", AppSettings.DEFAULT_FADE_OUT_MS)),
         phoneSmoothRun = prefs.getBoolean("phone_smooth_run", true),
         artistRadiosFrom = prefs.getString("artist_radios_from", null) ?: app.siansa.mix.ArtistsFrom.BOTH.id,
-        onThisDayStyle = prefs.getString("on_this_day_style", null) ?: "stories",
-        // Artists' pictures, a switch for two days, is Artists.
-        onThisDayOf = prefs.getString("on_this_day_of", null) ?: if (prefs.getBoolean("on_this_day_artists", false)) "artists" else "albums",
-        onThisDayPicture = prefs.getString("on_this_day_picture", null) ?: "photo",
-        onThisDayMood = prefs.getBoolean("on_this_day_mood", false),
-        onThisDayPlay = prefs.getBoolean("on_this_day_play", true),
         onThisDayHidden = prefs.getString("on_this_day_hidden", null).orEmpty(),
         onThisDaySeen = prefs.getString("on_this_day_seen", null) ?: "",
         homeTapPlays = prefs.getBoolean("home_tap_plays", false),
@@ -648,7 +778,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         discoverMissing = prefs.getBoolean("discover_missing", true),
         discoverServersOff = prefs.getString("discover_servers_off", null).orEmpty(),
         aiTitles = prefs.getBoolean("ai_titles", true),
-        // Smart as it comes (the owner, 26 Nov); a mode chosen before stays.
+        // Smart as it comes; a mode chosen before stays.
         replayGain = runCatching { ReplayGainMode.valueOf(prefs.getString("rg", "SMART") ?: "SMART") }
             .getOrDefault(ReplayGainMode.SMART),
         preampDb = prefs.getFloat("preamp", 0f),
@@ -656,11 +786,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         imageCacheMb = prefs.getInt("image_cache_mb", 500),
         // Off from the start on the TV app (issue #945): an animation costs a TV more than it gives.
         animatedCovers = prefs.getBoolean("animated_covers", animatedCoversByDefault(app.siansa.BuildConfig.TV_APP)),
-        // Once two switches, now playing's and the pages': on if either was.
-        dynamicColours = prefs.getBoolean(
-            "dynamic_colours",
-            prefs.getBoolean("dynamic_player_colours", false) || prefs.getBoolean("dynamic_page_colours", false),
-        ),
+        glassLook = GlassLook.parse(prefs.getString("glass_look", null)),
         coverDownloadAnyWifi = prefs.getBoolean("cover_download_any_wifi", false),
         coverDownloadWifiOnly = prefs.getBoolean("cover_download_wifi_only", true),
         // On in the TV app until switched off (issue #860): a TV is hard to repeat a problem on, so the log is
@@ -696,6 +822,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         downloadWifiOnly = prefs.getBoolean("download_wifi_only", true),
         downloadLimitMb = prefs.getInt("download_limit_mb", 0),
         downloadKbps = prefs.getInt("download_kbps", 0),
+        downloadLyrics = prefs.getBoolean("download_lyrics", true),
         homeOrder = HomeSection.parse(prefs.getString("home_order", null)),
         homeRows = prefs.getString("home_rows", null).orEmpty(),
         miniButtons = MiniButton.parse(prefs.getString("mini_buttons", null)),
@@ -705,12 +832,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingFold = prefs.getBoolean("floating_fold", true),
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
         floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
+        classicGlass = prefs.getInt("classic_glass", CLASSIC_GLASS_DEFAULT).coerceIn(0, 100),
         floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
         floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
         homeShortcuts = prefs.getInt("home_shortcuts", 8).coerceIn(2, 8),
         shortcutsFill = ShortcutFill.of(prefs.getString("shortcuts_fill", null)).id,
-        nowPlayingLyricsButton = prefs.getBoolean("now_playing_lyrics_button", true),
         nowPlayingStreamInfo = prefs.getBoolean("now_playing_stream_info", true),
         stars = StarRatings(
             on = prefs.getBoolean("star_ratings", false),
@@ -722,16 +849,16 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         topBar = TopBarStyle.parse(prefs.getString("top_bar", null)),
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
-        homeCardLook = CardLook.of(prefs.getString("home_card_look", null))?.takeIf { it != CardLook.AS_HOME } ?: CardLook.DEFAULT,
-        homeCardLooks = CardLook.parse(prefs.getString("home_card_looks", null)),
+        homeColour = PictureColours.of(prefs.getString("home_colour", null)),
+        homeIntensity = prefs.getInt("home_intensity", AppSettings.HOME_INTENSITY_MAX).coerceIn(0, AppSettings.HOME_INTENSITY_MAX),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
         homePictures = PictureStyle.parse(prefs.getString("home_pictures", null)),
-        homeHeroCardPictures = PictureStyle.parse(prefs.getString("home_hero_card_pictures", null)),
-        // One Colour per row (the owner, 25 Nov): a row's own card colour wins over a set chosen before.
-        homePictureColours = PictureColours.parse(prefs.getString("home_picture_colours", null)) - CardLook.parse(prefs.getString("home_card_looks", null)).keys,
+        homeRowColours = PictureColours.parse(prefs.getString("home_picture_colours", null)),
         homeGridSizes = HomeLook.parseGridSizes(prefs.getString("home_grid_sizes", null)),
+        homeMost = HomeLook.parseMost(prefs.getString("home_most", null)),
         homeUntitled = HomeSection.parseHidden(prefs.getString("home_untitled", null)),
+        shortcutsTitled = prefs.getBoolean("shortcuts_titled", false),
         homeNoLines = HomeSection.parseHidden(prefs.getString("home_no_lines", null)),
         homeCarouselOnCover = HomeSection.parseHidden(prefs.getString("home_carousel_on_cover", null)),
         homeNames = CardNames.parse(prefs.getString("home_names", null)),
@@ -739,19 +866,22 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeCarouselSmall = HomeSection.parseHidden(prefs.getString("home_carousel_small", null)),
         homeGap = prefs.getInt("home_gap", AppSettings.HOME_GAP_DEFAULT).coerceIn(0, AppSettings.HOME_GAP_MAX),
         listenRange = prefs.getString("listen_range", null) ?: "month",
-        listenColour = prefs.getString("listen_colour", null) ?: "teal",
         downloadedOnly = prefs.getBoolean("downloaded_only", false),
         timeMachineMissing = prefs.getBoolean("time_machine_missing", true),
         badBlendButton = prefs.getBoolean("bad_blend_button", app.siansa.playback.LastBlend.onByDefault),
         notices = app.siansa.mix.NoticePrefs.parse(prefs.getString("notices", null)),
         themeMode = prefs.getString("theme_mode", "AUTO") ?: "AUTO",
         themeColours = prefs.getString("theme_colours", null) ?: DEFAULT_THEME_COLOURS,
-        pureBlack = prefs.getBoolean("pure_black", false),
+        startColours = start,
+        pureBlack = prefs.getBoolean("pure_black", start.pureBlack),
         themeSeed = prefs.getInt("theme_seed", DEFAULT_THEME_SEED),
+        pictureColour = prefs.getString("picture_colour", null) ?: "",
+        pictureLetters = prefs.getString("picture_letters", null) ?: "",
+        picturePhoto = prefs.getString("picture_photo", null) ?: "",
         themeSelection = prefs.getString("theme_selection", null) ?: defaultSelectionFor(prefs.getString("theme_colours", null)),
         surfaceColour = prefs.getString("surface_colour", null) ?: DEFAULT_SURFACE_COLOUR,
         boxColour = prefs.getString("box_colour", null) ?: "MATCH",
-        boxLight = prefs.getInt("box_light", DEFAULT_BOX_LIGHT).coerceIn(BOX_LIGHT),
+        boxLight = prefs.getInt("box_light", start.boxLight).coerceIn(BOX_LIGHT),
         boxOutline = prefs.getBoolean("box_outline", false),
         textStrength = prefs.getString("text_strength", null) ?: "NORMAL",
         valueColour = prefs.getString("value_colour", null) ?: "FROST",
@@ -798,6 +928,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             navidromeUrl = nd.url,
             navidromeUser = input.navidromeUser.trim(),
             navidromeApiKey = input.navidromeApiKey.trim(),
+            jellyfinToken = input.jellyfinToken.trim(),
             proxyUser = nd.user ?: input.proxyUser.trim(),
             proxyPassword = nd.password ?: input.proxyPassword,
             audioMuseUrl = am.url,
@@ -828,6 +959,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("nd_user", s.navidromeUser)
             .putString("nd_pass", SecretBox.encrypt(s.navidromePassword))
             .putString("nd_api_key", SecretBox.encrypt(s.navidromeApiKey))
+            .putString("jf_token", SecretBox.encrypt(s.jellyfinToken))
             .putString("proxy_user", s.proxyUser)
             .putString("proxy_pass", SecretBox.encrypt(s.proxyPassword))
             .putBoolean("ai_titles", s.aiTitles)
@@ -887,11 +1019,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putInt("fade_out_ms", s.fadeOutMs)
             .putBoolean("phone_smooth_run", s.phoneSmoothRun)
             .putString("artist_radios_from", s.artistRadiosFrom)
-            .putString("on_this_day_style", s.onThisDayStyle)
-            .putString("on_this_day_of", s.onThisDayOf)
-            .putString("on_this_day_picture", s.onThisDayPicture)
-            .putBoolean("on_this_day_mood", s.onThisDayMood)
-            .putBoolean("on_this_day_play", s.onThisDayPlay)
             .putString("on_this_day_hidden", s.onThisDayHidden)
             .putString("on_this_day_seen", s.onThisDaySeen)
             .putBoolean("discover_on", s.discoverOn)
@@ -932,6 +1059,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(downloadWifiOnly = wifiOnly, downloadLimitMb = limitMb, downloadKbps = kbps)
     }
 
+    fun setDownloadLyrics(on: Boolean) {
+        prefs.edit().putBoolean("download_lyrics", on).apply()
+        _state.value = _state.value.copy(downloadLyrics = on)
+    }
+
     fun setTimeMachineMissing(on: Boolean) {
         prefs.edit().putBoolean("time_machine_missing", on).apply()
         _state.value = _state.value.copy(timeMachineMissing = on)
@@ -956,12 +1088,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(noticeIconColours = colours)
     }
 
-    /** Now playing and the album, artist and playlist pages in the cover's colours (issues #970, #1028). */
-    fun setDynamicColours(on: Boolean) {
-        prefs.edit().putBoolean("dynamic_colours", on).apply()
-        _state.value = _state.value.copy(dynamicColours = on)
-    }
-
     /**
      * Siansa Beats' address alone, kept now (issue #1737): adding the phone asks the Siansa Beats that's kept, and a
      * fresh install's Add waited for a Save. The key and the rest of the services stay as they are.
@@ -978,7 +1104,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(beatsOff = off)
     }
 
-    /** Switches a service on or off under Settings › Services (the owner, 13 Nov): its login stays. */
+    /** Switches a service on or off under Settings › Services: its login stays. */
     fun setServiceOn(service: Service, on: Boolean) {
         val off = if (on) _state.value.servicesOff - service.id else _state.value.servicesOff + service.id
         prefs.edit().putString("services_off", off.sorted().joinToString(",")).apply()
@@ -988,6 +1114,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setAnimatedCovers(on: Boolean) {
         prefs.edit().putBoolean("animated_covers", on).apply()
         _state.value = _state.value.copy(animatedCovers = on)
+    }
+
+    /** Keeps the Design lab's sliders; Siansa's own look is kept as nothing saved. */
+    fun setGlassLook(look: GlassLook) {
+        if (look == GlassLook.Default) prefs.edit().remove("glass_look").apply()
+        else prefs.edit().putString("glass_look", look.format()).apply()
+        _state.value = _state.value.copy(glassLook = look)
     }
 
     /** The TV app's audio passthrough (issue #860); applies from the next song. */
@@ -1059,36 +1192,79 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
     /**
-     * [section] as it came (the owner, 22 Nov: "Reset this row" under its cog): its look, its look's layout and sizes,
-     * its pictures, colours and names, its title and its cards' lines. Where it is on Home and whether it shows stay.
+     * [section] as it came: everything under its cog, the same for every row ([homeRow]) and what only this one has.
+     * Where it is on Home and whether it shows stay, and what's pinned to Shortcuts: that's the listener's own, not a look.
      */
     fun resetHomeRow(section: HomeSection) {
         val now = _state.value
         val next = now.copy(
-            homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeVariants = now.homeVariants - section,
+            homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeMost = now.homeMost - section, homeVariants = now.homeVariants - section,
             homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
-            homeHeroCardPictures = now.homeHeroCardPictures - section, homePictureColours = now.homePictureColours - section,
-            homeNames = now.homeNames - section, homeCardLooks = now.homeCardLooks - section,
+            homeRowColours = now.homeRowColours - section,
+            homeNames = now.homeNames - section,
             homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
             homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
         )
         prefs.edit()
             .putString("home_looks", HomeLook.format(next.homeLooks)).putString("home_grid_sizes", HomeLook.formatGridSizes(next.homeGridSizes))
+            .putString("home_most", HomeLook.formatGridSizes(next.homeMost))
             .putString("home_variants", LookVariant.format(next.homeVariants)).putString("home_cover_grid_sizes", CoverGridSize.format(next.homeCoverGrids))
-            .putString("home_pictures", PictureStyle.format(next.homePictures)).putString("home_hero_card_pictures", PictureStyle.format(next.homeHeroCardPictures))
-            .putString("home_picture_colours", PictureColours.format(next.homePictureColours)).putString("home_names", CardNames.format(next.homeNames))
-            .putString("home_card_looks", CardLook.format(next.homeCardLooks))
+            .putString("home_pictures", PictureStyle.format(next.homePictures))
+            .putString("home_picture_colours", PictureColours.format(next.homeRowColours)).putString("home_names", CardNames.format(next.homeNames))
             .putString("home_carousel_on_cover", HomeSection.formatHidden(next.homeCarouselOnCover))
             .putString("home_carousel_compact", HomeSection.formatHidden(next.homeCarouselCompact))
             .putString("home_carousel_small", HomeSection.formatHidden(next.homeCarouselSmall))
             .putString("home_no_lines", HomeSection.formatHidden(next.homeNoLines)).putString("home_untitled", HomeSection.formatHidden(next.homeUntitled))
             .apply()
         _state.value = next
-        // Shortcuts' fill is its own (what's pinned stays: that's the listener's, not a look).
-        if (section == HomeSection.QUICK) setShortcutsFill(ShortcutFill.RECENT)
+        when (section) {
+            HomeSection.QUICK -> { setShortcutsFill(ShortcutFill.RECENT); setHomeShortcuts(HomeLook.GRID_MOST); setShortcutsTitled(false) }
+            HomeSection.ON_THIS_DAY -> setHiddenMemories(emptySet())
+            HomeSection.TIME_MACHINE -> setListenRange(app.siansa.mix.ListenRange.default.id)
+            HomeSection.ARTIST_RADIOS -> setArtistRadiosFrom(app.siansa.mix.ArtistsFrom.BOTH)
+            else -> Unit
+        }
     }
 
-    /** Shows or hides the lines of [section]'s cards (the owner, 22 Nov). */
+    /**
+     * [section]'s row as its cog has it now ([homeRow]). Only what changed is saved, so a choice never touched goes on
+     * being what the row comes as. [beats] while Siansa Beats fills it.
+     */
+    fun setHomeRow(section: HomeSection, row: app.siansa.mix.CardRow, beats: Boolean = false) {
+        val was = current.homeRow(section, beats)
+        if (row.look != was.look) setHomeLook(section, row.look)
+        if (row.variant != was.variant) row.variant?.let { setHomeVariant(section, it) }
+        if (row.title != was.title) { if (section == HomeSection.QUICK && row.look == HomeLook.GRID) setShortcutsTitled(row.title) else setHomeTitleShown(section, row.title) }
+        if (row.lines != was.lines) setHomeLinesShown(section, row.lines)
+        if (row.gridSize != was.gridSize) { if (section == HomeSection.QUICK) setHomeShortcuts(row.gridSize) else setHomeGridSize(section, row.gridSize) }
+        if (row.most != was.most) setHomeMost(section, row.most)
+        if (row.coverGrid != was.coverGrid) setHomeCoverGrid(section, row.coverGrid)
+        if (row.picture != was.picture) setHomePicture(section, row.picture)
+        if (row.names != was.names) setHomeNames(section, row.names)
+        if (row.size != was.size) setHomeCarouselSize(section, row.size)
+        if (row.ownColour != was.ownColour) setHomeRowColour(section, row.ownColour)
+    }
+
+    /** Whether Shortcuts as its own tiles shows its title: it comes without one. */
+    fun setShortcutsTitled(shown: Boolean) {
+        prefs.edit().putBoolean("shortcuts_titled", shown).apply()
+        _state.value = _state.value.copy(shortcutsTitled = shown)
+    }
+
+    /** On this day's cards hidden under its cog, by kind ([app.siansa.ui.OnThisDay.hidden]). */
+    fun setHiddenMemories(kinds: Set<String>) {
+        val kept = app.siansa.ui.OnThisDay.KINDS.map { it.id }.filter { it in kinds }.joinToString(",")
+        prefs.edit().putString("on_this_day_hidden", kept).apply()
+        _state.value = _state.value.copy(onThisDayHidden = kept)
+    }
+
+    /** Whose artists Artist radios are. */
+    fun setArtistRadiosFrom(from: app.siansa.mix.ArtistsFrom) {
+        prefs.edit().putString("artist_radios_from", from.id).apply()
+        _state.value = _state.value.copy(artistRadiosFrom = from.id)
+    }
+
+    /** Shows or hides the lines of [section]'s cards. */
     fun setHomeLinesShown(section: HomeSection, shown: Boolean) {
         val without = if (shown) _state.value.homeNoLines - section else _state.value.homeNoLines + section
         prefs.edit().putString("home_no_lines", HomeSection.formatHidden(without)).apply()
@@ -1102,7 +1278,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeUntitled = untitled)
     }
 
-    /** Whether [section]'s carousel shows each name and its details on the cover, or under the row (the owner, 19 Nov). */
+    /** Whether [section]'s carousel shows each name and its details on the cover, or under the row. */
     fun setHomeCarouselOnCover(section: HomeSection, onCover: Boolean) {
         val set = if (onCover) _state.value.homeCarouselOnCover + section else _state.value.homeCarouselOnCover - section
         prefs.edit().putString("home_carousel_on_cover", HomeSection.formatHidden(set)).apply()
@@ -1110,7 +1286,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     }
 
     /**
-     * Where [section]'s cards show their names (the owner, 21 Nov). It takes over a carousel's older "on the cover", so
+     * Where [section]'s cards show their names. It takes over a carousel's older "on the cover", so
      * that is cleared for it.
      */
     fun setHomeNames(section: HomeSection, names: CardNames) {
@@ -1120,10 +1296,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeNames = chosen - chosen.filterValues { it == CardNames.AUTO }.keys, homeCarouselOnCover = onCover)
     }
 
-    /** [section]'s carousel: big, compact or small (the owner, 20 Nov). */
+    /** [section]'s carousel: big, compact or small. */
     fun setHomeCarouselSize(section: HomeSection, size: CrateSize) {
-        val compact = if (size == CrateSize.COMPACT) _state.value.homeCarouselCompact + section else _state.value.homeCarouselCompact - section
-        val small = if (size == CrateSize.SMALL) _state.value.homeCarouselSmall + section else _state.value.homeCarouselSmall - section
+        val compact = _state.value.homeCarouselCompact - section
+        val small = if (size.now == CrateSize.SMALL) _state.value.homeCarouselSmall + section else _state.value.homeCarouselSmall - section
         prefs.edit()
             .putString("home_carousel_compact", HomeSection.formatHidden(compact))
             .putString("home_carousel_small", HomeSection.formatHidden(small))
@@ -1158,6 +1334,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(floatingGlass = kept)
     }
 
+    fun setClassicGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("classic_glass", kept).apply()
+        _state.value = _state.value.copy(classicGlass = kept)
+    }
+
     fun setFloatingMiniSize(percent: Int) {
         val kept = percent.coerceIn(0, 100)
         prefs.edit().putInt("floating_mini_size", kept).apply()
@@ -1190,11 +1372,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(stars = stars)
     }
 
-    fun setNowPlayingLyricsButton(on: Boolean) {
-        prefs.edit().putBoolean("now_playing_lyrics_button", on).apply()
-        _state.value = _state.value.copy(nowPlayingLyricsButton = on)
-    }
-
     /** The DJ mix bar's places in order (issue #1033). */
     fun setDjBarOrder(order: List<app.siansa.ui.DjBarSpot>) {
         prefs.edit().putString("dj_bar_order", app.siansa.ui.DjBarSpot.format(order)).apply()
@@ -1211,7 +1388,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeOrder = order)
     }
 
-    /** Home's rows, your cards among them (the owner, 1 Dec), and its sections' order with them. */
+    /** Home's rows, your cards among them, and its sections' order with them. */
     fun setHomeRows(rows: List<HomeRow>) {
         val order = HomeRow.sections(rows, _state.value.homeOrder)
         prefs.edit().putString("home_rows", HomeRow.format(rows)).putString("home_order", HomeSection.format(order)).apply()
@@ -1240,13 +1417,22 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val looks = (_state.value.homeLooks - section) + (if (section.lookable) mapOf(section to look) else emptyMap())
         prefs.edit().putString("home_looks", HomeLook.format(looks)).apply()
         _state.value = _state.value.copy(homeLooks = looks)
+        // A carousel has one size: the tiles' would be read as a smaller carousel from before ([HomeCard]).
+        if (look == HomeLook.CAROUSEL && _state.value.carouselSize(section) != CrateSize.BIG) setHomeCarouselSize(section, CrateSize.BIG)
     }
 
-    /** How many tiles [section] shows as a [HomeLook.GRID], 2 to 8 (the owner, 10 Nov). */
+    /** How many tiles [section] shows as a [HomeLook.GRID], 2 to 8. */
     fun setHomeGridSize(section: HomeSection, size: Int) {
         val sizes = _state.value.homeGridSizes + (section to size.coerceIn(2, HomeLook.GRID_MOST))
         prefs.edit().putString("home_grid_sizes", HomeLook.formatGridSizes(sizes)).apply()
         _state.value = _state.value.copy(homeGridSizes = sizes)
+    }
+
+    /** How many cards [section]'s row has at most where it's swiped, one of [HomeLook.MOST_STOPS]. */
+    fun setHomeMost(section: HomeSection, most: Int) {
+        val rows = _state.value.homeMost + (section to most)
+        prefs.edit().putString("home_most", HomeLook.formatGridSizes(rows)).apply()
+        _state.value = _state.value.copy(homeMost = rows)
     }
 
     /** [section]'s way of laying out its look ([LookVariant]). */
@@ -1256,25 +1442,37 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeVariants = variants)
     }
 
-    /** How the cards at the foot of [section]'s hero show their pictures (the owner, 22 Nov). */
-    fun setHomeHeroCardPicture(section: HomeSection, style: PictureStyle) {
-        val styles = _state.value.homeHeroCardPictures + (section to style)
-        prefs.edit().putString("home_hero_card_pictures", PictureStyle.format(styles)).apply()
-        _state.value = _state.value.copy(homeHeroCardPictures = styles - styles.filterValues { it == PictureStyle.AUTO }.keys)
-    }
 
-    /** How [section]'s card pictures show (the owner, 20 Nov). */
+    /** How [section]'s card pictures show. */
     fun setHomePicture(section: HomeSection, style: PictureStyle) {
         val styles = _state.value.homePictures + (section to style)
         prefs.edit().putString("home_pictures", PictureStyle.format(styles)).apply()
         _state.value = _state.value.copy(homePictures = styles - styles.filterValues { it == PictureStyle.AUTO }.keys)
     }
 
-    /** Where [section]'s picture colours come from (the owner, 20 Nov). */
-    fun setHomePictureColours(section: HomeSection, colours: PictureColours) {
-        val chosen = _state.value.homePictureColours + (section to colours)
-        prefs.edit().putString("home_picture_colours", PictureColours.format(chosen)).apply()
-        _state.value = _state.value.copy(homePictureColours = chosen - chosen.filterValues { it == PictureColours.COVERS }.keys)
+    /** Where every card on Home takes its colour from; a row with its own keeps it. */
+    fun setHomeColour(colour: PictureColours) {
+        prefs.edit().putString("home_colour", colour.id).apply()
+        _state.value = _state.value.copy(homeColour = colour)
+    }
+
+    /** How strong the colour of Home's cards is, 0 to [AppSettings.HOME_INTENSITY_MAX]. */
+    fun setHomeIntensity(amount: Int) {
+        val kept = amount.coerceIn(0, AppSettings.HOME_INTENSITY_MAX)
+        prefs.edit().putInt("home_intensity", kept).apply()
+        _state.value = _state.value.copy(homeIntensity = kept)
+    }
+
+    /** [section]'s own colour, or null to follow Home's. */
+    fun setHomeRowColour(section: HomeSection, colour: PictureColours?) =
+        saveRowColours(_state.value.homeRowColours.let { if (colour == null) it - section else it + (section to colour) })
+
+    /** Every row in Home's colour. */
+    fun clearHomeRowColours() = saveRowColours(emptyMap())
+
+    private fun saveRowColours(rows: Map<HomeSection, PictureColours>) {
+        prefs.edit().putString("home_picture_colours", PictureColours.format(rows)).apply()
+        _state.value = _state.value.copy(homeRowColours = rows)
     }
 
     /** The columns and rows of [section] as a cover grid (#1263). */
@@ -1284,24 +1482,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeCoverGrids = sizes)
     }
 
-    /** Every row back in its own look, and every card in Home's colour. */
+    /** Every row back in its own look, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_card_look").remove("home_card_looks").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeCardLook = CardLook.DEFAULT, homeCardLooks = emptyMap(), homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeHeroCardPictures = emptyMap(), homePictureColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
-    }
-
-    /** How every coloured card on Home is painted (the owner, 13 Nov). */
-    fun setHomeCardLook(look: CardLook) {
-        val chosen = if (look == CardLook.AS_HOME) CardLook.DEFAULT else look
-        prefs.edit().putString("home_card_look", chosen.id).apply()
-        _state.value = _state.value.copy(homeCardLook = chosen)
-    }
-
-    /** One section's cards in a look of their own; [CardLook.AS_HOME] puts it back with the rest. */
-    fun setHomeCardLook(section: HomeSection, look: CardLook) {
-        val looks = (_state.value.homeCardLooks - section) + (if (look != CardLook.AS_HOME) mapOf(section to look) else emptyMap())
-        prefs.edit().putString("home_card_looks", CardLook.format(looks)).apply()
-        _state.value = _state.value.copy(homeCardLooks = looks)
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {
@@ -1354,6 +1538,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(themeMode = mode, themeColours = colours, pureBlack = pureBlack, themeSeed = seed)
     }
 
+    /** This login's picture: its colour by name, its letters and its photo (base64 JPEG), each blank for the default. */
+    fun setPicture(colour: String, letters: String, photo: String) {
+        prefs.edit().putString("picture_colour", colour).putString("picture_letters", letters).putString("picture_photo", photo).apply()
+        _state.value = _state.value.copy(pictureColour = colour, pictureLetters = letters, picturePhoto = photo)
+    }
+
     fun setLoudness(source: LoudnessSource = _state.value.loudnessSource, target: Int = _state.value.loudnessTarget) {
         prefs.edit().putString("loudness_source", source.name).putInt("loudness_target", target).apply()
         _state.value = _state.value.copy(loudnessSource = source, loudnessTarget = target)
@@ -1371,12 +1561,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         app.siansa.log.AppLog.i("Settings", "Your listening shows: $id")
         prefs.edit().putString("listen_range", id).apply()
         _state.value = _state.value.copy(listenRange = id)
-    }
-
-    fun setListenColour(id: String) {
-        app.siansa.log.AppLog.i("Settings", "Your listening's colour: $id")
-        prefs.edit().putString("listen_colour", id).apply()
-        _state.value = _state.value.copy(listenColour = id)
     }
 
     fun setAiBlendPicks(on: Boolean) {
@@ -1446,7 +1630,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 internal fun animatedCoversByDefault(tv: Boolean): Boolean = !tv
 
 /**
- * What Siansa talks to besides the music server (Settings › Services, the owner, 13 Nov): each can be switched off
+ * What Siansa talks to besides the music server (Settings › Services): each can be switched off
  * there and is then left alone and shown nowhere. Last.fm and ListenBrainz keep their own switches
  * ([AppSettings.lastFmEnabled], [AppSettings.listenBrainzEnabled]); the rest go in [AppSettings.servicesOff].
  */
@@ -1490,8 +1674,7 @@ enum class Service(val id: String, val label: String, val gives: String) {
 }
 
 /**
- * What the app can ask Siansa Beats for, each switched on Connections under its card (the owner, 17 Nov: "toggles
- * for everything it should talk to Beats about"). Scrobbling and loudness are switched by their own settings, which
+ * What the app can ask Siansa Beats for, each switched on Connections under its card. Scrobbling and loudness are switched by their own settings, which
  * their pages show too; these are the rest, all on until switched off ([AppSettings.beatsOff]).
  */
 object BeatsUse {
@@ -1507,14 +1690,50 @@ object BeatsUse {
     const val MIXES = "mixes"
 }
 
-/** The carousel's three sizes on Home (the owner, 20 Nov): big sleeves, compact (three in view), or a small strip. */
-enum class CrateSize(val label: String) { BIG("Big"), COMPACT("Compact"), SMALL("Small") }
+/** How big a row's tiles are on Home. Compact was between the two, too near either to tell apart: it's read as small ([now]). */
+enum class CrateSize(val label: String) {
+    BIG("Big"), COMPACT("Compact"), SMALL("Small");
 
-/** [section]'s carousel size, as kept. */
+    val now: CrateSize get() = if (this == COMPACT) SMALL else this
+
+    companion object { val OFFERED = listOf(BIG, SMALL) }
+}
+
+/** [section]'s tiles' size, as kept. */
 fun AppSettings.carouselSize(section: HomeSection): CrateSize = when (section) {
     in homeCarouselSmall -> CrateSize.SMALL
     in homeCarouselCompact -> CrateSize.COMPACT
     else -> CrateSize.BIG
+}
+
+/** These settings with every row's card type, layout and size as Home has them now ([HomeCard]). */
+internal fun AppSettings.withCardTypesNow(): AppSettings {
+    val cards = HomeSection.entries.associateWith { HomeCard.of(homeLooks[it], homeVariants[it], carouselSize(it), HomeLook.cameAsCarousel(it)) }
+    return copy(
+        homeLooks = cards.mapNotNull { (section, card) -> card.look?.let { section to it } }.toMap(),
+        homeVariants = cards.mapNotNull { (section, card) -> card.variant?.let { section to it } }.toMap(),
+        homeCarouselCompact = emptySet(),
+        homeCarouselSmall = cards.filterValues { it.size == CrateSize.SMALL }.keys,
+    )
+}
+
+/** Whether a service that knows songs' moods is set up: what a card's Mood is read from. */
+val AppSettings.moodKnown: Boolean get() = audioMuseReady || beatsSoundReady
+
+/**
+ * [section]'s row as Home shows it: everything its cog sets, a choice never made as the row comes ([HomeLook.default]);
+ * [beats] while Siansa Beats fills it. Shortcuts counts its tiles in [AppSettings.homeShortcuts].
+ */
+fun AppSettings.homeRow(section: HomeSection, beats: Boolean = false): app.siansa.mix.CardRow {
+    val look = HomeLook.of(section, homeLooks[section], beats)
+    val grid = homeCoverGrids[section] ?: CoverGridSize.DEFAULT
+    val quick = section == HomeSection.QUICK
+    return app.siansa.mix.CardRow(
+        look, homeVariants[section], title = if (quick && look == HomeLook.GRID) shortcutsTitled else section !in homeUntitled, lines = section !in homeNoLines,
+        gridSize = if (quick) homeShortcuts else homeGridSizes[section] ?: HomeLook.GRID_MOST, columns = grid.columns, rows = grid.rows,
+        picture = homePictures[section] ?: PictureStyle.AUTO, names = cardNames(section), size = carouselSize(section),
+        most = homeMost[section] ?: HomeLook.mostOf(section),
+    ).withColour(homeRowColours[section])
 }
 
 /** Where [section]'s cards show their names: its own choice, a carousel's older "on the cover", or Auto. */

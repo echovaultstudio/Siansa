@@ -1,0 +1,77 @@
+name: A server won't connect or play
+description: Siansa can't sign in to your music server, or can't load or play from it
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Never post your server's address, user name, password or API key. Write `my-server` instead.
+  - type: dropdown
+    id: server
+    attributes:
+      label: Your music server
+      options: ["Navidrome", "Emby", "Jellyfin", "Another OpenSubsonic server"]
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: Server version
+      placeholder: "Navidrome 0.58.0"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Siansa version
+      description: Settings › About
+      placeholder: "1.10.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: reach
+    attributes:
+      label: How does the phone reach the server?
+      multiple: true
+      options:
+        - On the same Wi-Fi, by its local address
+        - Through a reverse proxy (Caddy, nginx, Traefik …)
+        - Through a VPN (Tailscale, WireGuard …)
+        - Through Cloudflare or another tunnel
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: stuck
+    attributes:
+      label: Where does it go wrong?
+      options:
+        - Signing in
+        - Loading the library
+        - Playing songs
+        - Covers or pictures
+        - Downloads
+        - Scrobbling or listening history
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you see?
+      description: The exact message Siansa shows helps most. Does the server's own web page work from the same phone?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: Settings › Help › Share logs. Paste the part around the problem, with your server's address replaced by `my-server`. Or use Settings › Help › Report a problem, which keeps the log private.
+      render: shell
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed my server's address, user name, passwords and keys from this report.
+          required: true

@@ -13,15 +13,11 @@ import app.siansa.data.PlaylistDetail
 import app.siansa.data.SearchResults
 import app.siansa.data.Song
 
-/**
- * The kinds of place your music can come from (issue #113), in the order the first-run picker lists them.
- * Only [ready] ones can be picked; the rest show as "Coming soon" until their own pull request adds them.
- */
-enum class SourceKind(val label: String, val detail: String, val ready: Boolean) {
-    OPENSUBSONIC("OpenSubsonic", "Navidrome, Gonic, Airsonic, Ampache and other Subsonic servers", ready = true),
-    JELLYFIN("Jellyfin", "Jellyfin Server 10.9 or later", ready = true),
-    EMBY("Emby", "Emby Server", ready = true),
-    LOCAL("Files on this phone", "Coming soon", ready = false),
+/** The kinds of music server your music can come from (issue #113), in the order the first-run picker lists them. */
+enum class SourceKind(val label: String, val detail: String) {
+    OPENSUBSONIC("OpenSubsonic", "Navidrome, Gonic, Airsonic, Ampache and other Subsonic servers"),
+    JELLYFIN("Jellyfin", "Jellyfin Server 10.9 or later"),
+    EMBY("Emby", "Emby Server"),
     ;
 
     /**
@@ -36,7 +32,7 @@ enum class SourceKind(val label: String, val detail: String, val ready: Boolean)
 
     companion object {
         /** The saved kind, or OpenSubsonic for anything unknown (and for everyone set up before #113). */
-        fun parse(name: String?): SourceKind = entries.firstOrNull { it.name == name && it.ready } ?: OPENSUBSONIC
+        fun parse(name: String?): SourceKind = entries.firstOrNull { it.name == name } ?: OPENSUBSONIC
     }
 }
 

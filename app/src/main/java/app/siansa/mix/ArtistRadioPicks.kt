@@ -53,7 +53,7 @@ object ArtistRadioPicks {
     const val SIMILAR_FROM = 3
 }
 
-/** Whose artists Home's Artist radios are (the owner, 26 Nov: "replace artists radios with ones beats suggest?"). */
+/** Whose artists Home's Artist radios are. */
 enum class ArtistsFrom(val id: String, val label: String) {
     MINE("mine", "Your listening"),
     BEATS("beats", "Siansa Beats"),

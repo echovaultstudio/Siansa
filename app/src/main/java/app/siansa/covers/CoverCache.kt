@@ -9,7 +9,7 @@ import coil3.network.NetworkResponse
 import coil3.request.Options
 
 /**
- * Where a cover is kept on the phone, said in one place (the owner, 11 Nov): every screen, the mini player, Now
+ * Where a cover is kept on the phone, said in one place: every screen, the mini player, Now
  * playing, the notification, the car and the colours taken from a cover use the same entries, so a cover fetched for
  * one shows in all of them.
  *
@@ -47,7 +47,7 @@ object CoverCache {
     val cleared: kotlinx.coroutines.flow.StateFlow<Map<String, Int>> get() = _cleared
 
     /**
-     * Drops everything kept of covers [ids] (the owner, 21 Nov: hold an album's cover to clear its pictures): on disk,
+     * Drops everything kept of covers [ids] (hold an album's cover to clear its pictures): on disk,
      * in memory at every size and shape (lists, shortcuts, the mini player, now playing, the notification), the server's
      * version of it and its animated original. Every place showing one fetches it fresh. Returns how many covers.
      */
@@ -97,6 +97,9 @@ class KeepRealCovers : CacheStrategy {
         networkResponse: NetworkResponse,
         options: Options,
     ): CacheStrategy.WriteResult {
+        // A failure is never kept: a cover the server doesn't have yet (Emby and Jellyfin answer 404) is asked for again
+        // next time, so one added later shows. Coil's own rule keeps a 404 since 3.5.
+        if (!keptOnDisk(networkResponse.code)) return CacheStrategy.WriteResult.DISABLED
         val headers = networkResponse.headers
         if (networkResponse.code in 200..299 && StandIns.isStandIn(networkRequest.url, headers["Cache-Control"], headers["ETag"])) {
             options.diskCacheKey?.let { key ->
@@ -112,6 +115,12 @@ class KeepRealCovers : CacheStrategy {
         return CacheStrategy.DEFAULT.write(cacheResponse, networkRequest, networkResponse, options)
     }
 }
+
+/**
+ * Whether an answer with this status may touch what's kept on disk: a picture (2xx), or "not changed" (304), which
+ * only confirms the picture already kept. Never a failure.
+ */
+internal fun keptOnDisk(code: Int): Boolean = code in 200..299 || code == 304
 
 /**
  * The server's version (`ETag`) of each kept cover whose id carries none (`al-<id>`, `ar-<id>`): what Sync all sends

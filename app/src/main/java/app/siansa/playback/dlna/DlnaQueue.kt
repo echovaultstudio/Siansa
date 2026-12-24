@@ -35,18 +35,26 @@ internal object DlnaQueue {
         return ka == kb
     }
 
+    /** Whether the device answered and said no, rather than not answering. */
+    fun refused(message: String?): Boolean = message != null && "refused:" in message
+
+    /** Whether a refusal is about what the device was given, not about the moment (701 Transition not available). */
+    fun refusedSong(message: String?): Boolean = refused(message) && " 701" !in message.orEmpty()
+
     /** True when a device's refusal means it can't take the next song ahead at all (not a passing hiccup). */
     fun nextRefused(message: String?): Boolean {
         val m = message ?: return false
         // 401 Invalid action, 602 Optional action not implemented; some just answer HTTP 500 without a fault.
-        return "refused" in m && (" 401" in m || " 602" in m || "HTTP 500" in m || "HTTP 501" in m || "HTTP 405" in m)
+        return refused(m) && (" 401" in m || " 602" in m || "HTTP 500" in m || "HTTP 501" in m || "HTTP 405" in m)
     }
 
     /**
      * How long to wait before asking the device again: often near a song's end, so a device that can't take the
-     * next song ahead still gets it within a fraction of a second.
+     * next song ahead still gets it within a fraction of a second, and on the way to another place in the song
+     * ([jumping]), so the seek bar moves on as soon as it's there.
      */
-    fun pollDelayMs(playing: Boolean, positionMs: Long, durationMs: Long): Long {
+    fun pollDelayMs(playing: Boolean, positionMs: Long, durationMs: Long, jumping: Boolean = false): Long {
+        if (jumping) return JUMP_POLL_MS
         if (!playing || durationMs <= 0) return POLL_MS
         return if (durationMs - positionMs <= NEAR_END_MS) NEAR_END_POLL_MS else POLL_MS
     }
@@ -66,6 +74,7 @@ internal object DlnaQueue {
 
     const val POLL_MS = 1_000L
     const val NEAR_END_POLL_MS = 250L
+    const val JUMP_POLL_MS = 500L
     const val NEAR_END_MS = 4_000L
 
     private val IGNORED = setOf("u", "t", "s", "p", "api_key", "c", "v", "f")

@@ -11,13 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import app.siansa.data.ListSort
 import app.siansa.data.Song
-import app.siansa.data.SongDates
-import app.siansa.data.isoMillis
+import app.siansa.data.SongFacts
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -78,12 +75,12 @@ object FastScroll {
      * What the handle says for a song in a list sorted by [sort] (beta testers #24): its letter, or the month it
      * was added or last played. Null for the list's own order, which the page labels itself.
      */
-    fun songLabel(sort: ListSort, song: Song, dates: SongDates?, heardAt: Long?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String? =
+    fun songLabel(sort: ListSort, song: Song, facts: SongFacts?, heardAt: Long?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String? =
         when (sort) {
             ListSort.TITLE -> AlphabetIndex.letterOf(song.title).toString()
             ListSort.ARTIST -> AlphabetIndex.letterOf(song.artist).toString()
-            ListSort.ADDED -> monthLabel(isoMillis(dates?.created) ?: 0L, "No date", now, zone)
-            ListSort.PLAYED -> monthLabel(listOfNotNull(isoMillis(dates?.played), heardAt).maxOrNull() ?: 0L, "Not played", now, zone)
+            ListSort.ADDED -> monthLabel(facts?.addedAt ?: 0L, "No date", now, zone)
+            ListSort.PLAYED -> monthLabel(maxOf(facts?.playedAt ?: 0L, heardAt ?: 0L), "Not played", now, zone)
             ListSort.DEFAULT -> null
         }
 
@@ -145,8 +142,8 @@ internal fun WhileScrolling(
     }
     androidx.compose.animation.AnimatedVisibility(
         visible = shown && allowed,
-        enter = androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.fadeOut(),
+        enter = Motion.showIn(),
+        exit = Motion.showOut(),
         modifier = modifier,
     ) { content { touching = it } }
 }
@@ -162,8 +159,8 @@ fun scrollsAtAll(canScrollBackward: Boolean, canScrollForward: Boolean): Boolean
 
 /**
  * A handle on the right of a long list: drag it, or touch anywhere along the bar, to move through the
- * whole list at once. While you hold it, a label next to your finger says where you are (a month, a play
- * count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
+ * whole list at once. While you hold it, the thumb sits under your finger and a label beside it says where you are
+ * (a month, a play count). Takes the same room as the A to Z bar, so the list doesn't move when the sort changes.
  */
 @Composable
 fun FastScrollBar(
@@ -173,30 +170,33 @@ fun FastScrollBar(
     modifier: Modifier = Modifier,
     onTouching: (Boolean) -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val scroll by rememberUpdatedState(onScroll)
     val touched by rememberUpdatedState(onTouching)
     val label by rememberUpdatedState(labelAt)
     var touchY by remember { mutableFloatStateOf(-1f) }
     var shown by remember { mutableStateOf<String?>(null) }
     var height by remember { mutableIntStateOf(0) }
+    val thumbPx = with(androidx.compose.ui.platform.LocalDensity.current) { THUMB_LENGTH.roundToPx() }
     val touching = touchY >= 0f
 
     fun touch(y: Float) {
         if (height <= 0) return
         touchY = y.coerceIn(0f, height.toFloat())
-        val f = touchY / height
+        // Where the thumb's middle is under the finger: the list goes to the place the thumb then shows.
+        val f = railFractionAt(touchY, height, thumbPx)
         val now = label(f)
         if (now != shown) {
             shown = now
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            buzz.tick()
         }
         scroll(f)
     }
 
     Rail(
-        fraction = if (touching) touchY / height.coerceAtLeast(1) else fraction,
+        fraction = if (touching) railFractionAt(touchY, height, thumbPx) else fraction,
         held = touching,
+        heldAt = { touchY.takeIf { it >= 0f } },
         bubble = shown,
         name = "Scroll quickly",
         tag = "fastScroll",

@@ -1,8 +1,7 @@
 package app.siansa.data
 
 /**
- * Songs already in a playlist (issue #1235; the owner, 18 Nov: "a number red circled 1 or how many times that track
- * exist in the playlist beside the playlist name"). Navidrome, Emby and Jellyfin all list a playlist's entries by the
+ * Songs already in a playlist (issue #1235). Navidrome, Emby and Jellyfin all list a playlist's entries by the
  * song's own id, the id the song is added by, so one count works on all three; a phone playlist keeps the songs.
  */
 object PlaylistDuplicates {

@@ -36,13 +36,14 @@ server IPs, headers and how it answered. It's off unless you turn it on, as the 
 
 ## Report a problem
 
-**Settings › Help › Report a problem** is the quickest way to tell us something's wrong:
+**Settings › Help › Report or suggest** is the quickest way to tell us something's wrong:
 
-1. Turn on **Debug logs** (in Help, or on the report page).
-2. **Make the problem happen a few times**, so the log shows it more than once.
-3. Say **what happened** and **what you expected**, tick **I made the problem happen a few times**, and **Send report**.
+1. Pick **Bug**.
+2. Turn on **Debug logs** (in Help, or on the report page).
+3. **Make the problem happen a few times**, so the log shows it more than once.
+4. Say **what happened** and **what you expected**, turn on **I made the problem happen a few times**, and **Send report**.
 
-The log always goes with a report: the report can't be sent while debug logs are off or the log is empty.
+The log always goes with a bug report: it can't be sent while debug logs are off or the log is empty.
 
 What happens next:
 
@@ -55,7 +56,16 @@ What happens next:
 
 Before you send, try to make the problem happen once more with the log on, so the log shows it.
 
+## Suggest something
+
+The same page takes a **Feature request** (what you'd like, and why it would help) and **Feedback** (anything you want to
+tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
+Android version, and the kind of music server you use. They become an issue in the same public repository.
+
 ## Backups
 
-Backups (**Settings › Backup**) are files you save and keep yourself. They never hold passwords, tokens or API
-keys, so after restoring on a new phone you sign in to your servers again.
+A backup file (**Settings › Backup**) is yours to save and keep. It never holds passwords, tokens or API keys, so after
+restoring on a new phone you sign in to your servers again.
+
+A backup to Siansa Beats, if you turn it on, holds those too. It is locked on the phone with your backup password before
+it goes to your own server, so Siansa Beats can't read it. See [Settings › Backup](settings.md#backup).

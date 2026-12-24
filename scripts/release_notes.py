@@ -28,6 +28,8 @@ import subprocess
 import sys
 
 ORDER = ["Fixed", "Added", "Changed"]
+# Before them, in a release that has them: a few lines picked out of everything below.
+FIRST = ["Highlights"]
 FRAGMENTS = "changelog.d"
 
 
@@ -102,8 +104,10 @@ def combine(files):
                 continue
             if line.strip():
                 groups.setdefault(current, []).append(line.rstrip())
-    out = []
-    for name in ORDER + sorted(k for k in groups if k not in ORDER):
+    # A release's own words first: what stands under "### Intro" opens the section with no heading of its own, then
+    # its Highlights; the rest follows as always.
+    out = [*groups.pop("Intro", []), ""] if groups.get("Intro") else []
+    for name in FIRST + ORDER + sorted(k for k in groups if k not in FIRST + ORDER):
         if groups.get(name):
             out += [f"### {name}", *groups[name], ""]
     return "\n".join(out).strip() + "\n"

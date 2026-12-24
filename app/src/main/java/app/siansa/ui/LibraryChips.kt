@@ -2,7 +2,7 @@ package app.siansa.ui
 
 /**
  * Your Library's chips (issue #497): in the order they were last opened, with a sort kept for each. Names are the
- * chips' own ([Kind] names in YourLibrary.kt), so this is tested without the screen.
+ * chips' own ([LibraryKind] names in YourLibrary.kt), so this is tested without the screen.
  */
 internal object LibraryChips {
     /** The order before any chip has been opened. */
@@ -12,7 +12,7 @@ internal object LibraryChips {
     fun sortKey(chip: String?): String = chip ?: "ALL"
 
     /**
-     * The key list-or-grid is kept under for the view shown (the owner, 0.52.0-dev: each view its own, kept until
+     * The key list-or-grid is kept under for the view shown (each view its own, kept until
      * changed): a chip's name, under Music also the part shown (Albums, Artists, Songs), or "ALL" with no chip.
      */
     fun viewKey(chip: String?, part: String? = null): String = "library:" + (chip ?: "ALL") + (part?.let { ":$it" } ?: "")

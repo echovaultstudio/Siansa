@@ -8,7 +8,7 @@ Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICEN
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
-<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Theme</b></sub></p>
+<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design lab › Colours</b></sub></p>
 
 > ⭐ **Like Siansa? Give it a star.** Navidrome lists open-source apps on its website once they have 15 stars on
 > GitHub, so every star helps more people find Siansa. It takes one click, at the top of this page. Thank you!
@@ -138,7 +138,7 @@ rounded bar over the page, with the mini player just above it and the page showi
 ## Contributing and reporting
 
 Bug reports and feature requests go in this repository's [issues](https://github.com/echovaultstudio/Siansa/issues),
-or **Settings › Help › Report a problem** in the app, which sends the log along. Pull requests are welcome: how the
+or **Settings › Help › Report or suggest** in the app: a bug (the log goes along), a feature request or feedback. Pull requests are welcome: how the
 app is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence

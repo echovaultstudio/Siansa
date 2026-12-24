@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * The file type of each song ("flac", "m4a"…) for casting (issue #114). The library keeps no file types, so songs
  * played from it reached the TV without one, and "Lossless" sent every one of them as MP3: an ALAC album went as MP3
- * instead of FLAC (0.52.0-dev, the owner's log: "0 as their original file, 0 converted to FLAC"). Types are kept
+ * instead of FLAC (0.52.0-dev. Types are kept
  * here as songs with one pass through the app, and asked from the server for the songs about to be cast: one
  * getAlbum per album, else one getSong per song.
  */

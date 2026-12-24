@@ -32,7 +32,6 @@ import app.siansa.net.SongTags
 import app.siansa.net.channelsLabel
 import app.siansa.net.formatFileSize
 import app.siansa.net.formatSampleRate
-import app.siansa.net.skipCount
 
 fun NavController.openSongDetails(songId: String) = navigate("song/${Uri.encode(songId)}/details")
 
@@ -46,7 +45,7 @@ fun SongDetailsScreen(nav: NavController, songId: String) {
         AppLog.i("Details", "Song details for $songId")
         val details = graph.source.songDetails(songId)
         val song = graph.library.songs(listOf(songId)).firstOrNull() ?: graph.source.song(songId)
-        SongDetailsPage(song, details, skipCount(graph.history.all(), songId))
+        SongDetailsPage(song, details, graph.history.of(songId).skips)
     }
 
     Screen("Song details", nav) { padding ->

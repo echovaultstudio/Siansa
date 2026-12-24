@@ -70,7 +70,7 @@ class DlnaFormatsTest {
 
     @Test fun devicesThatListOpusGetOpusOthersMp3() {
         // The JBL Bar 800's own list (from its UPnP protocol info, issue #114): Ogg, but no sound from Opus in it
-        // (the owner, 21 Nov), so it gets MP3.
+        //, so it gets MP3.
         val jbl = setOf("audio/aac", "audio/ac3", "audio/ape", "audio/flac", "audio/m4a", "audio/mp3", "audio/mpeg", "audio/ogg",
             "audio/vnd.dlna.adts", "audio/wav", "audio/wma", "audio/x-ape", "audio/x-ms-wma", "audio/x-wav")
         assertFalse(DlnaFormats.takesOpus(jbl))

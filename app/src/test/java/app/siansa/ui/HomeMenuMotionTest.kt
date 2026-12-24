@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * How Home's menu comes into the top row (the owner, 12 Nov): one spring, the chips shrinking away and the pills growing in
+ * How Home's menu comes into the top row: one spring, the chips shrinking away and the pills growing in
  * one after another, nothing taller than the chips.
  */
 class HomeMenuMotionTest {
@@ -36,8 +36,8 @@ class HomeMenuMotionTest {
     }
 
     @Test fun theSpringIsSoftAndQuick() {
-        // Softer than the DJ bar's (800), with a little give: about 0.4 s to settle.
-        assertTrue(MENU_SPRING_STIFFNESS in 200f..500f)
-        assertTrue(MENU_SPRING_DAMPING in 0.7f..0.95f)
+        // The kit's gentle spring: soft, with a little give, about 0.4 s to settle.
+        assertTrue(Motion.gentle<Float>().stiffness in 200f..500f)
+        assertTrue(Motion.gentle<Float>().dampingRatio in 0.7f..0.95f)
     }
 }

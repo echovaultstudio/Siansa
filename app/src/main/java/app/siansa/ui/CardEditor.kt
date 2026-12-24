@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.data.moodKnown
 import app.siansa.net.wordsReady
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Radio
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,9 +26,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -74,10 +72,10 @@ import kotlinx.coroutines.launch
 fun CardEditorScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
-    // "radio:<page>": a new card of that favourite radio, from the radio's page (the owner, 10 Nov).
+    // "radio:<page>": a new card of that favourite radio, from the radio's page.
     val fromRadio = id.removePrefix("radio:").takeIf { id.startsWith("radio:") }?.let { android.net.Uri.decode(it) }
     // "notice": a new notice of your own (issue #1234), the pills at the top of Home.
-    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card (the owner, 30 Nov).
+    // "beats": a new card of Siansa Beats' mixes, from Arrange Home's Create a card.
     val isNew = id == "new" || id == "notice" || id == "beats" || fromRadio != null
     var card by remember {
         mutableStateOf<PinnedCard?>(
@@ -106,8 +104,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
         if (problem != null) return
         scope.launch {
             if (isNew) graph.pinnedCards.add(done) else graph.pinnedCards.update(done)
-            // A new card is a row of its own, first on Home (the owner, 1 Dec: "I created a card few times but it doesn't
-            // actually show").
+            // A new card is a row of its own, first on Home.
             if (isNew && !done.notice) {
                 val s = graph.settings.current
                 val others = graph.pinnedCards.all().filter { !it.notice && it.id != done.id }.map { it.id }
@@ -144,13 +141,13 @@ fun CardEditorScreen(nav: NavController, id: String) {
             OutlinedTextField(c.title, { change(c.copy(title = it)) }, singleLine = true,
                 label = { Text(if (c.notice && c.noticeCount) "Words after the number" else if (c.notice) "Name" else "Name on Home") },
                 placeholder = { if (c.notice) Text("new releases") },
-                modifier = Modifier.fillMaxWidth().testTag("pinnedTitle"))
+                modifier = Modifier.fillMaxWidth().testTag("pinnedTitle"), shape = FieldShape.Line)
             if (c.notice) Hint(if (c.noticeCount) "The pill says how many songs or albums the rules find, then these words: \"12 new releases\". It shows while it finds any, and a tap opens them."
                 else "The pill shows only these words: \"New releases\". It shows while the rules find any, and a tap opens them.")
-            // Only the words, without the number (the owner, 18 Nov).
+            // Only the words, without the number.
             if (c.notice) SwitchRow("Show the number", "Off: only the words show on the pill", c.noticeCount, tag = "noticeCount") { change(c.copy(noticeCount = it)) }
             if (c.notice) {
-                // Its icon on the pill (the owner, 18 Nov): Auto is an album for albums and a note for songs.
+                // Its icon on the pill: Auto is an album for albums and a note for songs.
                 EditorHeading("Icon")
                 NoticeIconPicker(c.noticeIcon) { change(c.copy(noticeIcon = it)) }
                 // Its colour (issue #1733): Auto is the colour that suits the icon, a heart red, a star gold.
@@ -166,12 +163,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
             // A notice counts songs or albums from the library: not books, a sound or a radio.
             ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
                 // Albums come from the library, and only by rules that albums have. Books and episodes come from
-                // Audiobookshelf, without rules, as Cover rows (issue #782).
+                // Audiobookshelf, without rules (issue #782).
                 change(
                     c.copy(
                         contents = contents,
                         source = if (contents != CardContents.SONGS) CardSource.LIBRARY else c.source,
                         rules = if (contents.fromBooks) emptyList() else c.rules.filter { if (contents == CardContents.ALBUMS) it.field.albums else it.field.songs },
+                        // Another kind of thing comes in its own look: books and episodes as a List, whose lines say how far you are.
+                        row = if (contents.fromBooks != c.contents.fromBooks) null else c.row,
                         look = when {
                             contents.fromBooks -> CardLook.COVER_ROWS
                             c.contents.fromBooks -> CardLook.TILES
@@ -202,12 +201,12 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     change(c.copy(size = v.toIntOrNull()?.coerceIn(0, MAX_SIZE) ?: 0))
                 }
             } else if (c.source == CardSource.RADIO && c.contents == CardContents.SONGS) {
-                // One of the radios hearted on their page (the owner, 10 Nov).
+                // One of the radios hearted on their page.
                 val radios by graph.favouriteRadios.all.collectAsStateWithLifecycle()
                 if (radios.isEmpty()) Hint("No favourite radios yet: tap the heart on a radio's page first.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     radios.forEach { r ->
-                        FilterChip(
+                        SiansaChip(
                             selected = c.radio == r.route,
                             onClick = { change(c.copy(radio = r.route, radioTitle = r.title, title = c.title.ifBlank { r.title })) },
                             label = { Text(r.title) },
@@ -220,7 +219,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     change(c.copy(size = v.toIntOrNull()?.coerceIn(0, PinnedCard.SIZE) ?: 0))
                 }
             } else if (c.source == CardSource.BEATS && c.contents == CardContents.SONGS) {
-                // Which of Siansa Beats' mixes, each on or off (the owner, 26 Nov).
+                // Which of Siansa Beats' mixes, each on or off.
                 val beatsOn by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
                 if (!beatsOn || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) Hint("Needs Siansa Beats making Home's mixes, set up in Settings › Services.")
                 EditorHeading("Mixes")
@@ -231,13 +230,13 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 }
             } else if (c.source == CardSource.SOUND && c.contents == CardContents.SONGS) {
                 if (!audioMuseReady) Hint("Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services.")
-                OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"))
+                OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"), shape = FieldShape.Block)
             } else {
                 EditorHeading("Rules")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text("Keep ${c.contents.label.lowercase()} that match", style = TextStyles.Detail)
-                    FilterChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
-                    FilterChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
+                    SiansaChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
+                    SiansaChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
                 }
                 if (c.rules.isEmpty()) Hint("No rules yet. Add one: a genre, a record label, years, an artist…")
                 c.rules.forEachIndexed { i, rule ->
@@ -267,11 +266,11 @@ fun CardEditorScreen(nav: NavController, id: String) {
             }
 
             if (!c.notice) {
-                // Its look on Home: the sheet every row has (the owner, 1 Dec), in place of the chips that were here.
+                // Its look on Home: the sheet every row has, in place of the chips that were here.
                 EditorHeading("On Home")
                 val r = c.homeRow
-                ValueLine("Look", rowSummary(r.look, r.variant ?: app.siansa.data.LookVariant.of(r.look).firstOrNull(), r.picture), false, "cardLookLine") { looking = true }
-                if (looking) CardRowSheet(c, graph.settings.current.homeCardLook, onChange = { change(it) }, onDismiss = { looking = false })
+                ValueLine("Look", rowSummary(r.look, r.picture), false, "cardLookLine") { looking = true }
+                if (looking) CardRowSheet(c, graph.settings.current.homeColour, onChange = { change(it) }, onDismiss = { looking = false }, moodKnown = graph.settings.current.moodKnown)
             }
 
             problem?.let { ErrorText(it, Modifier.testTag("cardProblem")) }
@@ -289,7 +288,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
     }
 }
 
-/** A part of the page, as a row's sheet has them (the owner, 1 Dec: the same design). */
+/** A part of the page, as a row's sheet has them (the same design). */
 @Composable
 private fun EditorHeading(text: String) = SheetPart(text)
 
@@ -298,10 +297,10 @@ private fun EditorHeading(text: String) = SheetPart(text)
 @Composable
 internal fun NoticeIconPicker(chosen: String, onPick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        FilterChip(selected = chosen.isBlank() || NoticeIcons.of(chosen) == null, onClick = { onPick("") }, label = { Text("Auto") },
+        SiansaChip(selected = chosen.isBlank() || NoticeIcons.of(chosen) == null, onClick = { onPick("") }, label = { Text("Auto") },
             modifier = Modifier.testTag("noticeIcon-auto"))
         NoticeIcons.all.forEach { (key, icon, name) ->
-            FilterChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(IconSize.Normal)) },
+            SiansaChip(selected = chosen == key, onClick = { onPick(key) }, label = { Icon(icon, name, Modifier.size(IconSize.Normal)) },
                 modifier = Modifier.testTag("noticeIcon-$key"))
         }
     }
@@ -311,7 +310,7 @@ internal fun NoticeIconPicker(chosen: String, onPick: (String) -> Unit) {
 private fun <T> ChipRow(items: List<T>, selected: T, label: (T) -> String, tag: String, onPick: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         items.forEach { item ->
-            FilterChip(selected = item == selected, onClick = { onPick(item) }, label = { Text(label(item)) }, modifier = Modifier.testTag("$tag-$item"))
+            SiansaChip(selected = item == selected, onClick = { onPick(item) }, label = { Text(label(item)) }, modifier = Modifier.testTag("$tag-$item"))
         }
     }
 }
@@ -326,6 +325,7 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier,
+        shape = FieldShape.Line,
     )
 }
 
@@ -336,7 +336,7 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (CardRule) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(Corner.Card), modifier = modifier.fillMaxWidth()) {
+    Surface(color = glassBoxFill, shape = glassCardShape, modifier = modifier.fillMaxWidth().glassBoxEdge(glassCardShape)) {
         Column(Modifier.padding(start = Space.Medium, end = Space.Tight, top = Space.Medium, bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(rule.field.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("ruleName"))
@@ -349,7 +349,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
             Column(Modifier.padding(end = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     RuleOp.forKind(rule.field.kind).forEach { op ->
-                        FilterChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
+                        SiansaChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
                     }
                 }
                 when (rule.field.kind) {
@@ -357,13 +357,13 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                     RuleKind.TEXT -> {
                         OutlinedTextField(rule.value, { onChange(rule.copy(value = it)) }, singleLine = true, label = { Text(rule.field.label) },
                             supportingText = { Text("Several? Separate them with commas: any of them counts.") },
-                            modifier = Modifier.fillMaxWidth().testTag("ruleValue"))
+                            modifier = Modifier.fillMaxWidth().testTag("ruleValue"), shape = FieldShape.Line)
                         if (suggestions.isNotEmpty()) {
                             val chosen = rule.value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                             FlowRow(Modifier.heightIn(max = 136.dp), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 suggestions.take(24).forEach { s ->
                                     val on = chosen.any { it.equals(s, ignoreCase = true) }
-                                    FilterChip(selected = on, onClick = {
+                                    SiansaChip(selected = on, onClick = {
                                         val next = if (on) chosen.filterNot { it.equals(s, ignoreCase = true) } else chosen + s
                                         onChange(rule.copy(value = next.joinToString(", ")))
                                     }, label = { Text(s) })
@@ -383,7 +383,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                         if (rule.field == RuleField.YEAR) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 listOf(1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                    FilterChip(selected = rule.op == RuleOp.BETWEEN && rule.value == "$d" && rule.value2 == "${d + 9}",
+                                    SiansaChip(selected = rule.op == RuleOp.BETWEEN && rule.value == "$d" && rule.value2 == "${d + 9}",
                                         onClick = { onChange(rule.copy(op = RuleOp.BETWEEN, value = "$d", value2 = "${d + 9}")) },
                                         label = { Text("${d % 100}s".padStart(3, '0')) })
                                 }
@@ -394,7 +394,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                         NumberField("Days", rule.value, Modifier.fillMaxWidth().testTag("ruleValue"), "days") { onChange(rule.copy(value = it)) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                             listOf(7 to "A week", 30 to "A month", 90 to "3 months", 365 to "A year").forEach { (days, name) ->
-                                FilterChip(selected = rule.value == "$days", onClick = { onChange(rule.copy(value = "$days")) }, label = { Text(name) })
+                                SiansaChip(selected = rule.value == "$days", onClick = { onChange(rule.copy(value = "$days")) }, label = { Text(name) })
                             }
                         }
                     }
@@ -420,7 +420,7 @@ private fun RuleFieldDialog(contents: CardContents, onDismiss: () -> Unit, onPic
                     Text(heading, style = TextStyles.Detail.medium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         list.forEach { field ->
-                            FilterChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
+                            SiansaChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
                         }
                     }
                 }
@@ -436,19 +436,3 @@ private val SONG_OWN = setOf(RuleField.TITLE, RuleField.ARTIST, RuleField.GENRE,
 
 /** Release types as the servers tag them, to tap. */
 private val RELEASE_TYPES = listOf("Album", "EP", "Single", "Compilation", "Live", "Soundtrack", "Remix", "DJ-mix")
-
-/** A look's name for what the card lists: an album card's tiles are albums. */
-internal fun lookLabel(look: CardLook, contents: CardContents): String = when {
-    contents == CardContents.ALBUMS && look == CardLook.TILES -> "Album tiles"
-    contents == CardContents.ALBUMS && look == CardLook.LIST -> "Album list"
-    else -> look.label
-}
-
-internal fun lookHint(look: CardLook, contents: CardContents): String = when {
-    contents == CardContents.ALBUMS && look == CardLook.TILES -> "A row of the albums, to swipe through"
-    contents == CardContents.ALBUMS && look == CardLook.LIST -> "The first five albums listed, the rest a tap away"
-    contents == CardContents.ALBUMS && look == CardLook.BUTTON -> "A slim card that plays the albums in turn when tapped"
-    look == CardLook.COVER_ROWS && contents.fromBooks -> "Covers with the author or podcast, the title and how long beside them; tap a cover to carry on"
-    look == CardLook.COVER_ROWS && contents == CardContents.ALBUMS -> "Album covers with the artist, the album and its songs beside them, three to a column"
-    else -> look.hint
-}

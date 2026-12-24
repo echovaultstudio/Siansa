@@ -108,4 +108,17 @@ class UserFilesTest {
         assertTrue(BackupRules.includesFile("history__u2.json"))
         assertFalse(BackupRules.includesFile("pending_scrobbles__u2.json"))
     }
+
+    @Test fun removingAServerGoesToTheNextOne() {
+        assertEquals(1, UserFiles.nextAfterRemoving(listOf(0, 1, 2), 0))
+        assertEquals(0, UserFiles.nextAfterRemoving(listOf(0, 1, 2), 1))
+        assertNull(UserFiles.nextAfterRemoving(listOf(0), 0))  // the only one: a new, empty user takes over
+    }
+
+    @Test fun removingAServerSaysWhatHappensNext() {
+        val other = app.siansa.ui.removeWords(inUse = false, next = "kids")
+        assertFalse(other.contains("restarts"))
+        assertTrue(app.siansa.ui.removeWords(inUse = true, next = "kids").endsWith("Siansa restarts with kids."))
+        assertTrue(app.siansa.ui.removeWords(inUse = true, next = null).contains("asks for a server to connect"))
+    }
 }

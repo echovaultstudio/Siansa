@@ -12,23 +12,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Cover rows (issue #782): who it's by, what it is and how long, beside its cover. */
+/** A list's lines (issue #782): who it's by, what it is and how long, beside its cover. */
 class CoverRowsTest {
     private val book = Book(id = "b1", title = "Project Hail Mary", authors = listOf("Andy Weir"), durationSec = 16 * 3600 + 10 * 60)
     private val podcast = Book(id = "p1", title = "Rocket Hour", podcast = true)
     private val episode = Episode("e1", "p1", "Exploring the Dopamine Chamber", null, 2000L, 58 * 60, null, "479")
-
-    @Test fun theDotsMarkTheColumnMostInView() {
-        // Two columns of 860 px in a 1000 px row, 40 px at its edges and 30 between (the video in issue #800).
-        assertEquals(0, CoverRows.columnInView(listOf(0 to (40 to 860), 1 to (930 to 860)), 0, 1000))
-        // Swiped to the end: the last column can't reach the left edge, but it is the one in view.
-        assertEquals(1, CoverRows.columnInView(listOf(0 to (-790 to 860), 1 to (100 to 860)), 0, 1000))
-        // Halfway, the one past the middle; on a tie, the earlier.
-        assertEquals(1, CoverRows.columnInView(listOf(0 to (-500 to 860), 1 to (390 to 860)), 0, 1000))
-        assertEquals(0, CoverRows.columnInView(listOf(0 to (-360 to 860), 1 to (500 to 860)), 0, 1000))
-        assertEquals(2, CoverRows.columnInView(listOf(1 to (-800 to 860), 2 to (90 to 860), 3 to (980 to 860)), 0, 1000))
-        assertEquals(0, CoverRows.columnInView(emptyList(), 0, 1000))
-    }
 
     @Test fun anAlbumSaysItsArtistSongsAndYear() {
         val row = CoverRows.album(Album(id = "a1", name = "Romance", artist = "Fontaines D.C.", songCount = 11, year = 2024))
@@ -61,11 +49,6 @@ class CoverRowsTest {
         assertEquals("Ep. 479 · Exploring the Dopamine Chamber", row.title)
         assertEquals("58 min · new", row.meta)
         assertEquals("Live from New York", CoverRows.episodeTitle(episode.copy(title = "Live from New York", number = " ")))
-    }
-
-    @Test fun rowsComeInColumnsOfThree() {
-        val rows = (1..7).map { CoverRows.song(Song(id = "s$it", title = "Song $it")) }
-        assertEquals(listOf(3, 3, 1), CoverRows.columns(rows).map { it.size })
     }
 
     @Test fun keepListeningPutsTheMostRecentFirst() {
@@ -135,5 +118,20 @@ class CoverRowsTest {
         assertFalse(bookCardKeptForTheDay(CardContents.EPISODES, whole = false, empty = false))  // a podcast failed
         assertFalse(bookCardKeptForTheDay(CardContents.BOOKS, whole = true, empty = true))  // nothing came back
         assertFalse(bookCardKeptForTheDay(CardContents.LISTENING, whole = true, empty = false))  // follows what you play
+    }
+
+    /** A list's panes are shared out: no pane is left with one line beside a full one. */
+    @Test fun aListsPanesAreEven() {
+        fun sizes(n: Int) = CoverRows.panes((1..n).toList()).map { it.size }
+        assertEquals(emptyList<Int>(), sizes(0))
+        assertEquals(listOf(1), sizes(1))
+        assertEquals(listOf(4), sizes(4))
+        assertEquals(listOf(3, 2), sizes(5))
+        assertEquals(listOf(4, 3), sizes(7))
+        assertEquals(listOf(3, 3, 3), sizes(9))
+        for (n in 1..40) {
+            assertEquals("$n in order", (1..n).toList(), CoverRows.panes((1..n).toList()).flatten())
+            assertTrue("$n: ${sizes(n)}", sizes(n).max() <= CoverRows.PER_COLUMN && sizes(n).max() - sizes(n).min() <= 1)
+        }
     }
 }

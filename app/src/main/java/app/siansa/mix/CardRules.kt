@@ -1,8 +1,9 @@
 package app.siansa.mix
 
 import app.siansa.data.Album
-import app.siansa.data.PlayEvent
+import app.siansa.data.SongPlayed
 import app.siansa.data.Song
+import app.siansa.data.db.SongPlaysRow
 import app.siansa.data.normalizeKey
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -146,17 +147,27 @@ data class ServerPlays(val count: Long, val playedDay: Long?) {
     }
 }
 
+/** Each song's plays on the server: as the library has them, and as [noted] while playing (On repeat), whichever is newer. */
+fun serverPlays(library: List<SongPlaysRow>, noted: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, ServerPlays> {
+    val out = HashMap(noted)
+    library.forEach { row ->
+        val day = row.playedAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
+        val seen = noted[row.id]
+        out[row.id] = ServerPlays(maxOf(row.plays, seen?.count ?: 0), listOfNotNull(day, seen?.playedDay).maxOrNull())
+    }
+    return out
+}
+
 /**
- * Each song's [PlayStats], from this phone's [history] and the server's counts as Siansa last saw them ([server]).
+ * Each song's [PlayStats], from the play [history] and the server's counts as Siansa last saw them ([server]).
  */
-fun playStats(history: List<PlayEvent>, server: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, PlayStats> {
+fun playStats(history: Map<String, SongPlayed>, server: Map<String, ServerPlays>, zone: ZoneId = ZoneId.systemDefault()): Map<String, PlayStats> {
     val out = HashMap<String, PlayStats>()
-    history.groupBy { it.id }.forEach { (id, events) ->
-        val heard = events.filter { !it.skipped }
+    history.forEach { (id, song) ->
         out[id] = PlayStats(
-            plays = heard.size.toLong(),
-            skips = events.size - heard.size,
-            lastPlayed = heard.maxOfOrNull { it.at }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() },
+            plays = song.plays.toLong(),
+            skips = song.skips,
+            lastPlayed = song.heardAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() },
         )
     }
     server.forEach { (id, plays) ->

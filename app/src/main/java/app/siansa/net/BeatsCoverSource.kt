@@ -1,7 +1,7 @@
 package app.siansa.net
 
 /**
- * A Siansa Beats mix's own cover (Siansa Beats 0.85; the owner, 7 Dec: "allow Siansa Dev to show the new AI images"):
+ * A Siansa Beats mix's own cover (Siansa Beats 0.85):
  * a picture Siansa Beats draws for the mix, from a design its AI service made or one it made itself.
  *
  * A mix says where its cover is as a path at Siansa Beats ("api/mixes/cover/<key>?user=&v="). Here that's a cover id
@@ -18,21 +18,42 @@ object BeatsCovers {
 
     fun handles(id: String?): Boolean = id != null && id.startsWith(PREFIX)
 
-    /** The cover id for a mix's [path], or null when it isn't a mix's cover at Siansa Beats (an older one says none). */
-    fun idOf(path: String?): String? {
-        val clean = path?.trim()?.removePrefix("/") ?: return null
-        if (!clean.startsWith(PATH) || clean.length == PATH.length || ".." in clean || "://" in clean) return null
-        return PREFIX + clean
-    }
+    /** After a cover's path in its id: Siansa Beats 1.4 or newer drew it, and the app may write the mix's name on it or not. */
+    private const val NAMED = "#named"
+    private const val DRAWN = "#drawn"
 
     /**
-     * Where the picture of [id] is at Siansa Beats' [base], [size] pixels a side or the next size up. Without the
-     * mix's name on it (`name=0`, Siansa Beats 0.86.1): a card here puts its name where its row's look says.
+     * The cover id for a mix's [path], or null when it isn't a mix's cover at Siansa Beats (an older one says none).
+     * [named]: whether the mix's name goes on it (its `cover_named`, 1.4); null from an older one, whose covers are only
+     * ever shown as they are. The others are asked for as their pictures alone (`colour=none`, 1.4.3; one before that
+     * answers with its own colour in them), as the card they're on is painted here.
+     */
+    fun idOf(path: String?, named: Boolean? = null): String? {
+        val clean = path?.trim()?.removePrefix("/") ?: return null
+        if (!clean.startsWith(PATH) || clean.length == PATH.length || ".." in clean || "://" in clean || '#' in clean) return null
+        return PREFIX + if (named == null) clean else clean.with("colour=none") + if (named) NAMED else DRAWN
+    }
+
+    /** This path with [more] asked. */
+    private fun String.with(more: String): String = this + (if ('?' in this) "&" else "?") + more
+
+    /** Whether the mix's name goes on the cover [id], in Siansa Beats' large letters. */
+    fun canName(id: String?): Boolean = handles(id) && id!!.endsWith(NAMED)
+
+    /**
+     * The id of the same cover for a picture shown small: one album, not several. An older Siansa Beats' cover stays as
+     * it is. Its colour and the mix's name are the app's own to paint, so neither is ever asked for.
+     */
+    fun tiny(id: String): String = if ('#' !in id) id else id.substringBefore('#').with("tiny=1")
+
+    /**
+     * Where the picture of [id] is at Siansa Beats' [base], [size] pixels a side or the next size up, without the mix's
+     * name on it (`name=0`, Siansa Beats 0.86.1).
      */
     fun url(base: String, id: String, size: Int?): String {
-        val path = id.removePrefix(PREFIX)
+        val path = id.removePrefix(PREFIX).substringBefore('#')
         val px = SIZES.firstOrNull { it >= (size ?: 300) } ?: SIZES.last()
-        return base.trimEnd('/') + "/" + path + (if ('?' in path) "&" else "?") + "size=$px&name=0"
+        return base.trimEnd('/') + "/" + path.with("size=$px&name=0")
     }
 
     /** Whether [url] is a mix's cover at Siansa Beats' [base]: the one picture request that carries the app's key. */

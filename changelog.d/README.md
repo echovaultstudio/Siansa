@@ -21,3 +21,6 @@ merged to main, CI raises the version by the size of the change:
 It then adds a new section to the top of `CHANGELOG.md` from every
 note waiting here, publishes the release with it, and removes the notes. Pull requests never conflict
 over the changelog or the version this way.
+
+A big release can open with words of its own: in one note, lines under `### Intro` come first in the release's
+section, with no heading, and `### Highlights` follows them, before Fixed, Added and Changed.

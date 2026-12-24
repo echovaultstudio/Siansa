@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
@@ -237,7 +238,7 @@ internal fun CastSheet(onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Page)) {
-            // The title and one line under it, as the Sources sheet (the owner, 12 Nov).
+            // The title and one line under it, as the Sources sheet.
             Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Small)) {
                 Text("Play on", style = TextStyles.Title, fontWeight = FontWeight.Bold)
                 Text("Where the music comes out", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -335,16 +336,16 @@ internal fun ChromecastSettingsContent() {
     }
 }
 
-/** One choice of a setting: a radio button, its name and a line on what it does. */
+/** One choice of a setting: the pick mark, its name and a line on what it does. */
 @Composable
 private fun SettingChoice(label: String, detail: String, selected: Boolean, tag: String, onPick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece))
-            .clickable(onClick = onPick).testTag(tag),
+            .selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onPick).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        RadioButton(selected = selected, onClick = onPick)
+        PickMark(selected, roomy = true)
         Column(Modifier.weight(1f)) {
             Text(label, style = TextStyles.Body)
             Text(
@@ -405,7 +406,7 @@ internal fun DlnaSettingsContent(device: DlnaDevice) {
 @Composable
 internal fun TargetRow(icon: ImageVector, name: String, detail: String?, selected: Boolean, onSettings: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        // A row as the Sources sheet's (the owner, 12 Nov): a round mark with the icon, the name and its line, the tick
+        // A row as the Sources sheet's: a round mark with the icon, the name and its line, the tick
         // or the cog at the right. The cog's touch area brings its own room on the right, so it lines up with the tick.
         Modifier.fillMaxWidth().clickable(onClick = onClick)
             .padding(start = Space.Page, end = if (onSettings != null) Space.Small else Space.Page, top = Space.Medium, bottom = Space.Medium),

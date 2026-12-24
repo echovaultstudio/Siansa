@@ -45,6 +45,13 @@ class DlnaQueueTest {
         assertFalse(DlnaQueue.nextRefused("timeout"))
         assertFalse(DlnaQueue.nextRefused("SetNextAVTransportURI refused: 701 Transition not allowed"))
         assertFalse(DlnaQueue.nextRefused(null))
+        assertTrue(DlnaQueue.refused("SetAVTransportURI refused: 716 Resource not found"))
+        assertFalse("no answer isn't a no", DlnaQueue.refused("timeout"))
+        assertFalse(DlnaQueue.refused("Connection refused"))
+        assertFalse(DlnaQueue.refused(null))
+        assertTrue("about the song", DlnaQueue.refusedSong("SetAVTransportURI refused: 714 Illegal MIME-type"))
+        assertFalse("about the moment", DlnaQueue.refusedSong("Play refused: 701 Transition not available"))
+        assertFalse(DlnaQueue.refusedSong("timeout"))
     }
 
     @Test fun theDeviceIsAskedMoreOftenNearASongsEnd() {
@@ -52,5 +59,7 @@ class DlnaQueueTest {
         assertEquals(DlnaQueue.NEAR_END_POLL_MS, DlnaQueue.pollDelayMs(true, 197_000, 200_000))
         assertEquals(DlnaQueue.POLL_MS, DlnaQueue.pollDelayMs(false, 197_000, 200_000))
         assertEquals(DlnaQueue.POLL_MS, DlnaQueue.pollDelayMs(true, 197_000, -1))
+        // And on its way to another place in the song, whatever it says it's doing.
+        assertEquals(DlnaQueue.JUMP_POLL_MS, DlnaQueue.pollDelayMs(false, 79_000, 200_000, jumping = true))
     }
 }

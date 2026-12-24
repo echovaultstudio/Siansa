@@ -93,8 +93,7 @@ object PhonePairing {
     enum class BeatsAdd { ADDED, PAGE, NONE }
 
     /**
-     * The request for this phone to add the TV to Siansa Beats with its own key (Siansa Beats 0.98; the owner, 12 Dec:
-     * it should connect automatically), as `POST /api/tv/add`'s body: the TV's claim code, public key and name from its
+     * The request for this phone to add the TV to Siansa Beats with its own key (Siansa Beats 0.98; it should connect automatically), as `POST /api/tv/add`'s body: the TV's claim code, public key and name from its
      * sealed [reply]. Null when there's nothing to add, this phone has no key of its own for Siansa Beats ([phoneKey]),
      * or the TV is to be added to another Siansa Beats than this phone's ([phoneBeatsUrl]).
      */

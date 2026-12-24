@@ -14,10 +14,9 @@ import app.siansa.mix.Notice
 
 /*
  * Icon colours (issue #1729, step 2 of the design set #1726). Every icon belongs to a group, and the group sets its
- * colour (the owner, 14 Dec 2026: "a global icon colour for things, hearts always red", "Stars should be gold",
- * "Done green", the AI sparkle "siansa orange", "some icons have dynamci colours and that should remain"):
+ * colour (a star is gold, a done tick green, the AI sparkle Siansa's orange; icons that take a cover's colour keep it):
  *
- * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Theme.
+ * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Design lab › Text and icons.
  *   These are the icons written with no colour of their own, drawn by [Icon] below.
  * - On, chosen or pressed: [Accent], said where the icon is written.
  * - Hearts [HeartRed], stars [StarGold], the downloaded mark [DoneGreen], the AI sparkle [SparkleOrange], remove
@@ -26,7 +25,7 @@ import app.siansa.mix.Notice
  *   whatever isn't in the page's own text colours.
  */
 
-/** The colour of normal icons, chosen under Settings › Theme. */
+/** The colour of normal icons, chosen under Settings › Design lab › Text and icons. */
 enum class IconShade(val label: String) {
     SOFT("Soft"), TEXT("As text"), ACCENT("Accent");
 
@@ -105,15 +104,28 @@ val SparkleOrange: Color
     @Composable @ReadOnlyComposable get() = shadeOn(Brand.Amber, iconPage, ACCENT_MIN_CONTRAST)
 
 /** What a notice's icon is, for its colour. */
-enum class NoticeIconGroup { HEART, STAR, WARNING, TIP, PLAIN }
+enum class NoticeIconGroup { HEART, STAR, PROBLEM, TIP, NEW, FIRE, BOLT, MOON, PARTY, EXPLORE, PLAIN }
 
-/** A notice's icon's group: a heart, a star, what needs you and a newer Siansa have their own colours, the rest take the accent. */
-fun noticeIconGroup(notice: Notice): NoticeIconGroup = when (noticeIcon(notice)) {
-    NoticeIcons.of("heart") -> NoticeIconGroup.HEART
-    NoticeIcons.of("star") -> NoticeIconGroup.STAR
-    noticeIcon(app.siansa.mix.NoticeKind.NEEDS_YOU) -> NoticeIconGroup.WARNING
-    noticeIcon(app.siansa.mix.NoticeKind.UPDATE) -> NoticeIconGroup.TIP
-    else -> NoticeIconGroup.PLAIN
+/**
+ * A notice's icon's group, for the colour it has on Auto: a heart red, a star gold, what went wrong red, a newer Siansa
+ * blue, what's new green, and fire, bolt, moon, party and compass each a colour that suits it. The rest take the accent.
+ */
+fun noticeIconGroup(notice: Notice): NoticeIconGroup {
+    val icon = noticeIcon(notice)
+    return when {
+        icon == NoticeIcons.of("heart") -> NoticeIconGroup.HEART
+        icon == NoticeIcons.of("star") -> NoticeIconGroup.STAR
+        notice.kind == app.siansa.mix.NoticeKind.NEEDS_YOU -> NoticeIconGroup.PROBLEM
+        notice.kind == app.siansa.mix.NoticeKind.UPDATE -> NoticeIconGroup.TIP
+        notice.kind == app.siansa.mix.NoticeKind.NEW_ALBUMS || notice.kind == app.siansa.mix.NoticeKind.NEW_ARTISTS -> NoticeIconGroup.NEW
+        icon == NoticeIcons.of("new") -> NoticeIconGroup.NEW
+        icon == NoticeIcons.of("fire") -> NoticeIconGroup.FIRE
+        icon == NoticeIcons.of("bolt") -> NoticeIconGroup.BOLT
+        icon == NoticeIcons.of("moon") -> NoticeIconGroup.MOON
+        icon == NoticeIcons.of("party") -> NoticeIconGroup.PARTY
+        icon == NoticeIcons.of("explore") -> NoticeIconGroup.EXPLORE
+        else -> NoticeIconGroup.PLAIN
+    }
 }
 
 /** What a notice's icon can be coloured: Auto, the accent, the Icon colour, or one of the palette's colours. */
@@ -128,7 +140,7 @@ val NOTICE_ICON_CHOICES: List<NoticeIconChoice> =
 fun noticeIconChoice(key: String?): NoticeIconChoice = NOTICE_ICON_CHOICES.firstOrNull { it.key == key?.trim() } ?: NOTICE_ICON_CHOICES.first()
 
 /**
- * The colour of a notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the icons"): the one
+ * The colour of a notice's icon (issue #1733): the one
  * picked for it under Settings › Home, or, on Auto, the one that suits its icon. The colours themselves are the
  * theme's: change the accent, the Icon colour or what Blue is there, and every notice that wears it follows.
  */
@@ -146,13 +158,19 @@ fun noticeIconColour(picked: String?, auto: Color): Color = when (val key = noti
     else -> NoticeColour.valueOf(key).on(iconPage)
 }
 
-/** Auto: the colour that suits a notice's icon (the owner, 14 Dec 2026: "the heart symbol on notices is not red"). */
+/** Auto: the colour that suits a notice's icon. */
 @Composable
 @ReadOnlyComposable
 fun autoNoticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice)) {
     NoticeIconGroup.HEART -> HeartRed
     NoticeIconGroup.STAR -> StarGold
-    NoticeIconGroup.WARNING -> noticeColour(NoticeTone.WARNING)
+    NoticeIconGroup.PROBLEM -> noticeColour(NoticeTone.PROBLEM)
     NoticeIconGroup.TIP -> noticeColour(NoticeTone.TIP)
+    NoticeIconGroup.NEW -> noticeColour(NoticeTone.DONE)
+    NoticeIconGroup.FIRE -> NoticeColour.ORANGE.on(iconPage)
+    NoticeIconGroup.BOLT -> NoticeColour.AMBER.on(iconPage)
+    NoticeIconGroup.MOON -> NoticeColour.VIOLET.on(iconPage)
+    NoticeIconGroup.PARTY -> NoticeColour.PINK.on(iconPage)
+    NoticeIconGroup.EXPLORE -> NoticeColour.TEAL.on(iconPage)
     NoticeIconGroup.PLAIN -> Accent
 }

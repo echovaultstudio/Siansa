@@ -20,11 +20,20 @@ class CoverGridSizeTest {
     }
 
     @Test fun howManyItShowsAndWhenNamesFit() {
-        // The owner's examples: 2×2, 3×3, 2×4, 3×6; and 5 columns by 3 rows.
+        // The examples: 2×2, 3×3, 2×4, 3×6; and 5 columns by 3 rows.
         assertEquals(listOf(4, 9, 8, 18, 15), listOf(CoverGridSize(2, 2), CoverGridSize(3, 3), CoverGridSize(2, 4), CoverGridSize(3, 6), CoverGridSize(5, 3)).map { it.count })
         assertTrue(CoverGridSize(3, 6).named)
         assertFalse(CoverGridSize(4, 2).named)
         assertEquals("5×3", CoverGridSize(5, 3).label)
         assertEquals(CoverGridSize(3, 2), CoverGridSize.DEFAULT)
+    }
+
+    /** A phone has room for three names across; a wider grid saved before keeps about as many covers, in more rows. */
+    @Test fun aPhoneHasTwoOrThreeColumns() {
+        assertEquals(2..3, CoverGridSize.PHONE_COLUMNS)
+        for (size in listOf(CoverGridSize(2, 4), CoverGridSize(3, 6))) assertEquals(size, size.onPhone)
+        assertEquals(CoverGridSize(3, 5), CoverGridSize(5, 3).onPhone)
+        assertEquals(CoverGridSize(3, 2), CoverGridSize(6, 1).onPhone)
+        assertEquals(CoverGridSize(3, 6), CoverGridSize(6, 6).onPhone)
     }
 }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-/** Settings › Services (the owner, 13 Nov): a service switched off is as if it weren't set up; For the best Siansa says what to look at. */
+/** Settings › Services: a service switched off is as if it weren't set up; For the best Siansa says what to look at. */
 class ServicesTest {
     private val all = AppSettings(
         navidromeUrl = "https://music.example", navidromeUser = "max", navidromePassword = "x",
@@ -61,7 +61,7 @@ class ServicesTest {
         assertEquals("Signed in as max", ServiceHealth.lastFmCheck(all, 0).words)
     }
 
-    /** A check called off (the page left while it ran, the owner, 13 Nov) stores nothing: no red "Doesn't answer". */
+    /** A check called off (the page left while it ran) stores nothing: no red "Doesn't answer". */
     @Test fun aCancelledCheckStoresNothing() = runBlocking<Unit> {
         val job = launch { ServiceHealth.check("probe") { kotlinx.coroutines.awaitCancellation() } }
         kotlinx.coroutines.yield()
@@ -92,7 +92,7 @@ class ServicesTest {
         assertEquals(null, app.siansa.net.audioMuseToAsk(app.siansa.data.AppSettings()))
     }
 
-    /** The owner, 15 Nov: a service's tile on Settings opened the list of all services, not that service. */
+    /** A service's tile on Settings opened the list of all services, not that service. */
     @Test fun aServiceOpensItsOwnSettings() {
         val routes = app.siansa.data.Service.entries.associate { it to it.settingsRoute }
         assertEquals("settings/connections/beats", routes[app.siansa.data.Service.BEATS])

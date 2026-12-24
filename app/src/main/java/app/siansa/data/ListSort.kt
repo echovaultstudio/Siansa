@@ -3,25 +3,6 @@ package app.siansa.data
 import android.content.Context
 import java.time.Instant
 import java.time.OffsetDateTime
-import java.util.concurrent.ConcurrentHashMap
-
-/** When a song was liked, added and last played, as Navidrome says (ISO dates), kept while the app runs. */
-@kotlinx.serialization.Serializable
-data class SongDates(val starred: String? = null, val created: String? = null, val played: String? = null)
-
-/**
- * The dates of every song Navidrome has sent since the app started (issue #257), so lists can be sorted by
- * them without asking again. Filled in as songs are read.
- */
-object SongDatesCache {
-    private val dates = ConcurrentHashMap<String, SongDates>()
-
-    fun remember(id: String, dates: SongDates) {
-        if (id.isNotEmpty() && (dates.starred != null || dates.created != null || dates.played != null)) this.dates[id] = dates
-    }
-
-    operator fun get(id: String): SongDates? = dates[id]
-}
 
 /** How a list of songs is sorted (issue #257). [DEFAULT] is the list's own order: newest liked, or the playlist's. */
 enum class ListSort(val label: String) {
@@ -36,7 +17,7 @@ enum class ListSort(val label: String) {
     }
 }
 
-/** An ISO date from Navidrome as milliseconds, or null. */
+/** An ISO date from a server as milliseconds, or null. */
 internal fun isoMillis(value: String?): Long? {
     if (value.isNullOrBlank()) return null
     return runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
@@ -44,11 +25,11 @@ internal fun isoMillis(value: String?): Long? {
 }
 
 /**
- * [songs] in [sort] order, the list's own order breaking ties. [dates] gives Navidrome's dates and
+ * [songs] in [sort] order, the list's own order breaking ties. [facts] gives the server's dates and
  * [heardAt] when the song was last heard in Siansa; last played takes the later of the two. Songs without a
  * date go last.
  */
-fun <T> sortSongs(items: List<T>, sort: ListSort, songOf: (T) -> Song, dates: (String) -> SongDates?, heardAt: (String) -> Long?): List<T> {
+fun <T> sortSongs(items: List<T>, sort: ListSort, songOf: (T) -> Song, facts: (String) -> SongFacts?, heardAt: (String) -> Long?): List<T> {
     if (sort == ListSort.DEFAULT) return items
     val indexed = items.withIndex()
     fun newestFirst(key: (Song) -> Long?) = indexed.sortedWith(
@@ -57,8 +38,8 @@ fun <T> sortSongs(items: List<T>, sort: ListSort, songOf: (T) -> Song, dates: (S
             .thenBy { it.index },
     )
     val sorted = when (sort) {
-        ListSort.PLAYED -> newestFirst { s -> listOfNotNull(isoMillis(dates(s.id)?.played), heardAt(s.id)).maxOrNull() }
-        ListSort.ADDED -> newestFirst { s -> isoMillis(dates(s.id)?.created) }
+        ListSort.PLAYED -> newestFirst { s -> maxOf(facts(s.id)?.playedAt ?: 0L, heardAt(s.id) ?: 0L).takeIf { it > 0 } }
+        ListSort.ADDED -> newestFirst { s -> facts(s.id)?.addedAt?.takeIf { it > 0 } }
         ListSort.TITLE -> indexed.sortedWith(compareBy<IndexedValue<T>, String>(String.CASE_INSENSITIVE_ORDER) { songOf(it.value).title }.thenBy { it.index })
         ListSort.ARTIST -> indexed.sortedWith(
             compareBy<IndexedValue<T>, String>(String.CASE_INSENSITIVE_ORDER) { songOf(it.value).artist }

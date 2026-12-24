@@ -42,7 +42,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -273,7 +272,7 @@ fun DownloadsScreen(nav: NavController) {
                 item {
                     Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                         HorizontalDivider()
-                        // How music downloads and the covers kept on the phone are in Settings › Storage (v1.0, the owner).
+                        // How music downloads and the covers kept on the phone are in Settings › Storage.
                         PageLink(
                             "Download settings",
                             "${if (settings.downloadWifiOnly) "Wi-Fi only" else "Any connection"} · ${qualityLabel(settings.downloadKbps)} · " +
@@ -349,7 +348,7 @@ fun DownloadPickerScreen(nav: NavController) {
                     Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Tight), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             PickTab.entries.forEach { t ->
-                                FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
+                                SiansaChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
                             }
                         }
                         OutlinedTextField(
@@ -359,6 +358,7 @@ fun DownloadPickerScreen(nav: NavController) {
                             placeholder = { Text("Find ${tab.label.lowercase()}") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape.Line,
                         )
                     }
                 }
@@ -500,6 +500,7 @@ fun DownloadedSongsScreen(nav: NavController) {
                     placeholder = { Text("Find a song, artist or album") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape.Line,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val allShown = songs.isNotEmpty() && songs.all { it.song.id in selected }
@@ -601,7 +602,7 @@ private fun StopAllButton(onStop: () -> Unit) {
 internal fun DownloadControlForTest() = DownloadControl(Icons.Rounded.Pause, "Pause") { }
 
 /**
- * Settings › Storage's downloads (v1.0, the owner: everything Downloads had in Settings): the music kept on the phone
+ * Settings › Storage's downloads (everything Downloads had in Settings): the music kept on the phone
  * (opening Downloads to see, add or remove it), on which connections and at what quality it downloads, the storage
  * limit, Remove all downloads, and the covers kept on the phone (Download all covers and the image cache).
  */
@@ -743,7 +744,7 @@ internal fun ImageCacheSection() {
         withContext(Dispatchers.IO) { (SingletonImageLoader.get(context).diskCache?.size ?: 0L) + CoverStore.sizeBytes() }
     }
     val index = cacheSizes.indexOf(settings.imageCacheMb).takeIf { it >= 0 } ?: cacheSizes.lastIndex
-    // A slider over the sizes (the owner, 13 Nov), No limit at its end; the size shows beside it.
+    // A slider over the sizes, No limit at its end; the size shows beside it.
     SliderRow(
         "Image cache", index, cacheSizes.indices, "imageCache",
         hint = "Covers and artist photos are saved as they load, so they show at once next time, also offline. The oldest are removed when the cache is full; with no limit nothing is removed.",

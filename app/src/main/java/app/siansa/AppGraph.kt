@@ -18,13 +18,16 @@ import app.siansa.data.Book
 import app.siansa.data.BookRepository
 import app.siansa.data.BookSpeeds
 import app.siansa.data.CarouselStore
+import app.siansa.data.DatabaseCare
 import app.siansa.data.EqualiserRepository
 import app.siansa.data.Favorites
 import app.siansa.data.FavouriteAlbums
 import app.siansa.data.FavouriteArtists
 import app.siansa.data.FavouriteRadios
 import app.siansa.data.Guests
-import app.siansa.data.HistoryStore
+import app.siansa.data.PlayHistory
+import app.siansa.data.PlaysInStep
+import app.siansa.data.KeptAnswers
 import app.siansa.data.LibraryRepository
 import app.siansa.data.LibrarySync
 import app.siansa.data.ListSortStore
@@ -42,6 +45,9 @@ import app.siansa.data.SavedVibes
 import app.siansa.data.SearchHistory
 import app.siansa.data.SelectorStore
 import app.siansa.data.SettingsRepository
+import app.siansa.data.ShownPages
+import app.siansa.data.Song
+import app.siansa.data.SongFactsCache
 import app.siansa.data.StationRepository
 import app.siansa.data.StorageBudget
 import app.siansa.data.SyncPhase
@@ -86,6 +92,8 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
+import app.siansa.net.BeatsOnThisDay
+import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
 import app.siansa.net.BeatsCoverSource
 import app.siansa.ui.MixPictures
@@ -105,6 +113,7 @@ import app.siansa.net.SourceKind
 import app.siansa.net.SubsonicApi
 import app.siansa.net.WebStationPictures
 import app.siansa.offline.BookDownloads
+import app.siansa.offline.DownloadExtras
 import app.siansa.offline.Downloads
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
@@ -144,6 +153,16 @@ import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+
+/** From the first news of songs until it's kept, so what a page read is written together. */
+private const val NEWS_PAUSE_MS = 10_000L
+
+/** Listens kept by Siansa Beats since the last time are read once the app's start has settled, then every half hour. */
+private const val PLAYS_PAUSE_MS = 30_000L
+private const val PLAYS_EVERY_MS = 30 * 60_000L
+
+/** From the app's start until what downloads lack is asked for. */
+private const val EXTRAS_PAUSE_MS = 45_000L
 
 /** Everything the app shares, created once in [SiansaApp]. */
 @OptIn(UnstableApi::class)
@@ -221,13 +240,16 @@ class AppGraph(val app: Application) {
                 val ms = (System.nanoTime() - started) / 1_000_000
                 // Answered by Siansa itself (an animated cover kept on the phone) rather than the server.
                 val local = if (response.networkResponse == null && response.cacheResponse == null) " (from the phone)" else ""
-                // Covers are counted, not listed (the owner, 30 Nov): a page of them, or the cover download, was all the log held.
+                // Covers are counted, not listed: a page of them, or the cover download, was all the log held.
                 if (response.isSuccessful && !AppLog.fullRequests && RequestTally.isPicture(request.url.encodedPath)) RequestTally.add(ms, local.isNotEmpty())
                 else if (response.isSuccessful) AppLog.i("Http", "${request.method} $where → ${response.code} in ${ms}ms$local$id")
                 else AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} → ${response.code} in ${ms}ms$local$id")
                 response
             } catch (e: Exception) {
-                AppLog.w("Http", "${request.method} ${AppLog.redact(request.url.toString())} failed: ${e.javaClass.simpleName}: ${e.message}$id")
+                val asked = "${request.method} ${AppLog.redact(request.url.toString())}"
+                // Called off by Siansa itself, most often a cover that scrolled away before it was there: nothing went wrong.
+                if (chain.call().isCanceled()) AppLog.d("Http", "$asked called off, not needed any more$id")
+                else AppLog.w("Http", "$asked failed: ${e.javaClass.simpleName}: ${e.message}$id")
                 throw e
             }
         }
@@ -364,9 +386,9 @@ class AppGraph(val app: Application) {
     val bookPlayer: BookPlayer by lazy { BookPlayer(this) }
     /** Which mini player shows: the player started last (beta #45). */
     val activePlayer: ActivePlayer by lazy { ActivePlayer(scope, player.state, bookPlayer.state) }
-    /** Siansa Beats, asked directly when it's set up (Siansa Dev, the owner, 10 Nov). */
+    /** Siansa Beats, asked directly when it's set up (Siansa Dev). */
     // Users shown together are logins of their own to Siansa Beats, as to AudioMuse-AI above: a shown user's songs
-    // are asked about under that user's login (the owner, 14 Nov).
+    // are asked about under that user's login.
     val beats = BeatsApi(
         http,
         whoseSongs = { ids ->
@@ -398,7 +420,7 @@ class AppGraph(val app: Application) {
         ask = { options, facts -> beats.blendPick(options, facts) },
     )
 
-    /** Where DJ blends are laid, by Siansa Beats' fingerprints (the owner, 5 Dec): asked ahead of each blend. */
+    /** Where DJ blends are laid, by Siansa Beats' fingerprints: asked ahead of each blend. */
     val meetPoints = MeetPoints(
         scope,
         on = { settings.current.beatsReady && settings.current.beatsFor(BeatsUse.DJ) && BeatsSound.meets.value },
@@ -406,7 +428,11 @@ class AppGraph(val app: Application) {
     )
 
     /** Song loudness and fade shapes for levelling and crossfades (issue #60). */
-    val profiles = ProfileStore({ path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() })
+    val profiles = ProfileStore(
+        { path -> siansaBeats(path) }, { settings.current }, beats = { beats.capabilities() },
+        kept = { ids -> downloadExtras.measures(ids) },
+        keep = { found, at -> downloadExtras.keepMeasures(found, at) },
+    )
     /** The genres Siansa Beats hears and their songs, when it's there; the songs' tags otherwise. */
     val beatsGenres = BeatsGenres(
         // With Siansa Beats: unless its genres are switched off under its card (then the songs' tags).
@@ -436,17 +462,24 @@ class AppGraph(val app: Application) {
     fun mixScope(): String = mixScopeKey(library.ownHidden.value, guests.others(), settings.current.syncFolders)
     /** Vibes made on Dscvr (issue #339). */
     val savedVibes = SavedVibes(app)
-    val history = HistoryStore(app)
+    /** What you played and when, all of it, in a database of its own. */
+    val history = PlayHistory(app)
     /** What was last played as a whole, for Home's shortcuts (issue #271). */
     val recentPlays = RecentPlays(app)
-    /** Shortcuts pinned to Home (the owner, 30 Nov). */
+    /** Shortcuts pinned to Home. */
     val pinnedShortcuts = PinnedShortcuts(app)
-    /** What the queue was played from, for now playing's top (the owner, 18 Nov). */
+    /** What the queue was played from, for now playing's top. */
     val playingFrom = PlayingFrom { player.queueGeneration }
     /** How Liked songs and playlists are sorted (issue #257). */
     val listSort = ListSortStore(app)
     val library = LibraryRepository(app)
-    val topSongs = TopSongs(app, source, library, scope)
+    /** What the database takes on the phone, and packing it (Settings › Storage › Database). */
+    val databaseCare = DatabaseCare(library, history)
+    /** What pages showed last, for their first frame when they're opened again. */
+    val shownPages = ShownPages({ library.version.value })
+    /** What servers answered about artists, albums and playlists, kept with the library. */
+    val kept = KeptAnswers(library)
+    val topSongs = TopSongs(app, source, library, kept, scope)
 
     init {
         CoverStore.init(app)
@@ -467,6 +500,14 @@ class AppGraph(val app: Application) {
                     .onFailure { AppLog.w("Cover", "Couldn't read the albums' cover versions: ${it.message}") }
             }
         }
+        // What the server says of songs as they're read (liked, played, their stars) is kept with the library a moment
+        // later; a sync, which reads them all, keeps it itself.
+        SongFactsCache.onNews = {
+            scope.launch {
+                do delay(NEWS_PAUSE_MS) while (sync.progress.value.running)
+                library.keepFacts()
+            }
+        }
     }
 
     val lastFm = LastFmApi(http)
@@ -475,14 +516,19 @@ class AppGraph(val app: Application) {
         beats = { path, body -> beats.post(path, body) }, sourceOf = { id -> library.userOf(id) },
         albumArtistOf = { song -> song.albumId?.let { library.album(it) }?.artist },
         // A shown user's song is their listen in Siansa Beats (issue #1624).
-        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } })
+        listenerOf = { user -> Scrobbler.beatsListenerFor(user, Users.active, settings.current) { guests.settingsOf(it).current } },
+        // The server counts it; the phone's own copy of its plays follows without asking for the song again.
+        counted = { song, at -> library.played(song.id, at) })
     val favorites = Favorites(subsonic, source, lastFm, settings, library, scope, beats = { path, body -> beats.post(path, body) })
     /** Favourite albums, starred in Navidrome (issue #275). */
     val favouriteAlbums = FavouriteAlbums(app, source, scope)
     /** Favourite artists, starred in Navidrome (issue #397). */
     val favouriteArtists = FavouriteArtists(app, source, scope)
-    val ratings = Ratings(app, source, scope)
-    /** Radios hearted on their page (the owner, 10 Nov): in Your Library › Favourites, and as custom cards. */
+    val ratings = Ratings(app, source, library, scope).also { ratings ->
+        // Every song's stars, from the library: at the start, and after each sync.
+        scope.launch { library.version.collectLatest { if (library.isSynced) ratings.learnFromLibrary() } }
+    }
+    /** Radios hearted on their page: in Your Library › Favourites, and as custom cards. */
     val favouriteRadios = FavouriteRadios(app, scope)
 
     /**
@@ -513,9 +559,29 @@ class AppGraph(val app: Application) {
         }
         // Other users' music is checked for changes after each library sync.
         scope.launch(CoroutineName("guest-sync")) {
-            sync.progress.map { it.phase }.distinctUntilChanged().collect { if (it == SyncPhase.DONE) guests.syncAll() }
+            sync.progress.map { it.phase to it.afresh }.distinctUntilChanged().collect { (phase, afresh) -> if (phase == SyncPhase.DONE) guests.syncAll(force = afresh) }
         }
         guests.start()
+    }
+
+    /** What's kept beside downloaded songs, for without a connection: their lyrics, loudness, beats and keys. */
+    val downloadExtras: DownloadExtras = DownloadExtras(
+        library, kept, source,
+        downloaded = { downloads.songs },
+        lyricsOn = { settings.current.downloadLyrics },
+        mayFetch = { !connection.current.offline && downloads.mayFetch() },
+        measure = { ids -> profiles.fetchToKeep(ids) },
+        scope,
+    ).also { extras ->
+        downloads.extras = extras
+        // Songs downloaded before this, or while a service was away: once the start has settled.
+        scope.launch(CoroutineName("download-extras")) {
+            delay(EXTRAS_PAUSE_MS)
+            extras.catchUp("at the start")
+        }
+        scope.launch(CoroutineName("download-lyrics")) {
+            settings.state.map { it.downloadLyrics }.distinctUntilChanged().drop(1).collect { extras.catchUp(if (it) "lyrics turned on" else "lyrics turned off") }
+        }
     }
 
     val historyApi = HistoryApi(http)
@@ -523,8 +589,23 @@ class AppGraph(val app: Application) {
     // Your history is under your own server in Siansa Beats, whoever's music is shown (issue #1788: with your own
     // music hidden it was asked on the shown user's).
     val beatsHistory = BeatsHistory({ path -> beats.getAs(settings.current, path) }, { settings.current })
+    /** On this day's lists from that history, made by Siansa Beats (1.5) with a cover for each. */
+    val beatsOnThisDay = BeatsOnThisDay({ path -> beats.getAs(settings.current, path) }, { settings.current })
+    /** The phone's play history in step with Siansa Beats' (1.4.6): what you played elsewhere, from there. */
+    val playsInStep = PlaysInStep(beatsHistory, history) { ids -> library.genresOf(ids) }.also { plays ->
+        scope.launch(CoroutineName("plays-in-step")) {
+            delay(PLAYS_PAUSE_MS)
+            while (true) {
+                if (!connection.current.offline) runCatching { plays.sync() }.onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    AppLog.d("History", "Siansa Beats' listens weren't read: ${it.message}")
+                }
+                delay(PLAYS_EVERY_MS)
+            }
+        }
+    }
     /** Home's mixes made by Siansa Beats from your listening (0.53), when they're switched on under its card. */
-    // The last mixes kept on the phone, so Home shows them at once after a restart (the owner, 17 Nov).
+    // The last mixes kept on the phone, so Home shows them at once after a restart.
     private val beatsMixesFile get() = java.io.File(app.filesDir, Users.scoped("beats_mixes.json"))
     val beatsMixes = BeatsMixes(
         { path -> beats.get(path) }, { settings.current },
@@ -532,10 +613,34 @@ class AppGraph(val app: Application) {
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
     )
+    /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
+    private val portalPrefs by lazy { app.getSharedPreferences("portal", android.content.Context.MODE_PRIVATE) }
+    val beatsPortal = BeatsPortal(
+        { path -> beats.get(path) }, { settings.current },
+        loadKept = { stretch -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).takeIf { it.exists() }?.readText() },
+        saveKept = { stretch, text -> java.io.File(app.filesDir, Users.scoped("beats_portal_${stretch.key}.json")).writeText(text) },
+        loadPicked = { portalPrefs.getString("stretch", null) },
+        savePicked = { key -> portalPrefs.edit().putString("stretch", key).apply() },
+    )
+    private val othersPortals = java.util.concurrent.ConcurrentHashMap<Int, BeatsPortal>()
+
+    /**
+     * Portal › Your Sound of [user], a user shown with the one in use (Kids' beside Max's): asked under their own
+     * login and kept on the phone apart, as their mixes are ([beatsMixesOf]). It shows the stretch the Portal has picked.
+     */
+    fun beatsPortalOf(user: Int): BeatsPortal = if (user == Users.active) beatsPortal else othersPortals.getOrPut(user) {
+        BeatsPortal(
+            { path -> beats.getAs(guests.settingsOf(user).current, path) }, { guests.settingsOf(user).current },
+            loadKept = { stretch -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").takeIf { it.exists() }?.readText() },
+            saveKept = { stretch, text -> java.io.File(app.filesDir, "beats_portal_${stretch.key}__shown$user.json").writeText(text) },
+            whoseIs = { BeatsMixes.whoseName(guests.settingsOf(user).current.navidromeUser) },
+            isOn = { beatsPortal.on },
+        )
+    }
     private val othersMixes = java.util.concurrent.ConcurrentHashMap<Int, BeatsMixes>()
 
     /**
-     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; the owner, 9 Dec: Kids' mixes beside
+     * Siansa Beats' mixes of [user], a user shown with the one in use (issue #1624; Kids' mixes beside
      * Max's): asked under their own login, kept on the phone apart, and asked while the user in use's are.
      */
     fun beatsMixesOf(user: Int): BeatsMixes = if (user == Users.active) beatsMixes else othersMixes.getOrPut(user) {
@@ -552,7 +657,7 @@ class AppGraph(val app: Application) {
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)
-    /** The mix Flow is playing, and what's set on the Flow page (the owner, 15 Nov). */
+    /** The mix Flow is playing, and what's set on the Flow page. */
     val flow: FlowMix by lazy { FlowMix(this) }
     val insights = Insights(this)
     /** Home's Time Machine card, kept on the phone and made again once a day (issue #1341). */
@@ -637,9 +742,17 @@ class AppGraph(val app: Application) {
         }
     }
     /** Every Navidrome playlist's songs kept on the phone (issue #251). */
-    val playlistCache = PlaylistCache(app, source, library).also { cache ->
+    val playlistCache = PlaylistCache(app, source, library, kept).also { cache ->
         downloads.playlistSongs = { id -> cache.get(id).songs }
     }
+
+    /** An album's songs, to play it: the library's, or the server's for one the library doesn't have. */
+    suspend fun albumSongs(id: String): List<Song> =
+        library.album(id)?.let { library.songsOf(it) }.orEmpty().ifEmpty { source.album(id).songs }
+
+    /** A playlist's songs, to play it: one kept on this phone, or the server's, asked again only when it changed. */
+    suspend fun playlistSongs(id: String): List<Song> =
+        if (LocalPlaylists.isLocal(id)) localPlaylists.get(id)?.songs.orEmpty() else playlistCache.get(id).songs
     val playlists = PlaylistEditor(
         source,
         NavidromeNativeApi(http) { settings.current },
@@ -658,9 +771,9 @@ class AppGraph(val app: Application) {
     /** Similar songs, albums and artists (issue #223). */
     val similar = Similar(this)
     /** Fresh photos for Home's artist radios (beta report 95a30366). */
-    val artistPhotos = ArtistPhotos(source, library)
+    val artistPhotos = ArtistPhotos(source, library, kept).also { photos -> scope.launch { photos.load() } }
 
-    // ---- What Siansa Beats answers about how songs sound (BeatsSound; the owner, 11 Nov) ----
+    // ---- What Siansa Beats answers about how songs sound (BeatsSound) ----
 
     init {
         val prefs = app.getSharedPreferences("beats_sound", android.content.Context.MODE_PRIVATE)
@@ -671,6 +784,10 @@ class AppGraph(val app: Application) {
         BeatsSound.onTraits = { has -> QuietWrites.save(prefs) { putBoolean("traits", has) } }
         BeatsSound.restoreMixes(prefs.getBoolean("mixes", false))
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
+        BeatsSound.restorePortal(prefs.getBoolean("portal", false))
+        BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
+        BeatsSound.restoreOnThisDay(prefs.getBoolean("on_this_day", false))
+        BeatsSound.onOnThisDay = { has -> QuietWrites.save(prefs) { putBoolean("on_this_day", has) } }
         BeatsSound.restorePlans(prefs.getBoolean("plans", false))
         BeatsSound.onPlans = { has ->
             AppLog.i("Beats", if (has) "Siansa Beats plans the playlists with its AI: the phone's AI is off" else "Siansa Beats doesn't plan the playlists: the phone's AI is used, if set up")
@@ -685,7 +802,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")
@@ -694,7 +811,7 @@ class AppGraph(val app: Application) {
         }
     }
 
-    // ---- Covers kept on the phone: the server's stand-ins never, changed ones fetched fresh (the owner, 11 Nov) ----
+    // ---- Covers kept on the phone: the server's stand-ins never, changed ones fetched fresh ----
 
     private val coverPrefs = app.getSharedPreferences("cover_refresh", android.content.Context.MODE_PRIVATE)
 
@@ -778,7 +895,7 @@ class AppGraph(val app: Application) {
     val sleepTimer = SleepTimer()
     val windDown = WindDown(this)
     /** Keep playing: songs added when the queue is about to end (issue #337). */
-    /** A genre's radio: 30 random songs of it, more as the queue ends (the owner, 10 Nov). Before Keep playing, which asks it. */
+    /** A genre's radio: 30 random songs of it, more as the queue ends. Before Keep playing, which asks it. */
     val genreRadio = GenreRadio(this)
     val continuousPlay = ContinuousPlay(this)
 }

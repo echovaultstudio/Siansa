@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,7 +65,6 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +114,7 @@ import java.util.Date
 import kotlin.math.roundToInt
 
 /**
- * Settings start page (the owner, 13 Nov; issue #780 before; regrouped by what they do, the owner, 17 Nov): you and your
+ * Settings start page (issue #780 before; regrouped by what they do): you and your
  * server first, then the services with a dot each, then twelve pages in four groups (four, two, four, two), so the grid
  * is always even. Nothing on the top panel has an arrow:
  * the whole card is the tap. A service switched off under Services isn't shown. A search box finds any setting.
@@ -135,16 +136,16 @@ fun SettingsHub(nav: NavController) {
         ) {
             SearchBox(nav)
             YouCard(settings, users, library, progress, health[ServiceHealth.SERVER]) { nav.navigate("settings/connections") }
-            // A service's tile opens that service's own settings (the owner, 15 Nov: it opened the list of all of them,
+            // A service's tile opens that service's own settings (it opened the list of all of them,
             // at its top); Manage opens the list.
             ServicesCard(settings, health, onService = { nav.navigate(it.settingsRoute) }) { nav.navigate("settings/services") }
-            // Grouped by what they do, each setting in one place (the owner, 17 Nov).
+            // Grouped by what they do, each setting in one place.
             HubGroupLabel(SettingsTiles.AUDIO, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.PLAYBACK, SettingsTiles.MIXES, SettingsTiles.DISCOVERY, SettingsTiles.SCROBBLING)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.PHONE, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.STORAGE, SettingsTiles.BACKUP)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.LOOK, Modifier.padding(top = Space.Small))
-            HubTiles(listOf(SettingsTiles.HOME, SettingsTiles.THEME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
+            HubTiles(listOf(SettingsTiles.DESIGN_LAB, SettingsTiles.HOME, SettingsTiles.PLAYER, SettingsTiles.NAVIGATION)) { nav.navigate(it) }
             HubGroupLabel(SettingsTiles.SUPPORT, Modifier.padding(top = Space.Small))
             HubTiles(listOf(SettingsTiles.HELP, SettingsTiles.ABOUT)) { nav.navigate(it) }
         }
@@ -155,9 +156,9 @@ fun SettingsHub(nav: NavController) {
 @Composable
 private fun SearchBox(nav: NavController) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = glassBoxFill,
         shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().boxOutline(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(CircleShape).clickable(onClickLabel = "Find a setting") { nav.navigate("settings/find") }.testTag("hubSearch"),
     ) {
         Row(Modifier.padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
             Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -167,19 +168,14 @@ private fun SearchBox(nav: NavController) {
 }
 
 /**
- * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680;
- * the owner, 11 Dec: "I also want the server colour show on the main settings page at the top").
+ * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680).
  */
-internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color?): androidx.compose.ui.text.AnnotatedString =
+internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         append("$name · ")
-        if (colour != null) {
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = colour))
-            append(kind.label)
-            pop()
-        } else {
-            append(kind.label)
-        }
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = colour))
+        append(kind.label)
+        pop()
     }
 
 /** Who's signed in, on what, with how much music, and the other logins: tap it for Connections. */
@@ -192,20 +188,29 @@ internal fun YouCard(
     server: ServiceCheck?,
     onClick: () -> Unit,
 ) {
+    // No server set up yet: say so and offer to add one, rather than a login and a kind of server that aren't there.
+    if (!s.navidromeReady) {
+        NoServerCard(onClick)
+        return
+    }
     val name = s.navidromeUser.ifBlank { "API key" }
     val others = users.filter { it.id != Users.active }
+    var picking by remember { mutableStateOf(false) }
+    if (picking) {
+        val settings = LocalGraph.current.settings
+        YourPictureSheet(s, name, onSave = { settings.setPicture(it.colour, it.letters, it.photo) }, onDismiss = { picking = false })
+    }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open Connections", onClick = onClick).testTag("hubYou"),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
-                Text(name.take(1).uppercase(), style = TextStyles.Title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-            }
+            // This login's picture: tap it to change it (the only place it's changed); the rest of the card opens Connections.
+            EditablePicture(s, 52.dp, name = name) { picking = true }  // spacing: exact
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    // The kind of server in its own colour, as in Your server (the owner, 11 Dec).
+                    // The kind of server in its own colour, as in Your server.
                     Text(youCardTitle(name, s.sourceKind, serverColour(s.sourceKind)), style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     ServiceDot(if (s.navidromeReady) server?.ok else null)
                 }
@@ -218,6 +223,27 @@ internal fun YouCard(
                     "${others.size} more ${if (others.size == 1) "login" else "logins"}: " + others.joinToString { it.serverName?.takeIf { n -> n.isNotBlank() } ?: it.label },
                     style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/** The top of Settings before any music server is set up: a tap opens the kinds of server to add. */
+@Composable
+internal fun NoServerCard(onClick: () -> Unit) {
+    Surface(
+        color = glassBoxFill,
+        shape = glassCardShape,
+        modifier = Modifier.fillMaxWidth().glassBoxEdge(glassCardShape)
+            .clickable(onClickLabel = "Add a music server", onClick = onClick).testTag("hubNoServer"),
+    ) {
+        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {  // spacing: exact
+                Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("No music server yet", style = TextStyles.Heading, fontWeight = FontWeight.Bold)
+                Text("Add OpenSubsonic, Jellyfin or Emby to get started.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -250,7 +276,7 @@ internal fun ServicesCard(s: AppSettings, health: Map<String, ServiceCheck>, onS
 
 @Composable
 private fun ServiceTile(service: Service, check: ServiceCheck?, modifier: Modifier, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.height(64.dp).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
+    Surface(color = glassBoxFill, shape = glassPieceShape, modifier = modifier.height(64.dp).glassBoxEdge(glassPieceShape).clickable(onClick = onClick).testTag("hubService-${service.id}")) {  // spacing: exact
         // The name on its own line, so "Audiobookshelf" fits; the dot beside the words it stands for, as on the Services page.
         Column(Modifier.fillMaxSize().padding(horizontal = Space.Medium), verticalArrangement = Arrangement.Center) {
             Text(beatsNamed(service.short), style = TextStyles.Detail, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -282,9 +308,9 @@ object SettingsTiles {
     val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
-    val THEME = HubTile(Icons.Rounded.Palette, "Theme", "settings/themes")
-    val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
+    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
     val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
+    val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
     val ABOUT = HubTile(Icons.Rounded.Info, "About", "settings/about")
 
@@ -302,9 +328,9 @@ internal fun HubTiles(tiles: List<HubTile>, onOpen: (String) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 pair.forEach { tile ->
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).height(64.dp).boxOutline(MaterialTheme.shapes.large).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
+                        color = glassBoxFill,
+                        shape = glassCardShape,
+                        modifier = Modifier.weight(1f).height(64.dp).glassBoxEdge(glassCardShape).clickable(onClickLabel = "Open ${tile.title}") { onOpen(tile.route) }.testTag("hubTile"),  // spacing: exact
                     ) {
                         Row(Modifier.padding(horizontal = Space.Medium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
                             Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -327,11 +353,11 @@ fun HelpScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Something wrong?", tag = "report") {
-                Hint("1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.")
-                ActionRow("Report a problem", "Report", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
+            SettingsGroup("Something wrong, or an idea?", tag = "report") {
+                Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
+                ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
             }
-            // The log's switch once, and the log (the owner, 17 Nov).
+            // The log's switch once, and the log.
             SettingsGroup("Logs") {
                 SwitchRow(
                     "Debug logs",
@@ -342,7 +368,7 @@ fun HelpScreen(nav: NavController) {
                     AppLog.setEnabled(on)
                     AppLog.i("Help", "Debug logs ${if (on) "on" else "off"}")
                 }
-                // Each request in full is three lines (the owner, 30 Nov: the log was huge minutes after switching it on).
+                // Each request in full is three lines (the log was huge minutes after switching it on).
                 if (settings.logging) {
                     SwitchRow(
                         "Full requests", "Every request with its whole address and headers, and each cover. Only for a network problem: the log fills up fast.",
@@ -404,7 +430,7 @@ internal fun formatBytes(bytes: Long): String = when {
 }
 
 /**
- * Settings › Mixes (the owner, 13 Nov; regrouped 6 Dec: "how mixes are set and what is chosen"): who makes Home's
+ * Settings › Mixes (regrouped 6 Dec): who makes Home's
  * mixes and their settings, your own cards, how far a song radio may wander, and Wind down. What plays when the queue
  * ends is under Playback.
  */
@@ -413,7 +439,7 @@ fun RadiosScreen(nav: NavController) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
-    // Who makes Home's mixes (the owner, 17 Nov): Siansa Beats, when it can, or the phone; never both.
+    // Who makes Home's mixes: Siansa Beats, when it can, or the phone; never both.
     val byBeats = settings.beatsReady && beatsMakes
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
@@ -468,7 +494,7 @@ fun RadiosScreen(nav: NavController) {
 }
 
 /**
- * Home's mixes on the TV's Mixes page (issue #1670; the owner, 10 Dec): the TV's mixes are Siansa Beats' only, so no
+ * Home's mixes on the TV's Mixes page (issue #1670): the TV's mixes are Siansa Beats' only, so no
  * "Made by", no Today's mix and vibes, no Smooth run of the phone's own. [beatsOn]: its switch for mixes is on.
  */
 @Composable
@@ -533,12 +559,12 @@ internal fun PreloadRow(label: String, value: Int, tag: String, choices: IntRang
 
 /**
  * Streaming: the original file or Opus, on Wi-Fi and on mobile data, and how many songs load ahead on each. On the
- * Playback page since the owner found the quality "buried in storage" (22 Nov), next to Untouched playback: what the
+ * Playback page, where it is easier to find than under Storage, next to Untouched playback: what the
  * server sends, then how the phone plays it. Load ahead joined it on 6 Dec (under Storage before).
  */
 @Composable
 internal fun StreamingSection(settings: app.siansa.data.AppSettings, graph: app.siansa.AppGraph) {
-    // A TV has no mobile data (the owner, 12 Nov): only the Wi-Fi quality, without "On Wi-Fi".
+    // A TV has no mobile data: only the Wi-Fi quality, without "On Wi-Fi".
     val tv = app.siansa.BuildConfig.TV_APP
     SettingsGroup("Streaming", tag = "streaming-quality") {
         PickOne(
@@ -568,12 +594,12 @@ internal val cacheSizes = listOf(100, 250, 500, 1024, 2048, 5120, 0)
 // 0 is Off: songs stream without being kept on the phone.
 private val songCacheSizes = listOf(0, 512, 1024, 2048, 5120, 10240, 20480)
 
-private data class StorageUsage(val images: Long, val songs: Long, val downloads: Long, val library: Long, val logs: Long)
+private data class StorageUsage(val images: Long, val songs: Long, val downloads: Long, val database: Long, val logs: Long)
 
 /** Image and song cache sizes and usage, and what else the app keeps on the phone. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 /**
- * Settings › Storage (the owner, 13 Nov; Data before): the streaming quality, how many songs load ahead,
+ * Settings › Storage (Data before): the streaming quality, how many songs load ahead,
  * the song cache, the downloads with their settings and the covers kept on the phone: what you hear over the
  * network, what it costs in data, and playing on without a connection.
  */
@@ -591,7 +617,7 @@ fun StreamingDataScreen(nav: NavController) {
                 images = (SingletonImageLoader.get(context).diskCache?.size ?: 0L) + CoverStore.sizeBytes(),
                 songs = runCatching { graph.songCache.cacheSpace }.getOrDefault(0L),
                 downloads = graph.downloads.usedBytes(),
-                library = context.getDatabasePath(app.siansa.data.Users.scoped(app.siansa.data.UserFiles.DATABASE)).length(),
+                database = graph.databaseCare.bytes(),
                 logs = AppLog.sizeBytes(),
             )
         }
@@ -604,8 +630,8 @@ fun StreamingDataScreen(nav: NavController) {
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
             val u = usage.valueOrNull()
-            // Everything Downloads had (v1.0, the owner): the music kept on the phone and how it downloads. Not on the
-            // TV, which has no downloads (the owner, 10 Dec: "Dont include them in tv build not needed").
+            // Everything Downloads had: the music kept on the phone and how it downloads. Not on the
+            // TV, which has no downloads.
             if (!tv) DownloadsGroup(nav)
 
             // The TV sets its own size (StorageBudget, issue #1104): the sizes to pick from did nothing there.
@@ -654,15 +680,12 @@ fun StreamingDataScreen(nav: NavController) {
             // The covers kept on the phone (Download all covers and the image cache).
             CoversGroup()
 
-            // The log is under Help (the owner, 17 Nov).
+            // The log is under Help.
             SettingsGroup("Library", tag = "other-data-on-this-phone") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    Column(Modifier.weight(1f)) {
-                        SettingName("Library on the phone")
-                        Hint("What Siansa knows of your music, so pages open at once and offline.")
-                    }
-                    u?.let { SettingValue(formatBytes(it.library)) }
-                }
+                PageLink(
+                    "Database", "What Siansa knows of your music and what you played, so pages open at once and offline. See what it takes, and clean it up.",
+                    "storageDatabase", value = u?.let { formatBytes(it.database) },
+                ) { nav.navigate(DATABASE_PAGE) }
             }
             SettingsGroup("Related") {
                 RelatedLink("Load songs ahead", "Playback", "relatedLoadAhead", nav, "settings/sound", "streaming-quality")
@@ -723,7 +746,7 @@ fun LogsScreen(nav: NavController) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    // Its switch is in Help › Debugging, once (the owner, 17 Nov).
+                    // Its switch is in Help › Debugging, once.
                     Hint(
                         if (settings.logging) "Debug logs are on (Help › Debugging). Passwords, tokens and API keys are removed; nothing leaves the phone unless you share it."
                         else "Debug logs are off: turn them on in Help › Debugging. Nothing is recorded while they're off.",
@@ -812,8 +835,8 @@ fun LogsScreen(nav: NavController) {
                     val errors = all.count { it.level == "E" }
                     val warnings = all.count { it.level == "W" }
                     Row(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        FilterChip(selected = !problemsOnly, onClick = { problemsOnly = false }, label = { Text("Everything") })
-                        FilterChip(
+                        SiansaChip(selected = !problemsOnly, onClick = { problemsOnly = false }, label = { Text("Everything") })
+                        SiansaChip(
                             selected = problemsOnly,
                             onClick = { problemsOnly = true },
                             label = { Text("Problems ($errors errors, $warnings warnings)") },

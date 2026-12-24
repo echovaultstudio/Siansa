@@ -17,7 +17,7 @@ object MixRules {
 
     /**
      * The mixes from your listening that stand in [row] of Home when this phone makes Home's mixes, grouped as Siansa
-     * Beats groups its own (issue #1353; the owner, 24 Nov: "the grouping should be same as beats"): **Made for you**
+     * Beats groups its own (issue #1353): **Made for you**
      * has the kinds of music you play most (Your sound, as Beats' own "each with more like it"); **More of you** has
      * On repeat and Discover for you (as Beats' On repeat, Rediscover and New for you). None in any other row.
      */

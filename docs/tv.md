@@ -7,7 +7,7 @@ It's an app of its own, **Siansa** on the TV's home screen. It doesn't replace t
 your phone: install it on the TV, and both keep their own settings, library and sign-ins.
 
 > The TV app is in beta: it does most of what the phone app does, and it's still growing. Problems and ideas are very
-> welcome: **Settings › Help › Report a problem** on the TV sends one with its log.
+> welcome: **Settings › Help › Report or suggest** on the TV sends one with its log.
 > If the TV feels slow, its log says where: how long each screen took to show and to settle, and each press of the
 > remote to show, with what held it up. Use the TV the way that felt slow for a minute, then send a report.
 
@@ -16,7 +16,8 @@ your phone: install it on the TV, and both keep their own settings, library and 
 The TV app is the same Siansa as on your phone, in the same places: your TV gets the TV app, your phone the phone app.
 
 - **F-Droid:** install an F-Droid app on the TV (F-Droid itself, or one made for TVs), add Siansa's repository
-  `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app.
+  `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app, whose
+  versions end in **-tv** (such as 1.11.0-tv).
 - **Google Play:** while Siansa is a closed test on Google Play, [join the test](https://siansa.app/#join) with
   your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
   on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the test).
@@ -82,7 +83,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   tick. Its circle of arrows turns while a sync runs, and goes red if the sync failed. Then the rows of Home, by the phone's names for them: Shortcuts (what you
   played lately, albums included), For now, Made for you, More of you,
   Your listening (your top songs of the time chosen on the phone's card, to play, and your most played artists), On
-  this day (a year ago today, last year this month, last month and last year: OK plays one), Rediscover, Radios, Your
+  this day (a year ago today, last year this month, last month and last year, with the covers Siansa Beats 1.5 draws for them: OK plays one), Rediscover, Radios, Your
   playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
   Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
   book's page), with your cards among them, each a row of
@@ -91,13 +92,15 @@ answers at once: left and right move along the choices (OK picks one) or move th
   you and More of you are its mixes (OK opens one), and the users shown with you have rows of theirs ("Made for Kids"),
   as on the phone. Without Siansa Beats, those rows aren't there. Today's mix, your vibes and the phone's own mixes
   (Your sound, On repeat, Discover for you, Smooth run) are on the phone only. A radio starts playing straight away.
-  Covers in a row fill the screen: a row of only two or three is wide cards, a third of the screen each, with the cover
-  beside the name.
+  The cards have the phone's colours: a card with its words beside the cover (**List**, **Shortcuts**) is in the colour of
+  that cover, and one of Siansa Beats' mixes or lists has its name on its cover, in large letters, running into its colour.
 - **Arrange Home** (Settings › Look): the order of Home's rows, your cards among them (OK on one, then **Move up** or
-  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **Cover rows** (cards with the details beside the cover),
-  **Cover grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
-  **Shortcut grid** (small cards in rows of three, 2 to 8 of them); its title shown or hidden, and the lines under its
-  covers. **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
+  **Move down**), which show, and each row's look: **Tiles** (covers in a row), **List** (cards with the details beside the cover),
+  **Grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
+  **Shortcuts** (small cards in rows of three, 2 to 8 of them), Your listening and On this day too; its title shown or
+  hidden, the lines under its covers, and its **Colour** (**As Home**, or one of its own). Above the rows, **Colour** is the
+  colour of all of Home's cards: **From the cover**, **Glow** or **Mood**, with an **Intensity** slider (left and right move
+  it), as [on the phone](home-and-mixes.md#the-colour-of-homes-cards). **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.
 - **Library**: the shelves in a bar of pills at the top; albums, artists, playlists and genres as covers, six across, your liked songs, favourite albums and
@@ -205,9 +208,9 @@ the same name:
 - **Look**: **Home**: Notices at the top on or off, Arrange Home (see Home above), and at the foot of the page the
   kinds of notice; and **Cover size**: one size for every cover and card in Home's rows, the Library, Search and an
   artist's releases, from Smallest (8 across the screen) to Largest (4 across). Medium (6 across) is what the TV starts
-  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a cover grid from
+  with. A row with only a few covers shows them at that size and leaves the rest of the row empty; a grid from
   Arrange Home has at most as many columns as fit across.
-- **Support**: **Help** (the phone's page: **Report a problem**, debug logs, full requests and the log), What's new and
+- **Support**: **Help** (the phone's page: **Report or suggest**, debug logs, full requests and the log), What's new and
   About. **Show the log** is the TV's own page:
   **Clear the log**, **Everything** or **Problems**, and **Refresh** in one row, and the log below, newest first, a
   block of lines for each press down. There's nothing to copy or save on a TV: the log goes with a report.
@@ -239,8 +242,9 @@ don't use, or clear its cache in the TV's own **Settings › Apps**.
 ## Reporting a problem
 
 Debug logs are on in the TV app from the start, so when something goes wrong the log already has it. Make the problem
-happen a few times, then go to **Settings › Report a problem**, say what happened and what you expected, and send it.
-The log goes with the report, the same way as from the phone, and the report says it came from the TV app. Nothing
+happen a few times, then go to **Settings › Help › Report or suggest**, pick **Bug**, say what happened and what you expected, and send it.
+The log goes with the report, the same way as from the phone, and the report says it came from the TV app. A feature
+request or feedback goes from the same page, without a log. Nothing
 leaves the TV unless you send a report, and you can turn debug logs off under **Settings › Debug logs**.
 
 ## Audio passthrough
@@ -261,7 +265,7 @@ and play in stereo, with the centre and surround channels folded in.
   3 to 12 dB louder: Siansa marks them nearer the receiver's full level on their way, without changing the sound. A
   song can't go past full level, so one already marked near it gets less. It works for Dolby Atmos and Dolby Digital
   Plus, not for Dolby TrueHD, DTS or plain Dolby Digital. If a song doesn't seem louder, send a report after playing
-  it (Settings › Help › Report a problem): the log says for every Dolby song how much louder it was sent, or why not.
+  it (Settings › Help › Report or suggest): the log says for every Dolby song how much louder it was sent, or why not.
 - Songs in the same format play one after another without a gap, a DJ mix or a live album included: the output to the
   receiver stays open from one song to the next. A file that says it's longer than it is (some DJ mixes do) plays to
   its real last frame, read from the file's own audio, so the next one still follows straight on. Most Atmos files

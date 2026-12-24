@@ -117,7 +117,8 @@ fun TvLibrary() {
         }
         runCatching {
             if (shelf == Shelf.LIKED) {
-                // As the phone's Liked songs: Navidrome's list, which the library may not have marked yet.
+                // As the phone's Liked songs: what the library has, then the server's list.
+                if (liked == null) liked = app.siansa.ui.likedOnPhone(graph)
                 val next = app.siansa.ui.likedSongs(graph)
                 if (next != liked) liked = next
             } else {
@@ -149,7 +150,7 @@ fun TvLibrary() {
             // (issue #949): laying it out froze a SHIELD for seconds.
             if (settings.soundReady) {
                 item { TvPillDivider() }
-                // Named as on the phone (the owner, 14 Nov): "Your sound" is Home's mix; this page is about your library's sound.
+                // Named as on the phone: "Your sound" is Home's mix; this page is about your library's sound.
                 item { TvButton("Sonic fingerprint", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
             }
             // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
@@ -358,11 +359,12 @@ internal fun removeQuestion(name: String, onPhone: Boolean): String =
     if (onPhone) "Delete “$name”? It's only kept here, so it's gone for good. The songs stay in your library."
     else "Remove “$name” from Siansa? It stays on your server."
 
-/** Your liked songs as a page (the owner, 14 Nov): Play, Shuffle and the songs, as on the phone. */
+/** Your liked songs as a page: Play, Shuffle and the songs, as on the phone. */
 @Composable
 fun TvLiked() {
     val graph = LocalGraph.current
     val songs by produceState<List<Song>?>(null) {
+        value = app.siansa.ui.likedOnPhone(graph)
         value = runCatching { app.siansa.ui.likedSongs(graph) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Tv", "Couldn't load liked songs: ${it.message}") }
             .getOrDefault(emptyList())
@@ -397,7 +399,7 @@ fun TvMix(id: String) {
 
 /**
  * An artist: their picture and buttons, then a row for each kind of release and similar artists, one under the other.
- * No top songs (issue #1685; the owner, 11 Dec: "showing it involves to much scrolling getting to the albums"): down
+ * No top songs (issue #1685): down
  * from the buttons goes straight to the releases.
  */
 @Composable
@@ -417,7 +419,7 @@ fun TvArtist(id: String) {
     val similar by produceState<List<Artist>>(emptyList(), artist) {
         val a = artist ?: return@produceState
         value = runCatching {
-            graph.source.artistInfo(a.id).similar.mapNotNull { s -> s.id?.let { Artist(id = it, name = s.name, coverArt = s.coverArt) } }
+            graph.kept.artistInfo(a.id, graph.source).similar.mapNotNull { s -> s.id?.let { Artist(id = it, name = s.name, coverArt = s.coverArt) } }
         }.getOrDefault(emptyList())
     }
     // The photo Navidrome found when the artist was looked up, not the placeholder the library may still have
@@ -474,11 +476,11 @@ fun TvArtist(id: String) {
 }
 
 /**
- * What Play and Shuffle play on an artist's page: their songs in the library, or the server's top songs of theirs when
+ * What Play and Shuffle play on an artist's page: all their songs in the library, or the server's top songs of theirs when
  * the library has none (an artist opened from similar artists), as before top songs left the page (issue #1685).
  */
 private suspend fun artistSongs(graph: app.siansa.AppGraph, artist: Artist): List<Song> =
-    graph.library.songsOf(artist).ifEmpty {
+    graph.library.allSongsOf(artist).ifEmpty {
         runCatching { graph.source.topSongs(artist.name, TOP_SONGS) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Tv", "Top songs of ${artist.name}: ${it.message}") }
             .getOrDefault(emptyList())
@@ -512,8 +514,8 @@ private fun CollectionPage(
                 horizontalArrangement = Arrangement.spacedBy(Space.Large),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Always the still cover: the TV doesn't play animated covers (the owner, 14 Nov: they cost it too much).
-                Cover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
+                // Always the still cover: the TV doesn't play animated covers (they cost it too much).
+                TvCover(coverId, LARGE_COVER, Modifier.size(HEADER_COVER), RoundedCornerShape(Corner.Card))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     Text(title, style = TextStyles.Headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -591,7 +593,7 @@ fun SongList(songs: List<Song>, shortcut: Shortcut? = null, header: (@Composable
 }
 
 /**
- * Songs that sound like one song (the owner, 14 Nov): the list itself, under a small band in the colour of the song's
+ * Songs that sound like one song: the list itself, under a small band in the colour of the song's
  * cover with the cover small at its side, and Play and Shuffle as pills. The phone's page opened here had the cover as
  * large as an album's.
  */

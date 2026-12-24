@@ -46,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -60,7 +59,7 @@ fun NavController.openGenreRadio(name: String) = navigate("radio/genre/${Uri.enc
 
 /**
  * The colours of a page whose cover Siansa draws (a radio, a mood playlist, More like this playlist) from its [route],
- * as Home's shortcut to it shows them: its own cover, not one of its songs' (the owner, 10 Nov). Null for any other page.
+ * as Home's shortcut to it shows them: its own cover, not one of its songs'. Null for any other page.
  */
 fun generatedCoverColors(route: String): Pair<Color, Color>? {
     val parts = route.split('/')
@@ -89,13 +88,13 @@ fun GenreScreen(nav: NavController, name: String) {
 
 /**
  * A genre's description on its page: its first [ABOUT_LINES] lines, and "Show more" for the rest when there is more
- * (the owner, 10 Nov: the page shouldn't be filled with text), then where it's from, linked.
+ * (the page shouldn't be filled with text), then where it's from, linked.
  */
 @Composable
 internal fun GenreAboutText(summary: String, source: String, onSource: (() -> Unit)?) {
     var expanded by rememberSaveable(summary) { mutableStateOf(false) }
     var cut by remember(summary) { mutableStateOf(false) }
-    Column(Modifier.animateContentSize()) {
+    Column(Modifier.animateContentSize(Motion.medium())) {
         Text(
             summary,
             style = TextStyles.Body,
@@ -134,20 +133,20 @@ private fun GenreScreenContent(nav: NavController, name: String) {
     val colors = genreColors(name)
     val songs by loadState("genre-songs-$name") { graph.genreRadio.songsOf(name) }
     val aboutState by loadState("genre-about-$name") { graph.beatsGenres.about(name) }
-    // The description kept on the phone shows at once (the owner, 10 Nov); the asking above only fills in a new one.
+    // The description kept on the phone shows at once; the asking above only fills in a new one.
     val keptAbout = remember(name) { graph.beatsGenres.keptAbout(name) }
     val list = songs.valueOrNull()
     CollectionPage(
         nav = nav,
         title = name,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = list,
         error = (songs as? Load.Err)?.message ?: if (list != null && list.isEmpty()) "No songs of $name on the phone" else null,
         shortcutCover = false,
         cover = { m -> GeneratedCover(name, colors, m) },
         radioColour = colors.first,
         // Its name is on its cover: under it only what the genre is, with a little history (Siansa Beats, from
-        // Wikipedia, the owner, 10 Nov), or how many songs it has when there's no description.
+        // Wikipedia), or how many songs it has when there's no description.
         showTitle = false,
         coverColour = colors.first,
         header = {
@@ -155,15 +154,12 @@ private fun GenreScreenContent(nav: NavController, name: String) {
             if (about != null) {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 GenreAboutText(about.summary, about.source, onSource = about.url?.let { url -> { runCatching { uri.openUri(url) } } })
+                Spacer(Modifier.height(Space.Small))
             }
+            CollectionByline(null, null, null, list?.let { "%,d songs".format(it.size) } ?: "")
         },
-        // One row under it (the owner, 10 Nov): how many songs at the page's left edge, with or without a description,
-        // and the heart beside the radio on the right. Both go into the title bar once the row has scrolled under it.
-        radioRow = {
-            Box(Modifier.weight(1f)) { CollectionByline(null, null, null, list?.let { "%,d songs".format(it.size) } ?: "") }
-            RadioHeart(nav, name, colors)
-            Spacer(Modifier.width(Space.Small))
-        },
+        // The heart beside Play on the dock, as on every page.
+        rowExtras = { RadioHeart(nav, name, colors) },
         playAs = { first ->
             val all = list.orEmpty()
             if (all.isNotEmpty() && first != null) {
@@ -183,7 +179,7 @@ private fun GenreScreenContent(nav: NavController, name: String) {
 /** A mood or genre radio shown as a playlist first, so you can look, play or shuffle. */
 @Composable
 fun RadioScreen(nav: NavController, kind: String, key: String) {
-    // A genre opens its page of songs, with its radio from there (the owner, 10 Nov).
+    // A genre opens its page of songs, with its radio from there.
     if (kind == "genre") return GenreScreen(nav, key)
     val graph = LocalGraph.current
     var round by remember { mutableIntStateOf(0) }
@@ -216,21 +212,21 @@ fun RadioScreen(nav: NavController, kind: String, key: String) {
     CollectionPage(
         nav = nav,
         title = "$title radio",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
         shortcutCover = false,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover (the owner, 10 Nov); Play in the cover's colour.
+        // Its name is on its cover; Play in the cover's colour.
         showTitle = false,
         coverColour = colors.first,
         header = {
-            PicksRow(
-                (when (kind) { "mood" -> "Sound radio"; "centre" -> "Mood radio"; else -> "Genre radio" }) + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""),
-                onNewPicks = { round++ },
-            ) { RadioHeart(nav, "$title radio", colors) }
+            CollectionByline(null, null, null, (when (kind) { "mood" -> "Sound radio"; "centre" -> "Mood radio"; else -> "Genre radio" }) + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""))
         },
+        // The heart left of Play and New picks right of it, on the dock.
+        rowExtras = { RadioHeart(nav, "$title radio", colors) },
+        onNewPicks = { round++ },
     )
 }
 
@@ -257,25 +253,23 @@ fun BlendScreen(nav: NavController, playlistId: String) {
     val songs by loadState(Triple(playlistId, round, loaded != null)) {
         loaded?.let { graph.radios.blend(it.second) }
     }
-    val title = name?.let { "More like $it" } ?: "More like this playlist"
+    val title = pageTitle(name?.let { "More like $it" }, source, "More like this playlist")
     val colors = tileColors("blend-$playlistId")
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (source as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
         shortcutCover = false,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover (the owner, 10 Nov); Play in the cover's colour.
+        // Its name is on its cover; Play in the cover's colour.
         showTitle = false,
         coverColour = colors.first,
-        header = {
-            PicksRow("Song alchemy" + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""), onNewPicks = { round++ }) {
-                RadioHeart(nav, title, colors)
-            }
-        },
+        header = { CollectionByline(null, null, null, "Song alchemy" + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: "")) },
+        rowExtras = { RadioHeart(nav, title, colors) },
+        onNewPicks = { round++ },
     )
 }
 
@@ -296,27 +290,28 @@ fun MoodScreen(nav: NavController, text: String) {
     CollectionPage(
         nav = nav,
         title = r?.title ?: "Making your playlist…",
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = r?.songs,
         error = (result as? Load.Err)?.message,
         saveAsPlaylist = true,
         shortcutCover = false,
         cover = { m -> GeneratedCover(r?.title ?: text, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
             if (r != null) {
-                Text(r.description, style = TextStyles.Detail)
+                Text(r.description, style = TextStyles.Detail, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
-            PicksRow("From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""), onNewPicks = { round++ })
+            CollectionByline(null, null, null, "From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""))
         },
+        onNewPicks = { round++ },
     )
 }
 
 /**
- * A radio's heart (the owner, 10 Nov): keeps the radio whose page this is among your favourites, in Your Library ›
+ * A radio's heart: keeps the radio whose page this is among your favourites, in Your Library ›
  * Favourites, where a Home card can be made of it. Red when it's one, else an outline.
  */
 @Composable

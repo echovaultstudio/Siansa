@@ -15,7 +15,7 @@ class FadesSummaryTest {
     }
 
     @Test fun aLengthIsOneOfTheChoices() {
-        // On the slider's steps of 25 ms, from Off to 600 ms (the owner, 25 Nov: a sliding bar).
+        // On the slider's steps of 25 ms, from Off to 600 ms (a sliding bar).
         assertEquals(250, fadeChoice(250))
         assertEquals(0, fadeChoice(-20))
         assertEquals(600, fadeChoice(5_000))

@@ -1,10 +1,28 @@
 package app.siansa.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.InfiniteRepeatableSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.requiredSize
@@ -58,16 +76,146 @@ object Motion {
 
     /** How the pill's back edge follows: later, softer, so the pill stretches and then catches up. */
     val PillTrail: AnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 260f)
+
+    // ---- The kit: every animation in the app takes its length, curve or spring from here (docs/motion.md). ----
+    // MotionPolicyTest fails on one that brings its own.
+
+    /** The three lengths, in milliseconds: Material 3's short3, medium2 and long2. */
+    const val FAST = 150
+    const val MEDIUM = 300
+    const val SLOW = 500
+
+    /** The curves: Material 3's standard, and its emphasized pair for what comes in and what leaves. */
+    val Standard: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val In: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val Out: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+    /** A turn at an even pace, for what goes round. */
+    val Even: Easing = LinearEasing
+
+    /** Winding down from a turn: starts gently, so nothing speeds up before it slows to rest. */
+    val Settle: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
+    /** A press, a dim, a label, a thumb. */
+    fun <T> fast(): FiniteAnimationSpec<T> = tween(FAST, easing = Standard)
+
+    /** Most changes: something swaps, folds, opens or moves by itself. */
+    fun <T> medium(): FiniteAnimationSpec<T> = tween(MEDIUM, easing = Standard)
+
+    /** Colours, big pictures. */
+    fun <T> slow(): FiniteAnimationSpec<T> = tween(SLOW, easing = Standard)
+
+    /** A fade of its own [length], on the standard curve: a highlight that stays a moment. */
+    fun <T> fade(length: Int): FiniteAnimationSpec<T> = tween(length, easing = Standard)
+
+    /** Winding down over [length] from a turn to rest ([Settle]). */
+    fun <T> settle(length: Int): FiniteAnimationSpec<T> = tween(length, easing = Settle)
+
+    /** Something coming in: it slows down as it lands. [after]: once what it replaces has gone. */
+    fun <T> enter(length: Int = MEDIUM, after: Int = 0): FiniteAnimationSpec<T> = tween(length, delayMillis = after, easing = In)
+
+    /** Something leaving: quick, speeding up as it goes. */
+    fun <T> exit(length: Int = FAST): FiniteAnimationSpec<T> = tween(length, easing = Out)
+
+    /** Back to its place after a finger lets go, and rows or pages that glide to theirs: no bounce at all. */
+    fun <T> drag(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 700f)
+
+    /** What slides up from the bottom and follows the finger: the queue, the player, the DJ bar. Calm, no bounce. */
+    fun <T> sheet(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 450f)
+
+    /** What keeps close to the finger: a letter bubble, the TV's focus. Quick, no bounce. */
+    fun <T> snappy(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 1400f)
+
+    /** A menu or a dot moving to a new place: soft, with a hint of bounce. */
+    fun <T> gentle(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = 380f)
+
+    /** The one bouncy landing, kept for play: the dice, and the playing bars coming to rest. */
+    fun <T> bounce(): SpringSpec<T> = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+
+    /** Follows the finger exactly: no animation at all. */
+    fun <T> held(): AnimationSpec<T> = snap()
+
+    /** One turn of something at work (syncing, checking), again and again. */
+    const val BUSY_TURN = 1200
+    fun busy(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(BUSY_TURN, easing = Even))
+
+    /** One even turn of [length] ms, for what turns in steps of its own (a record winding on). */
+    fun <T> turn(length: Int): FiniteAnimationSpec<T> = tween(length, easing = Even)
+
+    /** Slow life in the background (a glow drifting, a glint going round): [length] ms a turn, there and back or round. */
+    fun ambient(length: Int, back: Boolean = false): InfiniteRepeatableSpec<Float> =
+        infiniteRepeatable(tween(length, easing = Even), if (back) RepeatMode.Reverse else RepeatMode.Restart)
+
+    /** One playing bar's rise and fall, [length] ms each way, starting [start] ms in, down to [low]. */
+    fun bar(length: Int, start: Int, low: Float): InfiniteRepeatableSpec<Float> = infiniteRepeatable(
+        keyframes {
+            durationMillis = length
+            low at 0 using Standard
+            0.9f at (length * 0.35f).toInt() using Standard
+            0.45f at (length * 0.6f).toInt() using Standard
+            1f at length
+        },
+        repeatMode = RepeatMode.Reverse,
+        initialStartOffset = StartOffset(start),
+    )
+
+    /** A record's turn at 33 and a third, and how long it takes to wind down to rest. */
+    const val RECORD_TURN = 1800
+    const val RECORD_STOP = 700
+
+    /** A highlight that stays a moment and fades: a setting just found. */
+    const val HIGHLIGHT = 1500
+
+    /** Moving between pages: the old one out first, quickly, then the new one in (Material's fade through). */
+    const val PAGE_OUT = 90
+    const val PAGE_IN = 210
+    fun pageIn(): EnterTransition = fadeIn(tween(PAGE_IN, delayMillis = PAGE_OUT, easing = In))
+    fun pageOut(): ExitTransition = fadeOut(tween(PAGE_OUT, easing = Out))
+
+    /** Something small showing and going (a handle, a label): in quickly, out a little slower. */
+    fun showIn(): EnterTransition = fadeIn(fast())
+    fun showOut(): ExitTransition = fadeOut(medium())
+
+    /** A panel opening downwards and closing again; its arrow turns with it at [medium]. */
+    fun expandIn(): EnterTransition = expandVertically(medium()) + fadeIn(medium())
+    fun expandOut(): ExitTransition = shrinkVertically(medium()) + fadeOut(fast())
 }
 
-/** Whether Android's animations are on (Settings › Accessibility › Remove animations turns them off). */
+/** The kit's three buzzes. The phone's touch-feedback setting decides whether any is felt. */
+class Buzz internal constructor(private val haptics: androidx.compose.ui.hapticfeedback.HapticFeedback) {
+    /** A small tick as something passes under a dragging finger: a letter, a row's place, a step. */
+    fun tick() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+
+    /** A hold has taken. */
+    fun hold() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+
+    /**
+     * Something was done by a gesture: a swipe let go past its line, a pull far enough. Felt as [hold] for now: the
+     * Compose version Siansa stays on (issue #23) has no confirm buzz of its own; it gets one when Compose moves on.
+     */
+    fun confirm() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+}
+
+@Composable
+fun rememberBuzz(): Buzz {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    return remember(haptics) { Buzz(haptics) }
+}
+
+/**
+ * Whether Android's animations are on (Settings › Accessibility › Remove animations turns them off). The one place
+ * that asks: what loops or plays stands still when this is false, and Compose ends everything else at once by itself.
+ */
 @Composable
 internal fun motionOn(): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
     return remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        !animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
     }
 }
+
+/** Whether the phone's animations are off: only at an animator duration scale of 0. */
+internal fun animationsOff(animatorScale: Float): Boolean = animatorScale == 0f
 
 /** How far the knob is stretched at [progress] (0 off, 1 on) of the way across: none at the ends, most halfway. */
 internal fun knobStretch(progress: Float, most: Float): Float {
@@ -96,9 +244,9 @@ fun SiansaSwitch(
         if (moves) progress.animateTo(to, Motion.KnobSlide) else progress.snapTo(to)
     }
     val fade = if (enabled) 1f else DISABLED
-    val track by animateColorAsState(if (checked) checkedTrack else scheme.surfaceContainerHighest, label = "track")
-    val knob by animateColorAsState(if (checked) checkedKnob else scheme.outline, label = "knob")
-    val edge by animateColorAsState(if (checked) checkedTrack else scheme.outline, label = "edge")
+    val track by animateColorAsState(if (checked) checkedTrack else scheme.surfaceContainerHighest, Motion.fast(), label = "track")
+    val knob by animateColorAsState(if (checked) checkedKnob else scheme.outline, Motion.fast(), label = "knob")
+    val edge by animateColorAsState(if (checked) checkedTrack else scheme.outline, Motion.fast(), label = "edge")
     val interaction = remember { MutableInteractionSource() }
     // Tappable, it takes at least the 48 dp tap area around the track, as Material's switch does.
     val tap = if (onCheckedChange != null) {
@@ -188,14 +336,14 @@ internal fun pillSpan(from: Float, to: Float, count: Int, width: Float, gap: Flo
 }
 
 /**
- * Draws [glide]'s pill behind a row of [count] equal cells [gap] apart: [fill], an [edge] line if given, corners of
- * [corner] (half its height for a round pill). Put it after the row's padding, so the cells' area is what's drawn in.
+ * Draws [glide]'s pill behind a row of [count] equal cells [gap] apart: [fill] and an [edge] line if given, always
+ * fully round. Put it after the row's padding, so the cells' area is what's drawn in.
  */
-fun Modifier.drawPill(glide: PillGlide, count: Int, gap: Dp, fill: Color, corner: Dp? = null, edge: Color? = null, edgeWidth: Dp = 1.dp): Modifier =
+fun Modifier.drawPill(glide: PillGlide, count: Int, gap: Dp, fill: Color, edge: Color? = null, edgeWidth: Dp = 1.dp): Modifier =
     drawBehind {
         if (count <= 0) return@drawBehind
         val span = pillSpan(glide.from, glide.to, count, size.width, gap.toPx())
-        val r = CornerRadius(corner?.toPx() ?: (size.height / 2))
+        val r = CornerRadius(size.height / 2)
         drawRoundRect(fill, topLeft = Offset(span.start, 0f), size = Size(span.endInclusive - span.start, size.height), cornerRadius = r)
         if (edge != null) {
             val line = edgeWidth.toPx()

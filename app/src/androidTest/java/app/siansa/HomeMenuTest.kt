@@ -195,7 +195,7 @@ class HomeMenuTest {
     }
 
     @Test fun aTapOnTheCrossClosesTheMenu() {
-        // The owner, 13 Nov: open, the button (now a cross) did nothing; only a scroll closed the menu.
+        // Open, the button (now a cross) did nothing; only a scroll closed the menu.
         home()
         compose.onNodeWithTag("homeMenu").performClick()
         compose.waitForIdle()

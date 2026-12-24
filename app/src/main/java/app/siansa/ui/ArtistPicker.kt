@@ -32,6 +32,7 @@ import app.siansa.data.picture
 import app.siansa.data.Song
 import app.siansa.data.Album
 import app.siansa.data.ArtistRef
+import app.siansa.data.creditedNames
 import app.siansa.data.normalizeKey
 import app.siansa.data.splitArtists
 import app.siansa.log.AppLog
@@ -125,7 +126,7 @@ internal suspend fun artistsNamedBy(graph: AppGraph, id: String, name: String): 
     graph.library.expandArtists(listOf(graph.library.artist(id) ?: Artist(id, name)), serverArtistsNamed(graph))
 
 /**
- * Every artist of [album] (the owner, 14 Nov: an album by "Fred again.. • LATIN MAFIA" opened only Fred again..): the
+ * Every artist of [album] (an album by "Fred again.. • LATIN MAFIA" opened only Fred again..): the
  * server's list of album artists ([serverArtists]) when it has more than one, else the artists in its shown name split
  * where names are joined, else its one artist ([artistsNamedBy]). As artists in the library where possible.
  */
@@ -143,19 +144,34 @@ internal suspend fun albumArtistsOf(graph: AppGraph, album: Album, serverArtists
     return artistsNamedBy(graph, artistId, album.artist)
 }
 
+/**
+ * Who is on [song] as the library has it: its list of artists, or its main artist alone when it has none
+ * ([app.siansa.data.Credits.encode]) and its artist text names nobody else. [main] is that artist's name in the library,
+ * for one whose own name reads as several ("Chase & Status"). Empty when several are named without saying who they are.
+ */
+internal fun artistsHere(song: Song, main: String?): List<ArtistRef> {
+    if (song.artists.isNotEmpty()) return song.artists
+    val id = song.artistId ?: return emptyList()
+    val alone = creditedNames(song.artist).size == 1 || (main != null && normalizeKey(main) == normalizeKey(song.artist))
+    return if (alone) listOf(ArtistRef(id, main ?: song.artist)) else emptyList()
+}
+
 /** Every artist on the song, as artists in the library where possible. */
 private suspend fun artistsOf(graph: AppGraph, song: Song): List<Artist> {
-    var refs = song.artists
-    // Songs from the phone's library don't carry the list, so Navidrome is asked: its list has every
-    // artist tag, also when the name shown is only the main artist ("Fred again.." on a song with Skrillex).
-    if (refs.isEmpty()) {
-        refs = runCatching { graph.source.song(song.id).artists }
+    // The phone's own copy of the song knows who is on it, so their page opens at once, without a connection too.
+    val here = song.artists.ifEmpty {
+        graph.library.song(song.id)?.let { own -> artistsHere(own, own.artistId?.let { graph.library.artist(it) }?.name) }.orEmpty()
+    }
+    // Else Navidrome is asked: its list has every artist tag, also when the name shown is only the main artist
+    // ("Fred again.." on a song with Skrillex).
+    val refs = here.ifEmpty {
+        runCatching { graph.source.song(song.id).artists }
             .onFailure { AppLog.w("Artist", "Couldn't load the artists of ${song.id}: ${it.message}") }
             .getOrDefault(emptyList())
     }
     // A name that's several artists in one (tagged without the server's separator) offers each of them (issue #359).
     val found = graph.library.expandArtists(refs.map { ref -> graph.library.artist(ref.id) ?: Artist(ref.id, ref.name) }, serverArtistsNamed(graph))
-    AppLog.d("Artist", "Song ${song.id}: ${found.size} artists from Navidrome's list")
+    AppLog.d("Artist", "Song ${song.id}: ${found.size} artists from ${if (here.isEmpty()) "Navidrome's list" else "the phone"}")
     if (found.isNotEmpty()) return found
 
     // No list from Navidrome (older servers, offline): split the name, keeping library artists whose

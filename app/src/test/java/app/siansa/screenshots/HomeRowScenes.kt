@@ -1,0 +1,167 @@
+package app.siansa.screenshots
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import app.siansa.data.HomeLook
+import app.siansa.data.HomeSection
+import app.siansa.data.LookVariant
+import app.siansa.data.PictureColours
+import app.siansa.data.PictureStyle
+import app.siansa.mix.ArtistsFrom
+import app.siansa.mix.CardArtist
+import app.siansa.mix.CardRow
+import app.siansa.mix.PinnedCard
+import app.siansa.mix.TimeCardList
+import app.siansa.mix.TimeListKind
+import app.siansa.ui.CardRowSheet
+import app.siansa.ui.CoverDraw
+import app.siansa.ui.CoverToneStore
+import app.siansa.ui.CoverTones
+import app.siansa.ui.HomeItem
+import app.siansa.ui.HomeLookRow
+import app.siansa.ui.LocalCoverDraw
+import app.siansa.ui.LocalLookVariant
+import app.siansa.ui.LocalPictureColours
+import app.siansa.ui.LocalPictureStyle
+import app.siansa.ui.OnThisDay
+import app.siansa.ui.RowOf
+import app.siansa.ui.BeatsPictures
+import app.siansa.ui.MixTiles
+import app.siansa.ui.PartPin
+import app.siansa.ui.PartTitle
+import app.siansa.ui.RowOwn
+import app.siansa.ui.recordOf
+import app.siansa.ui.RowSheet
+import app.siansa.ui.Space
+import app.siansa.ui.cameAs
+
+/*
+ * What the scenes of Home's rows and their cogs have in common ([ScreenshotTest]): four covers, On this day's lists,
+ * and a row drawn with what its cog sets.
+ */
+
+/** The id here of the cover Siansa Beats drew for one of On this day's lists. */
+private fun drawnFor(kind: TimeListKind) = "beats-cover:api/mixes/cover/2026-11-27-memory-${kind.id}?user=max&v=1&colour=none#named"
+
+/** Covers for scenes with no server to ask, by id: each its colour, going down into black. Siansa Beats' for On this day after them. */
+private val COVERS = mapOf("a" to Color(0xFFE8D44D), "b" to Color(0xFF1F6F78), "c" to Color(0xFFF2F2F3), "d" to Color(0xFFC2185B)) +
+    OnThisDay.KINDS.zip(listOf(Color(0xFF7A5CFF), Color(0xFFE07A3F), Color(0xFF2FA36B), Color(0xFFB9B9C2))).flatMap { (kind, c) -> drawnFor(kind).let { listOf(it to c, app.siansa.net.BeatsCovers.tiny(it) to c) } }
+
+/** [content] with those covers, [scale] of life size where more has to fit one picture. */
+@Composable
+internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
+    COVERS.forEach { (id, c) -> CoverToneStore.put(id, CoverTones(c, c)) }
+    val draw: CoverDraw = { id, _, modifier, shape, filter ->
+        val c = COVERS[id] ?: Color.DarkGray
+        Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+    }
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalCoverDraw provides draw, LocalDensity provides Density(density.density * scale, density.fontScale), content = content)
+}
+
+/** A row of Home as its cog has it; what Siansa Beats drew covers for ([HomeItem.own]) comes with them. */
+@Composable
+internal fun RowScene(title: String, items: List<HomeItem>, row: CardRow, play: (() -> Unit)? = {}) {
+    CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS)) {
+        BeatsPictures(drawn = items.any { it.own != null }) { HomeLookRow(row.look, title, title, items, play = play) }
+    }
+}
+
+/** On this day's lists, the day's with [covers] and who's on it, as its row has them with [pictures]; [beats]: Siansa Beats made them. */
+internal fun memories(pictures: PictureStyle = PictureStyle.AUTO, covers: List<String> = listOf("a", "d", "b", "c"), kinds: List<TimeListKind> = listOf(TimeListKind.DAY, TimeListKind.YEAR_AGO, TimeListKind.LAST_YEAR), beats: Boolean = false): List<HomeItem> {
+    val artists = listOf("Deftones", "Moderat", "Christy Moore").mapIndexed { i, name -> CardArtist(name, 10 - i, "ar$i", coverArt = listOf("a", "d", "b")[i]) }
+    return kinds.mapIndexed { i, kind ->
+        // Each card's own most played first.
+        val own = covers.drop(i % covers.size) + covers.take(i % covers.size)
+        val faces = if (pictures == PictureStyle.ARTISTS) artists.drop(i % 3) + artists.take(i % 3) else artists
+        val list = when (kind) {
+            TimeListKind.DAY -> TimeCardList(kind.id, "This day last year", "27 NOV", "27 November 2025", songs(12), covers = own, year = 2025, month = 11, artists = faces)
+            TimeListKind.YEAR_AGO -> TimeCardList(kind.id, "This time last year", "NOV 2025", "November 2025", songs(50), covers = own, year = 2025, month = 11, artists = faces)
+            TimeListKind.LAST_MONTH -> TimeCardList(kind.id, "Last month", "OCT", "October 2026", songs(50), covers = own, year = 2026, month = 10, artists = faces)
+            else -> TimeCardList(kind.id, "Your 2025", "2025", "2025", songs(50), covers = own, year = 2025, artists = faces)
+        }
+        OnThisDay.item(if (beats) list.copy(cover = drawnFor(kind)) else list, pictures, seen = false, open = {}, play = {}, locale = java.util.Locale.UK)
+    }
+}
+
+/** On this day as Siansa Beats makes it, each list with the cover it drew, as [looks]; with [portal], as the Portal's tiles under them. */
+@Composable
+internal fun BeatsMemoriesScene(looks: List<HomeLook>, scale: Float, portal: Boolean = false) = WithCovers(scale) {
+    val lists = memories(kinds = OnThisDay.KINDS, beats = true)
+    Column {
+        for (look in looks) RowScene(look.label, lists, CardRow(look))
+        if (portal) {
+            PartTitle("On this day", PartPin(true, "on_this_day") {})
+            MixTiles(lists.map(::recordOf))
+        }
+    }
+}
+
+private fun songs(n: Int) = (1..n).map { "s$it" }
+
+/** One card type for rows of every kind: albums, radios (no picture), artists (round) and a book partly read, with long names. */
+@Composable
+internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    val radios = listOf("Chill" to (Color(0xFF3FA39A) to Color(0xFF1C3A40)), "Melancholy" to (Color(0xFF4A5A78) to Color(0xFF232B3D)), "Workout" to (Color(0xFFC62828) to Color(0xFF4A0E0E)))
+        .map { (name, colours) -> HomeItem(name, name, "Always playing", colors = colours, open = {}) }
+    val artists = listOf("Björk radio" to "With similar artists", "Loathe radio" to "Not played for 8 months").mapIndexed { i, (name, line) -> HomeItem("ar$i", name, line, listOf("c", "b")[i], round = true, open = {}) }
+    val books = listOf(HomeItem("bk", "The Left Hand of Darkness", "Ursula K. Le Guin", "b", open = {}, play = {}, meta = "6 h left", progress = 0.4f), HomeItem("bk2", "Piranesi", "Susanna Clarke", "c", open = {}, play = {}, meta = "New"))
+    Column {
+        RowScene("Recently added", albums, CardRow(look))
+        RowScene("Radios", radios, CardRow(look), play = null)
+        RowScene("Artist radios", artists, CardRow(look), play = null)
+        RowScene("Your books", books, CardRow(look))
+    }
+}
+
+/** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
+@Composable
+internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {
+    // The day's mood is known, and it's a sea green; the others' aren't, so they keep their own colours.
+    app.siansa.ui.MoodColourStore.put(songs(12), app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
+    Column {
+        RowScene("On this day", memories(), CardRow(look))
+        RowScene("By mood, its colour alone", memories(PictureStyle.PLAIN), CardRow(look, picture = PictureStyle.PLAIN).withColour(PictureColours.MOOD))
+        RowScene("Glow", memories(), CardRow(look).withColour(PictureColours.GLOW))
+        RowScene("Its colour alone, without Play", memories(PictureStyle.PLAIN), CardRow(look, LookVariant.NO_PLAY.takeIf { look == HomeLook.WIDE }, picture = PictureStyle.PLAIN))
+    }
+}
+
+/** A row's cog on a page of its own. */
+@Composable
+internal fun CogScene(section: HomeSection, row: CardRow = cameAs(RowOf(section)), beats: Boolean = false, opened: Set<String> = emptySet(), own: RowOwn = RowOwn(), homeColour: PictureColours = PictureColours.COVERS) =
+    RowSheet(RowOf(section, beats = beats), row, onRow = {}, onDismiss = {}, homeColour = homeColour, needs = own.needsOf(section), own = own.linesOf(section), sheet = false, opened = opened)
+
+/** Six rows' cogs side by side, smaller than life: the same lines in the same places, whatever the row. */
+@Composable
+internal fun CogsBesideEachOther() {
+    val own = RowOwn(artistsFrom = ArtistsFrom.BOTH)
+    val cogs = listOf<@Composable () -> Unit>(
+        { CogScene(HomeSection.QUICK, own = own) },
+        { CogScene(HomeSection.ON_THIS_DAY, own = own) },
+        { CogScene(HomeSection.TIME_MACHINE, own = own) },
+        { CogScene(HomeSection.MADE_FOR_YOU, beats = true) },
+        { CogScene(HomeSection.RECENT, CardRow(HomeLook.LIST)) },
+        { CardRowSheet(PinnedCard("c1", "Your Sound"), PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, sheet = false) },
+    )
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density / 3, density.fontScale)) {
+        Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+            for (three in cogs.chunked(3)) Row { for (cog in three) Box(Modifier.weight(1f)) { cog() } }
+        }
+    }
+}

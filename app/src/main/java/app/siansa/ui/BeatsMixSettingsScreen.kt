@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -58,8 +58,7 @@ import app.siansa.net.BeatsMixSettings.Value
 import kotlinx.coroutines.launch
 
 /**
- * What goes into your mixes from Siansa Beats (Settings › Mixes › Mix settings; the owner, 17 Nov:
- * "make settings or toggles for everything that is currently automatically chosen"). Kept by Siansa Beats, the same as
+ * What goes into your mixes from Siansa Beats (Settings › Mixes › Mix settings). Kept by Siansa Beats, the same as
  * its own Mixes page shows: switches, numbers on a slider, and genres and artists to leave out. A change is saved at
  * once and Home's mixes are made again.
  */
@@ -133,8 +132,7 @@ fun BeatsMixSettingsScreen(nav: NavController) {
 }
 
 /**
- * The settings themselves, as Siansa Beats' own Mix settings page has them (the owner, 22 Nov: "a total revamp…
- * 100% organised and not bloated and easy to understand"): three parts of one line each. A mix's line has its switch
+ * The settings themselves, as Siansa Beats' own Mix settings page has them: three parts of one line each. A mix's line has its switch
  * and says AUTO while it's as it comes, TUNED once something of it is changed; a tap opens its choices under it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -153,7 +151,7 @@ internal fun MixSettingsBody(
             SheetPart(part.title)
             if (part.about.isNotEmpty()) Hint(part.about)
             Spacer(Modifier.height(Space.Small))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = Space.Page)) {
+            Column(Modifier.fillMaxWidth().glassBox(glassCardShape).padding(horizontal = Space.Page)) {
                 part.lines.forEachIndexed { at, line ->
                     if (at > 0) SheetRule()
                     val under = d.under(line).filter { shown(it.name, d) }
@@ -288,19 +286,19 @@ private fun WordsRow(setting: BeatsMixSettings.Setting, words: List<String>, sug
         if (words.isEmpty()) Hint("None")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             words.forEach { w ->
-                InputChip(selected = false, onClick = { onChange(words - w) }, label = { Text(w) },
-                    trailingIcon = { Icon(Icons.Rounded.Close, "Take $w back") })
+                SiansaChip(selected = false, onClick = { onChange(words - w) }, label = { Text(w) },
+                    trailingIcon = { Icon(Icons.Rounded.Close, "Take $w back", Modifier.size(IconSize.Small)) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text(if (setting.name == "leave_genres") "A genre" else "An artist") },
-                modifier = Modifier.weight(1f))
+                modifier = Modifier.weight(1f), shape = FieldShape.Line)
             TextButton(onClick = { add(typed) }, enabled = typed.isNotBlank()) { Text("Add") }
         }
         val matching = if (typed.length >= 2) suggestions.filter { it.contains(typed, ignoreCase = true) && words.none { w -> w.equals(it, true) } }.take(6) else emptyList()
         if (matching.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                matching.forEach { g -> SuggestionChip(onClick = { add(g) }, label = { Text(g) }) }
+                matching.forEach { g -> SiansaPill(g, onClick = { add(g) }) }
             }
         }
     }

@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.horizontalScroll
 
-import androidx.compose.material3.FilterChip
 
 import app.siansa.data.daysLabel
 
@@ -356,7 +355,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().keyboardOnTvFocus())
+            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(), shape = FieldShape.Line)
             // Days (issue #348): none picked means every day.
             Text("Days", style = TextStyles.Body)
             DayChips(days, onAllWeek = { days = emptySet() }) { day -> days = if (day in days) days - day else days + day }
@@ -369,6 +368,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f).keyboardOnTvFocus(),
+                    shape = FieldShape.Line,
                 )
                 OutlinedTextField(
                     end, { end = it.filter(Char::isDigit).take(2) },
@@ -376,6 +376,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f).keyboardOnTvFocus(),
+                    shape = FieldShape.Line,
                 )
             }
             if (!anyTime) Hint("Hours are 0–23. A vibe from 22 to 5 runs past midnight.")
@@ -385,6 +386,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 label = { Text("Guidance for the AI") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(),
+                shape = FieldShape.Block,
             )
             Hint("How this time of day should feel. The AI writes a title and a sound search from it.")
             OutlinedTextField(
@@ -392,12 +394,14 @@ fun SelectorEditor(nav: NavController, id: String) {
                 label = { Text("Fallback sound search") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(),
+                shape = FieldShape.Block,
             )
             Hint("Used when AI is off or unavailable, e.g. \"calm atmospheric night music, soft and slow\".")
             OutlinedTextField(
                 avoid, { avoid = it },
                 label = { Text("Never use these words") },
                 modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(),
+                shape = FieldShape.Block,
             )
             Hint("Comma separated. An AI answer containing one is thrown away.")
             Text("Mix length: ${length.roundToInt()} tracks", style = TextStyles.Body)
@@ -408,6 +412,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth().keyboardOnTvFocus(),
+                shape = FieldShape.Line,
             )
             // Less of what you always hear (issue #236).
             Text(
@@ -437,7 +442,7 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         if (onAllWeek != null) {
-            FilterChip(
+            SiansaChip(
                 selected = days.isEmpty() || days.size == 7,
                 onClick = onAllWeek,
                 label = { Text("All week") },
@@ -445,7 +450,7 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
             )
         }
         DAY_SHORT.forEachIndexed { i, label ->
-            FilterChip(
+            SiansaChip(
                 selected = (i + 1) in days,
                 onClick = { onToggle(i + 1) },
                 label = { Text(label) },

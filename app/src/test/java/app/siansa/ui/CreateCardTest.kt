@@ -12,19 +12,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Arrange Home's Create a card, and its card colours folded to one line until opened (the owner, 30 Nov).
+ * Arrange Home's Create a card, and its card colours folded to one line until opened.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class CreateCardTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun theColoursAreFoldedUntilOpened() {
+    /** Every card takes its colour from its own picture: Arrange Home has no colour for them all. */
+    @Test fun homeHasNoColourOfItsOwnToChoose() {
         compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
-        compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
-        compose.onNodeWithTag("homeCardColour").performClick()
-        compose.onNodeWithTag("homeCardColours").assertExists()
-        compose.onNodeWithTag("homeCardColour").performClick()
+        compose.onNodeWithTag("homeCardColour").assertDoesNotExist()
         compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
     }
 
@@ -35,7 +33,7 @@ class CreateCardTest {
         for (kind in NewCard.entries) compose.onNodeWithTag("createCard-${kind.id}").assertExists()
         compose.onNodeWithTag("createCard-beats").performClick()
         assertEquals(listOf("beats"), made)
-        // A second Shortcuts card is left out for the time being (the owner, 30 Nov).
+        // A second Shortcuts card is left out for the time being.
         assertEquals(listOf("new", "beats"), NewCard.entries.map { it.id })
         compose.onNodeWithTag("createCardKinds").assertDoesNotExist()
     }

@@ -75,7 +75,7 @@ data class BeatEnd(
 
     /**
      * How beat-driven an end has to be to blend beat on beat: with Siansa Beats' lock ([lockMs]) the rhythm is
-     * measured inside it, and a stricter bar holds (the owner, 9 Nov: a mix-CD track at 56 % trainwrecked).
+     * measured inside it, and a stricter bar holds (a mix-CD track at 56 % trainwrecked).
      */
     val minRhythm: Float get() = if (lockMs != null) BeatMatch.MIN_LOCKED_RHYTHM else BeatMatch.MIN_RHYTHM
 
@@ -246,7 +246,11 @@ object PluginProfiles {
         return body.arr("profiles").mapNotNull { p -> profile(p) }
     }
 
-    private fun profile(p: JsonObject): TrackProfile? {
+    /** Each song of an answer as it was answered, by its id: how a downloaded song's is kept. */
+    fun byId(body: JsonObject): Map<String, JsonObject> = body.arr("profiles").mapNotNull { p -> p.str("track_id")?.let { it to p } }.toMap()
+
+    /** One song's profile, from the answer about it. */
+    fun profile(p: JsonObject): TrackProfile? {
         val id = p.str("track_id") ?: return null
         return TrackProfile(
             trackId = id,

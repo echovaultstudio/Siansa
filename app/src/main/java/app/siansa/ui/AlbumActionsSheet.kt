@@ -48,8 +48,7 @@ import app.siansa.offline.offlineItem
 import kotlinx.coroutines.launch
 
 /**
- * Where an album's download is, for its line in [AlbumActions] and under the album page's title (issue #1331, the
- * owner, 25 Nov: Download moved into the album's ⊕): not chosen, on its way ([done] of [total]), or all on the phone.
+ * Where an album's download is, for its line in [AlbumActions] and under the album page's title (issue #1331, Download moved into the album's +): not chosen, on its way ([done] of [total]), or all on the phone.
  */
 internal data class AlbumDownload(val chosen: Boolean, val done: Int, val total: Int) {
     val all: Boolean get() = chosen && total > 0 && done >= total
@@ -68,9 +67,10 @@ internal fun downloadNote(d: AlbumDownload): String? = when {
 }
 
 /**
- * Everything you do with an album, from the ⊕ on its page (issue #1331, with #1332 and #1334): your rating, Play next,
- * Add to queue, Add to playlist, its download, and Clear all images. [stars] is null where ratings aren't shown (off, or
- * a server that keeps none: Emby and Jellyfin).
+ * Everything you do with an album, from the + on its page (style kit › Page buttons, issue #1331): the four lines every
+ * page's + has ([PageActions]: Pin to Home, Download, Add to queue, Add to playlist), then the album's own: Play next,
+ * your rating and Clear all images. [stars] is null where ratings aren't shown (off, or a server that keeps none: Emby
+ * and Jellyfin); [pinned] null where there's nothing to pin.
  */
 @Composable
 internal fun AlbumActions(
@@ -84,24 +84,25 @@ internal fun AlbumActions(
     onPlaylist: () -> Unit,
     onDownload: () -> Unit,
     onClearImages: (() -> Unit)?,
+    pinned: Boolean? = null,
+    onPin: () -> Unit = {},
 ) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small).testTag("albumActions")) {
-        Row(Modifier.padding(horizontal = Space.Section), verticalAlignment = Alignment.CenterVertically) {
-            LocalCoverDraw.current(album.coverArt, 120, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), null)
-            Spacer(Modifier.width(Space.Medium))
-            Column(Modifier.weight(1f)) {
-                Text(album.name, style = TextStyles.Heading, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(album.artist.ifBlank { null }, album.year?.toString(), songsLabel(songCount)).joinToString(" · "),
-                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.Medium))
+    PageActions(
+        title = album.name,
+        details = listOfNotNull(album.artist.ifBlank { null }, album.year?.toString(), songsLabel(songCount)).joinToString(" · "),
+        cover = album.coverArt,
+        roundCover = false,
+        pinned = pinned,
+        download = download,
+        onPin = onPin,
+        onDownload = onDownload,
+        onQueue = onQueue,
+        onPlaylist = onPlaylist,
+    ) {
+        ActionLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", tag = "albumPlayNext", onClick = onPlayNext)
         if (stars != null) {
             HorizontalDivider()
-            // Your rating right in the sheet (the owner's list, 25 Nov): a tap gives that many stars, a tap on the rating
+            // Your rating right in the sheet (the list): a tap gives that many stars, a tap on the rating
             // it has takes it off, as for songs.
             Row(
                 Modifier.fillMaxWidth().padding(start = Space.Section, end = Space.Page, top = Space.Small, bottom = Space.Small).testTag("albumRating"),
@@ -113,14 +114,6 @@ internal fun AlbumActions(
                 }
                 StarRow(stars, big = true, tag = "albumStars", dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), onRate = onRate)
             }
-        }
-        ActionLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", tag = "albumPlayNext", onClick = onPlayNext)
-        ActionLine(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue", tag = "albumQueue", onClick = onQueue)
-        ActionLine(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist", tag = "albumPlaylist", more = true, onClick = onPlaylist)
-        when {
-            !download.chosen -> ActionLine(Icons.Outlined.ArrowCircleDown, "Download", "For listening without a connection", tag = "albumDownload", onClick = onDownload)
-            download.all -> ActionLine(Icons.Rounded.DownloadForOffline, "Downloaded", "${songsLabel(download.total)} on this phone. Tap to remove.", tag = "albumDownload", accent = true, onClick = onDownload)
-            else -> ActionLine(null, "Downloading", "${download.done} of ${download.total}. Tap to remove.", tag = "albumDownload", progress = download.done.toFloat() / download.total.coerceAtLeast(1), onClick = onDownload)
         }
         if (onClearImages != null) {
             // Housekeeping, set apart at the foot.
@@ -190,7 +183,7 @@ internal fun ActionLineOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (() -> Unit)?, pin: PagePin? = null, onDismiss: () -> Unit) {
     val graph = LocalGraph.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -200,6 +193,7 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
     val item = remember(album) { album.offlineItem() }
     val songIds = remember(songs) { songs.map { it.id } }
     val download = AlbumDownload.of(item.key in ids.items, songIds, ids.done)
+    val (pinned, togglePin) = rememberPinToggle(pin)
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }
@@ -246,6 +240,8 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
                 }
             },
             onClearImages = onClearImages?.let { clear -> { clear(); onDismiss() } },
+            pinned = if (pin != null) pinned else null,
+            onPin = { togglePin(); onDismiss() },
         )
     }
 }

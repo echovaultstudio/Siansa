@@ -5,6 +5,7 @@ import app.siansa.data.HomeSection
 import app.siansa.data.HomeLook
 import app.siansa.scrobble.Scrobbler
 import app.siansa.ui.keepUnlisted
+import app.siansa.ui.beatsRows
 import app.siansa.ui.rowOwners
 import app.siansa.ui.shownNames
 import app.siansa.ui.shownRows
@@ -15,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** A shown user's Siansa Beats mixes on Home, beside the user in use's (issue #1624; the owner, 9 Dec: Kids beside Max). */
+/** A shown user's Siansa Beats mixes on Home, beside the user in use's (issue #1624; Kids beside Max). */
 class ShownUsersMixesTest {
     @Test fun theirRowsAndMixesSayWhoseTheyAre() {
         assertEquals("Kids", BeatsMixes.whoseName("kids"))
@@ -58,15 +59,21 @@ class ShownUsersMixesTest {
 
     @Test fun arrangeHomeNamesAndTagsThem() {
         assertEquals(emptyMap<HomeSection, String>(), shownRows(false))
-        assertEquals(HomeSection.SHOWN, shownRows(true).keys)
+        assertEquals(HomeSection.SHOWN + HomeSection.SHOWN_PORTAL.values, shownRows(true).keys)
         assertEquals("Made for Kids", shownNames(listOf("Kids"))[HomeSection.SHOWN_MADE])
         assertEquals("More of Kids and Anna", shownNames(listOf("Kids", "Anna"))[HomeSection.SHOWN_MORE])
-        // Two-tone tags while several are shown: Max's own rows and Kids' (the owner, 9 Dec: "SiansaBeats::Max").
-        val whose = rowOwners(true, "Max", listOf("Kids"))
+        // Two-tone tags while several are shown: Max's own rows and Kids'.
+        val rows = beatsRows(true).keys + shownRows(true).keys
+        val whose = rowOwners(rows, "Max", listOf("Kids"))
+        assertEquals(rows, whose.keys)
         assertEquals("Max", whose[HomeSection.MADE_FOR_YOU])
         assertEquals("Kids", whose[HomeSection.SHOWN_NOW])
-        assertTrue(rowOwners(true, "Max", emptyList()).isEmpty())
-        assertTrue(rowOwners(false, "Max", listOf("Kids")).isEmpty())
+        assertEquals("Kids", whose[HomeSection.SHOWN_PORTAL.values.first()])
+        assertTrue(rowOwners(rows, "Max", emptyList()).isEmpty())
+        // On this day wherever Siansa Beats makes it, with its mixes on Home or without; made by the phone it has no tag.
+        assertEquals(mapOf(HomeSection.ON_THIS_DAY to "Max"), rowOwners(beatsRows(false, memories = true).keys, "Max", listOf("Kids")))
+        assertEquals("Max", rowOwners(beatsRows(true, memories = true).keys, "Max", listOf("Kids"))[HomeSection.ON_THIS_DAY])
+        assertEquals(null, whose[HomeSection.ON_THIS_DAY])
     }
 
     @Test fun rowsNotListedKeepTheirPlace() {

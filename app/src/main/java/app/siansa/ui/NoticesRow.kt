@@ -35,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,7 +93,7 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
  * content, so the circle matches at any text size, with or without notices. Chips that don't fit scroll, and blend
  * out under a fade just before the circle, as Your Library's chips do.
  *
- * Home's menu opens in this row (the owner, 12 and 13 Nov): [menuBar] is laid over the chips' room, the chips' exact
+ * Home's menu opens in this row: [menuBar] is laid over the chips' room, the chips' exact
  * height, from the page's left edge to the room before the button, and [menuOpen] (0 to 1) brings it in while each
  * chip shrinks towards its left end and fades, so the chips give way to the menu's pills. Nothing changes height.
  */
@@ -109,7 +108,6 @@ internal fun HomeTopBar(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val surface = MaterialTheme.colorScheme.surface
     val shown = menuOpen.coerceIn(0f, 1f)
     val chipsAlpha = (1f - shown * CHIPS_GONE_BY).coerceIn(0f, 1f)
     Layout(
@@ -119,8 +117,9 @@ internal fun HomeTopBar(
             NoticePillContent(Icons.Rounded.Album, "Ag")
             Row(
                 Modifier
-                    // A chip the fade has hidden isn't opened by a tap there (the owner, 24 Nov: "the tiles at top
-                    // allow pressing a hidden tile if I click the very edge of the source filter button"): the tap
+                    // The row fades its own end out: no strip of the page's colour over what is behind it.
+                    .fadesOutAtEnd(scroll.canScrollForward, NOTICES_FADE)
+                    // A chip the fade has hidden isn't opened by a tap there: the tap
                     // brings the chips along instead, so the hidden one comes into view. A drag there scrolls as ever.
                     .pointerInput(scroll) {
                         awaitEachGesture {
@@ -130,7 +129,7 @@ internal fun HomeTopBar(
                             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
                             up.consume()
                             AppLog.d("Home", "Tap on the faded end of the notices: bringing them along")
-                            scope.launch { scroll.animateScrollBy(size.width * FADE_TAP_SCROLL) }
+                            scope.launch { scroll.animateScrollBy(size.width * FADE_TAP_SCROLL, Motion.medium()) }
                         }
                     }
                     .horizontalScroll(scroll, enabled = shown == 0f)
@@ -140,7 +139,7 @@ internal fun HomeTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The same pill as Your Library's chips (issue #794), not Material's outlined assist chip. As the menu
-                // opens each chip shrinks towards its left end and fades (the owner, 13 Nov), the menu's pills taking its place.
+                // opens each chip shrinks towards its left end and fades, the menu's pills taking its place.
                 notices.forEach { notice ->
                     androidx.compose.runtime.key(notice.key) {
                         Box(Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }) {
@@ -149,12 +148,6 @@ internal fun HomeTopBar(
                     }
                 }
             }
-            Box(
-                Modifier
-                    .graphicsLayer { alpha = if (scroll.canScrollForward) chipsAlpha else 0f }
-                    .background(Brush.horizontalGradient(0f to surface.copy(alpha = 0f), 0.7f to surface, 1f to surface))
-                    .testTag("noticesFade"),
-            )
             // Passes on the exact size: the button is a chip's height whatever its own default.
             Box(propagateMinConstraints = true) { menuButton() }
             // The menu's pill: there only while the menu is open or on its way, so a closed menu costs nothing.
@@ -167,15 +160,12 @@ internal fun HomeTopBar(
         // The chips' room ends at the circle's left edge; the circle has its own space after it.
         val room = (width - page - chip).coerceAtLeast(0)
         val chips = measurables[1].measure(Constraints(maxWidth = room, minHeight = chip, maxHeight = chip))
-        val fadeWidth = NOTICES_FADE.roundToPx().coerceAtMost(room)
-        val fade = measurables[2].measure(Constraints.fixed(fadeWidth, chip))
-        val button = measurables[3].measure(Constraints.fixed(chip, chip))
+        val button = measurables[2].measure(Constraints.fixed(chip, chip))
         // The pill fills the chips' room less their own margins: the page's edge, and the room before the button.
         val barWidth = (room - page - Space.Small.roundToPx()).coerceAtLeast(0)
-        val bar = measurables[4].measure(Constraints.fixed(barWidth, chip))
+        val bar = measurables[3].measure(Constraints.fixed(barWidth, chip))
         layout(width, chip) {
             chips.place(0, 0)
-            fade.place(room - fadeWidth, 0)
             bar.place(page, 0)
             button.place(width - page - chip, 0)
         }
@@ -208,25 +198,17 @@ internal val NOTICE_MAX_WIDTH = 280.dp
 /** One notice as a pill in Your Library's style: an icon and the text. */
 @Composable
 private fun NoticePill(notice: Notice, onOpen: () -> Unit) {
-    androidx.compose.material3.Surface(
-        onClick = onOpen,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
-    ) {
-        NoticePillContent(noticeIcon(notice), notice.text, noticeIconColour(notice))
-    }
+    SiansaPill(
+        notice.text, onOpen,
+        Modifier.widthIn(max = NOTICE_MAX_WIDTH).testTag("notice-${notice.kind.id}"),
+        icon = noticeIcon(notice), iconTint = noticeIconColour(notice),
+    )
 }
 
 /** What's inside a notice pill; also measured, never shown, for the height of Home's menu button. */
 @Composable
 internal fun NoticePillContent(icon: ImageVector, text: String, tint: Color = Accent) {
-    Row(
-        Modifier.padding(horizontal = Space.Medium, vertical = Space.Small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-    ) {
+    PillContent {
         Icon(icon, null, Modifier.size(IconSize.Small), tint = tint)
         Text(text, style = TextStyles.Detail.medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }

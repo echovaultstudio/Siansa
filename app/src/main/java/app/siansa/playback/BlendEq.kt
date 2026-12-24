@@ -29,8 +29,7 @@ data class SongVocals(
 }
 
 /**
- * The three-band EQ over a beat-matched blend (the owner, 19 Nov: "make the 3 way eq change over blend… 2 vocal tracks
- * can be mixed but not where both vocals can be heard"), as a DJ rides a mixer's EQ, each band on its own. [t] is how far
+ * The three-band EQ over a beat-matched blend, as a DJ rides a mixer's EQ, each band on its own. [t] is how far
  * through the blend (0 to 1, the old song's own progress).
  *
  * - **Lows**: one swap, at the technique's place ([FadePlan.swapFrom] to [FadePlan.swapTo]): the old song's bass cut by

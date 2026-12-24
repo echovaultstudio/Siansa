@@ -19,7 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Siansa Beats asked directly (Siansa Dev, the owner, 10 Nov): its v1 API, the Test and the DJ check. */
+/** Siansa Beats asked directly (Siansa Dev): its v1 API, the Test and the DJ check. */
 class BeatsApiTest {
     private fun caps(api: Int = 1, grids: Int = 1200, loudness: Int = 900, server: String = "navidrome") = BeatsApi.Capabilities.parse(
         AppJson.parseToJsonElement(
@@ -167,7 +167,7 @@ class BeatsApiTest {
         assertEquals(listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), seen)
     }
 
-    /** The owner, 14 Nov: Kids shown beside the main login, and a Kids album's similar albums were the main login's. */
+    /** Kids shown beside the main login, and a Kids album's similar albums were the main login's. */
     @Test fun aShownUsersSongsAreAskedAboutUnderThatUsersLogin() {
         val seen = mutableListOf<String>()
         var version = "0.44.1"

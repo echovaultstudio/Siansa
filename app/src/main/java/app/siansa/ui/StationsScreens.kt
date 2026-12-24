@@ -231,6 +231,7 @@ internal fun AddStationFields(
             enabled = !busy && !fixed,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().testTag("stationLink"),
+            shape = FieldShape.Line,
         )
         OutlinedTextField(
             value = name,
@@ -241,6 +242,7 @@ internal fun AddStationFields(
             keyboardOptions = KeyboardOptions(imeAction = if (picture != null) ImeAction.Next else ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
             modifier = Modifier.fillMaxWidth().testTag("stationName"),
+            shape = FieldShape.Line,
         )
         if (picture != null) {
             OutlinedTextField(
@@ -253,6 +255,7 @@ internal fun AddStationFields(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
                 modifier = Modifier.fillMaxWidth().testTag("stationPicture"),
+                shape = FieldShape.Line,
             )
         }
         when {
@@ -328,7 +331,7 @@ fun PodcastScreen(nav: NavController, id: String) {
     val feed = mine?.podcasts?.firstOrNull { it.id == id }
     var menu by remember { mutableStateOf(false) }
     Screen(
-        title = feed?.title ?: "Podcast",
+        title = feed?.title ?: if (mine == null) "" else "Podcast",
         nav = nav,
         actions = {
             if (checking) {

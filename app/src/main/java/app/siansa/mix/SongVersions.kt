@@ -7,7 +7,7 @@ package app.siansa.mix
  * The same rules as Siansa Beats' `song_title`.
  */
 object SongVersions {
-    // "feat." and its kin too (the owner, 6 Dec: "Badders" and "BADDERS feat. G-REX" one after the other in a DJ mix):
+    // "feat." and its kin too (and "BADDERS feat. G-REX" one after the other in a DJ mix):
     // who's featured is the same song, written another way on another release.
     private const val WORDS = """\b(live|remaster(ed)?|acoustic|demo|unplugged|session|version|edit|mono|stereo|take|explicit|clean|feat|ft|featuring)\b"""
 
@@ -35,8 +35,7 @@ object SongVersions {
 
     /**
      * [title] without anything in brackets or after a dash at its end: "Free (Hoax Remix)", "Free - VIP" and
-     * "Free [Mixed]" are all "free". For a DJ mix, where a remix straight after its original is a repeat too (the
-     * owner, 5 Dec: "Free" then "Free (Hoax Remix)"), whoever made it.
+     * "Free [Mixed]" are all "free". For a DJ mix, where a remix straight after its original is a repeat too (then "Free (Hoax Remix)"), whoever made it.
      */
     fun root(title: String?): String {
         var t = title.orEmpty()

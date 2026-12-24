@@ -119,8 +119,7 @@ class ServerSeekPlayer(
     private var unshuffled: List<String>? = null
 
     /**
-     * Shuffle reorders the queue itself (issue #1238, the owner, 19 Nov: "the queue is right but enabling shuffle
-     * doesn't actually shuffle the tracks"). The player's own shuffle only changed the order songs are played in, so
+     * Shuffle reorders the queue itself (issue #1238). The player's own shuffle only changed the order songs are played in, so
      * the queue and Up next still showed the album in order. Now turning it on moves the songs: the one playing first,
      * then the rest of the list (also the songs before it) in a random order, then the songs Keep playing added, in
      * theirs ([QueueRules.listFirstShuffle]). The player then plays the queue as it stands ([orderOf]: no order of its

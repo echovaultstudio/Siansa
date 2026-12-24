@@ -137,7 +137,7 @@ class ContinuousPlayTest {
     }
 
     @Test fun aMixTakesLittleStepsInTempo() {
-        // The owner's house mix, 5 Dec: 124, 126, 130, 124, 130 BPM. A song 5 % away loses to one 2 % away, though
+        // The house mix: 124, 126, 130, 124, 130 BPM. A song 5 % away loses to one 2 % away, though
         // a little more alike.
         val from = DjTrack("a", tempo = 124.0)
         val near = DjTrack("near", likeness = 0.8, tempo = 126.5)
@@ -161,7 +161,7 @@ class ContinuousPlayTest {
     }
 
     @Test fun aMixTakesAtMostOneMixedAlbumsTrackInFive() {
-        // The owner's drum and bass mix, 5 Dec: half its songs were cut from mixed albums.
+        // The drum and bass mix, 5 Dec: half its songs were cut from mixed albums.
         val pool = (1..6).map { DjTrack("cd$it", likeness = 1.0, tempo = 174.0, mixTrack = true) } +
             (1..6).map { DjTrack("song$it", likeness = 0.6, tempo = 174.0) }
         val order = djOrder(DjTrack("seed", tempo = 174.0), pool, 7, polish = false)

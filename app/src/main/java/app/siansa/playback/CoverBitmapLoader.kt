@@ -58,7 +58,7 @@ class CoverBitmapLoader(private val context: Context, private val scope: Corouti
  */
 suspend fun loadCoverBitmap(context: Context, uri: Uri): Bitmap {
     // The cover's id on any server: Emby's and Jellyfin's addresses carry no `id=`, so their covers were kept under
-    // their whole address, sign-in included, apart from the ones the lists keep (the owner, 11 Nov; issue #903).
+    // their whole address, sign-in included, apart from the ones the lists keep (issue #903).
     val cover = app.siansa.covers.CoverAddress.of(uri.toString())
     val builder = ImageRequest.Builder(context).data(uri.toString()).allowHardware(false).size(512)
     if (cover != null) {

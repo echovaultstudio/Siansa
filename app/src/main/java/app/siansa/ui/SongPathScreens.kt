@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -47,8 +46,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,7 +137,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                         horizontalArrangement = Arrangement.spacedBy(Space.Small),
                     ) {
                         songPathLengths.forEach { n ->
-                            FilterChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
+                            SiansaChip(selected = length == n, onClick = { length = n }, label = { Text("$n songs") })
                         }
                     }
                 }
@@ -159,6 +156,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page).keyboardOnTvFocus(),
+                        shape = FieldShape.Line,
                     )
                     Spacer(Modifier.height(Space.Small))
                 }
@@ -226,11 +224,11 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs,
         error = (result as? Load.Err)?.message,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
@@ -279,7 +277,7 @@ internal fun PathMoodPicker(toHere: Boolean, onMood: (PathMood) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
         PathMood.entries.forEach { mood ->
-            AssistChip(onClick = { onMood(mood) }, label = { Text(mood.label) })
+            SiansaPill(mood.label, onClick = { onMood(mood) })
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.siansa.data.db.AlbumEntity
 import app.siansa.data.db.LibraryDatabase
+import app.siansa.data.db.SongTitleEntity
 import app.siansa.data.db.SourceEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -52,10 +53,11 @@ class OwnMusicHiddenTest {
             val dao = db.dao()
             dao.putAlbums(listOf(album("own1"), album("theirs")))
             dao.putSongs(listOf(song("s-own", "own1"), song("s-theirs", "theirs")))
+            dao.putSongTitles(listOf(SongTitleEntity("song", "s-own"), SongTitleEntity("song", "s-theirs")))
             dao.putSources(listOf(SourceEntity("theirs", 1), SourceEntity("s-theirs", 1)))
             dao.hideOwnAlbums()
-            assertEquals("Hidden, your song isn't shown", listOf("s-theirs"), dao.songTitles().map { it.id })
-            assertEquals(listOf("s-own"), dao.ownSongTitles().map { it.id })
+            assertEquals("Hidden, your song isn't shown", listOf("s-theirs"), dao.songsTitled(listOf("song")).map { it.id })
+            assertEquals(listOf("s-own"), dao.ownSongsTitled(listOf("song")).map { it.id })
             assertEquals(listOf("s-own"), dao.ownSongs(listOf("s-own", "s-theirs")).map { it.id })
         } finally {
             db.close()

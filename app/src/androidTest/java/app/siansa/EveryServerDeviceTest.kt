@@ -19,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The app itself on a phone, signed in to each of Navidrome, Emby and Jellyfin in turn (the owner, 10 Nov: the Dev build
+ * The app itself on a phone, signed in to each of Navidrome, Emby and Jellyfin in turn (the Dev build
  * against Emby and Jellyfin), each serving the same small library (scripts/servers/start.sh and library.py): the library
  * syncs, an artist's page has their albums and photo looked up, the genres to browse are the songs' tags (no Siansa
  * Beats here), search finds things, songs in each format play, and a DJ mix isn't offered without AudioMuse.

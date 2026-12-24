@@ -14,13 +14,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import java.net.URLEncoder
 import java.time.ZoneId
 
 /**
- * Home's mixes made by Siansa Beats from your own listening (Siansa Beats 0.53, the owner, 17 Nov: "sunshine mixes in
- * Finland at 6:40 am, it's winter and dark outside"): by the part of the week you listen in, the kinds of music you play
+ * Home's mixes made by Siansa Beats from your own listening (Siansa Beats 0.53): by the part of the week you listen in, the kinds of music you play
  * then, and whether it's dark outside. Three shelves, as Siansa Beats' page has them: **For now**, **Made for you**
  * and **More of you**. Siansa Beats makes the next part of the day's ahead (0.54), so asking is quick; they're asked
  * again when the part of the day changes, and every [EVERY_MS] while Home shows them.
@@ -30,8 +30,7 @@ class BeatsMixes(
     private val settings: () -> AppSettings,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val now: () -> Long = System::currentTimeMillis,
-    // The last answer kept on the phone (the owner, 17 Nov: "so they don't just disappear when you start the phone
-    // new until they are loaded"): read once at the start, written when a new answer differs.
+    // The last answer kept on the phone: read once at the start, written when a new answer differs.
     private val loadKept: () -> String? = { null },
     private val saveKept: (String) -> Unit = {},
     // What it's like outside ("rain", "snow"…), for the names of the mixes of now (Beats 0.61); null when not known or
@@ -93,7 +92,7 @@ class BeatsMixes(
                 shown.value = it
             }
             .onFailure {
-                // Home left while it asked: not a failure (it said "weren't read" each time, the owner's log, 17 Nov).
+                // Home left while it asked: not a failure (it said "weren't read" each time, a log from use).
                 if (it is CancellationException) { asking_.value = false; throw it }
                 AppLog.w("Beats", "Siansa Beats' mixes weren't read: ${it.message}")
             }
@@ -120,7 +119,7 @@ class BeatsMixes(
         /** Its own cover's id here ([BeatsCovers]), drawn by Siansa Beats (0.85); null from an older one. */
         val cover: String? = null,
     ) {
-        /** What Home shows under it: what's in it, never the artists (they're on its own page; the owner, 17 Nov). */
+        /** What Home shows under it: what's in it, never the artists (they're on its own page). */
         val caption: String get() = about.ifBlank { genres.take(2).joinToString(", ").ifBlank { why } }
     }
 
@@ -148,7 +147,7 @@ class BeatsMixes(
         const val EVERY_MS = 15 * 60_000L
 
         /**
-         * The line under a forgotten artist (the owner, 26 Nov): how long since you played them, from [last] (seconds)
+         * The line under a forgotten artist: how long since you played them, from [last] (seconds)
          * to [nowMs]; empty when it isn't known.
          */
         fun forgottenLine(last: Long, nowMs: Long): String {
@@ -170,7 +169,7 @@ class BeatsMixes(
         fun whoseName(login: String): String = login.trim().replaceFirstChar { it.titlecase() }.ifBlank { "Them" }
 
         /**
-         * A shelf's [title] for [name]'s mixes (issue #1624, the owner's mockup, 9 Dec): "Made for you" is "Made for
+         * A shelf's [title] for [name]'s mixes (issue #1624, the mockup): "Made for you" is "Made for
          * Kids", "More of you" "More of Kids"; any other ("For now") is "Kids · For now".
          */
         fun titleFor(title: String, name: String): String =
@@ -199,9 +198,38 @@ class BeatsMixes(
             else -> "night"
         }
 
+        private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        private fun JsonObject.texts(name: String) = (this[name] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+
+        /** One mix as Siansa Beats writes it (its mixes' and its Portal's alike); null without an id or any song. */
+        internal fun mixOf(m: JsonObject): BeatsMix? {
+            val songs = (m["songs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("id") }
+            if (songs.isEmpty()) return null
+            return BeatsMix(
+                id = m.text("id") ?: return null,
+                name = m.text("name").orEmpty(),
+                why = m.text("why").orEmpty(),
+                aiNamed = m.text("named") == "ai",
+                genres = m.texts("genres"),
+                tags = m.texts("tags"),
+                energy = (m["energy"] as? JsonPrimitive)?.doubleOrNull,
+                songIds = songs,
+                own = (m["own"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
+                about = m.text("about").orEmpty(),
+                key = m.text("key").orEmpty(),
+                cover = BeatsCovers.idOf(m.text("cover"), named = (m["cover_named"] as? JsonPrimitive)?.booleanOrNull),
+                people = (m["people"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { p ->
+                    Person(
+                        name = p.text("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                        plays = (p["plays"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
+                        last = (p["last"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
+                        song = p.text("song") ?: return@mapNotNull null,
+                    )
+                },
+            )
+        }
+
         internal fun parse(o: JsonObject, at: Long): Shelves {
-            fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            fun JsonObject.texts(name: String) = (this[name] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
             val daylight = o["daylight"] as? JsonObject
             return Shelves(
                 part = o.text("part").orEmpty(),
@@ -214,32 +242,7 @@ class BeatsMixes(
                         key = shelf.text("key").orEmpty(),
                         title = shelf.text("title").orEmpty(),
                         note = shelf.text("note").orEmpty(),
-                        mixes = (shelf["mixes"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { m ->
-                            val songs = (m["songs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("id") }
-                            if (songs.isEmpty()) return@mapNotNull null
-                            BeatsMix(
-                                id = m.text("id") ?: return@mapNotNull null,
-                                name = m.text("name").orEmpty(),
-                                why = m.text("why").orEmpty(),
-                                aiNamed = m.text("named") == "ai",
-                                genres = m.texts("genres"),
-                                tags = m.texts("tags"),
-                                energy = (m["energy"] as? JsonPrimitive)?.doubleOrNull,
-                                songIds = songs,
-                                own = (m["own"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
-                                about = m.text("about").orEmpty(),
-                                key = m.text("key").orEmpty(),
-                                cover = BeatsCovers.idOf(m.text("cover")),
-                                people = (m["people"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { p ->
-                                    Person(
-                                        name = p.text("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
-                                        plays = (p["plays"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0,
-                                        last = (p["last"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
-                                        song = p.text("song") ?: return@mapNotNull null,
-                                    )
-                                },
-                            )
-                        },
+                        mixes = (shelf["mixes"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull(::mixOf),
                     )
                 }.filter { it.mixes.isNotEmpty() },
                 askedAt = at,

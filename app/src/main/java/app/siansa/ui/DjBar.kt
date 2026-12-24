@@ -214,6 +214,7 @@ internal fun GlidePlace(
             middle -> DJ_SPOT_MIDDLE
             else -> DJ_SPOT
         },
+        animationSpec = Motion.fast(),
         label = "djSpotSize",
     )
     val fill by animateColorAsState(
@@ -223,6 +224,7 @@ internal fun GlidePlace(
             middle -> Color.White.copy(alpha = DJ_MIDDLE_TINT)
             else -> Color.White.copy(alpha = DJ_SPOT_TINT)
         },
+        animationSpec = Motion.fast(),
         label = "djSpotFill",
     )
     val ink = when {
@@ -372,7 +374,7 @@ private val DJ_SPOT_ICON = IconSize.Small
 private val DJ_NOW_RING = 1.5.dp
 private val DJ_BAR_EDGE = 1.dp
 
-/** The panel is see-through (the owner): the page shows through its shade. */
+/** The panel is see-through: the page shows through its shade. */
 private const val DJ_BAR_SHADE = 0.32f
 private const val DJ_BAR_EDGE_ALPHA = 0.14f
 /** The seek bar's line, as SeekBar draws it, which the bar grows out of. */

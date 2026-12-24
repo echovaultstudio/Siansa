@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
-    <style name="Theme.Siansa" parent="android:Theme.Material.NoActionBar">
+    <!-- See-through bars, for drawEdgeToEdge (ui/EdgeToEdge.kt): said here, as Android 15 retired setting them in code. -->
+    <style name="Theme.Siansa.Bars" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ic_launcher_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- Android 9 and later add how a camera cut-out is treated: values-v28, values-v30. -->
+    <style name="Theme.Siansa" parent="Theme.Siansa.Bars" />
 </resources>

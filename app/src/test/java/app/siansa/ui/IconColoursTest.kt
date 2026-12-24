@@ -11,8 +11,7 @@ import org.junit.Test
 
 /**
  * Icon colours (issue #1729): one colour for normal icons, and a colour of its own for a heart, a star and what
- * needs you (the owner, 14 Dec 2026: "a global icon colour for things, hearts always red", "Stars should be gold",
- * "the heart symbol on notices is not red").
+ * needs you (a star is gold, a heart red).
  */
 class IconColoursTest {
     private val text = Color(0xFFF2F2F2)
@@ -50,7 +49,13 @@ class IconColoursTest {
         assertEquals(NoticeIconGroup.HEART, noticeIconGroup(Notices.liked()))
         assertEquals(NoticeIconGroup.HEART, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:a", "Loved", "pinned/a", "heart")))
         assertEquals(NoticeIconGroup.STAR, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:b", "Five stars", "pinned/b", "star")))
-        assertEquals(NoticeIconGroup.WARNING, noticeIconGroup(Notices.needsYou()))
+        assertEquals(NoticeIconGroup.PROBLEM, noticeIconGroup(Notices.needsYou()))
+        for ((icon, group) in listOf(
+            "new" to NoticeIconGroup.NEW, "fire" to NoticeIconGroup.FIRE, "bolt" to NoticeIconGroup.BOLT, "moon" to NoticeIconGroup.MOON,
+            "party" to NoticeIconGroup.PARTY, "explore" to NoticeIconGroup.EXPLORE, "piano" to NoticeIconGroup.PLAIN,
+        )) assertEquals(icon, group, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:$icon", "Mine", "pinned/$icon", icon)))
+        // What's new in the library is green whatever its icon.
+        assertEquals(NoticeIconGroup.NEW, noticeIconGroup(Notice(NoticeKind.NEW_ALBUMS, "new", "New in your library", "new")))
         assertEquals(NoticeIconGroup.PLAIN, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:c", "New", "pinned/c", "album")))
         assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -110,7 +109,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             firstRun && ready -> {
                 // First setup: start the library sync and show its progress, with Home underneath.
                 graph.sync.start()
-                nav.navigate("sync") { popUpTo("home") }
+                nav.homeAfterSetup()
             }
             !firstRun -> nav.popBackStack()
         }
@@ -127,6 +126,13 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             }
             saveNow()
         }
+    }
+
+    // No server set up yet and none picked: ask which kind to add first, rather than opening one kind's form as if it
+    // were already chosen.
+    if (firstRun && !fromPicker) {
+        NoServerYetScreen(nav)
+        return
     }
 
     Screen(
@@ -163,6 +169,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             Field("Username", draft.navidromeUser, keyboard = KeyboardType.Text) { draft = draft.copy(navidromeUser = it) }
             SecretField("Password", draft.navidromePassword) { draft = draft.copy(navidromePassword = it) }
             if (!kind.embyLike) ApiKeyField(draft) { draft = it }
+            if (kind == SourceKind.JELLYFIN) QuickConnectField(graph, draft) { draft = it }
             if (showProxy) {
                 Hint("Only for a reverse proxy that asks for its own login before your server.")
                 Field("Proxy username", draft.proxyUser, keyboard = KeyboardType.Text) { draft = draft.copy(proxyUser = it) }
@@ -234,6 +241,7 @@ internal fun Field(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 
@@ -257,6 +265,7 @@ internal fun SecretField(label: String, value: String, onChange: (String) -> Uni
             }
         },
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 
@@ -273,5 +282,34 @@ internal fun TestRow(result: String?, onTest: () -> Unit) {
                 color = if (result.startsWith("✗")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Settings › Your server before any server is set up: the kinds of server to add, as at the start of setup. */
+@Composable
+internal fun NoServerYetScreen(nav: NavController) {
+    Screen(title = "Connect your servers", nav = nav) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small)
+                .testTag("noServerYet"),
+        ) {
+            NoServerYetRows { kind ->
+                AppLog.i("Settings", "Server to add picked: ${kind.name}")
+                nav.navigate(connectionsRoute(kind, extras = true))
+            }
+        }
+    }
+}
+
+/** The words and server rows of [NoServerYetScreen], apart for the screenshot test. */
+@Composable
+internal fun NoServerYetRows(onPick: (SourceKind) -> Unit) {
+    Column {
+        Text(
+            "No music server yet. Pick yours to add it.",
+            style = TextStyles.Detail,
+            modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
+        )
+        SourceKind.entries.forEach { kind -> SourceRow(kind) { onPick(kind) } }
     }
 }

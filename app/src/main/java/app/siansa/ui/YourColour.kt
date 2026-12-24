@@ -64,8 +64,7 @@ private val QUICK_SIZE = 30.dp
 internal val PICKER_GAP = Space.Page
 
 /**
- * Quick picks under the hue slider: red, orange, yellow, green, teal, indigo, purple and pink, then white and black (the
- * owner, 17 Nov), whose buttons stay as near white or black as can still be seen on each page.
+ * Quick picks under the hue slider: red, orange, yellow, green, teal, indigo, purple and pink, then white and black, whose buttons stay as near white or black as can still be seen on each page.
  */
 internal val QUICK_COLOURS = listOf(
     0xFFE53935, 0xFFF4511E, 0xFFF6BF26, 0xFF33B679, 0xFF0E9AA7, 0xFF3F51B5, 0xFF8E24AA, 0xFFD81B60, 0xFFFFFFFF, 0xFF000000,
@@ -171,6 +170,7 @@ private fun PickerParts(
             leadingIcon = { Box(Modifier.size(20.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color(seed))) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth().testTag("hex"),
+            shape = FieldShape.Line,
         )
 
         OpacitySlider(seed, onChange = { onSeed(ThemeTones.withOpacity(seed, it)) }, Modifier.testTag("opacity"))

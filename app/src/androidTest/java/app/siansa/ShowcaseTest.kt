@@ -23,11 +23,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
@@ -35,13 +38,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.data.AiProvider
-import app.siansa.data.AppJson
 import app.siansa.data.NavBarStyle
 import app.siansa.data.PlayEvent
 import app.siansa.data.SavedVibe
 import app.siansa.data.Song
 import app.siansa.data.SyncPhase
-import app.siansa.data.Users
 import app.siansa.mix.MixGenerator
 import app.siansa.mix.NewRelease
 import app.siansa.mix.SuggestedArtist
@@ -53,13 +54,11 @@ import app.siansa.pairing.Pairing
 import app.siansa.pairing.PhonePairing
 import app.siansa.ui.padAt
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -210,14 +209,14 @@ class ShowcaseTest {
                 compose.onAllNodesWithTag("miniPlayer").onFirst().performClick()
                 idle(3000)
                 shot("now-playing")
-                // The website's animation: now playing, down to About the artist and the song, back up, then the
-                // lyrics following the song.
+                // The website's animation: now playing, its second page (About the artist and the song), the cover
+                // again, then the lyrics following the song.
                 frame("player", 1400)
-                val down = glide("player", "About the artist", at = 0.1f, steps = 12, frameMs = 70)
+                compose.onAllNodesWithTag("playerTitleSwipe").onFirst().performTouchInput { swipeLeft() }
+                idle(600)
                 frame("player", 2200)
-                // Back up by what it really moved, short of a pixel: past the top, the scroll would pull the player
-                // down to close it.
-                glideBy("player", -(down - 1f), steps = 8, frameMs = 60, text = "About the artist")
+                compose.onAllNodesWithTag("playerTitleSwipe").onFirst().performTouchInput { swipeRight() }
+                idle(600)
                 compose.onAllNodesWithContentDescription("Lyrics").onFirst().performClick()
                 idle(800)
                 // The lyrics follow the song's position, read every half second: the test's clock moves on with it.
@@ -369,14 +368,22 @@ class ShowcaseTest {
                 idle(2500)
                 shot("search")
             }
+            step("portal") {
+                tab("Portal")
+                idle(3000)
+                shot("portal")
+            }
             step("flow") {
-                tab("Flow")
+                tab("Portal")
+                compose.onNodeWithTag("portalPager").performScrollToIndex(1)
                 idle(3000)
                 shot("flow")
             }
             step("vibe") {
                 keepPlaying()
-                tab("Flow")
+                tab("Portal")
+                compose.onNodeWithTag("portalPager").performScrollToIndex(1)
+                idle(500)
                 compose.onAllNodes(hasSetTextAction()).onFirst()
                     .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("rainy jazz piano")) }
                 // The mood pad's dot: much calmer (near the bottom) and a bit slower (left of the middle).
@@ -386,7 +393,7 @@ class ShowcaseTest {
                 idle(1500)
                 shot("flow-shape")
                 compose.onAllNodesWithTag("auraGo").onFirst().performClick()
-                // The mix plays and the Flow page stays (the owner, 15 Nov); its own page is under Your vibes.
+                // The mix plays and the Flow page stays; its own page is under Your vibes.
                 waitText("Wet Streets, Warm Keys", 45_000)
                 idle(2000)
                 shot("flow-live")
@@ -410,13 +417,9 @@ class ShowcaseTest {
                 back()
             }
             step("time machine") {
-                // The years before this one again (the phone kept only the latest plays), and no new song started
-                // meanwhile, which would cut them off once more.
-                writeHistory(past)
-                libraryAll()
-                chip("Your listening")
-                // The entry, by its line under the title: a chip under Your listening is called Time machine too.
-                click("Your listening · Any month or year")
+                // The Portal's third page.
+                tab("Portal")
+                compose.onNodeWithTag("portalPager").performScrollToIndex(2)
                 compose.waitUntil(20_000) { compose.onAllNodesWithTag("timeMachineTitle").fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodesWithTag("month-0").onFirst().performSemanticsAction(SemanticsActions.OnClick)
                 idle(1500)
@@ -432,7 +435,7 @@ class ShowcaseTest {
                     idle(2500)
                     shot("timemachine-$y")
                 }
-                back()
+                tab("Home")
             }
             step("smart search") {
                 keepPlaying()
@@ -620,7 +623,7 @@ class ShowcaseTest {
     /**
      * A listening past: this year's plays, most of them the favourite artists, mostly in the evening, and three years
      * before it, each with other favourites and its own time of day, for the time machine. What Your listening, the
-     * listening clock and On repeat are made from. Written straight to the history file, and to the store's memory.
+     * listening clock and On repeat are made from.
      */
     private fun seedHistory(songs: List<Song>) {
         if (songs.isEmpty()) return
@@ -653,22 +656,8 @@ class ShowcaseTest {
                 plays(1900, listOf("Neon Parish", "Midnight Atlas", "Tove Marin", "Static Avenue", "Brass Meridian"), nights, year - 2) +
                 plays(1300, listOf("Hollow Pines", "Ewan Hale", "Velvet Coast", "Rosa Venn", "Iris Okafor"), mornings, year - 3)
             ).sortedByDescending { it.at }
-        past = events
-        writeHistory(events)
+        runBlocking { graph.history.addAll(events) }
         println("Showcase: ${events.size} plays over four years, ${events.count { java.time.Instant.ofEpochMilli(it.at).atZone(zone).year == year }} this year")
-    }
-
-    /** All four years of plays: the phone keeps the latest 3000 once a song plays, so the time machine gets them back. */
-    private var past: List<PlayEvent> = emptyList()
-
-    private fun writeHistory(events: List<PlayEvent>) {
-        val file = File(app.filesDir, Users.scoped("history.json"))
-        file.writeText(AppJson.encodeToString(ListSerializer(PlayEvent.serializer()), events))
-        // The store keeps what it read in memory: give it the same list.
-        val json = graph.history.javaClass.getDeclaredField("json").apply { isAccessible = true }.get(graph.history)
-        val state = json.javaClass.getDeclaredField("_state").apply { isAccessible = true }.get(json)
-        @Suppress("UNCHECKED_CAST")
-        (state as MutableStateFlow<Any?>).value = events
     }
 
     /** A few vibes described in Flow, two of them pinned to Home. */

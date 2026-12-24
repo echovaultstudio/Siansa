@@ -15,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.draw.blur
@@ -49,7 +48,6 @@ import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -98,12 +96,16 @@ internal val TIME_MACHINE_GAP: Dp = Space.Medium
  * "Create memory" makes the library ones a playlist with a picture.
  */
 @Composable
-fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null) {
-    SiansaDarkTheme { TimeMachinePage(nav, year, month) }
+fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null, top: Dp? = null) {
+    SiansaDarkTheme { TimeMachinePage(nav, year, month, top) }
 }
 
+/**
+ * [top]: as the Portal's Time Machine it begins under the Portal's title, that high, which is its own and stays there: the
+ * picture stays behind it, and the page scrolls over it.
+ */
 @Composable
-private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null) {
+private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: Dp? = null) {
     val graph = LocalGraph.current
     val today = remember { LocalDate.now() }
     // A year ago by default: the most likely time to want to go back to.
@@ -145,11 +147,11 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         }
     }
     // Going to another month keeps the last one on the page, dimmed, until the new one is there: no spinner in
-    // between and nothing jumping (the owner, 12 Nov). The spinner only shows the first time.
+    // between and nothing jumping. The spinner only shows the first time.
     val shownResult = rememberSettled(result)
     val shownReport = rememberSettled(report)
     val waiting = (result is Load.Loading && shownResult !is Load.Loading) || (report is Load.Loading && shownReport !is Load.Loading)
-    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, tween(120), label = "time-machine-body")
+    val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "time-machine-body")
     val songs: @Composable () -> Unit = {
         LoadBox(shownResult) { tm ->
             Column {
@@ -171,11 +173,14 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     val mostPlayed = shown?.topArtists?.firstOrNull()?.let { "Most played: ${it.name}" }.orEmpty()
 
     val timeMachineState = androidx.compose.foundation.lazy.rememberLazyListState()
-    ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+    if (top != null) OnTabTappedAgain("dscvr") { timeMachineState.animateScrollToItem(0) }  // a part of the Portal
+    val pictures = listOfNotNull(picture)
+    ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), top = top) {
+        if (top != null) HeaderPictures(pictures, tint, Modifier.fillMaxWidth().height(PORTAL_PICTURE).clipToBounds())
+        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize().padding(top = top ?: 0.dp), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
-                PictureHeader(nav, listOfNotNull(picture), tint) {
-                    TimeMachineName()
+                val head: @Composable ColumnScope.() -> Unit = {
+                    if (top == null) TimeMachineName()
                     TimePicker(
                         under = { TimeMachineWords(summary, mostPlayed) },
                         year = year,
@@ -189,6 +194,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
                         onMonth = { month = it },
                     )
                 }
+                if (top != null) Column(Modifier.fillMaxWidth().padding(vertical = Space.Medium), content = head) else PictureHeader(nav, pictures, tint, head)
             }
             item(key = "report") {
                 LoadBox(shownReport) { r ->
@@ -203,6 +209,9 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
         if (creating) CreateMemory(tm, nav) { creating = false }
     }
 }
+
+/** How far down the page the time machine's picture goes in the Portal, as the other parts' colour does. */
+private val PORTAL_PICTURE = 360.dp
 
 /** How soft a picture is behind a listening page's header. */
 private val HEADER_BLUR = 48.dp
@@ -233,7 +242,7 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
 
 /**
  * A listening page's header (the time machine, your sonic fingerprint): [pictures] side by side, soft and dark,
- * fading into the page, with back and [content] on it. One picture fills it; several (a few covers) blur into a mix
+ * fading into the page, with [content] on it under a way back. One picture fills it; several (a few covers) blur into a mix
  * of their colours. Without any (nothing played, still loading) the header is the plain dark page, so no other
  * colours show before the pictures do. Before Android 12, which can't blur, a wash of [tint].
  *
@@ -242,26 +251,32 @@ internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load 
  */
 @Composable
 internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Color, content: @Composable ColumnScope.() -> Unit) {
-    val page = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxWidth().clipToBounds()) {
-        Crossfade(pictures, Modifier.matchParentSize(), animationSpec = tween(HEADER_FADE), label = "header-pictures") { ids ->
-            if (ids.isNotEmpty()) {
-                Box(Modifier.fillMaxSize()) {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        Box(Modifier.fillMaxSize().background(page))
-                        Row(Modifier.fillMaxSize().alpha(HEADER_PICTURE_ALPHA).blur(HEADER_BLUR)) {
-                            ids.forEach { Cover(it, if (ids.size == 1) HEADER_PICTURE else HEADER_SMALL_PICTURE, Modifier.weight(1f).fillMaxHeight(), RectangleShape) }
-                        }
-                    } else {
-                        Box(Modifier.fillMaxSize().background(page).background(Brush.verticalGradient(listOf(tint, page))))
-                    }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.45f to page.copy(alpha = 0.55f), 0.8f to page.copy(alpha = 0.9f), 1f to page)))
-                }
-            }
-        }
+        HeaderPictures(pictures, tint, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = Space.Page)) {
             IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
             content()
+        }
+    }
+}
+
+/** The [pictures] of a [PictureHeader] by themselves: side by side, soft and dark, fading into the page at their foot. */
+@Composable
+private fun HeaderPictures(pictures: List<String>, tint: Color, modifier: Modifier) {
+    val page = MaterialTheme.colorScheme.background
+    Crossfade(pictures, modifier, animationSpec = Motion.medium(), label = "header-pictures") { ids ->
+        if (ids.isNotEmpty()) {
+            Box(Modifier.fillMaxSize()) {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    Box(Modifier.fillMaxSize().background(page))
+                    Row(Modifier.fillMaxSize().alpha(HEADER_PICTURE_ALPHA).blur(HEADER_BLUR)) {
+                        ids.forEach { Cover(it, if (ids.size == 1) HEADER_PICTURE else HEADER_SMALL_PICTURE, Modifier.weight(1f).fillMaxHeight(), RectangleShape) }
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize().background(page).background(Brush.verticalGradient(listOf(tint, page))))
+                }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.45f to page.copy(alpha = 0.55f), 0.8f to page.copy(alpha = 0.9f), 1f to page)))
+            }
         }
     }
 }
@@ -339,7 +354,7 @@ internal fun chipScrollTarget(left: Int, width: Int, viewport: Int, max: Int): I
 @Composable
 internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) -> Unit, onMonth: (Int?) -> Unit, under: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().testTag("timePicker"), verticalArrangement = Arrangement.spacedBy(TIME_MACHINE_GAP)) {
-        // The title opens the years (the owner, 12 Nov: no arrows). The list scrolls, newest first, and opens at the
+        // The title opens the years (no arrows). The list scrolls, newest first, and opens at the
         // year that's showing.
         var years by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxWidth().padding(horizontal = Space.Page).testTag("year")) {
@@ -396,22 +411,22 @@ internal fun TimePicker(year: Int, month: Int?, today: LocalDate, onYear: (Int) 
             if (scroll.viewportSize <= 0) return@LaunchedEffect
             val to = chipScrollTarget(left + pad, width, scroll.viewportSize, scroll.maxValue)
             // Straight there when the page opens; a short glide when you pick one.
-            if (shown) scroll.animateScrollTo(to) else scroll.scrollTo(to)
+            if (shown) scroll.animateScrollTo(to, Motion.medium()) else scroll.scrollTo(to)
             shown = true
         }
         Row(
             Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page).testTag("months"),
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
-            FilterChip(
+            SiansaChip(
                 selected = month == null,
                 onClick = { onMonth(null) },
                 label = { Text("Whole year") },
                 modifier = Modifier.onPlaced { chips[0] = it.positionInParent().x.toInt() to it.size.width }.testTag("month-0"),
             )
             for (m in available) {
-                val name = Month.of(m).getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.')
-                FilterChip(
+                val name = Month.of(m).getDisplayName(TextStyle.SHORT, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).trimEnd('.')
+                SiansaChip(
                     selected = month == m,
                     onClick = { onMonth(m) },
                     label = { Text(name) },

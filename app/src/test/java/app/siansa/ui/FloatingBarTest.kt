@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The floating bar (the owner, 4 Dec): its fold on scrolling, Up next and the cover's glide. */
+/** The floating bar: its fold on scrolling, Up next and the cover's glide. */
 class FloatingBarTest {
     @Test fun theBarFoldsAfterAScrollDownAndComesBackAfterOneUp() {
         // Down is negative: the page moves up as the reader goes down.
@@ -45,7 +45,7 @@ class FloatingBarTest {
     }
 
     @Test fun theGlassGoesFromFullySolidToAThinTint() {
-        // Solid is truly solid (the owner, 5 Dec: it wasn't).
+        // Solid is truly solid (it wasn't).
         assertEquals(1f, glassSurfaceAlpha(0f), 0f)
         assertEquals(GLASS_CLEAREST, glassSurfaceAlpha(1f), 1e-6f)
         assertTrue(glassSurfaceAlpha(0.3f) < 1f && glassSurfaceAlpha(0.3f) > GLASS_CLEAREST)
@@ -88,15 +88,12 @@ class FloatingBarTest {
         assertTrue(miniGlassAlpha(0.5f) in GLASS_CLEAREST..1f)
     }
 
-    @Test fun aDarkCoverStillGivesTheMiniPlayerAColour() {
-        fun light(c: androidx.compose.ui.graphics.Color) = (maxOf(c.red, c.green, c.blue) + minOf(c.red, c.green, c.blue)) / 2f
-        val black = miniBackground(androidx.compose.ui.graphics.Color.Black)
-        assertEquals(MINI_LEAST_LIGHT, light(black), 0.01f)
-        val darkTeal = miniBackground(androidx.compose.ui.graphics.Color(0xFF0E2A2A))
-        assertEquals(MINI_LEAST_LIGHT, light(darkTeal), 0.01f)
-        assertTrue("keeps its hue", darkTeal.green > darkTeal.red && darkTeal.blue > darkTeal.red)
-        // A bright cover is darkened as before.
-        val orange = androidx.compose.ui.graphics.Color(0xFFD4813A)
-        assertEquals(androidx.compose.ui.graphics.lerp(orange, androidx.compose.ui.graphics.Color.Black, 0.45f), miniBackground(orange))
+    @Test fun everyCoverGivesTheMiniPlayerAColourThatStandsOut() {
+        for (c in listOf(0xFF0E2A2A, 0xFFD4813A, 0xFF1E3A8A, 0xFFFFE94A)) {
+            val bar = miniBackground(androidx.compose.ui.graphics.Color(c))
+            // Never near black, and white words read on it.
+            assertTrue("$bar", CoverPaint.toneOf(bar) >= 18 && whiteContrast(bar) >= 7f && !CoverPaint.isGrey(bar))
+        }
+        assertTrue(CoverPaint.toneOf(miniBackground(androidx.compose.ui.graphics.Color.Black)) >= 18)
     }
 }

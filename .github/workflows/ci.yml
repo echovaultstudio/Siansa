@@ -81,7 +81,8 @@ jobs:
     # #535). Pushes to main and the nightly run use your own runner when the RUNS_ON variable names it (e.g.
     # ["self-hosted", "siansa"]), else GitHub's. Clear RUNS_ON to put everything on GitHub's while your runner is down.
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 30
+    # It takes 20 to 30 minutes on GitHub's runners: at a limit of 30 a slow one was stopped with every test passed.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -330,7 +331,7 @@ jobs:
 
       # Google Play's open testing (issue #557, #584): the .aab with the version's notes, through a service account that
       # can only release to testing tracks. Skipped until PLAY_SERVICE_ACCOUNT_JSON is set, and while a file .play-hold is
-      # on main (v1.0 went to F-Droid first, the owner's decision of 7 November 2026).
+      # on main (v1.0 went to F-Droid first).
       - uses: actions/setup-python@v7
         if: steps.version.outputs.exists != 'true'
         with:
@@ -393,6 +394,21 @@ jobs:
           printf '%s\n' "$FDROID_SSH_KEY" > ~/.ssh/fdroid && chmod 600 ~/.ssh/fdroid
           printf '%s\n' "$FDROID_KNOWN_HOSTS" > ~/.ssh/known_hosts
           v="${{ steps.version.outputs.version }}"
+          # The version's What's new first, for the phone and the TV build (each by its version code), so their
+          # APKs' index has it: the same text as Google Play's (scripts/fdroid_notes.py, issue #1811). A repo whose
+          # siansa-publish predates notes turns them away: a warning, and the APKs go up all the same.
+          python3 scripts/fdroid_notes.py "$v" > fdroid-notes.txt || : > fdroid-notes.txt
+          AAPT2=$(ls "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          if [ -s fdroid-notes.txt ] && [ -n "$AAPT2" ]; then
+            for apk in "siansa-$v.apk" "siansa-tv-$v.apk"; do
+              [ -f "$apk" ] || continue
+              code=$("$AAPT2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1) || code=""
+              [ -n "$code" ] || continue
+              ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" "notes app.siansa $code" < fdroid-notes.txt \
+                && echo "::notice::F-Droid repo: What's new for $apk ($code)" \
+                || echo "::warning::F-Droid repo: What's new for $apk not taken (is siansa-publish up to date on the server?)"
+            done
+          fi
           ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" < "siansa-$v.apk"
           echo "::notice::F-Droid repo: Siansa $v"
           if [ -f "siansa-tv-$v.apk" ]; then

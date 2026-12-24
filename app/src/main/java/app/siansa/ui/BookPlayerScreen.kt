@@ -2,12 +2,10 @@ package app.siansa.ui
 
 import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +169,7 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
         }
     }
 
-    // Dynamic colours (the owner, 10 Nov: books and podcasts too): the seek bar, Play and the rest in the cover's colour,
+    // Dynamic colours (books and podcasts too): the seek bar, Play and the rest in the cover's colour,
     // standing out from the blurred cover behind them, as the music's now playing.
     val dynamic = rememberDynamicColours(book?.cover, settings.dynamicColours, where = "Book player")
     WithAccent(dynamic?.controls, dynamic?.onControls) {
@@ -333,7 +331,7 @@ private fun BookSeekBar(state: BookPlayerState) {
         AppLog.d("BookPlayer", "Seek to ${(start + to * length).toInt()} s")
         graph.bookPlayer.seekTo(start + to * length)
     }
-    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, tween(100), label = "thumb")
+    val thumb by animateDpAsState(if (dragging != null) 16.dp else 11.dp, Motion.fast(), label = "thumb")
     Column(Modifier.padding(top = Space.Medium)) {
         BoxWithConstraints(
             Modifier
@@ -392,7 +390,6 @@ private fun BookSeekBar(state: BookPlayerState) {
 @Composable
 internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val chapters = state.book?.chapters?.isNotEmpty() == true
     Row(
         Modifier.fillMaxWidth().padding(vertical = Space.Small).testTag("bookControls"),
@@ -406,10 +403,9 @@ internal fun BookControls(state: BookPlayerState, backSec: Int, forwardSec: Int)
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(Accent)
-                .combinedClickable(
+                .holdClickable(
                     onClick = { graph.bookPlayer.togglePlay() },
                     onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         AppLog.i("BookPlayer", "Stopped from the player (press and hold)")
                         graph.bookPlayer.stop()
                     },
@@ -558,16 +554,15 @@ private val SIDE_WIDTH = 72.dp
 @Composable
 internal fun BookMiniPlayer(
     state: BookPlayerState,
-    /** With the floating bar: a glass pill like the music one (the owner, 5 Dec), not the classic card. */
+    /** With the floating bar: a glass pill like the music one, not the classic card. */
     floating: FloatingMini? = null,
     onOpen: () -> Unit,
 ) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
-    val background = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
+    val background = miniBackground(tone)
     val at = remember { floatArrayOf(0f, 0f) }
     val dims = miniSize(floating?.size ?: 1f)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
@@ -603,10 +598,9 @@ internal fun BookMiniPlayer(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .combinedClickable(
+                    .holdClickable(
                         onClick = { graph.bookPlayer.togglePlay() },
                         onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             AppLog.i("BookPlayer", "Stopped from the mini player (press and hold)")
                             graph.bookPlayer.stop()
                         },

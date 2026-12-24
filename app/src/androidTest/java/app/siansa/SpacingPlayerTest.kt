@@ -70,6 +70,28 @@ class SpacingPlayerTest : SpacingCheck() {
         assertEven("Rate, as tall as a menu row", rate.bottom - rate.top, app.siansa.ui.MENU_ROW_HEIGHT, tolerance = 1.dp)
     }
 
+    /**
+     * Now playing's second page: the thin line sits evenly between the artist and the song, and both start at the
+     * page's left edge with no box round them.
+     */
+    @Test fun theLineSitsEvenlyBetweenTheArtistAndTheSong() {
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme(colorScheme = app.siansa.ui.playerColors()) {
+                app.siansa.ui.PlayerInfoPanes(
+                    app.siansa.ui.ArtistInfo("The Quiet Tide", null, "9 albums", "A band from a harbour town. ".repeat(20)),
+                    app.siansa.ui.SongInfo(listOf("Format" to "FLAC", "Plays" to "212"), stars = null, stream = null),
+                    Modifier.width(296.dp).height(600.dp),
+                )
+            }
+        }
+        val artist = compose.onNodeWithTag("aboutArtist").getBoundsInRoot()
+        val line = compose.onNodeWithTag("playerInfoLine").getBoundsInRoot()
+        val song = compose.onNodeWithTag("aboutSong").getBoundsInRoot()
+        assertEven("The line, from the artist and from the song", line.top - artist.bottom, song.top - line.bottom, tolerance = 1.dp)
+        assertEven("The gap is a page step", line.top - artist.bottom, app.siansa.ui.Space.Page, tolerance = 1.dp)
+        assertEven("Their left edges", artist.left, song.left, tolerance = 0.dp)
+    }
+
     /** File → Playing (issue #1038): one box, its two sides one height, with the same room inside it all round. */
     @Test fun fileAndPlayingAreEvenlySpaced() {
         compose.setContent {
@@ -155,7 +177,7 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /**
-     * Shape your mix (the owner, 10 Nov): open, the glide bar sits as far under the heading as the hint under it, and
+     * Shape your mix: open, the glide bar sits as far under the heading as the hint under it, and
      * the Surprises bar is the glide bar's height, under its label.
      */
     @Test fun mixShapePanelIsEvenlySpaced() {
@@ -356,7 +378,7 @@ class SpacingPlayerTest : SpacingCheck() {
         assertEven("Up choice above the button's centre", gap, expected, 1.dp)
     }
 
-    /** Now playing (the owner, 9 Nov): the top row sits exactly halfway between the top and the cover's top edge. */
+    /** Now playing: the top row sits exactly halfway between the top and the cover's top edge. */
     @Test fun topRowSitsHalfwayToTheCover() {
         compose.setContent {
             SiansaTheme {
@@ -397,7 +419,7 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /**
-     * A preview in the mini player's place (the owner, 9 Dec): as high as the floating mini player at its size, with
+     * A preview in the mini player's place: as high as the floating mini player at its size, with
      * Stop in the middle, the same room above and below it.
      */
     @Test fun aPreviewInTheMiniPlayersPlaceIsEven() {

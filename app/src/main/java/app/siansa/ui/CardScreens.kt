@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -21,10 +22,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,8 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -52,19 +49,17 @@ import androidx.navigation.NavController
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.ViewColumn
+import androidx.compose.material.icons.rounded.AmpStories
+import androidx.compose.material.icons.rounded.CropLandscape
+import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
 import app.siansa.mix.CardKind
-import app.siansa.mix.CardLook
-import app.siansa.mix.CardSource
 import app.siansa.mix.CustomCard
-import app.siansa.mix.PinnedCard
 import app.siansa.mix.cardProblem
-import app.siansa.mix.pinnedCardProblem
 import kotlinx.coroutines.launch
 
 /** A card of your own from Made for you (issue #274): today's songs for it, ready to play like an album. */
@@ -77,22 +72,23 @@ fun CardScreen(nav: NavController, id: String) {
     val songs by loadStateFresh("card-songs-$id-$round-${c?.hashCode()}") {
         c?.let { graph.cards.songs(it, fresh = round > 0) }
     }
-    val title = c?.title ?: "Made for you"
+    val title = pageTitle(c?.title, card, "Made for you")
     val colors = tileColors(id)
     CollectionPage(
         nav = nav,
         title = title,
-        color = lerp(colors.first, Color.Black, 0.25f),
+        color = CoverPaint.page(colors.first),
         songs = songs.valueOrNull(),
         error = (card as? Load.Err)?.message ?: (songs as? Load.Err)?.message,
         saveAsPlaylist = true,
         cover = { m -> GeneratedCover(title, colors, m) },
-        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover (the owner, 10 Nov).
+        // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
-            PicksRow(listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "), onNewPicks = { round++ })
+            CollectionByline(null, null, null, listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "))
         },
+        onNewPicks = { round++ },
     )
 }
 
@@ -148,16 +144,16 @@ fun CardsSettingsScreen(nav: NavController) {
             pins.forEachIndexed { i, card ->
                 if (i > 0) HorizontalDivider()
                 Row(Modifier.fillMaxWidth().testTag("pinned-${card.id}"), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(lookIcon(card.look), null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(lookIcon(card.homeLook), null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = Space.Medium).clickable { nav.navigate("settings/cards/edit/${card.id}") }) {
                         Text(card.title, style = TextStyles.Body)
-                        Hint("${lookLabel(card.look, card.contents)} · ${card.detail}")
+                        Hint("${card.homeLook.label} · ${card.detail}")
                     }
                     SiansaSwitch(checked = card.shown, onCheckedChange = { on -> scope.launch { graph.pinnedCards.setShown(card.id, on) } }, modifier = Modifier.testTag("pinnedShown-${card.id}"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     IconButton(onClick = { nav.navigate("settings/cards/edit/${card.id}") }) { Icon(Icons.Rounded.Edit, "Change ${card.title}") }
-                    // A copy under it with everything it has, opened to change (the owner, 26 Nov).
+                    // A copy under it with everything it has, opened to change.
                     IconButton(onClick = {
                         scope.launch {
                             val copy = graph.pinnedCards.duplicate(card.id) ?: return@launch
@@ -182,7 +178,7 @@ fun CardsSettingsScreen(nav: NavController) {
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text("Rename card") },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name on Home") }) },
+            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name on Home") }, shape = FieldShape.Line) },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     scope.launch { graph.cards.rename(card.id, name) }
@@ -195,15 +191,16 @@ fun CardsSettingsScreen(nav: NavController) {
 }
 
 /** The small picture for a look, in Settings and the editor. */
-internal fun lookIcon(look: CardLook) = when (look) {
-    CardLook.TILES -> Icons.Rounded.ViewCarousel
-    CardLook.ALBUMS -> Icons.Rounded.Album
-    CardLook.BANNER -> Icons.Rounded.ViewDay
-    CardLook.LIST -> Icons.Rounded.FormatListBulleted
-    CardLook.BUTTON -> Icons.Rounded.PlayCircle
-    CardLook.COVER_ROWS -> Icons.Rounded.ViewAgenda
-    CardLook.GRID -> Icons.Rounded.GridView
-    CardLook.CAROUSEL -> Icons.Rounded.Album
+internal fun lookIcon(look: app.siansa.data.HomeLook) = when (look.now) {
+    app.siansa.data.HomeLook.BANNER -> Icons.Rounded.ViewDay
+    app.siansa.data.HomeLook.CAROUSEL -> Icons.Rounded.ViewCarousel
+    app.siansa.data.HomeLook.STORIES -> Icons.Rounded.AmpStories
+    app.siansa.data.HomeLook.SPOTLIGHT -> Icons.Rounded.CropPortrait
+    app.siansa.data.HomeLook.WIDE -> Icons.Rounded.CropLandscape
+    app.siansa.data.HomeLook.LIST -> Icons.Rounded.FormatListBulleted
+    app.siansa.data.HomeLook.GRID -> Icons.Rounded.ViewAgenda
+    app.siansa.data.HomeLook.COVER_GRID -> Icons.Rounded.GridView
+    else -> Icons.Rounded.ViewColumn
 }
 
 /** Picking what a new card shows: a kind, and a genre or years where it needs one. */
@@ -223,8 +220,11 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 CardKind.entries.forEach { k ->
-                    Row(Modifier.fillMaxWidth().clickable { kind = k; problem = null }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = kind == k, onClick = { kind = k; problem = null })
+                    Row(
+                        Modifier.fillMaxWidth().selectable(kind == k, role = androidx.compose.ui.semantics.Role.RadioButton) { kind = k; problem = null },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PickMark(kind == k, roomy = true)
                         Column {
                             Text(k.label, style = TextStyles.Body)
                             Hint(k.hint)
@@ -236,13 +236,13 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                         val names = genres.valueOrNull().orEmpty()
                         if (names.isEmpty()) Hint("Sync your library first to pick a genre.")
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            names.forEach { g -> FilterChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
+                            names.forEach { g -> SiansaChip(selected = genre == g, onClick = { genre = g }, label = { Text(g) }) }
                         }
                     }
                     CardKind.YEARS -> {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             listOf(1960, 1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                FilterChip(
+                                SiansaChip(
                                     selected = from == "$d" && to == "${d + 9}",
                                     onClick = { from = "$d"; to = "${d + 9}" },
                                     label = { Text("${d % 100}s".padStart(3, '0')) },
@@ -251,9 +251,9 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                         }
                         Row(Modifier.padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             OutlinedTextField(from, { from = it.filter(Char::isDigit).take(4) }, label = { Text("From") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f), shape = FieldShape.Line)
                             OutlinedTextField(to, { to = it.filter(Char::isDigit).take(4) }, label = { Text("To") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f), shape = FieldShape.Line)
                         }
                     }
                     else -> Unit

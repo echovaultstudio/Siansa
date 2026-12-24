@@ -23,13 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,14 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -55,10 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.siansa.data.Artist
-import app.siansa.data.ListenColour
 import app.siansa.data.Song
-import app.siansa.data.picture
 import app.siansa.mix.CardArtist
 import app.siansa.mix.CardGenre
 import app.siansa.mix.ListenRange
@@ -98,33 +94,44 @@ class ListeningActions(
 )
 
 /**
- * Home's Your listening card (issues #1343, #1347; the owner, 23 Nov: "the listening card needs to have filters… Make
- * it look totally beautiful", as a drop-down where the card said "Last 30 days"): the hero card's shape in a [colour]
- * of your choice with a soft glow in its corner, and a page each for your songs, artists and genres of the time picked
+ * Your listening as cards any card type can draw, for the time picked ([range]): its top songs, which [play] plays, then
+ * the artists played most who are in the library. The TV's row has the same.
+ */
+internal fun listeningItems(card: TimeCard, range: ListenRange, openList: (String) -> Unit, openArtist: (String) -> Unit, play: (TimeCardList) -> Unit): List<HomeItem> {
+    val data = card.range(range) ?: return emptyList()
+    val songs = data.songs?.takeIf { it.songIds.isNotEmpty() }?.let { list ->
+        HomeItem(list.kind, "Your top songs", range.label, list.covers.firstOrNull(), LISTEN_COLOURS, open = { openList(list.kind) }, play = { play(list) },
+            meta = songCount(list.songIds.size), songIdList = list.songIds, page = app.siansa.mix.timeListRoute(list.kind))
+    }
+    val artists = data.artists.mapNotNull { a ->
+        a.id?.let { id -> HomeItem("artist-$id", a.name, playCount(a.plays), a.picture, round = true, open = { openArtist(id) }) }
+    }
+    return listOfNotNull(songs) + artists.distinctBy { it.key }
+}
+
+/**
+ * Home's Your listening card (issues #1343, #1347, as a drop-down where the card said "Last 30 days"): the hero card's shape in the
+ * colour of your top song's cover, and a page each for your songs, artists and genres of the time picked
  * ([range]), and the look back lists. Swipe sideways or tap a name at its top. Nothing on it moves when tapped: a list
  * opens its own page of songs. Nothing when [card] has no page.
  */
 @Composable
-fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, actions: ListeningActions) {
+fun ListeningCard(card: TimeCard, range: ListenRange, actions: ListeningActions) {
     val pages = listenPages(card)
     if (pages.isEmpty()) return
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val data = card.range(range) ?: RangeData(range.id)
-    val paint = listenPaint(colour, data.songs?.covers?.firstOrNull())
+    // In its top song's colour, as every card is in its picture's.
+    val paint = cardPaint(LISTEN_COLOURS, data.songs?.covers?.firstOrNull(), data.songs?.songIds.orEmpty())
     Column(
         Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(LISTEN_CORNER))
-            .background(Brush.verticalGradient(0f to paint.top, 1f to paint.foot))
-            // A soft light in its top right corner, in the colour's own glow.
-            .drawBehind {
-                val radius = size.width * 0.62f
-                drawCircle(Brush.radialGradient(listOf(paint.glow.copy(alpha = 0.34f), Color.Transparent), Offset(size.width * 0.92f, 0f), radius), radius, Offset(size.width * 0.92f, 0f))
-            }
+            .cardFill(paint, RoundedCornerShape(LISTEN_CORNER))
             .padding(top = Space.Section, bottom = Space.Section)
             .testTag("listeningCard"),
     ) {
-        Text("YOUR LISTENING", Modifier.padding(horizontal = Space.Page),
+        if (LocalSectionTitleShown.current) Text("YOUR LISTENING", Modifier.padding(horizontal = Space.Page),
             style = TextStyles.Small.medium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
             fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.8f))
         Row(
@@ -139,7 +146,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(page.label, Modifier.padding(vertical = Space.Small), style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold,
-                        color = if (chosen) LISTEN_ACCENT else Color.White.copy(alpha = 0.6f), maxLines = 1)
+                        color = if (chosen) LISTEN_WORDS else Color.White.copy(alpha = 0.6f), maxLines = 1)
                     Box(Modifier.width(LISTEN_MARK).height(2.dp).background(if (chosen) LISTEN_ACCENT else Color.Transparent))
                 }
             }
@@ -159,22 +166,8 @@ fun ListeningCard(card: TimeCard, range: ListenRange, colour: ListenColour, acti
     }
 }
 
-/** The card's colours as drawn. */
-internal class ListenPaint(val top: Color, val foot: Color, val glow: Color)
-
 /**
- * [colour] as the card draws it. From its cover: the colour of [cover] (the top song's), deep at the top and nearly
- * black at the foot so the white words read on any cover, its glow the colour itself.
- */
-@Composable
-private fun listenPaint(colour: ListenColour, cover: String?): ListenPaint {
-    if (colour != ListenColour.COVER || cover == null) return ListenPaint(Color(colour.top), Color(colour.foot), Color(colour.glow))
-    val tint = rememberHeaderTint(cover, "listening-card")
-    return ListenPaint(lerp(tint, Color.Black, 0.55f), lerp(tint, Color.Black, 0.86f), tint)
-}
-
-/**
- * A page's first line: the time it shows as a drop-down (the owner, 23 Nov: "a drop down where I circled", the line
+ * A page's first line: the time it shows as a drop-down (the line
  * that said "Last 30 days"), and where the rest is ("See all") at its right.
  */
 @Composable
@@ -188,8 +181,8 @@ private fun RangeLine(range: ListenRange, actions: ListeningActions, more: (() -
                     .padding(start = Space.Medium, end = Space.Tight, top = Space.Tight, bottom = Space.Tight).testTag("listeningRange"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(range.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
-                Icon(Icons.Rounded.ArrowDropDown, null, tint = LISTEN_ACCENT)
+                Text(range.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_WORDS, maxLines = 1)
+                Icon(Icons.Rounded.ArrowDropDown, null, tint = LISTEN_WORDS)
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 ListenRange.entries.forEach { r ->
@@ -204,7 +197,7 @@ private fun RangeLine(range: ListenRange, actions: ListeningActions, more: (() -
         }
         Box(Modifier.weight(1f))
         if (more != null) Text("See all", Modifier.clip(Corner.Round).clickable(onClick = more).padding(horizontal = Space.Small, vertical = Space.Tight).testTag("listeningMore"),
-            style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
+            style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold, color = LISTEN_WORDS, maxLines = 1)
     }
 }
 
@@ -226,7 +219,7 @@ private fun Rule() = Box(Modifier.fillMaxWidth().padding(vertical = Space.Page).
 private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: ListeningActions) {
     RangeLine(range, actions, list?.let { { actions.openList(it.kind) } })
     if (list == null) return Nothing("songs played", range)
-    val songs by produceState(emptyList<Song>(), list.kind, list.songIds) { value = actions.songsOf(list.songIds) }
+    val songs by produceState(emptyList<Song>(), list.kind, list.songIds, actions) { value = actions.songsOf(list.songIds) }
     val plays = remember(list) { list.songIds.zip(list.plays).toMap() }
     val scope = rememberCoroutineScope()
     val draw = LocalCoverDraw.current
@@ -246,16 +239,15 @@ private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: Listenin
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             WholeWordsText(first?.title.orEmpty(), TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
             Text(first?.artist.orEmpty(), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(playCount(most), style = TextStyles.Small, fontWeight = FontWeight.Bold, color = LISTEN_ACCENT, maxLines = 1)
+            Text(playCount(most), style = TextStyles.Small, fontWeight = FontWeight.Bold, color = LISTEN_WORDS, maxLines = 1)
         }
     }
     Row(Modifier.padding(top = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Button(onClick = { play(false) }, modifier = Modifier.height(LISTEN_BUTTON).testTag("listeningPlay")) {
-            Icon(Icons.Rounded.PlayArrow, null)
-            Text("Play", Modifier.padding(start = Space.Tight), fontWeight = FontWeight.Bold)
+        // The card's Play and second button, as every card has them, on the card's white words.
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            GlassPlay(playing = false, description = "Play your most played songs", modifier = Modifier.testTag("listeningPlay")) { play(false) }
+            GlassButton("Shuffle", Icons.Rounded.Shuffle, Modifier.testTag("listeningShuffle")) { play(true) }
         }
-        androidx.compose.material3.OutlinedIconButton(onClick = { play(true) }, modifier = Modifier.size(LISTEN_BUTTON).testTag("listeningShuffle"),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = Color.White) }
         Text("Your ${list.songIds.size} most played", style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     val next = songs.drop(1).take(LISTEN_SONGS)
@@ -291,12 +283,11 @@ private fun ArtistsPage(range: ListenRange, artists: List<CardArtist>, actions: 
     RangeLine(range, actions)
     val first = artists.firstOrNull() ?: return Nothing("artists played", range)
     val draw = LocalCoverDraw.current
-    fun picture(a: CardArtist) = Artist(a.id ?: a.name, a.name, coverArt = a.coverArt, imageUrl = a.imageUrl).picture
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = first.id != null, onClickLabel = "Open ${first.name}") { first.id?.let(actions.openArtist) }.testTag("listeningArtist"),
         horizontalArrangement = Arrangement.spacedBy(Space.Page), verticalAlignment = Alignment.CenterVertically) {
-        draw(picture(first), 300, Modifier.size(LISTEN_TOP_ARTIST).border(3.dp, LISTEN_ACCENT, CircleShape).padding(Space.Tight), CircleShape, null)
+        draw(first.picture, 300, Modifier.size(LISTEN_TOP_ARTIST).border(3.dp, LISTEN_ACCENT, CircleShape).padding(Space.Tight), CircleShape, null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Text("#1 ARTIST", style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = LISTEN_ACCENT, maxLines = 1)
+            Text("#1 ARTIST", style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold, color = LISTEN_WORDS, maxLines = 1)
             WholeWordsText(first.name, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2)
             Text(playCount(first.plays), style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
         }
@@ -308,7 +299,7 @@ private fun ArtistsPage(range: ListenRange, artists: List<CardArtist>, actions: 
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Piece)).clickable(enabled = a.id != null, onClickLabel = "Open ${a.name}") { a.id?.let(actions.openArtist) }.testTag("listeningArtist"),
                 horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 2}", Modifier.width(LISTEN_RANK), style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
-                draw(picture(a), 150, Modifier.size(LISTEN_SMALL_COVER), CircleShape, null)
+                draw(a.picture, 150, Modifier.size(LISTEN_SMALL_COVER), CircleShape, null)
                 Text(a.name, Modifier.weight(1f), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(playCount(a.plays), style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
             }
@@ -383,19 +374,22 @@ internal fun shareBar(n: Int, most: Int): Float = (n.toFloat() / most.coerceAtLe
 
 /** The accent on the card: the dark theme's amber in both themes, as the card is dark in both. */
 private val LISTEN_ACCENT = Color(0xFFFFB547)
+/** Its colours before there's a top song: Siansa's teal. */
+private val LISTEN_COLOURS = Color(0xFF3FA39A) to Color(0xFF1C3A40)
+/** What's picked or counted on the card, in words: white, as amber words are hard to read on a coloured card. */
+private val LISTEN_WORDS = Color.White
 private val LISTEN_BARS = listOf(Color(0xFFB05AA8), Color(0xFF4F8FD0), Color(0xFFD89A3C), Color(0xFF3FA39A), Color(0xFFC8605A))
 private val LISTEN_CORNER = Corner.Card
 private val LISTEN_COVER = 120.dp
 private val LISTEN_SMALL_COVER = 40.dp
 private val LISTEN_TOP_ARTIST = 104.dp
-private val LISTEN_BUTTON = 48.dp
 private val LISTEN_SONG_BAR = 3.dp
 private val LISTEN_RANK = 16.dp
 private val LISTEN_MARK = 24.dp
 private val LISTEN_RING = 104.dp
 private val LISTEN_RING_WIDTH = 18.dp
 private val LISTEN_DOT = 10.dp
-// The top song big and four under it: five in all (the owner, 23 Nov).
+// The top song big and four under it: five in all.
 private const val LISTEN_SONGS = 4
 
 /** A colour for each kind of list, the same every day. */

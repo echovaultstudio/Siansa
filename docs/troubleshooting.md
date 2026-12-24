@@ -1,7 +1,7 @@
 # Troubleshooting
 
 First steps for any problem: update Siansa, turn on **Debug logs** (**Settings › Help**), make the problem happen a
-few times, then use **Report a problem** there. See [Reporting problems](privacy-and-logs.md#report-a-problem).
+few times, then use **Report or suggest** there, with **Bug** picked. See [Reporting problems](privacy-and-logs.md#report-a-problem).
 
 ## Can't connect to my server
 
@@ -88,6 +88,12 @@ every picture at once, when you press it.
   the mini player and Now playing.
 - Still wrong? **Settings › Storage › Covers › Clear image cache** starts over, and the log (lines marked `Covers`) says
   what was removed and replaced.
+
+## Something in the library looks wrong or old
+
+**Sync now** under **Settings › Your server › Library sync** reads your whole library again. If that doesn't help, **Settings ›
+Storage › Database › Rebuild database** builds what Siansa keeps of it anew, artists' biographies and playlists' songs
+too. Your play history and downloads stay.
 
 ## Songs show the wrong length, or the seek bar jumps
 

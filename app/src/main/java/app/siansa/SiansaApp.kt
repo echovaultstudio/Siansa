@@ -69,18 +69,17 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         graph.scope.launch {
             graph.library.load()
             graph.library.status.value?.let { AppLog.i("Session", "Library: ${it.artists} artists, ${it.albums} albums, ${it.songs} songs") }
-            // The time machine's song index, ready before it's opened (issue #319).
-            graph.insights.warmUp()
             if (graph.settings.current.navidromeReady) {
                 runCatching { AppLog.i("Server", graph.source.ping()) }
             }
+            runCatching { graph.kept.tidy() }.onFailure { AppLog.w("Library", "Old answers not tidied up: ${it.message}") }
             // A quick check at every start: usually just "nothing changed", or a few albums.
             if (graph.settings.current.navidromeReady) graph.sync.start(quiet = true)
         }
         MixWorker.schedule(this)
         // Covers are kept as they're shown; all of them at once only from Settings (no runs in the background).
         CoverDownload.noBackgroundRuns(this)
-        // Only what a sync found new gets its covers and artist photos fetched (the owner, 2 Dec).
+        // Only what a sync found new gets its covers and artist photos fetched.
         graph.scope.launch {
             graph.sync.progress.collect { p ->
                 if (p.phase == SyncPhase.DONE && p.newAlbums.isNotEmpty()) CoverDownload.startForNew(this@SiansaApp, graph, p.newAlbums)

@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
@@ -71,11 +69,11 @@ fun SearchMoreScreen(nav: NavController, kindId: String?, query: String) {
             CollectionPage(
                 nav = nav,
                 title = title,
-                color = lerp(colors.first, Color.Black, 0.25f),
+                color = CoverPaint.page(colors.first),
                 songs = songs.valueOrNull(),
                 error = (songs as? Load.Err)?.message,
                 cover = { m -> GeneratedCover(query, colors, m) },
-                // Play in the cover's colour, as every page with a drawn cover (the owner, 10 Nov). Its title stays:
+                // Play in the cover's colour, as every page with a drawn cover. Its title stays:
                 // the cover says what was searched for, the title what's listed.
                 coverColour = colors.first,
                 header = {},

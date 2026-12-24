@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +28,32 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Search, Your listening, the sonic fingerprint and the Time machine. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingListeningTest : SpacingCheck() {
+    /** Your listening: its Play and Shuffle sit on one line, Shuffle after Play, both inside the card. */
+    @Test fun yourListeningPlayAndShuffleShareALine() {
+        val month = app.siansa.mix.ListenRange.MONTH
+        val top = app.siansa.mix.TimeCardList(month.listKind, "Top songs", "", month.label, (1..50).map { "s$it" }, (1..50).map { 60 - it }, listOf("a"), year = 2025)
+        val card = app.siansa.mix.TimeCard("2026-11-23", emptyList(), app.siansa.mix.TIME_CARD_MAKE, listOf(app.siansa.mix.RangeData(month.id, top, emptyList(), emptyList())))
+        val actions = app.siansa.ui.ListeningActions(
+            { ids -> ids.mapIndexed { i, id -> app.siansa.data.Song(id = id, title = "Song ${i + 1}", artist = "Artist ${i + 1}") } }, { _, _, _ -> }, {}, {}, {},
+        )
+        // Stand-in covers: there is no server to ask.
+        val draw: app.siansa.ui.CoverDraw = { _, _, modifier, _, _ -> androidx.compose.foundation.layout.Box(modifier) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+                    Column(Modifier.testTag("listeningCardHolder")) { app.siansa.ui.ListeningCard(card, month, actions) }
+                }
+            }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("listeningPlay").fetchSemanticsNodes().isNotEmpty() }
+        val play = compose.onNodeWithTag("listeningPlay").getBoundsInRoot()
+        val shuffle = compose.onNodeWithTag("listeningShuffle").getBoundsInRoot()
+        val holder = compose.onNodeWithTag("listeningCardHolder").getBoundsInRoot()
+        assertEven("Your listening: Play and Shuffle on one line", (play.top + play.bottom) / 2, (shuffle.top + shuffle.bottom) / 2, tolerance = 1.dp)
+        assertTrue("Shuffle comes after Play: ${play.right} then ${shuffle.left}", shuffle.left >= play.right)
+        assertTrue("Shuffle stays inside the card: ${shuffle.right} of ${holder.right}", shuffle.right <= holder.right)
+    }
+
     /** Time machine: the year and the month chips are one even gap apart (issue #186). */
     @Test fun timeMachinePickerIsEvenlySpaced() {
         compose.setContent {
@@ -37,7 +64,7 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Year to months", months.top - year.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
     }
 
-    /** Your listening: the page's name, the period and the range chips are one even gap apart, as on the time machine (the owner, 12 Nov). */
+    /** Your listening: the page's name, the period and the range chips are one even gap apart, as on the time machine. */
     @Test fun reportHeaderIsEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -51,6 +78,32 @@ class SpacingListeningTest : SpacingCheck() {
         val ranges = compose.onNodeWithTag("ranges").getBoundsInRoot()
         assertEven("Name to title", title.top - name.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
         assertEven("Title to ranges", ranges.top - title.bottom, app.siansa.ui.TIME_MACHINE_GAP, tolerance = 1.dp)
+    }
+
+    /** Your Sound's cards: one even gap between your sides, the same room at both edges, and the cover of Next steps level with its numbers. */
+    @Test fun yourSoundsCardsAreEvenlySpaced() {
+        fun mix(id: String) = app.siansa.net.BeatsMixes.BeatsMix(id, "Lively mix", "", false, listOf("Drum n Bass", "UK Garage"), emptyList(), 0.5, listOf("s1"), 1)
+        fun record(id: String) = app.siansa.ui.CrateRecord(id, "Lively mix", "Faster, mostly new to you", listOf("a"), emptyList(), onOpen = {}, onPlay = {})
+        val sides = (1..3).map { app.siansa.net.BeatsPortal.Side(mix("side-$it"), 0.3, 173.0, "Weekday afternoons", 0f, 0f, 0.6) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    Column(Modifier.fillMaxSize()) {
+                        app.siansa.ui.HeadingCard("Where you're heading", app.siansa.net.BeatsPortal.Heading("Faster", 118.0 to 128.0, 0.4 to 0.6, 0.6 to 0.4, mix("next")), record("next"), pin = null)
+                        app.siansa.ui.SideCards(sides, sides.map { record(it.mix.id) })
+                    }
+                }
+            }
+        }
+        val page = compose.onRoot().getBoundsInRoot()
+        val cards = compose.onAllNodesWithTag("portalSide").let { all -> (0..2).map { all[it].getBoundsInRoot() } }
+        for (card in cards + compose.onNodeWithTag("portalHeading").getBoundsInRoot()) assertEven("Edges", card.left - page.left, page.right - card.right, tolerance = 1.dp)
+        assertEven("Between sides", cards[1].top - cards[0].bottom, cards[2].top - cards[1].bottom, tolerance = 1.dp)
+        assertEquals(app.siansa.ui.Space.Small.value, (cards[1].top - cards[0].bottom).value, 1f)
+        val cover = compose.onNodeWithTag("portalHeadingCover", useUnmergedTree = true).getBoundsInRoot()
+        val tempo = compose.onNodeWithText("Tempo", useUnmergedTree = true).getBoundsInRoot()
+        val mood = compose.onNodeWithText("60% → 40%", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("The numbers beside the cover", tempo.top - cover.top, cover.bottom - mood.bottom)
     }
 
     /**

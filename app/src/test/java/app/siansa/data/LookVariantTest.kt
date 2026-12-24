@@ -10,15 +10,36 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A look's own layout per row (the owner, 20 Nov): shortcut tiles, a cover grid with one featured, a hero banner. */
+/** A look's own layout per row: shortcut tiles, a cover grid with one featured, a hero banner, wide cards with Play. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class LookVariantTest {
-    @Test fun eachLookHasItsOwnFirstOneAsBefore() {
-        assertEquals(listOf("Two a row", "Three a row", "Big tiles", "Pill chips"), LookVariant.of(HomeLook.GRID).map { it.label })
+    @Test fun eachLookHasItsOwn() {
+        assertEquals(listOf("Two a row", "Slim, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
+        assertEquals(listOf("With Play", "Without Play"), LookVariant.of(HomeLook.WIDE).map { it.label })
         assertEquals(listOf(LookVariant.EVEN, LookVariant.FEATURED), LookVariant.of(HomeLook.COVER_GRID))
-        assertEquals(listOf(LookVariant.CARD, LookVariant.HERO, LookVariant.HERO_THREE, LookVariant.HERO_FOUR), LookVariant.of(HomeLook.BANNER))
-        assertEquals(emptyList<LookVariant>(), LookVariant.of(HomeLook.LIST))
+        assertEquals(listOf(LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER))
+        for (one in listOf(HomeLook.LIST, HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT)) assertEquals("$one", emptyList<LookVariant>(), LookVariant.of(one))
+        // What each comes in, and what's saved for another look is left out.
+        assertEquals(listOf(LookVariant.TWO, LookVariant.EVEN, LookVariant.HERO_THREE, null), listOf(HomeLook.GRID, HomeLook.COVER_GRID, HomeLook.BANNER, HomeLook.LIST).map { LookVariant.default(it) })
+        assertEquals(LookVariant.HERO, LookVariant.shown(HomeLook.BANNER, LookVariant.HERO))
+        assertEquals(LookVariant.EVEN, LookVariant.shown(HomeLook.COVER_GRID, LookVariant.HERO))
+        assertEquals(LookVariant.TWO, LookVariant.shown(HomeLook.GRID, LookVariant.CHIPS))
+        assertEquals(LookVariant.WITH_PLAY, LookVariant.shown(HomeLook.WIDE, null))
+    }
+
+    /** Your listening's pages, where you're heading and the sound map: the card made for each is one more layout of its Hero. */
+    @Test fun aRowWithACardMadeForItHasItAsALayoutOfItsHero() {
+        for (section in HomeSection.entries.filter { it.ownCard }) {
+            assertEquals("$section", listOf(LookVariant.OWN, LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER, section))
+            assertEquals("$section", LookVariant.OWN, LookVariant.shown(HomeLook.BANNER, null, section))
+            assertEquals("$section", LookVariant.HERO, LookVariant.shown(HomeLook.BANNER, LookVariant.HERO, section))
+            for (look in HomeLook.OFFERED - HomeLook.BANNER) assertFalse("$section $look", LookVariant.OWN in LookVariant.of(look, section))
+        }
+        assertEquals(listOf(LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER, HomeSection.TODAY))
+        assertEquals(listOf("With its pages", "With its numbers", "With the map", "With the map"),
+            listOf(HomeSection.TIME_MACHINE, HomeSection.PORTAL_HEADING, HomeSection.PORTAL_MAP, HomeSection.SHOWN_MAP).map { LookVariant.OWN.labelFor(it) })
+        assertEquals("On its own", LookVariant.HERO.labelFor(HomeSection.TIME_MACHINE))
     }
 
     @Test fun keptAndReadBack() {
@@ -30,34 +51,14 @@ class LookVariantTest {
 
     @Test fun keptPerRowAndClearedByReset() {
         fun settings() = SettingsRepository(ApplicationProvider.getApplicationContext())
-        settings().setHomeVariant(HomeSection.QUICK, LookVariant.BIG)
+        settings().setHomeVariant(HomeSection.QUICK, LookVariant.WIDE)
         settings().setHomeVariant(HomeSection.MADE_FOR_YOU, LookVariant.HERO)
-        assertEquals(mapOf(HomeSection.QUICK to LookVariant.BIG, HomeSection.MADE_FOR_YOU to LookVariant.HERO), settings().state.value.homeVariants)
+        assertEquals(mapOf(HomeSection.QUICK to LookVariant.WIDE, HomeSection.MADE_FOR_YOU to LookVariant.HERO), settings().state.value.homeVariants)
         settings().resetHomeLooks()
         assertEquals(emptyMap<HomeSection, LookVariant>(), settings().state.value.homeVariants)
     }
 
-    /** The owner, 23 Nov: "shortcuts don't get their colour changes at all. All changes and settings must be possible for all cards." */
-    @Test fun shortcutTilesTakeTheirRowsColours() {
-        val look = { card: app.siansa.data.CardLook?, colours: PictureColours? -> app.siansa.ui.shortcutLookOf(card, colours) }
-        // As they came: plain, with the covers' own colours and no colour of the row's.
-        assertEquals(null, look(null, null))
-        assertEquals(null, look(null, PictureColours.COVERS))
-        // Colours chosen for the row show on its tiles, without a Card colour having to be picked first.
-        for (chosen in listOf(PictureColours.MOOD, PictureColours.SIANSA, PictureColours.MONO)) assertEquals(app.siansa.data.CardLook.AS_HOME, look(null, chosen))
-        // The row's own Card colour stays the look, whatever its Colours.
-        assertEquals(app.siansa.data.CardLook.PLUM, look(app.siansa.data.CardLook.PLUM, PictureColours.MONO))
-        assertEquals(app.siansa.data.CardLook.INK, look(app.siansa.data.CardLook.INK, PictureColours.SIANSA))
-        // Words stay readable on the colours: dark on pale ones (frost, light grey), white on deep ones.
-        val c = { v: Long -> androidx.compose.ui.graphics.Color(v) }
-        assertTrue(app.siansa.ui.wordsDarkOn(c(0xFFD8E3EC) to c(0xFF6F86A0)))
-        assertTrue(app.siansa.ui.wordsDarkOn(c(0xFFF2F2F3) to c(0xFF8A8A90)))
-        assertTrue(app.siansa.ui.wordsDarkOn(c(0xFFFFB547) to c(0xFFD8E3EC)))
-        assertFalse(app.siansa.ui.wordsDarkOn(c(0xFF4B2BD6) to c(0xFF2A1470)))
-        assertFalse(app.siansa.ui.wordsDarkOn(c(0xFF7A2E3A) to c(0xFF14181C)))
-    }
-
-    @Test fun aBigShortcutSaysWhatItIs() {
+    @Test fun aWideShortcutSaysWhatItIs() {
         assertEquals("Your hearts", shortcutKind("liked"))
         assertEquals("Mix", shortcutKind("mix/abc"))
         assertEquals("Album", shortcutKind("album/1"))
@@ -65,26 +66,13 @@ class LookVariantTest {
         assertEquals("", shortcutKind("somewhere"))
     }
 
-    @Test fun aHeroCanHaveThreeOrFourCardsUnderItWithPicturesOfTheirOwn() {
-        // The owner, 22 Nov: "Extended hero looks awesome. Let users choose different pictures for main top card and
-        // the bottom ones also".
-        assertEquals(listOf(0, 0, 3, 4), LookVariant.of(HomeLook.BANNER).map { it.cardsUnder })
-        assertEquals(listOf(false, true, true, true), LookVariant.of(HomeLook.BANNER).map { it.hero })
+    @Test fun aHeroIsOnItsOwnOrHasTheNextThree() {
+        assertEquals(listOf(0, 3), LookVariant.of(HomeLook.BANNER).map { it.rowsUnder })
         assertEquals(mapOf(HomeSection.MADE_FOR_YOU to LookVariant.HERO_FOUR), LookVariant.parse("made:hero4,quick:hero9"))
-        // Cards share the row: 358 px wide with 8 between, as in the mockup.
-        assertEquals(114, app.siansa.ui.heroCardSide(358, 8, 3))
-        assertEquals(83, app.siansa.ui.heroCardSide(358, 8, 4))
-        fun settings() = SettingsRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
-        settings().setHomePicture(HomeSection.MADE_FOR_YOU, PictureStyle.PILE)
-        settings().setHomeHeroCardPicture(HomeSection.MADE_FOR_YOU, PictureStyle.AURA)
-        assertEquals(PictureStyle.PILE, settings().state.value.homePictures[HomeSection.MADE_FOR_YOU])
-        assertEquals(PictureStyle.AURA, settings().state.value.homeHeroCardPictures[HomeSection.MADE_FOR_YOU])
-        settings().resetHomeLooks()
-        assertEquals(emptyMap<HomeSection, PictureStyle>(), settings().state.value.homeHeroCardPictures)
+        assertEquals(LookVariant.HERO_THREE, LookVariant.HERO_FOUR.now)
     }
 
     @Test fun aRowsCardsCanHideTheirLines() {
-        // The owner, 22 Nov: "make it possible to hide the descriptions on any card if they are present".
         fun settings() = SettingsRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         assertEquals(emptySet<HomeSection>(), settings().state.value.homeNoLines)
         settings().setHomeLinesShown(HomeSection.MADE_FOR_YOU, false)
@@ -97,18 +85,15 @@ class LookVariantTest {
     }
 
     @Test fun aRowsSettingsSayWhatItIsAndGoBackToHowItCame() {
-        // The owner, 22 Nov: a tidier cog, each choice a line with what's chosen, and "Reset this row".
-        assertEquals("Hero and 3 cards · Stickers", app.siansa.ui.rowSummary(HomeLook.BANNER, LookVariant.HERO_THREE, PictureStyle.PILE))
-        assertEquals("Carousel", app.siansa.ui.rowSummary(HomeLook.CAROUSEL, null, PictureStyle.AUTO))
-        assertEquals("Cover grid · Aura", app.siansa.ui.rowSummary(HomeLook.COVER_GRID, LookVariant.FEATURED, PictureStyle.AURA))
-        assertEquals(listOf("Card", "Hero", "Hero + 3", "Hero + 4"), LookVariant.of(HomeLook.BANNER).map { app.siansa.ui.shortLabel(it) })
+        // A tidier cog, each choice a line with what's chosen, and "Reset this row".
+        assertEquals("Hero · Siansa Beats", app.siansa.ui.rowSummary(HomeLook.BANNER, PictureStyle.BEATS))
+        assertEquals("Carousel", app.siansa.ui.rowSummary(HomeLook.CAROUSEL, PictureStyle.AUTO))
         fun settings() = SettingsRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         for (section in listOf(HomeSection.MADE_FOR_YOU, HomeSection.QUICK)) {
             settings().setHomeLook(section, HomeLook.BANNER)
-            settings().setHomeVariant(section, LookVariant.HERO_FOUR)
+            settings().setHomeVariant(section, LookVariant.HERO)
             settings().setHomePicture(section, PictureStyle.FROST)
-            settings().setHomeHeroCardPicture(section, PictureStyle.AURA)
-            settings().setHomePictureColours(section, PictureColours.MONO)
+            settings().setHomeRowColour(section, PictureColours.GLOW)
             settings().setHomeNames(section, CardNames.ON)
             settings().setHomeLinesShown(section, false)
             settings().setHomeTitleShown(section, false)
@@ -117,10 +102,9 @@ class LookVariantTest {
         val s = settings().state.value
         // That row is as it came; the other keeps everything.
         assertEquals(setOf(HomeSection.QUICK), s.homeLooks.keys)
-        assertEquals(mapOf(HomeSection.QUICK to LookVariant.HERO_FOUR), s.homeVariants)
+        assertEquals(mapOf(HomeSection.QUICK to LookVariant.HERO), s.homeVariants)
         assertEquals(mapOf(HomeSection.QUICK to PictureStyle.FROST), s.homePictures)
-        assertEquals(mapOf(HomeSection.QUICK to PictureStyle.AURA), s.homeHeroCardPictures)
-        assertEquals(mapOf(HomeSection.QUICK to PictureColours.MONO), s.homePictureColours)
+        assertEquals(mapOf(HomeSection.QUICK to PictureColours.GLOW), s.homeRowColours)
         assertEquals(mapOf(HomeSection.QUICK to CardNames.ON), s.homeNames)
         assertEquals(setOf(HomeSection.QUICK), s.homeNoLines)
         assertEquals(setOf(HomeSection.QUICK), s.homeUntitled)

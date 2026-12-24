@@ -2,9 +2,12 @@ package app.siansa.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,22 +53,20 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 
     private fun settleTo(target: Float, velocityPxPerSec: Float) {
         val initial = -velocityPxPerSec / heightPx.coerceAtLeast(1f)
-        scope.launch { progress.animateTo(target, SheetSpring, initialVelocity = initial) }
+        scope.launch { progress.animateTo(target, Motion.sheet(), initialVelocity = initial) }
     }
 }
 
 /** How fast a swipe has to be to decide on its own, in px/s. */
 const val SHEET_FLING_PX_PER_SEC = 1400f
 
-/** A swipe down closes sooner: this fast is enough (the owner, 5 Dec: more sensitive). */
+/** A swipe down closes sooner: this fast is enough (more sensitive). */
 const val SHEET_CLOSE_FLING_PX_PER_SEC = 700f
 
-/** A soft spring, nearly critically damped: quick, no bounce, and it takes the finger's speed. */
-val SheetSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 450f)
 
 /**
  * Whether the sheet opens when the finger lets go: a fast swipe decides by its direction; otherwise it goes
- * on past a point: an open sheet closes once dragged down more than 10 % (the owner, 5 Dec: more sensitive), a
+ * on past a point: an open sheet closes once dragged down more than 10 % (more sensitive), a
  * closed one opens once dragged up more than 22 %, so a short pull springs back where it came from.
  */
 fun sheetShouldOpen(wasOpen: Boolean, progress: Float, velocityPxPerSec: Float): Boolean = when {
@@ -83,8 +84,7 @@ internal fun smoothStep(from: Float, to: Float, x: Float): Float {
 
 /**
  * The player card's opacity at [progress]: see-through as it leaves the bottom of the screen, solid by [SHEET_FADE]
- * of the way, so it fades in over the mini player and the bar as it passes them, and out again on its way down (the
- * owner, 5 Dec: a long, smooth fade).
+ * of the way, so it fades in over the mini player and the bar as it passes them, and out again on its way down (a long, smooth fade).
  */
 fun sheetAlpha(progress: Float): Float = smoothStep(0f, SHEET_FADE, progress)
 
@@ -105,6 +105,25 @@ fun sheetCornerPx(progress: Float, heightPx: Float, maxPx: Float): Float = playe
 
 /**
  * How far down the screen the player card is at [progress], in px: none when open, the whole [heightPx] when closed.
- * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way (the owner, 5 Dec).
+ * It comes from, and goes to, the bottom of the screen, its top edge under the finger all the way.
  */
 fun sheetSlidePx(progress: Float, heightPx: Float): Float = (1f - progress.coerceIn(0f, 1f)) * heightPx
+
+/**
+ * The player card's outline at [progress], its corners [cornerMaxPx] at most.
+ *
+ * All four corners round, though only the top two are ever seen: a corner is never bigger than the way left to go, so
+ * the bottom two are below the screen's edge until they're square. Rounding only the top makes the outline a path, which
+ * a layer can't clip to by itself before Android 13: Compose clips by hand there, and in 1.7 it dropped the card's
+ * drawing as the corners changed. Now playing was open and took every touch, but couldn't be seen (issue #1883).
+ */
+internal fun sheetShape(progress: Float, heightPx: Float, cornerMaxPx: Float): Shape =
+    RoundedCornerShape(sheetCornerPx(progress, heightPx, cornerMaxPx))
+
+/** The player card at [progress]: where it is, how solid, and its outline ([sheetShape]). */
+internal fun GraphicsLayerScope.sheetCard(progress: Float, cornerMaxPx: Float) {
+    translationY = sheetSlidePx(progress, size.height)
+    alpha = sheetAlpha(progress)
+    shape = sheetShape(progress, size.height, cornerMaxPx)
+    clip = true
+}

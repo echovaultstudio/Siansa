@@ -15,7 +15,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
@@ -31,8 +30,7 @@ import org.robolectric.annotation.Config
 import kotlin.math.abs
 
 /**
- * Home's rows sit evenly whatever their look (the owner, 30 Nov: "I want even spacing for all cards on home screen and
- * also the spacing slider to acknowledge"). The sweep that day found a list and cover rows 4 dp lower under their title
+ * Home's rows sit evenly whatever their look. The sweep that day found a list and cover rows 4 dp lower under their title
  * and 8 dp longer beneath, grids with gaps of 4 and of 8, and tiles 130, 140 and 150 dp wide.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -77,8 +75,7 @@ class EvenHomeTest {
     private fun after() = compose.onNodeWithTag("after").getBoundsInRoot().top
 
     /**
-     * What a row shows first is as far under its title in every look. A list's and cover rows' lines have 8 dp of
-     * their own room above their picture, so their title keeps 4; they stood 4 dp lower than tiles and grids.
+     * What a row shows first is as far under its title in every look.
      */
     @Test fun everyLookStartsAsFarUnderItsTitle() {
         start()
@@ -87,42 +84,73 @@ class EvenHomeTest {
         row(HomeLook.GRID)
         near("Shortcut grid", tiles, compose.onAllNodesWithTag("tileGridTile").onFirst().getBoundsInRoot().top - top())
         row(HomeLook.LIST)
-        near("List: its first picture", tiles, compose.onAllNodesWithTag("homeLookListRow").onFirst().getBoundsInRoot().top + Space.Small - top())
-        row(HomeLook.COVER_ROWS, count = 3)
-        near("Cover rows: its first cover", tiles, compose.onAllNodesWithTag("coverRow").onFirst().getBoundsInRoot().top + Space.Small - top())
+        near("List", tiles, compose.onAllNodesWithTag("listPane").onFirst().getBoundsInRoot().top - top())
+        row(HomeLook.COVER_GRID)
+        near("Grid", tiles, compose.onAllNodesWithTag("homeCoverGridCell").onFirst().getBoundsInRoot().top - top())
     }
 
-    /** A list ends where its last picture's line does: the 8 dp of room under it are the next row's gap, not more. */
-    @Test fun aListAndCoverRowsAddNothingUnderTheirLastLine() {
+    /** A list ends where its panes do: the gap under them is the next row's. */
+    @Test fun aListAddsNothingUnderItsPanes() {
         start()
         row(HomeLook.LIST)
-        near("List", compose.onAllNodesWithTag("homeLookListRow").onLast().getBoundsInRoot().bottom - Space.Small, after())
-        row(HomeLook.COVER_ROWS, count = 3)
-        near("Cover rows", compose.onAllNodesWithTag("coverRow").onLast().getBoundsInRoot().bottom - Space.Small, after())
+        near("List", compose.onAllNodesWithTag("listPane").onFirst().getBoundsInRoot().bottom, after())
     }
 
-    /**
-     * Cover rows with more than one column end in their page dots, which keep the same room under them as above
-     * (issue #782). 1.8.5 took the room under them away: 8 dp above, none below.
-     */
-    @Test fun coverRowsDotsKeepTheirRoomBelow() {
+    /** Every pane of a list is as wide, and its lines as tall whatever they say; the next pane shows its edge. */
+    @Test fun aListsPanesAndLinesAreEven() {
         start()
-        row(HomeLook.COVER_ROWS, count = 5)
-        val dots = compose.onNodeWithTag("coverRowsDots").getBoundsInRoot()
-        val column = compose.onAllNodesWithTag("coverRowsColumn").onFirst().getBoundsInRoot()
-        near("Under the dots as above them", dots.top - column.bottom, after() - dots.bottom)
+        row(HomeLook.LIST, count = 6)
+        val panes = compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(2, panes.size)
+        val d = compose.density.density
+        near("Between two panes", Space.Small, ((panes[1].left - panes[0].right) / d).dp)
+        near("The page's margin", Space.Page, (panes[0].left / d).dp)
+        val lines = compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().map { it.boundsInRoot.height / d }
+        assertTrue(lines.all { abs(it - lines[0]) < 0.6f })
+        // Six are three and three: both panes end where their lines do.
+        val ends = compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().map { it.boundsInRoot.bottom }.max()
+        panes.forEach { near("Under a pane's last line", Space.Tight, ((it.bottom - ends) / d).dp) }
+        // One pane alone fills the page between its margins.
+        row(HomeLook.LIST, count = 3)
+        val alone = compose.onNodeWithTag("listPane").getBoundsInRoot()
+        near("One pane's right margin", 360.dp - Space.Page, alone.right)
     }
 
-    /** One gap between a grid's tiles, whichever its shape: three a row and One featured had 4 dp, the others 8. */
+    /** A row that's swiped has as many cards as its How many says; a grid has its own number. */
+    @Test fun howManyLimitsARowThatsSwiped() {
+        var most by mutableStateOf(5)
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalRowMost provides most) { HomeLookRow(HomeLook.LIST, "row", "A row", items(12), openAll = {}) } }
+        }
+        // Five are three and two; six would be three and three.
+        assertEquals(5, compose.onAllNodesWithTag("listLine").fetchSemanticsNodes().size)
+        most = 4
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithTag("listPane").fetchSemanticsNodes().size)
+    }
+
+    /** Another card type takes its own number at once, though the row's cards are the same ones. */
+    @Test fun aRowsNewTypeCountsItsCardsAgain() {
+        val same = items(12)
+        var look by mutableStateOf(HomeLook.LIST)
+        compose.setContent {
+            SiansaTheme { CompositionLocalProvider(LocalRowMost provides 4, LocalGridSize provides 8) { HomeLookRow(look, "row", "A row", same, openAll = {}) } }
+        }
+        compose.onNodeWithText("Mix 5").assertDoesNotExist()
+        look = HomeLook.GRID
+        compose.waitForIdle()
+        compose.onNodeWithText("Mix 5").assertExists()
+    }
+
+    /** One gap between a grid's tiles, whichever it is: One featured had 4 dp, the others 8. */
     @Test fun everyGridHasTheSameGap() {
         start()
         val d = compose.density.density
-        for (variant in listOf(LookVariant.TWO, LookVariant.THREE, LookVariant.BIG)) {
-            row(HomeLook.GRID, variant)
+        run {
+            row(HomeLook.GRID, LookVariant.TWO)
             val tiles = compose.onAllNodesWithTag("tileGridTile").fetchSemanticsNodes().map { it.boundsInRoot }
-            val perRow = if (variant == LookVariant.THREE) 3 else 2
-            near("$variant: gap beside", Space.Small, ((tiles[1].left - tiles[0].right) / d).dp)
-            near("$variant: gap under", Space.Small, ((tiles[perRow].top - tiles[0].bottom) / d).dp)
+            near("Shortcuts: gap beside", Space.Small, ((tiles[1].left - tiles[0].right) / d).dp)
+            near("Shortcuts: gap under", Space.Small, ((tiles[2].top - tiles[0].bottom) / d).dp)
         }
         row(HomeLook.COVER_GRID, LookVariant.FEATURED)
         val big = compose.onNodeWithTag("homeFeatured").fetchSemanticsNode().boundsInRoot
@@ -135,18 +163,19 @@ class EvenHomeTest {
     @Test fun everyLookFollowsTheSpacing() {
         start()
         for (gap in listOf(Space.Small, Space.Large)) {
-            row(HomeLook.BUTTON, gap = gap)
-            near("Play button at $gap", gap + air, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
+            row(HomeLook.GRID, LookVariant.WIDE, gap = gap)
+            near("Slim card at $gap", gap + air, compose.onNodeWithTag("slimCard").getBoundsInRoot().top)
+            row(HomeLook.BANNER, gap = gap)
+            near("Hero at $gap", gap + air, compose.onNodeWithTag("homeHero").getBoundsInRoot().top)
             row(HomeLook.LIST, gap = gap)
-            val tight = compose.onAllNodesWithTag("homeLookListRow").onFirst().getBoundsInRoot().top
+            val tight = compose.onAllNodesWithTag("listPane").onFirst().getBoundsInRoot().top
             row(HomeLook.LIST, gap = gap + Space.Small)
-            near("List moves with the gap", tight + Space.Small, compose.onAllNodesWithTag("homeLookListRow").onFirst().getBoundsInRoot().top)
+            near("List moves with the gap", tight + Space.Small, compose.onAllNodesWithTag("listPane").onFirst().getBoundsInRoot().top)
         }
     }
 
     /**
-     * A card with no title over it starts where a title's letters would (the owner, 1 Dec: "the top of your listening
-     * card doesn't respect the spacing"): its gap was to the card, a title's to its line, with some air above the
+     * A card with no title over it starts where a title's letters would: its gap was to the card, a title's to its line, with some air above the
      * letters, so a card stood that air closer to the row above.
      */
     @Test fun aCardWithoutATitleStartsWhereATitlesLettersDo() {
@@ -155,8 +184,8 @@ class EvenHomeTest {
         org.junit.Assert.assertTrue("The air above a title's letters: $air", air > Space.Tight && air < Space.Medium)
         // The title's node is its line with the gap above it.
         val letters = top() + shown.gap + air
-        row(HomeLook.BUTTON)
-        near("Play button", letters, compose.onNodeWithTag("homeLookButton").getBoundsInRoot().top)
+        row(HomeLook.GRID, LookVariant.WIDE)
+        near("Slim card", letters, compose.onNodeWithTag("slimCard").getBoundsInRoot().top)
     }
 
     @Test fun homesCornersAndTilesAreOneValueEach() {

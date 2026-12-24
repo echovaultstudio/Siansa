@@ -9,7 +9,7 @@ import app.siansa.data.cover
 import app.siansa.net.Episode
 
 /**
- * One row of a Cover rows card (issue #782): a cover with three lines beside it. [small] is who it's by (the artist,
+ * One line of a list (issue #782): a cover with its name and what it is beside it. [small] is who it's by (the artist,
  * the author, the podcast), [title] what it is, [meta] how much of it there is ("11 songs · 2024", "16 h 10 min ·
  * 6 h left"). [progress] (0–1) shows along the bottom of a book's or an episode's cover once it's started.
  */
@@ -31,24 +31,21 @@ data class CoverRow(
 
 /** What a card's rows are, from what it holds. */
 object CoverRows {
-    /** At most this many rows on a card on Home; its page has all of them. */
-    const val ON_HOME = 15
-
-    /** Rows per column on Home. */
-    const val PER_COLUMN = 3
+    /** At most this many lines to a pane on Home. */
+    const val PER_COLUMN = 4
 
     /**
-     * Which column the dots under a shelf mark (issue #800): the one with most of itself on screen, the earlier on a
-     * tie. Not the first on screen: the last column can't scroll to the left edge, so that one would never be marked.
-     * [visible] is each column on screen as index to (offset, size), in pixels, as the row lays them out.
+     * [lines] in panes of up to [PER_COLUMN], shared out so no pane has more than one line fewer than the first: five are
+     * three and two, never four and a nearly empty one.
      */
-    fun columnInView(visible: List<Pair<Int, Pair<Int, Int>>>, viewportStart: Int, viewportEnd: Int): Int =
-        visible.maxWithOrNull(
-            compareBy<Pair<Int, Pair<Int, Int>>> { (_, at) ->
-                val (offset, size) = at
-                (minOf(offset + size, viewportEnd) - maxOf(offset, viewportStart)).coerceAtLeast(0)
-            }.thenByDescending { it.first },
-        )?.first ?: 0
+    fun <T> panes(lines: List<T>): List<List<T>> {
+        if (lines.isEmpty()) return emptyList()
+        val count = (lines.size + PER_COLUMN - 1) / PER_COLUMN
+        val each = lines.size / count
+        val longer = lines.size % count
+        var from = 0
+        return List(count) { i -> lines.subList(from, from + each + if (i < longer) 1 else 0).also { from += it.size } }
+    }
 
     fun album(album: Album): CoverRow = CoverRow(
         key = "album-${album.id}",
@@ -105,9 +102,6 @@ object CoverRows {
         n == 1 -> "1 song"
         else -> "$n songs"
     }
-
-    /** Rows in columns of [perColumn], for swiping sideways. */
-    fun columns(rows: List<CoverRow>, perColumn: Int = PER_COLUMN): List<List<CoverRow>> = rows.chunked(perColumn.coerceAtLeast(1))
 
     private fun clock(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
 }

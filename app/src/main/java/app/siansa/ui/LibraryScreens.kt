@@ -2,11 +2,8 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.graphicsLayer
 import app.siansa.data.isFavouriteAlbum
@@ -21,7 +18,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +55,6 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
@@ -80,6 +75,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -101,8 +97,9 @@ import app.siansa.data.PlaylistEditor
 import app.siansa.data.toPlaylist
 import app.siansa.data.ListSort
 import app.siansa.data.Song
-import app.siansa.data.SongDatesCache
-import app.siansa.data.isoMillis
+import app.siansa.data.AlbumExtra
+import app.siansa.data.AnswerKind
+import app.siansa.data.SongFactsCache
 import app.siansa.data.sortSongs
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
@@ -110,26 +107,32 @@ import app.siansa.offline.likedOfflineItem
 import app.siansa.offline.offlineItem
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.siansa.data.favouriteArtistList
 import app.siansa.data.Artist
 import app.siansa.data.PickUps
 
 /**
- * The liked songs, as the Liked songs page shows them (and the TV app, issue #860): Navidrome's list, as the library has
- * them, or the library's own when Navidrome can't be reached. Songs liked just now are at the top even before Navidrome
+ * The liked songs, as the Liked songs page shows them (and the TV app, issue #860): the server's list, as the library has
+ * them, or the phone's own when the server can't be reached. Songs liked just now are at the top even before the server
  * lists them, unliked ones are gone, and the rest are newest liked first.
  */
-suspend fun likedSongs(graph: app.siansa.AppGraph): List<Song> =
-    runCatching { graph.source.starredSongs() }
-        .map { list ->
-            val local = graph.library.songs(list.map { it.id }).associateBy { it.id }
-            graph.library.keepSyncedSongs(list.map { local[it.id] ?: it }, "Liked songs")
-        }
-        .getOrElse { if (graph.library.isSynced) graph.library.starredSongs() else throw it }
-        .let { graph.favorites.mergeLiked(it) }
-        // Songs liked just now (no date from Navidrome yet) at the very top.
-        .sortedByDescending { isoMillis(SongDatesCache[it.id]?.starred) ?: Long.MAX_VALUE }
+suspend fun likedSongs(graph: app.siansa.AppGraph): List<Song> {
+    val server = runCatching { graph.source.starredSongs() }.getOrElse { return likedOnPhone(graph) ?: throw it }
+    graph.library.setLiked(server)
+    val local = graph.library.songs(server.map { it.id }).associateBy { it.id }
+    return newestLiked(graph, graph.library.keepSyncedSongs(server.map { local[it.id] ?: it }, "Liked songs"))
+}
+
+/** The liked songs as the phone has them, there at once and without a connection; null before the first sync. */
+suspend fun likedOnPhone(graph: app.siansa.AppGraph): List<Song>? =
+    if (graph.library.isSynced) newestLiked(graph, graph.library.likedSongs()) else null
+
+/** With what was liked and unliked here since; by title where the server doesn't say when (Emby and Jellyfin). */
+private fun newestLiked(graph: app.siansa.AppGraph, songs: List<Song>): List<Song> =
+    graph.favorites.mergeLiked(songs).sortedWith(compareByDescending<Song> { SongFactsCache[it.id]?.likedAt ?: 0L }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 
 /** Songs with a heart, newest first as Navidrome lists them. */
 @Composable
@@ -140,32 +143,36 @@ fun LikedScreen(nav: NavController) {
     val saved by graph.favorites.saved.collectAsStateWithLifecycle()
     var sort by remember { mutableStateOf(graph.listSort.get("liked")) }
     val heard by loadState("heard-at" to saved) { lastHeard(graph) }
-    val loaded by loadState(changes to saved) { likedSongs(graph) }
+    val loaded by pageState("liked", "songs", changes to saved, onPhone = { likedOnPhone(graph) }) { likedSongs(graph) }
     val songs = when (val l = loaded) {
-        is Load.Ok -> Load.Ok(sortSongs(l.value, sort, { it }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }))
+        is Load.Ok -> {
+            // Right from the first frame: what the page showed last, with the hearts changed since.
+            val liked = remember(l, changes) { graph.favorites.mergeLiked(l.value) }
+            Load.Ok(sortSongs(liked, sort, { it }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }))
+        }
         else -> l
     }
     val heart = LikedGradient
     CollectionPage(
         nav = nav,
         title = "Liked songs",
-        color = lerp(heart.first, Color.Black, 0.2f),
+        color = CoverPaint.page(heart.first),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
-            Box(m.clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
+            Box(m.clip(glassPieceShape).background(Brush.linearGradient(listOf(heart.first, heart.second))), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(72.dp))  // icon: exact
             }
         },
         header = {
-            CollectionByline(null, null, null, "${songs.valueOrNull()?.size ?: 0} songs")
-            SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) }
+            CollectionByline(null, null, null, songs.valueOrNull()?.let { "${it.size} songs" }.orEmpty())
         },
+        aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
-            FastScroll.songLabel(sort, song, SongDatesCache[song.id], heard.valueOrNull()?.get(song.id))
-                ?: FastScroll.monthLabel(isoMillis(SongDatesCache[song.id]?.starred) ?: 0L, "Just now")
+            FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id))
+                ?: FastScroll.monthLabel(SongFactsCache[song.id]?.likedAt ?: 0L, "Just now")
         },
     )
 }
@@ -184,7 +191,9 @@ fun PlaylistScreen(nav: NavController, id: String) {
     // (beta #18: playlists the server rewrites every hour). [checking] turns the cog in the title bar.
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
-    val detail by loadState(id to version) {
+    // While it loads again after a change, the page keeps showing the playlist as it was.
+    val route = "playlist/$id"
+    val detail by pageState(route, "songs", version) {
         val remote = if (onPhone) {
             val local = graph.localPlaylists.get(id) ?: throw IllegalStateException("This playlist isn't on this phone any more")
             PlaylistDetail(local.toPlaylist(), local.songs)
@@ -216,26 +225,28 @@ fun PlaylistScreen(nav: NavController, id: String) {
             version++
         }
     }
-    // While it loads again after a change, the page keeps showing the playlist as it was.
-    var last by remember { mutableStateOf<PlaylistDetail?>(null) }
-    LaunchedEffect(detail) { detail.valueOrNull()?.let { last = it } }
-    val d = detail.valueOrNull() ?: last
+    val d = detail.valueOrNull()
+    // The playlist itself comes first, as the list of playlists has it: its name and cover are there before its songs.
+    val listed by pageState(route, "head") {
+        if (onPhone) graph.localPlaylists.get(id)?.toPlaylist() else graph.library.playlists().firstOrNull { it.id == id }
+    }
+    val playlist = d?.playlist ?: listed.valueOrNull()
     var sort by remember { mutableStateOf(graph.listSort.get("playlist")) }
     val heard by loadState("heard-at-playlist") { lastHeard(graph) }
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
     val order = remember(d, sort, heard) {
-        d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongDatesCache[it] }, { heard.valueOrNull()?.get(it) }) }
+        d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }) }
     }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
         SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
             // Positions are only right for the playlist as Navidrome has it now, not while it loads again.
-            val playlist = detail.valueOrNull()?.playlist
-            if (playlist == null || removing) launcher.notify("One moment, the playlist is still loading")
+            val loaded = detail.valueOrNull()?.playlist
+            if (loaded == null || removing) launcher.notify("One moment, the playlist is still loading")
             else {
                 removing = true
                 scope.launch {
-                    graph.playlists.remove(playlist.id, order?.getOrNull(index) ?: index)
+                    graph.playlists.remove(loaded.id, order?.getOrNull(index) ?: index)
                         .onSuccess { launcher.notify("Removed ${song.title}"); version++ }
                         .onFailure { launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
                     removing = false
@@ -245,26 +256,31 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     CollectionPage(
         nav = nav,
-        title = d?.playlist?.name ?: "Playlist",
-        color = rememberCoverColor(d?.playlist?.coverArt),
+        title = pageTitle(playlist?.name, detail, "Playlist"),
+        color = rememberCoverColor(playlist?.coverArt),
         // Its buttons in the cover's colour, with Dynamic colours on pages (issue #1028).
-        coverId = d?.playlist?.coverArt,
+        coverId = playlist?.coverArt,
         songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
         error = (detail as? Load.Err)?.message,
-        cover = { m -> Cover(d?.playlist?.coverArt, LARGE_COVER, m, RoundedCornerShape(Corner.Piece)) },
+        cover = { m -> PageCover(playlist?.coverArt, known = playlist != null || detail is Load.Err, m) },
         header = {
-            d?.playlist?.comment?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            playlist?.comment?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = headAlign())
                 Spacer(Modifier.height(Space.Small))
             }
             CollectionByline(
-                if (onPhone) "On this phone" else d?.playlist?.owner,
+                if (onPhone) "On this phone" else playlist?.owner,
                 null,
                 null,
-                if (d == null) "" else "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}",
+                when {
+                    d != null -> "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}"
+                    playlist != null -> "Playlist · ${playlist.songCount} songs · ${formatDuration(playlist.durationSec.toLong())}"
+                    else -> ""
+                },
             )
-            SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) }
         },
+        // The sort is the list's: under the dock, at the left, over the songs.
+        aboveList = { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } },
         // A phone playlist's songs download one by one (from their ⋮ menu); Downloads keeps Navidrome's playlists.
         offline = if (onPhone) null else d?.playlist?.offlineItem(),
         actions = {
@@ -277,7 +293,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
             }
         },
         songMenu = if (editable) removeFromPlaylist else null,
-        scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongDatesCache[song.id], heard.valueOrNull()?.get(song.id)) },
+        scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id)) },
     )
 }
 
@@ -316,30 +332,34 @@ fun AlbumScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     // An album artist that's several artists in one name offers each of them (issue #359).
     val openArtists = rememberArtistsOpener()
-    val detail by loadState(id) {
+    val route = "album/$id"
+    val detail by pageState(route, "songs") {
         val album = graph.library.album(id)
         val songs = album?.let { graph.library.songsOf(it) }.orEmpty()
-        if (album != null && songs.isNotEmpty()) AlbumDetail(album, songs) else graph.source.album(id).also { ServerAlbums.put(id, it) }
+        if (album != null && songs.isNotEmpty()) AlbumDetail(album, songs) else graph.source.album(id)
     }
     val d = detail.valueOrNull()
-    val artistCover by loadState(d?.album?.artistId) { d?.album?.artistId?.let { graph.library.artist(it)?.coverArt } }
-    // Disc titles, the version, original year, labels and genres aren't kept in the synced library: ask the
-    // server once (issue #504). Without them (offline, older server) discs are "Disc 1", "Disc 2"…
-    val serverAlbum by loadState(d) { d?.let { serverAlbumOf(graph, it) } }
-    val fromServer = serverAlbum.valueOrNull()
+    // The album itself comes first: its name, cover and artist are there before its songs have been read.
+    val head by pageState(route, "head") {
+        val found = graph.library.album(id) ?: snapshotFlow { detail.valueOrNull() }.filterNotNull().first().album
+        AlbumHead(found, found.artistId?.let { graph.library.artist(it)?.coverArt })
+    }
+    val album = d?.album ?: head.valueOrNull()?.album
+    // Disc titles, the version, original year, every genre and artist (issue #504) are kept beside the library, and
+    // asked again behind that. Without them (an older server) discs are "Disc 1", "Disc 2"…
+    val asked by pageState(route, "extra", d, onPhone = { graph.kept.read(AnswerKind.ALBUM, id, AlbumExtra.serializer())?.value }) {
+        d?.let { albumExtraOf(graph, it) } ?: graph.shownPages.of<AlbumExtra>(route, "extra")
+    }
+    val extra = asked.valueOrNull()
     // Library artists by name, so a name like "Chase & Status" isn't split into two artists.
-    val knownArtists by loadState("artist-names") { graph.library.artists().map { normalizeKey(it.name) }.toSet() }
+    val knownArtists by pageState("library", "artist-names") { graph.library.artists().map { normalizeKey(it.name) }.toSet() }
     // Where you stopped on an album you were listening to, from this phone's plays (issue #367). Not while
     // a song of it is the one playing: that one is marked already.
     val player by graph.player.state.collectAsStateWithLifecycle()
     val playingId = player.current?.id
-    val pickUp by loadState(d to playingId) { d?.let { PickUps.find(it.songs, graph.history.all(), System.currentTimeMillis()) } }
+    val pickUp by loadState(d to playingId) { d?.let { System.currentTimeMillis().let { now -> PickUps.find(it.songs, graph.history.between(now - PickUps.LOOK_BACK_MS), now) } } }
     val pick = pickUp.valueOrNull()?.takeIf { d != null && d.songs.none { it.id == playingId } }
-    // Your rating of the album (issue #1334), as the server has it, for its sheet.
-    LaunchedEffect(fromServer?.album?.id, fromServer?.album?.userRating) {
-        fromServer?.album?.let { graph.ratings.learn(it.id, it.userRating) }
-    }
-    // Clear all images (the owner, 21 Nov): every picture kept of the album, its songs' own and its shortcut's included,
+    // Clear all images: every picture kept of the album, its songs' own and its shortcut's included,
     // cleared and fetched fresh, here, in Shortcuts, recent plays and the mini player. From the cover held, or ⊕.
     val coverLoader = coil3.SingletonImageLoader.get(LocalContext.current)
     val pageSnack = LocalSnack.current
@@ -357,37 +377,41 @@ fun AlbumScreen(nav: NavController, id: String) {
             pageScope.launch { pageSnack.showSnackbar("Album images cleared. Getting them again.") }
         }
     }
-    // The album's ⊕ (issue #1331): its sheet, with your rating, the queue, playlists, its download and its images.
+    // The album's + (issue #1331): its sheet, with Pin to Home, its download, the queue, playlists, your rating and its
+    // images (style kit › Page buttons).
     var albumSheet by remember { mutableStateOf(false) }
-    if (albumSheet && d != null) AlbumActionsSheet(fromServer?.album ?: d.album, d.songs, clearImages) { albumSheet = false }
+    val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
+    if (albumSheet && d != null) {
+        AlbumActionsSheet(d.album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
+    }
     val download = rememberAlbumDownload(d?.album, d?.songs)
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
         nav = nav,
-        title = d?.album?.name ?: "Album",
-        color = rememberCoverColor(d?.album?.coverArt),
-        coverId = d?.album?.coverArt,
+        title = pageTitle(album?.name, detail, "Album"),
+        color = rememberCoverColor(album?.coverArt),
+        coverId = album?.coverArt,
         songs = d?.songs,
         error = (detail as? Load.Err)?.message,
         numbered = true,
-        discTitles = fromServer?.discTitles ?: d?.discTitles.orEmpty(),
+        discTitles = extra?.discTitles ?: d?.discTitles.orEmpty(),
         showCovers = false,
         // Only artists beyond the album's own, as Navidrome's artist tags list them.
-        subtitleOf = d?.album?.let { album ->
+        subtitleOf = album?.let { own ->
             val known = knownArtists.valueOrNull().orEmpty()
-            val subtitle: (Song) -> String? = { song -> extraArtists(song, album.artistId, album.artist) { normalizeKey(it) in known } }
+            val subtitle: (Song) -> String? = { song -> extraArtists(song, own.artistId, own.artist) { normalizeKey(it) in known } }
             subtitle
         },
         cover = { m ->
             // The album's id stands in for a missing cover only where that works (issue #792).
-            val standIn = d?.album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
-            // Held: a card with what can be done with the cover (the owner, 21 Nov: "a card pop"; 25 Nov: it stays, beside
+            val standIn = album?.id?.takeIf { graph.settings.current.sourceKind.albumIdIsCover }
+            // Held: a card with what can be done with the cover (25 Nov: it stays, beside
             // the same in the album's ⊕).
-            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val buzz = rememberBuzz()
             var coverCard by remember { mutableStateOf(false) }
             val held = d?.let {
                 val open = {
-                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    buzz.hold()
                     coverCard = true
                 }
                 Modifier
@@ -395,21 +419,22 @@ fun AlbumScreen(nav: NavController, id: String) {
                     .semantics { onLongClick(label = "Album cover options") { open(); true } }
             } ?: Modifier
             if (coverCard && d != null && clearImages != null) AlbumCoverSheet(d.album.name, onDismiss = { coverCard = false }, onClearImages = clearImages)
-            BigCover(d?.album?.coverArt, d?.album?.coverArt ?: standIn, m.then(held), RoundedCornerShape(Corner.Piece))
+            if (album == null && detail !is Load.Err) Box(m) else BigCover(album?.coverArt, album?.coverArt ?: standIn, m.then(held), glassPieceShape)
         },
         header = {
-            if (d != null) {
+            // Its lines have their room before they're known, so the buttons under them stay where they are.
+            if (album == null) CollectionBylineRoom() else {
                 CollectionByline(
-                    d.album.artist,
-                    artistCover.valueOrNull(),
-                    d.album.artistId?.let { artistId ->
-                        { openArtists { albumArtistsOf(graph, d.album, fromServer?.album?.artists.orEmpty().ifEmpty { d.album.artists }, artistId) } }
+                    album.artist,
+                    head.valueOrNull()?.artistCover,
+                    album.artistId?.let { artistId ->
+                        { openArtists { albumArtistsOf(graph, album, extra?.artists.orEmpty().ifEmpty { album.artists }, artistId) } }
                     },
-                    albumHeadline(d.album, fromServer?.info ?: d.info),
-                    // Where Play carries on, in the details line (the owner, 7 Nov), and the download's state since
+                    albumHeadline(album, extra?.info ?: d?.info ?: AlbumInfo()),
+                    // Where Play carries on, in the details line, and the download's state since
                     // Download went into the ⊕ (issue #1331).
                     note = listOfNotNull(
-                        pick?.let { "Continue from ${PickUps.trackLabel(d.songs, it.continueIndex)}" },
+                        pick?.let { "Continue from ${PickUps.trackLabel(d?.songs.orEmpty(), it.continueIndex)}" },
                         download?.let { downloadNote(it) },
                     ).joinToString(" · ").ifEmpty { null },
                 )
@@ -417,22 +442,29 @@ fun AlbumScreen(nav: NavController, id: String) {
         },
         lastPlayed = pick?.let { it.lastIndex to "Last played · ${PickUps.whenLabel(it.at)}" },
         // The album's own bar, and Play continuing where you stopped (issue #965; was "Continue from", #367).
-        albumBar = true,
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
-        offline = d?.album?.offlineItem(),
-        // A heart for favourite albums, starred in Navidrome (issue #275): beside Download, and in the title bar before
-        // Play once the buttons have scrolled away, as on an artist's page (the owner, 14 Nov; it was at the top right).
-        rowExtras = { d?.album?.let { FavouriteAlbumButton(it) } },
+        offline = album?.offlineItem(),
+        // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
+        rowExtras = { album?.let { FavouriteAlbumButton(it) } },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
         onSimilar = d?.songs?.firstOrNull()?.id?.takeIf { graph.settings.current.soundReady }?.let { id -> { nav.openSimilarAlbums(id) } },
         // Genres, labels, the version and the length at the foot of the page (#558).
         footer = {
             if (d != null) item(key = "album-foot") {
-                AlbumFootSection(albumFoot(d.album, fromServer?.info ?: d.info, d.songs.size, formatDuration(d.songs.sumOf { it.durationSec.toLong() })), nav)
+                AlbumFootSection(albumFoot(d.album, extra?.info ?: d.info, d.songs.size, formatDuration(d.songs.sumOf { it.durationSec.toLong() })), nav)
             }
         },
     )
+}
+
+/** An album and its artist's photo: what the top of its page shows, there before its songs have been read. */
+private data class AlbumHead(val album: Album, val artistCover: String?)
+
+/** A page's cover at its full size; nothing yet while what it's of isn't [known], where the note of a missing cover flashed. */
+@Composable
+private fun PageCover(cover: String?, known: Boolean, modifier: Modifier) {
+    if (known) Cover(cover, LARGE_COVER, modifier, glassPieceShape) else Box(modifier)
 }
 
 /**
@@ -443,39 +475,22 @@ internal fun albumCoverIds(album: Album, songs: List<Song>, standIn: String? = n
     (listOfNotNull(album.coverArt, standIn, "al-${album.id}") + songs.mapNotNull { it.coverArt }).filter { it.isNotBlank() }.distinct()
 
 /**
- * The album as the server has it, for what the synced library doesn't keep: disc titles, its version, the year
- * it first came out, labels, every genre (issue #504). Asked once per album while the app runs; null offline
- * or when the server can't be reached, and the page shows what the library has.
+ * What an album's page shows besides what the library has ([AlbumExtra]): what was kept of it while that's new, else the
+ * server's now, asked with its stars and its songs' plays. Null when neither has it: the page shows what the library has.
  */
-private suspend fun serverAlbumOf(graph: AppGraph, detail: AlbumDetail): AlbumDetail? {
-    val id = detail.album.id
-    ServerAlbums.get(id)?.let { return it }
-    if (graph.connection.current.offline) return null
-    return try {
-        graph.source.album(id).also {
-            ServerAlbums.put(id, it)
-            AppLog.d("Album", "From the server: ${it.discTitles.size} disc titles, ${it.info}")
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        AppLog.w("Album", "Album details not loaded: ${e.message}")
-        null
+private suspend fun albumExtraOf(graph: AppGraph, detail: AlbumDetail): AlbumExtra? = try {
+    graph.kept.answer(AnswerKind.ALBUM, detail.album.id, AlbumExtra.serializer()) {
+        if (graph.connection.current.offline) throw java.io.IOException("no connection")
+        val album = graph.source.album(detail.album.id)
+        graph.ratings.learn(album.album.id, album.album.userRating)
+        AppLog.d("Album", "From the server: ${album.discTitles.size} disc titles, ${album.info}")
+        AlbumExtra(album.discTitles, album.info, album.album.artists)
     }
-}
-
-/** Albums as the server last gave them, the most recent few. */
-private object ServerAlbums {
-    private const val KEEP = 40
-    private val map = object : LinkedHashMap<String, AlbumDetail>(KEEP, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AlbumDetail>?) = size > KEEP
-    }
-
-    @Synchronized fun get(id: String): AlbumDetail? = map[id]
-
-    @Synchronized fun put(id: String, detail: AlbumDetail) {
-        map[id] = detail
-    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    AppLog.d("Album", "Album details not loaded: ${e.message}")
+    null
 }
 
 /**
@@ -520,8 +535,7 @@ fun MixScreen(nav: NavController, id: String) {
             version++
         }
     }
-    // The mix as last shown while it loads again (issue #1622; the owner, 9 Dec: "play button and background colours
-    // flash and change colours when switching pages"): the page has its colours in its first frame, coming back to it.
+    // The mix as last shown while it loads again (issue #1622): the page has its colours in its first frame, coming back to it.
     // Only while it loads: a mix that's gone shows its error alone, with nothing to play or pin.
     val m = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
     if (mix is Load.Err) SideEffect { ShownMixes.forget(id) }
@@ -531,20 +545,23 @@ fun MixScreen(nav: NavController, id: String) {
     val drawnColour = rememberCoverColor(drawn)
     CollectionPage(
         nav = nav,
-        title = m?.title ?: "Mix",
+        title = pageTitle(m?.title, mix, "Mix"),
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
+        // Its name is on its cover, as every page with a drawn cover, where its card had it there. A mix that's gone has no
+        // cover to say it.
+        showTitle = !mixPageNamed(MixPictures.of(id)) || mix is Load.Err,
         saveAsPlaylist = true,
-        // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one (the owner, 30 Nov).
+        // Pinned by its kind: Rediscover, On repeat, New for you… open the newest one.
         pinRoute = m?.let { app.siansa.data.shortcutRoute("mix/${it.id}", it.selectorId) } ?: "",
         actions = { if (checking) CheckingCog() },
         header = {
             if (m != null) {
                 if (m.description.isNotBlank()) {
-                    Text(m.description, style = TextStyles.Detail)
+                    Text(m.description, style = TextStyles.Detail, textAlign = headAlign())
                     Spacer(Modifier.height(Space.Small))
                 }
                 // Mixes from your listening (On repeat) have no sound search to name.
@@ -573,15 +590,10 @@ internal object ShownMixes {
 }
 
 /** When each song was last heard in Siansa, from the play history (issue #257). */
-private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> {
-    val at = HashMap<String, Long>()
-    graph.history.all().forEach { e -> if ((at[e.id] ?: 0L) < e.at) at[e.id] = e.at }
-    return at
-}
+private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> = graph.history.bySong().mapValues { it.value.startedAt }
 
 /**
- * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (the owner,
- * 10 Nov; chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.
+ * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.
  */
 @Composable
 internal fun SongSortPicker(selected: ListSort, defaultLabel: String, onPick: (ListSort) -> Unit) {
@@ -734,7 +746,7 @@ internal fun CheckingCog() {
     val angle by turn.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1600, easing = LinearEasing)),
+        animationSpec = Motion.busy(),
         label = "cog",
     )
     Box(Modifier.size(48.dp).testTag("checkingPlaylist"), contentAlignment = Alignment.Center) {

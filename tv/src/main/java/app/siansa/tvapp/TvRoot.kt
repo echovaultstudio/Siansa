@@ -81,8 +81,7 @@ object TvRoutes {
     val own = setOf(HOME, LIBRARY, SEARCH, SETTINGS, ALBUM, ARTIST, PLAYLIST, MIX, SIMILAR_SONGS, LIKED, LOG, ARRANGE, BOOK_PLAYER)
 
     /**
-     * The phone's pages the TV leaves out (issue #1670; the owner, 10 Dec: "We only leave the mixes made by beats. No
-     * custom mixes daily mixes on tv or flow"): Flow, and Today's mix and vibes with each vibe's page. And Discover with
+     * The phone's pages the TV leaves out (issue #1670): Flow, and Today's mix and vibes with each vibe's page. And Discover with
      * Settings › Discovery (issue #1684: Search is only search), as [app.siansa.ui.OnTv] has them.
      */
     val leftOut = setOf("dscvr", "vibes", "vibe/{id}") + app.siansa.ui.OnTv.leftOutPages
@@ -102,7 +101,7 @@ private val TABS = listOf(
 
 /**
  * The TV app's frame: sign-in until a server is set, then the tabs along the top and the page under them. Every page of
- * the phone app is there too (its settings pages, sync, Report a problem…), opened from the TV's own pages. Back goes
+ * the phone app is there too (its settings pages, sync, Report or suggest…), opened from the TV's own pages. Back goes
  * back a page, then to Home, then leaves the app.
  */
 @Composable
@@ -323,7 +322,7 @@ internal fun NowPlayingWave(moving: Boolean, color: androidx.compose.ui.graphics
         val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
         transition.animateFloat(
             0f, (2 * Math.PI).toFloat(),
-            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(WAVE_MS, easing = androidx.compose.animation.core.LinearEasing)),
+            app.siansa.ui.Motion.ambient(WAVE_MS),
             label = "wavePhase",
         )
     } else null

@@ -121,6 +121,8 @@ data class Album(
      * the synced library.
      */
     val artists: List<ArtistRef> = emptyList(),
+    /** What the server says of it besides, for its page; from the server only, and kept beside the library ([AnswerKind.ALBUM]). */
+    @kotlinx.serialization.Transient val extra: AlbumExtra? = null,
 ) {
     val allIds: List<String> get() = ids.ifEmpty { listOf(id) }
 }
@@ -171,11 +173,14 @@ data class ArtistDetail(val artist: Artist, val albums: List<Album>)
 data class SearchResults(val artists: List<Artist>, val albums: List<Album>, val songs: List<Song>)
 
 /** A word (or syllable) of a line, with when it's sung, for lyrics that are timed word by word. */
+@Serializable
 data class LyricWord(val startMs: Long, val text: String)
 
 /** A line of lyrics; [startMs] when it's synced, and its [words] when they're timed one by one. */
+@Serializable
 data class LyricLine(val startMs: Long?, val text: String, val words: List<LyricWord> = emptyList())
 
+@Serializable
 data class Lyrics(val synced: Boolean, val lines: List<LyricLine>) {
     /** Timed word by word (karaoke style), not only line by line. */
     val wordTimed: Boolean get() = lines.any { it.words.isNotEmpty() }
@@ -183,14 +188,19 @@ data class Lyrics(val synced: Boolean, val lines: List<LyricLine>) {
 
 data class MusicFolder(val id: String, val name: String)
 
+@Serializable
 data class SimilarArtist(val id: String?, val name: String, val coverArt: String?, val imageUrl: String?)
 
+@Serializable
 data class ArtistInfo(
     val biography: String?,
     val imageUrl: String?,
     val lastFmUrl: String?,
     val similar: List<SimilarArtist>,
-)
+) {
+    /** The server had something to say of them; an artist its sources don't know, or haven't answered about yet, has none of it. */
+    val saysSomething: Boolean get() = !biography.isNullOrBlank() || similar.isNotEmpty()
+}
 
 /** A time-of-day recipe for a daily mix. Hours are 0–23; a window may wrap past midnight. */
 @Serializable

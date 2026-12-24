@@ -88,7 +88,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
     // as a list; the rest as a grid.
     var grid by rememberGridMode("section-${section.id}", default = section != HomeSection.Playlists)
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    // The page of all genres is a list to look one up in (the owner, 15 Nov): a box to find one by name, and A to Z
+    // The page of all genres is a list to look one up in: a box to find one by name, and A to Z
     // down the right edge.
     val finds = section == HomeSection.Genres
     var find by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
@@ -196,7 +196,7 @@ private suspend fun loadSection(graph: AppGraph, section: HomeSection): List<Sec
             else graph.source.albums("newest", 200, 0).distinctBy { it.name + "|" + it.artist }
             ).map { SectionItem.AlbumItem(it, it.artist) }
         // The genres Siansa Beats hears, as last saved, or the songs' tags: every one (Search's All genres opens this).
-        // A to Z (the owner, 10 Nov): the row on Home and Search's tiles are most songs first, the page of all is a list to look up.
+        // A to Z: the row on Home and Search's tiles are most songs first, the page of all is a list to look up.
         // In the A to Z bar's own order (numbers and signs under #, accents with their letter), so each letter is in one run.
         HomeSection.Genres -> AlphabetIndex.sort(if (synced) graph.browseGenres(ALL_GENRES) else emptyList(), { it.name })
             .map { SectionItem.GenreItem(it) }

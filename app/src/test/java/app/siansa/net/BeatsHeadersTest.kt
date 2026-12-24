@@ -20,6 +20,8 @@ class BeatsHeadersTest {
     @Test fun theAppSaysItsNameVersionAndDevice() {
         assertEquals("Siansa/1.4.2 (Pixel 8)", BeatsHeaders.userAgent("1.4.2", "Pixel 8"))
         assertEquals("SiansaTV/1.4.2 (SHIELD Android TV)", BeatsHeaders.userAgent("1.4.2", "SHIELD Android TV", tv = true))
+        // The TV build's own version name (issue #1811) stays one word, as a User-Agent product version must.
+        assertEquals("SiansaTV/1.11.0-tv (SHIELD Android TV)", BeatsHeaders.userAgent("1.11.0-tv", "SHIELD Android TV", tv = true))
         assertEquals("Siansa/1.4.2", BeatsHeaders.userAgent("1.4.2", null))
         assertEquals("Siansa/1.4.2 (odd name)", BeatsHeaders.userAgent("1.4.2", "odd)name"))  // no bracket breaks it
         // A name OkHttp would refuse in a header (Gitar, #1639): only its printable ASCII is kept.

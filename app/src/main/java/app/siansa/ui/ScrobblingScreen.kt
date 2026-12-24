@@ -8,7 +8,6 @@ import app.siansa.data.Users
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.FilterChip
 import androidx.compose.ui.platform.testTag
 import app.siansa.scrobble.SCROBBLE_PERCENTS
 import androidx.compose.foundation.layout.Arrangement
@@ -199,7 +198,7 @@ fun ScrobblingScreen(nav: NavController) {
                 Secret("Token / API key", lbToken) { lbToken = it }
                 val testListenBrainz = {
                     result({ lbStatus = it }) {
-                        // An emptied token takes the server away, without asking it anything (the owner, 11 Nov: emptying
+                        // An emptied token takes the server away, without asking it anything (emptying
                         // the fields answered "HTTP 400" and nothing could be removed).
                         if (lbToken.isBlank()) {
                             graph.settings.save(graph.settings.current.withListenServer("", ""))
@@ -228,7 +227,7 @@ fun ScrobblingScreen(nav: NavController) {
             }
 
             // Your listening's Time Machine (issue #780): its option was only on its own page; it stays there too.
-            // The TV has no Time Machine (the owner, 12 Nov), so nothing to set.
+            // The TV has no Time Machine, so nothing to set.
             if (!app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Time Machine") {
                     SwitchRow(
@@ -264,6 +263,7 @@ private fun Field(label: String, value: String, placeholder: String? = null, onC
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 
@@ -281,6 +281,7 @@ private fun Secret(label: String, value: String, onChange: (String) -> Unit) {
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 

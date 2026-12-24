@@ -59,7 +59,8 @@ Everything else the app logs (about 300 places) is an entry with `event: "log"` 
 ## Detail
 
 Requests: one INFO line each (`Http`: the method, server, path, status and time), and pictures counted into one line
-every ten seconds ("900 pictures asked for in 10s"). With **Full requests** on (Settings › Help, off at first) each
+every ten seconds ("900 pictures asked for in 10s"). One that failed is a WARN line; one Siansa called off itself, such as
+a cover that scrolled away before it was there, is a DEBUG line. With **Full requests** on (Settings › Help, off at first) each
 request is also written in full (`Net`, `network.request`: the whole address, the IP it went to, headers and the
 answer) and every picture is listed.
 

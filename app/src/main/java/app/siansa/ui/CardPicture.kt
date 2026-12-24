@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
@@ -37,29 +38,27 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.siansa.data.PictureStyle
+import app.siansa.net.BeatsCovers
 import kotlin.math.max
 import kotlin.math.min
 
-/** How the card pictures of the row being drawn show (the owner, 20 Nov), from its cog in Arrange Home. */
+/** How the card pictures of the row being drawn show, from its cog in Arrange Home. */
 val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
 
 /**
- * Whether the row's cards show their line (what's in a mix, an album's artist), on the card or under it (the owner,
- * 22 Nov: "make it possible to hide the descriptions on any card if they are present"). Names always show.
+ * Whether the row's cards show their line (what's in a mix, an album's artist), on the card or under it. Names always show.
  */
 val LocalCardLines = compositionLocalOf { true }
-
-/** How the cards at the foot of the row's hero show their pictures (the owner, 22 Nov): chosen apart from the hero's. */
-val LocalHeroCardPictures = compositionLocalOf { PictureStyle.AUTO }
 
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
 typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) -> Unit
@@ -68,13 +67,13 @@ typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) 
 val LocalCoverDraw = staticCompositionLocalOf<CoverDraw> { { id, px, modifier, shape, filter -> Cover(id, px, modifier, shape, filter) } }
 
 /**
- * A card's picture in its row's [PictureStyle] (the owner, 20 Nov: "some do not look good with the cover mosaic"):
+ * A card's picture in its row's [PictureStyle]:
  * four covers, its top album, its colours and name, one cover on its own light, its cover in two tones, three covers
  * fanned out, or its covers as stickers. [AUTO][PictureStyle.AUTO] shows a mix's mosaic only when its covers sit well
  * together ([mosaicSitsWell]), and Glow when they don't; an album keeps its cover.
  *
- * Its colours come from where its row says ([LocalPictureColours]): its covers' own made brighter, its songs' moods
- * ([songIds]), or a set. [covers] are its songs' covers, in order and with repeats (the most repeated is its top album);
+ * Its colours come from where its row says ([LocalPictureColours]): its covers' own, or its songs' moods ([songIds]).
+ * [covers] are its songs' covers, in order and with repeats (the most repeated is its top album);
  * [cover] stands in when there are none. [showName] puts [title] on it where the style has room for it and the card
  * doesn't already show it. [modifier] sizes it; [content] is drawn over it with its colours (a name on its own fade).
  */
@@ -90,7 +89,7 @@ fun CardPicture(
     showName: Boolean = false,
     // The card draws its name over the picture itself ([content]): Ink, Frost and Line then leave theirs out.
     nameOver: Boolean = false,
-    // Where its name goes (the owner, 21 Nov: the Names choice): true on it (each picture its own way, a name on a
+    // Where its name goes (the Names choice): true on it (each picture its own way, a name on a
     // fade where the picture has none), false nowhere on it (the card puts it under), null as the picture does.
     names: Boolean? = null,
     // Its line under its name, where its name is on it.
@@ -99,21 +98,46 @@ fun CardPicture(
     songIds: List<String> = emptyList(),
     // Its main artists, for Frost's glass and the Poster ("Sleep Token, Deftones, Loathe"): [artistLine].
     artists: String = "",
-    // An artist's picture (issue #1355; the owner, 24 Nov: "artist images always round"): its photo round, centred on
+    // An artist's picture (issue #1355): its photo round, centred on
     // the card's own colours, whatever the row's Pictures say.
     round: Boolean = false,
     // The cover Siansa Beats drew for it (a mix of its own): shown by the Siansa Beats look, and by no other.
     own: String? = null,
+    // The colour it's painted in where its row's Colour is the covers' own, when it isn't its top cover's.
+    tone: Color? = null,
+    // It's on a card painted in its colour already: Siansa Beats' artists stand straight on that, not on a square of their own.
+    onCard: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
+    if (style == PictureStyle.BEATS && own != null) {
+        // Siansa Beats' cover as every other card is: its pictures, with the card's own colour, fade and name.
+        val small = px <= TINY_PICTURE
+        val drawn = beatsCover(own, tiny = small) ?: own
+        val main = coverSeed(drawn)
+        // Its name in Siansa Beats' own large letters, where Siansa Beats would have written it.
+        val written = (names == true || nameOver) && BeatsCovers.canName(own)
+        val over: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = if (written) { paint -> BeatsName(title, paint) } else content
+        @Composable fun whole(modifier: Modifier) = CardPicture(listOf(drawn), drawn, colors, title, modifier, shape, px, showName && !written, nameOver && !written,
+            if (written) false else names, line, PictureStyle.COVER, songIds, artists, round, null, main, content = over)
+        if (beatsDiscs(own)) BoxWithConstraints(modifier) {
+            // A picture that isn't square is a part of a card (a hero's top): the discs stand on that card, painted already.
+            val square = small || kotlin.math.abs(maxWidth.value - maxHeight.value) <= 1f
+            val paint = (chosenMood(songIds, colors, pictured = true)?.first ?: main).let { PicturePaint.of(it, it) }
+            // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
+            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
+                if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
+                over(paint)
+            }
+        } else whole(modifier)
+        return
+    }
     if (style == PictureStyle.BEATS) {
-        // Its own cover, whole; without one, as Auto shows it.
-        CardPicture(if (own != null) listOf(own) else covers, if (own != null) own else cover, colors, title, modifier, shape, px, showName, nameOver,
-            names, line, if (own != null) PictureStyle.COVER else PictureStyle.AUTO, songIds, artists, round, null, content)
+        // No cover of its own: as Auto shows it.
+        CardPicture(covers, cover, colors, title, modifier, shape, px, showName, nameOver, names, line, PictureStyle.AUTO, songIds, artists, round, null, tone, onCard, content)
         return
     }
     val draw = LocalCoverDraw.current
-    val palette = LocalPictureColours.current
+    val glowing = LocalPictureColours.current == app.siansa.data.PictureColours.GLOW
     val ownName = names != false && !nameOver
     val distinct = remember(covers) { covers.filterNotNull().distinct() }
     val top = remember(covers, cover) { topCover(covers, cover) }
@@ -122,18 +146,24 @@ fun CardPicture(
     val shown = remember(style, distinct, top, mix) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
     }
-    // Where its colours come from, by one rule (pictureGround, issue #1672): a set or its songs' moods when the row's
-    // Colour picks one, else the covers it shows; the row's card colour only for a picture with no covers.
-    val chosen = chosenPaint(title, songIds, colors)
-    val look = LocalCardLook.current
-    val paint = remember(palette, chosen, look, distinct, top, colors, title) {
-        // A set that has nothing for this card yet (moods not read) leaves the picture its own, as before.
-        pictureGround(chosen, lookPaint(look).takeIf { palette == app.siansa.data.PictureColours.COVERS }, top, distinct, colors)
+    // Where its colours come from, by one rule (pictureGround, issue #1672): its songs' moods when that's its Colour, else
+    // the covers it shows.
+    val chosen = chosenMood(songIds, colors, pictured = top != null)
+    val strength = LocalCardStrength.current
+    @Suppress("NAME_SHADOWING")
+    val tone = tone ?: top?.let { coverSeed(it) }
+    val paint = remember(glowing, chosen, distinct, top, colors, tone, strength) {
+        // Moods not read yet leave the picture its own colour.
+        if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, top, distinct, colors)
+            // With Glow a name's fade is the cover's colour lit up, not its deep shade.
+            .let { if (glowing) it.copy(deep = CoverPaint.card(it.first, strength = strength).first) else it }
     }
+    // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
+    val lights = remember(glowing, paint, strength) { if (glowing) cardLights(paint.first, listOf(paint.second), strength) else emptyList() }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
     Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
-            Box(Modifier.fillMaxSize().glowFill(paint))
+            Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
         } else when (shown) {
             PictureStyle.MOSAIC -> Column(Modifier.fillMaxSize()) {
@@ -141,14 +171,14 @@ fun CardPicture(
                     for (col in 0..1) draw(distinct[row * 2 + col], px / 2, Modifier.weight(1f).fillMaxSize(), RectangleShape, null)
                 }
             }
-            // Siansa Beats' own cover comes here as One cover (above).
-            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
-            PictureStyle.AURA -> AuraPicture(paint, title, ownName)
+            // Siansa Beats' own cover comes here as One cover (above), and On this day's own two as Auto ([PictureStyle.drawn]).
+            PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
+            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
             PictureStyle.GLOW -> {
                 // Its light is its colours, not the cover blurred, so a dull cover glows too.
-                Box(Modifier.fillMaxSize().glowFill(paint))
+                Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
                 draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(GLOW_COVER).shadow(GLOW_SHADOW, RoundedCornerShape(Corner.Piece)), RoundedCornerShape(Corner.Piece), null)
             }
             PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> Stickers(shown, distinct, paint, title, names ?: showName, px)
@@ -156,7 +186,7 @@ fun CardPicture(
         // A picture with no name of its own gets one on a fade of its own colour, when names go on the picture.
         if (names == true && !nameOver && shown in UNNAMED) NameOnPicture(title, line, paint)
         content(paint)
-        // Whose it is, on a shown user's mixes (issue #1624; the owner's mockup, 9 Dec: "Kids" in the corner).
+        // Whose it is, on a shown user's mixes (issue #1624; the mockup: "Kids" in the corner).
         LocalWhose.current?.let { WhoseTag(it) }
     }
 }
@@ -181,7 +211,7 @@ private const val WHOSE_SCRIM = 0.72f
 
 /**
  * Whether a card's picture in [style] puts its name on itself (Aura, Frost, Poster), with the row's Names on Auto: its
- * card then shows just its line under it, not the name a second time (the owner, 21 Nov: names under were cut off and
+ * card then shows just its line under it, not the name a second time (names under were cut off and
  * said twice).
  */
 internal fun pictureNamesItself(style: PictureStyle, covers: List<String?>, cover: String?): Boolean {
@@ -200,7 +230,7 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
         if (wide < COLOUR_SMALLEST) return@BoxWithConstraints
         val roomy = wide >= COLOUR_MEDIUM
         Column(
-            Modifier.fillMaxWidth().background(nameFade(paint.deep))
+            Modifier.fillMaxWidth().nameFoot(paint, if (roomy) Space.Large else Space.Section)
                 .padding(start = Space.Small, end = Space.Small, top = if (roomy) Space.Large else Space.Section, bottom = Space.Small),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
@@ -211,7 +241,7 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
     }
 }
 
-/** Where the cards of the row being drawn show their names (the owner, 21 Nov). */
+/** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }
 
 /** Its colours as soft light: the first from the top left, the second from the foot, on its deep shade. */
@@ -221,21 +251,43 @@ internal fun Modifier.meshFill(paint: PicturePaint): Modifier = drawBehind {
     drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.95f, size.height * 0.85f), size.width * 0.7f))
 }
 
-/** Its colours as a glow behind its middle, for a cover to sit on. */
-private fun Modifier.glowFill(paint: PicturePaint): Modifier = drawBehind {
-    drawRect(paint.deep)
-    drawRect(Brush.radialGradient(listOf(paint.first, paint.first.copy(alpha = 0f)), Offset(size.width * 0.38f, size.height * 0.34f), size.width * 0.62f))
-    drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.7f, size.height * 0.7f), size.width * 0.55f))
+/** The card's own colour, for a round photo to stand on; with the row's Colour on Glow, its three [lights]. */
+private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>, strength: CardStrength): Modifier = drawBehind {
+    if (lights.isNotEmpty()) {
+        drawRect(cardGround(lights, strength))
+        drawGlow(lights, GLOW_STILL, CARD_GLOW)
+        return@drawBehind
+    }
+    drawRect(Brush.linearGradient(CoverPaint.card(paint.first, strength = strength).toList()))
 }
 
 /**
- * The fade under a name over a picture (the owner, 20 Nov: "bad fades"): to [shade], its own deep colour, not black,
- * easing in over seven steps so there's no line where it starts.
+ * The fade under a name over a picture: to [shade], its own deep colour, not black, easing in so there's no line where
+ * it starts. Drawn with [seeThrough]: a page shows many of these at once.
  */
-internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
-    0f to shade.copy(alpha = 0f), 0.15f to shade.copy(alpha = 0.08f), 0.3f to shade.copy(alpha = 0.25f), 0.48f to shade.copy(alpha = 0.5f),
-    0.66f to shade.copy(alpha = 0.74f), 0.84f to shade.copy(alpha = 0.9f), 1f to shade.copy(alpha = 0.96f),
-)
+internal fun nameFade(shade: Color): Brush = PictureFade(shade, NAME_SHADES)
+
+/**
+ * [shade], there as much as [shares] say on the way down (how far down, 0 to 1, to how much of it), drawn with
+ * [seeThrough]. Equal for the same shade and shares, so a card shown again with it isn't drawn again.
+ */
+internal data class PictureFade(private val shade: Color, private val shares: List<Pair<Float, Float>>) : ShaderBrush() {
+    override fun createShader(size: Size): Shader = seeThrough(0f, size.height, shade) { shareAt(shares, it) }
+}
+
+/** How much of the shade there is [t] of the way down the fade under a name (0 to 1). */
+internal fun nameShade(t: Float): Float = shareAt(NAME_SHADES, t)
+
+internal fun shareAt(shares: List<Pair<Float, Float>>, t: Float): Float {
+    val next = shares.indexOfFirst { it.first >= t }
+    if (next < 0) return shares.last().second
+    if (next == 0) return shares.first().second
+    val (from, before) = shares[next - 1]
+    val (to, after) = shares[next]
+    return before + (after - before) * (t - from) / (to - from)
+}
+
+private val NAME_SHADES = listOf(0f to 0f, 0.15f to 0.08f, 0.3f to 0.25f, 0.48f to 0.5f, 0.66f to 0.74f, 0.84f to 0.9f, 1f to 0.96f)
 
 /**
  * Whether the cards may move now: Home says no while it scrolls ([LocalPictureMotion]), and Android's "remove
@@ -243,13 +295,6 @@ internal fun nameFade(shade: Color): Brush = Brush.verticalGradient(
  */
 val LocalPictureMotion = androidx.compose.runtime.compositionLocalOf { true }
 
-@Composable
-private fun animationsOn(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
-}
 
 /**
  * A slow clock for a moving card, 0 to 1 every [periodMs]: it starts where [seed] says, so cards beside each other
@@ -260,10 +305,10 @@ private fun animationsOn(): Boolean {
 private fun rememberDrift(periodMs: Int, seed: Int): androidx.compose.runtime.State<Float> {
     val phase = remember { androidx.compose.runtime.mutableFloatStateOf(Math.floorMod(seed, 1000) / 1000f) }
     // Only while Siansa is on screen: a frame clock keeps ticking behind it, and Android stopped Siansa for using
-    // too much CPU after an hour in the background with drifting cards on Home (the owner's log, 25 Nov).
+    // too much CPU after an hour in the background with drifting cards on Home (a log from use).
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val onScreen by lifecycle.currentStateAsState()
-    val moving = LocalPictureMotion.current && animationsOn() && driftsWhen(onScreen)
+    val moving = LocalPictureMotion.current && motionOn() && driftsWhen(onScreen)
     androidx.compose.runtime.LaunchedEffect(moving, periodMs) {
         if (!moving) return@LaunchedEffect
         var last = androidx.compose.animation.core.withInfiniteAnimationFrameNanos { it }
@@ -299,12 +344,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
 }
 
 /**
- * Aura (the owner, 21 Nov, after Apple Music's moving mixes): layers of its colours drifting like light through water,
+ * Aura (after Apple Music's moving mixes): layers of its colours drifting like light through water,
  * slow for a calm mix and quicker for a loud one ([PicturePaint.energy]), fine grain over them, its name big and tight
  * at the foot.
  */
 @Composable
-private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
+private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength) {
     val period = (AURA_SLOW_MS - (AURA_SLOW_MS - AURA_QUICK_MS) * paint.energy).toInt()
     val drift = rememberDrift(period, title.hashCode())
     BoxWithConstraints(
@@ -312,18 +357,17 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
             val a = drift.value * 2f * Math.PI.toFloat()
             val w = size.width
             val h = size.height
-            drawRect(lerp(paint.deep, Color.Black, 0.35f))
-            fun blob(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x * w, y * h), r * w))
-            blob(paint.first, 0.28f + 0.18f * kotlin.math.sin(a), 0.3f + 0.12f * kotlin.math.cos(a), 0.9f)
-            blob(paint.second, 0.72f + 0.16f * kotlin.math.cos(a + 1f), 0.74f + 0.14f * kotlin.math.sin(a + 1f), 0.85f)
-            blob(paint.first.copy(alpha = 0.6f), 0.55f + 0.22f * kotlin.math.sin(2f * a + 2f), 0.2f + 0.16f * kotlin.math.cos(a + 2f), 0.5f)
-            drawRect(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.38f)))
-            grain()
+            if (lights.isNotEmpty()) {
+                drawRect(cardGround(lights, strength))
+                drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), CARD_GLOW)
+                return@drawBehind
+            }
+            drawRect(Brush.linearGradient(CoverPaint.card(paint.first, strength = strength).toList()))
         },
     ) {
         val roomy = maxWidth >= COLOUR_MEDIUM
         val inset = if (roomy) Space.Medium else Space.Small
-        // No "SIANSA" over it (the owner, 22 Nov: "we don't need to ever show that"): the name alone.
+        // No "SIANSA" over it: the name alone.
         if (named && maxWidth >= COLOUR_SMALLEST) {
             val type = if (maxWidth >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Title else TextStyles.Detail.medium
             WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
@@ -333,14 +377,14 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean) {
 }
 
 /**
- * Frost (the owner, 21 Nov): its cover blurred to fill the card and slowly breathing, the sleeve floating on it with a
+ * Frost: its cover blurred to fill the card and slowly breathing, the sleeve floating on it with a
  * slight tilt, its name and main artists on a pane of glass.
  */
 @Composable
 private fun FrostPicture(paint: PicturePaint, top: String?, title: String, artists: String, named: Boolean, px: Int) {
     val draw = LocalCoverDraw.current
     val drift = rememberDrift(FROST_BREATH_MS, title.hashCode())
-    BoxWithConstraints(Modifier.fillMaxSize().background(lerp(paint.deep, Color.Black, 0.3f))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(paint.deep)) {
         val wide = maxWidth
         val roomy = wide >= COLOUR_MEDIUM
         draw(top, FROST_LIGHT_PX, Modifier.fillMaxSize().graphicsLayer {
@@ -370,7 +414,7 @@ private fun FrostPicture(paint: PicturePaint, top: String?, title: String, artis
 }
 
 /**
- * Poster (the owner, 21 Nov, after Tidal's mixes): three of its covers washed in one bold colour of it, its name in
+ * Poster (after Tidal's mixes): three of its covers washed in one bold colour of it, its name in
  * heavy type on that colour below, and its main artists.
  */
 @Composable
@@ -378,7 +422,7 @@ private fun PosterPicture(paint: PicturePaint, covers: List<String>, title: Stri
     val draw = LocalCoverDraw.current
     val accent = paint.first
     val ink = if (accent.luminance() > POSTER_DARK_TEXT) POSTER_INK else Color.White
-    val wash = remember(accent) { wash(lerp(accent, Color.Black, 0.82f), lerp(accent, Color.White, 0.55f)) }
+    val wash = remember(accent) { wash(CoverPaint.ground(accent), CoverPaint.band(accent, dark = false)) }
     fun cover(i: Int) = covers.getOrNull(i % covers.size.coerceAtLeast(1))
     BoxWithConstraints(Modifier.fillMaxSize().background(accent)) {
         val wide = maxWidth
@@ -416,7 +460,7 @@ internal fun wash(dark: Color, light: Color): ColorFilter {
 internal class StickerSpot(val x: Float, val y: Float, val w: Float, val h: Float, val angle: Float, val round: Boolean = false)
 
 /**
- * The stickers of [kind] for a card (the owner, 20 Nov: "several covers to create a sort of plastered sticker image"):
+ * The stickers of [kind] for a card:
  * where each sits and its angle come from the card itself ([seed]), so no two cards look the same and one always looks
  * the same.
  */
@@ -497,7 +541,7 @@ private fun Stickers(kind: PictureStyle, covers: List<String>, paint: PicturePai
  * What [style] draws for a card with [distinct] different covers: a style it hasn't the covers for falls back to one
  * cover, and to its colours when it has none. [AUTO][PictureStyle.AUTO] gives an album ([mix] false) its cover, and a
  * mix its mosaic only when [tones] (the first four covers' main colours, null where not known yet) sit well together,
- * else Glow (the owner, 20 Nov: one flat cover looked poor).
+ * else Glow (one flat cover looked poor).
  */
 internal fun pictureShown(
     style: PictureStyle, distinct: Int, hasCover: Boolean, mix: Boolean = true,
@@ -505,7 +549,7 @@ internal fun pictureShown(
 ): PictureStyle {
     val one = if (hasCover) PictureStyle.COVER else PictureStyle.AURA
     return when (style) {
-        PictureStyle.AUTO -> when {
+        PictureStyle.AUTO, PictureStyle.ARTISTS, PictureStyle.PLAIN -> when {
             !hasCover -> PictureStyle.AURA
             !mix -> PictureStyle.COVER
             distinct >= 4 && mosaicSitsWell(tones()) -> PictureStyle.MOSAIC
@@ -549,27 +593,23 @@ internal fun coverMain(id: String): Color? = CoverToneStore.get(id)?.main?.takeI
 internal fun pictureColors(top: String?, distinct: List<String>, fallback: Pair<Color, Color>, tone: (String) -> Color? = ::coverMain): Pair<Color, Color> {
     val mains = (listOfNotNull(top) + distinct).distinct().mapNotNull(tone)
     val first = mains.firstOrNull() ?: return fallback
-    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: lerp(first, Color.Black, 0.4f))
+    return first to (mains.drop(1).firstOrNull { colourDistance(it, first) > 0.15f } ?: CoverPaint.deeper(first))
 }
 
 /**
- * The one rule for what a card's picture is painted in (issue #1672; the owner, 10 Dec: "make a defined rule where the
- * colour picker for background comes from so it always suits with whatever cover picture is shown"):
- * 1. a set or its songs' moods, when the row's Colour picks one ([chosen]);
+ * The one rule for what a card's picture is painted in (issue #1672):
+ * 1. its songs' moods, when that's its Colour ([chosen]);
  * 2. else, a picture made of covers ([top], [distinct]): those covers' own colours ([pictureColors]);
- * 3. the row's card colour ([look], Moss and the others) only for a picture with no covers;
- * 4. else the card's own colours ([fallback]).
+ * 3. else the card's own colours ([fallback]).
  * A mix's page takes the colour of the picture it shows from the same rule ([mixPageColour]).
  */
 internal fun pictureGround(
     chosen: PicturePaint?,
-    look: PicturePaint?,
     top: String?,
     distinct: List<String>,
     fallback: Pair<Color, Color>,
     tone: (String) -> Color? = ::coverMain,
 ): PicturePaint = chosen
-    ?: look.takeIf { top == null && distinct.isEmpty() }
     ?: pictureColors(top, distinct, fallback, tone).let { PicturePaint.of(it.first, it.second) }
 
 internal fun chroma(c: Color): Float = max(c.red, max(c.green, c.blue)) - min(c.red, min(c.green, c.blue))

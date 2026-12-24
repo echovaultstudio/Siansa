@@ -47,7 +47,7 @@ import app.siansa.ui.medium
  * The book player on the TV (issue #895): an audiobook or a podcast episode, as the phone's book player plays it
  * ([app.siansa.playback.BookPlayer]: its own session, progress kept by Audiobookshelf). Like Now playing, no buttons:
  * OK plays and pauses, left and right jump back and forward by the book skips (Settings › Playback › Books), holding
- * them winds, and ▼ opens chapters, speed, a bookmark, the book's page and Stop. No sleep timer (the owner).
+ * them winds, and ▼ opens chapters, speed, a bookmark, the book's page and Stop. No sleep timer.
  */
 @Composable
 fun TvBookPlayer() {

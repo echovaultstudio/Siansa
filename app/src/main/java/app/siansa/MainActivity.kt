@@ -1,13 +1,15 @@
 package app.siansa
 
+import androidx.compose.runtime.remember
+import app.siansa.data.cover
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.Configuration
 import app.siansa.pairing.PhonePairing
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,20 +34,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.SiansaRoot
 import app.siansa.ui.SiansaTheme
+import app.siansa.ui.drawEdgeToEdge
 import app.siansa.ui.isDark
 import app.siansa.ui.themeChoiceOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The phone's own light or dark until the app's is known, a moment later.
+        val phoneIsLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+        window.drawEdgeToEdge(lightStatus = phoneIsLight, lightNavigation = phoneIsLight)
         val graph = (application as SiansaApp).graph
         graph.player.connect()
         // Setting up the TV app from its QR code (issues #860, #1710).
         PhonePairing.handle(this, graph, intent)
         // Started again after a restore: say which backup came back, once.
-        if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored()?.let { at ->
-            val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at))
+        val restored = if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored() else null
+        if (restored != null) {
+            val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(restored))
             android.widget.Toast.makeText(this, "Backup from $day restored", android.widget.Toast.LENGTH_LONG).show()
         }
         setContent {
@@ -53,12 +59,11 @@ class MainActivity : ComponentActivity() {
             val choice = themeChoiceOf(settings)
             val dark = isDark(choice)
             val topBar = settings.topBar
+            val glassLook = settings.glassLook
             // The status and navigation bar icons follow the app's light or dark, not only the phone's; on a black
             // top bar they're light (issue #681).
             LaunchedEffect(dark, topBar) {
-                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                val top = if (topBar == TopBarStyle.BLACK) SystemBarStyle.dark(Color.TRANSPARENT) else style
-                enableEdgeToEdge(statusBarStyle = top, navigationBarStyle = style)
+                window.drawEdgeToEdge(lightStatus = !dark && topBar != TopBarStyle.BLACK, lightNavigation = !dark)
                 val bars = WindowInsetsControllerCompat(window, window.decorView)
                 if (topBar == TopBarStyle.HIDDEN) {
                     bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -67,18 +72,24 @@ class MainActivity : ComponentActivity() {
                     bars.show(WindowInsetsCompat.Type.statusBars())
                 }
             }
+            // Only the cover of what's playing, so the root isn't composed again as a song plays on.
+            val playingCover by remember(graph) { graph.player.state.map { it.current?.cover }.distinctUntilChanged() }.collectAsStateWithLifecycle(null)
             CompositionLocalProvider(
                 LocalGraph provides graph,
-                // Cards coloured by their songs' moods read them through the graph (the owner, 20 Nov).
+                app.siansa.ui.LocalPlayingCover provides playingCover,
+                // Cards read their covers' colours, and their songs' moods, through the graph.
+                app.siansa.ui.LocalCoverReader provides { id -> app.siansa.ui.CoverToneStore.read(applicationContext, graph, id) },
                 app.siansa.ui.LocalMoodReader provides { key, ids -> app.siansa.ui.MoodColourStore.read(graph, key, ids) },
+                app.siansa.ui.LocalGlassLook provides glassLook,
             ) {
-                SiansaTheme(choice) {
+                // The look's font for every page, sheet and dialog, set once here.
+                SiansaTheme(choice) { app.siansa.ui.GlassType {
                     // Hidden: the pages move up into the bar's space, but stay clear of a camera cut-out there.
                     val root = if (topBar == TopBarStyle.HIDDEN) {
                         Modifier.fillMaxSize().background(ComposeColor.Black).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
                     } else Modifier.fillMaxSize()
                     Box(root) {
-                        SiansaRoot()
+                        SiansaRoot(restored = restored != null)
                         // Set up your TV, after a TV's QR code opened Siansa (issue #1710).
                         app.siansa.ui.TvSetupHost()
                         // Since Android 15 the bar itself can't be coloured, so the app paints under it.
@@ -86,7 +97,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(ComposeColor.Black).testTag("blackTopBar"))
                         }
                     }
-                }
+                } }
             }
         }
     }

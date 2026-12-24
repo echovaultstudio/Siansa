@@ -5,8 +5,8 @@ import androidx.media3.common.Player
 /** What a new queue starts with (beta testers #42). */
 object QueueRules {
     /**
-     * Whether a change of repeat or shuffle asked for by the app [asker] is taken: only Siansa's own ([own]). The
-     * owner's repeat came on by itself at a song change with the phone on his car's Bluetooth, never tapped (12 Nov):
+     * Whether a change of repeat or shuffle asked for by the app [asker] is taken: only Siansa's own ([own]). Repeat
+     * came on by itself at a song change with the phone on a car's Bluetooth, never tapped:
      * a car or headset can ask the phone to change it, and Siansa has no repeat or shuffle button outside the app.
      */
     fun takesModeChange(asker: String, own: String): Boolean = asker == own
@@ -16,7 +16,7 @@ object QueueRules {
 
     /**
      * Where a new list of [size] songs starts when [start] was picked: that song, with the whole list queued around
-     * it in order (issue #1238, the owner, 19 Nov: an album started at its fifth song has its first four above it, so
+     * it in order (issue #1238, an album started at its fifth song has its first four above it, so
      * shuffle in the player shuffles the whole album). Shuffled, any song. Before that, the songs before the one
      * picked weren't queued (12 Nov), so shuffle only had the rest of the album to shuffle.
      */

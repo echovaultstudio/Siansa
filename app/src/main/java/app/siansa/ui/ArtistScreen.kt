@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.offlineItem
 import app.siansa.data.versionLabels
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.WindowInsets
@@ -59,11 +60,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
@@ -77,6 +82,7 @@ import app.siansa.data.SimilarArtist
 import app.siansa.mix.SimilarPlugin
 import app.siansa.data.Song
 import app.siansa.data.category
+import app.siansa.data.AnswerKind
 import app.siansa.data.isTopSongsFresh
 import app.siansa.data.quickTopSongs
 import app.siansa.data.splitOwnAlbums
@@ -86,40 +92,73 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-/** An artist's page: their own [albums], and [others] they appear on as the server lists them (beta testers #34). */
-private data class ArtistPage(val artist: Artist, val albums: List<Album>, val songs: List<Song>, val others: List<Album> = emptyList())
+/**
+ * An artist's page: their own [albums], all their [songs], and [others] they appear on as the server lists them (beta
+ * testers #34). [albumArtist]: they're in the library's list of artists, as those with an album of their own are.
+ */
+private data class ArtistPage(
+    val artist: Artist, val albums: List<Album>, val songs: List<Song>, val others: List<Album> = emptyList(), val albumArtist: Boolean = false,
+)
+
+/** Who artist [id] is, as the phone knows them: in the library's list, or by the songs that credit them. */
+private suspend fun artistHere(graph: app.siansa.AppGraph, id: String): Artist? = graph.library.artist(id) ?: graph.library.creditedArtist(id)
 
 /**
- * The page for artist [id]: from the synced library, or from the server for an artist who is no album artist
- * (featured, on a compilation). The server lists every album they take part in; only their own are releases,
- * the rest go to "Appears on" (beta testers #34).
+ * The page for artist [id]: from the synced library, also for someone only featured on its songs; from the server for an
+ * artist no song on the phone credits.
  */
 private suspend fun artistPage(graph: app.siansa.AppGraph, id: String): ArtistPage {
-    val local = graph.library.artist(id)
-    if (local != null) return ArtistPage(local, graph.library.albumsOf(local), graph.library.songsOf(local))
+    artistHere(graph, id)?.let {
+        return ArtistPage(it, graph.library.albumsOf(it), graph.library.allSongsOf(it), albumArtist = graph.library.artist(id) != null)
+    }
     val remote = graph.source.artist(id)
-    val albums = graph.library.keepSyncedAlbums(remote.albums, "Artist page")
-    val (own, others) = splitOwnAlbums(remote.artist, albums)
+    val (own, others) = ownAndOthers(graph, remote)
     AppLog.d("Artist", "${remote.artist.name} from the server: ${own.size} own albums, ${others.size} appears on")
-    return ArtistPage(remote.artist, own.sortedByDescending { it.year ?: 0 }, emptyList(), others)
+    return ArtistPage(remote.artist, own.sortedByDescending { it.year ?: 0 }, graph.library.allSongsOf(remote.artist), others)
 }
 
-/** Every album [page]'s artist appears on: the server's and those the library's songs credit them on, newest first. */
-private suspend fun appearsOnOf(graph: app.siansa.AppGraph, page: ArtistPage): List<Album> =
-    (page.others + graph.library.appearsOn(page.artist))
-        .distinctBy { it.id }
-        .filterNot { album -> page.albums.any { it.id == album.id } }
-        .sortedWith(compareByDescending<Album> { it.year ?: 0 }.thenBy { app.siansa.data.normalizeKey(it.name) })
+/** The albums the server lists for an artist, every one they take part in: their own, and the rest (beta testers #34). */
+private suspend fun ownAndOthers(graph: app.siansa.AppGraph, remote: app.siansa.data.ArtistDetail): Pair<List<Album>, List<Album>> =
+    splitOwnAlbums(remote.artist, graph.library.keepSyncedAlbums(remote.albums, "Artist page"))
 
-// Shorter than it first was (the owner, 14 Nov: too much empty space above the songs), then a little taller again
+/**
+ * The albums the server lists [page]'s artist on, for one the phone knows only by its songs: it also lists albums those
+ * don't credit them on (a producer, a remixer). Nothing when the server can't be reached: the page is there without it.
+ */
+private suspend fun listedOnServer(graph: app.siansa.AppGraph, page: ArtistPage): List<Album> {
+    if (page.albumArtist || page.others.isNotEmpty() || graph.connection.current.offline) return page.others
+    return try {
+        ownAndOthers(graph, graph.source.artist(page.artist.id)).let { (own, others) -> own + others }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AppLog.d("Artist", "The server's albums for ${page.artist.name} not read: ${e.message}")
+        emptyList()
+    }
+}
+
+/**
+ * Every album by others the artist of [route]'s [page] appears on, newest first; null until it's known. Those the
+ * library's songs credit them on show first, then with what the server lists besides ([listedOnServer]).
+ */
+@Composable
+private fun rememberAppearsOn(route: String, page: Load<ArtistPage>): List<Album>? {
+    val graph = LocalGraph.current
+    val now by rememberUpdatedState(page)
+    val albums by produceState<List<Album>?>(graph.shownPages.of(route, "others"), route) {
+        val loaded = snapshotFlow { now.valueOrNull() }.filterNotNull().first()
+        val here = graph.library.appearsOn(loaded.artist)
+        fun newestFirst(all: List<Album>) = all.distinctBy { it.id }.filterNot { album -> loaded.albums.any { it.id == album.id } }
+            .sortedWith(compareByDescending<Album> { it.year ?: 0 }.thenBy { app.siansa.data.normalizeKey(it.name) })
+        if (value == null) value = newestFirst(loaded.others + here)
+        value = newestFirst(listedOnServer(graph, loaded) + here).also { graph.shownPages.keep(route, "others", it) }
+    }
+    return albums
+}
+
+// Shorter than it first was (too much empty space above the songs), then a little taller again
 // (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
 private val HERO = 308.dp
-
-/** The dark band at the foot of the artist's picture, behind the name at rest. */
-private val HERO_NAME_BAND = 120.dp
-
-/** The › at the end of the release types, in line under the Play button: the page's edge, then half of Play's width. */
-internal val ARTIST_MORE_INSET = Space.Page + (BIG_PLAY_SIZE - MORE_BUTTON) / 2
 
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
@@ -137,9 +176,10 @@ internal fun aboutArtist(releases: Int, songs: Int, appearsOn: Int?): String = l
     if (songs > 0) "$songs ${if (songs == 1) "song" else "songs"}" else null,
 ).joinToString(" · ")
 
+private val ALIKE = kotlinx.serialization.builtins.ListSerializer(SimilarArtist.serializer())
+
 /** The release-type tabs' place in the artist page's grid: after the picture's spacer and the buttons (issue #1029). */
 private const val TABS_KEY = "release-type-tabs"
-private const val TABS_INDEX = 2
 /** The item with the artist's buttons (after the picture's room). */
 private const val FOOTER_KEY = "artist-page-end"
 
@@ -149,33 +189,46 @@ private const val FOOTER_KEY = "artist-page-end"
  * release types are tabs under the buttons, pinned under the title bar once scrolled to (issue #1029).
  */
 @Composable
-fun ArtistScreen(nav: NavController, id: String) {
+fun ArtistScreen(nav: NavController, id: String) = GlassType { ArtistContent(nav, id) }
+
+/** The artist's page itself, under the glass look's type ([GlassType]). */
+@Composable
+private fun ArtistContent(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
-    val page by loadState(id) { artistPage(graph, id) }
-    val info by loadState("info-$id") { graph.source.artistInfo(id) }
-    // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there.
-    val soundsAlike by loadState("sounds-alike-$id") {
-        val name = snapshotFlow { page.valueOrNull() }.filterNotNull().first().artist.name
-        graph.similar.artists(name)
+    // Each part of the page starts with what it showed last (ShownPages), so a page opened again is whole in its first frame.
+    val route = "artist/$id"
+    val page by pageState(route, "page") { artistPage(graph, id) }
+    val p = page.valueOrNull()
+    suspend fun thePage() = snapshotFlow { page.valueOrNull() }.filterNotNull().first()
+    // Who it is comes first, on its own: their name and photo are there before their songs and releases have been read.
+    val who by produceState(p?.artist, id) { if (value == null) value = artistHere(graph, id) }
+    val artist = p?.artist ?: who
+    val info by pageState(route, "info", onPhone = { graph.kept.artistInfoHere(id) }) { graph.kept.artistInfo(id, graph.source) }
+    // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there. None also means nobody
+    // answered: what was kept then stays.
+    val soundsAlike by pageState(route, "alike", onPhone = { graph.kept.read(AnswerKind.ALIKE, id, ALIKE)?.value }) {
+        graph.kept.answer(AnswerKind.ALIKE, id, ALIKE, says = { it.isNotEmpty() }) { graph.similar.artists(thePage().artist.name) }
     }
     // Popular songs: the saved list shows at once; Navidrome is asked again only when it's a few days old.
     // Started with the page, not after it, so the request runs alongside the rest. Whatever shows first stays while
     // the page is open (issue #440: the list switching looked clunky); a newer list is saved for the next visit.
-    val top by produceState<List<Song>?>(null, id) {
+    val top by produceState<List<Song>?>(graph.shownPages.of(route, "top"), id) {
         try {
             val cached = graph.topSongs.cached(id)
             if (cached != null) value = cached.songs
             if (cached != null && isTopSongsFresh(cached, System.currentTimeMillis())) return@produceState
-            val loaded = snapshotFlow { page.valueOrNull() }.filterNotNull().first()
+            val loaded = thePage()
             // Nothing saved yet (issue #398): the artist's songs you've played most, straight away, instead of
             // waiting the second or two Navidrome takes to ask Last.fm. Its list replaces them when it comes.
-            if (value == null && loaded.songs.isNotEmpty()) {
-                val plays = graph.history.all().groupingBy { it.id }.eachCount()
-                value = quickTopSongs(loaded.songs, plays)
+            // Only songs that name them first: a release of theirs can have others' songs too (a DJ mix).
+            val own = graph.library.songsOf(loaded.artist)
+            if (value == null && own.isNotEmpty()) {
+                val plays = graph.history.bySong().mapValues { it.value.plays }
+                value = quickTopSongs(own, plays)
                 AppLog.d("Artist", "Popular songs: none saved, showing ${value?.size} of the artist's own first")
             }
-            value = keepFirstShown(value, graph.topSongs.refresh(loaded.artist, loaded.songs))
+            value = keepFirstShown(value, graph.topSongs.refresh(loaded.artist, own))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -183,35 +236,29 @@ fun ArtistScreen(nav: NavController, id: String) {
             if (value == null) value = emptyList()
         }
     }
-    // An artist with no releases of their own (the owner, 14 Nov): the songs they're credited on, on others' albums, to
-    // list and play. Only Radio could be pressed on their page.
-    val credited by loadState("credited-$id") {
-        val loaded = snapshotFlow { page.valueOrNull() }.filterNotNull().first()
-        if (loaded.albums.isEmpty()) graph.library.songsCredited(loaded.artist) else emptyList()
-    }
+    LaunchedEffect(top) { top?.let { graph.shownPages.keep(route, "top", it) } }
     // Albums by others they're credited on (Appears on), started with the page.
-    val others by loadState("appears-$id") { appearsOnOf(graph, snapshotFlow { page.valueOrNull() }.filterNotNull().first()) }
+    val others = rememberAppearsOn(route, page)
     val gridState = rememberLazyGridState()
     val scrolled by remember {
         derivedStateOf { if (gridState.firstVisibleItemIndex == 0) gridState.firstVisibleItemScrollOffset.toFloat() else 100_000f }
     }
-    val p = page.valueOrNull()
     val artistInfo = info.valueOrNull()
-    // What Play and Shuffle play: their own songs, or with no releases of their own, the songs they're credited on.
-    val playable = p?.let { if (it.albums.isEmpty()) credited.valueOrNull().orEmpty() else it.songs }.orEmpty()
+    // What Play and Shuffle play: all their songs, with no releases of their own those they're credited on.
+    val playable = p?.songs.orEmpty()
     // The line under the name on the picture.
-    val about = p?.let { aboutArtist(it.albums.size, playable.size, others.valueOrNull()?.size) }.orEmpty()
+    val about = p?.let { aboutArtist(it.albums.size, playable.size, others?.size) }.orEmpty()
     // The artist's picture, or their newest release's cover: the page's colour, and its buttons' with Dynamic colours on
     // pages (issue #1028).
     // Navidrome fetches an artist's photo when they're looked up, and gives it a new picture id; the library keeps the
-    // id from its last sync, which may still stand for the placeholder star (the owner, 10 Nov: Rezident). Looked up
+    // id from its last sync, which may still stand for the placeholder star (Rezident). Looked up
     // once a run, as Home's artist radios are (ArtistPhotos), and the new id kept.
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
     // Whether the photo has been looked up: until then the page's colours wait, so they're taken from the picture the
-    // page ends up with, not from the one before it (the owner, 14 Nov: colours changing while the page is open).
+    // page ends up with, not from the one before it (colours changing while the page is open).
     var photoLookedUp by remember(id) { mutableStateOf(graph.artistPhotos.lookedUp(id)) }
-    LaunchedEffect(p?.artist?.id) {
-        val artist = p?.artist ?: return@LaunchedEffect
+    LaunchedEffect(artist?.id) {
+        if (artist == null) return@LaunchedEffect
         try {
             graph.artistPhotos.refresh(listOf(artist))
             // Looked up from somewhere else at this moment (Home's artist radios): its answer is waited for, a few seconds at most.
@@ -220,30 +267,45 @@ fun ArtistScreen(nav: NavController, id: String) {
             photoLookedUp = true
         }
     }
-    val artistCover = p?.artist?.let { freshCovers[it.id] ?: it.coverArt }
-    val pictureId = artistCover ?: p?.albums?.firstOrNull()?.coverArt
+    val artistCover = artist?.let { freshCovers[it.id] ?: it.coverArt }
+    // Their photo, or without one a release's cover, blurred, or the theme's colour: never the server's stand-in (a grey
+    // star). Settled once per visit.
+    val releaseCovers = remember(p) { p?.albums?.mapNotNull { it.coverArt }?.distinct()?.take(RELEASES_TRIED) }
+    val picture = rememberArtistPicture(id, ready = artist != null, photo = artistCover, releases = releaseCovers, photoFinal = photoLookedUp)
+    val pictureId = when (picture) {
+        is ArtistPicture.Release -> picture.id
+        ArtistPicture.None -> null
+        ArtistPicture.Photo, null -> artistCover
+    }
     // The picture's colours are used at once when they're known (kept from an earlier visit: the library keeps the photo
-    // a lookup found), else once the lookup has ended.
-    val colourOf = pictureId.takeIf { photoLookedUp || CoverToneStore.has(it) }
-    val tint = rememberCoverColor(colourOf)
+    // a lookup found), else once the picture is settled.
+    val colourOf = pictureId.takeIf { (picture != null && photoLookedUp) || CoverToneStore.has(it) }
+    val coverTint = rememberCoverColor(colourOf)
+    val tint = if (picture == ArtistPicture.None) CoverPaint.page(MaterialTheme.colorScheme.primary) else coverTint
 
-    // Release types as tabs at the top (issue #1029): All, Albums, EPs, Singles, DJ-mixes… one at a time, only while
-    // the page is open. Once scrolled up to the title bar, they stay pinned under it.
+    // The releases heading picks a type (issue #1029): All releases, Albums, EPs, Singles, DJ-mixes… one at a time,
+    // only while the page is open. Once scrolled up to the title bar, it stays pinned under it.
     var typeName by rememberReleaseTypeFilter()
     val types = remember(p) { p?.let { releaseTypeChoices(it.albums) }.orEmpty() }
+    val typeCounts = remember(p) { p?.let { releaseTypeCounts(it.albums) }.orEmpty() }
     val type = chosenReleaseType(typeName, types)
+    // Where the heading is in the grid: after the picture, the buttons and Popular, so it moves with them. Set as the
+    // grid's items are listed.
+    val headingAt = remember { intArrayOf(Int.MAX_VALUE) }
+    // Releases as a grid or a list (issue #289): switched on the releases heading, pinned or not.
+    var releasesGrid by rememberGridMode("artist")
     val density = LocalDensity.current
     val barPx = WindowInsets.statusBars.getTop(density) + with(density) { HERO_TITLE_BAR.toPx() }
     val tabsPinned by remember(types.isNotEmpty(), barPx) {
         derivedStateOf {
             if (types.isEmpty()) return@derivedStateOf false
             val tabs = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TABS_KEY }
-            if (tabs == null) gridState.firstVisibleItemIndex > TABS_INDEX else tabs.offset.y < barPx
+            if (tabs == null) gridState.firstVisibleItemIndex > headingAt[0] else tabs.offset.y < barPx
         }
     }
     val scope = rememberCoroutineScope()
     // Room at the end of the page, so the tabs can always be scrolled up under the title bar, however few releases
-    // the chosen type has (the owner, 10 Nov: choosing Albums, one album, while pinned threw the page back to the top,
+    // the chosen type has (choosing Albums, one album, while pinned threw the page back to the top,
     // as it had too little left to scroll). Just enough: the page's end stays where it is for a long list.
     var footerPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(gridState, barPx) {
@@ -262,44 +324,37 @@ fun ArtistScreen(nav: NavController, id: String) {
         if (pinned) {
             footerPx = gridState.layoutInfo.viewportSize.height
             scope.launch {
-                withFrameNanos { }
-                gridState.scrollToItem(TABS_INDEX)
+                // Two frames: the first lists the grid's new items (Popular gone on a type), which moves the heading;
+                // the second has its new place.
+                repeat(2) { withFrameNanos { } }
+                gridState.scrollToItem(headingAt[0])
                 gridState.scrollBy(-barPx)
             }
         }
     }
 
-    // With Dynamic colours, only Play takes the picture's colour (the owner, 10 Nov): Radio, Shuffle and the heart stay
+    // With Dynamic colours, only Play takes the picture's colour: Radio, Shuffle and the heart stay
     // as they are, so the row doesn't shout.
     val playColours = rememberPageColours(
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
-        pending = colourOf == null && pictureId != null,
+        pending = colourOf == null && picture != ArtistPicture.None,
     )
     HeroPage(
-        title = p?.artist?.name ?: "Artist",
+        title = pageTitle(artist?.name, page, "Artist"),
         heroHeight = HERO,
         scrolledPx = scrolled,
         onBack = { nav.popBackStack() },
         color = tint,
-        pinned = if (tabsPinned) ({ ReleaseTypeTabs(types, type, fade = null, moreInset = ARTIST_MORE_INSET) { choose(it) } }) else null,
-        // How many releases and songs, under the name (the owner, 14 Nov), not in a band of its own.
+        pinned = if (tabsPinned) ({
+            ReleaseTypeHeading(
+                types, type, typeCounts, Modifier.padding(vertical = Space.Tight), ink = androidx.compose.ui.graphics.Color.White,
+                trailing = { GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }) },
+            ) { choose(it) }
+        }) else null,
+        // How many releases and songs, under the name, not in a band of its own.
         about = about,
-        overlay = {
-            // A soft dark band at the foot of the picture, where the name sits at first (HeroPage draws the name, which
-            // rides up with the page into the title bar), so it reads on any photo and on a pale placeholder.
-            Box(
-                Modifier.fillMaxWidth().height(HERO_NAME_BAND).background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
-                    ),
-                ),
-            )
-        },
-        image = { modifier ->
-            // Navidrome's artist image through its cover endpoint (ND_ARTISTARTPRIORITY), cached and downloaded
-            // like every cover (issue #206).
-            Cover(artistCover ?: "ar-$id", LARGE_COVER, modifier, RectangleShape)
-        },
+        image = { modifier -> ArtistTop(picture, artistCover ?: "ar-$id", modifier) },
+        plain = picture == null || picture == ArtistPicture.None,
     ) { cardModifier ->
         if (p == null) {
             Box(Modifier.statusBarsPadding().padding(top = HERO)) { LoadBox(page) { } }
@@ -309,12 +364,11 @@ fun ArtistScreen(nav: NavController, id: String) {
         // All of the page, or only the chosen type's releases.
         val everything = type == null
         // An album in more than one library shows once for each, with the library's name (issue #376).
-        val folderNames by loadState("folder-names") { graph.library.folderNames() }
+        val folderNames by pageState("library", "folder-names") { graph.library.folderNames() }
         val versions = versionLabels(p.albums, folderNames.valueOrNull().orEmpty())
         fun albumLine(album: Album) = listOfNotNull(album.year?.toString(), versions[album.id]).joinToString(" · ")
 
         val shownGroups = onlyReleaseType(groups, type)
-        var releasesGrid by rememberGridMode("artist")
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
         // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).
@@ -328,19 +382,40 @@ fun ArtistScreen(nav: NavController, id: String) {
             ) {
                 full { HeroSpacer(HERO) }
                 full {
-                    // Straight under the picture (the owner, 14 Nov), the release types close below.
-                    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
-                        // The owner's layout (9 Nov): the heart on the left; radio, shuffle and Play on the right, like an
-                        // album's similar albums, shuffle and Play.
+                    // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
+                    // sliding over it to the top.
+                    // Gone, it takes no taps: they'd play or open its sheet unseen.
+                    var dockHeight by remember { mutableIntStateOf(0) }
+                    val dockGone by remember {
+                        derivedStateOf { dockAlpha(gridState.layoutInfo.visibleItemsInfo, dockHeight.toFloat()) <= 0f }
+                    }
+                    Column(
+                        Modifier
+                            .onSizeChanged { dockHeight = it.height }
+                            .graphicsLayer { alpha = dockAlpha(gridState.layoutInfo.visibleItemsInfo, size.height) }
+                            .then(if (dockGone) Modifier.takesNoTaps() else Modifier)
+                            .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
+                    ) {
+                        // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
+                        // Play in the middle; the +'s sheet has Pin to Home, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
+                        var sheet by remember { mutableStateOf(false) }
+                        if (sheet) PageActionsSheet(
+                            title = p.artist.name,
+                            details = about,
+                            cover = artistCover ?: "ar-${p.artist.id}",
+                            pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
+                            // An artist with releases downloads as the artist, so a refresh brings new songs. Credited songs alone
+                            // download one by one.
+                            offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
+                            songs = playable,
+                            onDismiss = { sheet = false },
+                            roundCover = true,
+                            logTag = "Artist",
+                        )
                         ArtistButtons(
-                            // The pin beside the heart (the owner, 30 Nov): the artist in Home's Shortcuts.
-                            heart = { m ->
-                                Row(m, verticalAlignment = Alignment.CenterVertically) {
-                                    FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE)
-                                    PinShortcutButton("artist/${p.artist.id}", p.artist.name, p.artist.picture, MaterialTheme.colorScheme.onSurface)
-                                }
-                            },
+                            heart = { FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE) },
+                            onPlus = { sheet = true },
                             // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
                             onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
                             onShuffle = if (playable.isNotEmpty()) ({ graph.player.play(playable, shuffle = true) }) else null,
@@ -352,14 +427,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                     }
                 }
 
-                if (types.isNotEmpty()) {
-                    // Hidden behind the pinned copy under the title bar once scrolled that far.
-                    item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                        ReleaseTypeTabs(types, type, Modifier.alpha(if (tabsPinned) 0f else 1f), moreInset = ARTIST_MORE_INSET) { choose(it) }
-                    }
-                }
-
-                // No releases of their own (the owner, 14 Nov): the songs they're on, in place of Popular.
+                // No releases of their own: the songs they're on, in place of Popular.
                 val theirs = if (p.albums.isEmpty()) playable else emptyList()
                 if (theirs.isNotEmpty()) {
                     full {
@@ -387,7 +455,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                     // Three, and "Show more" for up to six (issue #328).
                     itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
                         // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
-                        Box(Modifier.animateItem(placementSpec = null)) {
+                        Box(Modifier.animateItem(fadeInSpec = Motion.medium(), placementSpec = null, fadeOutSpec = Motion.fast())) {
                             SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
                         }
                     }
@@ -401,18 +469,37 @@ fun ArtistScreen(nav: NavController, id: String) {
                     }
                 }
 
-                // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes…
+                // The releases heading: which type shows, with the grid / list switch. Hidden behind the pinned copy under
+                // the title bar once scrolled that far. Its place in the grid: the picture and the buttons, then Popular.
+                if (types.isNotEmpty()) {
+                    headingAt[0] = 2 + when {
+                        !everything || theirs.isNotEmpty() -> 0
+                        top == null -> 1 + TOP_ROWS_SHORT
+                        topSongs.isEmpty() -> 0
+                        else -> 1 + topRowsShown(topSongs.size, topExpanded) + if (topSongs.size > TOP_ROWS_SHORT) 1 else 0
+                    }
+                    item(key = TABS_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                        ReleaseTypeHeading(
+                            types, type, typeCounts,
+                            Modifier.alpha(if (tabsPinned) 0f else 1f).padding(top = SECTION_GAP, bottom = Space.Small),
+                            trailing = { GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }) },
+                        ) { choose(it) }
+                    }
+                }
+
+                // Discography by release type: Albums, EPs, Singles, Live, Compilations, DJ-mixes… Under the heading, each
+                // type has its own title on All releases; one type alone needs none (the heading names it).
                 shownGroups.forEachIndexed { i, (category, albums) ->
-                    full {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            SectionTitle(
-                                if (albums.size == 1) category.single else category.plural,
-                                Modifier.weight(1f),
-                                top = if (i == 0 && !everything) TABS_GAP else SECTION_GAP,
-                            )
-                            // The grid / list switch beside the first heading (issue #289).
-                            if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                    if (types.isEmpty()) {
+                        full {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                SectionTitle(if (albums.size == 1) category.single else category.plural, Modifier.weight(1f), top = SECTION_GAP)
+                                // The grid / list switch beside the first heading (issue #289).
+                                if (i == 0) GridListToggle(releasesGrid, onToggle = { releasesGrid = !releasesGrid }, modifier = Modifier.padding(end = Space.Tight))
+                            }
                         }
+                    } else if (everything) {
+                        full { SectionTitle(if (albums.size == 1) category.single else category.plural, top = if (i == 0) Space.Small else SECTION_GAP) }
                     }
                     releaseItems(albums, releasesGrid) { album ->
                         if (releasesGrid) {
@@ -430,7 +517,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                 }
 
                 // Albums by others they're credited on: a row here, all of them on their own page.
-                val appearsOn = others.valueOrNull().orEmpty().takeIf { everything }.orEmpty()
+                val appearsOn = others.orEmpty().takeIf { everything }.orEmpty()
                 if (appearsOn.isNotEmpty()) {
                     full { AppearsOnTitle { nav.navigate("artist/${p.artist.id}/appears-on") } }
                     full {
@@ -453,7 +540,7 @@ fun ArtistScreen(nav: NavController, id: String) {
                 val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
                 if (similar.isNotEmpty()) {
                     full { SectionTitle("Fans also like") }
-                    full { SimilarRow(similar, nav) }
+                    full { SimilarRow(similar, route, nav) }
                 }
                 // The room that lets the tabs reach the title bar (footerPx).
                 item(key = FOOTER_KEY, span = { GridItemSpan(maxLineSpan) }) {
@@ -487,13 +574,13 @@ private fun AppearsOnTitle(onClick: () -> Unit) {
 @Composable
 fun AppearsOnScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
-    val page by loadState(id) {
-        val artist = artistPage(graph, id)
-        artist.artist to appearsOnOf(graph, artist)
-    }
-    val loaded = page.valueOrNull()
-    Screen(title = loaded?.first?.name?.let { "$it appears on" } ?: "Appears on", nav = nav) { padding ->
-        LoadBox(page, Modifier.padding(padding)) { (_, albums) ->
+    // The artist's page has it all already, coming from there.
+    val route = "artist/$id"
+    val page by pageState(route, "page") { artistPage(graph, id) }
+    val others = rememberAppearsOn(route, page)
+    val shown: Load<List<Album>> = others?.let { Load.Ok(it) } ?: page as? Load.Err ?: Load.Loading
+    Screen(title = pageTitle(page.valueOrNull()?.artist?.name?.let { "$it appears on" }, page, "Appears on"), nav = nav) { padding ->
+        LoadBox(shown, Modifier.padding(padding)) { albums ->
           Box {
             if (albums.isEmpty()) {
                 Text(
@@ -520,7 +607,7 @@ private fun LazyGridScope.full(content: @Composable () -> Unit) {
  *
  * [grid] is a plain value, read while the page's rows are listed, never the switch's state read inside `span`: the
  * grid remembers which releases start its rows, and only works that out again when the rows are listed again.
- * Switched while it still held the list's rows (the owner, 15 Nov), it put one release in two rows at once on the
+ * Switched while it still held the list's rows, it put one release in two rows at once on the
  * way back up the page and Siansa closed ("Place was called on a node which was placed already").
  */
 internal fun LazyGridScope.releaseItems(albums: List<Album>, grid: Boolean, content: @Composable (Album) -> Unit) {
@@ -560,7 +647,7 @@ private fun SongRowPlaceholder() {
 @Composable
 private fun Biography(text: String) {
     var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = Space.Page).animateContentSize()) {
+    Column(Modifier.padding(horizontal = Space.Page).animateContentSize(Motion.medium())) {
         Text(
             "About",
             style = TextStyles.Title,
@@ -581,10 +668,10 @@ private fun Biography(text: String) {
 }
 
 @Composable
-private fun SimilarRow(similar: List<SimilarArtist>, nav: NavController) {
+private fun SimilarRow(similar: List<SimilarArtist>, page: String, nav: NavController) {
     val graph = LocalGraph.current
     // Prefer the artist as synced on the phone; Navidrome only lists artists you have.
-    val matched by loadState(similar) {
+    val matched by pageState(page, "similar", similar) {
         similar.map { a -> a to (a.id?.let { graph.library.artist(it) } ?: graph.library.artistByName(a.name)) }
     }
     // Their photos as their own pages have them: Navidrome finds an artist's photo when they're looked up (ArtistPhotos,
@@ -624,14 +711,15 @@ private fun SimilarRow(similar: List<SimilarArtist>, nav: NavController) {
 }
 
 /**
- * The artist page's button row: the heart to make the artist a favourite (issue #397) on the left, its drawing in line
- * with the text above; Radio, Shuffle and Play on the right, on one line. Without songs, only the heart and Radio.
- * With Dynamic colours, only Play takes the picture's colours ([playColours]); Radio and Shuffle are the page's text
- * colour, and the heart is red only for a favourite.
+ * The artist page's buttons, as every page's ([PlayDock], style kit › Page buttons): + (its sheet) and the heart to make
+ * the artist a favourite (issue #397) on the left, the radio and Shuffle on the right, Play in the middle. Without
+ * songs, no Shuffle and no Play: the bar has no bump. With Dynamic colours, only Play takes the picture's colours
+ * ([playColours]); the rest are the page's text colour, and the heart is red only for a favourite.
  */
 @Composable
 internal fun ArtistButtons(
-    heart: @Composable (Modifier) -> Unit,
+    heart: @Composable () -> Unit,
+    onPlus: () -> Unit,
     onRadio: () -> Unit,
     onShuffle: (() -> Unit)?,
     playing: Boolean,
@@ -640,22 +728,52 @@ internal fun ArtistButtons(
     below: Dp = Space.BelowPlayButton,
 ) {
     val plain = MaterialTheme.colorScheme.onSurface
-    PlayButtonRow(below = below) {
-        heart(Modifier.offset(x = -ICON_INSET))  // spacing: exact (the heart in line with the text above)
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
-            Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
-        }
-        if (onShuffle != null) {
-            IconButton(onClick = onShuffle, modifier = Modifier.testTag("shuffleAll")) {
-                Icon(Icons.Rounded.Shuffle, "Shuffle", tint = plain, modifier = Modifier.size(IconSize.Big))
+    PlayDock(
+        onPlus = onPlus,
+        heart = heart,
+        similar = {
+            IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
+                Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
             }
-        }
-        if (onPlay != null) {
-            Spacer(Modifier.width(Space.Small))
-            WithAccent(playColours?.controls, playColours?.onControls) {
-                BigPlayButton(enabled = true, playing = playing, onPlay = onPlay)
+        },
+        onShuffle = onShuffle,
+        play = onPlay?.let { play ->
+            {
+                WithAccent(playColours?.controls, playColours?.onControls) {
+                    BigPlayButton(enabled = true, playing = playing, onPlay = play)
+                }
             }
+        },
+        below = below,
+    )
+}
+
+/**
+ * How much of the artist's buttons shows, from where their row's top is ([top], null once scrolled off) and where it
+ * rests, under the picture ([restPx]): all of it at rest, less as it goes up into the picture, gone once it has gone up
+ * [DOCK_FADE_SPAN] times its own [height].
+ */
+internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {
+    if (top == null) return 0f
+    if (height <= 0f) return 1f
+    return (1f - (restPx - top) / (height * DOCK_FADE_SPAN)).coerceIn(0f, 1f)
+}
+
+/** [dockFade] for the grid's items as they are: the buttons are its second item, under the picture's room (the first). */
+private fun dockAlpha(seen: List<androidx.compose.foundation.lazy.grid.LazyGridItemInfo>, height: Float): Float {
+    val rest = seen.firstOrNull { it.index == 0 }?.size?.height ?: return 0f
+    return dockFade(seen.firstOrNull { it.index == 1 }?.offset?.y, rest.toFloat(), height)
+}
+
+/** Every touch stops here, before what's inside sees it, and TalkBack skips it: for controls faded out of sight. */
+private fun Modifier.takesNoTaps(): Modifier = this
+    .clearAndSetSemantics { }
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
-}
+
+/** How far, in its own heights, the artist's buttons go up into the picture while fading out. */
+internal const val DOCK_FADE_SPAN = 1.5f
+

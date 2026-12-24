@@ -81,7 +81,7 @@ class TimeCardTest {
         assertEquals(3, buildTimeCard(today, plans) { if (it.kind == TimeListKind.DAY) songs(3) else emptyList() }!!.lists.single().songIds.size)
     }
 
-    /** Each list keeps its top artists, for On this day's pictures (the owner, 27 Nov); without them it keeps none. */
+    /** Each list keeps its top artists, for On this day's pictures; without them it keeps none. */
     @Test fun eachListKeepsItsArtists() = runBlocking {
         val faces = (1..6).map { CardArtist("Artist $it", 10 - it, "ar$it") }
         val card = buildTimeCard(today, plans, artistsOf = { if (it.kind == TimeListKind.DAY) null else faces }) { songs(10) }!!
@@ -89,7 +89,7 @@ class TimeCardTest {
         assertTrue(card.lists.first { it.kind == TimeListKind.DAY.id }.artists.isEmpty())
     }
 
-    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only (the owner, 29 Nov). */
+    /** Which history the card is from, as the Time Machine asks it: Siansa Beats first, else Koito, else the phone. Last.fm is for scrobbling only. */
     @Test fun theCardKnowsItsHistory() {
         assertEquals("beats", cardHistory(beats = true, koito = true))
         assertEquals("koito", cardHistory(beats = false, koito = true))
@@ -113,13 +113,13 @@ class TimeCardTest {
         assertTrue(timeCardStale(card.copy(make = 0), today))
         assertFalse(timeCardStale(card, today))
         assertTrue(timeCardStale(card, today.plusDays(1)))
-        // Made from another history: made again (the owner, 28 Nov), but not when no history is given.
+        // Made from another history: made again, but not when no history is given.
         val fromBeats = card.copy(from = "beats")
         assertFalse(timeCardStale(fromBeats, today, "beats"))
         assertTrue(timeCardStale(fromBeats, today, "phone"))
         assertTrue(timeCardStale(card, today, "beats"))
         assertFalse(timeCardStale(fromBeats, today))
-        // Made again after two hours, so today's plays are counted (the owner, 30 Nov: "different numbers on dev and main").
+        // Made again after two hours, so today's plays are counted.
         val made = card.copy(madeAt = 1_000_000)
         assertFalse(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS - 1))
         assertTrue(timeCardStale(made, today, now = 1_000_000 + CARD_FRESH_MS))
@@ -137,8 +137,8 @@ class TimeCardTest {
         val file = listOf(java.io.File("src/main/java/app/siansa/mix/Insights.kt"), java.io.File("app/src/main/java/app/siansa/mix/Insights.kt")).first { it.isFile }
         val code = file.readText()
         assertFalse("A history lookup among the shown songs alone", Regex("""graph\.library\.songs\(""").containsMatchIn(code))
-        assertFalse("A history index of the shown songs alone", code.contains("graph.library.songTitles()"))
-        assertTrue(code.contains("graph.library.listeningTitles()"))
+        assertFalse("A history matched against the shown songs alone", code.contains("graph.library.songsTitled("))
+        assertTrue(code.contains("graph.library.listeningTitled("))
     }
 
     /** Issue #1788: a card made while other music was shown (your own hidden in Sources) is made again once it changes. */
@@ -157,6 +157,14 @@ class TimeCardTest {
         assertTrue(timeCardStale(card.copy(shown = ""), today, shown = own))
     }
 
+    /** The server has an artist's picture by its id alone: one that isn't in the library has none to ask for. */
+    @Test fun anArtistWhoIsntInTheLibraryHasNoPicture() {
+        assertNull(CardArtist("Low", 40).picture)
+        assertEquals("ar-ar1", CardArtist("Low", 40, "ar1").picture)
+        assertEquals("ar-ar1_5", CardArtist("Low", 40, "ar1", coverArt = "ar-ar1_5").picture)
+        assertEquals("From a card that kept its picture alone", "ar-ar1_5", CardArtist("Low", 40, coverArt = "ar-ar1_5").picture)
+    }
+
     /** Your listening's times (issue #1347): the days back from today each covers, today among them. */
     @Test fun theTimesTheCardCanBeSetTo() {
         assertEquals(listOf("Last 7 days", "Last 30 days", "Last year", "All time"), ListenRange.entries.map { it.label })
@@ -173,13 +181,6 @@ class TimeCardTest {
         assertEquals(ListenRange.MONTH, ListenRange.of("fortnight"))
         assertEquals("in the last 7 days", ListenRange.WEEK.said)
         assertEquals("yet", ListenRange.ALL.said)
-    }
-
-    @Test fun theCardsColours() {
-        assertEquals(listOf("Teal", "Plum", "Ink", "Ember", "Moss", "From its cover"), app.siansa.data.ListenColour.entries.map { it.label })
-        assertEquals(app.siansa.data.ListenColour.PLUM, app.siansa.data.ListenColour.of("plum"))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of(null))
-        assertEquals(app.siansa.data.ListenColour.TEAL, app.siansa.data.ListenColour.of("pink"))
     }
 
     @Test fun genresByTheirShareOfThePlays() {
@@ -258,15 +259,14 @@ class TimeCardTest {
         assertEquals(2025 to 11, timeMachineStart(2030, 3, today))
     }
 
-    /** In Arrange Home it's a row like any other, after More of you, named Your listening; its look is fixed, so its cog has its colour alone. */
-    @Test fun itIsARowOfHomeWithAFixedLook() {
-        assertTrue(HomeSection.TIME_MACHINE.fixed)
+    /** In Arrange Home it's a row like any other, after More of you, named Your listening; it comes as the card made for it. */
+    @Test fun itIsARowOfHomeLikeAnyOther() {
         assertEquals("Your listening", HomeSection.TIME_MACHINE.label)
         assertEquals("time_machine", HomeSection.TIME_MACHINE.id)
-        assertFalse(HomeSection.TIME_MACHINE.lookable)
-        assertEquals(listOf(HomeSection.TIME_MACHINE), HomeSection.entries.filter { it.fixed })
+        assertTrue(HomeSection.TIME_MACHINE.lookable)
+        assertTrue(HomeSection.TIME_MACHINE.ownCard)
         // A saved order from before it existed gets it after More of you.
-        val order = HomeSection.parse("quick,more_of_you,recent").filterNot { it.shown }  // the shown users' rows (issue #1624) left out
+        val order = HomeSection.parse("quick,more_of_you,recent").filterNot { it.shown || it.portal }  // the shown users' rows (issue #1624) and the Portal's left out
         assertEquals(HomeSection.TIME_MACHINE, order[order.indexOf(HomeSection.MORE_OF_YOU) + 1])
     }
 }

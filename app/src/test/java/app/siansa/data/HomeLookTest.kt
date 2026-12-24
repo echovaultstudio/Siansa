@@ -1,6 +1,5 @@
 package app.siansa.data
 
-import app.siansa.ui.homeButtonCaption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,9 +8,9 @@ import org.junit.Test
 /** Home's rows in other looks (issue #655): what's saved, what can change, what the slim card says. */
 class HomeLookTest {
     @Test fun looksSaveAndLoadAsTheyWere() {
-        val looks = mapOf(HomeSection.RECENT to HomeLook.LIST, HomeSection.ADDED to HomeLook.BANNER, HomeSection.TODAY to HomeLook.BUTTON)
+        val looks = mapOf(HomeSection.RECENT to HomeLook.LIST, HomeSection.ADDED to HomeLook.BANNER, HomeSection.TODAY to HomeLook.GRID)
         val saved = HomeLook.format(looks)
-        assertEquals("today:button,recent:list,added:banner", saved)
+        assertEquals("today:grid,recent:list,added:banner", saved)
         assertEquals(looks, HomeLook.parse(saved))
     }
 
@@ -21,26 +20,29 @@ class HomeLookTest {
         assertTrue(HomeLook.parse("").isEmpty())
     }
 
-    @Test fun yourCardsAndNoticesKeepTheirOwnLooks() {
-        assertFalse(HomeSection.CARDS.lookable)
-        // Notices are always a row of chips (issue #784).
-        assertFalse(HomeSection.NOTICES.lookable)
-        // The Time Machine card's look is fixed (issue #1341).
-        assertFalse(HomeSection.TIME_MACHINE.lookable)
-        // On this day's too (the owner, 27 Nov).
-        assertFalse(HomeSection.ON_THIS_DAY.lookable)
-        val fixed = setOf(HomeSection.CARDS, HomeSection.NOTICES, HomeSection.TIME_MACHINE, HomeSection.ON_THIS_DAY)
-        assertTrue(HomeSection.entries.filter { it !in fixed }.all { it.lookable })
+    @Test fun everyRowsLookCanBeChanged() {
+        // Your cards each keep theirs with the card, and the notices are always a row of chips (issue #784).
+        assertEquals(listOf(HomeSection.NOTICES, HomeSection.CARDS), HomeSection.entries.filter { !it.lookable })
         assertTrue(HomeLook.parse("cards:banner").isEmpty())
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
 
-    @Test fun theLooksAreTheCustomCardsLooks() {
-        assertEquals(listOf("Big cards", "Tiles", "Banner", "List", "Play button", "Cover rows", "Shortcut grid", "Carousel", "Cover grid"), HomeLook.entries.map { it.label })
+    /** Nine types, three to a line in the cog, each for a job of its own. */
+    @Test fun aRowCanBeOneOfNineTypes() {
+        assertEquals(listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts"), HomeLook.OFFERED.map { it.label })
+        assertEquals(HomeLook.OFFERED.toSet(), HomeLook.entries.filter { it.kept }.toSet())
+        // Any row can be any of them, and one of your cards too, whatever it holds.
+        for (look in HomeLook.OFFERED) {
+            for (section in HomeSection.entries.filter { it.lookable }) assertEquals("$section $look", look, HomeLook.of(section, look))
+            for (contents in app.siansa.mix.CardContents.entries) {
+                val card = app.siansa.mix.PinnedCard("c1", "Mine", contents = contents, row = app.siansa.mix.CardRow(look))
+                assertEquals("$contents $look", look, card.homeRow.look)
+            }
+        }
     }
 
     @Test fun moreOfYouIsARowOfItsOwnAfterMadeForYou() {
-        // The owner, 17 Nov: Made for you and More of you apart. A saved order from before gets it after Made for you.
+        // Made for you and More of you apart. A saved order from before gets it after Made for you.
         val order = HomeSection.parse("quick,made,radios")
         assertEquals(order.indexOf(HomeSection.MADE_FOR_YOU) + 1, order.indexOf(HomeSection.MORE_OF_YOU))
         assertTrue(HomeSection.MORE_OF_YOU.lookable)
@@ -50,22 +52,14 @@ class HomeLookTest {
             app.siansa.ui.keepUnlisted(listOf(HomeSection.RADIOS, HomeSection.QUICK, HomeSection.MADE_FOR_YOU), before))
     }
 
-    @Test fun siansaBeatsRowsTakeEveryLookTheCarouselBeingTheirOwn() {
-        // #1261 (the owner, 19 Nov: every row gets every option): it was the carousel and Tiles only.
-        listOf(null, HomeLook.BIG, HomeLook.CAROUSEL).forEach { assertEquals("$it", HomeLook.CAROUSEL, app.siansa.ui.beatsLook(it)) }
-        (HomeLook.entries - HomeLook.BIG).forEach { assertEquals("$it", it, app.siansa.ui.beatsLook(it)) }
+    @Test fun siansaBeatsRowsTakeEveryType() {
+        // #1261 (every row gets every option): it was the carousel and Tiles only.
+        for (look in HomeLook.OFFERED) assertEquals("$look", look, HomeLook.of(HomeSection.MADE_FOR_YOU, look, beats = true))
         assertEquals(setOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU), app.siansa.ui.beatsRows(true).keys)
     }
 
-    @Test fun shortcutTilesArePlainAsHomeEveryOtherRowTakesHomesColour() {
-        // #1261: Shortcuts has a colour now; As Home keeps its tiles dark.
-        assertEquals(CardLook.INK, app.siansa.ui.asHomeCardLook(HomeSection.QUICK, CardLook.TEAL))
-        assertEquals(CardLook.PLUM, app.siansa.ui.asHomeCardLook(HomeSection.RECENT, CardLook.PLUM))
-        assertEquals(mapOf(HomeSection.CARDS to CardLook.MOSS, HomeSection.QUICK to CardLook.COVER), CardLook.parse("cards:moss,quick:cover"))
-    }
-
     @Test fun anyRowCanBeACarousel() {
-        // The owner, 17 Nov: every look for every row, the carousel too.
+        // Every look for every row, the carousel too.
         val looks = mapOf(HomeSection.RECENT to HomeLook.CAROUSEL, HomeSection.CAROUSEL to HomeLook.CAROUSEL)
         assertEquals("carousel:carousel,recent:carousel", HomeLook.format(looks))
         assertEquals(looks, HomeLook.parse(HomeLook.format(looks)))
@@ -76,21 +70,8 @@ class HomeLookTest {
         assertEquals("Radio", app.siansa.ui.crateRecordOf(item.copy(subtitle = "Radio")).caption)
     }
 
-    @Test fun theSlimCardSaysWhatATapDoes() {
-        // The card opens; only its ▶ plays (issue #730).
-        assertEquals("Press play, or tap to open", homeButtonCaption(plays = true, playing = false, count = 12))
-        assertEquals("Playing", homeButtonCaption(plays = true, playing = true, count = 12))
-        assertEquals("Tap to open · 12", homeButtonCaption(plays = false, playing = false, count = 12))
-    }
-
-    @Test fun aCustomPlayButtonCardSaysItsSongs() {
-        assertEquals("24 songs", app.siansa.ui.pinnedButtonCaption(playing = false, count = "24 songs"))
-        assertEquals("Playing · 24 songs", app.siansa.ui.pinnedButtonCaption(playing = true, count = "24 songs"))
-        assertEquals("Tap to open", app.siansa.ui.pinnedButtonCaption(playing = false, count = null))
-    }
-
-    /** Cover rows on Home (issue #789): a Home item becomes a row, colours standing in where there's no cover. */
-    @Test fun aHomeItemBecomesACoverRow() {
+    /** A list on Home (issue #789): a Home item becomes a line, colours standing in where there's no cover. */
+    @Test fun aHomeItemBecomesALineOfAList() {
         val album = app.siansa.ui.HomeItem("a", "Romance", "Fontaines D.C.", "cover-1", open = {}, play = {}, meta = "11 songs · 2024")
         val row = app.siansa.ui.coverRowOf(album)
         assertEquals("Fontaines D.C.", row.small)
@@ -107,36 +88,30 @@ class HomeLookTest {
         assertEquals(0.4f, app.siansa.ui.coverRowOf(artist).progress)
     }
 
-    /** The owner, 30 Nov: "remove the as it is option on everything and just have a card type selector". */
     @Test fun everyRowComesAsACardTypeAndThereIsNoAsItIs() {
         assertTrue(HomeLook.entries.none { it.label == "As it is" || it.id == "as_is" })
         // A look saved as "as it is" by an older version is dropped: the row shows the type it comes in.
         assertTrue(HomeLook.parse("added:as_is").isEmpty())
         assertEquals(HomeLook.GRID, HomeLook.default(HomeSection.QUICK))
-        for (s in listOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)) assertEquals("$s", HomeLook.BIG, HomeLook.default(s))
+        // The rows with one thing to play now come as a hero, whoever makes their mixes.
+        for (s in listOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)) for (beats in listOf(false, true)) assertEquals("$s", HomeLook.BANNER, HomeLook.default(s, beats))
         for (s in listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU, HomeSection.REDISCOVER, HomeSection.RADIOS, HomeSection.PLAYLISTS, HomeSection.RECENT,
             HomeSection.ARTIST_RADIOS, HomeSection.ADDED, HomeSection.GENRES, HomeSection.RANDOM)) assertEquals("$s", HomeLook.TILES, HomeLook.default(s))
-        // Siansa Beats' rows come as its carousel.
-        for (s in listOf(HomeSection.CAROUSEL, HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU)) assertEquals("$s", HomeLook.CAROUSEL, HomeLook.default(s, beats = true))
-        assertEquals(HomeLook.BIG, HomeLook.default(HomeSection.BOOKS, beats = true))
+        // On this day comes as Stories, and a row with a card made for it as that card, a layout of its Hero.
+        assertEquals(HomeLook.STORIES, HomeLook.default(HomeSection.ON_THIS_DAY))
+        for (s in HomeSection.entries.filter { it.ownCard }) assertEquals("$s", HomeLook.BANNER to LookVariant.OWN, AppSettings().homeRow(s).let { it.look to it.layout(s) })
+        // Siansa Beats' other rows come as a carousel.
+        for (s in listOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU)) assertEquals("$s", HomeLook.CAROUSEL, HomeLook.default(s, beats = true))
     }
 
-    @Test fun bigCardsOnlyWhereARowHasThem() {
-        for (s in HomeSection.entries.filter { it.lookable }) {
-            val big = s in setOf(HomeSection.TODAY, HomeSection.CAROUSEL, HomeSection.BOOKS, HomeSection.PODCASTS)
-            assertEquals("$s", big, HomeLook.BIG in HomeLook.offered(s))
-            assertEquals("$s", HomeLook.entries - HomeLook.BIG, HomeLook.offered(s) - HomeLook.BIG)
-            // The type a row comes in is always one it offers.
-            for (beats in listOf(false, true)) assertTrue("$s $beats", HomeLook.default(s, beats) in HomeLook.offered(s, beats))
+    @Test fun aRowShowsTheTypeChosenElseTheOneItComesIn() {
+        for (s in HomeSection.entries.filter { it.lookable }) for (beats in listOf(false, true)) {
+            assertTrue("$s $beats", HomeLook.default(s, beats) in HomeLook.OFFERED)
+            assertEquals(HomeLook.default(s, beats), HomeLook.of(s, null, beats))
         }
-        // Siansa Beats' For now has no big cards: one saved from the phone's shows its carousel.
-        assertFalse(HomeLook.BIG in HomeLook.offered(HomeSection.CAROUSEL, beats = true))
-        assertEquals(HomeLook.CAROUSEL, HomeLook.of(HomeSection.CAROUSEL, HomeLook.BIG, beats = true))
-        assertEquals(HomeLook.BIG, HomeLook.of(HomeSection.CAROUSEL, HomeLook.BIG))
-        // A type chosen is shown; one a row can't show isn't.
         assertEquals(HomeLook.LIST, HomeLook.of(HomeSection.RECENT, HomeLook.LIST))
-        assertEquals(HomeLook.TILES, HomeLook.of(HomeSection.RECENT, HomeLook.BIG))
-        assertEquals(HomeLook.TILES, HomeLook.of(HomeSection.RECENT, null))
+        // A type there is no more is the one that does its job.
+        assertEquals(HomeLook.BANNER, HomeLook.of(HomeSection.BOOKS, HomeLook.BIG))
         // Chosen and saved, the row's own type too.
         assertEquals("recent:tiles", HomeLook.format(mapOf(HomeSection.RECENT to HomeLook.TILES)))
     }

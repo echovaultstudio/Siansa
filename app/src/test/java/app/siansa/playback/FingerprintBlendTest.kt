@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Where a DJ blend is laid by Siansa Beats' fingerprints (the owner, 5 Dec): the places that sound most alike meet. */
+/** Where a DJ blend is laid by Siansa Beats' fingerprints: the places that sound most alike meet. */
 class FingerprintBlendTest {
     // 128 BPM both: bars of 1.875 s, 8-bar phrases of 15 s. The old song's phrases start at 180 s, 195 s, … 240 s (its end).
     private val outro = BeatEnd(bpm = 128.0, beatMs = 180_000.0, barMs = 180_000.0, rhythm = 0.9f, steady = 0.9f, phraseMs = 180_000.0, phraseBars = 8)

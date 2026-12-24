@@ -60,6 +60,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -115,6 +116,9 @@ class PlaybackService : MediaLibraryService() {
     // Where the music was on the TV as casting began to end, in case the TV forgets its queue while stopping.
     private var castSaved: CastSpot<MediaItem>? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** What the play history is told, one thing after another: how long a song was heard before that the next one started. */
+    private val inOrder = Dispatchers.IO.limitedParallelism(1)
     private lateinit var graph: AppGraph
     private var events: Events? = null
     private var crossfader: Fader? = null
@@ -143,6 +147,22 @@ class PlaybackService : MediaLibraryService() {
         if (untouchedResumes(dj, djSeenWhilePaused, android.os.SystemClock.elapsedRealtime() - untouchedPausedAt)) graph.settings.pauseUntouched(false)
     }
 
+    private val djElsewhere = DjElsewhere()
+
+    /** A DJ mix plays on a TV or speaker, where its songs don't blend: a short note says so ([DjElsewhere]). */
+    private fun sayDjElsewhere() {
+        val player = session?.player ?: return
+        if (player === phone) return
+        val device = playsOn() ?: Cast.deviceName()
+        djElsewhere.note(device, djPlayback(player))?.let { graph.player.notice(it) }
+    }
+
+    /** The music came back to the phone, paused: a DJ mix started elsewhere needs Untouched playback set aside to blend here. */
+    private fun askForBlends() {
+        if (!djElsewhere.asksOnReturn(djPlayback(phone), graph.settings.current.untouchedNow, phone.mediaItemCount)) return
+        app.siansa.ui.DjNeedsBlends.then(untouched = true) { if (!graph.player.state.value.isPlaying) graph.player.togglePlay() }
+    }
+
     private fun onSoundPathChanged() {
         val switch = soundSwitch ?: return
         val want = graph.settings.current.untouchedNow
@@ -168,7 +188,7 @@ class PlaybackService : MediaLibraryService() {
     })
 
     /**
-     * Whether the change coming up is DJ playback (the owner, 9 Nov): DJ radio, songs Keep playing added in DJ mode,
+     * Whether the change coming up is DJ playback: DJ radio, songs Keep playing added in DJ mode,
      * or a DJ mix of an album or playlist, into or out of. Only then are changes beat-matched; an album or playlist
      * playing on its own never is. Keep playing in DJ mode used to count for every song, its album's too.
      */
@@ -286,6 +306,7 @@ class PlaybackService : MediaLibraryService() {
         // Like, Shuffle and Repeat in the car follow the song and what's set (issue #1042); a like made in the app too.
         showButtons()
         mainScope.launch { graph.favorites.changes.collect { showButtons() } }
+        mainScope.launch { combine(graph.songRadio.seed, app.siansa.mix.AlbumDjMix.playing) { _, _ -> }.collect { sayDjElsewhere() } }
         // A late notification's foreground start, refused in the background, no longer crashes the app (0.52.0-dev).
         setMediaNotificationProvider(
             SafeNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(applicationContext).build()) {
@@ -295,8 +316,8 @@ class PlaybackService : MediaLibraryService() {
         // Android may refuse to start the service in the foreground; the player waits instead of the app crashing (issue #602).
         setListener(object : Listener {
             override fun onForegroundServiceStartNotAllowedException() {
-                // Sound already playing plays on (the owner's music stopped once a resume from the background
-                // skipped the foreground, 10 Nov): pausing it would stop it for sure, playing on only may.
+                // Sound already playing plays on (the music stopped once a resume from the background
+                // skipped the foreground): pausing it would stop it for sure, playing on only may.
                 if (session?.player?.isPlaying == true) {
                     AppLog.w("Player", "Android would not put playback back in the foreground; it plays on, but Android may cut its network while the screen is off (turning off battery optimisation for Siansa helps)",
                         event = "playback.foreground_refused", fields = mapOf("action" to "play_on"))
@@ -814,6 +835,7 @@ class PlaybackService : MediaLibraryService() {
         events?.attach(target)
         session.player = target
         showButtons()
+        if (toCast) sayDjElsewhere() else askForBlends()
     }
 
     private fun spotOf(player: Player): CastSpot<MediaItem> {
@@ -963,11 +985,10 @@ class PlaybackService : MediaLibraryService() {
     /** Saves the queue as it is now ([LastQueue]); an empty queue leaves the last one saved. */
     private fun saveQueue() {
         val player = session?.player ?: return
-        val count = player.mediaItemCount
-        if (count == 0) return
-        val songs = (0 until count).map { player.getMediaItemAt(it).toSong() }
-        val saved = savedQueueOf(songs, player.currentMediaItemIndex, player.currentPosition) ?: return
-        graph.lastQueue.save(saved)
+        // Only the songs that are kept are read in full: a long queue would hold up the app every few seconds (issue #1804).
+        val kept = savedPlacesOf(player.mediaItemCount, player.currentMediaItemIndex) { player.getMediaItemAt(it).mediaId } ?: return
+        val songs = kept.places.map { player.getMediaItemAt(it).toSong() }
+        graph.lastQueue.save(SavedQueue(songs, kept.index, player.currentPosition.coerceAtLeast(0)))
     }
 
     private val saveQueueSoon = Runnable { runCatching { saveQueue() }.onFailure { AppLog.d("Player", "Couldn't save the queue: ${it.message}") } }
@@ -1053,7 +1074,7 @@ class PlaybackService : MediaLibraryService() {
             playingSince?.let { listenedMs += SystemClock.elapsedRealtime() - it }
             playingSince = null
             graph.scrobbler.finished(song, startedAtMs, listenedMs)
-            // Left for another song before it counted: a skip, for Siansa Beats' mixes (the owner, 22 Nov).
+            // Left for another song before it counted: a skip, for Siansa Beats' mixes.
             if (movedOn) graph.scrobbler.skipped(song, startedAtMs, listenedMs)
             // The player has moved on by now: how long it was heard stands in for where it stopped.
             graph.scrobbler.stopped(song, listenedMs)
@@ -1061,11 +1082,11 @@ class PlaybackService : MediaLibraryService() {
             val started = startedAtMs
             val heard = listenedMs
             // Radio and podcasts (issue #353) stay out of your listening history.
-            if (!OutsideMedia.isOutside(song.id)) scope.launch { runCatching { graph.history.finish(song.id, started, heard, song.durationSec) } }
+            if (!OutsideMedia.isOutside(song.id)) scope.launch(inOrder) { runCatching { graph.history.finish(song.id, started, heard, song.durationSec) } }
             current = null
         }
 
-        /** Every change of repeat is in the log, whoever made it: it once came on by itself (the owner, 12 Nov). */
+        /** Every change of repeat is in the log, whoever made it: it once came on by itself. */
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = showButtons()
 
         override fun onRepeatModeChanged(repeatMode: Int) {
@@ -1089,6 +1110,7 @@ class PlaybackService : MediaLibraryService() {
             precachedFor = null
             dropPlayedSongs(player)
             resumeUntouchedAfterDj(player)
+            sayDjElsewhere()
             // A seek to another song is the listener's own doing; a song that ran out, or a queue swapped for another, isn't.
             finishCurrent(movedOn = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && mediaItem != null && mediaItem.mediaId != current?.id)
             val song = mediaItem?.toSong() ?: return
@@ -1111,7 +1133,7 @@ class PlaybackService : MediaLibraryService() {
             resetProgressWatch()
             // Already in the song cache (loaded ahead while the last one played): load the next one now, minutes
             // before it's needed, instead of in the last minute of this one, so a dropped connection has a whole
-            // song to come back in (the owner's DJ radio stopped when the next song had only 45 s to load, 10 Nov).
+            // song to come back in (the DJ radio stopped when the next song had only 45 s to load).
             if (onPhone && player.currentMediaItem?.let(::fullyCached) == true) precacheNext(player)
             // A song that ran straight on from the last (gapless) is playing already: nothing to wait for (issue #813:
             // the timer then ran until the next start, and a seek minutes later logged "started 242386 ms after").
@@ -1134,9 +1156,8 @@ class PlaybackService : MediaLibraryService() {
             }
             fetchProfiles(song)
             graph.scrobbler.nowPlaying(song)
-            scope.launch {
-                runCatching { graph.history.add(PlayEvent(song.id, song.title, song.artist, song.genre, System.currentTimeMillis())) }
-            }
+            val now = System.currentTimeMillis()
+            scope.launch(inOrder) { runCatching { graph.history.add(PlayEvent(song.id, song.title, song.artist, song.genre, now), song.durationSec) } }
         }
 
         /** A radio stream's own title for what it's playing (ICY "StreamTitle"), shown under the station (issue #353). */
@@ -1174,7 +1195,7 @@ class PlaybackService : MediaLibraryService() {
         private var runPreviousSource = Levelling.Source.NONE
 
         /**
-         * What's around [song] in [player]'s queue, for Smart levelling (the owner, 26 Nov): [before] the song played
+         * What's around [song] in [player]'s queue, for Smart levelling: [before] the song played
          * before it at [beforeVolume], the next song in the queue, and whether the queue is one album (and that album's
          * loudness from its measured songs).
          */

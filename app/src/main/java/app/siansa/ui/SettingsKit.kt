@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,7 +38,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /*
- * The settings pages' controls (the owner, 6 Dec: "defined selectors that remain global"). Every settings page is built
+ * The settings pages' controls. Every settings page is built
  * from these and nothing else, so a kind of choice looks the same wherever it is:
  *
  *  1. SwitchRow        on or off (VibesScreens.kt)
@@ -112,7 +112,7 @@ internal fun SettingValue(text: String, modifier: Modifier = Modifier, maxLines:
 internal fun settingsTag(title: String): String = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
 /**
- * A group of settings on a page (the owner, 6 Dec; folding sections before, issues #776 and #780): its heading in the
+ * A group of settings on a page (folding sections before, issues #776 and #780): its heading in the
  * accent colour, and its settings in one card, always open. A search result that asks for it ([SettingsFocus]) finds
  * it lit for a moment.
  */
@@ -128,7 +128,7 @@ internal fun SettingsGroup(
     val asked = remember(tag) { SettingsFocus.take(tag) }
     var lit by remember { mutableStateOf(asked) }
     val glow by androidx.compose.animation.core.animateFloatAsState(
-        if (lit) 1f else 0f, label = "lit", animationSpec = androidx.compose.animation.core.tween(if (lit) 0 else LIT_FADE_MS),
+        if (lit) 1f else 0f, label = "lit", animationSpec = if (lit) Motion.held() else Motion.fade(Motion.HIGHLIGHT),
     )
     val bring = remember { BringIntoViewRequester() }
     LaunchedEffect(asked) {
@@ -153,7 +153,7 @@ internal fun SettingsGroup(
         }
         SettingsCard(
             tag = "section-$tag-body",
-            modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), MaterialTheme.shapes.large) else Modifier,
+            modifier = if (glow > 0f) Modifier.border(LIT_BORDER, MaterialTheme.colorScheme.primary.copy(alpha = glow), glassCardShape) else Modifier,
             content = content,
         )
     }
@@ -161,7 +161,6 @@ internal fun SettingsGroup(
 
 private val LIT_BORDER = 2.dp  // spacing: exact
 private const val LIT_HOLD_MS = 600L
-private const val LIT_FADE_MS = 1500
 
 /**
  * An amount on a slider: its name, its value in words at the right ([label]: "250 ms", "Off", "Slim"), what it does
@@ -204,7 +203,7 @@ internal fun SliderRow(
     }
 }
 
-private const val SLIDER_MOST_TICKS = 10
+internal const val SLIDER_MOST_TICKS = 10
 
 /** Whether [names] go side by side on one line of a phone as [PickOne]'s bar: a few, short. */
 internal fun fitsOnABar(names: List<String>): Boolean = names.size in 2..PICK_BAR_MOST && names.sumOf { it.length } <= PICK_BAR_LETTERS
@@ -235,7 +234,7 @@ internal fun <T> PickOne(
             if (name != null) SettingName(name)
             if (hint != null) Hint(hint)
             Row(Modifier.tvFocusGroup().horizontalScroll(rememberScrollState()).testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                choices.forEach { c -> FilterChip(selected = value == c, onClick = { if (c != value) onPick(c) }, label = { Text(label(c)) }, modifier = Modifier.testTag("$tag-${optionTag(c)}")) }
+                choices.forEach { c -> SiansaChip(selected = value == c, onClick = { if (c != value) onPick(c) }, label = { Text(label(c)) }, modifier = Modifier.testTag("$tag-${optionTag(c)}")) }
             }
         }
         return
@@ -254,45 +253,74 @@ internal fun <T> PickOne(
 }
 
 /**
- * The one bar to pick from, the same on every page and sheet (the owner, 7 Dec: "make sure the selector boxes have the
- * same design everywhere. In cards they look different and are off set"): every choice in view, the picked one
- * filled, on the darkest surface with a hairline round it. Every choice is as tall as the tallest, so a name on two
- * lines never leaves the picked one shorter than its neighbours. [cellTag] tags each choice; the bar's own tag comes
+ * The one bar to pick from, the same on every page and sheet: every choice in view, the picked one
+ * filled, on the darkest surface with a hairline round it, both fully round as every pill is. Every choice is as tall as the tallest, so a name on two
+ * lines never leaves the picked one shorter than its neighbours, and a bar with long names is simply taller. A name
+ * that wraps breaks into lines of even length ([PickWords]). A press shows nothing of its own on a choice: the pill
+ * gliding there is the answer, in one colour from edge to edge. [cellTag] tags each choice; the bar's own tag comes
  * in [modifier], first, so it names the whole bar.
  */
 @Composable
 internal fun <T> PickBar(value: T, choices: List<T>, label: (T) -> String, cellTag: (T) -> String, modifier: Modifier = Modifier, onPick: (T) -> Unit) {
-    val shape = MaterialTheme.shapes.medium
     // The chosen pill glides to a new choice, front edge first (Motion.kt).
     val glide = rememberPillGlide(choices.indexOf(value))
     Row(
-        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, shape).padding(Space.Tight)
-            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary, corner = Corner.Piece)
+        modifier.fillMaxWidth().clip(Corner.Round).background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(PICK_BORDER, MaterialTheme.colorScheme.outlineVariant, Corner.Round).padding(Space.Tight)
+            .drawPill(glide, choices.size, Space.Tight, MaterialTheme.colorScheme.primary)
             .height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
         choices.forEach { c ->
             val on = c == value
             val words by androidx.compose.animation.animateColorAsState(
-                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pickWords",
+                if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.fast(), label = "pickWords",
             )
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
-                    .selectable(selected = on, role = Role.RadioButton) { if (!on) onPick(c) }
-                    .padding(horizontal = Space.Tight)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = PICK_HEIGHT)
+                    // Not cut to the pill's shape: nothing shows on a press, and a long name keeps its corners' letters.
+                    .selectable(selected = on, interactionSource = null, indication = null, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .focusRing(Corner.Round)
+                    .padding(horizontal = Space.Tight, vertical = Space.Tight)
                     .testTag(cellTag(c)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    label(c), style = TextStyles.Detail.medium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = words,
-                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                PickWords(label(c), words, if (on) FontWeight.Bold else FontWeight.Medium)
             }
         }
     }
 }
+
+/**
+ * The mark of a row in a list to pick one from: a ring, filled in the middle on the picked row. Every such list uses
+ * it (never Material's radio button: `ControlsPolicyTest`); the row itself is what's pressed. [roomy]: in a tap
+ * area's room, where the mark stood in a radio button's place.
+ */
+@Composable
+internal fun PickMark(on: Boolean, modifier: Modifier = Modifier, roomy: Boolean = false) {
+    Box(if (roomy) modifier.size(IconSize.TapArea) else modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+    }
+}
+
+/**
+ * A choice's name on a choice bar: in the middle, and when it takes two lines, broken so the lines are of even length
+ * (never one long line and a word left over). The bar grows to fit it.
+ */
+@Composable
+internal fun PickWords(text: String, colour: Color, weight: FontWeight) {
+    Text(
+        text,
+        style = TextStyles.Detail.medium.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading, hyphens = androidx.compose.ui.text.style.Hyphens.None),
+        fontWeight = weight, color = colour, textAlign = TextAlign.Center, maxLines = PICK_LINES, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** How many lines a choice's name may take. */
+private const val PICK_LINES = 3
 
 /** [PickOne] as a row saying what's picked; tapped, the choices come up from the bottom, the picked one marked. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -331,10 +359,7 @@ private fun <T> PickFromList(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
                         ) {
-                            Box(
-                                Modifier.size(PICK_RING).border(PICK_BORDER * 2, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) { if (on) Box(Modifier.size(PICK_RING / 2).background(MaterialTheme.colorScheme.primary, CircleShape)) }
+                            PickMark(on)
                             Text(label(c), style = TextStyles.Body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                         }
                     }
@@ -376,7 +401,7 @@ internal fun <T> PickSeveral(
         FlowRow(Modifier.tvFocusGroup().testTag(tag), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             choices.forEach { c ->
                 val picked = c in on
-                FilterChip(
+                SiansaChip(
                     selected = picked,
                     onClick = { onToggle(c, !picked) },
                     label = { Text(label(c)) },
@@ -484,3 +509,33 @@ private const val VALUE_BESIDE_MOST = 18
 
 /** The gap between a settings page's groups. */
 internal val SETTINGS_GROUP_GAP = Space.Section
+
+/** One action of a [MoreMenu]: its words, icon and test tag; [danger] for Remove and the like (in [RemoveRed]). */
+internal class MenuAction(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val tag: String,
+    val danger: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/** A ⋮ button with a card's or row's own actions, the same everywhere in Settings (a server's Remove). */
+@Composable
+internal fun MoreMenu(description: String, tag: String, actions: List<MenuAction>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.focusRing().testTag(tag)) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert, description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.forEach { action ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(action.label, color = if (action.danger) RemoveRed else MaterialTheme.colorScheme.onSurface) },
+                    leadingIcon = { Icon(action.icon, null, tint = if (action.danger) RemoveRed else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = { open = false; action.onClick() },
+                    modifier = Modifier.testTag(action.tag),
+                )
+            }
+        }
+    }
+}

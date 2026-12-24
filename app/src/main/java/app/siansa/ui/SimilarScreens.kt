@@ -40,9 +40,9 @@ fun SimilarSongsScreen(nav: NavController, songId: String) {
     val song = seed.valueOrNull()
     CollectionPage(
         nav = nav,
-        title = song?.let { "Like ${it.title}" } ?: "Similar songs",
+        title = pageTitle(song?.let { "Like ${it.title}" }, seed, "Similar songs"),
         color = rememberCoverColor(song?.cover),
-        // Play in the cover's colour with Dynamic colours, as an album's (the owner, 10 Nov: every Play follows it).
+        // Play in the cover's colour with Dynamic colours, as an album's (every Play follows it).
         coverId = song?.cover,
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message ?: (seed as? Load.Err)?.message,
@@ -69,7 +69,7 @@ fun SimilarAlbumsScreen(nav: NavController, songId: String) {
     val seed by loadState("similar-seed-$songId") { songFor(graph, songId) }
     val albums by loadState("similar-albums-$songId") { graph.similar.albums(songId) }
     val album = seed.valueOrNull()?.album?.ifBlank { null }
-    Screen(title = album?.let { "Albums like $it" } ?: "Similar albums", nav = nav) { padding ->
+    Screen(title = pageTitle(album?.let { "Albums like $it" }, seed, "Similar albums"), nav = nav) { padding ->
         LoadBox(albums, Modifier.padding(padding)) { found ->
             Box {
                 if (found.isEmpty()) {

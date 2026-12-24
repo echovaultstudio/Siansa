@@ -1,21 +1,49 @@
-name: Idea
+name: Feature request
 description: Something you'd like Siansa to do
-labels: ["idea"]
+labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        One idea per request, in plain words. It helps most to hear what you're trying to do, not only the button you'd add.
   - type: textarea
     id: idea
     attributes:
       label: What would you like?
-      description: One idea per issue, in plain words.
+      description: What should Siansa do, and where would you find it?
     validations:
       required: true
   - type: textarea
     id: why
     attributes:
       label: Why would it help you?
-      description: What are you trying to do when you miss it?
+      description: What are you doing when you miss it? What do you do instead today?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Siansa?
+      multiple: true
+      options:
+        - Player
+        - Home and mixes
+        - Library and search
+        - Playlists
+        - Downloads and offline
+        - Audiobooks and podcasts
+        - In the car (Android Auto)
+        - Siansa TV or casting
+        - Settings and themes
+        - Siansa Beats in the app
+        - Something else
   - type: dropdown
     id: server
     attributes:
-      label: Your server
-      options: ["Navidrome", "Emby", "Other (OpenSubsonic)"]
+      label: Your music server
+      options: ["Navidrome", "Emby", "Jellyfin", "Another OpenSubsonic server"]
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Another app that does it well, a sketch or screenshot, or what it must not change.

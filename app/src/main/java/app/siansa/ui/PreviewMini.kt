@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -52,7 +51,7 @@ import app.siansa.playback.PreviewPlayer
 import coil3.compose.AsyncImage
 
 /**
- * The mini player's place at the foot of the screen, holding one player at a time (the owner, 9 Dec: a preview stacked
+ * The mini player's place at the foot of the screen, holding one player at a time (a preview stacked
  * over the mini player, with a gap that grew as the bar folded): what's in it changes with a short slide and fade, and
  * it grows or shrinks to fit. [content] draws [slot]; nothing for [MiniSlot.NONE].
  */
@@ -62,17 +61,16 @@ internal fun MiniSlotBox(slot: MiniSlot, modifier: Modifier = Modifier, content:
         slot,
         modifier,
         transitionSpec = {
-            (fadeIn(tween(MINI_SWAP_MS)) + slideInVertically(tween(MINI_SWAP_MS)) { it / 2 }) togetherWith
-                (fadeOut(tween(MINI_SWAP_MS)) + slideOutVertically(tween(MINI_SWAP_MS)) { it / 2 }) using
-                SizeTransform(clip = false) { _, _ -> tween(MINI_SWAP_MS) }
+            (fadeIn(Motion.medium()) + slideInVertically(Motion.medium()) { it / 2 }) togetherWith
+                (fadeOut(Motion.medium()) + slideOutVertically(Motion.medium()) { it / 2 }) using
+                SizeTransform(clip = false) { _, _ -> Motion.medium() }
         },
         label = "miniSlot",
     ) { shown -> if (shown != MiniSlot.NONE) content(shown) }
 }
 
 /**
- * A Deezer preview in the mini player's place, instead of the song (the owner, 9 Dec: "show the preview in the actual
- * mini player with a light accent colour"): its picture, what it is, how far it's got, and Stop. Never both: the song
+ * A Deezer preview in the mini player's place, instead of the song: its picture, what it is, how far it's got, and Stop. Never both: the song
  * waits, paused, and comes back when the preview ends.
  */
 @Composable
@@ -164,5 +162,4 @@ private fun PreviewProgress(playing: PreviewPlayer.Playing, at: Float?, edge: Dp
 internal fun previewDone(now: Long, startedAt: Long, lengthMs: Int): Float =
     if (lengthMs <= 0) 0f else ((now - startedAt).toFloat() / lengthMs).coerceIn(0f, 1f)
 
-private const val MINI_SWAP_MS = 220
 private const val PREVIEW_TINT = 0.28f

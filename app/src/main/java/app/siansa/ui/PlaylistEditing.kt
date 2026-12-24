@@ -369,6 +369,7 @@ private fun NameDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { name?.let { onConfirm(it, onPhone) } }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    shape = FieldShape.Line,
                 )
                 if (askWhere) {
                     Spacer(Modifier.height(Space.Medium))
@@ -393,7 +394,7 @@ private fun WhereOption(label: String, detail: String, selected: Boolean, enable
             .alpha(if (enabled) 1f else 0.45f).padding(vertical = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
+        PickMark(selected)
         Spacer(Modifier.width(Space.Small))
         Column {
             Text(label, style = TextStyles.Body)

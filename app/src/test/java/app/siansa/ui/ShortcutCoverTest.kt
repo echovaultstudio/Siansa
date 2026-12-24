@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Home's shortcut to a radio shows the radio's own cover, in its colours, not one of its songs' (the owner, 10 Nov). */
+/** Home's shortcut to a radio shows the radio's own cover, in its colours, not one of its songs'. */
 class ShortcutCoverTest {
     @Test fun aGenreRadioHasItsPagesColours() {
         assertEquals(genreColors("Halftime"), generatedCoverColors("radio/genre/Halftime"))

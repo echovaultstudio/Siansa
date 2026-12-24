@@ -119,8 +119,7 @@ class AudioEngine(context: Context) {
         while (running) {
             if (!core.active) {
                 // Nothing to play. What the output still holds is played out first, with silence written after it:
-                // paused at once, it kept its last moments and played them when the next song started (the owner,
-                // 24 Nov: "the song leak or glitch into next song when changing tracks"), a skip's old song in front
+                // paused at once, it kept its last moments and played them when the next song started, a skip's old song in front
                 // of the new one. The limiter's held-back frames go out with it.
                 val held = track
                 if (held == null || !trackPlaying || !playsOut(idleFrames, held.bufferSizeInFrames, core.latencyFrames, outRate)) {
@@ -289,8 +288,7 @@ class AudioEngine(context: Context) {
 
     /**
      * The rate Android's own mixer runs at, and the rates the device the sound goes to takes, next to ours: shows
-     * whether our output is converted again after us (on Bluetooth, likely). Kept for sound-quality reports (the owner,
-     * 20 Nov; first asked in siansa-dev #73).
+     * whether our output is converted again after us (on Bluetooth, likely). Kept for sound-quality reports (first asked in siansa-dev #73).
      */
     private fun logSystemRates(device: android.media.AudioDeviceInfo?) {
         runCatching {

@@ -35,6 +35,8 @@ While Untouched playback is on:
   DJ mix, Untouched playback is on again by itself, from that song. Say **Not now** and nothing changes.
   The DJ mix bar in now playing is drawn fainter meanwhile, and **Start a mix** says "Pauses Untouched playback for
   the mix" under DJ. Keep playing in DJ mode, which adds songs by itself, doesn't ask: its songs play without blends.
+  Nor does a DJ mix you start while music plays on a TV or speaker, where nothing is blended: that one asks when it
+  comes back to the phone.
 - **The equaliser is off**, since it changes the sound.
 - **Levelling still works**: it only turns the volume of a song up or down.
 - Set **Streaming quality** to **Original** to get the file itself: Opus is a conversion made by your server.
@@ -59,8 +61,11 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 
 ## Downloads
 
-**Settings › Storage › Downloads** (or **Download** in an album's ⊕, or the download button on a playlist): music you download stays on the phone
-and plays without a connection. It isn't part of the song cache and is never removed by itself.
+**Settings › Storage › Downloads** (or **Download** in the **+** of an artist, album, playlist or mix): music you download stays on the phone
+and plays without a connection. It isn't part of the song cache and is never removed by itself. Each song's lyrics are
+saved with it, and so is what Siansa Beats (or the Siansa plugin) knows of its sound, so lyrics, levelling and smooth
+blends work offline too. Songs downloaded before get theirs in the background. To leave the lyrics out, switch off
+**Save lyrics with downloads** under **Settings › Storage › [Database](settings.md#database)**.
 
 - **Download on Wi-Fi only** (on by default).
 - **Download quality**: the original file, or Opus to save space.
@@ -314,6 +319,10 @@ fades and get their beats when the plugin measures them again: see the **Beat gr
 Crossfades only happen on this phone: on a TV or speaker, songs play back to back. They're not used with Repeat
 one, or while the sleep timer lets a song finish.
 
+That goes for a DJ mix too: a TV or speaker plays each song by itself, so the mix's songs come in their order, without
+blends. **Start a mix** says "No blends on" and the device's name under DJ then, and a short note says so when a DJ mix
+starts or moves there, once for each device until Siansa is closed. On the phone the mix blends, over Bluetooth too.
+
 ## Equaliser
 
 **Settings › Playback › Equaliser**: ten bands, presets, and a pre-amp. Songs stay as loud as with the equaliser
@@ -377,7 +386,7 @@ on. With Android's animations off they stand still.
 
 Hold a song in any list (the phone buzzes), or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
 **Add to playlist**, **Start a mix**, **Song path** and **Similar songs** and **Similar albums** (with Siansa Beats),
-its download, and the way to its album, artist and details. It looks like an album's **⊕** card. The queue and your
+its download, and the way to its album, artist and details. It looks like an album's **+** card. The queue and your
 playlists add their own lines to it, such as **Remove from queue**.
 
 Pull up from now playing, or tap the queue button, for the queue. Tapping a song in an album, a playlist or any list
@@ -392,14 +401,24 @@ and **Play next** too, and **Remove songs up to here**,
 which clears every song before that one so it comes next (if one of them was playing, that song starts). **Save
 queue as playlist** (the filled circle) keeps the whole queue.
 
-Scroll down in now playing for **About the artist** and **About this song**. The whole page scrolls as one, in the
-colours of the cover, and the cards take a deep shade of the cover's colour too (a dark grey for a black-and-white
-cover). Scroll back up for the controls. A small slip of the thumb doesn't leave the cards
-peeking in: now playing glides back unless you swipe up or scroll a quarter of the way down.
+Now playing has a second page, in the cover's place. **Drag left on the song's name** and the cover slides out as
+the page slides in, following your finger: the artist (picture, what of them is in your library, the start of the
+biography, **Open artist**), a thin line, then the song (your rating, how it's playing, and what the server knows of
+the file). It sits on the player's own background, with no boxes, and scrolls when there's more than fits. The name,
+the seek bar and the buttons don't move. Drag right on the name or on the page, or press Back, for the cover again;
+**About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
+corners follow **Corners** in the Design lab.
+
+**Swipe up** on now playing and the queue comes up under your finger, as its button brings it; a short swipe is
+enough, it carries on up when you let go. Swipe the queue down to close it. On the second page a swipe up on the page
+itself scrolls it, and a pull down there moves now playing slowly, so it takes a long pull to close it from that page.
+
+**Press and hold the cover** for the song's menu, the same one as ⋮. Wherever you press and hold in Siansa, a short buzz
+tells you it took (when your phone's touch feedback is on).
 
 ## How the song is playing
 
-**About this song**, in the lower part of now playing, shows **File → Playing**: the file as it is on your server (its
+**About this song**, on now playing's second page, shows **File → Playing**: the file as it is on your server (its
 format and bit rate) and, beside it, what is really playing and where it comes from:
 
 - **Same as the file**, streamed as it is (on Wi-Fi or mobile data), from the song cache, or from its download.
@@ -423,9 +442,9 @@ Player › About this song**.
 ## Star ratings
 
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
-tap the rating again to take it off. The stars show in **About this song**, in the lower part of now playing, and
+tap the rating again to take it off. The stars show in **About this song**, on now playing's second page, and
 under the title as well if you switch that on. A song's card (hold it, or tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
-Albums can be rated as well, from the **⊕** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
+Albums can be rated as well, from the **+** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 
 Ratings are kept on your server with `setRating`, so other apps see them, and Siansa shows what the server has (a copy
 on the phone shows at once and offline). A rating needs the connection: if the server can't be reached, the stars go
@@ -435,10 +454,12 @@ keep ratings; Emby and Jellyfin have no five-star rating, so stars aren't offere
 ## Lyrics
 
 Lyrics come from your server (Navidrome's lyrics, or the lyrics file or tags it reads). Synced lyrics light up line
-by line, and word by word when your server sends word timings (Navidrome 0.63 or newer).
+by line, and word by word when your server sends word timings (Navidrome 0.63 or newer). A downloaded song's lyrics are
+on the phone with it.
 
-Open them with the speech bubble bottom left in now playing. While they're open, the same button, lit, sits in the
-same corner: tap it to close the lyrics again.
+Open them with the speech bubble bottom left in now playing. The lines take the cover's place; the song's name, the
+seek bar and the buttons stay where they are. Tap a line to jump to it. To bring the cover back, tap the same button
+(lit while the lyrics show), press Back, or pull the lines down.
 
 ## Sleep timer and Wind down
 
@@ -471,6 +492,11 @@ finish the song it has (and the next one, if it was handed that ahead) before it
 that support it go straight on to the next song. Devices that don't get the next song when the current one ends,
 with a short gap. How well a device does this is up to the device: some speakers (the JBL Bar 800, for example)
 pause for a few seconds between songs whichever way they get them.
+
+**Jumping in a song on DLNA.** A song your server converts starts again from the place you pick, which takes a TV or
+speaker a second or two. In an original file, or an MP3, it goes there by itself, and some need a few seconds for that
+(the JBL Bar 800 about three). The seek bar waits at the new place until the music is there. A device that can't play a
+song from part-way in gets the whole song and is asked to jump in it.
 
 **The TV screen.** Casting to a Chromecast or Google TV shows Siansa on the TV: a Siansa screen while it connects
 (also when you pick the TV before playing anything: it then says "Connected. Pick a song on your phone.", and the

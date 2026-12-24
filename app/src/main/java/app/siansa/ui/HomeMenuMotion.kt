@@ -1,15 +1,11 @@
 package app.siansa.ui
 
 /*
- * How Home's menu comes into the top row (the owner, 12 and 13 Nov): the numbers behind [HomeMenuBar]'s motion, kept apart
+ * How Home's menu comes into the top row: the numbers behind [HomeMenuBar]'s motion, kept apart
  * from the drawing so they can be checked on their own.
  */
 
-/** The menu's spring (the owner, 12 Nov): softer than the DJ bar's, about 0.4 s, with a touch of give at the end. */
-internal const val MENU_SPRING_DAMPING = 0.82f
-internal const val MENU_SPRING_STIFFNESS = 320f
-
-/** How far each notice chip shrinks towards its left end as the menu opens (the owner, 13 Nov), before it's gone. */
+/** How far each notice chip shrinks towards its left end as the menu opens, before it's gone. */
 private const val CHIP_SHRINK = 0.4f
 
 /** How the places come in: each a little after the one before, over this much of the opening. */

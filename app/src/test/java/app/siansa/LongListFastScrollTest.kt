@@ -2,7 +2,8 @@ package app.siansa
 
 import app.siansa.data.ListSort
 import app.siansa.data.Song
-import app.siansa.data.SongDates
+import app.siansa.data.SongFacts
+import app.siansa.data.isoMillis
 import app.siansa.ui.AlphabetIndex
 import app.siansa.ui.FastScroll
 import app.siansa.ui.HANDLE_LINGER_MS
@@ -32,11 +33,11 @@ class LongListFastScrollTest {
     @Test fun theLabelFollowsTheSortShown() {
         assertEquals("E", FastScroll.songLabel(ListSort.TITLE, song, null, null, now, zone))
         assertEquals("S", FastScroll.songLabel(ListSort.ARTIST, song, null, null, now, zone))
-        assertEquals("Mar 2025", FastScroll.songLabel(ListSort.ADDED, song, SongDates(created = "2025-03-14T10:00:00Z"), null, now, zone))
+        assertEquals("Mar 2025", FastScroll.songLabel(ListSort.ADDED, song, SongFacts(addedAt = isoMillis("2025-03-14T10:00:00Z")!!), null, now, zone))
         assertEquals("No date", FastScroll.songLabel(ListSort.ADDED, song, null, null, now, zone))
         // Last played: the later of the server's date and this phone's.
         val heard = ZonedDateTime.of(2026, 10, 2, 9, 0, 0, 0, zone).toInstant().toEpochMilli()
-        assertEquals("This month", FastScroll.songLabel(ListSort.PLAYED, song, SongDates(played = "2024-01-01T00:00:00Z"), heard, now, zone))
+        assertEquals("This month", FastScroll.songLabel(ListSort.PLAYED, song, SongFacts(playedAt = isoMillis("2024-01-01T00:00:00Z")!!), heard, now, zone))
         assertEquals("Not played", FastScroll.songLabel(ListSort.PLAYED, song, null, null, now, zone))
         // The list's own order is labelled by the page.
         assertNull(FastScroll.songLabel(ListSort.DEFAULT, song, null, null, now, zone))
@@ -80,7 +81,7 @@ class LongListFastScrollTest {
         // Issue #1775: each page whose list is music (songs, albums, artists, books, stations) puts the handle on it.
         val ui = listOf(java.io.File("src/main/java/app/siansa/ui"), java.io.File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
         val pages = listOf(
-            "ArtistScreen.kt", "SearchScreen.kt", "PlayerScreen.kt", "DownloadsScreens.kt", "ReportScreen.kt",
+            "ArtistScreen.kt", "SearchScreen.kt", "PlayerQueue.kt", "DownloadsScreens.kt", "ReportScreen.kt",
             "TimeMachineScreen.kt", "TimeListScreen.kt", "StationsScreens.kt", "BooksScreens.kt", "FingerprintScreen.kt",
             "DscvrScreen.kt", "ArtistDiscovery.kt", "SongPathScreens.kt",
         )

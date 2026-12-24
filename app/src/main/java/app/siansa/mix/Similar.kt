@@ -135,7 +135,7 @@ class Similar(private val graph: AppGraph) {
     /**
      * The plugin's answer to [query]: from Siansa Beats once it has the songs' sound, else from AudioMuse-AI itself
      * (a Siansa Beats without the sound only passes the question on to AudioMuse-AI), each asked when the other
-     * isn't set up or can't answer ([askOrder]; the owner, 11 Nov).
+     * isn't set up or can't answer ([askOrder]).
      */
     private suspend fun ask(query: String): JsonObject {
         val settings = graph.settings.current

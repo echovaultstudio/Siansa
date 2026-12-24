@@ -3,10 +3,7 @@ package app.siansa.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,15 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
@@ -37,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,12 +61,20 @@ internal class CoverRowAction(
     val row: CoverRow,
     val playing: Boolean,
     val open: () -> Unit,
-    val play: () -> Unit,
+    /** Null for something that only opens (a radio already plays when it's opened). */
+    val play: (() -> Unit)?,
+    /** What holding it offers, where it has nothing else to do ([hold]). */
     val menu: List<Pair<String, () -> Unit>>,
+    val hold: (() -> Unit)? = null,
+    /** The cover its picture is of, and a mix's songs: what a list's pane takes its colour from. */
+    val seen: String? = row.cover,
+    val songIds: List<String> = emptyList(),
+    /** Its picture, where it isn't [CoverRow.cover]: a mix's, in its row's Pictures. */
+    val art: (@Composable (Modifier) -> Unit)? = null,
 )
 
 /**
- * The rows a card shows as Cover rows (issue #782): its albums, its songs, or its books and episodes (Keep listening:
+ * The lines a card shows as a list (issue #782): its albums, its songs, or its books and episodes (Keep listening:
  * the most recently listened first). [progress] is Audiobookshelf's, by book.
  */
 internal fun coverRowsOf(card: PinnedCard, content: CardContent, progress: Map<String, BookProgress>): List<CoverRow> = when {
@@ -105,9 +102,18 @@ internal fun episodeProgressOf(content: CardContent, progress: Map<String, BookP
 internal fun isEpisodePlaying(playerBookId: String?, playerEpisodeId: String?, podcastId: String, episodeId: String): Boolean =
     playerBookId == podcastId && playerEpisodeId == episodeId
 
+/** A line of a card as a thing any card type can draw: a book or an episode with how far along it is, and ▶ to carry on. */
+internal fun itemOf(line: CoverRowAction): HomeItem {
+    val row = line.row
+    return HomeItem(
+        row.key, row.title, row.small, row.cover, row.colors?.let { Color(it.first) to Color(it.second) } ?: tileColors(row.title), row.round,
+        open = line.open, play = line.play, meta = row.meta, progress = row.progress, playing = line.playing, hold = line.hold,
+    )
+}
+
 /** What each row of a card does, with the player's state for the one playing. */
 @Composable
-private fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent): List<CoverRowAction> {
+internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent): List<CoverRowAction> {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -140,7 +146,8 @@ private fun rememberCoverRowActions(nav: NavController, card: PinnedCard, conten
             song != null -> CoverRowAction(
                 row,
                 playing = player.isPlaying && player.current?.id == song.id,
-                open = { song.albumId?.let { nav.navigate("album/$it") } ?: playSongs(graph, content.songs, song) },
+                // A song in a list plays when it's tapped, as in every list of songs; its album is held for.
+                open = { playSongs(graph, content.songs, song) },
                 play = { if (player.current?.id == song.id) graph.player.togglePlay() else playSongs(graph, content.songs, song) },
                 menu = listOfNotNull(
                     "Play next" to { graph.player.playNext(song) },
@@ -179,61 +186,12 @@ private fun playSongs(graph: app.siansa.AppGraph, songs: List<Song>, song: Song)
 }
 
 /**
- * A custom card in the Cover rows look on Home (issue #782): its title (which opens its page) over columns of
- * three rows, the next column peeking in at the right. Each row: the cover (tap to play or carry on; ⏸ over it while
- * it plays, progress along its bottom), who it's by, what it is and how long, and ⋮ for more.
+ * A custom card as a list on Home (issue #782): its title, which opens its page, over panes of lines ([ListShelf]), each
+ * with who it's by and how long, how far along its cover, and ▶ to play it or carry on. Held, a line has more.
  */
 @Composable
-internal fun CoverRowsCard(nav: NavController, card: PinnedCard, content: CardContent, open: () -> Unit) {
-    val actions = rememberCoverRowActions(nav, card, content).take(CoverRows.ON_HOME)
-    CoverRowsShelf(card.title, actions, open)
-}
-
-/** The shelf itself, apart from the player and the server, so pictures and spacing tests can draw it. */
-@Composable
-internal fun CoverRowsShelf(title: String, actions: List<CoverRowAction>, open: () -> Unit) {
-    val columns = actions.chunked(CoverRows.PER_COLUMN)
-    // As a list's: the title as far from the first cover as every row's, and no room added under the last (the owner,
-    // 30 Nov). With page dots under it, they end the shelf: their room below is theirs, the same as above them
-    // (issue #782; 1.8.5 took it away, and the dots sat against what followed).
-    Column(Modifier.overhang(if (columns.size > 1) 0.dp else Space.Small).testTag("coverRows")) {
-        if (!LocalSectionTitleShown.current) HiddenTitleGap() else Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = open)
-                .padding(start = Space.Page, end = Space.Page, top = LocalSectionGap.current, bottom = Space.Tight),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // No arrow beside the title, as Home's other titles (issue #268); a tap still opens the card's page.
-            Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        }
-        val list = rememberLazyListState()
-        // The column most in view: the last one can never be first on screen, as it can't scroll past its edge.
-        val current by remember(list) {
-            derivedStateOf {
-                val info = list.layoutInfo
-                CoverRows.columnInView(info.visibleItemsInfo.map { it.index to (it.offset to it.size) }, info.viewportStartOffset, info.viewportEndOffset)
-            }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // One column fills the page but for the next one's edge, so it's plain there are more.
-            val columnWidth = if (columns.size > 1) maxWidth - COLUMN_PEEK else maxWidth - Space.Page * 2
-            LazyRow(
-                Modifier.keepTallest(columns.size),
-                state = list,
-                contentPadding = PaddingValues(horizontal = Space.Page),
-                horizontalArrangement = Arrangement.spacedBy(Space.Medium),
-                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(list),
-            ) {
-                items(columns.size) { i ->
-                    Column(Modifier.width(columnWidth).testTag("coverRowsColumn")) {
-                        columns[i].forEachIndexed { j, action -> CoverRowItem(action, divider = j < columns[i].lastIndex) }
-                    }
-                }
-            }
-        }
-        if (columns.size > 1) {
-            PageDots(columns.size, current, Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.Small))
-        }
-    }
+internal fun ListCard(nav: NavController, card: PinnedCard, content: CardContent, open: () -> Unit) {
+    ListShelf(card.title, rememberCoverRowActions(nav, card, content).take(LocalRowMost.current), open)
 }
 
 /** Every row of a card, one under the other: the page of a card of books or episodes (issue #782). */
@@ -250,14 +208,12 @@ internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardCo
 @Composable
 internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     var menu by remember { mutableStateOf(false) }
-    // Held, a buzz, then the card (issue #1794), as in every list of songs.
-    val haptics = LocalHapticFeedback.current
     val row = action.row
     Row(
         Modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
-            .combinedClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = action.open)
+            .holdClickable(onClickLabel = "Open ${row.title}", onLongClickLabel = "More", onLongClick = { menu = true }, onClick = action.open)
             .testTag("coverRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -267,7 +223,7 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
                 .clip(RoundedCornerShape(Corner.Piece))
                 .clickable(onClickLabel = if (action.playing) "Pause ${row.title}" else "Play ${row.title}") {
                     AppLog.i("Cards", "${if (action.playing) "Pause" else "Play"} ${row.kind.name.lowercase()} from a cover row")
-                    action.play()
+                    (action.play ?: action.open)()
                 }
                 .testTag("coverRowCover"),
         ) {
@@ -313,23 +269,7 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
     }
 }
 
-/** Small dots under a shelf of columns, the one in view wider. */
-@Composable
-private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val shown = current.coerceIn(0, count - 1)
-    Row(modifier.testTag("coverRowsDots").semantics { stateDescription = "${shown + 1} of $count" }, horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
-        repeat(count) { i ->
-            val on = i == shown
-            Box(
-                Modifier.height(DOT).width(if (on) DOT * 2.5f else DOT).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (on) 0.8f else 0.25f)),
-            )
-        }
-    }
-}
-
 private val ROW_HEIGHT = 96.dp
 private val COVER = 80.dp
 private val PROGRESS = 4.dp  // spacing: exact
-private val COLUMN_PEEK = 56.dp  // spacing: exact
 private val DOT = 6.dp  // spacing: exact

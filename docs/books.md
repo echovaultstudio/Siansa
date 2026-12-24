@@ -19,10 +19,11 @@ Navidrome or Emby users.
 
 ## On Home
 
-With Audiobookshelf set up, Home gets a **Your books** carousel: a started book says **Continue**, with the
-chapter and the time left, and ▶ on its cover carries on where you were. Books you haven't started say
-**Up next** (the next in a series you're reading) or **New**. **Your podcasts** is a second carousel, with
-**Pick up** on an episode you haven't finished. Each carousel has at most five cards; the rest are in Your Library.
+With Audiobookshelf set up, Home gets **Your books**: what you're in the middle of, big, with the time left and Play to
+carry on where you were, and the next three under it. A started book says **Continue**; books you haven't started say
+**Up next** (the next in a series you're reading) or **New**. **Your podcasts** is the same, with
+**Pick up** on an episode you haven't finished. After those comes everything else you have on Audiobookshelf, by title: a row
+that swipes (Tiles, List, Carousel) has all of it, and its title opens the whole list.
 Both are panels in **Arrange Home**.
 
 ## In Your Library
@@ -38,8 +39,8 @@ open its page.
 
 ## A book's page
 
-Laid out like an album's page: the cover's colours fade down behind the cover (a portrait for a book, a square for a
-podcast), then the title, the author, and a line with the narrator, series, genres, year and length (or the number of
+Laid out like an album's page: the cover (a portrait for a book, a square for a podcast) with its colours fading
+down behind it, the words and the buttons, then the title, the author, and a line with the narrator, series, genres, year and length (or the number of
 episodes for a podcast). Audiobookshelf's description follows, folded to a few lines: tap it for the rest. Under it,
 how far you are, with a bar and how much is left; on a podcast that's the episode you're on.
 

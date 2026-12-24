@@ -2,7 +2,12 @@ package app.siansa.servers
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import app.siansa.data.Album
+import app.siansa.data.LibraryRepository
 import app.siansa.data.Ratings
+import app.siansa.data.Song
+import app.siansa.data.SongFacts
+import app.siansa.data.SongFactsCache
 import app.siansa.net.MusicSource
 import app.siansa.net.SongDetails
 import app.siansa.net.SourceKind
@@ -10,6 +15,7 @@ import app.siansa.net.parseSongDetails
 import app.siansa.ui.ratingShown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -42,7 +48,12 @@ class RatingsOnEveryServerTest {
         override suspend fun songDetails(id: String): SongDetails = SongDetails(userRating = onServer)
     }
 
-    private fun ratings(source: MusicSource) = Ratings(ApplicationProvider.getApplicationContext(), source, CoroutineScope(Dispatchers.Unconfined))
+    private val library = LibraryRepository(ApplicationProvider.getApplicationContext())
+    private val sending = Job()
+    private fun ratings(source: MusicSource) = Ratings(ApplicationProvider.getApplicationContext(), source, library, CoroutineScope(Dispatchers.Unconfined + sending))
+
+    /** Until every rating given is on the server and in the library. */
+    private suspend fun allSent() = sending.children.forEach { it.join() }
 
     @Test fun onlySubsonicServersKeepRatings() {
         EveryServer.all.forEach { server ->
@@ -127,5 +138,24 @@ class RatingsOnEveryServerTest {
         assertEquals(4, details("""{"id":"1","suffix":"flac","userRating":4}""").userRating)
         assertNull(details("""{"id":"1","suffix":"flac"}""").userRating)
         assertNull("0 is not rated", details("""{"id":"1","suffix":"flac","userRating":0}""").userRating)
+    }
+
+    /** The stars a sync brought with the songs show from the start, without a song being asked about. */
+    @Test fun everySongsStarsComeWithTheLibrary() = runBlocking {
+        val server = EveryServer.all.first()
+        val ratings = ratings(Keeping(server.source()))
+        ratings.rate("taken off elsewhere", 5)
+        ratings.rate("not in the library", 2)
+        allSent()
+        fun song(id: String, stars: Int) = Song(id, "Song $id", album = "One", albumId = "1").also { SongFactsCache.heard(id, SongFacts(addedAt = 1, stars = stars)) }
+        library.putAlbumsAndSongs(listOf(Album("1", "One")), listOf(song("rated", 4), song("taken off elsewhere", 0), song("plain", 0)), emptyList(), emptyList())
+        ratings.learnFromLibrary()
+        assertEquals(mapOf("rated" to 4, "not in the library" to 2), ratings.stars.value)
+        // The app opened again, and a rating given here since: the library has that one too.
+        val again = ratings(Keeping(server.source()))
+        again.rate("plain", 3)
+        allSent()
+        again.learnFromLibrary()
+        assertEquals(mapOf("rated" to 4, "not in the library" to 2, "plain" to 3), again.stars.value)
     }
 }

@@ -19,7 +19,9 @@ servers, and nothing is ever changed on them.
 | Your sound (the sonic fingerprint) and the mixes made from it | What your most played songs sound like |
 | Flow's **Moods** list, and vibes asked for in words ("female vocals") | Whether each song is sung, by a woman or a man, and how it feels (0.51) |
 | DJ blends that never lay two voices over each other | Where each song sings at its ends (0.60; from 0.61 optional, off until you switch on **Find vocals** under Setup, as it's slow) |
-| Your listening, Time Machine | Your listens, kept on your own server ("Scrobble to Siansa Beats") |
+| Your listening, Time Machine | Your listens, kept on your own server ("Scrobble to Siansa Beats"), and all of them on your phone too (1.4.6): see [Your play history](your-listening.md#your-play-history) |
+| [Portal › Your Sound](discovery.md#your-sound): your sides, where you're heading, the sound map, then and now, forgotten favourites, your times and your charts | A stretch of your listening read as kinds of music, each a mix (1.3) |
+| [On this day](home-and-mixes.md#arrange-home), on Home and the Portal | What you played a year ago today, this month last year, last month and last year, counted from your listens there, each with a cover it draws (1.5; an older one gives the plays, and the phone makes the lists) |
 | Home's **For now**, **Made for you** and **More of you** | Mixes made from your listening, for the time of day and whether it's dark outside (0.53), with a few words on what's in each, kept 7 days or as long as you set (0.55); what goes into them chosen under **Mix settings** (0.56) |
 | [Discover](discovery.md#discover): artists like yours, new releases, missing albums | Worked out each night from your listening, most of all this month (0.91); also on its own page under Listening › Discover |
 
@@ -43,11 +45,15 @@ page where it's switched:
 
 - **Loudness and DJ blends**: Playback (the loudness source; **DJ blends** under Crossfade & DJ blends).
 - **Home's mixes and Mix settings**: Mixes (**Home's mixes**: Siansa Beats or this phone). A row Siansa Beats fills
-  has one more **Pictures** look, **Siansa Beats**: each mix's own cover, drawn by Siansa Beats 0.85 or newer and
-  designed by its AI when one is set up. Every other look is made of the albums' covers.
+  has one more **Pictures** look, **Siansa Beats**: each mix's own cover, drawn by Siansa Beats from the mix's own
+  albums and artists, with its name on it in large letters (1.4 or newer; an older one draws plainer covers). From
+  1.4.3 the colour round and over it is the card's own, as on Home's other cards. Every
+  other look is made of the albums' covers. See [Pictures and names](home-and-mixes.md#pictures-and-names).
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
   by words**; **Moods in Flow**).
-- **Your listens**: Scrobbling (**Scrobble to Siansa Beats**).
+- **Your listens**: Scrobbling (**Scrobble to Siansa Beats**). Other players and tools (Navidrome, Jellyfin, Pano
+  Scrobbler for Spotify and Apple Music, Web Scrobbler) can send theirs too, from Siansa Beats 1.1: see
+  [Your listening](your-listening.md#scrobbling).
 - **Discover**: Discovery › Discover page (each part on or off).
 
 With an AI set up on its page (Setup › **AI**, 0.57 or newer), it also writes the names and sound searches of the app's

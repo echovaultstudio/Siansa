@@ -10,7 +10,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 
 /** An artist's popular songs as last saved on the phone. */
@@ -26,7 +25,6 @@ data class TopSongsEntry(
 /** How long saved popular songs are used before asking Navidrome again. */
 const val TOP_SONGS_FRESH_MS = 3L * 24 * 60 * 60 * 1000
 const val TOP_SONGS_COUNT = 10
-private const val TOP_SONGS_MAX_ARTISTS = 200
 
 /** True while [entry] is recent enough to show without asking Navidrome again. Saved at 0 means "ask again". */
 fun isTopSongsFresh(entry: TopSongsEntry, now: Long, maxAgeMs: Long = TOP_SONGS_FRESH_MS): Boolean =
@@ -72,30 +70,30 @@ fun quickTopSongs(own: List<Song>, plays: Map<String, Int>, count: Int = TOP_SON
 /** Whether to fetch an artist's popular songs before their page is opened: none saved, or the saved ones are old. */
 fun shouldFetchTopSongsAhead(entry: TopSongsEntry?, now: Long): Boolean = entry == null || !isTopSongsFresh(entry, now)
 
-/** [entry] first, replacing the artist's older one, keeping at most [max] artists. */
-fun putTopSongs(entries: List<TopSongsEntry>, entry: TopSongsEntry, max: Int = TOP_SONGS_MAX_ARTISTS): List<TopSongsEntry> =
-    (listOf(entry) + entries.filterNot { it.artistId == entry.artistId }).take(max)
-
 /**
  * An artist's popular songs. Navidrome gets them from Last.fm on every request, which takes a moment,
- * so they're kept on the phone (in memory and in a small file) and shown straight away, and only asked
+ * so they're kept with the library ([AnswerKind.POPULAR]) and shown straight away, and only asked
  * for again after a few days. A request keeps running when the page is left, so the next visit has it.
  */
 class TopSongs(
     context: Context,
     private val source: MusicSource,
     private val library: LibraryRepository,
+    private val kept: KeptAnswers,
     private val scope: CoroutineScope,
 ) {
-    private val json = JsonFile(
-        File(context.cacheDir, Users.scoped("top_songs.json")),
-        ListSerializer(TopSongsEntry.serializer()),
-    ) { emptyList() }
+    init {
+        // Where they were until version 10 of the library's database: asked for again as pages are opened.
+        scope.launch { File(context.cacheDir, Users.scoped("top_songs.json")).delete() }
+    }
+
+    private suspend fun saved(artistId: String): TopSongsEntry? = kept.read(AnswerKind.POPULAR, artistId, TopSongsEntry.serializer())?.value
+
     private val inFlight = HashMap<String, Deferred<List<Song>>>()
 
     /** The saved songs for this artist, each as synced in the library when it is; null when none are saved. */
     suspend fun cached(artistId: String): TopSongsEntry? {
-        val entry = json.read().firstOrNull { it.artistId == artistId } ?: return null
+        val entry = saved(artistId) ?: return null
         val songs = preferLocal(entry.songs, library.songs(entry.songs.map { it.id }))
         return entry.copy(songs = library.keepSyncedSongs(songs, "Popular songs"))
     }
@@ -107,7 +105,7 @@ class TopSongs(
     fun fetchAhead(artistId: String) {
         scope.launch {
             try {
-                val entry = json.read().firstOrNull { it.artistId == artistId }
+                val entry = saved(artistId)
                 if (!shouldFetchTopSongsAhead(entry, System.currentTimeMillis())) return@launch
                 val artist = library.artist(artistId) ?: return@launch
                 AppLog.d(TAG, "Fetching popular songs of ${artist.name} ahead")
@@ -144,11 +142,11 @@ class TopSongs(
         // Navidrome's popular songs come from every library, also ones left out in Settings → Library sync.
         val matched = remote?.let { library.keepSyncedSongs(preferLocal(it, library.songs(it.map { s -> s.id })), "Popular songs") }
         AppLog.i(TAG, "Popular songs: ${remote?.size ?: "none"} from Navidrome in ${System.currentTimeMillis() - started}ms")
-        val previous = json.read().firstOrNull { it.artistId == artist.id }
+        val previous = saved(artist.id)
         val next = nextTopSongs(previous, matched, artist.id, System.currentTimeMillis()) {
             ownSongs.shuffled().take(TOP_SONGS_COUNT)
         } ?: return previous?.let { library.keepSyncedSongs(preferLocal(it.songs, library.songs(it.songs.map { s -> s.id })), "Popular songs") }.orEmpty()
-        json.update { putTopSongs(it, next) }
+        kept.keep(AnswerKind.POPULAR, artist.id, next, TopSongsEntry.serializer())
         return next.songs
     }
 

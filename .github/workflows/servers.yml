@@ -8,7 +8,7 @@ on:
   pull_request:
   push:
     branches: [main, dev]
-  # Emby's beta only here, once a night and by hand: pull requests and merges test the stable releases (the owner, 25 Nov).
+  # Emby's beta only here, once a night and by hand: pull requests and merges test the stable releases.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:

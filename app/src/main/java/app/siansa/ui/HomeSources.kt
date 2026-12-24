@@ -71,8 +71,7 @@ import kotlinx.coroutines.launch
 import app.siansa.log.AppLog
 
 /*
- * The source filter (issues #56, #124 and #141): the Sources sheet from Home's menu, laid out as rows (the owner,
- * 12 Nov): only downloaded music with a switch, then a row per server with a switch to show or hide its music, a
+ * The source filter (issues #56, #124 and #141): the Sources sheet from Home's menu, laid out as rows: only downloaded music with a switch, then a row per server with a switch to show or hide its music, a
  * sync button and its libraries to tick. What's hidden is hidden everywhere in the app.
  */
 
@@ -123,8 +122,8 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
     }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
-        // The title, one line under it, and Sync all as a quiet action on the right (the owner, 12 Nov).
-        // On the TV the title row lands the remote and passes it to Sync all (the owner, 12 Nov).
+        // The title, one line under it, and Sync all as a quiet action on the right.
+        // On the TV the title row lands the remote and passes it to Sync all.
         Row(Modifier.tvFocusGroup().padding(start = Space.Page, end = Space.Small).testTag("sourcesTitle"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Sources", style = TextStyles.Title, fontWeight = FontWeight.Bold)
@@ -137,7 +136,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.height(Space.Small))
-        // A TV keeps no downloads (the owner, 10 Dec), so only the servers there.
+        // A TV keeps no downloads, so only the servers there.
         if (!app.siansa.BuildConfig.TV_APP) SourceRow(
             name = "Only downloaded music",
             status = "Everything that isn't on your phone is hidden. Handy on a flight.",
@@ -265,7 +264,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
 }
 
 /**
- * One source's row (the owner, 12 Nov): a round mark (its initial, or [icon]), the name with its status under it and
+ * One source's row: a round mark (its initial, or [icon]), the name with its status under it and
  * the libraries to tick below (shown only while its music is); at the right, Sync and the switch that shows or hides
  * its music. A hidden source's words are dimmed.
  */
@@ -372,7 +371,7 @@ internal fun SourceRow(
 /** A library to tick on or off: a tick and the name in a rounded box. */
 @Composable
 internal fun LibraryChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    // The listening pages' faint tile when it's on, only an edge when it's off (the owner, 12 Nov).
+    // The listening pages' faint tile when it's on, only an edge when it's off.
     val shape = Corner.Round
     Row(
         Modifier
@@ -429,23 +428,23 @@ internal fun SourceChips(onOpen: () -> Unit) {
         if (chips.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 chips.forEach { label ->
-                    Surface(onClick = onOpen, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Surface(onClick = onOpen, shape = CircleShape, color = glassPillFill(MaterialTheme.colorScheme.onSurface), border = glassPillEdge(MaterialTheme.colorScheme.onSurface)) {
                         Row(Modifier.padding(horizontal = Space.Medium, vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 if (label == DOWNLOADED_CHIP) Icons.Rounded.DownloadForOffline else Icons.Rounded.Group,
                                 null,
                                 Modifier.size(IconSize.Small),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.width(Space.Small))
-                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }
             }
         }
         if (connection.offline && !settings.downloadedOnly && !shelf.isEmpty) {
-            Surface(shape = RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = glassCardShape, color = glassBoxFill, modifier = Modifier.glassBoxEdge(glassCardShape)) {
                 Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(Space.Medium))

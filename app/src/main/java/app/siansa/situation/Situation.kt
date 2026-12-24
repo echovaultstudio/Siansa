@@ -32,7 +32,7 @@ enum class Sky(val words: String) {
 
 data class Weather(val sky: Sky, val celsius: Double, val isDay: Boolean, val minutesToSunset: Int?) {
     /**
-     * The word Siansa Beats takes for its names of the mixes of now (Beats 0.61, the owner, 21 Nov: names "taking
+     * The word Siansa Beats takes for its names of the mixes of now (Beats 0.61, names "taking
      * weather, location, season etc into consideration"): very hot or cold first, else the sky.
      */
     val forBeats: String get() = when {

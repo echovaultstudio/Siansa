@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Phone** | Android 8.0 or newer. |
-| **Music server** | Navidrome (or another OpenSubsonic server: Gonic, Airsonic, Ampache…), Jellyfin (10.9 or later) or Emby, that your phone can reach. At home on Wi-Fi is fine. Away from home, use a VPN such as WireGuard or Tailscale, or your own secure address. Files on the phone are listed as "coming soon". |
+| **Music server** | Navidrome (or another OpenSubsonic server: Gonic, Airsonic, Ampache…), Jellyfin (10.9 or later) or Emby, that your phone can reach. At home on Wi-Fi is fine. Away from home, use a VPN such as WireGuard or Tailscale, or your own secure address. |
 | **Siansa Beats** (recommended) | [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), a service of its own next to your music server. It powers the mixes, radios, search by sound, loudness levelling, smart crossfades, DJ blends that keep to the beat, genres by sound, similar albums and artists, and your listening history. One Docker container: start it, add your music server on its page, then connect it in the app (three steps, see [Siansa Beats](siansa-beats.md) and [siansa.app/beats](https://siansa.app/beats)). |
 | **AudioMuse-AI** (optional) | [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI) 3.6.4 or newer with text search (CLAP) on does the mixes, radios and search by sound when there's no Siansa Beats; with the [Siansa Analysis plugin](audiomuse.md#install-the-siansa-analysis-plugin) it also measures loudness and beats. See [AudioMuse-AI](audiomuse.md). |
 | **An AI service** (optional) | For mix titles and sound searches written by an AI model: OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama on your own network. See [AI features](ai.md). |
@@ -18,7 +18,8 @@ Siansa works as a plain player with only a music server. Everything "smart" need
 Pick one. Both give you the same app, and both update it for you.
 
 - **F-Droid**, open to everyone: in the F-Droid app, go to **Settings › Repositories › +** and add
-  `https://siansa.app/fdroid/repo`. Then search for Siansa and install it.
+  `https://siansa.app/fdroid/repo`. Then search for Siansa and install it. Each version is listed twice: the one
+  ending in **-tv** (such as 1.11.0-tv) is the TV app, which your F-Droid app marks as not for your phone.
 - **Google Play**, a closed test for now that anyone can join, with the Google account on your phone:
   1. [Join the Siansa testers group](https://groups.google.com/g/siansa-testers).
   2. [Become a tester](https://play.google.com/apps/testing/app.siansa).
@@ -28,7 +29,9 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 
 ## First setup
 
-1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby.
+1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
+   its logo and name; the **i** beside it says what it covers. Until a server is set, there's only this setup: the bar
+   with Home, Search and the rest comes once you're connected.
 2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
    Settings › Services.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
@@ -39,6 +42,22 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
    the list is copied, never the music files.
 
 That's it: Home fills with your mixes and recent music.
+
+### Bring a backup back
+
+Did Siansa back up to Siansa Beats, on this phone or another? Then skip the steps above and pick **Siansa Beats backup**
+on the first page:
+
+1. Enter your Siansa Beats' address. Tap **Add** to add this phone on its page, or type its key if it asks for one.
+   Then tap **Show my backups**.
+2. The newest is at the top. Tap **Restore** beside the one you want and enter its backup password.
+
+Siansa starts again with your servers and logins, settings, vibes, mixes and history as they were, and copies your
+library to the phone. The list is of whoever listens most on that Siansa Beats: if that isn't you, enter your user name
+on your music server under it.
+
+A backup file brings everything but your passwords and keys, so set your server up first, then restore it under
+**Settings › Backup**.
 
 ## Updating
 

@@ -56,7 +56,7 @@ class TvLookTest {
 
     @Test
     fun aPageKeepsStillWhileACoverGrowsButFollowsTheRemote() {
-        // The owner, 12 Dec: going along a row, the whole page moved up and down a little each time.
+        // Going along a row, the whole page moved up and down a little each time.
         val page = 1000f
         val cover = 300f
         val pivot = PIVOT * page

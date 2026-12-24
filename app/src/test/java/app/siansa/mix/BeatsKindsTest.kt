@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** A Siansa Beats card's kinds of mix (the owner, 26 Nov: "a siansa beats card where you can toggle them on and off"). */
+/** A Siansa Beats card's kinds of mix. */
 class BeatsKindsTest {
     private fun mix(id: String) = BeatsMixes.BeatsMix(id, id, "", false, emptyList(), emptyList(), null, emptyList(), 0)
 
@@ -13,7 +13,7 @@ class BeatsKindsTest {
         assertEquals(BeatsKind.NOW, BeatsKind.of("now-2"))
         assertEquals(BeatsKind.DAILY, BeatsKind.of("daily-5"))
         assertEquals(BeatsKind.REPEAT, BeatsKind.of("repeat"))
-        // Forgotten artists' artists are in Artist radios; Your energy and Smooth run were taken out (the owner, 27 Nov);
+        // Forgotten artists' artists are in Artist radios; Your energy and Smooth run were taken out;
         // a kind Siansa Beats adds later is none of these.
         assertNull(BeatsKind.of("forgotten"))
         assertNull(BeatsKind.of("energy-low"))

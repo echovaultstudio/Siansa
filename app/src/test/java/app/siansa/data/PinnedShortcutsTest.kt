@@ -4,7 +4,7 @@ import app.siansa.ui.pinnedShortcuts
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Shortcuts the listener pins (the owner, 30 Nov): first, in their order, the rest filled as chosen. */
+/** Shortcuts the listener pins: first, in their order, the rest filled as chosen. */
 class PinnedShortcutsTest {
     private fun r(route: String) = RecentPlay(route, route.substringAfter('/'))
 
@@ -24,7 +24,6 @@ class PinnedShortcutsTest {
         assertEquals(list, movedPin(list, "a/9", 1))
     }
 
-    /** The owner: "pin the Siansa mixes as shortcuts, for example Rediscover or New for you, On repeat". */
     @Test fun aMixIsPinnedByItsKind() {
         assertEquals("latest/beats-rediscover", shortcutRoute("mix/beats-abc123", "beats-rediscover"))
         assertEquals("latest/you-repeat", shortcutRoute("mix/2026-11-30-you-repeat", "you-repeat"))

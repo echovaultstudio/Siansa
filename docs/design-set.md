@@ -1,7 +1,7 @@
 # The design set
 
 How Siansa looks, written down once: the colours and what each one is for, the icons, the notices, the corners, the
-icon sizes, the text, the spacing and how controls move. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
+icon sizes, the text, the spacing, how controls move and the page buttons. The phone app, the TV app and Siansa Beats' web pages all follow this page, so
 they look like one product.
 
 In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and tests fail on anything outside them
@@ -12,9 +12,9 @@ In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and t
 
 | Colour | Its job | Where you set it |
 |---|---|---|
-| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Theme |
-| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Theme |
-| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Theme › Status colours |
+| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Design lab › Colours |
+| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Design lab › Colours |
+| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Design lab › Text and icons › Status colours |
 
 Siansa's own colours, used where nothing else is set: black and frost for the page, amber `#FFB547` for the accent.
 
@@ -22,7 +22,7 @@ Siansa's own colours, used where nothing else is set: black and frost for the pa
 
 | Group | Colour |
 |---|---|
-| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Theme › Icon colour) |
+| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Design lab › Text and icons › Icons) |
 | Switched on: shuffle, repeat, the timer, pinned, casting, the current tab | Accent |
 | Hearts | Red, always. An empty heart takes the Icon colour. |
 | Stars | Gold `#FFC93C`. An empty star takes the Icon colour. |
@@ -44,7 +44,7 @@ Every colour is shaded where needed so it can be seen on the page behind it, in 
 | **Warning** | Orange `#FF9A5C` / `#B4500A` | Something to look at soon. Orange, not amber, so it isn't mistaken for the accent. |
 | **Problem** | Red `#FF7A70` / `#C4322B` | Something went wrong, or can't work |
 
-Each kind's colour can be changed under **Settings › Theme › Status colours**, and each of Home's notices can have
+Each kind's colour can be changed under **Settings › Design lab › Text and icons › Status colours**, and each of Home's notices can have
 its own icon colour under **Settings › Home › Kinds of notice**.
 
 ## Corners
@@ -54,9 +54,9 @@ Four corners. Pick by what the thing is, not by how it looks today.
 | Corner | Size | For |
 |---|---|---|
 | **Piece** | 8 dp / 8 px | A piece of a row or a small thing: a cover, a tile, a chip, a badge, a thumbnail, a small button |
-| **Card** | 16 dp / 16 px | Something that stands by itself: a card, a banner, a hero, a box of settings |
+| **Card** | 16 dp / 16 px | Something that stands by itself: a card, a banner, a hero, a box of settings, a box to type several lines in (`FieldShape.Block`) |
 | **Sheet** | 24 dp / 24 px | Something that comes up over the page: a sheet, a big panel, a pad |
-| **Round** | fully round (`50%` / `999px`) | Pills, the search bar, thin bars and progress lines, round buttons |
+| **Round** | fully round (`50%` / `999px`) | Pills, the search bar and every other one-line box to type in (`FieldShape.Line`), thin bars and progress lines, round buttons |
 
 ## Icon sizes
 
@@ -102,7 +102,9 @@ The same gap above and below a row of chips, buttons or a badge.
 
 ## Motion
 
-How the controls move. Every toggle and every pill selector moves the same way.
+How the controls move. Every toggle and every pill selector moves the same way. The lengths, curves and springs
+everything else moves by are the motion kit's (docs/motion.md), and which control does which job is in the controls
+kit (docs/controls.md).
 
 | Control | How it moves |
 |---|---|
@@ -117,6 +119,40 @@ In the phone app these are `SiansaSwitch` and the pill selectors `PickBar` and `
 `PlayingBars` (`ui/PlayingBars.kt`). A new
 pill selector draws its chosen pill with `rememberPillGlide` and `drawPill`. `DesignSetPolicyTest` fails on a
 Material switch or segmented button, so a new one can't move differently by mistake.
+
+## Page buttons
+
+Every page that plays a list (an artist, album, playlist, mix, radio, card or genre) has the same buttons, the **Play dock**,
+under its picture and its name and details (an artist's name is on the picture), never over the picture:
+
+| Place | What stands there |
+|---|---|
+| **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
+| **Far left** | **+**, always. It opens the page's sheet. |
+| **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio, a genre). |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
+| **Far right** | **Shuffle**, when the page has songs to play. |
+
+The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
+Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
+solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
+nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
+
+On an album, playlist, mix, radio, card or genre page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
+**Continue from 8**) and a description. The bar comes after it, then what belongs
+to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
+behind the page, the bar fades out going up into it.
+
+An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
+the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
+
+The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only **Pin to Home**: its list
+is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
+playlist) comes after them.
+
+In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
+(`ui/PageActions.kt`). A new page with a Play button uses them, with its own buttons in the heart and similar places.
 
 ## Exceptions
 

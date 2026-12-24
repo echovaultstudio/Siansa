@@ -37,7 +37,6 @@ import app.siansa.ui.ArrangeList
 import app.siansa.ui.EqPresetRow
 import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
-import app.siansa.ui.SourceRow
 import app.siansa.ui.Space
 import app.siansa.ui.endBehindBars
 import org.junit.Assert.assertEquals
@@ -154,7 +153,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * A group on a settings page (the owner, 6 Dec; folding sections before, issue #776): its heading a small step over
+     * A group on a settings page (folding sections before, issue #776): its heading a small step over
      * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.
      */
     @Test fun settingsGroupsAreEvenlySpaced() {
@@ -181,7 +180,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Group: to the next group", next.top - card.bottom, Space.Section, 1.dp)
     }
 
-    /** The shared controls in one card (the owner, 6 Dec): every row starts at the same left edge and ends at the same right edge. */
+    /** The shared controls in one card: every row starts at the same left edge and ends at the same right edge. */
     @Test fun settingsControlsShareTheirEdges() {
         compose.setContent {
             SiansaTheme {
@@ -212,7 +211,28 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("A slider", "kitSlider")
     }
 
-    /** Settings › Storage › Covers (the owner, 13 Nov: a slider): the image cache's size ends with its slider, Clear a step under it. */
+    /** Settings › Storage › Database: its parts are a small step apart under the bar, from its left edge to its right one. */
+    @Test fun databasePartsLineUpWithTheirBar() {
+        val parts = app.siansa.data.DatabasePart.entries
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) { app.siansa.ui.DatabaseHolds(app.siansa.data.DatabaseSize(60_000_000, parts.associateWith { 12_000_000L })) }
+            }
+        }
+        val card = compose.onNodeWithTag("section-what-it-holds-body").getBoundsInRoot()
+        val bar = compose.onNodeWithTag("databaseBar").getBoundsInRoot()
+        assertEven("The bar's margin in the card", bar.left - card.left, card.right - bar.right, 1.dp)
+        val rows = parts.map { compose.onNodeWithTag("databasePart-${it.name.lowercase()}").getBoundsInRoot() }
+        assertEven("The bar to its parts", rows.first().top - bar.bottom, Space.Medium, 1.dp)
+        rows.forEach { row ->
+            assertEven("A part starts with the bar", row.left, bar.left, 1.dp)
+            assertEven("A part ends with the bar", row.right, bar.right, 1.dp)
+        }
+        rows.zipWithNext().forEach { (a, b) -> assertEven("Between two parts", b.top - a.bottom, Space.Small, 1.dp) }
+        assertEven("Under the last part", card.bottom - rows.last().bottom, Space.Page, 1.dp)
+    }
+
+    /** Settings › Storage › Covers (a slider): the image cache's size ends with its slider, Clear a step under it. */
     @Test fun imageCacheSliderIsEvenlySpaced() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         compose.setContent {
@@ -272,7 +292,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
-    /** Theme › Screen › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
+    /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -317,6 +337,27 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("Load ahead", "preload-wifi")
     }
 
+    /** Report or suggest: its three kinds are even, and picking one asks its own questions. */
+    @Test fun reportKindsAreEvenAndEachAsksItsOwn() {
+        compose.setContent {
+            SiansaTheme {
+                val kind = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.siansa.log.ReportKind.BUG) }
+                Box(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.ReportBody(
+                        app.siansa.ui.ReportForm(kind.value, "", "", logging = true, repeated = false),
+                        app.siansa.ui.ReportActions(onKind = { kind.value = it }),
+                    )
+                }
+            }
+        }
+        assertBarIsEven("Report or suggest", listOf("bug", "idea", "feedback").map { "reportKind-$it" })
+        compose.onNodeWithTag("reportKind-idea").performClick()
+        compose.onAllNodesWithTag("report-steps").assertCountEquals(0)
+        compose.onAllNodesWithTag("report-expected").assertCountEquals(1)
+        compose.onNodeWithTag("reportKind-feedback").performClick()
+        compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
+    }
+
     /** Settings › Scrobbling (issue #270): the row says what's picked at its right edge, and opens the list of shares. */
     @Test fun scrobblePercentChipsAreEvenlySpaced() {
         compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.ScrobblePercentChips(50) { } } } }
@@ -337,6 +378,23 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
         assertEven("Fifth under first", b[4].left - b[0].left, 0.dp, 1.dp)
         assertTrue("fifth on the next row", b[4].top > b[0].top)
+    }
+
+    /** Settings' "Your picture" sheet: its colours in even columns, each a full touch, and the same gap all down it. */
+    @Test fun yourPictureSheetIsEven() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.YourPictureContent(app.siansa.ui.PictureDraft("TEAL", "MX", ""), "max", null, onDraft = {}, onPickPhoto = {}, onDone = {})
+            }
+        }
+        val names = listOf("SIANSA", "AMBER", "VIOLET", "BLUE")
+        val b = names.map { compose.onNodeWithTag("pictureColour-$it").getBoundsInRoot() }
+        assertEven("Even columns", b[1].left - b[0].left, b[2].left - b[1].left, 1.dp)
+        assertEven("Even columns", b[2].left - b[1].left, b[3].left - b[2].left, 1.dp)
+        assertTrue("a full touch", b[0].right - b[0].left >= 48.dp && b[0].bottom - b[0].top >= 48.dp)
+        val letters = compose.onNodeWithTag("pictureLetters").getBoundsInRoot()
+        val done = compose.onNodeWithTag("pictureDone").getBoundsInRoot()
+        assertTrue("Done under the letters", done.top > letters.bottom)
     }
 
     /**
@@ -413,7 +471,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * Settings and every Screen page (issue #1674; the owner, 10 Dec: they stopped above the mini player in a black band):
+     * Settings and every Screen page (issue #1674; they stopped above the mini player in a black band):
      * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above
      * them.
      */
@@ -445,7 +503,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Room under the last row, above the bars", screen.bottom - bars - last.bottom, Space.Page, 2.dp)
     }
 
-    /** Settings (the owner, 13 Nov): every tile is one height, the two in a row a small step apart, the rows the same. */
+    /** Settings: every tile is one height, the two in a row a small step apart, the rows the same. */
     @Test fun settingsTilesAreOneHeightAndEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -470,7 +528,7 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /**
-     * Settings' services (the owner, 13 Nov): the tiles are one height and a small step apart, a lone last one spans
+     * Settings' services: the tiles are one height and a small step apart, a lone last one spans
      * the row, and the card's margin above its label is the margin below its tiles (Manage is no taller than the label).
      */
     @Test fun settingsServiceTilesAreEven() {
@@ -500,13 +558,24 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("The card's margins", label.top - card.top, card.bottom - lastfm.bottom, Space.Tight)
     }
 
-    /** First run (issue #113): every source in the picker is one row height, the text centred against its icon. */
+    /** First run (issue #113): every row of its first page is one height, the servers' and the backup's, the text centred against its icon. */
     @Test fun sourceRowsAreOneHeight() {
-        compose.setContent { MusicSourceRows() }
-        val rows = SourceKind.entries.map { compose.onNodeWithTag("source-${it.name}").getBoundsInRoot() }
-        rows.forEach { assertEven("Source rows", rows[0].bottom - rows[0].top, it.bottom - it.top, 1.dp) }
-        val gaps = rows.zipWithNext { a, b -> b.top - a.bottom }
+        compose.setContent { SiansaTheme { app.siansa.ui.SetupRows({}, onRestore = {}) } }
+        val servers = SourceKind.entries.map { "source-${it.name}" }
+        val all = servers + "source-beatsBackup"
+        val rows = all.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        rows.forEach { assertEven("Setup rows", rows[0].bottom - rows[0].top, it.bottom - it.top, 1.dp) }
+        val gaps = rows.take(servers.size).zipWithNext { a, b -> b.top - a.bottom }
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
+        // The logos are in one line down the page, the name centred on each, and its "i" beside it on the same line.
+        val icons = all.map { compose.onNodeWithTag("$it-icon", useUnmergedTree = true).getBoundsInRoot() }
+        all.zip(icons).forEach { (tag, icon) ->
+            val words = compose.onNodeWithTag("$tag-words", useUnmergedTree = true).getBoundsInRoot()
+            val info = compose.onNodeWithTag("$tag-info", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("$tag: its logo under the others", icons[0].left, icon.left, 1.dp)
+            assertEven("$tag: name centred on the logo", (words.top + words.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
+            assertEven("$tag: its i centred on the logo", (info.top + info.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
+        }
     }
 
     /** The box over a restore (issue #1744): its ring, words and dots are centred, a section's margin inside it. */
@@ -580,11 +649,6 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Card margins", cards[0].left - screen.left, screen.right - cards[0].right, 1.dp)
     }
 
-    @androidx.compose.runtime.Composable
-    private fun MusicSourceRows() {
-        SiansaTheme { Column { SourceKind.entries.forEach { SourceRow(it) { } } } }
-    }
-
     /** How mixing works (issue #916): the open-in-browser icon sits centred beside the heading and hint. */
     @Test fun mixingDocsLinkIsCentred() {
         compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.MixingDocsLink() } } }
@@ -599,7 +663,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("Shortcuts", "homeShortcuts")
     }
 
-    /** Mix settings (the owner, 22 Nov): the mixes' lines one height, each with the same margin left and right of its part. */
+    /** Mix settings: the mixes' lines one height, each with the same margin left and right of its part. */
     @Test fun mixSettingsLinesAreEven() {
         fun on(name: String) = app.siansa.net.BeatsMixSettings.Setting(name, app.siansa.net.BeatsMixSettings.Kind.ON, name, 0, 0, app.siansa.net.BeatsMixSettings.Value(on = true))
         val settings = listOf("now", "daily", "repeat", "rediscover", "new").map(::on)
@@ -619,7 +683,7 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
-    /** Playback's Sound quality part (the owner, 22 Nov): Untouched playback's switch row starts where its heading does and spans the page. */
+    /** Playback's Sound quality part: Untouched playback's switch row starts where its heading does and spans the page. */
     @Test fun untouchedPlaybackSitsInThePagesMargins() {
         compose.setContent {
             SiansaTheme {
@@ -635,7 +699,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Untouched playback: the page's margin", row.left - screen.left, Space.Page, 1.dp)
     }
 
-    /** Playback's Fades (issue #1368; sliders, the owner, 25 Nov): both rows alike, each name on one line, the sliders ending together, each value at the right. */
+    /** Playback's Fades (issue #1368; sliders): both rows alike, each name on one line, the sliders ending together, each value at the right. */
     @Test fun fadeSlidersLineUp() {
         compose.setContent {
             SiansaTheme {
@@ -661,7 +725,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("Fades: both values end alike", inValue.right, outValue.right, 1.dp)
     }
 
-    /** The floating bar's mini player (the owner, 4 Dec; its own group since 6 Dec): size, opacity and swipes sit one even step apart. */
+    /** The floating bar's mini player (its own group since 6 Dec): size, opacity and swipes sit one even step apart. */
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -678,6 +742,22 @@ class SpacingSettingsTest : SpacingCheck() {
         val swipe = compose.onNodeWithTag("floatingSwipe").getBoundsInRoot()
         assertEven("Mini player size to opacity to swipes", miniGlass.top - size.bottom, swipe.top - miniGlass.bottom, tolerance = 1.dp)
         assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
+        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+    }
+
+    /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
+    @Test fun classicBarOpacityLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.CLASSIC, labels = true, fold = true, swipe = true,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            }
+        }
+        assertSliderRowLinesUp("The classic bar's opacity", "classicGlass")
         assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
     }
 }

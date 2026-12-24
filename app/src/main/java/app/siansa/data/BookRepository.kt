@@ -59,11 +59,18 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
 
     suspend fun libraries(): List<AbsLibrary> = libraries ?: api.libraries().also { libraries = it }
 
-    /** After a scan or a new login (#582): the next read asks the server for everything again. */
-    suspend fun forget() {
+    /**
+     * After a scan or a new login (#582): the next read asks the server for everything again. It waits for a read that's
+     * under way, so that one can't put what the server said before back in after this.
+     */
+    suspend fun forget() = refreshing.withLock {
         libraries = null
         shelvesAt.clear()
+        everything.clear()
+        everythingAt.clear()
         progressAt = 0L
+        inProgressAt = 0L
+        inProgressKept = emptyList()
     }
 
     private val _shelves = MutableStateFlow<Map<Boolean, List<BookShelf>>>(emptyMap())
@@ -73,6 +80,9 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
      */
     val shelvesState: StateFlow<Map<Boolean, List<BookShelf>>> = _shelves.asStateFlow()
     private val shelvesAt = HashMap<Boolean, Long>()
+    /** Every book under false and every podcast under true, and when they were read. */
+    private val everything = HashMap<Boolean, List<Book>>()
+    private val everythingAt = HashMap<Boolean, Long>()
     private var progressAt = 0L
     private val refreshing = Mutex()
 
@@ -91,14 +101,25 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
             return@withLock
         }
         refreshProgressLocked(force, now)
-        _shelves.value = _shelves.value + (podcasts to shelves(podcasts))
+        _shelves.value = _shelves.value + (podcasts to shelves(podcasts, force))
         shelvesAt[podcasts] = now
     }
 
-    /** The shelves of every book library, then every podcast library (Audiobookshelf's own home order). */
-    suspend fun shelves(podcasts: Boolean): List<BookShelf> {
+    /**
+     * The shelves of every library of that kind, in Audiobookshelf's own home order, then one more with everything in them
+     * ([BookShelf.ALL]): its own shelves hold only the newest, and leave some out. That one is kept for [ALL_FRESH_MS]
+     * unless [force]d, as a large library is many pages to read; something just added is on the server's own shelves.
+     */
+    suspend fun shelves(podcasts: Boolean, force: Boolean = false, now: Long = System.currentTimeMillis()): List<BookShelf> {
         val libs = libraries().filter { it.podcasts == podcasts }
-        val shelves = libs.flatMap { lib -> attempt("Shelves of ${lib.name}") { api.shelves(lib.id) } ?: emptyList() }
+        val own = libs.flatMap { lib -> attempt("Shelves of ${lib.name}") { api.shelves(lib.id) } ?: emptyList() }
+        if (libs.isNotEmpty() && (force || !isFresh(everythingAt[podcasts], now, ALL_FRESH_MS))) {
+            attempt(if (podcasts) "All podcasts" else "All books") { all(podcasts, BookSort.TITLE) }?.let {
+                everything[podcasts] = it
+                everythingAt[podcasts] = now
+            }
+        }
+        val shelves = own + listOfNotNull(everything[podcasts]?.takeIf { libs.isNotEmpty() }?.let { BookShelf(BookShelf.ALL, "All", it) })
         shelves.forEach { s -> s.books.forEach { booksById[it.id] = it } }
         AppLog.i("Books", "${if (podcasts) "Podcast" else "Book"} shelves: ${shelves.size} from ${libs.size} libraries, ${shelves.sumOf { it.books.size }} items")
         return shelves
@@ -180,6 +201,8 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         const val PAGE = 100
         /** How long Home's shelves and the progress count as fresh: scrolling past doesn't ask the server again (#569). */
         const val FRESH_MS = 60_000L
+        /** How long the list of everything does ([shelves]). */
+        const val ALL_FRESH_MS = 10 * 60_000L
 
         /** Whether something read at [at] is still fresh at [now]; never read is never fresh. */
         fun isFresh(at: Long?, now: Long, freshMs: Long = FRESH_MS): Boolean = at != null && at > 0 && now - at in 0 until freshMs

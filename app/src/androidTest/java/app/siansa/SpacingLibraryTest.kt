@@ -40,11 +40,9 @@ import app.siansa.data.AlbumCategory
 import app.siansa.ui.CollectionByline
 import app.siansa.ui.FastScrollBar
 import app.siansa.ui.MoreChipsHint
-import app.siansa.ui.ReleaseTypeTabs
 import app.siansa.ui.SectionTitle
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
-import app.siansa.ui.TABS_GAP
 import app.siansa.ui.lastPlayedLine
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -60,26 +58,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SpacingLibraryTest : SpacingCheck() {
     /**
-     * Artist page (issue #1029): the release types are tabs, the chosen one's line inside the row's own room, and with
-     * many types, the chosen one is scrolled into view.
+     * Artist page (issue #1029): the releases heading says what shows, with the grid / list switch at its end; tapped, the
+     * pick list has All releases and each type with its count, and picking one shows it in the heading.
      */
-    @Test fun releaseTypeTabsShowTheChosenOneOfMany() {
+    @Test fun releaseTypeHeadingPicksATypeFromItsList() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
-                    ReleaseTypeTabs(AlbumCategory.entries.toList(), AlbumCategory.OTHER) { }
-                    // Not "Other releases": the chosen tab says that too.
-                    SectionTitle("Releases", top = TABS_GAP)
+                    var type by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<AlbumCategory?>(null) }
+                    app.siansa.ui.ReleaseTypeHeading(
+                        listOf(AlbumCategory.ALBUM, AlbumCategory.EP, AlbumCategory.SINGLE), type,
+                        mapOf(AlbumCategory.ALBUM to 5, AlbumCategory.EP to 8, AlbumCategory.SINGLE to 9),
+                        trailing = { app.siansa.ui.GridListToggle(true, onToggle = {}) },
+                    ) { type = it }
                 }
             }
         }
+        compose.onNodeWithText("All releases").assertIsDisplayed()
+        val heading = compose.onNodeWithTag("releaseTypeHeading").getBoundsInRoot()
+        val toggle = compose.onNodeWithTag("gridListToggle").getBoundsInRoot()
+        assertEven("The switch on the heading's line", (toggle.top + toggle.bottom) / 2, (heading.top + heading.bottom) / 2, 1.dp)
+        compose.onNodeWithText("All releases").performClick()
+        compose.onNodeWithText("22").assertIsDisplayed()
+        compose.onNodeWithTag("releaseType-EP").performClick()
         compose.waitForIdle()
-        val row = compose.onNodeWithTag("releaseTypeTabs").getBoundsInRoot()
-        val chosen = compose.onNodeWithTag("releaseTypeTabChosen").getBoundsInRoot()
-        assertTrue("the chosen tab is in view: $chosen in $row", chosen.left >= row.left && chosen.right <= row.right)
-        assertTrue("the tabs are easy to tap: ${row.bottom - row.top}", row.bottom - row.top >= 44.dp)
-        val title = compose.onNodeWithText("Releases").getBoundsInRoot()
-        assertTrue("the heading comes under the tabs", title.top >= row.bottom)
+        assertEquals("EPs", compose.onNodeWithTag("releaseTypeShown", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text)
     }
 
     /** Stations in Your Library (issue #353): a station's row has the same room above and below its picture, with its ⋮ menu. */
@@ -119,7 +122,7 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun findSimilarSitsBesideShuffle() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onQueue = {}, download = {}, onSimilar = {}, onShuffle = {}, onPlay = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
             }
         }
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
@@ -131,78 +134,120 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Album page (the owner's layout, 7 Nov): the plus right in line with the details above, download beside it; similar
-     * albums, shuffle and Play to the right, Play at the row's end; all on one line; nothing under Play.
+     * The dock (style kit › Page buttons): Play in the middle of the screen, + at the far left and Shuffle at the far
+     * right, as far from Play on each side; the heart between + and Play, Similar between Play and Shuffle; every
+     * button on Play's middle line; nothing under Play.
      */
-    @Test fun albumBarLinesUp() {
+    @Test fun dockLinesUp() {
         compose.setContent {
             SiansaTheme {
-                Column {
-                    Text("Album · 2019", Modifier.testTag("details"))
+                Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ActionButtons(
-                        enabled = true, onQueue = {}, onSimilar = {}, onShuffle = {}, onPlay = {}, albumBar = true,
-                        download = { androidx.compose.foundation.layout.Box(Modifier.size(48.dp).testTag("download")) },
+                        enabled = true, onPlus = {}, onSimilar = {}, onShuffle = {}, onPlay = {},
                         resume = app.siansa.ui.PlayResume(7, "8") to 12,
-                        onAddToPlaylist = {},
-                        rowExtras = { androidx.compose.foundation.layout.Box(Modifier.size(48.dp).testTag("heart")) },
+                        heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
                     )
                 }
             }
         }
-        val details = compose.onNodeWithTag("details").getBoundsInRoot()
-        val plus = compose.onNodeWithTag("albumAddToPlaylist").getBoundsInRoot()
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
+        val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
         val shuffle = compose.onNodeWithTag("shuffleAll", useUnmergedTree = true).getBoundsInRoot()
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        // The plus's circle (ICON_SIZE, centred on the button, with 2 of its drawing's 24 units round it) starts where the
-        // text above starts. From the button's middle: its bounds are the 40 dp button, not the 48 dp touch area.
-        assertEven("The plus in line with the details", (plus.left + plus.right) / 2 - app.siansa.ui.ICON_SIZE / 2 + app.siansa.ui.ICON_SIZE * 2 / 24, details.left, 1.dp)
+        val middle = (play.left + play.right) / 2
+        assertEven("Play in the middle", middle, 180.dp, 1.dp)
         val line = (play.top + play.bottom) / 2
-        listOf(plus, similar, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
-        // The album's heart beside Download (the owner, 14 Nov): as far from it as Download is from the plus.
-        val download = compose.onNodeWithTag("download").getBoundsInRoot()
-        val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
-        assertEven("The heart on Play's middle line", (heart.top + heart.bottom) / 2, line, 1.dp)
-        assertEven("Plus to Download as Download to the heart", (download.left + download.right) / 2 - (plus.left + plus.right) / 2, (heart.left + heart.right) / 2 - (download.left + download.right) / 2, 1.dp)
-        assertTrue("The heart stays left of Similar albums", heart.right <= similar.left + 0.5.dp)
-        assertTrue("Similar, shuffle, then Play, left to right", similar.right <= shuffle.left + 0.5.dp && shuffle.right <= play.left + 0.5.dp)
+        listOf(plus, heart, similar, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
+        assertEven("+ and Shuffle as far from Play", middle - (plus.left + plus.right) / 2, (shuffle.left + shuffle.right) / 2 - middle, 1.dp)
+        assertTrue("+, the heart, then Play", plus.right <= heart.left + 0.5.dp && heart.right <= play.left + 0.5.dp)
+        assertTrue("Play, Similar, then Shuffle", play.right <= similar.left + 0.5.dp && similar.right <= shuffle.left + 0.5.dp)
         assertTrue("Nothing hangs under Play", compose.onAllNodesWithTag("playFrom").fetchSemanticsNodes().isEmpty())
     }
 
-    /**
-     * The album's ⊕ (issue #1331): its plus opens the sheet and Download is in there, so the heart comes straight after
-     * the plus, as far from it as it was from Download; and the sheet's one-line lines are all as tall, with no gaps between lines.
-     */
-    @Test fun albumSheetAndItsBarLineUp() {
+    /** A playlist's or mix's dock (+ | Shuffle) and an album's without Similar: Play still in the middle, + and Shuffle evenly round it. */
+    @Test fun dockKeepsPlayInTheMiddle() {
         compose.setContent {
             SiansaTheme {
-                Column {
-                    app.siansa.ui.ActionButtons(
-                        enabled = true, onQueue = {}, onSimilar = {}, onShuffle = {}, onPlay = {}, albumBar = true,
-                        download = { androidx.compose.foundation.layout.Box(Modifier.size(48.dp).testTag("download")) },
-                        onAddToPlaylist = {}, plusOpensSheet = true,
-                        rowExtras = { androidx.compose.foundation.layout.Box(Modifier.size(48.dp).testTag("heart")) },
-                    )
-                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
-                        app.siansa.ui.AlbumActions(
-                            app.siansa.data.Album("al1", "Glass Rivers", "Halden Vale", year = 2021), 12, stars = 3,
-                            download = app.siansa.ui.AlbumDownload(false, 0, 12),
-                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
-                        )
+                Column(Modifier.width(360.dp)) {
+                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}) }
+                    Box(Modifier.testTag("album")) {
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {},
+                            heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp)) })
                     }
                 }
             }
         }
-        assertTrue("No Download on the bar", compose.onAllNodesWithTag("download").fetchSemanticsNodes().isEmpty())
-        val plus = compose.onNodeWithTag("albumAddToPlaylist").getBoundsInRoot()
-        val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
-        assertTrue("The heart right after the plus", heart.left >= plus.right - 0.5.dp && heart.left - plus.right < 24.dp)
-        val lines = listOf("albumPlayNext", "albumQueue", "albumPlaylist", "albumDownload").map { compose.onNodeWithTag(it).getBoundsInRoot() }
-        // The one-line lines are all as tall; Download has a note under it, so it's a two-line line and taller.
-        val height = lines[0].bottom - lines[0].top
-        lines.take(3).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
-        assertTrue("Download, with its note, at least as tall", lines[3].bottom - lines[3].top >= height - 0.5.dp)
+        listOf(0, 1).forEach { i ->
+            val play = compose.onAllNodesWithTag("bigPlay")[i].getBoundsInRoot()
+            val plus = compose.onAllNodesWithTag("pagePlus")[i].getBoundsInRoot()
+            val shuffle = compose.onAllNodesWithTag("shuffleAll", useUnmergedTree = true)[i].getBoundsInRoot()
+            val middle = (play.left + play.right) / 2
+            assertEven("Play in the middle ($i)", middle, 180.dp, 1.dp)
+            assertEven("+ and Shuffle as far from Play ($i)", middle - (plus.left + plus.right) / 2, (shuffle.left + shuffle.right) / 2 - middle, 1.dp)
+        }
+    }
+
+    /** A page's head over the dock: its details centred on it, as Play is; New picks right of Play, in Similar's place. */
+    @Test fun pageHeadIsCentredOnTheDock() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
+                    androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            app.siansa.ui.CollectionByline(null, null, null, "Made for you · 30 songs")
+                        }
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
+                    }
+                }
+            }
+        }
+        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
+        val middle = (play.left + play.right) / 2
+        val details = compose.onNodeWithTag("collectionDetails").getBoundsInRoot()
+        assertEven("The details over Play's middle", (details.left + details.right) / 2, middle, 1.dp)
+        assertTrue("The details over the dock", details.bottom <= play.top + 0.5.dp)
+        val newPicks = compose.onNodeWithTag("newPicks").getBoundsInRoot()
+        assertTrue("New picks right of Play", newPicks.left >= play.right - 0.5.dp)
+        assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
+    }
+
+    /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
+    @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
+        var opened = 0
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onShuffle = {}, onPlay = {})
+            }
+        }
+        compose.onNodeWithTag("pagePlus").performClick()
+        compose.runOnIdle { assertEquals("The + opens the sheet", 1, opened) }
+        assertEquals("No Download on the dock", 0, compose.onAllNodesWithTag("pageDownload").fetchSemanticsNodes().size)
+    }
+
+    /**
+     * The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue and Add to playlist first, in that
+     * order, with no gaps between lines; an album's own lines (Play next, its rating) after them.
+     */
+    @Test fun pageSheetLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    app.siansa.ui.AlbumActions(
+                        app.siansa.data.Album("al1", "Glass Rivers", "Halden Vale", year = 2021), 12, stars = 3,
+                        download = app.siansa.ui.AlbumDownload(false, 0, 12),
+                        onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
+                        pinned = false,
+                    )
+                }
+            }
+        }
+        val lines = listOf("pagePin", "pageDownload", "pageQueue", "pagePlaylist", "albumPlayNext").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         lines.zipWithNext().forEach { (a, b) -> assertEven("No gap between lines", b.top, a.bottom, 1.dp) }
+        // The one-line lines are all as tall; Pin and Download have a note under them, so they're taller.
+        val height = lines[2].bottom - lines[2].top
+        lines.drop(3).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
+        lines.take(2).forEach { assertTrue("A line with a note at least as tall", it.bottom - it.top >= height - 0.5.dp) }
         val stars = compose.onNodeWithTag("albumStars").getBoundsInRoot()
         val row = compose.onNodeWithTag("albumRating").getBoundsInRoot()
         assertEven("The stars in the middle of their line", (stars.top + stars.bottom) / 2, (row.top + row.bottom) / 2, 1.dp)
@@ -213,7 +258,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column {
-                    app.siansa.ui.ActionButtons(enabled = true, onQueue = {}, download = {}, onSimilar = {}, onShuffle = {}, onPlay = {})
+                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
                     Box(Modifier.fillMaxWidth().height(60.dp).testTag("firstSong"))
                 }
             }
@@ -250,7 +295,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * Liked songs and playlists (issue #257; the owner, 10 Nov: the arrows and menu of Your Library, not chips): the
+     * Liked songs and playlists (issue #257; the arrows and menu of Your Library, not chips): the
      * sort's arrows start at the page margin, in line with the text above, and its menu lists every order.
      */
     @Test fun aListsSortStartsAtThePageMargin() {
@@ -418,62 +463,28 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("Artist ${gap.value} dp under the name", gap.value >= -1f && gap.value <= Space.Tight.value)
     }
 
-    /**
-     * Artist page (the owner's layout, 9 Nov): the heart on the left, its drawing in line with the text above; Radio,
-     * Shuffle and Play on the right, side by side; all on Play's middle line.
-     */
+    /** Artist page: the same dock as every page, + and the heart left of Play, Radio and Shuffle right of it, all on one line. */
     @Test fun artistBarLinesUp() {
         compose.setContent {
             SiansaTheme {
-                Column {
-                    Text("12 releases · 140 songs", Modifier.testTag("details"))
+                Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ArtistButtons(
-                        heart = { m -> app.siansa.ui.FavouriteHeart(on = false, modifier = m, iconSize = 28.dp) { } },
-                        onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
+                        heart = { app.siansa.ui.FavouriteHeart(on = false, iconSize = 28.dp) { } },
+                        onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                     )
                 }
             }
         }
-        val details = compose.onNodeWithTag("details").getBoundsInRoot()
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
         val heart = compose.onNodeWithTag("favouriteArtist").getBoundsInRoot()
         val radio = compose.onNodeWithTag("artistRadio").getBoundsInRoot()
         val shuffle = compose.onNodeWithTag("shuffleAll").getBoundsInRoot()
         val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        // The heart's drawing (ICON_SIZE, centred on the 40 dp button, with 2 of its 24 units round it) starts where the
-        // text above starts.
-        assertEven("The heart in line with the details", (heart.left + heart.right) / 2 - app.siansa.ui.ICON_SIZE / 2 + app.siansa.ui.ICON_SIZE * 2 / 24, details.left, 1.dp)
         val line = (play.top + play.bottom) / 2
-        listOf(heart, radio, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
-        assertTrue("Radio, shuffle, then Play, left to right", radio.right <= shuffle.left + 0.5.dp && shuffle.right <= play.left + 0.5.dp)
-        assertTrue("Radio right next to Shuffle (${(shuffle.left - radio.right).value} dp)", shuffle.left - radio.right <= Space.Small + 0.5.dp)
-    }
-
-    /**
-     * Artist page (the owner, 14 Nov): the release types are a bar of pills like Your Library's, starting at the page's
-     * edge, close under the buttons; with more than fit, the › that scrolls on is centred under Play.
-     */
-    @Test fun releaseTypesMoreIsUnderPlay() {
-        compose.setContent {
-            SiansaTheme {
-                Column(Modifier.width(360.dp)) {
-                    Column(Modifier.padding(horizontal = Space.Page)) {
-                        app.siansa.ui.ArtistButtons(
-                            heart = { m -> app.siansa.ui.FavouriteHeart(on = false, modifier = m, iconSize = 28.dp) { } },
-                            onRadio = {}, onShuffle = {}, playing = false, onPlay = {}, below = Space.Tight,
-                        )
-                    }
-                    ReleaseTypeTabs(AlbumCategory.entries.toList(), null, moreInset = app.siansa.ui.ARTIST_MORE_INSET) { }
-                }
-            }
-        }
-        compose.waitForIdle()
-        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        val more = compose.onNodeWithTag("releaseTypesMore").getBoundsInRoot()
-        val first = compose.onAllNodesWithTag("releaseTypeTabChosen")[0].getBoundsInRoot()
-        assertEven("The › centred under Play", (more.left + more.right) / 2, (play.left + play.right) / 2, 1.dp)
-        assertEven("The first pill at the page's edge", first.left, Space.Page, 1.dp)
-        // 4 under the buttons, 4 of the bar's, and 6 of the pill's 48 dp touch area round its 36: 14 (the mockup had 12).
-        assertEven("The pills close under the buttons", first.top - play.bottom, Space.Medium + 2.dp, 1.dp)
+        listOf(plus, heart, radio, shuffle).forEach { assertEven("On Play's middle line", (it.top + it.bottom) / 2, line, 1.dp) }
+        assertEven("Play in the middle", (play.left + play.right) / 2, 180.dp, 1.dp)
+        assertTrue("+, the heart, Play, Radio, then Shuffle", plus.right <= heart.left + 0.5.dp && heart.right <= play.left + 0.5.dp &&
+            play.right <= radio.left + 0.5.dp && radio.right <= shuffle.left + 0.5.dp)
     }
 
     /** Album page (issue #367): the last-played line is drawn behind its row, so the title keeps its even room. */
@@ -491,39 +502,13 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Room above and below the title", text.top - row.top, row.bottom - text.bottom, 1.dp)
     }
 
-    /** Your Library (issue #497): a › shows while chips are hidden off the right edge, centred in the row, and goes at the end. */
-    @Test fun moreChipsHintShowsUntilTheEnd() {
+    /** Your Library (issue #497): while chips are hidden off the right edge the row's end blends out, with no arrow; the blend goes at the end. */
+    @Test fun moreChipsBlendOutUntilTheEnd() {
         lateinit var scroll: androidx.compose.foundation.ScrollState
         compose.setContent {
             SiansaTheme {
                 scroll = androidx.compose.foundation.rememberScrollState()
                 Box(Modifier.width(320.dp).testTag("chipRow")) {
-                    Row(
-                        Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small),
-                        horizontalArrangement = Arrangement.spacedBy(Space.Small),
-                    ) { listOf("Playlists", "Music", "Mixes", "Favourites", "Your listening").forEach { FilterChip(selected = false, onClick = {}, label = { Text(it) }) } }
-                    MoreChipsHint(scroll)
-                }
-            }
-        }
-        val row = compose.onNodeWithTag("chipRow").getBoundsInRoot()
-        val more = compose.onNodeWithTag("chipsMore").getBoundsInRoot()
-        assertEven("› centred in the row", more.top - row.top, row.bottom - more.bottom, 1.dp)
-        compose.runOnIdle { scroll.dispatchRawDelta(scroll.maxValue.toFloat()) }
-        compose.waitForIdle()
-        assertTrue("› gone at the end", compose.onAllNodesWithTag("chipsMore").fetchSemanticsNodes().isEmpty())
-    }
-
-    /**
-     * Your Library (#521): chips stay at full size; on a narrow phone the › button sits in its own clear space at the
-     * row's end, no chip under it, and the fade's clear part is as wide as the button plus its edge.
-     */
-    @Test fun moreButtonSitsInClearSpaceAfterTheChips() {
-        lateinit var scroll: androidx.compose.foundation.ScrollState
-        compose.setContent {
-            SiansaTheme {
-                scroll = androidx.compose.foundation.rememberScrollState()
-                Box(Modifier.width(360.dp).testTag("fitRow")) {
                     Row(
                         Modifier.horizontalScroll(scroll).padding(horizontal = Space.Page, vertical = Space.Small),
                         horizontalArrangement = Arrangement.spacedBy(Space.Small),
@@ -534,16 +519,14 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         // The chips' own size: their bounds on screen are clipped, so a chip scrolled out of the row measures 0.
         val pills = compose.onAllNodesWithTag("libraryPill", useUnmergedTree = true).fetchSemanticsNodes().map { it.size }
-        val density = compose.density.density
-        fun dp(px: Float) = (px / density).dp
-        // Full size: the text keeps its 14 sp height, so the chips are as tall as a lone full-size chip.
-        val tall = pills.map { dp(it.height.toFloat()) }.distinct()
-        assertTrue("One chip height: $tall", tall.size == 1)
-        val more = compose.onNodeWithTag("chipsMore").getBoundsInRoot()
+        assertTrue("One chip height: ${pills.map { it.height }.distinct()}", pills.map { it.height }.distinct().size == 1)
+        val row = compose.onNodeWithTag("chipRow").getBoundsInRoot()
         val fade = compose.onNodeWithTag("chipsMoreFade", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("Button inside the fade's clear half", more.left >= fade.left + (fade.right - fade.left) * 0.45f)
-        val row = compose.onNodeWithTag("fitRow").getBoundsInRoot()
-        assertEven("Button centred in the row", more.top - row.top, row.bottom - more.bottom, 1.dp)
+        assertEven("The blend ends at the row's end", fade.right, row.right, 1.dp)
+        assertTrue("No arrow", compose.onAllNodesWithTag("chipsMore").fetchSemanticsNodes().isEmpty())
+        compose.runOnIdle { scroll.dispatchRawDelta(scroll.maxValue.toFloat()) }
+        compose.waitForIdle()
+        assertTrue("The blend gone at the end", compose.onAllNodesWithTag("chipsMoreFade", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
     /**
@@ -765,6 +748,54 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Handle at the bottom", thumb.bottom, bar.bottom, 1.dp)
     }
 
+    /** Your Library's quick-scroll handle: while held, the thumb's middle (and the bubble) is right under the finger. */
+    @Test fun fastScrollThumbSitsUnderTheFinger() {
+        var asked = -1f
+        compose.setContent {
+            SiansaTheme {
+                Box(Modifier.height(400.dp)) { FastScrollBar(fraction = 0f, labelAt = { "Mar 2025" }, onScroll = { asked = it }) }
+            }
+        }
+        val bar = compose.onNodeWithTag("fastScroll").getBoundsInRoot()
+        for (share in listOf(0.25f, 0.5f, 0.75f)) {
+            asked = -1f
+            compose.onNodeWithTag("fastScroll").performTouchInput { down(Offset(width / 2f, height * share)) }
+            compose.waitForIdle()
+            val thumb = compose.onNodeWithTag("fastScrollThumb", useUnmergedTree = true).getBoundsInRoot()
+            val finger = bar.top + (bar.bottom - bar.top) * share
+            assertEven("Thumb under the finger at $share", (thumb.top + thumb.bottom) / 2, finger, 1.dp)
+            // The list goes where the thumb says: the thumb's top over the room it moves in.
+            val shows = (thumb.top - bar.top) / ((bar.bottom - bar.top) - (thumb.bottom - thumb.top))
+            assertEquals("The list goes where the thumb shows at $share", shows, asked, 0.01f)
+            compose.onNodeWithTag("fastScroll").performTouchInput { up() }
+            compose.waitForIdle()
+        }
+    }
+
+    /** A page's bar by the edge: while a finger drags the edge, the thumb's middle follows the finger exactly. */
+    @Test fun edgeThumbSitsUnderTheFinger() {
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ListScrollBox(state, Modifier.height(600.dp).width(360.dp).testTag("edgePage"), top = 0.dp) {
+                    androidx.compose.foundation.lazy.LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(200) { i -> androidx.compose.material3.Text("Row $i", Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        val page = compose.onNodeWithTag("edgePage").getBoundsInRoot()
+        compose.onNodeWithTag("edgePage").performTouchInput {
+            down(Offset(width - 10f, height * 0.3f))
+            repeat(10) { i -> moveTo(Offset(width - 10f, height * (0.3f + 0.03f * (i + 1)))) }
+        }
+        compose.waitForIdle()
+        val thumb = compose.onNodeWithTag("scrollThumb", useUnmergedTree = true).getBoundsInRoot()
+        val finger = page.top + (page.bottom - page.top) * 0.6f
+        assertEven("Thumb under the finger", (thumb.top + thumb.bottom) / 2, finger, 1.dp)
+        compose.onNodeWithTag("edgePage").performTouchInput { up() }
+    }
+
     /**
      * A single's page (issue #723): scrolled to its end, its title comes up under the title bar like a long album's,
      * with no empty band left where the cover was. The spare room goes below its one song.
@@ -799,8 +830,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(2)
         compose.waitForIdle()
         val bar = compose.onNodeWithTag("fadingTitleBar").getBoundsInRoot()
-        // The page's own title has gone up under the title bar, whose title is in its middle (the glass bar, the
-        // owner, 15 Nov), and what was under it comes up under the bar, with no empty band where the cover was.
+        // The page's own title has gone up under the title bar, whose title is in its middle (the glass bar), and what was under it comes up under the bar, with no empty band where the cover was.
         val inBar = compose.onNodeWithTag("barTitle", useUnmergedTree = true).getBoundsInRoot()
         assertTrue("The bar's title is inside the bar: $inBar in $bar", inBar.top >= bar.top && inBar.bottom <= bar.bottom)
         val screen = compose.onRoot().getBoundsInRoot()
@@ -817,12 +847,11 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A genre's page (the owner, 10 Nov): nothing on its cover; under it one row with the song count at the page
-     * margin and the heart beside the radio at the right margin, the heart level with the radio; and once that row has
-     * scrolled under the title bar, the bar has neither (the owner, 15 Nov: no Play and no heart up there), only the
-     * genre's name in its middle.
+     * A genre's page: nothing on its cover; under it the song count, centred, then the dock: + at the left, the heart
+     * beside Play, Play (its radio) in the middle of the screen; and once that has scrolled under the title bar, the bar
+     * has neither (no Play and no heart up there), only the genre's name in its middle.
      */
-    @Test fun aGenresRadioSitsBesideItsHeartAndNeitherGoesToTheBar() {
+    @Test fun aGenresPlayIsInTheDockAndNeitherGoesToTheBar() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val songs = (1..40).map { app.siansa.data.Song(id = "g-$it", title = "Song $it", artist = "Artist", album = "Album") }
         compose.setContent {
@@ -839,15 +868,11 @@ class SpacingLibraryTest : SpacingCheck() {
                         color = androidx.compose.ui.graphics.Color(0xFF7A1F2B),
                         songs = songs,
                         cover = { m -> Box(m.background(androidx.compose.ui.graphics.Color.Gray).testTag("genreCover")) },
-                        header = { },
+                        header = { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") },
                         showTitle = false,
                         playAs = { },
                         radioColour = androidx.compose.ui.graphics.Color(0xFFE53935),
-                        radioRow = {
-                            Box(Modifier.weight(1f)) { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") }
-                            Box(Modifier.size(Space.Section).testTag("pageHeartStandIn"))
-                            androidx.compose.foundation.layout.Spacer(Modifier.width(Space.Small))
-                        },
+                        rowExtras = { Box(Modifier.size(Space.Section).testTag("pageHeartStandIn")) },
                     )
                 }
             }
@@ -857,13 +882,14 @@ class SpacingLibraryTest : SpacingCheck() {
         val radio = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
         val heart = compose.onNodeWithTag("pageHeartStandIn").getBoundsInRoot()
         val screen = compose.onRoot().getBoundsInRoot()
-        assertTrue("The radio under the cover, not on it: $radio, cover $cover", radio.top >= cover.bottom)
-        assertEven("The radio at the page margin", screen.right - radio.right, Space.Page, 1.dp)
-        assertEven("The heart a step left of the radio", radio.left - heart.right, Space.Small, 1.dp)
-        assertEven("The heart level with the radio", (heart.top + heart.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
         val count = compose.onNodeWithText("2,000 songs").getBoundsInRoot()
-        assertEven("The count at the page margin", count.left - screen.left, Space.Page, 1.dp)
-        assertEven("The count level with the radio", (count.top + count.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        assertTrue("The count under the cover", count.top >= cover.bottom)
+        assertTrue("The dock under the count", radio.top >= count.bottom - 0.5.dp)
+        assertEven("Play in the middle of the screen", (radio.left + radio.right) / 2, (screen.left + screen.right) / 2, 1.dp)
+        assertTrue("+, the heart, then Play", plus.right <= heart.left + 0.5.dp && heart.right <= radio.left + 0.5.dp)
+        assertEven("The heart level with Play", (heart.top + heart.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
+        assertEven("The count over Play's middle", (count.left + count.right) / 2, (radio.left + radio.right) / 2, 1.dp)
         compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(20)
         compose.waitForIdle()
         compose.onAllNodesWithTag("barPlayButton").assertCountEquals(0)
@@ -871,5 +897,51 @@ class SpacingLibraryTest : SpacingCheck() {
         val inBar = compose.onNodeWithTag("barTitle", useUnmergedTree = true).getBoundsInRoot()
         assertTrue("The genre's name inside the bar: $inBar in $bar", inBar.top >= bar.top && inBar.bottom <= bar.bottom)
         assertEven("The genre's name in the middle", (inBar.left + inBar.right) / 2, (screen.left + screen.right) / 2, 1.dp)
+    }
+
+    /**
+     * A mix's page with the cover Siansa Beats drew: its name is on the cover, as on its card, with what's said of the mix
+     * straight under it; opened from a row with the names under the pictures, it's the title between the two. Once either way,
+     * as far under the cover.
+     */
+    @Test fun aMixesNameIsOnItsCoverOrUnderIt() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val name = "Kickdrum Freeway Relay"
+        val said = "Relentless bass and rolling breaks"
+        val songs = (1..20).map { app.siansa.data.Song(id = "mix-$it", title = "Song $it", artist = "Artist", album = "Album") }
+        for (on in listOf(true, false)) {
+            val mix = app.siansa.data.Mix("beats-on-$on", "beats-daily-1", java.time.LocalDate.now().toString(), name, said, "", songs, System.currentTimeMillis(), aiNamed = false)
+            kotlinx.coroutines.runBlocking { graph.mixes.save(mix) }
+            app.siansa.ui.MixPictures.note(mix.id, app.siansa.data.PictureStyle.BEATS, app.siansa.net.BeatsCovers.idOf("api/mixes/cover/flow-1?user=max&v=1", named = true), named = on)
+        }
+        var opened by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+                app.siansa.ui.LocalCoverDraw provides { _, _, modifier, _, _ -> Box(modifier.background(Color.Gray)) },
+            ) {
+                SiansaTheme { androidx.compose.runtime.key(opened) { app.siansa.ui.MixScreen(nav, "beats-on-$opened") } }
+            }
+        }
+        /** Where [text] is on the page: once, not counting the title bar's. */
+        fun once(text: String): androidx.compose.ui.unit.DpRect {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(said).fetchSemanticsNodes().isNotEmpty() }
+            val there = compose.onAllNodes(androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasTestTag("barTitle").not(), useUnmergedTree = true)
+            there.assertCountEquals(1)
+            return there[0].getBoundsInRoot()
+        }
+        fun cover() = compose.onNodeWithTag("cardPicture-discs", useUnmergedTree = true).getBoundsInRoot()
+
+        val line = once(said)
+        val written = once(name)
+        assertTrue("The name on the cover: $written on ${cover()}", written.top >= cover().top && written.bottom <= cover().bottom)
+        assertEven("What's said of the mix, under the cover", line.top - cover().bottom, Space.Page, 1.dp)
+        opened = false
+        compose.waitForIdle()
+        assertTrue("What's said of the mix, under the title", once(said).top >= once(name).bottom)
+        assertEven("The title, under the cover", once(name).top - cover().bottom, Space.Page, 1.dp)
     }
 }

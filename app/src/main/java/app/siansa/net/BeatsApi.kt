@@ -27,8 +27,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Siansa Beats, or one that doesn't read this server, is asked as before.
  *
  * Users shown together are logins of their own to Siansa Beats: a question about a shown user's songs names that
- * user's server ([whoseSongs]: the settings of the user the songs asked about belong to), not the one in use (the
- * owner, 14 Nov: a Kids album's similar albums were the main login's).
+ * user's server ([whoseSongs]: the settings of the user the songs asked about belong to), not the one in use (a Kids album's similar albums were the main login's).
  */
 class BeatsApi(
     private val http: OkHttpClient,
@@ -131,6 +130,8 @@ class BeatsApi(
         BeatsSound.heard(caps.sound, caps.soundPaths)
         BeatsSound.traits(caps.traits)
         BeatsSound.mixes(caps.mixes)
+        BeatsSound.portal(caps.portal)
+        BeatsSound.onThisDay(caps.onThisDay)
         BeatsSound.plans(caps.plans)
         BeatsSound.blendPicks.value = caps.blendPicks
         BeatsSound.meets.value = caps.meet
@@ -258,6 +259,10 @@ class BeatsApi(
         val traits: Boolean = false,
         /** Whether it makes mixes from each listener's listening (0.53, `/api/v1/mixes`). */
         val mixes: Boolean = false,
+        /** Whether it makes the Portal's Your Sound (1.3, `/api/v1/portal`). */
+        val portal: Boolean = false,
+        /** Whether it makes On this day's lists (1.5, `/api/v1/on-this-day`). */
+        val onThisDay: Boolean = false,
         /** Whether it plans the app's playlists with its own AI (0.57, `POST /api/v1/plan`). */
         val plans: Boolean = false,
         /** Whether its AI picks among DJ blends that fit about as well (0.76, `POST /api/v1/blend-pick`). */
@@ -282,11 +287,15 @@ class BeatsApi(
                         // It takes listens (0.29): kept with what it answers, so the switch shows without asking again.
                         setOfNotNull(BeatsListens.PATH.takeIf { feature("scrobbling")?.get("available")?.toString() == "true" }) +
                         // And skips (0.64), with the listens.
-                        setOfNotNull(BeatsListens.SKIPS.takeIf { feature("scrobbling")?.get("skips")?.toString() == "true" }),
+                        setOfNotNull(BeatsListens.SKIPS.takeIf { feature("scrobbling")?.get("skips")?.toString() == "true" }) +
+                        // And tells of each one (1.4.6), for the phone's own history.
+                        setOfNotNull(BeatsListens.SINCE.takeIf { feature("scrobbling")?.get("since")?.toString() == "true" }),
                     soundPaths = (feature("sound")?.get("paths") as? JsonObject).orEmpty()
                         .mapNotNull { (name, path) -> (path as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { name to it } }.toMap(),
                     traits = feature("traits")?.get("available")?.toString() == "true",
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
+                    portal = feature("portal")?.get("available")?.toString() == "true",
+                    onThisDay = feature("on_this_day")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",
                     blendPicks = feature("blend_picks")?.get("available")?.toString() == "true",
                     meet = feature("meet")?.get("available")?.toString() == "true",

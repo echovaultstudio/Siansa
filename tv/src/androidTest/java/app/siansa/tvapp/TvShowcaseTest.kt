@@ -20,22 +20,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import app.siansa.SiansaApp
 import app.siansa.data.AiProvider
-import app.siansa.data.AppJson
 import app.siansa.data.PlayEvent
 import app.siansa.data.Song
 import app.siansa.data.SyncPhase
-import app.siansa.data.Users
 import app.siansa.mix.MixGenerator
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -253,13 +248,7 @@ class TvShowcaseTest {
             val at = day.atTime(hours[rnd.nextInt(hours.size)], rnd.nextInt(60), rnd.nextInt(60)).atZone(zone).toInstant().toEpochMilli()
             PlayEvent(s.id, s.title, s.artist, s.genre, at.coerceAtMost(now - 60_000), listenedMs = s.durationSec * 1000L)
         }.sortedByDescending { it.at }
-        val file = File(app.filesDir, Users.scoped("history.json"))
-        file.writeText(AppJson.encodeToString(ListSerializer(PlayEvent.serializer()), events))
-        // The store keeps what it read in memory: give it the same list.
-        val json = graph.history.javaClass.getDeclaredField("json").apply { isAccessible = true }.get(graph.history)
-        val state = json.javaClass.getDeclaredField("_state").apply { isAccessible = true }.get(json)
-        @Suppress("UNCHECKED_CAST")
-        (state as MutableStateFlow<Any?>).value = events
+        runBlocking { graph.history.addAll(events) }
         println("Showcase: ${events.size} plays")
     }
 

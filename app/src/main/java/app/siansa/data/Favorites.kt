@@ -34,7 +34,7 @@ class Favorites(
     private val settings: SettingsRepository,
     private val library: LibraryRepository,
     private val scope: CoroutineScope,
-    /** Posts to Siansa Beats (hearts go on to Last.fm through it, when it sends listens on: the owner, 11 Nov). */
+    /** Posts to Siansa Beats (hearts go on to Last.fm through it, when it sends listens on). */
     private val beats: (suspend (path: String, body: String) -> Unit)? = null,
 ) {
     // Changes made in the app since the last sync, on top of what the synced songs say.

@@ -41,17 +41,11 @@ class LyricsColorsTest {
         assertTrue(LyricsTextColors.upcoming.alpha > LyricsTextColors.sung.alpha)
     }
 
-    /** A cover colour that's already dark enough keeps the background it had before. */
-    @Test fun darkCoverKeepsItsBackground() {
-        val tint = cover(0xFF141E50)
-        assertEquals(listOf(lerp(tint, Color.Black, 0.1f), lerp(tint, Color.Black, 0.4f)), lyricsBackground(tint))
-    }
-
-    /** A bright cover is darkened, keeping its hue, rather than turned grey. */
-    @Test fun brightCoverIsDarkenedKeepingItsHue() {
-        val tint = cover(0xFFFFEB3B)
-        val top = lyricsBackground(tint).first()
-        assertTrue("darker than before", top.red < lerp(tint, Color.Black, 0.1f).red)
-        assertTrue("still yellow: $top", top.red > top.blue * 2 && top.green > top.blue * 2)
+    /** A bright cover's background is as dark as a dark one's, and keeps its hue. */
+    @Test fun everyCoverGivesTheSameBrightnessInItsOwnHue() {
+        val yellow = lyricsBackground(cover(0xFFFFEB3B)).first()
+        val blue = lyricsBackground(cover(0xFF141E50)).first()
+        assertEquals(CoverPaint.toneOf(yellow), CoverPaint.toneOf(blue), 1.0)
+        assertTrue("still yellow: $yellow", yellow.red > yellow.blue * 2 && yellow.green > yellow.blue * 2)
     }
 }

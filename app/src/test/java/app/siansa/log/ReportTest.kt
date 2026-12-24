@@ -25,10 +25,31 @@ class ReportTest {
         val words = arrayOf("The song stops after a minute", "It keeps playing")
         assertTrue(Report.problem(words[0], words[1], logging = false, logBytes = 0, repeated = true)!!.startsWith("Turn on debug logs"))
         assertTrue(Report.problem(words[0], words[1], logging = true, logBytes = 0, repeated = true)!!.startsWith("The log is empty"))
-        assertTrue(Report.problem(words[0], words[1], logging = true, logBytes = 4096, repeated = false)!!.contains("tick the box"))
+        assertTrue(Report.problem(words[0], words[1], logging = true, logBytes = 4096, repeated = false)!!.contains("turn on the switch"))
         assertNull(Report.problem(words[0], words[1], logging = true, logBytes = 4096, repeated = true))
         // The log comes first: with it off, that's what's asked for, even before the words.
         assertTrue(Report.problem("", "", logging = false, logBytes = 0, repeated = false)!!.startsWith("Turn on debug logs"))
+    }
+
+    @Test fun anIdeaOrFeedbackNeedsOnlyItsWords() {
+        fun problem(kind: ReportKind, first: String, second: String = "") =
+            Report.problem(first, second, logging = false, logBytes = 0, repeated = false, kind = kind)
+        assertNull(problem(ReportKind.IDEA, "A slower sleep timer", "I fall asleep to it"))
+        assertTrue(problem(ReportKind.IDEA, "A slower sleep timer")!!.contains("why"))
+        assertTrue(problem(ReportKind.IDEA, "no", "I fall asleep to it")!!.contains("what you'd like"))
+        assertNull(problem(ReportKind.FEEDBACK, "The album pages look great"))
+        assertNotNull(problem(ReportKind.FEEDBACK, "  ok  "))
+    }
+
+    /** The server's own words for them (siansa-dev's deploy/signup/server.py, REPORT_KINDS). Only a bug has the log. */
+    @Test fun theHeaderSaysWhatItIs() {
+        fun json(kind: ReportKind) = String(Base64.getUrlDecoder().decode(Report.header("First", "Second", emptyMap(), "EMBY", kind)))
+        assertEquals(listOf("bug", "idea", "feedback"), ReportKind.entries.map { it.wire })
+        ReportKind.entries.forEach { assertTrue(json(it).contains("\"kind\":\"${it.wire}\"")) }
+        assertEquals(listOf(ReportKind.BUG), ReportKind.entries.filter { it.needsLog })
+        // Feedback asks one question: what was typed under another kind's second one isn't sent.
+        assertTrue(json(ReportKind.IDEA).contains("Second"))
+        assertTrue(!json(ReportKind.FEEDBACK).contains("Second"))
     }
 
     @Test fun headerCarriesWordsAndDetails() {

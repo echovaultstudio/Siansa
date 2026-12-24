@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.HomeSection
+import app.siansa.data.PictureStyle
 import app.siansa.data.Song
 import app.siansa.mix.RankedTrack
 import app.siansa.mix.TimeCardList
@@ -31,8 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * One of Your listening's lists as a page of songs (issue #1343; the owner, 23 Nov: "clicking on them should open a
- * playlist page with songs for that day or year"): its name and when it's from, Play and Create memory, and its songs,
+ * One of Your listening's lists as a page of songs (issue #1343): its name and when it's from, Play and Create memory, and its songs,
  * most played first. From the card kept on the phone, so it opens at once and holds exactly what the card showed.
  */
 @Composable
@@ -47,7 +49,10 @@ fun TimeListScreen(nav: NavController, kind: String) {
             value = list?.let { timeListAsTimeMachine(it, graph.library.songs(it.songIds)) }
         }
         var creating by rememberSaveable { mutableStateOf(false) }
-        val pictures = rememberLoadedPictures(list?.covers.orEmpty().take(4), HEADER_SMALL_PICTURE)
+        // The picture its card has on Home.
+        val row = graph.settings.state.collectAsStateWithLifecycle().value.homePictures[HomeSection.ON_THIS_DAY] ?: PictureStyle.AUTO
+        val wanted = remember(list, row) { list?.let { OnThisDay.pagePictures(it, row) }.orEmpty() }
+        val pictures = rememberLoadedPictures(wanted, if (wanted.size == 1) HEADER_PICTURE else HEADER_SMALL_PICTURE)
         val timeListState = androidx.compose.foundation.lazy.rememberLazyListState()
         ListScrollBox(timeListState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             LazyColumn(state = timeListState, modifier = Modifier.fillMaxSize().testTag("timeList"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {

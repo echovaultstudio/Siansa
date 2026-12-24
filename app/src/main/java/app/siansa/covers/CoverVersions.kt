@@ -28,7 +28,7 @@ object CoverVersions {
     /**
      * [id] as the album's cover is now: an album cover id kept from before its picture changed on the server
      * (`al-<album>_<old stamp>`, in a shortcut or recent play) becomes the current one, so the new picture shows there
-     * too (the owner, 21 Nov). Every other id stays as it is.
+     * too. Every other id stays as it is.
      */
     fun current(id: String): String = currentFor(id) { stamps[it] }
 
@@ -78,7 +78,7 @@ object CoverVersions {
 
     /**
      * Emby and Jellyfin address a picture by its item alone (`/Items/<id>/Images/Primary`), so a cover replaced on the
-     * server kept its address, and the phone kept the old picture for good (the owner, 11 Nov). Each item comes with
+     * server kept its address, and the phone kept the old picture for good. Each item comes with
      * its picture's [tag], which changes when the picture does: the tags are remembered ([dump], [restore]), and an
      * item seen with another tag than before has its kept pictures removed ([onChanged]), to be fetched fresh.
      */

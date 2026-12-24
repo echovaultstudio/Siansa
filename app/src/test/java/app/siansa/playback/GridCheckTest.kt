@@ -11,7 +11,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /**
- * The grid check of a DJ blend (the owner's DJ plan, siansa-dev #63): kicks heard in the sound, against the song's beat
+ * The grid check of a DJ blend (the DJ plan, siansa-dev #63): kicks heard in the sound, against the song's beat
  * grid. Made-up songs: a kick on every beat, a bassline under it, hi-hats and noise over it.
  */
 class GridCheckTest {
@@ -109,7 +109,7 @@ class GridCheckTest {
     }
 
     /**
-     * The two songs' drums, heard while their grids are held together (the owner, 1 Dec, from AudioMuse-AI's smart
+     * The two songs' drums, heard while their grids are held together (from AudioMuse-AI's smart
      * fade): each song's kicks off its own grid, against the other's. Apart more than 30 ms, they clash.
      */
     @Test fun drumsApartAreTheTwoGridsErrorsAgainstEachOther() {

@@ -25,11 +25,14 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import app.siansa.data.DatabasePart
+import app.siansa.data.PageTop
 import app.siansa.data.SettingsRepository
 import app.siansa.playback.CrossfadeMode
 import app.siansa.playback.LoudnessSource
@@ -91,10 +94,18 @@ class AppTourTest {
             step("home") {
                 tab("Home")
                 shot("01-home")
+                // The colour at the page's top (the Design lab's Page tops): none on a new install, there once it's picked.
+                if (compose.onAllNodesWithTag("pageTopWash").fetchSemanticsNodes().isNotEmpty()) problems += "home: a colour at its top on a new install"
+                val look = graph.settings.current.glassLook
+                graph.settings.setGlassLook(look.copy(pageTop = PageTop.SONG))
+                idle()
+                compose.onAllNodesWithTag("pageTopWash").onFirst().assertExists()
+                graph.settings.setGlassLook(look)
+                idle()
             }
             step("source filter") {
                 tab("Home")
-                // Home's menu (issue #872), then its place in the top row (the owner, 12 Nov: icons, named for TalkBack).
+                // Home's menu (issue #872), then its place in the top row (icons, named for TalkBack).
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
                 // The menu's panel takes a few frames to show after the tap, on the test's clock.
                 compose.mainClock.advanceTimeBy(HOME_MENU_TAP_WAIT)
@@ -105,7 +116,7 @@ class AppTourTest {
                 waitText("Only downloaded music")
                 shot("01b-source-filter", popups = true)
                 // Issue #220: Sync here shows the sync running and its result (artists, albums, songs).
-                // The sync button beside the server in use (the owner, 12 Nov: an icon with "Sync <name>").
+                // The sync button beside the server in use (an icon with "Sync <name>").
                 compose.onAllNodesWithTag("source-sync").fetchSemanticsNodes().firstOrNull()?.let {
                     compose.onAllNodesWithTag("source-sync").onFirst().performClick()
                     val until = SystemClock.elapsedRealtime() + 30_000
@@ -119,7 +130,7 @@ class AppTourTest {
                     if (compose.onAllNodesWithTag("source-sync-done", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) problems += "source filter: no tick after Sync"
                     if (compose.onAllNodesWithText("artists", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) problems += "source filter: no artists, albums and songs after Sync"
                 } ?: run { problems += "source filter: no Sync button" }
-                // Arrange Home, a sheet of its own from the menu (the owner, 12 Nov).
+                // Arrange Home, a sheet of its own from the menu.
                 closeSheet()
                 idle(400)
                 compose.onAllNodesWithContentDescription("Home menu", substring = true).onFirst().performClick()
@@ -237,7 +248,7 @@ class AppTourTest {
                 click("Lyrics")
                 idle(1500)
                 shot("10c-lyrics")
-                // A hard pull down on the lyrics closes the lyrics only: now playing stays (the owner, 16 Nov).
+                // A hard pull down on the lyrics closes the lyrics only: now playing stays.
                 compose.onAllNodesWithTag("lyricsScreen").onFirst().performTouchInput { swipeDown(startY = top + height * 0.3f, endY = bottom, durationMillis = 120) }
                 idle(1200)
                 check(compose.onAllNodesWithTag("lyricsScreen").fetchSemanticsNodes().isEmpty()) { "a pull down left the lyrics open" }
@@ -292,15 +303,16 @@ class AppTourTest {
                 chip("Your listening")
                 idle(800)
                 shot("14b-your-listening-list")
-                // "Time machine" is also a filter chip above the list: open the entry by its own subtitle.
-                tapRow("Your listening · Any month or year")
+                // The Time Machine is the Portal's third page.
+                tab("Portal")
+                compose.onNodeWithTag("portalPager").performScrollToIndex(2)
                 waitText("Whole year")
                 idle(2500)
                 shot("14c-time-machine")
                 click("Whole year")
                 idle(2500)
                 shot("14d-time-machine-year")
-                back()
+                tab("Home")
             }
             // Discover (issue #1616): part of Search, from the pill at the end of the search box.
             step("discover") {
@@ -313,7 +325,7 @@ class AppTourTest {
                 // The pill again goes back to Search (issue #1620: the bar stays, the pill shrinks back).
                 compose.onNodeWithTag("searchTab-discover").performClick()
                 idle(1500)
-                // The same by a swipe (the owner, 8 Dec: "one fluid motion"): left to Discover, right back.
+                // The same by a swipe: left to Discover, right back.
                 compose.onNodeWithTag("searchPager").performTouchInput { swipeLeft() }
                 idle(1500)
                 compose.onNodeWithTag("discoverPage").assertExists()
@@ -365,8 +377,8 @@ class AppTourTest {
                 tab("Settings")
                 idle(800)
                 shot("18-settings")
-                // Regrouped (the owner, 13 Nov): you and the services first, then twelve tiles.
-                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Home", "Theme", "Player", "Navigation", "Help").forEachIndexed { i, page ->
+                // You and the services first, then the tiles; every look setting is behind Design lab.
+                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Design lab", "Home", "Player", "Navigation", "Help").forEachIndexed { i, page ->
                     settingsRow(page)
                     idle(1200)
                     shot("19-settings-${i + 1}-" + page.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
@@ -393,7 +405,7 @@ class AppTourTest {
                 if (!exists("Pure black")) problems += "Finding \"battery\" doesn't offer Pure black"
                 compose.onAllNodesWithTag("find-result").onFirst().performClick()
                 idle(1000)
-                if (!exists("Theme")) problems += "A search result didn't open its page"
+                if (!exists("Colours")) problems += "A search result didn't open its page"
                 back()
                 back()
                 idle(400)
@@ -407,6 +419,39 @@ class AppTourTest {
                 back()
                 idle(400)
             }
+            // The database on this phone's own SQLite: counted, packed and made anew from the server, with the library
+            // in it as before.
+            step("database") {
+                fun press(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+                fun came(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                settingsRow("Storage")
+                press("storageDatabase")
+                compose.waitUntil(20_000) { came("databaseSize") }
+                idle(1500)
+                shot("19-settings-database")
+                val size = kotlinx.coroutines.runBlocking { graph.databaseCare.size() }
+                if (size.of(DatabasePart.MUSIC) <= 0 || size.parts.values.sum() != size.bytes) problems += "The database's parts aren't the whole of it: $size"
+                press("databaseCompact")
+                compose.waitUntil(30_000) { came("databaseCompact-result") }
+                val packed = compose.onNodeWithTag("databaseCompact-result", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+                if (!packed.startsWith("✓")) problems += "The database wasn't compacted: $packed"
+                val before = graph.library.status.value
+                press("databaseRebuild")
+                compose.waitUntil(5_000) { came("databaseYes") }
+                shot("19-settings-database-rebuild", popups = true)
+                compose.onNodeWithTag("databaseYes").performClick()
+                compose.waitUntil(5_000) { graph.sync.progress.value.afresh }
+                compose.waitUntil(90_000) { !graph.sync.progress.value.running }
+                idle(1000)
+                shot("19-settings-database-rebuilt")
+                val after = graph.library.status.value
+                println("Tour: rebuilt $before into $after")
+                if (graph.sync.progress.value.phase != SyncPhase.DONE || after?.songs != before?.songs || after?.albums != before?.albums) {
+                    problems += "Rebuilding the database left $after of $before: ${graph.sync.progress.value.error}"
+                }
+                back()
+                back()
+            }
             step("themes") {
                 // Two presets shown on Home and on the Themes page, then back to Siansa colours.
                 try {
@@ -417,7 +462,8 @@ class AppTourTest {
                     graph.settings.setTheme("DARK", "SUNSET", true)
                     idle(1200)
                     shot("19d-home-sunset-pure-black")
-                    settingsRow("Theme")
+                    settingsRow("Design lab")
+                    click("Colours")
                     waitText("Pure black")
                     idle(800)
                     shot("19e-themes-sunset-dark")

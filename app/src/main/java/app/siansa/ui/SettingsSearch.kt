@@ -33,7 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.navigation.NavController
 
 /**
- * A setting the search can find (the owner, 13 Nov): its name, the page it's on (as the page is named), the page's
+ * A setting the search can find: its name, the page it's on (as the page is named), the page's
  * route, the group it's in (the group's tag, scrolled to and lit when the result is tapped) and other words
  * that find it ("battery" for Pure black).
  */
@@ -66,14 +66,18 @@ object SettingsIndex {
         SettingEntry("Song cache", "Storage", "settings/streaming", "song-cache", "size clear offline kept"),
         SettingEntry("Downloads", "Storage", "settings/streaming", "downloads", "wi-fi only quality storage limit remove all offline"),
         SettingEntry("Covers on the phone", "Storage", "settings/streaming", "covers-on-the-phone", "image cache download all covers artist pictures clear"),
-        SettingEntry("Library on the phone", "Storage", "settings/streaming", "other-data-on-this-phone", "database space"),
+        SettingEntry("Database", "Storage", DATABASE_PAGE, "what-it-holds", "library on the phone space size biographies plays"),
+        SettingEntry("Save lyrics with downloads", "Database", DATABASE_PAGE, "database-downloads", "offline words synced songs storage"),
+        SettingEntry("Compact database", "Database", DATABASE_PAGE, "clean-up", "vacuum free space smaller storage"),
+        SettingEntry("Clear play history", "Database", DATABASE_PAGE, "clean-up", "forget plays last played play counts delete storage"),
+        SettingEntry("Rebuild database", "Database", DATABASE_PAGE, "clean-up", "library read again sync reset start over storage"),
         SettingEntry("Fades", "Playback", "settings/sound", "fades", "fade in fade out play pause skip seek milliseconds smooth"),
         SettingEntry("Book skips", "Playback", "settings/sound", "book-skips", "back forward seconds book player"),
         SettingEntry("Shortcuts", "Home", "settings/home", "top-of-home", "played last quick"),
         SettingEntry("Notices", "Home", "settings/home", "notice-kinds", "chips pinned automatic new music carry on downloads icon colour heart"),
         SettingEntry("Your own notices", "Home", "settings/home", "your-own-notices", "custom notice add a notice rules filter new releases"),
         SettingEntry("Home menu", "Home", "settings/home", "home-menu", "order roll the dice play on sources arrange"),
-        SettingEntry("Play on tap", "Home", "settings/home", "rows", "cards tap hold open play"),
+        SettingEntry("Play on tap", "Navigation", "settings/bottom-bar", "taps-and-holds", "cards tap hold open play press buzz vibrate gestures swipe queue"),
         SettingEntry("Arrange Home", "Home", "settings/home/arrange", words = "order rows show hide look title spacing cards colour"),
         SettingEntry("Home's mixes", "Mixes", "settings/radios", "homesMixes", "siansa beats this phone for now made for you more of you who makes"),
         SettingEntry("Discover", "Discovery", "settings/discovery", "discover-page",  "discover page new artists suggestions like yours map servers off"),
@@ -86,24 +90,30 @@ object SettingsIndex {
         SettingEntry("Moods in Flow", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel"),
         SettingEntry("Scrobble to Siansa Beats", "Scrobbling", "settings/scrobbling", "your-server", "history listens beats"),
         SettingEntry("Your cards", "Mixes", "settings/cards", words = "made for you your cards custom home"),
-        SettingEntry("Light or dark", "Theme", "settings/themes", "light-or-dark",  "auto theme mode night"),
-        SettingEntry("Boxes", "Theme", "settings/themes", "boxes", "cards panels colour brightness outline border stand out pure black invisible"),
-        SettingEntry("Text strength", "Theme", "settings/themes", "text", "soft normal strong contrast what's set now values frost"),
-        SettingEntry("Icon colour", "Theme", "settings/themes", "icons", "icons grey soft as text accent hearts stars"),
-        SettingEntry("Status colours", "Theme", "settings/themes", "status-colours", "tip done warning problem error red green blue orange notices"),
-        SettingEntry("Pure black", "Theme", "settings/themes", "background",  "battery OLED amoled dark"),
-        SettingEntry("Colour scheme", "Theme", "settings/themes", "colours",  "colours accent your colour wallpaper pages and cards"),
-        SettingEntry("Dynamic colours", "Theme", "settings/themes", "accent", "cover colour play button seek bar hearts"),
-        SettingEntry("Status bar", "Theme", "settings/themes", "status-bar", "phone's top bar clock battery see-through black hidden full screen"),
-        SettingEntry("Animated covers", "Theme", "settings/themes", "animated-covers", "gif webp moving"),
-        SettingEntry("Lyrics button", "Player", "settings/now-playing", "buttons", "device queue card classic"),
+        SettingEntry("Light or dark", "Colours", "settings/themes", "light-or-dark",  "auto theme mode night"),
+        SettingEntry("Boxes", "Colours", "settings/themes", "boxes", "cards panels colour brightness outline border stand out pure black invisible"),
+        SettingEntry("Pure black", "Colours", "settings/themes", "background",  "battery OLED amoled dark"),
+        SettingEntry("Colour scheme", "Colours", "settings/themes", "colours",  "colours accent your colour wallpaper pages and cards"),
+        SettingEntry("Animated covers", "Player", "settings/now-playing", "animated-covers", "gif webp moving"),
+        SettingEntry("Design lab", "Design lab", "settings/design-lab", words = "look visual customise theme interface appearance"),
+        SettingEntry("Font", "Design lab", "settings/design-lab/text", "lab-text", "text letters rubik nunito geologica manrope poppins original"),
+        SettingEntry("Text strength", "Design lab", "settings/design-lab/text", "lab-text", "soft normal strong contrast what's set now values frost"),
+        SettingEntry("Icon colour", "Design lab", "settings/design-lab/text", "icons", "icons grey soft as text accent hearts stars"),
+        SettingEntry("Status colours", "Design lab", "settings/design-lab/text", "status-colours", "tip done warning problem error red green blue orange notices"),
+        SettingEntry("Corners and edge", "Design lab", "settings/design-lab/shapes", "lab-glass", "shapes glass corners round square edge outline sliders"),
+        SettingEntry("Surfaces", "Design lab", "settings/design-lab/shapes", "lab-surfaces", "glass solid boxes tiles pills chips filters release types notices cards"),
+        SettingEntry("Page tops", "Design lab", "settings/design-lab", "lab-pages", "colour top of page playing song theme none wash library search settings"),
+        SettingEntry("Status bar", "Design lab", "settings/design-lab", "lab-pages", "phone's top bar clock battery see-through black hidden full screen"),
+        SettingEntry("Now playing background", "Design lab", "settings/design-lab/now-playing", "lab-background", "blur gradient glow animated intensity behind player cover"),
+        SettingEntry("Artist's colour down the page", "Design lab", "settings/design-lab", "lab-pages", "artist page picture colour carried fade"),
+        SettingEntry("Play button style", "Design lab", "settings/design-lab/play", "lab-play", "solid glass size play button look"),
         SettingEntry("How the song is playing", "Player", "settings/now-playing", "about-this-song", "stream info quality transcoded converted opus original downloaded cache bitrate"),
         SettingEntry("Star ratings", "Player", "settings/now-playing", "star-ratings", "stars rate rating five under the title about this song"),
         SettingEntry("Play button slides", "Player", "settings/now-playing", "play-button", "swipe up down left right DJ mix steady radio song path sonic match record grooves"),
         SettingEntry("DJ mix bar", "Player", "settings/now-playing", "dj-mix-bar", "order places steady vibes build euphoric wind down"),
         SettingEntry("Mini player", "Navigation", "settings/bottom-bar", "mini-player", "buttons order play next add to playlist like size opacity glass swipe player"),
         SettingEntry("Tabs and their order", "Navigation", "settings/bottom-bar", "tabs", "bottom bar nav bar order hide show"),
-        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", "bar", "tabs navigation nav bar style classic floating"),
+        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", "bar", "tabs navigation nav bar style classic floating opacity solid see-through"),
         SettingEntry("Floating bar", "Navigation", "settings/bottom-bar", "bar",  "classic floating rounded pill bar shrink scrolling fold names labels icons swipe mini player up next"),
         SettingEntry("When a song counts", "Scrobbling", "settings/scrobbling", "when-a-song-counts", "percent minutes scrobble"),
         SettingEntry("Where plays are sent", "Scrobbling", "settings/scrobbling", "your-server", "your server play count record plays users"),
@@ -114,7 +124,7 @@ object SettingsIndex {
         SettingEntry("Back up to Siansa Beats", "Backup", "settings/backup", "beats-backup", "backup password restore passwords keys another phone new phone automatic daily weekly schedule charging"),
         SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
         SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
-        SettingEntry("Report a problem", "Help", "settings/help", "report",  "bug issue log"),
+        SettingEntry("Report or suggest", "Help", "settings/help", "report",  "report a problem bug issue log feature request idea suggestion feedback"),
         SettingEntry("Bad blend button", "Playback", "settings/sound", "crossfade-dj-blends", "DJ blend wrong report help"),
         SettingEntry("What's new", "About", "settings/about", "about",  "version changes release"),
         SettingEntry("Open-source licences", "About", "settings/about", "read",  "privacy docs"),
@@ -132,7 +142,7 @@ object SettingsIndex {
     }
 
     /**
-     * What the pages were called before they took one word each (the owner, 20 Nov), so the old names still find them:
+     * What the pages were called before they took one word each, so the old names still find them:
      * "feedback" finds Help, "radios" Mixes.
      */
     val FORMERLY = mapOf(
@@ -159,7 +169,7 @@ object SettingsFocus {
     }
 }
 
-/** Settings › Find a setting (the owner, 13 Nov): type, and tap a result to land on its page at its group. */
+/** Settings › Find a setting: type, and tap a result to land on its page at its group. */
 @Composable
 fun SettingsSearchScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -177,6 +187,7 @@ fun SettingsSearchScreen(nav: NavController) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("findSetting"),
+                shape = FieldShape.Line,
             )
             Hint(
                 when {

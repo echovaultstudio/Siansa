@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -120,8 +119,7 @@ fun SearchScreen(nav: NavController) {
     val history by graph.searchHistory.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.searchHistory.all() }
     val recent = oneSearchList(history.orEmpty())
-    // Search and Discover share one bar while Discover is on (issue #1612; the owner, 8 Dec: "just have one bar saying
-    // search and discover separately"; "swiping left should switch to discover and right back to search"). Search
+    // Search and Discover share one bar while Discover is on (issue #1612: a swipe left goes to Discover, right back to Search). Search
     // opens on Search from the bottom bar ([SearchReset.open]); Back from a page opened on Discover comes back to it.
     val discoverOn = graph.settings.state.collectAsStateWithLifecycle().value.discoverOn
     var discover by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +145,7 @@ fun SearchScreen(nav: NavController) {
         }
     }
     val onDiscover = discover && discoverOn
-    // Search and Discover side by side (issue #1618; the owner, 8 Dec: "one fluid motion… swipe fully through the animation"): the
+    // Search and Discover side by side (issue #1618): the
     // page follows the finger and settles on whichever is nearer, as any swipe between pages does.
     // Opened straight on Discover when that's what was asked for (Home's "artists for you"), with no slide.
     val pager = rememberPagerState(initialPage = if (discoverOn && (onDiscover || toDiscover)) 1 else 0) { if (discoverOn) 2 else 1 }
@@ -246,8 +244,7 @@ fun SearchScreen(nav: NavController) {
 
     Screen(title = "Search", nav = null) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
-            // The bar stays where it is while the pages slide under it (issue #1620; the owner, 9 Dec: "the search bar
-            // should be static, and the discover chip should expand within the search bar upon swiping"): its Discover
+            // The bar stays where it is while the pages slide under it (issue #1620): its Discover
             // pill grows and fills with how far the swipe has come.
             SearchBox(
                 query, { query = it }, active,
@@ -314,11 +311,14 @@ fun SearchScreen(nav: NavController) {
 private const val NAME_SEARCH_DELAY_MS = 350L
 internal const val SOUND_SEARCH_DELAY_MS = 900L
 
-/** The search box's corner (issue #373): fully round ends at its usual height. */
-private val SEARCH_CORNER = Corner.Sheet
+/**
+ * The search box's shape (issue #373): fully round ends at any height and text size, as the floating bar, the mini
+ * player and the pills have them. A fixed corner fell short of the box's half height, so its ends were flatter.
+ */
+internal val SearchShape = FieldShape.Line
 
 /**
- * The search box (issue #373): rounder, on a slightly lighter grey than the page. While Discover is on and nothing is
+ * The search box (issue #373): round-ended, on a slightly lighter grey than the page. While Discover is on and nothing is
  * being searched, a Discover pill sits at its end ([onDiscover], issue #1612).
  */
 @Composable
@@ -343,8 +343,8 @@ internal fun SearchBox(
             value = query,
             onValueChange = onQuery,
             modifier = modifier.fillMaxWidth().testTag("searchField"),
-            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is (the
-            // owner: "make sure the text in search bar isn't cut off").
+            // The longest hint that fits beside the Discover pill, at any text size and however wide the pill is, so it
+            // is never cut off.
             placeholder = { FittingHint(SEARCH_HINTS) },
             leadingIcon = {
                 if (active) {
@@ -357,11 +357,12 @@ internal fun SearchBox(
             },
             trailingIcon = onDiscover?.let { go -> { BarPill("Discover", Icons.Rounded.AutoAwesome, "searchTab-discover", Modifier.padding(end = Space.Small), progress, wide, go) } },
             singleLine = true,
-            shape = RoundedCornerShape(SEARCH_CORNER),
+            shape = SearchShape,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedBorderColor = Color.Transparent,
+                focusedContainerColor = glassBoxFill,
+                unfocusedContainerColor = glassBoxFill,
+                // Glass with its thin edge at rest; the accent, whole, when it is typed in.
+                unfocusedBorderColor = glassBoxEdgeColour,
                 focusedBorderColor = Accent,  // the accent, whole: it was the theme's colour at 60 % (#1727)
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -639,8 +640,9 @@ private fun BrowseTile(
         modifier
             .fillMaxWidth()
             .height(96.dp)
-            .clip(RoundedCornerShape(Corner.Piece))
+            .clip(glassCardShape)
             .background(Brush.linearGradient(listOf(colors.first, colors.second)))
+            .glassEdge(glassCardShape)
             .clickable(onClick = onClick)
             .padding(Space.Medium),
     ) {

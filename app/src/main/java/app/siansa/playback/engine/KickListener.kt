@@ -7,7 +7,7 @@ import kotlin.math.exp
 import kotlin.math.max
 
 /**
- * Hears the kicks in one deck's sound while a DJ blend plays (the owner's DJ plan, siansa-dev #63: "beat grid check per
+ * Hears the kicks in one deck's sound while a DJ blend plays (the DJ plan, siansa-dev #63: "beat grid check per
  * blend"). The engine lines the two songs up by their beat grids, and its own check measures each deck against its
  * grid, so it reads 0 ms apart even when a grid is wrong. This listens to the sound itself: the low end (kick and
  * bass) is followed, and each sharp rise is a kick, at the mix frame it was heard.

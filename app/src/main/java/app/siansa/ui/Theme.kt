@@ -127,7 +127,7 @@ internal fun ColorScheme.withSurfaces(surfaces: SurfaceColour, dark: Boolean): C
 }
 
 /**
- * The boxes' colour (the owner, 6 Dec): cards, sheets, menus and bars. [MATCH] keeps the background's own tint;
+ * The boxes' colour: cards, sheets, menus and bars. [MATCH] keeps the background's own tint;
  * the greys tint them as [SurfaceColour] tints the pages; [ACCENT] gives them a touch of the accent.
  */
 enum class BoxColour(val label: String, val hue: Float = 0f, val saturation: Float = 0f) {
@@ -184,24 +184,27 @@ private const val BOX_ACCENT_LIGHT = 0.32f
 
 /**
  * [this] with its boxes (the containers, lowest to highest) in [boxes]' tint and [light] steps from the background
- * ([app.siansa.data.DEFAULT_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
+ * ([app.siansa.data.SCHEME_BOX_LIGHT] leaves their brightness as the theme has it). On pure black this is what
  * brings the boxes back into view.
  */
 internal fun ColorScheme.withBoxes(boxes: BoxColour, light: Int, dark: Boolean, accent: Color): ColorScheme {
-    if (boxes == BoxColour.MATCH && light == app.siansa.data.DEFAULT_BOX_LIGHT) return this
-    val step = (light - app.siansa.data.DEFAULT_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
-    fun box(c: Color): Color {
+    if (boxes == BoxColour.MATCH && light == app.siansa.data.SCHEME_BOX_LIGHT) return this
+    val step = (light - app.siansa.data.SCHEME_BOX_LIGHT) * if (dark) BOX_STEP_DARK else BOX_STEP_LIGHT
+    fun box(c: Color, by: Float = step): Color {
         val (h, s, l) = hslOf(c)
         val (hue, sat) = when (boxes) {
             BoxColour.MATCH -> h to s
             BoxColour.ACCENT -> hslOf(accent).first to if (dark) BOX_ACCENT_DARK else BOX_ACCENT_LIGHT
             else -> boxes.hue to boxes.saturation
         }
-        return Color.hsl(hue, sat, (l + step).coerceIn(0f, 1f))
+        return Color.hsl(hue, sat, (l + by).coerceIn(0f, 1f))
     }
     return copy(
         surfaceContainerLowest = box(surfaceContainerLowest), surfaceContainerLow = box(surfaceContainerLow), surfaceContainer = box(surfaceContainer),
-        surfaceContainerHigh = box(surfaceContainerHigh), surfaceContainerHighest = box(surfaceContainerHighest), surfaceVariant = box(surfaceVariant),
+        surfaceContainerHigh = box(surfaceContainerHigh), surfaceVariant = box(surfaceVariant),
+        // What's drawn on a box: a slider's track, a switch that's off, a grey button. On a light page it's never lighter
+        // than the scheme has it: a step on, it was the box's own colour, and couldn't be seen.
+        surfaceContainerHighest = box(surfaceContainerHighest, if (dark) step else minOf(step, 0f)),
         // The lines follow the boxes, so an outline shows on them however bright they are.
         outlineVariant = box(outlineVariant),
     )
@@ -306,8 +309,7 @@ private fun ColorScheme.withSelection(selected: Color): ColorScheme =
     copy(secondaryContainer = selected, onSecondaryContainer = onSelectionColourOf(selected))
 
 /**
- * [this] with everything Material draws as on, focused or pressable in [accent] (issue #1727; the owner, 14 Dec 2026:
- * "activated stuff like search bar takes on theme colour instead of accent"). A text field's line and cursor, a
+ * [this] with everything Material draws as on, focused or pressable in [accent] (issue #1727). A text field's line and cursor, a
  * switch, a slider, a tick box, a loading ring and a text button all take the scheme's `primary`, which was the
  * theme's colour: with the Ocean theme and the Amber accent a page showed blue and amber as "on". The theme now only
  * tints pages and boxes; the theme's own colour is still [ThemeAccent].
@@ -336,7 +338,7 @@ fun sliderColours(): androidx.compose.material3.SliderColors = androidx.compose.
 val ProgressTrack: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
-/** The chosen theme; a fresh install's is Mono with the Amber accent (issue #728). */
+/** The chosen theme; with nothing chosen, Siansa's own scheme as it is. What an install starts with is in its settings ([themeChoiceOf]). */
 data class ThemeChoice(
     val mode: ThemeMode = ThemeMode.AUTO,
     val colours: ThemeColours = ThemeColours.DEFAULT,
@@ -347,9 +349,9 @@ data class ThemeChoice(
     val selection: SelectionColour = SelectionColour.DEFAULT,
     /** The background, and the boxes while they match it (issue #761). */
     val surfaces: SurfaceColour = SurfaceColour.GREY,
-    /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline (the owner, 6 Dec). */
+    /** The boxes' colour, how far they stand out (0 to 10) and whether each has a thin outline. */
     val boxes: BoxColour = BoxColour.MATCH,
-    val boxLight: Int = app.siansa.data.DEFAULT_BOX_LIGHT,
+    val boxLight: Int = app.siansa.data.SCHEME_BOX_LIGHT,
     val outline: Boolean = false,
     val text: TextStrength = TextStrength.NORMAL,
     val values: ValueColour = ValueColour.FROST,
@@ -363,7 +365,7 @@ data class ThemeChoice(
 internal fun ColorScheme.withParts(choice: ThemeChoice, dark: Boolean, accent: Color): ColorScheme =
     withBoxes(choice.boxes, choice.boxLight, dark, accent).withText(choice.text, dark)
 
-/** A thin line around a box, when the theme's Outline is on (Settings › Theme › Boxes). */
+/** A thin line around a box, when the theme's Outline is on (Settings › Design lab › Colours › Boxes). */
 @Composable
 fun Modifier.boxOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
     if (LocalChoice.current.outline) border(BOX_OUTLINE, MaterialTheme.colorScheme.outline.copy(alpha = BOX_OUTLINE_ALPHA), shape) else this

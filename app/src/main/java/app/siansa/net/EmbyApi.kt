@@ -4,6 +4,7 @@ import app.siansa.data.isoMillis
 import app.siansa.mix.SongPlays
 import app.siansa.data.Album
 import app.siansa.data.AlbumDetail
+import app.siansa.data.AlbumExtra
 import app.siansa.data.AppJson
 import app.siansa.data.AppSettings
 import app.siansa.data.Artist
@@ -20,8 +21,8 @@ import app.siansa.data.PlaylistDetail
 import app.siansa.data.SearchResults
 import app.siansa.data.SimilarArtist
 import app.siansa.data.Song
-import app.siansa.data.SongDates
-import app.siansa.data.SongDatesCache
+import app.siansa.data.SongFacts
+import app.siansa.data.SongFactsCache
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -54,6 +55,10 @@ import java.time.Instant
  *   app hides them like it does for a Navidrome server without them. Similar songs and artist radio use Emby's
  *   Instant Mix.
  *
+ * - With Jellyfin, a login can also come from Quick Connect: the phone shows a code, which is approved in Jellyfin on
+ *   a device already signed in. Jellyfin then gives this phone a token of its own for that user, kept in its own
+ *   setting ([AppSettings.jellyfinToken]); no password is kept, and the token is used until Jellyfin takes it back.
+ *
  * With [jellyfin], the same for Jellyfin 10.9 and later (issue #703), which forked from Emby and kept most of its API.
  * The differences: it logs in with `Authorization: MediaBrowser …` and takes `ApiKey` in addresses (Jellyfin 12.0
  * dropped Emby's headers and `api_key`); its per-user calls are `/Items?userId=…`, `/UserViews`, `/UserFavoriteItems`
@@ -70,6 +75,8 @@ class EmbyApi(
     private val remember: (Login) -> Unit = {},
     /** Talks to Jellyfin instead of Emby (issue #703). */
     private val jellyfin: Boolean = false,
+    /** Another shown user's login ([app.siansa.data.Guests]), not the user in use's: what it says of a song is theirs. */
+    private val another: Boolean = false,
 ) : MusicSource {
     override val kind: SourceKind = if (jellyfin) SourceKind.JELLYFIN else SourceKind.EMBY
 
@@ -105,6 +112,7 @@ class EmbyApi(
         if (base(s).isBlank()) throw ApiException("$server isn't set up yet")
         val key = loginKey(s)
         if (!again) current()?.let { return it }
+        if (jellyfin && s.jellyfinToken.isNotBlank()) return quickConnectSession(s, key)
         val body = buildJsonObject { put("Username", s.navidromeUser); put("Pw", s.navidromePassword) }.toString()
         val root = exchange("POST", "/Users/AuthenticateByName", body, token = null)
             ?: throw ApiException("$server didn't answer the login")
@@ -112,6 +120,62 @@ class EmbyApi(
         val userId = root.obj("User")?.str("Id") ?: throw ApiException("$server refused the login")
         AppLog.i("Server", "Logged in to $server as ${s.navidromeUser}")
         return Login(key, userId, token).also { login = it; remember(it) }
+    }
+
+    /** A Quick Connect login: the token Jellyfin gave this phone, and whose it is (`/Users/Me`). */
+    private suspend fun quickConnectSession(s: AppSettings, key: String): Login {
+        val token = s.jellyfinToken.trim()
+        val me = try {
+            exchange("GET", "/Users/Me", null, token)
+        } catch (e: Refused) {
+            AppLog.w("Server", "Jellyfin no longer takes this phone's Quick Connect sign-in")
+            throw ApiException(QUICK_CONNECT_AGAIN)
+        } ?: throw ApiException("Jellyfin didn't say whose this sign-in is")
+        val userId = me.str("Id") ?: throw ApiException("Jellyfin didn't say whose this sign-in is")
+        AppLog.i("Server", "Signed in to Jellyfin with Quick Connect as ${me.str("Name") ?: s.navidromeUser}")
+        return Login(key, userId, token).also { login = it; remember(it) }
+    }
+
+    /** A Quick Connect code to show, and the secret to ask about it with. */
+    data class QuickConnectCode(val code: String, val secret: String)
+
+    /** Who approved a Quick Connect code, and the token Jellyfin gave this phone for them. */
+    data class QuickConnectLogin(val user: String, val token: String)
+
+    /** Whether this Jellyfin has Quick Connect switched on (its admin's Dashboard › General). */
+    suspend fun quickConnectOn(): Boolean {
+        if (!jellyfin) return false
+        return send("GET", "/QuickConnect/Enabled", null, token = null).trim().equals("true", ignoreCase = true)
+    }
+
+    /** Asks Jellyfin for a code to show; it's approved on another device signed in to the same server. */
+    suspend fun quickConnectStart(): QuickConnectCode {
+        // Jellyfin answers 401 when Quick Connect is switched off; anything else keeps its own message.
+        val root = try {
+            exchange("POST", "/QuickConnect/Initiate", null, token = null)
+        } catch (e: ApiException) {
+            if (e.message == "$server refused the user name or password") throw ApiException(QUICK_CONNECT_OFF)
+            throw e
+        } ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val code = root.str("Code") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        val secret = root.str("Secret") ?: throw ApiException("Jellyfin didn't give a Quick Connect code")
+        AppLog.i("Server", "Jellyfin Quick Connect: a code is shown, waiting for it to be approved")
+        return QuickConnectCode(code, secret)
+    }
+
+    /** Whether the code for [secret] has been approved yet. */
+    suspend fun quickConnectApproved(secret: String): Boolean =
+        exchange("GET", "/QuickConnect/Connect?" + q("secret" to secret), null, token = null)?.bool("Authenticated") == true
+
+    /** The login an approved code gives: the user's name and this phone's own token for them. */
+    suspend fun quickConnectFinish(secret: String): QuickConnectLogin {
+        val body = buildJsonObject { put("Secret", secret) }.toString()
+        val root = exchange("POST", "/Users/AuthenticateWithQuickConnect", body, token = null)
+            ?: throw ApiException("Jellyfin didn't answer the sign-in")
+        val token = root.str("AccessToken") ?: throw ApiException("Jellyfin refused the sign-in")
+        val user = root.obj("User")?.str("Name") ?: throw ApiException("Jellyfin refused the sign-in")
+        AppLog.i("Server", "Signed in to Jellyfin with Quick Connect as $user")
+        return QuickConnectLogin(user, token)
     }
 
     private class Refused : Exception()
@@ -199,9 +263,15 @@ class EmbyApi(
     private fun q(vararg params: Pair<String, Any?>): String =
         params.filter { it.second != null }.joinToString("&") { (k, v) -> k + "=" + enc(v.toString()) }
 
+    /**
+     * The extra fields asked for on lists. Emby 4.8 and later leave how often and when last a song was played out of a
+     * list unless these two are named; Jellyfin has them in every list, and no such fields.
+     */
+    private val fields = if (jellyfin) FIELDS else "$FIELDS,UserDataPlayCount,UserDataLastPlayedDate"
+
     /** Music items of the user, with the fields Siansa reads. */
     private suspend fun items(vararg params: Pair<String, Any?>): List<JsonObject> =
-        call(itemsPath() + q(*params, "Recursive" to "true", "Fields" to FIELDS)).arr("Items")
+        call(itemsPath() + q(*params, "Recursive" to "true", "Fields" to fields)).arr("Items")
 
     // ---- Where the per-user calls are: Emby's under /Users/{user}, Jellyfin 10.9's with ?userId= ----
 
@@ -287,7 +357,7 @@ class EmbyApi(
     }
 
     override suspend fun artists(folderId: String?): List<Artist> =
-        call("/Artists/AlbumArtists?" + q("UserId" to "{user}", "ParentId" to folderId, "Recursive" to "true", "Fields" to FIELDS))
+        call("/Artists/AlbumArtists?" + q("UserId" to "{user}", "ParentId" to folderId, "Recursive" to "true", "Fields" to fields))
             .arr("Items").map(::parseArtist)
 
     override suspend fun artist(id: String): ArtistDetail {
@@ -332,7 +402,7 @@ class EmbyApi(
     }
 
     override suspend fun songDetails(id: String): SongDetails {
-        val o = call(itemPath(id, q("Fields" to "$FIELDS,MediaSources,Path,People,Studios")))
+        val o = call(itemPath(id, q("Fields" to "$fields,MediaSources,Path,People,Studios")))
         val source = o.arr("MediaSources").firstOrNull()
         val audio = source?.arr("MediaStreams")?.firstOrNull { it.str("Type") == "Audio" }
         return SongDetails(
@@ -444,11 +514,11 @@ class EmbyApi(
     // ---- Similar ----
 
     override suspend fun similarSongs(songId: String, count: Int): List<Song> =
-        call("/Songs/" + enc(songId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to FIELDS))
+        call("/Songs/" + enc(songId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to fields))
             .arr("Items").map(::parseSong).filter { it.id != songId }
 
     override suspend fun artistRadio(artistId: String, count: Int): List<Song> =
-        call("/Items/" + enc(artistId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to FIELDS))
+        call("/Items/" + enc(artistId) + "/InstantMix?" + q("UserId" to "{user}", "Limit" to count, "Fields" to fields))
             .arr("Items").map(::parseSong)
 
     override suspend fun sonicSimilar(songId: String, count: Int): List<Pair<Song, Double>> = emptyList()
@@ -462,7 +532,7 @@ class EmbyApi(
             .map(::parsePlaylist)
 
     private suspend fun entries(playlistId: String): List<JsonObject> =
-        call("/Playlists/" + enc(playlistId) + "/Items?" + q("UserId" to "{user}", "Fields" to FIELDS)).arr("Items")
+        call("/Playlists/" + enc(playlistId) + "/Items?" + q("UserId" to "{user}", "Fields" to fields)).arr("Items")
 
     override suspend fun playlist(id: String): PlaylistDetail {
         val playlist = call(itemPath(id))
@@ -629,7 +699,13 @@ class EmbyApi(
     internal fun parseSong(o: JsonObject): Song {
         val user = o.obj("UserData")
         val id = o.str("Id").orEmpty()
-        SongDatesCache.remember(id, SongDates(null, o.str("DateCreated"), user?.str("LastPlayedDate")))
+        // Kept with the library. Emby and Jellyfin have no stars, and don't say when a song was liked.
+        val facts = SongFacts(
+            addedAt = isoMillis(o.str("DateCreated")) ?: 0,
+            playedAt = isoMillis(user?.str("LastPlayedDate")) ?: 0,
+            plays = user?.long("PlayCount") ?: 0,
+        )
+        if (another) SongFactsCache.heardFromAnother(id, facts) else SongFactsCache.heard(id, facts)
         val artistItems = o.arr("ArtistItems").mapNotNull { a -> ArtistRef(a.str("Id") ?: return@mapNotNull null, a.str("Name").orEmpty()) }
         val albumArtist = o.arr("AlbumArtists").firstOrNull()
         return Song(
@@ -709,6 +785,7 @@ class EmbyApi(
     internal fun parseAlbum(o: JsonObject): Album {
         val albumArtist = o.arr("AlbumArtists").firstOrNull()
         val user = o.obj("UserData")
+        val artists = o.arr("AlbumArtists").mapNotNull { a -> a.str("Id")?.let { ArtistRef(it, a.str("Name").orEmpty()) } }
         return Album(
             id = o.str("Id").orEmpty(),
             name = o.str("Name") ?: "Unknown album",
@@ -726,7 +803,8 @@ class EmbyApi(
             isCompilation = isVariousArtists(o.str("AlbumArtist") ?: albumArtist?.str("Name").orEmpty()),
             // Emby's Studios are the labels (#558).
             labels = o.arr("Studios").mapNotNull { it.str("Name")?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
-            artists = o.arr("AlbumArtists").mapNotNull { a -> a.str("Id")?.let { ArtistRef(it, a.str("Name").orEmpty()) } },
+            artists = artists,
+            extra = AlbumExtra(info = Tags.embyAlbum(o), artists = artists),
         )
     }
 
@@ -749,6 +827,10 @@ class EmbyApi(
     )
 
     internal companion object {
+        /** Said when Jellyfin no longer takes the phone's Quick Connect token (signed out there, or the device removed). */
+        const val QUICK_CONNECT_AGAIN = "Jellyfin no longer takes this sign-in: sign in again with Quick Connect"
+        /** Said when Jellyfin won't give a Quick Connect code. */
+        const val QUICK_CONNECT_OFF = "Quick Connect is off on this Jellyfin: an admin turns it on under Dashboard › General"
         /** The extra fields Siansa reads on lists (Emby leaves most out unless asked). */
         const val FIELDS = "Genres,DateCreated,ProductionYear,ChildCount,ProviderIds,Overview,Container,AlbumArtist,ParentId,Studios"
         /** How many albums without a picture are asked about their songs at once, and how many songs each (issue #811). */

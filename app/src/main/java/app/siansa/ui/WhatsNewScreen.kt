@@ -116,7 +116,7 @@ private fun VersionCard(version: String, onOpen: () -> Unit) {
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = glassBoxFill),
     ) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -148,7 +148,7 @@ private fun ChangelogItem(block: ChangelogBlock, current: String, onOpenVersion:
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
             Text(block.version, style = TextStyles.Title, fontWeight = FontWeight.Bold)
-            if (block.version == current) {
+            if (app.siansa.update.UpdateCheck.isSame(block.version, current)) {
                 Text(
                     "Installed",
                     style = TextStyles.Small.medium,

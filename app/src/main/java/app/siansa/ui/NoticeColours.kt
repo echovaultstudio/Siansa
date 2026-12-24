@@ -32,9 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /*
- * Notice colours (issue #1731, step 3 of the design set #1726; the owner, 14 Dec 2026: "icon colours for notices etc I
- * want full control over"). What the app says about itself is one of four kinds, each with its own icon shape and a
- * colour set under Settings › Theme › Notices. The colour marks the icon, or the line that says it; other words stay
+ * Notice colours (issue #1731, step 3 of the design set #1726). What the app says about itself is one of four kinds, each with its own icon shape and a
+ * colour set under Settings › Design lab › Text and icons › Status colours. The colour marks the icon, or the line that says it; other words stay
  * text and buttons stay the accent.
  */
 
@@ -107,7 +106,7 @@ private val noticePage: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface.let { if (it.alpha < 0.5f) Color.Black else it }
 
 /**
- * A kind of notice's colours to pick from, under its icon and name: Settings › Theme › Notices. Nine circles across,
+ * A kind of notice's colours to pick from, under its icon and name: Settings › Design lab › Text and icons › Status colours. Nine circles across,
  * each a radio button; the chosen one has a ring.
  */
 @Composable

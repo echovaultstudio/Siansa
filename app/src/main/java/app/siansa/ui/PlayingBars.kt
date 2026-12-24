@@ -1,14 +1,8 @@
 package app.siansa.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.State
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -56,7 +50,6 @@ internal fun barDot(): Float = BAR_WIDTH.value / BARS_SIZE.value
 internal fun barHeight(part: Float, width: Float, height: Float): Float = (part.coerceIn(0f, 1f) * height).coerceAtLeast(width)
 
 /** How a paused bar settles into its dot: a little bounce, as the toggles land. */
-private val Settle = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
 
 /**
  * The playing bars in [colour]: moving while [playing], dots while paused. [moving] false (Android's animations off,
@@ -74,7 +67,7 @@ internal fun PlayingBars(playing: Boolean, colour: Color, modifier: Modifier = M
                 if (playing) bar.snapTo(BARS_STILL[i])
                 else {
                     bar.snapTo(last[i])
-                    if (moving) bar.animateTo(barDot(), Settle) else bar.snapTo(barDot())
+                    if (moving) bar.animateTo(barDot(), Motion.bounce()) else bar.snapTo(barDot())
                 }
             }
         }
@@ -86,17 +79,7 @@ internal fun PlayingBars(playing: Boolean, colour: Color, modifier: Modifier = M
             transition.animateFloat(
                 initialValue = BAR_LOW,
                 targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    keyframes {
-                        durationMillis = BAR_MS[i]
-                        BAR_LOW at 0 using FastOutSlowInEasing
-                        0.9f at (BAR_MS[i] * 0.35f).toInt() using FastOutSlowInEasing
-                        0.45f at (BAR_MS[i] * 0.6f).toInt() using FastOutSlowInEasing
-                        1f at BAR_MS[i]
-                    },
-                    repeatMode = RepeatMode.Reverse,
-                    initialStartOffset = StartOffset(BAR_START_MS[i]),
-                ),
+                animationSpec = Motion.bar(BAR_MS[i], BAR_START_MS[i], BAR_LOW),
                 label = "playingBar$i",
             )
         }

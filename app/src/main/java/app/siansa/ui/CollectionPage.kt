@@ -47,7 +47,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +56,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,7 +72,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -78,7 +79,6 @@ import app.siansa.log.AppLog
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -132,36 +132,34 @@ fun CollectionPage(
     songMenu: (@Composable (index: Int, song: Song, close: () -> Unit) -> Unit)? = null,
     // The song heard last on an album you stopped part way (issue #367), by position, with its note.
     lastPlayed: Pair<Int, String>? = null,
-    // An album's own bar (issue #965): Download, Similar albums, Shuffle and Play spread evenly, no queue button.
-    albumBar: Boolean = false,
-    /** The album's ⊕ (issue #1331): opens its sheet. Without it the plus adds the album to a playlist. */
+    /** The album's + (issue #1331): opens its own sheet. Without it the + opens the page's ([PageActionsSheet]). */
     onAlbumPlus: (() -> Unit)? = null,
     // Where Play continues an album you stopped part way (issue #965, was "Continue from" #367): Play shows it.
     resume: PlayResume? = null,
     // What the quick-scroll handle says for a song (a letter, a month); by default where it is in the list.
     scrollLabel: ((index: Int, song: Song) -> String?)? = null,
     footer: LazyListScope.() -> Unit = {},
+    // What belongs to the list and sits over it, under the dock: a list's sort.
+    aboveList: @Composable ColumnScope.() -> Unit = {},
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
-    // What the pin in the title bar puts in Home's Shortcuts (the owner, 30 Nov): this page, or a mix by its kind
-    // ([app.siansa.data.shortcutRoute]); "" for no pin.
+    // What Pin to Home in the +'s sheet puts in Home's Shortcuts: this page, or a mix by its kind
+    // ([app.siansa.data.shortcutRoute]); "" for no pin. A genre's + has only this.
     pinRoute: String? = null,
     // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
     // song (the genre page plays the list in order from it), and there's no Add all to queue or DJ mix.
     playAs: ((first: Song?) -> Unit)? = null,
     // With [playAs]: the colour of its one button, the radio (a genre's own colour).
     radioColour: Color? = null,
-    // The title under the cover: it rides up with the page and glides into the title bar (as an artist's name, the
-    // owner, 10 Nov). False: no title under the cover (a genre's is on its cover), and the bar shows it as before.
+    // The title under the cover: it rides up with the page and glides into the title bar (as an artist's name). False: no title under the cover (a genre's is on its cover), and the bar shows it as before.
     showTitle: Boolean = true,
     // A page whose cover Siansa draws (a radio, a mix): the cover's own colour, which Play takes with Dynamic colours
-    // (the owner, 10 Nov). Without it, or a [coverId], the page's [color] does.
+    //. Without it, or a [coverId], the page's [color] does.
     coverColour: Color? = null,
-    // With [playAs]: what stands left of its radio button, in the same row (a genre's song count, then its heart beside
-    // the radio: the owner, 10 Nov, the radio no longer on the cover).
-    radioRow: @Composable RowScope.() -> Unit = { Spacer(Modifier.weight(1f)) },
-    // An album's bar: what stands beside Download (its heart, the owner, 14 Nov: no longer at the top right).
-    rowExtras: @Composable () -> Unit = {},
+    // The heart beside Play on the dock (an album's, a radio's, a genre's); null for none.
+    rowExtras: (@Composable () -> Unit)? = null,
+    // A new set of songs (a radio, a card): its button right of Play on the dock, where an album has Similar albums.
+    onNewPicks: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -210,7 +208,8 @@ fun CollectionPage(
     val statusPx = WindowInsets.statusBars.getTop(density).toFloat()
     val barPx = with(density) { GlassBar.HEIGHT.toPx() }
     val measurer = rememberTextMeasurer()
-    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold)
+    // Measured here, above the page's own type ([GlassType] below): in the look's font, as it is drawn.
+    val baseTitleStyle = TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold, fontFamily = LocalGlassLook.current.font.family())
     val titleWidthPx = with(density) { (LocalConfiguration.current.screenWidthDp.dp - Space.Page * 2).toPx() }
     val titleStyle = remember(title, baseTitleStyle, titleWidthPx) { fitOneLine(measurer, title, baseTitleStyle, titleWidthPx) }
     var pageTop by remember { mutableFloatStateOf(0f) }
@@ -225,23 +224,25 @@ fun CollectionPage(
         else -> titleTop?.let { GlassBar.step(it, titleHeight.toFloat(), statusPx + barPx, with(density) { GlassBar.LEAD.toPx() }) } ?: 0f
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
     val surface = MaterialTheme.colorScheme.surface
+    // The page's colour, on under the first rows: it goes as the cover does. Made once, not on every scrolled pixel.
+    val wash = remember(color, surface, coverPx) { Modifier.pageWash(color, surface) { 1f - smooth((scrolled / coverPx).coerceIn(0f, 1f)) } }
+    val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, 1f - smooth(progress), statusPx + barPx / 2f, scrolled, density.density, barStep)
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }
     val positions = remember(songs, discs) { FastScroll.positions(songs?.size ?: 0, headers = 1, headed = discs.keys) }
 
     // Dynamic colours: the cover's colour for Play only (BigPlayButton reads it). A page without a picture (a radio, a
-    // mix, a card) takes its own cover's colour, so every Play button follows the switch (the owner, 10 Nov).
+    // mix, a card) takes its own cover's colour, so every Play button follows the switch.
     val backdrop = pageBackdrop(surface, color)
     val fromCover = rememberPageColours(coverId, backdrop, where = "Page \"$title\"", tint = color)
     val pageSettings by graph.settings.state.collectAsStateWithLifecycle()
     val dynamicOn = pageSettings.dynamicColours
     val ownColours = remember(coverId, coverColour, color, backdrop, dynamicOn) {
-        if (dynamicOn && coverId == null) DynamicAccent.of(coverColour ?: color, backdrop) else null
+        if (dynamicOn && coverId == null) CoverPaint.play(coverColour ?: color, backdrop) else null
     }
     val playColours = fromCover ?: ownColours
-    // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it (the owner, 10 Nov).
+    // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it.
     val pagePlayback = rememberListPlayback(songs.orEmpty())
     fun playPage() {
         val list = songs.orEmpty()
@@ -253,6 +254,7 @@ fun CollectionPage(
         notePlayed()
     }
     CompositionLocalProvider(LocalPlayColours provides playColours) {
+    GlassType {
     // The page's scroll bar (issue #1780): by the edge anywhere, smooth from top to bottom; a sorted list's letter or
     // month in the bubble, nothing for the page's own order.
     ListScrollBox(
@@ -267,24 +269,42 @@ fun CollectionPage(
             PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, covers, 150)
         }
         // The page's colour behind what scrolls, which dissolves into it under the bar.
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
+        val firstCover = if (shortcutCover) songs?.firstOrNull()?.cover else null
+        val pageButtons: @Composable () -> Unit = {
+            ActionRow(
+                songs.orEmpty(), offline, onSimilar,
+                title = title,
+                sheetCover = coverId ?: firstCover,
+                // Not before the page has its name.
+                pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
+                onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
+                playAs = playAs,
+                radioColour = radioColour,
+                // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
+                resume = resume,
+                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks,
+            )
+        }
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+            modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
             contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large)),
         ) {
             item {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .softFade(color, surface)
+                        .then(wash)
                         .statusBarsPadding()
                         .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
                 ) {
                     // The cover stays a little behind the scroll, shrinking and fading as it goes.
+                    // Over what follows it, so the title and the dock go behind the picture as they scroll up.
                     Box(
                         Modifier
                             .fillMaxWidth()
+                            .zIndex(1f)
                             .graphicsLayer {
                                 translationY = scrolled.coerceAtMost(coverPx) * 0.45f
                                 val scale = 1f - progress * 0.22f
@@ -294,12 +314,18 @@ fun CollectionPage(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(coverSize).shadow(18.dp, RoundedCornerShape(Corner.Piece)).clip(RoundedCornerShape(Corner.Piece))) {
+                        // The page's picture has a card's corner, from the look.
+                        Box(Modifier.size(coverSize).shadow(18.dp, glassCardShape).clip(glassCardShape)) {
                             cover(Modifier.size(coverSize))
                         }
                     }
+                    // The title and details under the picture, then the dock (style kit › Page buttons), then what
+                    // belongs to the list (its sort). A genre's radio row stays under its details.
                     Spacer(Modifier.height(Space.Page))
-                    Column {
+                    // The head (title, details) is centred on the dock under it.
+                    val centred = true
+                    CompositionLocalProvider(LocalHeadCentred provides centred) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
                         if (showTitle) {
                             // It scrolls with the page, and fades out as it goes under the bar, whose own comes in.
                             Text(
@@ -307,7 +333,9 @@ fun CollectionPage(
                                 style = titleStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                textAlign = headAlign(),
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                     .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height }
                                     .testTag("collectionTitle"),
@@ -316,24 +344,14 @@ fun CollectionPage(
                         }
                         header()
                     }
-                    Spacer(Modifier.height(Space.Tight))
-                    Box {
-                    ActionRow(
-                        songs.orEmpty(), offline, onSimilar, onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
-                        playAs = playAs,
-                        radioColour = radioColour,
-                        radioRow = radioRow,
-                        // Shuffle is a plain shuffle: a DJ mix starts only from now playing (the owner, 25 Nov).
-                        albumBar = albumBar, resume = resume,
-                        rowExtras = rowExtras, onAlbumPlus = onAlbumPlus,
-                    )
                     }
+                    Spacer(Modifier.height(Space.Page))
+                    pageButtons()
+                    Column(Modifier.fillMaxWidth()) { aboveList() }
                 }
             }
             when {
-                songs == null && error == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(Space.Large), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-                }
+                songs == null && error == null -> item { LateSpinner(color = Accent) }
                 error != null -> item { ErrorText(error) }
                 songs != null -> {
                     // The song playing now is always marked, even when the page lists another copy of it (issue #228).
@@ -377,12 +395,11 @@ fun CollectionPage(
 
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
-        // No Play and no heart up here (the owner, 15 Nov): only what a page gives it (a playlist's menu).
-        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
-            // The pin: this page in Home's Shortcuts (the owner, 30 Nov), then what the page gives the bar.
-            PinShortcutButton(pinRoute ?: route, title, if (shortcutCover) songs?.firstOrNull()?.cover else null)
+        // No Play and no heart up here: only what a page gives it (a playlist's menu).
+        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
             actions()
         })
+    }
     }
     }
 }
@@ -414,7 +431,7 @@ internal data class DiscBand(val start: Color, val text: Color)
  * black, whichever reads better on the band.
  */
 internal fun discBand(cover: Color, dark: Boolean): DiscBand {
-    val start = if (dark) lerp(cover, Color.Black, 0.6f) else lerp(cover, Color.White, 0.75f)
+    val start = CoverPaint.band(cover, dark)
     val text = if (start.luminance() > 0.3f) Color(0xFF1A1A1A) else Color.White
     return DiscBand(start.copy(alpha = 1f), text)
 }
@@ -445,57 +462,71 @@ private fun DiscHeading(label: String, cover: Color) {
     }
 }
 
-/** Queue all and download on the left; find similar albums, shuffle and the big round play button on the right. */
+/**
+ * The page's buttons (style kit › Page buttons): the [PlayDock], whose + opens the page's sheet ([PageActionsSheet], or
+ * an album's own [onAlbumPlus]). A genre (a list too long to play whole, [playAs]) keeps its one radio button.
+ */
 @Composable
 private fun ActionRow(
     songs: List<Song>,
     offline: OfflineItem?,
     onSimilar: (() -> Unit)?,
+    title: String,
+    sheetCover: String?,
+    pin: PagePin?,
     onPlayed: () -> Unit = {},
     saveAs: String? = null,
-    albumBar: Boolean = false,
     resume: PlayResume? = null,
     playAs: ((first: Song?) -> Unit)? = null,
     radioColour: Color? = null,
-    radioRow: @Composable RowScope.() -> Unit = { Spacer(Modifier.weight(1f)) },
-    rowExtras: @Composable () -> Unit = {},
+    rowExtras: (@Composable () -> Unit)? = null,
     onAlbumPlus: (() -> Unit)? = null,
+    onNewPicks: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
-    // A list too long to play whole (a genre): one button, its radio, in the page's own colour (the owner, 10 Nov).
+    // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour playing its radio;
+    // its + has only Pin to Home, as the list is too long to queue, download or add whole.
     if (playAs != null) {
-        PlayButtonRow {
-            radioRow()
-            BigRadioButton(radioColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() }
-        }
+        var pinSheet by remember { mutableStateOf(false) }
+        if (pinSheet) PageActionsSheet(
+            // No songs: only Pin to Home shows, and a genre's whole list needs no download state worked out.
+            title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = emptyList(),
+            onDismiss = { pinSheet = false }, wholeList = false, logTag = "Genre",
+        )
+        PlayDock(
+            onPlus = { pinSheet = true },
+            heart = rowExtras,
+            play = { BigRadioButton(radioColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() } },
+        )
         return
     }
     var saving by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf(false) }
     // ⏸ while this page's songs play; it pauses them rather than starting over (issue #644).
     val playback = rememberListPlayback(songs)
     if (saving && saveAs != null) SaveAsPlaylistDialog(saveAs, songs) { saving = false }
-    // An album's plus (the owner's layout): the album into a playlist.
-    var adding by remember { mutableStateOf(false) }
-    val snack = LocalSnack.current
-    val snackScope = rememberCoroutineScope()
-    if (adding) AddToPlaylistDialog(songs) { message ->
-        adding = false
-        if (message != null) snackScope.launch { snack.showSnackbar(message) }
+    if (sheet) PageActionsSheet(
+        title = title,
+        details = songsWord(songs.size),
+        cover = sheetCover,
+        pin = pin,
+        offline = offline,
+        songs = songs,
+        onDismiss = { sheet = false },
+    ) { close ->
+        // A mix, radio or card: its songs as a new playlist, named like it.
+        if (saveAs != null) ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") { close(); saving = true }
     }
     ActionButtons(
         enabled = songs.isNotEmpty(),
-        onQueue = { songs.forEach { graph.player.addToQueue(it) } },
-        queueAll = playAs == null,
-        onSave = if (saveAs != null) ({ saving = true }) else null,
-        download = { if (offline != null) DownloadButton(offline, songs) },
+        onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
-        onShuffle = { if (playAs != null) playAs(null) else graph.player.play(songs, shuffle = true); onPlayed() },
+        onNewPicks = onNewPicks,
+        heart = rowExtras,
+        onShuffle = { graph.player.play(songs, shuffle = true); onPlayed() },
         // Play continues where you stopped, when you did (issue #965); held, it starts from the top.
         onPlay = {
-            if (playAs != null) {
-                playAs(null)
-                onPlayed()
-            } else playback.press {
+            playback.press {
                 val at = resume?.index?.takeIf { it in songs.indices } ?: 0
                 if (at > 0) AppLog.i("Album", "Continue from ${at + 1} of ${songs.size}")
                 graph.player.play(songs, at)
@@ -504,105 +535,57 @@ private fun ActionRow(
         },
         onPlayFromStart = if (resume != null) ({ AppLog.i("Album", "Play from the start"); graph.player.play(songs); onPlayed() }) else null,
         playing = playback.playing,
-        albumBar = albumBar,
-        rowExtras = rowExtras,
-        onAddToPlaylist = if (albumBar && songs.isNotEmpty()) (onAlbumPlus ?: { adding = true }) else null,
-        plusOpensSheet = onAlbumPlus != null,
         resume = resume?.takeIf { !playback.loaded && it.index in songs.indices }?.let { it to songs.size },
     )
 }
 
-/** The buttons of [ActionRow], without the player, so their layout can be checked on its own (SpacingTest). */
+/** The buttons of [ActionRow] as a [PlayDock], without the player, so their layout can be checked on its own (SpacingTest). */
 @Composable
 internal fun ActionButtons(
     enabled: Boolean,
-    onQueue: () -> Unit,
-    download: @Composable () -> Unit,
-    onSimilar: (() -> Unit)?,
+    onPlus: () -> Unit,
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
-    onSave: (() -> Unit)? = null,
+    onSimilar: (() -> Unit)? = null,
+    // In Similar's place, with none: a new set of songs (a radio, a card).
+    onNewPicks: (() -> Unit)? = null,
+    // The heart beside Play on the left (an album's); null for none (a playlist, a mix).
+    heart: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
     dim: Float = 1f,
-    // An album's bar (issue #965): Download, Similar albums, Shuffle and Play spread evenly, no queue button.
-    albumBar: Boolean = false,
-    // Where Play continues, with the album's length: Play shows a ring for how far you got and "from 10" under it.
+    // Where Play continues, with the album's length: Play shows a ring for how far you got.
     resume: Pair<PlayResume, Int>? = null,
     onPlayFromStart: (() -> Unit)? = null,
-    // An album's plus: the whole album into a playlist you pick.
-    onAddToPlaylist: (() -> Unit)? = null,
-    /** The plus opens the album's sheet (issue #1331), with Download in it: the bar has no Download of its own. */
-    plusOpensSheet: Boolean = false,
-    // False for a list too long to queue whole (a genre): no Add all to queue.
-    queueAll: Boolean = true,
-    // An album's bar: what stands beside Download (its heart).
-    rowExtras: @Composable () -> Unit = {},
 ) {
-    val playButton: @Composable () -> Unit = {
-        Box(Modifier.alpha(dim)) {
+    PlayDock(
+        onPlus = onPlus,
+        enabled = enabled,
+        dim = dim,
+        heart = heart,
+        similar = onSimilar?.let { open ->
+            {
+                // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
+                IconButton(onClick = open, modifier = Modifier.testTag("findSimilarAlbums")) {
+                    Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+        } ?: onNewPicks?.let { pick ->
+            {
+                IconButton(onClick = pick, modifier = Modifier.testTag("newPicks")) {
+                    Icon(Icons.Rounded.Refresh, "New picks", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+        },
+        onShuffle = onShuffle,
+        play = {
             BigPlayButton(
                 enabled, playing = playing,
                 progress = resume?.let { (at, of) -> if (of > 0) at.index.toFloat() / of else 0f },
                 onLongPlay = onPlayFromStart,
                 onPlay = onPlay,
             )
-        }
-    }
-    val shuffleButton: @Composable () -> Unit = {
-        IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.testTag("shuffleAll")) {
-            // Plain, as Radio and Shuffle on an artist's page: only Play takes the page's colour (the owner, 10 Nov).
-            Icon(Icons.Rounded.Shuffle, "Shuffle", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
-        }
-    }
-    val similarButton: @Composable () -> Unit = {
-        // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
-        if (onSimilar != null) IconButton(onClick = onSimilar, modifier = Modifier.testTag("findSimilarAlbums")) {
-            Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
-        }
-    }
-    if (albumBar) {
-        // The owner's layout (7 Nov): add to a playlist and download on the left, the plus right in line with the details
-        // above; similar albums, shuffle and Play on the right; nothing under Play, so the first song comes close under.
-        PlayButtonRow {
-            if (onAddToPlaylist != null) {
-                IconButton(
-                    onClick = onAddToPlaylist,
-                    enabled = enabled,
-                    modifier = Modifier.offset(x = -ICON_INSET).alpha(dim).testTag("albumAddToPlaylist"),  // spacing: exact (the icon in line with the text above)
-                ) {
-                    Icon(Icons.Rounded.AddCircleOutline, if (plusOpensSheet) "Album options" else "Add to a playlist", Modifier.size(ICON_SIZE))
-                }
-            }
-            val shift = if (onAddToPlaylist != null) -ICON_INSET else 0.dp
-            // Download is in the album's sheet now (issue #1331): its state shows under the title instead.
-            if (!plusOpensSheet) Box(Modifier.offset(x = shift).alpha(dim)) { download() }  // spacing: exact
-            // Moved as far as the two before it, so the three stand evenly apart.
-            Box(Modifier.offset(x = shift).alpha(dim)) { rowExtras() }  // spacing: exact
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.alpha(dim)) { similarButton() }
-            Box(Modifier.alpha(dim)) { shuffleButton() }
-            Spacer(Modifier.width(Space.Small))
-            playButton()
-        }
-        return
-    }
-    PlayButtonRow {
-        if (queueAll) IconButton(onClick = onQueue, enabled = enabled, modifier = Modifier.alpha(dim).testTag("queueAll")) {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add all to queue", Modifier.size(IconSize.Big))
-        }
-        if (onSave != null) {
-            // A filled circle, so it isn't taken for a song's "Add to playlist" (an outlined circle in now playing).
-            IconButton(onClick = onSave, enabled = enabled, modifier = Modifier.testTag("saveAsPlaylist")) {
-                Icon(Icons.Rounded.AddCircle, "Save as playlist", Modifier.size(IconSize.Big))
-            }
-        }
-        Box(Modifier.alpha(dim)) { download() }
-        Spacer(Modifier.weight(1f))
-        similarButton()
-        Box(Modifier.alpha(dim)) { shuffleButton() }
-        Spacer(Modifier.width(Space.Small))
-        playButton()
-    }
+        },
+    )
 }
 
 /**
@@ -614,7 +597,7 @@ fun PlayButtonRow(
     modifier: Modifier = Modifier,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
-    // The room under the row: the artist page's pills follow closer (the owner, 14 Nov).
+    // The room under the row: the artist page's pills follow closer.
     below: Dp = Space.BelowPlayButton,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -626,27 +609,7 @@ fun PlayButtonRow(
     )
 }
 
-/**
- * A page's details on the left and, on the right, what it can do with them: [extra] (a radio's heart), then New picks
- * when the page can pick again. One row for every page that picks songs (radios, mood playlists, cards: the owner,
- * 10 Nov; they had "New picks", "Again" and an arrow in the title bar).
- */
-@Composable
-internal fun PicksRow(details: String, onNewPicks: (() -> Unit)?, extra: @Composable RowScope.() -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { CollectionByline(null, null, null, details) }
-        extra()
-        if (onNewPicks != null) {
-            TextButton(onClick = onNewPicks, modifier = Modifier.focusRing().testTag("newPicks")) {
-                Icon(Icons.Rounded.Refresh, null)
-                Spacer(Modifier.width(Space.Tight))
-                Text("New picks")
-            }
-        }
-    }
-}
-
-/** A genre page's one button (the owner, 10 Nov): its radio, round as Play, in the genre's [colour]. */
+/** A genre page's Play, in the dock's middle: round, in the genre's [colour]; it plays the genre's radio. */
 @Composable
 fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
     Box(
@@ -658,7 +621,7 @@ fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
             .testTag("genreRadioButton"),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Radio, "Start the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
+        Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
     }
 }
 
@@ -676,7 +639,7 @@ fun BigPlayButton(
     onLongPlay: (() -> Unit)? = null,
     onPlay: () -> Unit,
 ) {
-    // With Dynamic colours, only Play takes the cover's colour on a page (the owner, 10 Nov): Shuffle and the rest keep
+    // With Dynamic colours, only Play takes the cover's colour on a page: Shuffle and the rest keep
     // the theme's, so the row doesn't shout.
     val own = LocalPlayColours.current
     WithAccent(own?.controls, own?.onControls) { BigPlayButtonDrawn(enabled, playing, grooves, turning, progress, onLongPlay, onPlay) }
@@ -696,7 +659,7 @@ private fun BigPlayButtonDrawn(
     val ring = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
     val accent = Accent
     // With a ring (an album you stopped part way), the button shrinks inside the same square, so Play stays the size of
-    // the mix pages' (the owner, 7 Nov) and the row doesn't grow.
+    // the mix pages' and the row doesn't grow.
     Box(
         Modifier
             .size(BIG_PLAY_SIZE)
@@ -717,8 +680,10 @@ private fun BigPlayButtonDrawn(
         Modifier
             .size(if (progress == null) BIG_PLAY_SIZE else BIG_PLAY_SIZE - (BIG_PLAY_RING + BIG_PLAY_RING_OUTSET) * 2)
             .clip(CircleShape)
-            .background(if (enabled) Accent else Accent.copy(alpha = 0.4f))
-            .combinedClickable(
+            // In the look's Play style, as now playing's.
+            .alpha(if (enabled) 1f else 0.4f)
+            .playDisc()
+            .holdClickable(
                 enabled = enabled,
                 onClick = onPlay,
                 onLongClick = onLongPlay,
@@ -733,7 +698,7 @@ private fun BigPlayButtonDrawn(
         Icon(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             when { playing -> "Pause"; progress != null -> "Continue"; else -> "Play" },
-            tint = OnAccent,
+            tint = playDiscMark,
             modifier = Modifier.size(IconSize.Big),
         )
     }
@@ -753,23 +718,37 @@ internal fun playingIndex(songs: List<Song>, current: Song?): Int? {
     }.takeIf { it >= 0 }
 }
 
+/**
+ * True inside the head of a page with the dock (style kit › Page buttons): its words are centred on the dock. Lists,
+ * sort pickers and rows of pills that scroll stay at the left edge.
+ */
+val LocalHeadCentred = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** How a head's words line up: centred under the dock, else at the left. */
+@Composable
+fun headAlign(): TextAlign = if (LocalHeadCentred.current) TextAlign.Center else TextAlign.Start
+
 /** A small "meta" line under the title: artist avatar and name, then details. */
 @Composable
 fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?, details: String, note: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+    val centred = LocalHeadCentred.current
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Space.Small),
+        horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
         if (!name.isNullOrBlank()) {
             Row(
                 Modifier.clickable(enabled = onClick != null) { onClick?.invoke() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (avatarCover != null) {
-                    Cover(avatarCover, 80, Modifier.size(26.dp), CircleShape)
+                    Cover(avatarCover, 80, Modifier.size(BYLINE_AVATAR), CircleShape)
                     Spacer(Modifier.width(Space.Small))
                 }
                 Text(name, style = TextStyles.Detail.medium, fontWeight = FontWeight.Bold)
             }
         }
-        // [note] after the details in the accent: "Continue from 8" on an album you stopped part way (the owner, 7 Nov).
+        // [note] after the details in the accent: "Continue from 8" on an album you stopped part way.
         val accent = Accent
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
@@ -781,8 +760,21 @@ fun CollectionByline(name: String?, avatarCover: String?, onClick: (() -> Unit)?
             },
             style = TextStyles.Detail,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = headAlign(),
             modifier = Modifier.testTag("collectionDetails"),
         )
+    }
+}
+
+/** The artist's photo before their name in [CollectionByline]. */
+private val BYLINE_AVATAR = 26.dp
+
+/** The room a [CollectionByline] with an artist and a line of details takes, while what it says isn't known. */
+@Composable
+internal fun CollectionBylineRoom() {
+    Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Spacer(Modifier.height(BYLINE_AVATAR))
+        Text("", style = TextStyles.Detail)
     }
 }
 

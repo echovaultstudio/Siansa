@@ -11,7 +11,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** How a blend rides the EQ (the owner, 19 Nov): a few styles, laid on the bars, never the same twice in a row. */
+/** How a blend rides the EQ: a few styles, laid on the bars, never the same twice in a row. */
 class EqStyleTest {
     private val kill = DeckFilter.KILL_DB
     private val instant = 0.01f

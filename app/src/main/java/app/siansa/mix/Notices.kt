@@ -23,7 +23,7 @@ enum class NoticeKind(
     YOUR_MONTH("month", "Your month", "Last month's listening, in the first week", 2),
     NEW_ARTISTS("artists", "Artists for you", "Today's new artists to try", 2),
     LIKED("liked", "Liked songs", "Your liked songs, a tap away. Off until you add it", 3, NoticeMode.OFF),
-    // Issue #1234 (the owner, 17 Nov): notices of your own, from rules on any of the songs' or albums' details.
+    // Issue #1234: notices of your own, from rules on any of the songs' or albums' details.
     CUSTOM("custom", "Your own notices", "What your own notices find, below", 2);
 
     companion object {
@@ -84,8 +84,7 @@ data class NoticePrefs(val modes: Map<NoticeKind, NoticeMode> = emptyMap(), val 
 data class Notice(val kind: NoticeKind, val key: String, val text: String, val route: String, val icon: String = "", val colour: String = "")
 
 /**
- * The colour picked for each kind of notice's icon (issue #1733; the owner, 14 Dec 2026: "I want colour picker for the
- * icons"), by the colour's name; a kind that isn't here is Auto. A notice of your own keeps its colour on its card.
+ * The colour picked for each kind of notice's icon (issue #1733), by the colour's name; a kind that isn't here is Auto. A notice of your own keeps its colour on its card.
  */
 data class NoticeIconColours(val picked: Map<NoticeKind, String> = emptyMap()) {
     fun of(kind: NoticeKind): String = picked[kind].orEmpty()
@@ -114,7 +113,7 @@ object Notices {
     /** A book counts as "carry on" when it was played this recently. */
     const val CARRY_ON_DAYS = 7
 
-    /** Albums this new count as new in your library (issue #922, the owner: the last 30 days). */
+    /** Albums this new count as new in your library (issue #922, the last 30 days). */
     const val NEW_ALBUM_DAYS = 30
 
     /** The newest albums looked at for New in your library: enough for a month of new albums. */

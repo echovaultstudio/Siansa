@@ -1,6 +1,6 @@
 name: TV tests
 
-# The TV app's remote sweep (tv/src/androidTest/.../TvRemoteSweepTest.kt, the owner, 12 Nov): every settings page
+# The TV app's remote sweep (tv/src/androidTest/.../TvRemoteSweepTest.kt): every settings page
 # pressed through with the remote on an Android TV emulator, so a button the remote can't reach fails the build.
 # Runs on a pull request labelled "tv" and when asked. The emulator is started here (Gradle's managed devices don't
 # make TVs); Android 16's image is the 64-bit Android TV one.

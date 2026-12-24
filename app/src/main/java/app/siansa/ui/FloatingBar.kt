@@ -44,7 +44,7 @@ import app.siansa.data.cover
 import app.siansa.playback.PlayerState
 
 /**
- * The floating bar (Settings › Navigation › Floating; the owner, 4 Dec): the tabs in a rounded bar over the page,
+ * The floating bar (Settings › Design lab › Navigation › Floating): the tabs in a rounded bar over the page,
  * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
  */
 @Composable
@@ -54,7 +54,7 @@ internal fun FloatingTabs(
     labels: Boolean,
     onTab: (NavTab) -> Unit,
     modifier: Modifier = Modifier,
-    /** How see-through it is, 0 to 1 (Settings › Navigation › Opacity, as 100 % less this). */
+    /** How see-through it is, 0 to 1 (Settings › Design lab › Navigation › Opacity, as 100 % less this). */
     glass: Float = 0f,
     /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
     backdrop: Backdrop? = null,
@@ -75,7 +75,7 @@ internal fun FloatingTabs(
                 drawRect(surface)
                 drawGlassSheen(glass, FLOATING_BORDER.toPx())
             }
-            // Solid, it's a plain black bar with no rim, as the phone's own (the owner, 5 Dec); the rim comes with the glass.
+            // Solid, it's a plain black bar with no rim, as the phone's own; the rim comes with the glass.
             .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA * glass.coerceIn(0f, 1f)), FloatingShape)
             .padding(horizontal = Space.Tight)
             .testTag("floatingTabs"),
@@ -120,7 +120,7 @@ internal fun FloatingTabs(
 }
 
 /**
- * Held mini player's Up next (the owner, 4 Dec): the next few songs in a card just above the mini player; tap one to
+ * Held mini player's Up next: the next few songs in a card just above the mini player; tap one to
  * play it, tap outside to close. All of the queue is in now playing.
  */
 @Composable
@@ -190,7 +190,7 @@ internal fun foldAfter(folded: Boolean, run: Float, dy: Float, foldPx: Float, un
 
 
 /**
- * The page behind the floating bar, for its frosted glass (the owner, 4 Dec): the page is drawn into [page] as it is
+ * The page behind the floating bar, for its frosted glass: the page is drawn into [page] as it is
  * drawn anyway, and the strip the bar floats over into [glass], blurred on the graphics chip. The bar draws [glass]
  * under its tint. Android 12 and newer blur; before, there's no blur and the bar is only see-through.
  */
@@ -223,7 +223,7 @@ internal val canBlur: Boolean get() = android.os.Build.VERSION.SDK_INT >= androi
 internal fun glassSurfaceAlpha(glass: Float): Float = 1f - (1f - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
 
 /**
- * The floating bar's colour: black in the dark theme, as the phone's own launcher bar when solid (the owner, 5 Dec),
+ * The floating bar's colour: black in the dark theme, as the phone's own launcher bar when solid,
  * so at full opacity it's truly black and as glass it darkens the page rather than whitening it; the theme's light
  * surface in the light theme.
  */
@@ -279,7 +279,7 @@ internal fun DrawScope.drawGlassSheen(glass: Float, rimPx: Float) {
     )
 }
 
-// A faint light on the glass, not a white wash (the owner, 5 Dec: less white hue at full glass).
+// A faint light on the glass, not a white wash (less white hue at full glass).
 internal const val GLASS_SHEEN_TOP = 0.06f
 internal const val GLASS_SHEEN_BOTTOM = 0.01f
 internal const val GLASS_RIM_TOP = 0.25f
@@ -315,26 +315,5 @@ internal fun miniSize(size: Float): MiniSize {
 /** The floating mini player's background behind see-through [glass] (0 to 1): solid at 0, a thin tint at 1. */
 internal fun miniGlassAlpha(glass: Float): Float = 1f - (1f - GLASS_CLEAREST) * glass.coerceIn(0f, 1f)
 
-/**
- * The mini player's background from its cover's [tone]: darkened so white text stays readable, but never near black,
- * so a dark cover still gives a coloured bar that stands out from the page (the owner, 4 Dec).
- */
-internal fun miniBackground(tone: Color): Color {
-    val c = androidx.compose.ui.graphics.lerp(tone, Color.Black, 0.45f)
-    val max = maxOf(c.red, c.green, c.blue)
-    val min = minOf(c.red, c.green, c.blue)
-    val light = (max + min) / 2f
-    if (light >= MINI_LEAST_LIGHT) return c
-    val d = max - min
-    val saturation = if (d == 0f) 0f else d / (1f - kotlin.math.abs(2f * light - 1f))
-    val hue = when {
-        d == 0f -> 0f
-        max == c.red -> 60f * (((c.green - c.blue) / d).mod(6f))
-        max == c.green -> 60f * ((c.blue - c.red) / d + 2f)
-        else -> 60f * ((c.red - c.green) / d + 4f)
-    }
-    return Color.hsl(hue, saturation.coerceIn(0f, 1f), MINI_LEAST_LIGHT)
-}
-
-/** The least lightness of the mini player's background. */
-internal const val MINI_LEAST_LIGHT = 0.2f
+/** The mini player's background in its cover's [colour]: dark enough for white words, bright enough to stand out from the page. */
+internal fun miniBackground(colour: Color): Color = CoverPaint.bar(colour)

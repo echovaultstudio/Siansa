@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * A row of cards that's swiped sideways keeps one height (the owner, 29 Nov: Artist radios with a long name made "the
+ * A row of cards that's swiped sideways keeps one height (Artist radios with a long name made "the
  * card below jump to make space. Make sure no card does this ever"). A lazy row is only as tall as the cards in view,
  * so a taller one swiped in pushed everything under it down, and back up when it left.
  *
@@ -46,15 +46,6 @@ fun tileWordsHeight(tiles: List<TileWords>, width: Dp, look: TileWordsLook): Dp 
         val tallest = tiles.maxOfOrNull { tall(it.name, look.name, look.nameLines) + tall(it.line, look.line, look.lineLines) } ?: 0
         with(density) { tallest.toDp() }
     }
-}
-
-/**
- * Takes [bottom] less room than it draws: its last line's own room below (for the finger) lies in the gap that follows,
- * so a list ends where its last picture's row would, as every other row on Home does. Nothing is cut off.
- */
-fun Modifier.overhang(bottom: Dp): Modifier = layout { measurable, constraints ->
-    val placed = measurable.measure(constraints)
-    layout(placed.width, (placed.height - bottom.roundToPx()).coerceAtLeast(0)) { placed.place(0, 0) }
 }
 
 /** The tallest of [heights] so far: a row never gets shorter than it has been. */

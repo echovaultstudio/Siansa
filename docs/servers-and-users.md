@@ -9,7 +9,9 @@
 | **Emby** | Browsing, playback, playlists, favourites, play history and "now playing" on Emby. The smart features come from Siansa Beats (or AudioMuse-AI). Without either, similar songs use Emby's Instant Mix. |
 | **Jellyfin** (10.9 or later) | The same as Emby: browsing, playback, playlists, favourites, play history, "now playing" and lyrics (timed when Jellyfin has them). The smart features come from Siansa Beats (or AudioMuse-AI); without either, similar songs use Jellyfin's Instant Mix. |
 
-Each type has its own colour in Siansa: OpenSubsonic yellow, Emby green and Jellyfin purple. It's on each server's
+Each type has its own colour in Siansa: OpenSubsonic yellow, Emby green and Jellyfin purple, and its own logo:
+Jellyfin's and Emby's, and a yellow submarine for OpenSubsonic. The logo is beside each server in **Settings › Your
+server**, on the types to pick from when you add a server, and on the first page of setup. The colour is on each server's
 line in **Settings › Your server**, at the top of **Settings** beside your login, on the types to pick from when you
 add a server, and on the first page of setup.
 
@@ -28,6 +30,13 @@ add a server, and on the first page of setup.
   if your server doesn't take API keys, they say so, and you can clear the key and use your user name and password.
   With only a key, the user name fills itself in from the server. Changing a playlist's picture still needs the
   user name and password.
+- **Quick Connect** (Jellyfin): sign in without typing your password. Enter the server's address, tap **Sign in with
+  Quick Connect**, and Siansa shows a 6-digit code in a panel. In Jellyfin, on any device where you're signed in, open your
+  profile, then **Quick Connect**, and enter the code. Siansa fills in your user name, and **Save** keeps the sign-in.
+  Jellyfin gives this phone a sign-in of its own: no password is kept, and it lasts until it's removed in Jellyfin
+  (the admin's Dashboard › Devices); Siansa then asks you to sign in again. Quick Connect must be switched on in
+  Jellyfin (the admin's Dashboard › General); it is by default. **Sign out of Quick Connect** goes back to a user
+  name and password.
 - Passwords and API keys are stored encrypted with Android's keystore, and never written to the log or to backups.
 
 ## Several users
@@ -36,14 +45,16 @@ add a server, and on the first page of setup.
 library, play history and settings. A user can be on the same server or a different one, of either type.
 
 - Open another user's card to change its server address, user name, password, proxy login, name and name in
-  AudioMuse without switching to it; **Save** keeps the changes. **Switch to it** (Siansa restarts) saves them first;
-  **Remove** takes it off the phone.
+  AudioMuse without switching to it; **Save** keeps the changes. **Switch to it** (Siansa restarts) saves them first.
 - **Add a music server** for another login (on the same server or a different one): a **New server** card opens on
   the same page, with the server type (OpenSubsonic, Jellyfin or Emby), its address, user name, password and **Test**.
   Nothing is added until you tap **Save**, and the music keeps playing; **Cancel** or going back leaves nothing
   behind. Saved, it shows as another login: **Switch to it** there when you want to use it (Siansa restarts).
 - **Name shown in Siansa**, in the card of the server in use, shows a name like "Home" instead of its address.
-- **Remove** a user to take their library, history and settings off the phone. Nothing changes on the server.
+- **⋮** beside each server: **Remove…** takes that login off the phone with its library, history and settings
+  (Siansa asks first). Nothing changes on the server. Removing the server in use restarts Siansa with the next one;
+  removing the only one restarts it in setup, to connect a server again. On another server's **⋮**, **Switch to it**
+  does the same as the button in its card.
 - **Name a server** with the pencil next to a user, for example "Home" or "Kids". That user then shows the name
   instead of the address ("max on Home"), here and in the source filter. The name is each user's own, so two
   logins on one server can be told apart, and it only changes what Siansa shows, nothing on the server. Leave the
@@ -103,6 +114,13 @@ in use: **Library sync**):
   fetched again.
 - **Sync now** runs a sync by hand.
 - Every library on the server is kept on the phone, so turning one on or off is instant.
+- Who is on which album is kept too, guests included, so an artist's page finds all their songs without searching
+  through the library or asking your server.
+- What your server says of each song besides its tags is kept as well: when it was added, liked and last played, how
+  often, its stars and its file type. Lists sort by it, and **Liked songs** opens from the phone, newest liked first,
+  also without a connection; your server is asked behind it for what you liked elsewhere.
+- What your server said about artists (biography, similar artists, popular songs) and albums (the discs' names, the first
+  year, every genre) is kept with it, and so are your playlists' songs. Pages show it at once and without a connection.
 - An album that's in more than one library shows once for each, with the library's name.
 - Duplicate albums from different libraries are merged.
 

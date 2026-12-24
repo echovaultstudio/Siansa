@@ -25,6 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.Song
 import app.siansa.log.AppLog
 import app.siansa.mix.ContinuousMode
+import app.siansa.playback.Cast
+import app.siansa.playback.dlna.Dlna
+import app.siansa.playback.playsOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -52,7 +55,7 @@ object RadioChooser {
             say(app.siansa.mix.DjReady.explain(problem))
             return
         }
-        // A DJ mix blends its songs, which Untouched playback can't: asked first, then started (the owner, 23 Nov).
+        // A DJ mix blends its songs, which Untouched playback can't: asked first, then started.
         val start = {
             AppLog.i("SongRadio", "Chose ${mode.label} for a radio from \"${song.title}\"")
             say("Starting ${mixName(mode)} from ${song.title}… more songs are added as it plays")
@@ -63,16 +66,15 @@ object RadioChooser {
 }
 
 /**
- * A DJ mix asked for while Untouched playback is on (the owner, 23 Nov: "still allows starting DJ mix from now playing
- * screen. But in settings it says untouched playback disables DJ and fades"): the mix can't blend on the phone's own
+ * A DJ mix asked for while Untouched playback is on: the mix can't blend on the phone's own
  * output, so the start waits here on a yes, shown by [DjNeedsBlendsHost] in the root. Nothing is switched unasked.
  */
 object DjNeedsBlends {
     /** The start that waits on the answer, or null when nothing is asked. */
     val waiting = MutableStateFlow<(() -> Unit)?>(null)
 
-    /** Runs [start] now, or asks first while Untouched playback is on. */
-    fun then(graph: app.siansa.AppGraph, start: () -> Unit) = then(graph.settings.current.untouchedNow, start)
+    /** Runs [start] now, or asks first while Untouched playback is on; not on a TV or speaker, where nothing is blended. */
+    fun then(graph: app.siansa.AppGraph, start: () -> Unit) = then(graph.settings.current.untouchedNow && playsOn() == null, start)
 
     internal fun then(untouched: Boolean, start: () -> Unit) {
         if (!untouched) return start()
@@ -87,6 +89,13 @@ object DjNeedsBlends {
 
     /** Under DJ in a chooser, while Untouched playback is on. */
     const val NOTE = "Pauses Untouched playback for the mix"
+
+    /** The line under DJ in a chooser: on a TV or speaker ([device], by name) nothing is blended, nor paused for it. */
+    internal fun note(untouched: Boolean, device: String?): String? = when {
+        device != null -> "No blends on $device"
+        untouched -> NOTE
+        else -> null
+    }
 
     /** Under the switch in Settings, while it's set aside for a DJ mix. */
     const val PAUSED = "Paused for the DJ mix that's playing. It comes back on when you play something else."
@@ -153,7 +162,7 @@ internal fun RadioModeChoices(djProblem: String? = null, djNote: String? = null,
                 Column {
                     Text(mode.label, style = TextStyles.Heading, fontWeight = FontWeight.Bold)
                     if (why != null) Text(why, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeWhy"))
-                    // It can be picked, and says what picking it does (Untouched playback is on).
+                    // It can be picked, and says what picking it does (Untouched playback is on, or it plays on a speaker).
                     else if (mode == ContinuousMode.DJ && djNote != null) Text(djNote, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("radioModeNote"))
                 }
             }
@@ -171,6 +180,8 @@ fun RadioChooserHost() {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val djBeats by graph.djReady.beats.collectAsStateWithLifecycle()
+    val dlna by Dlna.selected.collectAsStateWithLifecycle()
+    val cast by Cast.status.collectAsStateWithLifecycle()
     val seed = song ?: return
 
     fun start(mode: ContinuousMode) {
@@ -181,7 +192,7 @@ fun RadioChooserHost() {
     AlertDialog(
         onDismissRequest = { RadioChooser.song.value = null },
         title = { Text("Start a mix") },
-        text = { RadioModeChoices(app.siansa.mix.DjReady.problem(settings, connection, djBeats), DjNeedsBlends.NOTE.takeIf { settings.untouchedNow }, ::start) },
+        text = { RadioModeChoices(app.siansa.mix.DjReady.problem(settings, connection, djBeats), DjNeedsBlends.note(settings.untouchedNow, dlna?.name ?: cast.device), ::start) },
         confirmButton = {},
         dismissButton = { TextButton(onClick = { RadioChooser.song.value = null }) { Text("Cancel") } },
     )

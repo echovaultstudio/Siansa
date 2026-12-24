@@ -12,7 +12,7 @@ import kotlin.random.Random
 class Dice(private val graph: AppGraph) {
     /** A song you've never played, or null when none turned up (or the server can't be reached). */
     suspend fun roll(): Song? {
-        val heard = graph.history.all().map { it.id }.toHashSet()
+        val heard = graph.history.playedSince()
         val onlyOnPhone = graph.settings.current.downloadedOnly
         // With libraries or users hidden, or other users shown, the server's own random songs don't match what's
         // shown (beta report 37b60d15): roll from the synced library instead, where "never played" means not in

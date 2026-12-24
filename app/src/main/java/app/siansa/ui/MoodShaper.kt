@@ -1,8 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,10 +66,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -124,14 +120,13 @@ internal class MoodLook(val energy: Float, val tempo: Float) {
 @Composable
 internal fun rememberMoodLook(tuning: VibeTuning, hold: MoodHold): MoodLook {
     val held = hold.at
-    val spec = if (held != null) snap<Float>() else spring()
-    val energy by animateFloatAsState(held?.y ?: FlowMood.at(tuning.energy), spec, label = "moodEnergy")
-    val tempo by animateFloatAsState(held?.x ?: FlowMood.at(tuning.tempo), spec, label = "moodTempo")
+    val energy by animateFloatAsState(held?.y ?: FlowMood.at(tuning.energy), if (held != null) Motion.held() else Motion.gentle(), label = "moodEnergy")
+    val tempo by animateFloatAsState(held?.x ?: FlowMood.at(tuning.tempo), if (held != null) Motion.held() else Motion.gentle(), label = "moodTempo")
     return remember(energy, tempo) { MoodLook(energy, tempo) }
 }
 
 /**
- * Shaping a vibe (the owner's pick, 15 Nov: the mood pad): the pad with the mood's name under it, the sounds and
+ * Shaping a vibe (the pick: the mood pad): the pad with the mood's name under it, the sounds and
  * genres picked (each one "more" or "less", tapped through more, less, gone) with + to pick from a list, and whose
  * music it is. [dots] are a mix's songs on the pad, [inMix] the sounds a mix has of its own (a vibe's page).
  * [onSettled] runs when a finger is lifted or a pick changes, after [onChange] has given the new tuning. [padNote]:
@@ -154,7 +149,7 @@ internal fun MoodShaper(
     picker: @Composable (onDone: () -> Unit) -> Unit = { done -> MoodPickerSheet(tuning, look, inMix, { onChange(it); onSettled() }, done) },
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    // Touching the pad, a pick or Artists puts the keyboard away (the owner, 15 Nov: after words were typed it stayed
+    // Touching the pad, a pick or Artists puts the keyboard away (after words were typed it stayed
     // open over the page, and came back when the list of sounds was closed): the words box lets go of the typing.
     val focus = LocalFocusManager.current
     fun set(next: VibeTuning) {
@@ -303,7 +298,8 @@ internal fun MoodSegment(options: List<String>, chosen: Int, tag: String, modifi
                     .weight(1f)
                     .height(MOOD_CHIP)
                     .clip(CircleShape)
-                    .clickable { onChoose(i) }
+                    // Nothing shows on the choice pressed: the pill gliding there is the answer.
+                    .clickable(interactionSource = null, indication = null) { onChoose(i) }
                     .semantics { role = Role.Tab; selected = on }
                     .testTag("$tag-$i"),
                 contentAlignment = Alignment.Center,
@@ -348,7 +344,7 @@ private fun MoodPad(
     onMove: (energy: Int, tempo: Int) -> Unit,
     onSettled: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val now by rememberUpdatedState(energy to tempo)
     val move by rememberUpdatedState(onMove)
     val settled by rememberUpdatedState(onSettled)
@@ -386,7 +382,7 @@ private fun MoodPad(
                         hold.at = Offset(t, e)
                         val next = padStep(e) to padStep(t)
                         if (next != now) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            buzz.tick()
                             move(next.first, next.second)
                         }
                     }
@@ -455,8 +451,7 @@ internal fun MoodPickerSheet(tuning: VibeTuning, look: MoodLook, inMix: List<Mix
 }
 
 /**
- * The moods Flow offers, and who gives them (the owner, 18 Nov: "from either beats or audiomuse from what's available
- * but not mixed"): Siansa Beats when it answers about songs' sound (its trained moods and AudioMuse-AI's tags, both
+ * The moods Flow offers, and who gives them: Siansa Beats when it answers about songs' sound (its trained moods and AudioMuse-AI's tags, both
  * made there; Moods in Flow switched on under Discovery), else AudioMuse-AI (its tags only). Empty: no Moods tab.
  */
 @Composable
@@ -591,7 +586,7 @@ private fun PickerHeading(text: String) {
 
 /** One sound or genre to pick: its name, how many songs (genres), and + or, once picked, a tick in the mood's colour. */
 @Composable
-private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean, look: MoodLook, onTap: () -> Unit) {
+internal fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean, look: MoodLook, onTap: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val can = picked || !full
     val shown = shownSound(name)
@@ -614,7 +609,7 @@ private fun PickerRow(name: String, count: Int?, picked: Boolean, full: Boolean,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (count != null) Text(String.format(Locale.getDefault(), "%,d", count), style = TextStyles.Small, color = scheme.onSurfaceVariant)
+            if (count != null) Text(String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0], "%,d", count), style = TextStyles.Small, color = scheme.onSurfaceVariant)
             Box(
                 Modifier
                     .size(MOOD_MARK)

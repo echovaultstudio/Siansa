@@ -11,12 +11,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Star ratings of songs (issue #1043) and albums (issue #1334), kept on the server (Navidrome and other Subsonic servers, `setRating`) so other
- * apps see them too, with a copy on the phone for showing at once and offline. Works like [FavouriteArtists]: the stars
+ * apps see them too, with a copy on the phone for showing at once and offline: all of them in the library, as the last
+ * sync brought them ([learnFromLibrary]), and those rated or looked at here. Works like [FavouriteArtists]: the stars
  * change straight away, and a change the server refuses is undone.
  */
 class Ratings(
     context: Context,
     private val source: MusicSource,
+    private val library: LibraryRepository,
     private val scope: CoroutineScope,
 ) {
     private val prefs = context.getSharedPreferences(Users.scoped("ratings"), Context.MODE_PRIVATE)
@@ -33,6 +35,22 @@ class Ratings(
     /** What the server says a song's rating is (from its details). */
     fun learn(id: String, stars: Int?) = set(id, stars ?: 0)
 
+    /** Songs rated here that the server hasn't answered for yet: the library doesn't know better. */
+    private val onTheirWay = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Every song's and album's stars as the library has them: those it says are rated, and none for those it says aren't. */
+    suspend fun learnFromLibrary() {
+        if (!kept) return
+        val rated = library.rated()
+        val before = _stars.value
+        val none = library.unrated(before.keys)
+        val now = before.filterKeys { it !in none || it in onTheirWay } + rated.filterKeys { it !in onTheirWay }
+        if (now == before) return
+        _stars.value = now
+        prefs.edit().apply { none.filterNot { it in onTheirWay }.forEach { remove(it) } }.apply()
+        AppLog.d("Ratings", "${rated.size} songs and albums of the library are rated")
+    }
+
     /** Asks the server for a song's rating; keeps the phone's copy when it can't be reached. */
     suspend fun refresh(id: String) {
         if (!kept) return
@@ -45,15 +63,20 @@ class Ratings(
         val before = of(id)
         val next = stars.coerceIn(0, StarRatings.MOST)
         if (next == before) return
+        onTheirWay += id
         set(id, next)
         scope.launch {
             runCatching { source.setRating(id, next) }
-                .onSuccess { AppLog.i("Ratings", "$id: ${StarRatings.words(next).lowercase()}") }
+                .onSuccess {
+                    AppLog.i("Ratings", "$id: ${StarRatings.words(next).lowercase()}")
+                    runCatching { library.setStars(id, next) }
+                }
                 .onFailure {
                     AppLog.w("Ratings", "Rating $id with $next stars failed: ${it.message}")
                     set(id, before)
                     onError("Couldn't save the rating on your server: ${it.message}")
                 }
+            onTheirWay -= id
         }
     }
 

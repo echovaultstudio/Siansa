@@ -2,8 +2,6 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -46,11 +44,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -201,7 +197,7 @@ internal fun PlayButton(
     onDjBar: (DjBarSpot) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val density = LocalDensity.current
     val deadZone = with(density) { SLIDE_DEAD_ZONE.toPx() }
     val armAt = with(density) { SLIDE_ARM.toPx() }
@@ -246,7 +242,7 @@ internal fun PlayButton(
             onLongPress = {
                 // Held: stop, as before; letting go after doesn't slide.
                 held = true
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                buzz.hold()
                 stop()
             },
         )
@@ -313,11 +309,11 @@ internal fun PlayButton(
     ) {
         Box(
             // The touch is taken on the whole square, not only the round inside: a finger on the edge still counts.
-            Modifier.fillMaxSize().then(taps).then(slidesInput).clip(CircleShape).background(accent).testTag("playButton"),
+            Modifier.fillMaxSize().then(taps).then(slidesInput).clip(CircleShape).playDisc().testTag("playButton"),
             contentAlignment = Alignment.Center,
         ) {
             if (djMix && slides.grooves) Grooves(playing, Modifier.fillMaxSize().testTag("playGrooves"))
-            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = onAccent, modifier = Modifier.size(IconSize.Big))
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
         }
         // On the way to the DJ mix bar the bar itself is the choice: nothing beside the button.
         if (state != null && !state.bar) {
@@ -368,8 +364,8 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
     androidx.compose.animation.AnimatedVisibility(
         visible = label != null,
         modifier = modifier,
-        enter = androidx.compose.animation.fadeIn(tween(LABEL_FADE_MS)),
-        exit = androidx.compose.animation.fadeOut(tween(LABEL_FADE_MS)),
+        enter = Motion.showIn(),
+        exit = Motion.showOut(),
     ) {
         val shown = last ?: return@AnimatedVisibility
         val ready = shown.armed && shown.why == null
@@ -392,6 +388,7 @@ internal fun SlideCoverLabel(label: SlideLabel?, modifier: Modifier = Modifier) 
                 ready -> if (android.os.Build.VERSION.SDK_INT >= 31) SCRIM_READY else SCRIM_READY_NO_BLUR
                 else -> if (android.os.Build.VERSION.SDK_INT >= 31) SCRIM_SLIDING else SCRIM_SLIDING_NO_BLUR
             },
+            animationSpec = Motion.medium(),
             label = "slideScrim",
         )
         Box(
@@ -472,7 +469,7 @@ internal fun Grooves(playing: Boolean, modifier: Modifier = Modifier) {
     val turn = remember { Animatable(0f) }
     LaunchedEffect(playing) {
         while (playing) {
-            turn.animateTo(turn.value + 360f, tween(GLINT_TURN_MS, easing = LinearEasing))
+            turn.animateTo(turn.value + 360f, Motion.turn(GLINT_TURN_MS))
             turn.snapTo(turn.value % 360f)
         }
     }
@@ -509,7 +506,6 @@ private val CHOICE_SIZE = 36.dp
 private val CHOICE_SIZE_RESTING = 30.dp
 private val CHOICE_ICON = IconSize.Normal
 private const val RESTING_ALPHA = 0.18f
-private const val LABEL_FADE_MS = 140
 private val LABEL_ICON = 48.dp  // icon: exact
 private val LABEL_ARROW = IconSize.Normal
 private const val LABEL_FAINT = 0.6f

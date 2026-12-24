@@ -12,7 +12,7 @@ internal fun mayStartForeground(startInForegroundRequired: Boolean, playing: Boo
         importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
         // Playing may always ask: a resume from the notification or headphones after a long pause comes from the
         // background, and without the foreground Android cut the app's network while the screen was off, so the next
-        // song couldn't load and the music stopped (the owner's, 10 Nov). Android's refusal (0.52.0-dev, a cast update)
+        // song couldn't load and the music stopped. Android's refusal (0.52.0-dev, a cast update)
         // is caught now (PlaybackService.onUpdateNotification, SafeNotificationProvider), so asking no longer crashes.
         playing
 

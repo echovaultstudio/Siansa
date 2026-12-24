@@ -9,9 +9,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import app.siansa.data.NavTab
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -19,6 +16,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
@@ -46,16 +44,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -112,21 +107,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import app.siansa.playback.PlayerState
 
-/** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Navigation (issue #346). */
+/** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Design lab › Navigation (issue #346). */
 internal fun NavTab.icon(): ImageVector = when (this) {
     NavTab.HOME -> Icons.Rounded.Home
     NavTab.SEARCH -> Icons.Rounded.Search
     NavTab.LIBRARY -> Icons.Rounded.LibraryMusic
-    // Describe your aura or tune a vibe (issue #339).
-    NavTab.DSCVR -> DscvrStars
+    // The Portal: Your Sound, Create a Vibe and the Time Machine.
+    NavTab.DSCVR -> PortalSwirl
     NavTab.SETTINGS -> Icons.Rounded.Settings
 }
 
@@ -150,25 +149,51 @@ internal fun BottomTabs(shown: List<NavTab>, current: String, onTab: (NavTab) ->
 /** Every route that's a tab, shown or not, so the bar knows which tab a page belongs to. */
 private val allTabRoutes = NavTab.entries.map { it.route }.toSet()
 
-/** Height of the see-through bottom bar (mini player + tabs), so scrolling pages can end above it. */
+/** Height of the bottom bar (mini player + tabs), which the page runs on under, so scrolling pages can end above it. */
 val LocalBottomBarPadding = compositionLocalOf { 0.dp }
 
 /**
- * The bottom bar's fade (issue #699): clear at the top, where the page shows through, to nearly solid [surface] behind
- * the tabs. [surface] is the theme's, so the tabs' own colours stand out on it in light and dark.
+ * The classic bottom bar's colours down the fade at its top edge (issue #699), from its top (0) to the fade's end (1):
+ * clear, so the page runs out under the bar without a line, to [surface] as solid as [opacity] says (0 clear … 1
+ * solid; [classicBarOpacity] of Settings › Navigation's Opacity). [surface] is the theme's, so the tabs' own colours
+ * stand out on it in light and dark.
  */
-fun bottomBarStops(surface: Color): Array<Pair<Float, Color>> = arrayOf(
-    0f to Color.Transparent,
-    0.3f to surface.copy(alpha = 0.78f),
-    1f to surface.copy(alpha = 0.96f),
-)
+fun bottomBarStops(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Array<Pair<Float, Color>> {
+    val solid = opacity.coerceIn(0f, 1f)
+    return arrayOf(
+        0f to surface.copy(alpha = 0f),
+        0.5f to surface.copy(alpha = 0.92f * solid),
+        1f to surface.copy(alpha = solid),
+    )
+}
+
+/**
+ * How solid the classic bar is with its Opacity kept as [glass] (how see-through, 0 to 100): solid at 0, and at 100
+ * still the thin tint the floating bar keeps at its clearest ([glassSurfaceAlpha]), so the tabs read on any page.
+ */
+fun classicBarOpacity(glass: Int): Float = glassSurfaceAlpha(glass / 100f)
+
+/** How solid the classic bar is at first. */
+val CLASSIC_BAR_OPACITY = classicBarOpacity(app.siansa.data.CLASSIC_GLASS_DEFAULT)
+
+/**
+ * How tall that fade is: it ends where a tab's icon begins (12 dp down Material's navigation bar), however tall the bar
+ * is with the mini player and the phone's own buttons under it. Below it the bar is one even shade to its foot, so
+ * the icons and their names sit on the same ground everywhere.
+ */
+internal val BAR_FADE = 12.dp // spacing: exact (a fade's height, not a gap)
+
+/** What the classic bar is filled with: [bottomBarStops] down its first [BAR_FADE], then [surface] at [opacity] to its foot. */
+@Composable
+fun bottomBarFill(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Brush =
+    Brush.verticalGradient(*bottomBarStops(surface, opacity), endY = with(LocalDensity.current) { BAR_FADE.toPx() })
 
 /** Bottom padding for a scrolling page: clear of the bottom bar, plus [extra]. */
 @Composable
 fun bottomBarPadding(extra: Dp = Space.Section): Dp = LocalBottomBarPadding.current + extra
 
 /**
- * The end of a page's scroll (issue #1674; the owner, 10 Dec: Settings "don't start at the bottom of the screen"): padded
+ * The end of a page's scroll (issue #1674): padded
  * by the bars' height, so the page runs on to the screen's bottom edge behind the mini player and the tabs, and its last
  * row still scrolls up clear of them. On the scrolling column, after verticalScroll.
  */
@@ -195,8 +220,13 @@ val LocalPlayerSheet = staticCompositionLocalOf { PlayerSheet() }
 /** The book player's sheet (issue #542), opened from the book mini player and the book pages. */
 val LocalBookSheet = staticCompositionLocalOf { PlayerSheet() }
 
+/**
+ * The phone's frame: every page, the players over them and the bar below. Until there's a server to play from
+ * ([app.siansa.data.AppSettings.hasServer]) only the setup's pages show, with no bar, no Home behind them and nothing
+ * else to open. [restored]: started again after a restore.
+ */
 @Composable
-fun SiansaRoot() {
+fun SiansaRoot(restored: Boolean = false) {
     val graph = LocalGraph.current
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
@@ -211,6 +241,9 @@ fun SiansaRoot() {
     // The tab the user is "in", which stays lit while they browse deeper (album, artist…).
     var currentTab by rememberSaveable { mutableStateOf("home") }
     val appSettings by graph.settings.state.collectAsStateWithLifecycle()
+    // Once Siansa Beats makes the Portal, its daily mixes are there and not on Home, until pinned.
+    val beatsPortal by app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle()
+    LaunchedEffect(beatsPortal, appSettings.beatsReady, appSettings.beatsOff) { if (appSettings.beatsReady && graph.beatsPortal.on) graph.settings.dailyMixesToPortal() }
 
     LaunchedEffect(route) {
         if (route != null) {
@@ -219,9 +252,17 @@ fun SiansaRoot() {
         }
         if (route != null && route in allTabRoutes) currentTab = route
     }
+    // A new setup starts by picking where the music is (issue #113), as the first page: nothing is behind it, so Back
+    // leaves the app, and Home isn't seen for a moment before it.
+    val settingUp = !appSettings.hasServer
+    val firstPage = rememberSaveable { if (settingUp) SETUP else "home" }
+    KeepToSetup(nav, settingUp)
     LaunchedEffect(Unit) {
-        // A new setup starts by picking where the music is (issue #113).
-        if (!graph.settings.current.navidromeReady) nav.navigate("welcome")
+        // Back from a backup with no library here yet (a new phone): its first sync shows, as after a first setup.
+        if (!restored || settingUp) return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()
+        graph.library.loaded.first { it }
+        if (!graph.library.isSynced) withContext(Dispatchers.Main) { nav.navigate("sync") }
     }
     LaunchedEffect(sheet.isOpen) {
         val screen = if (sheet.isOpen) "player" else route
@@ -247,13 +288,13 @@ fun SiansaRoot() {
 
     AskForNotifications()
 
-    // The floating bar (Settings › Navigation; the owner, 4 Dec): folded into the mini player while a page scrolls
+    // The floating bar (Settings › Design lab › Navigation): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
     val floating = appSettings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
     var folded by remember { mutableStateOf(false) }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
-    // The floating bar's frosted glass (the owner, 4 Dec): the page behind it, blurred.
+    // The floating bar's frosted glass: the page behind it, blurred.
     val glass = if (floating) appSettings.floatingGlass / 100f else 0f
     val miniGlass = if (floating) appSettings.floatingMiniGlass / 100f else 0f
     val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
@@ -291,7 +332,10 @@ fun SiansaRoot() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snack) },
             bottomBar = {
-                if (floating) {
+                if (settingUp) {
+                    // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
+                    Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+                } else if (floating) {
                     val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                     val active by graph.activePlayer.state.collectAsStateWithLifecycle()
                     val previewing = rememberLastPreview()
@@ -308,6 +352,7 @@ fun SiansaRoot() {
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
+                            if (tabTapScrollsToTop(route, tab.route)) TabScrollToTop.request(tab.route)
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
                         },
@@ -330,7 +375,7 @@ fun SiansaRoot() {
                                         glass = miniGlass,
                                         backdrop = backdrop.takeIf { miniGlass > 0f && canBlur },
                                         onHold = { upNextOpen = !upNextOpen },
-                                        // The mini player looks the same folded or not (the owner, 6 Dec): only the tabs hide.
+                                        // The mini player looks the same folded or not: only the tabs hide.
                                         leading = {},
                                     ))
                                 }
@@ -353,14 +398,15 @@ fun SiansaRoot() {
                         },
                     )
                 } else run {
-                    // See-through: the page shows through the top of the bar and fades out behind the tabs, in the
-                    // theme's own colour, so the tabs stand out in light mode too (issue #699).
-                    Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
+                    // The page fades out under the bar's top edge; behind the mini player and the tabs the bar is the
+                    // theme's own colour, so the tabs stand out in light mode too (issue #699), as solid as
+                    // Navigation's Opacity says.
+                    Column(Modifier.background(bottomBarFill(MaterialTheme.colorScheme.surface, classicBarOpacity(appSettings.classicGlass)))) {
                         // One mini player: the player started last (beta #45). Pausing keeps it; stopping it leaves
                         // none, so the other never shows from behind. The choice is the app's, not this screen's.
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                         val active by graph.activePlayer.state.collectAsStateWithLifecycle()
-                        // A Discover preview takes the mini player's place while it plays (the owner, 9 Dec).
+                        // A Discover preview takes the mini player's place while it plays.
                         val previewing = rememberLastPreview()
                         MiniSlotBox(app.siansa.playback.miniSlot(app.siansa.playback.miniShown(active, player.hasMedia, bookState.book != null), previewing.now != null)) { kind ->
                             when (kind) {
@@ -374,6 +420,7 @@ fun SiansaRoot() {
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
+                            if (tabTapScrollsToTop(route, tab.route)) TabScrollToTop.request(tab.route)
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
                         }
@@ -386,17 +433,17 @@ fun SiansaRoot() {
           CompositionLocalProvider(LocalBottomBarPadding provides bottomPadding) {
             NavHost(
                 navController = nav,
-                startDestination = "home",
-                // The page runs on under the see-through bottom bar; scrolling pages pad their end with
+                startDestination = firstPage,
+                // The page runs on under the bottom bar; scrolling pages pad their end with
                 // LocalBottomBarPadding so nothing is stuck behind it.
                 modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
                     if ((glass > 0f || miniGlass > 0f) && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
                 ),
-                // Quick cross-fades between pages instead of the default slow ones.
-                enterTransition = { fadeIn(tween(140)) },
-                exitTransition = { fadeOut(tween(90)) },
-                popEnterTransition = { fadeIn(tween(140)) },
-                popExitTransition = { fadeOut(tween(90)) },
+                // Pages fade through: the old one out quickly, then the new one in (docs/motion.md, Page).
+                enterTransition = { Motion.pageIn() },
+                exitTransition = { Motion.pageOut() },
+                popEnterTransition = { Motion.pageIn() },
+                popExitTransition = { Motion.pageOut() },
             ) {
                 siansaRoutes(nav)
             }
@@ -416,25 +463,19 @@ fun SiansaRoot() {
         // "Start song radio" from any menu asks Steady or DJ here (issue #337).
         RadioChooserHost()
         DjNeedsBlendsHost()
-        BackHandler(enabled = sheet.isOpen) { sheet.close() }
         // The book player slides up like now playing (issue #542); without a book loaded it closes itself.
         val bookLoaded by graph.bookPlayer.state.collectAsStateWithLifecycle()
         LaunchedEffect(bookLoaded.book) { if (bookLoaded.book == null) bookSheet.close() }
-        BackHandler(enabled = bookSheet.isOpen) { bookSheet.close() }
-        // Each player is one card that comes from, and goes to, the bottom of the screen (the owner, 5 Dec, chose
+        // Each player is one card that comes from, and goes to, the bottom of the screen (chose
         // this from two video mockups): its top edge follows the finger, its top corners round while it's on its way,
         // and it fades from see-through to solid over the first 60 % of the way, so it fades in over the mini player
         // and the bar as it passes them. The page behind dims. The mini player and the bar stay where they are.
         val cornerMaxPx = with(LocalDensity.current) { SHEET_CORNER.toPx() }
         fun Modifier.playerCard(progress: () -> Float): Modifier = graphicsLayer {
-            val p = progress()
-            translationY = sheetSlidePx(p, size.height)
-            alpha = sheetAlpha(p)
-            val corner = sheetCornerPx(p, size.height, cornerMaxPx)
-            shape = RoundedCornerShape(topStart = corner, topEnd = corner)
-            clip = true
+            sheetCard(progress(), cornerMaxPx)
         }
         if (bookSheet.isVisible) {
+            SheetBack(bookSheet)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = sheetDimAlpha(bookSheet.progress.value) }.background(Color.Black))
             Box(Modifier.fillMaxSize().playerCard { bookSheet.progress.value }.testTag("bookSheet")) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -443,6 +484,7 @@ fun SiansaRoot() {
             }
         }
         if (sheet.isVisible) {
+            SheetBack(sheet)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = sheetDimAlpha(sheet.progress.value) }.background(Color.Black))
             Box(Modifier.fillMaxSize().playerCard { sheet.progress.value }.testTag("playerSheet")) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -453,6 +495,14 @@ fun SiansaRoot() {
       }
     }
 }
+
+/**
+ * Back closes [sheet]. It goes with the sheet, just before what's in it, and only while the sheet is showing: the last
+ * one added gets Back first, and added with the screen instead, the pages' own came after it, so Back changed the page
+ * behind the open player. What's open inside the player (its queue, the lyrics) comes after this, and closes first.
+ */
+@Composable
+internal fun SheetBack(sheet: PlayerSheet) = BackHandler(enabled = sheet.isOpen) { sheet.close() }
 
 /**
  * Dragging up on a mini player pulls its sheet up with the finger (#600); let go and it opens or springs back,
@@ -471,6 +521,31 @@ private fun Modifier.sheetDragUp(sheet: PlayerSheet): Modifier = pointerInput(sh
     }
 }
 
+/** The setup's first page ([SourcePickerScreen]). */
+internal const val SETUP = "welcome"
+
+/** Opens [route] as the only page: Back leaves the app from it. */
+internal fun NavController.startAt(route: String) = navigate(route) { popUpTo(graph.id) { inclusive = true } }
+
+/**
+ * Only the setup's pages while [settingUp], and Home at the bottom once it's over, also when that changes while the app
+ * is open: the last server cleared, or one set some other way than the setup's Save.
+ */
+@Composable
+internal fun KeepToSetup(nav: NavController, settingUp: Boolean) {
+    LaunchedEffect(settingUp) {
+        nav.currentBackStackEntryFlow.first()  // the first page is open
+        val home = runCatching { nav.getBackStackEntry("home") }.isSuccess
+        if (settingUp == home) nav.startAt(if (settingUp) SETUP else "home")
+    }
+}
+
+/** A first server is set: Home, with the library's first sync over it. Nothing of the setup is left to go back to. */
+internal fun NavController.homeAfterSetup() {
+    startAt("home")
+    navigate("sync")
+}
+
 /** Opens another tab where it was left, keeping each tab's own history. */
 fun NavHostController.switchTab(route: String) {
     navigate(route) {
@@ -486,7 +561,7 @@ fun NavHostController.backToTabTop(route: String) {
 }
 
 /**
- * The floating bar's bottom (the owner, 4 Dec): the [mini] player floating above the rounded [tabs], over a soft fade
+ * The floating bar's bottom: the [mini] player floating above the rounded [tabs], over a soft fade
  * of the page. [folded], the tabs fade away and the mini player slides down into their place; the bar keeps its
  * height, so pages don't move.
  */
@@ -504,18 +579,18 @@ private fun FloatingBottomBar(
     slot: app.siansa.playback.MiniSlot,
     mini: @Composable (app.siansa.playback.MiniSlot, Modifier) -> Unit,
 ) {
-    val fold by androidx.compose.animation.core.animateFloatAsState(if (folded) 1f else 0f, tween(FOLD_MS), label = "fold")
+    val fold by androidx.compose.animation.core.animateFloatAsState(if (folded) 1f else 0f, Motion.medium(), label = "fold")
     val shiftPx = with(LocalDensity.current) { (FLOATING_BAR_HEIGHT + Space.Small).toPx() }
     Column(
         Modifier
-            // No fade band behind it (the owner, 5 Dec): the page runs on behind and below the floating bar and its
+            // No fade band behind it: the page runs on behind and below the floating bar and its
             // mini player, which carry their own surfaces.
             .onGloballyPositioned { onTop(it.positionInRoot().y) }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Space.Medium, end = Space.Medium, top = Space.Small, bottom = Space.Small)
             .testTag("floatingBar"),
     ) {
-        // One player in the mini player's place, swapped with a short slide (the owner, 9 Dec); its gap goes with it.
+        // One player in the mini player's place, swapped with a short slide; its gap goes with it.
         MiniSlotBox(slot, Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (shiftPx * fold).roundToInt()) }) { kind ->
             Column {
                 mini(kind, Modifier)
@@ -536,7 +611,7 @@ private fun FloatingBottomBar(
 @Composable
 private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: FloatingMini? = null) {
     val graph = LocalGraph.current
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val song = state.current ?: return
     // Tinted with the cover's colour, like now playing, and darkened so white text stays readable.
     val tone = rememberCoverColor(song.cover)
@@ -544,8 +619,8 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
     val shape = if (floating != null) FloatingShape else RoundedCornerShape(MINI_CARD_CORNER)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
       CompositionLocalProvider(LocalContentColor provides Color.White) {
-        // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Navigation ›
-        // Mini player size; the owner, 4 Dec), its buttons without the extra touch margin, and the progress line inside
+        // The floating bar's mini player is one line, from slim up to the classic one's height (Settings › Design lab › Navigation ›
+        // Mini player size), its buttons without the extra touch margin, and the progress line inside
         // it along its bottom. It can be see-through, over the page blurred like the bar's glass.
         val slim = floating != null
         val dims = miniSize(floating?.size ?: 1f)
@@ -577,7 +652,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                     .testTag("miniPlayer")
                     .onSizeChanged { barWidth = it.width.coerceAtLeast(1) }
                     .pointerInput(song.id, floating?.swipe) {
-                        // The floating bar's swipes can be switched off (Settings › Navigation).
+                        // The floating bar's swipes can be switched off (Settings › Design lab › Navigation).
                         if (floating != null && !floating.swipe) return@pointerInput
                         detectHorizontalDragGestures(
                             onDragEnd = {
@@ -589,17 +664,17 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                                     }
                                     // A short buzz as the song changes (issue #763); the phone's touch-feedback setting decides
                                     // whether it's felt.
-                                    if (swipe != MiniSwipe.NONE) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (swipe != MiniSwipe.NONE) buzz.confirm()
                                     when (swipe) {
-                                        MiniSwipe.NEXT -> { drag.animateTo(-barWidth.toFloat()); graph.player.next() }
-                                        MiniSwipe.PREVIOUS -> { drag.animateTo(barWidth.toFloat()); graph.player.previousTrack() }
+                                        MiniSwipe.NEXT -> { drag.animateTo(-barWidth.toFloat(), Motion.exit()); graph.player.next() }
+                                        MiniSwipe.PREVIOUS -> { drag.animateTo(barWidth.toFloat(), Motion.exit()); graph.player.previousTrack() }
                                         // The same song from its start: the bar comes back, as the song doesn't change.
-                                        MiniSwipe.RESTART -> { graph.player.previousTrack(); drag.animateTo(0f) }
-                                        MiniSwipe.NONE -> drag.animateTo(0f)
+                                        MiniSwipe.RESTART -> { graph.player.previousTrack(); drag.animateTo(0f, Motion.drag()) }
+                                        MiniSwipe.NONE -> drag.animateTo(0f, Motion.drag())
                                     }
                                 }
                             },
-                            onDragCancel = { scope.launch { drag.animateTo(0f) } },
+                            onDragCancel = { scope.launch { drag.animateTo(0f, Motion.drag()) } },
                         ) { change, dx ->
                             change.consume()
                             scope.launch { drag.snapTo(drag.value + dx) }
@@ -607,14 +682,13 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                     }
                     .then(
                         if (floating != null) {
-                            Modifier.combinedClickable(onClick = onOpen, onLongClickLabel = "Up next", onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            Modifier.holdClickable(onClick = onOpen, onLongClickLabel = "Up next", onLongClick = {
                                 floating.onHold()
                             })
                         } else Modifier.clickable(onClick = onOpen),
                     )
                     .then(
-                        // The cover sits further in from the pill's round end, with room around it (the owner, 4 Dec).
+                        // The cover sits further in from the pill's round end, with room around it.
                         if (slim) Modifier.heightIn(min = dims.height).padding(start = if (dims.big) Space.Page else Space.Medium, end = Space.Small)
                         else Modifier.padding(Space.Small),
                     ),
@@ -630,11 +704,10 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
                         )
                     },
                 )
-                // The buttons and their order are set in Settings › Navigation › Mini player (issue #346).
+                // The buttons and their order are set in Settings › Design lab › Navigation › Mini player (issue #346).
                 val settings by graph.settings.state.collectAsStateWithLifecycle()
                 settings.miniButtons.forEach { button ->
                     MiniPlayerButton(button, state, song, onOpen, size = if (slim) dims.button else MINI_BUTTON, onStop = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         graph.player.stop()
                     })
                 }
@@ -652,7 +725,7 @@ private fun MiniPlayer(state: PlayerState, onOpen: () -> Unit, floating: Floatin
 /**
  * The mini player's song: its cover, and beside it the title and artist. Swiped for the next or the last song
  * ([dragged] px of a bar [barWidth] px wide), the cover stays where it is and only the words follow the finger, fading
- * as they go and never over the cover; the cover changes when the song does (the owner, 14 Nov: the whole line slid
+ * as they go and never over the cover; the cover changes when the song does (the whole line slid
  * away and the bar looked empty).
  */
 @Composable
@@ -705,7 +778,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
             Modifier
                 .size(size)
                 .clip(CircleShape)
-                .combinedClickable(onClick = { graph.player.togglePlay() }, onLongClick = onStop),
+                .holdClickable(onClick = { graph.player.togglePlay() }, onLongClick = onStop),
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause")
@@ -719,7 +792,7 @@ private fun MiniPlayerButton(button: MiniButton, state: PlayerState, song: app.s
         MiniButton.ADD -> {
             val launch = rememberPlayLauncher()
             var picking by remember { mutableStateOf(false) }
-            // A Flow mix is saved whole, under its own name (the owner, 15 Nov); any other music adds the song.
+            // A Flow mix is saved whole, under its own name; any other music adds the song.
             val mix = graph.flow.live(state)
             IconButton(onClick = { picking = true }) { Icon(Icons.Rounded.AddCircleOutline, if (mix != null) "Save this mix as a playlist" else "Add to playlist") }
             if (picking && mix != null) {
@@ -763,7 +836,7 @@ private fun AskForNotifications() {
 }
 
 /**
- * Keeps the page as it's drawn for the floating bar's glass (the owner, 4 Dec): the whole page into [Backdrop.page],
+ * Keeps the page as it's drawn for the floating bar's glass: the whole page into [Backdrop.page],
  * and the strip at its bottom the bar floats over ([stripPx] tall) into [Backdrop.glass], blurred by [blurPx] on the
  * graphics chip. The page itself is drawn as always.
  */
@@ -774,7 +847,7 @@ private fun Modifier.pageBehindGlass(backdrop: Backdrop, stripPx: androidx.compo
             drawLayer(backdrop.page)
             // The strip runs from just above the bar's top (where it was measured; the blur's reach above it, so its
             // top edge is blurred too) to the page's bottom: every page, whatever its bar or mini player's size, has
-            // the whole bar over blurred page (the owner, 5 Dec: the glass wasn't the same on every page).
+            // the whole bar over blurred page (the glass wasn't the same on every page).
             val measured = if (backdrop.barTop.isNaN()) Float.NaN else size.height - (backdrop.barTop - backdrop.pageY) + blurPx * 2f
             val strip = (if (measured.isNaN()) stripPx() else maxOf(measured, stripPx())).coerceIn(1f, size.height)
             val top = size.height - strip
@@ -807,8 +880,6 @@ internal val MINI_BUTTON = 48.dp
 /** The classic mini player's corners. */
 private val MINI_CARD_CORNER = Corner.Piece
 
-/** How long the floating bar takes to fold or unfold. */
-private const val FOLD_MS = 220
 
 /** How far the tabs sink as they fade, as a share of the mini player's slide. */
 private const val FOLD_SINK = 0.4f
@@ -818,7 +889,7 @@ enum class MiniSwipe { NEXT, PREVIOUS, RESTART, NONE }
 
 /**
  * A swipe of [moved] px on a bar [width] px wide: past a quarter left is the next song, right the one before. With no
- * song after this one ([hasNext]), a swipe left springs back, as Now playing's cover does: the owner, 11 Nov, rolled the
+ * song after this one ([hasNext]), a swipe left springs back, as Now playing's cover does: rolled the
  * dice (one song), swiped, and the music stopped with the bar left empty. With none before ([hasPrevious]), a swipe
  * right starts this song again and springs back.
  */

@@ -25,7 +25,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     ) { SearchMoreScreen(nav, it.arguments?.getString("kind"), it.arguments?.getString("q").orEmpty()) }
     page("library") { YourLibraryScreen(nav) }
     page("vibes") { VibesScreen(nav) }
-    page("dscvr") { DscvrScreen(nav) }
+    page("dscvr") { PortalScreen(nav) }
     page("vibe/{id}") { VibeScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("settings/cards") { CardsSettingsScreen(nav) }
     page("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id") ?: "new") }
@@ -45,16 +45,18 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
         if (source == null && LocalGraph.current.settings.current.navidromeReady) ConnectionsHub(nav)
         else ConnectionsScreen(nav, source, it.arguments?.getString("extras") != "false")
     }
-    page("welcome") { SourcePickerScreen(nav) }
+    page(SETUP) { SourcePickerScreen(nav) }
     page("welcome/extras/{source}") { SmartExtrasScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page(RESTORE_CONNECT) { RestoreConnectScreen(nav) }
+    page(RESTORE_PICK) { RestorePickScreen(nav) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }
-    // One page per service (the owner, 17 Nov): its card alone; "server" stays the servers page.
+    // One page per service: its card alone; "server" stays the servers page.
     page("settings/connections/{open}") {
         val open = it.arguments?.getString("open")
         ConnectionsHub(nav, open = open, only = open?.takeIf { o -> o in SERVICE_PAGES })
     }
     page("settings/beats/mixes") { BeatsMixSettingsScreen(nav) }
-    // Settings regrouped (the owner, 13 Nov): Services, a search, and twelve pages. Old addresses still lead somewhere.
+    // Settings regrouped: Services, a search, and twelve pages. Old addresses still lead somewhere.
     page("settings/services") { ServicesScreen(nav) }
     page("settings/find") { SettingsSearchScreen(nav) }
     page("settings/sound") { CrossfadeScreen(nav) }
@@ -62,6 +64,11 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/crossfade") { CrossfadeScreen(nav) }
     page("settings/radios") { RadiosScreen(nav) }
     page("settings/themes") { ThemesScreen(nav) }
+    page("settings/design-lab") { DesignLabScreen(nav) }
+    page("settings/design-lab/text") { LabTextScreen(nav) }
+    page("settings/design-lab/shapes") { LabShapesScreen(nav) }
+    page("settings/design-lab/play") { LabPlayScreen(nav) }
+    page("settings/design-lab/now-playing") { LabNowPlayingScreen(nav) }
     page("settings/style") { ThemesScreen(nav) }
     page("settings/now-playing") { NowPlayingStyleScreen(nav) }
     page("settings/style/now-playing") { NowPlayingStyleScreen(nav) }
@@ -74,7 +81,8 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/equaliser") { EqualiserScreen(nav) }
     page("settings/storage") { StreamingDataScreen(nav) }
     page("settings/streaming") { StreamingDataScreen(nav) }
-    // Book skips are in Playback now (the owner, 17 Nov).
+    page(DATABASE_PAGE) { DatabaseScreen(nav) }
+    // Book skips are in Playback now.
     page("settings/books") { CrossfadeScreen(nav) }
     page("settings/discovery") { DiscoveryScreen(nav) }
     page("settings/home/arrange") { ArrangeHomePage(nav) }
@@ -157,7 +165,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("artist/{id}/appears-on") { AppearsOnScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("playlist/{id}") { PlaylistScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("mix/{id}") { MixScreen(nav, it.arguments?.getString("id").orEmpty()) }
-    // A pinned shortcut to a kind of mix (the owner, 30 Nov): its newest one.
+    // A pinned shortcut to a kind of mix: its newest one.
     page("${app.siansa.data.LATEST_MIX}{selector}") { LatestMixScreen(nav, it.arguments?.getString("selector").orEmpty()) }
     page("selector/{id}") { SelectorEditor(nav, it.arguments?.getString("id").orEmpty()) }
     page("carousel/{id}") { CarouselEditor(nav, it.arguments?.getString("id").orEmpty()) }

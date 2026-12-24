@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -35,9 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,8 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.remember
@@ -75,66 +68,59 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 
 /**
- * Home's "Your books" or "Your podcasts" carousel (issue #521): Audiobookshelf's own shelves, as big cards like
- * the mixes'. A started book says Continue, the chapter and the time left, with ▶ on the cover; others say
+ * Home's "Your books" or "Your podcasts" (issue #521): Audiobookshelf's own shelves, in the row's [look]. A started
+ * book says Continue and the time left, and ▶ carries on with it; others say
  * Up next (a series' next) or New. Only with a server set up; nothing while it can't be reached.
  */
 @Composable
-fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.HomeLook = app.siansa.data.HomeLook.BIG) {
+fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.HomeLook) {
     val graph = LocalGraph.current
     val progress by graph.books.progress.collectAsStateWithLifecycle()
     // The shelves as last read, so scrolling back to the carousel shows it at once, at its height (#569: it was
     // empty for a moment, then grew, pushing the page down). Read again only when a minute old.
     val shelvesAll by graph.books.shelvesState.collectAsStateWithLifecycle()
     LaunchedEffect(podcasts) { graph.books.refreshShelves(podcasts) }
-    val cards = booksForCarousel(shelvesAll[podcasts].orEmpty().flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress)
+    // Worked out again only when something they say has changed: a library can be thousands of books.
+    val shelves = shelvesAll[podcasts].orEmpty()
+    val cards = remember(shelves, progress) { booksForCarousel(shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress) }
     if (cards.isEmpty()) return
     val title = if (podcasts) "Your podcasts" else "Your books"
-    // The books as a row's items: for another look, and for the list its title opens.
-    val items = cards.map { (label, book) ->
-            // For Cover rows (issue #789): the author under the shelf label, the length and how far, and the bar.
-            val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
-            HomeItem(book.id, book.title, label, book.cover, open = { nav.navigate("book/${book.id}") }, meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress)
-        }
-    if (look != app.siansa.data.HomeLook.BIG) {
-        // Another look, picked under Arrange Home (issue #655).
-        HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
-        return
-    }
-    val pager = rememberPagerState { cards.size }
-    Column(Modifier.fillMaxWidth().testTag(if (podcasts) "homePodcasts" else "homeBooks")) {
-        RowListTitle(title, items)
-        HorizontalPager(
-            state = pager,
-            contentPadding = PaddingValues(horizontal = Space.Page),
-            pageSpacing = Space.Medium,
-            modifier = Modifier.fillMaxWidth().keepTallest(cards.size),
-        ) { page ->
-            val (label, book) = cards[page]
-            BookCard(book, progress[book.id], label, onOpen = { nav.navigate("book/${book.id}") })
-        }
-        CarouselDots(count = cards.size, current = pager.currentPage)
-    }
+    // The one playing shows ⏸, wherever it is on the row (#553).
+    val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
+    val playingNow = playing.book?.id.takeIf { playing.playing }
+    val items = remember(cards, playingNow, nav) { cards.map { (label, book) ->
+        // Its shelf and who it's by, how long it is and how far you are, with the bar (issue #789).
+        val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
+        val at = progress[book.id]?.takeIf { it.started && !it.finished }?.currentSec ?: 0.0
+        HomeItem(
+            book.id, book.title, label, book.cover, tileColors("book-${book.id}"), open = { nav.navigate("book/${book.id}") },
+            play = { AppLog.i("Books", "Play \"${book.title}\" from Home"); graph.bookPlayer.playOrToggle(book, at) },
+            meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress,
+            playing = playingNow == book.id,
+        )
+    } }
+    HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
 }
 
 /**
  * Which books the carousel shows and what each card says: started ones first ("Continue", "Pick up" for a
- * podcast), then "Up next" from the series shelf, then "New"; each book once, at most [CAROUSEL_MAX].
+ * podcast), then "Up next" from the series shelf, then "New"; each book once. Then every
+ * other one there is, by title and with no label, the finished ones too.
  */
 fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, BookProgress>): List<Pair<String, Book>> {
+    val (every, own) = shelved.partition { (shelf, _) -> shelf == app.siansa.data.BookShelf.ALL }
     val seen = HashSet<String>()
     val out = ArrayList<Pair<String, Book>>()
     fun add(label: String, book: Book) { if (seen.add(book.id)) out += label to book }
-    shelved.filter { (_, b) -> progress[b.id]?.let { it.started && !it.finished } == true }
+    // Audiobookshelf's shelves can miss one that's started, too.
+    (own + every).filter { (_, b) -> progress[b.id]?.let { it.started && !it.finished } == true }
         .forEach { (_, b) -> add(if (b.podcast) "Pick up" else "Continue", b) }
-    shelved.filter { (shelf, _) -> shelf.contains("series", ignoreCase = true) || shelf.contains("continue-series") }
+    own.filter { (shelf, _) -> shelf.contains("series", ignoreCase = true) || shelf.contains("continue-series") }
         .forEach { (_, b) -> add("Up next", b) }
-    shelved.forEach { (_, b) -> if (progress[b.id]?.finished != true) add("New", b) }
-    return out.take(CAROUSEL_MAX)
+    own.forEach { (_, b) -> if (progress[b.id]?.finished != true) add("New", b) }
+    every.forEach { (_, b) -> add("", b) }
+    return out
 }
-
-// The five that matter (owner, 27 Oct): what you're in, then up next and new; the rest are in Your Library.
-private const val CAROUSEL_MAX = 5
 
 /**
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down
@@ -151,13 +137,15 @@ internal fun BookPageHeader(
     position: BookPosition?,
     // For the title: the page fades it out as it goes under the title bar, and reads where it is.
     titleModifier: Modifier = Modifier,
+    // How much of the page's colour is left as it scrolls ([pageWash]).
+    there: () -> Float = ALL_THERE,
     actions: @Composable () -> Unit,
 ) {
     val width = LocalConfiguration.current.screenWidthDp
     Column(
         Modifier
             .fillMaxWidth()
-            .softFade(color, surface)
+            .then(remember(color, surface, there) { Modifier.pageWash(color, surface, there) })
             .statusBarsPadding()
             .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
     ) {
@@ -187,6 +175,8 @@ internal fun BookPageHeader(
         actions()
     }
 }
+
+private val ALL_THERE = { 1f }
 
 /** Audiobookshelf's description of the book or podcast: a few lines, the rest a tap away. */
 @Composable
@@ -233,68 +223,6 @@ private const val BOOK_COVER_RATIO = 1.44f
 /** How solid the title bar is as the page scrolls past its cover: clear until most of it has gone, then solid. */
 internal fun titleBarAlpha(scrolledPx: Float, coverPx: Float): Float = ((scrolledPx - coverPx * 0.8f) / (coverPx * 0.3f)).coerceIn(0f, 1f)
 
-/** The cover on a book card; the words start after it and a page's gap. */
-private val CARD_COVER_WIDTH = 100.dp
-
-@Composable
-private fun BookCard(book: Book, progress: BookProgress?, label: String, onOpen: () -> Unit) {
-    val graph = LocalGraph.current
-    // In the look chosen for Home's cards (the owner, 13 Nov): its own colours, softened, plain, or the cover's.
-    val paint = cardPaint(tileColors("book-${book.id}"), book.cover, "book-${book.id}")
-    val chapter = progress?.let { book.chapterAt(it.currentSec) }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .clip(RoundedCornerShape(Corner.Card))
-            .cardFill(paint, RoundedCornerShape(Corner.Card))
-            .clickable(onClick = onOpen)
-            .testTag("bookCard"),
-    ) {
-        Box(Modifier.align(Alignment.CenterStart).padding(Space.Page)) {
-            Cover(book.cover, 300, Modifier.size(width = CARD_COVER_WIDTH, height = 148.dp), RoundedCornerShape(Corner.Piece))
-            if (progress?.started == true && !progress.finished) {
-                // ▶ on the cover continues where you were (owner's decision on #521).
-                // ⏸ while this book plays: the button pauses it (#553).
-                val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
-                val now = playing.book?.id == book.id && playing.playing
-                RoundPlayButton(
-                    now, if (now) "Pause ${book.title}" else "Continue ${book.title}", 40.dp, 24.dp,
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = Space.Small).testTag("bookContinue"),
-                ) { graph.bookPlayer.playOrToggle(book, progress.currentSec); AppLog.i("Books", "Continue \"${book.title}\" from Home") }
-            }
-        }
-        // The words start a page's gap after the cover, which sits a page's gap in: the cover's width plus both.
-        Column(Modifier.align(Alignment.TopStart).padding(start = CARD_COVER_WIDTH + Space.Page + Space.Page, top = Space.Page, end = Space.Page)) {
-            Text(label.uppercase(), style = TextStyles.Small.medium, color = Accent, fontWeight = FontWeight.Bold)
-            WholeWordsText(book.title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), color = paint.text, maxLines = 2)
-            Text(
-                listOfNotNull(
-                    book.author.takeIf { it.isNotBlank() },
-                    book.narrator.takeIf { it.isNotBlank() }?.let { "read by $it" },
-                    chapter?.let { "Chapter ${it.index + 1} of ${book.chapters.size}" },
-                ).joinToString("\n"),
-                style = TextStyles.Small,
-                color = paint.faint,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (progress?.started == true && !progress.finished) {
-            Column(Modifier.align(Alignment.BottomStart).padding(start = CARD_COVER_WIDTH + Space.Page + Space.Page, end = Space.Page, bottom = Space.Page)) {
-                Text("${bookLength(progress.leftSec)} left", style = TextStyles.Small, color = paint.faint)
-                Spacer(Modifier.height(Space.Tight))
-                LinearProgressIndicator(
-                    progress = { progress.fraction.toFloat() },
-                    modifier = Modifier.fillMaxWidth().height(4.dp), // spacing: exact (a hairline bar)
-                    color = Accent,
-                    trackColor = paint.text.copy(alpha = 0.2f),
-                )
-            }
-        }
-    }
-}
-
 /**
  * A book's page (issue #521): cover, who made it, Continue or Play, progress, description and chapters. Styled like an
  * album's page (#550): the cover's colour fades down from the top behind the cover and title, with just a back arrow
@@ -329,9 +257,10 @@ fun BookScreen(nav: NavController, id: String) {
             ?: titleBarAlpha(scrolled, headerPx)
     }
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
-    val solidPx = statusPx + barPx - with(density) { GlassBar.SOFT.toPx() }
+    val there = remember(headerPx) { { 1f - smooth((scrolled / headerPx).coerceIn(0f, 1f)) } }
+    val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, there(), statusPx + barPx / 2f, scrolled, density.density, barStep)
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
-        GlassWash(color, with(density) { washPx.toDp() }, amount = { barStep })
+        GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
         LoadBox(page, Modifier) { b ->
             // Loaded here: a list's content block isn't composable (issue #521).
             val episodes by loadState("episodes-${b.id}") { if (b.podcast) graph.audiobookshelf.episodes(b.id) else emptyList() }
@@ -344,7 +273,7 @@ fun BookScreen(nav: NavController, id: String) {
             ListScrollBox(listState, Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().dissolveUnderBar({ washPx }, { solidPx }, { barStep }),
+                    modifier = Modifier.fillMaxSize().cutUnderBar({ washPx }, { barStep }),
                     contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 ) {
                     item {
@@ -353,8 +282,9 @@ fun BookScreen(nav: NavController, id: String) {
                             titleModifier = Modifier
                                 .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                 .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
+                            there = there,
                         ) {
-                            // Dynamic colours: Play in the cover's colour, as an album's (the owner, 10 Nov: books and podcasts too).
+                            // Dynamic colours: Play in the cover's colour, as an album's (books and podcasts too).
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalPlayColours provides rememberPageColours(b.cover, pageBackdrop(surface, color), where = "Book page", tint = color),
                             ) { BookActions(b, progress, position) }
@@ -406,9 +336,9 @@ fun BookScreen(nav: NavController, id: String) {
                 }
             }
         }
-        // No Play up here (the owner, 15 Nov): the bar is the back arrow and the title.
-        GlassTitleBar(book?.title ?: "Book", onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", actions = {
-            // The pin (the owner, 30 Nov): the book in Home's Shortcuts.
+        // No Play up here: the bar is the back arrow and the title.
+        GlassTitleBar(pageTitle(book?.title, page, "Book"), onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
+            // The pin: the book in Home's Shortcuts.
             book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
         })
     }

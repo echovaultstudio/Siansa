@@ -16,8 +16,8 @@ object AlphabetIndex {
 
     /** The letter a name files under: its first letter without accents (Ångström → A), else #. */
     fun letterOf(name: String): Char {
-        val first = name.trimStart().firstOrNull() ?: return OTHER
-        val plain = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).first().uppercaseChar()
+        val first = name.firstOrNull { !it.isWhitespace() } ?: return OTHER
+        val plain = if (first.code < ASCII) first.uppercaseChar() else Normalizer.normalize(first.toString(), Normalizer.Form.NFD).first().uppercaseChar()
         return if (plain in 'A'..'Z') plain else OTHER
     }
 
@@ -26,13 +26,20 @@ object AlphabetIndex {
      * agree. Each key is worked out once, not on every comparison.
      */
     fun <T> sort(items: List<T>, name: (T) -> String, then: (T) -> String = { "" }): List<T> =
-        items.map { Triple(LETTERS.indexOf(letterOf(name(it))), sortKey(name(it)), it) }
+        items.map { Triple(place(letterOf(name(it))), sortKey(name(it)), it) }
             .sortedWith(compareBy<Triple<Int, String, T>>({ it.first }, { it.second }, { then(it.third).lowercase() }))
             .map { it.third }
 
-    /** Lower case without accents, so Ångström sorts with the other A's. */
-    private fun sortKey(name: String): String =
-        Normalizer.normalize(name.trim(), Normalizer.Form.NFD).replace(MARKS, "").lowercase()
+    /** Where [letter] is among the [LETTERS]. */
+    private fun place(letter: Char): Int = if (letter == OTHER) 0 else letter - 'A' + 1
+
+    /** Lower case without accents, so Ångström sorts with the other A's. Most names have none, and a library can have tens of thousands. */
+    private fun sortKey(name: String): String {
+        val trimmed = name.trim()
+        return (if (trimmed.all { it.code < ASCII }) trimmed else Normalizer.normalize(trimmed, Normalizer.Form.NFD).replace(MARKS, "")).lowercase()
+    }
+
+    private const val ASCII = 128
 
     private val MARKS = Regex("\\p{Mn}+")
 

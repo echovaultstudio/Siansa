@@ -10,6 +10,8 @@ else Koito, your server's play counts and Siansa's own history. They don't need 
 
 ## Time Machine
 
+A part of the **Portal** tab (swipe to it); Home's Time Machine card opens it too.
+
 Any month or year you played music, laid out like Your month: minutes, plays, artists and songs at the top, your
 top artists with their plays, your top songs, top albums, your listening clock and how your taste moved against
 the month or year before. The top shows the month or year in big letters (tap it for the list of years), what you played and who you played most,
@@ -27,6 +29,17 @@ Its plays come from Siansa Beats when you scrobble there, else Koito, else Sians
 When you scrobble to more than one of them, the same listen usually reached each, so a song's count is the
 highest of them, never the sum. Months and years that are over are kept on the phone, so they open at once;
 the current one shows what the phone had and then updates with your latest plays (within 15 minutes).
+
+## Your play history
+
+Siansa keeps every play on your phone: which song, when, and how long you heard it. Recently played, Last played, the
+play counts of your own cards, your taste and your mixes come from it.
+
+With **Scrobble to Siansa Beats** on and Siansa Beats 1.4.6 or newer, it's in step with Siansa Beats: your listens go
+there, and what Siansa Beats has besides comes to the phone, half a minute after a start and then every half hour. That's
+what you played on your TV or another phone, and the years you brought in there from Last.fm or Koito. So Time Machine
+and Your listening also work without a connection, from the history on this phone. Listens you remove in Siansa Beats
+leave the phone too. Without Siansa Beats, the phone's own history works alone.
 
 ## Sonic fingerprint
 
@@ -69,6 +82,14 @@ same faint, see-through white everywhere, so they read on any picture.
   token emptied) takes it away. If listens still arrive there with it off, your music server may be sending them
   itself (Navidrome can be linked to ListenBrainz or Koito): see **Your server** above.
 - **Users**: turn a user off, and songs from their library aren't sent anywhere while you listen as you.
+
+**Listens from other apps.** Siansa Beats 1.1 and newer also takes listens from other players and tools, through an
+address that works like a ListenBrainz server: Navidrome, Jellyfin, Pano Scrobbler on Android (which picks up
+Spotify, Apple Music and any other app on the phone) and Web Scrobbler in a browser. Make a token for each listener
+on Siansa Beats' page (**Listening › Settings › Other apps**) and paste it with the address into the tool. They then
+count in **Your listening** and **Time Machine** too; a song that isn't in your library counts there but isn't picked
+for mixes. One play sent by both Siansa and a scrobbler on the same phone is kept once. Set-ups for each tool:
+[Siansa Beats' README](https://github.com/echovaultstudio/siansa-beats/blob/main/beats/README.md#scrobbling-from-other-apps-listenbrainz).
 
 Hearts (favourites) sync to your server and, if connected, to Last.fm. With **Scrobble to Siansa Beats** on, they
 also go to Siansa Beats, which loves the song on Last.fm when it sends your listens on there.

@@ -2,7 +2,7 @@ package app.siansa.data
 
 /**
  * The buttons the mini player can show (issue #346), in the order a new install shows the first three. The
- * rest are extras a user can add in Settings › Navigation › Mini player.
+ * rest are extras a user can add in Settings › Design lab › Navigation › Mini player.
  */
 enum class MiniButton(val id: String, val label: String) {
     PLAY("play", "Play or pause"),
@@ -13,7 +13,7 @@ enum class MiniButton(val id: String, val label: String) {
     LIKE("like", "Like");
 
     companion object {
-        /** A fresh install's (the owner, 0.52.0-dev): play or pause, next song, add to playlist. Cast is on Home. */
+        /** A fresh install's: play or pause, next song, add to playlist. Cast is on Home. */
         val default: List<MiniButton> = listOf(PLAY, NEXT, ADD)
 
         /** At most this many, so the song's title keeps room beside them. */
@@ -41,9 +41,9 @@ enum class NavTab(val route: String, val label: String) {
     HOME("home", "Home"),
     SEARCH("search", "Search"),
     LIBRARY("library", "Your Library"),
-    // Between Your Library and Settings by default (issue #339); called Flow since #369. The route stays
-    // "dscvr" so saved nav bar orders keep it.
-    DSCVR("dscvr", "Flow"),
+    // Between Your Library and Settings by default (issue #339); called Flow from #369, and the Portal now (Your Sound,
+    // Create a Vibe, which Flow was, and the Time Machine). The route stays "dscvr" so saved nav bar orders keep it.
+    DSCVR("dscvr", "Portal"),
     SETTINGS("settings", "Settings");
 
     companion object {

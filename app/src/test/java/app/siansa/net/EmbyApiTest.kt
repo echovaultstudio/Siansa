@@ -264,7 +264,7 @@ class EmbyApiTest {
         assertEquals("a1", cover("""{"Id":"s1","AlbumId":"a1"}"""))
     }
 
-    /** A cover replaced on Emby or Jellyfin keeps its address: its tag is what tells (the owner, 11 Nov). */
+    /** A cover replaced on Emby or Jellyfin keeps its address: its tag is what tells. */
     @Test fun aReplacedAlbumCoverIsNoticedByItsTagOnEmbyAndJellyfin() {
         for (jellyfin in listOf(false, true)) {
             val covers = app.siansa.covers.CoverVersions
@@ -343,6 +343,17 @@ class EmbyApiTest {
         assertEquals("IsPlayed", asked.query["Filters"])
         assertEquals("PlayCount", asked.query["SortBy"])
         assertEquals("Descending", asked.query["SortOrder"])
+    }
+
+    /** Emby 4.8 and later says nothing of plays in a list unless they're asked for by name. */
+    @Test fun aListIsAskedForItsPlays() = runBlocking {
+        val server = FakeEmby { 200 to """{"Items":[$songJson]}""" }
+        val api = EmbyApi(server.client, { settings })
+        api.songsPage(0, 50, null)
+        api.removeFromPlaylist("p1", listOf(0))
+        val fields = server.seen.filter { it.method == "GET" && it.path.endsWith("/Items") }.map { it.query["Fields"].orEmpty().split(",") }
+        assertEquals("The library's songs and a playlist's", 2, fields.size)
+        fields.forEach { assertTrue("$it", it.containsAll(listOf("UserDataPlayCount", "UserDataLastPlayedDate", "DateCreated"))) }
     }
 
     @Test fun aSongMarkedPlayedWithoutACountCountsAsOnePlay() = runBlocking {

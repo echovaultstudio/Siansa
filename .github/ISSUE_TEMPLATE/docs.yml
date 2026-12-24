@@ -1,0 +1,25 @@
+name: Docs are wrong or missing
+description: Something in the user docs (docs.siansa.app, or docs/ in this repository) is out of date, unclear or missing
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      description: Its address, or what it's about.
+      placeholder: "docs/home-and-mixes.md, or its address"
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong or missing?
+      description: What does it say, and what does Siansa really do? Or what did you look for and not find?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Siansa version
+      description: Settings › About
+      placeholder: "1.10.0"

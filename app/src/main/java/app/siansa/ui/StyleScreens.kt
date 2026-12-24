@@ -3,7 +3,6 @@ package app.siansa.ui
 import app.siansa.data.StarRatings
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,10 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,7 +95,7 @@ internal fun TopBarChoice(selected: app.siansa.data.TopBarStyle, onPick: (app.si
 }
 
 /**
- * Settings › Player (the owner, 13 Nov; Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
+ * Settings › Player (Now Playing Style, DJ Mix Bar and Mini Player before, issue #346): the
  * buttons under the controls, the play button's slides and grooves, the order of the DJ mix bar's places, what About
  * this song shows, and star ratings. The mini player's buttons are under Navigation since 6 Dec.
  */
@@ -111,15 +108,6 @@ fun NowPlayingStyleScreen(nav: NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            SettingsGroup("Buttons") {
-                SwitchRow(
-                    "Lyrics button",
-                    if (settings.nowPlayingLyricsButton) "Lyrics, where it plays and the queue under the controls"
-                    else "Classic: where it plays and the queue, with the lyrics card peeking in below",
-                    settings.nowPlayingLyricsButton,
-                    tag = "lyricsButtonSwitch",
-                ) { setLyricsButton(graph, it) }
-            }
             SettingsGroup("Play button") {
                 PlaySlidesSettings(settings.playSlides) { slides ->
                     AppLog.i("Style", "Play button slides: ${slides.format()}")
@@ -163,6 +151,16 @@ fun NowPlayingStyleScreen(nav: NavController) {
                         AppLog.i("Style", "Star ratings: ${stars.summary}")
                         graph.settings.setStars(stars)
                     }
+                }
+            }
+            // The TV never plays animated covers, to save what it has (issue #860).
+            if (!app.siansa.BuildConfig.TV_APP) {
+                SettingsGroup("Covers", tag = "animated-covers") {
+                    SwitchRow(
+                        "Animated covers",
+                        "An animated cover (cover.gif or cover.webp in the album's folder) moves on the album page and in now playing; lists show its first frame. It's downloaded once in full and kept on the phone.",  // server-name: ok (an example of a server that can't)
+                        settings.animatedCovers, tag = "animatedCovers",
+                    ) { on -> graph.settings.setAnimatedCovers(on) }
                 }
             }
             SettingsGroup("Related") {
@@ -210,13 +208,8 @@ private fun StyleSwitchRow(title: String, hint: String, on: Boolean, tag: String
     SwitchRow(title, hint, on, tag = tag, onChange = onChange)
 }
 
-private fun setLyricsButton(graph: app.siansa.AppGraph, on: Boolean) {
-    AppLog.i("Style", "Now playing: ${if (on) "lyrics button" else "classic"}")
-    graph.settings.setNowPlayingLyricsButton(on)
-}
-
 /**
- * Settings › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
+ * Settings › Design lab › Navigation (issue #346, #372; regrouped 6 Dec): the bar's style, its tabs in their order (hold a row or
  * grab its 6-dot handle to move it; the eye shows or hides it, up to [NavTab.MAX]; Settings always stays, so these
  * choices can be found), and the mini player: its buttons, and with the floating bar its size, opacity and swipes.
  */
@@ -245,6 +238,8 @@ fun NavBarStyleScreen(nav: NavController) {
                     onLabels = { graph.settings.setFloatingLabels(it) },
                     onFold = { graph.settings.setFloatingFold(it) },
                     onGlass = { graph.settings.setFloatingGlass(it) },
+                    classicGlass = settings.classicGlass,
+                    onClassicGlass = { graph.settings.setClassicGlass(it) },
                 )
             }
             SettingsGroup("Tabs") {
@@ -292,12 +287,26 @@ fun NavBarStyleScreen(nav: NavController) {
                     Hint("With the Floating bar, the mini player also has a size, an opacity and swipes for songs.")
                 }
             }
+            // How a tap and a hold move you about: here with the rest of getting around the app.
+            SettingsGroup("Taps and holds", tag = "taps-and-holds") {
+                // One setting for every card on Home: play at once, or open first.
+                SwitchRow(
+                    "Play on tap",
+                    if (settings.homeTapPlays) "A tap on a card on Home plays it. Hold it to open it." else "A tap on a card on Home opens it. Hold it to play it.",
+                    settings.homeTapPlays,
+                    tag = "homeTapPlays",
+                ) { on ->
+                    AppLog.i("Settings", "Home cards play on tap: $on")
+                    graph.settings.save(graph.settings.current.copy(homeTapPlays = on))
+                }
+                Hint("Wherever you press and hold, a short buzz tells you it took. On now playing, swipe up for the queue, and hold the cover for the song's menu.")
+            }
         }
     }
 }
 
 /**
- * The bottom bar's look (the owner, 4 Dec): Classic, fixed along the bottom, or Floating, a rounded bar over the page
+ * The bottom bar's look: Classic, fixed along the bottom, or Floating, a rounded bar over the page
  * with the mini player above it; the floating bar's own settings show under it.
  */
 @Composable
@@ -313,12 +322,17 @@ internal fun NavBarRows(
     onLabels: (Boolean) -> Unit,
     onFold: (Boolean) -> Unit,
     onGlass: (Int) -> Unit,
+    /** How see-through the classic bar is, 0 to 100. */
+    classicGlass: Int,
+    onClassicGlass: (Int) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {
         SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
         SwitchRow("Shrink while scrolling", "Scrolling down hides the tabs and leaves the mini player; scrolling up brings them back", fold, tag = "floatingFold", onChange = onFold)
         GlassRow(glass, blurs, onGlass)
+    } else {
+        ClassicGlassRow(classicGlass, onClassicGlass)
     }
 }
 
@@ -353,9 +367,11 @@ internal fun NavBarChoice(
     miniGlass: Int = 0,
     onMiniGlass: (Int) -> Unit = {},
     blurs: Boolean = true,
+    classicGlass: Int = app.siansa.data.CLASSIC_GLASS_DEFAULT,
+    onClassicGlass: (Int) -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().testTag("navBarChoice"), verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP)) {
-        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass) }
+        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass) }
         if (selected == app.siansa.data.NavBarStyle.FLOATING) {
             SettingsGroup("Mini player") { FloatingMiniRows(swipe, miniSize, miniGlass, blurs, onSwipe, onMiniSize, onMiniGlass) }
         }
@@ -363,7 +379,7 @@ internal fun NavBarChoice(
 }
 
 /**
- * The floating bar's opacity (the owner, 5 Dec: named Opacity, not Glass): from 100 %, solid black, down to the
+ * The floating bar's opacity (named Opacity, not Glass): from 100 %, solid black, down to the
  * clearest glass, the page behind it blurred. Kept as how see-through it is ([glass], 0 solid … 100 clearest), shown
  * the other way round. Saved when the slider is let go.
  */
@@ -374,6 +390,16 @@ internal fun GlassRow(glass: Int, blurs: Boolean, onDone: (Int) -> Unit) = Opaci
     else "How solid the bar is. Lower, and the page shows through it (this phone doesn't blur it: Android 12 or newer does)",
     glass,
     tag = "floatingGlass",
+    onDone = onDone,
+)
+
+/** The classic bar's Opacity: the floating bar's slider, for a bar the page shows through as it is, not blurred. */
+@Composable
+internal fun ClassicGlassRow(glass: Int, onDone: (Int) -> Unit) = OpacityRow(
+    "Opacity",
+    "How solid the bar is. Lower, and the page shows through it",
+    glass,
+    tag = "classicGlass",
     onDone = onDone,
 )
 
@@ -440,7 +466,7 @@ internal fun <T> ArrangeList(
     /** The rows' distance from the page's edges: the page margin on a page of its own, none inside a padded section. */
     edge: androidx.compose.ui.unit.Dp = Space.Page,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val pitchPx = with(LocalDensity.current) { ARRANGE_PITCH.toPx() }
     val saved by rememberUpdatedState(order)
     val on by rememberUpdatedState(shown)
@@ -456,7 +482,7 @@ internal fun <T> ArrangeList(
     fun start(item: T) {
         dragging = item
         offset = 0f
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        buzz.hold()
     }
 
     fun dragBy(dy: Float) {
@@ -467,7 +493,7 @@ internal fun <T> ArrangeList(
         if (to != from) {
             items = items.moved(from, to)
             offset -= (to - from) * pitchPx
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            buzz.tick()
         }
     }
 
@@ -495,7 +521,7 @@ internal fun <T> ArrangeList(
                 lastIndex = index
                 if (moved != 0 && !lifted) {
                     glide.snapTo(moved * pitchPx)
-                    glide.animateTo(0f, tween(150))
+                    glide.animateTo(0f, Motion.drag())
                 }
             }
             Surface(

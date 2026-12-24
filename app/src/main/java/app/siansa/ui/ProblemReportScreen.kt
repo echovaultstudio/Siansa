@@ -38,12 +38,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
 import app.siansa.log.Report
+import app.siansa.log.ReportKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -62,53 +65,87 @@ private sealed interface Sending {
 internal fun reportFollowUp(issue: Int?): String =
     if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "It will be looked at soon."
 
-/** Report a problem to the Siansa team: two short answers and the whole log, kept private on the Siansa server. */
+/** What the report page holds: what it is, its words, and where it is. */
+internal data class ReportForm(
+    val kind: ReportKind,
+    val happened: String,
+    val expected: String,
+    val logging: Boolean,
+    val repeated: Boolean,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val ready: Boolean = true,
+)
+
+/** What the report page's controls do. */
+internal class ReportActions(
+    val onKind: (ReportKind) -> Unit = {},
+    val onHappened: (String) -> Unit = {},
+    val onExpected: (String) -> Unit = {},
+    val onLogging: (Boolean) -> Unit = {},
+    val onRepeated: (Boolean) -> Unit = {},
+    val onSend: () -> Unit = {},
+)
+
+/** Sends [form] and says how it went. A bug's log goes along as a ZIP; anything else has an empty body. */
+private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cache: File): Sending = runCatching {
+    val zip = "application/zip".toMediaType()
+    val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip")) else null
+    val request = Request.Builder()
+        .url(Report.URL)
+        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind))
+        .post(archive?.asRequestBody(zip) ?: ByteArray(0).toRequestBody(zip))
+        .build()
+    val client = http.newBuilder().callTimeout(5, TimeUnit.MINUTES).writeTimeout(2, TimeUnit.MINUTES).build()
+    client.newCall(request).execute().use { response ->
+        val body = response.body?.string().orEmpty()
+        archive?.delete()
+        if (response.isSuccessful) {
+            Report.parse(body)?.let { Sending.Sent(it) } ?: Sending.Failed("The server's answer wasn't understood.")
+        } else {
+            AppLog.w("Report", "Report refused: HTTP ${response.code}")
+            Sending.Failed(Report.failure(response.code))
+        }
+    }
+}.getOrElse { e ->
+    AppLog.w("Report", "Report not sent", e)
+    Sending.Failed("It couldn't be sent. Check your connection and try again.")
+}
+
+/**
+ * Report or suggest: a bug, a feature request or feedback to the Siansa team. A bug takes two short answers and the whole
+ * log, kept private on the Siansa server; the others are words alone.
+ */
 @Composable
 fun ProblemReportScreen(nav: NavController) {
     val graph = LocalGraph.current
     val context = LocalContext.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    var kind by rememberSaveable { mutableStateOf(ReportKind.BUG) }
+    // One set of words for every kind: picking another keeps what's typed.
     var happened by rememberSaveable { mutableStateOf("") }
     var expected by rememberSaveable { mutableStateOf("") }
     var repeated by rememberSaveable { mutableStateOf(false) }
     var sending by remember { mutableStateOf<Sending>(Sending.Idle) }
     val logBytes = AppLog.sizeBytes()
-    val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated)
+    val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind)
+    val state = sending
+    val form = ReportForm(
+        kind, happened, expected, settings.logging, repeated,
+        busy = state is Sending.Busy, error = (state as? Sending.Failed)?.why, ready = problem == null,
+    )
 
     fun send() {
         sending = Sending.Busy
         scope.launch {
-            sending = withContext(Dispatchers.IO) {
-                runCatching {
-                    val archive = AppLog.exportArchive(File(context.cacheDir, "logs/siansa-report.zip"))
-                    val request = Request.Builder()
-                        .url(Report.URL)
-                        .header("X-Report", Report.header(happened, expected, AppLog.about, settings.sourceKind.name))
-                        .post(archive.asRequestBody("application/zip".toMediaType()))
-                        .build()
-                    val client = graph.http.newBuilder().callTimeout(5, TimeUnit.MINUTES).writeTimeout(2, TimeUnit.MINUTES).build()
-                    client.newCall(request).execute().use { response ->
-                        val body = response.body?.string().orEmpty()
-                        archive.delete()
-                        if (response.isSuccessful) {
-                            val result = Report.parse(body)
-                            if (result == null) Sending.Failed("The server's answer wasn't understood.") else Sending.Sent(result)
-                        } else {
-                            AppLog.w("Report", "Report refused: HTTP ${response.code}")
-                            Sending.Failed(Report.failure(response.code))
-                        }
-                    }
-                }.getOrElse { e ->
-                    AppLog.w("Report", "Report not sent", e)
-                    Sending.Failed("The report couldn't be sent. Check your connection and try again.")
-                }
-            }
-            (sending as? Sending.Sent)?.let { AppLog.i("Report", "Report sent (id ${it.result.id}, issue ${it.result.issue})") }
+            val result = withContext(Dispatchers.IO) { sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir) }
+            sending = result
+            (result as? Sending.Sent)?.let { AppLog.i("Report", "Report sent (${form.kind.wire}, id ${it.result.id}, issue ${it.result.issue})") }
         }
     }
 
-    Screen(title = "Report a problem", nav = nav) { padding ->
+    Screen(title = "Report or suggest", nav = nav) { padding ->
         Column(
             // Ends above the keyboard, so the box being typed in scrolls into view (beta testers #10).
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().aboveKeyboard()
@@ -116,116 +153,119 @@ fun ProblemReportScreen(nav: NavController) {
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
-            val state = sending
             if (state is Sending.Sent) {
-                Text("Thank you", style = TextStyles.Title)
-                Hint(
-                    "Your report is in (id ${state.result.id}). " + reportFollowUp(state.result.issue),
-                )
-                // A TV usually has no web browser to open it in (issue #860).
-                state.result.url?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
-                    OutlinedButton(modifier = Modifier.focusRing(), onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }) { Text("Open the issue") }
-                }
-                OutlinedButton(onClick = { nav.popBackStack() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
+                ReportSent(kind, state.result, nav)
             } else {
                 ReportBody(
-                    happened = happened,
-                    expected = expected,
-                    onHappened = { happened = it.take(Report.MAX_TEXT) },
-                    onExpected = { expected = it.take(Report.MAX_TEXT) },
-                    logging = settings.logging,
-                    onLogging = { on ->
-                        graph.settings.setLogging(on)
-                        AppLog.setEnabled(on)
-                    },
-                    logSize = formatBytes(logBytes),
-                    repeated = repeated,
-                    onRepeated = { repeated = it },
-                    busy = state is Sending.Busy,
-                    error = (state as? Sending.Failed)?.why,
-                    ready = problem == null,
-                    onSend = ::send,
+                    form,
+                    ReportActions(
+                        // A report on its way stays what it is.
+                        onKind = { if (sending !is Sending.Busy) { kind = it; sending = Sending.Idle } },
+                        onHappened = { happened = it.take(Report.MAX_TEXT) },
+                        onExpected = { expected = it.take(Report.MAX_TEXT) },
+                        onLogging = { on ->
+                            graph.settings.setLogging(on)
+                            AppLog.setEnabled(on)
+                        },
+                        onRepeated = { repeated = it },
+                        onSend = ::send,
+                    ),
                 )
-                // The log comes first: what's missing there shows straight away; the words once some are typed.
-                problem?.let { if (!settings.logging || logBytes <= 0 || happened.isNotEmpty() || expected.isNotEmpty()) Hint(it) }
+                // A bug's log comes first: what's missing there shows straight away; the words once some are typed.
+                val logMissing = kind.needsLog && (!settings.logging || logBytes <= 0)
+                problem?.let { if (logMissing || happened.isNotEmpty() || expected.isNotEmpty()) Hint(it) }
             }
         }
     }
 }
 
+/** The page once a report is in: its id, and the issue to follow it in. */
+@Composable
+private fun ReportSent(kind: ReportKind, result: Report.Result, nav: NavController) {
+    val context = LocalContext.current
+    Text("Thank you", style = TextStyles.Title)
+    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue))
+    // A TV usually has no web browser to open it in (issue #860).
+    result.url?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
+        OutlinedButton(modifier = Modifier.focusRing(), onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }) { Text("Open the issue") }
+    }
+    OutlinedButton(onClick = { nav.popBackStack() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
+}
+
 /** The report form itself, without the page around it (so spacing can be checked on its own). */
 @Composable
-internal fun ReportBody(
-    happened: String,
-    expected: String,
-    onHappened: (String) -> Unit,
-    onExpected: (String) -> Unit,
-    logging: Boolean,
-    onLogging: (Boolean) -> Unit,
-    logSize: String,
-    repeated: Boolean,
-    onRepeated: (Boolean) -> Unit,
-    busy: Boolean,
-    error: String?,
-    ready: Boolean,
-    onSend: () -> Unit,
-) {
+internal fun ReportBody(form: ReportForm, actions: ReportActions) {
+    val kind = form.kind
     Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        // Before anything else (#567): a report always carries the log, and one that shows the problem a few times.
-        Text(
-            "Before you send: turn on debug logs, then make the problem happen a few times. The log goes with every " +
-                "report, so we can see exactly what went wrong.",
-            style = TextStyles.Detail,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.testTag("report-steps"),
-        )
-        SwitchRow("Debug logs", logging, onChange = onLogging)
-        Hint(
-            if (logging) "The log is $logSize and goes with your report."
-            else "Debug logs are off, so nothing is being recorded. Turn them on and repeat the problem.",
-        )
-        Hint(
-            "Tell us what went wrong. Your words are posted in Siansa's public GitHub repository. The log stays private: it holds your server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools.",
-        )
-        if (app.siansa.BuildConfig.TV_APP) {
-            // On the TV, Android's own text box, which a phone's keyboard can type and paste into (issue #860).
-            TvTextBox(happened, onHappened, "What happened? (${happened.length} / ${Report.MAX_TEXT})", Modifier.fillMaxWidth(), kind = TvTextKind.LONG_TEXT)
-            TvTextBox(expected, onExpected, "What did you expect to happen? (${expected.length} / ${Report.MAX_TEXT})", Modifier.fillMaxWidth(), kind = TvTextKind.LONG_TEXT)
-        } else {
-        OutlinedTextField(
-            happened, onHappened,
-            label = { Text("What happened?") },
-            minLines = 3, maxLines = 6,
-            supportingText = { Text("${happened.length} / ${Report.MAX_TEXT}") },
-            modifier = Modifier.fillMaxWidth().testTag("report-happened"),
-        )
-        OutlinedTextField(
-            expected, onExpected,
-            label = { Text("What did you expect to happen?") },
-            minLines = 2, maxLines = 5,
-            supportingText = { Text("${expected.length} / ${Report.MAX_TEXT}") },
-            modifier = Modifier.fillMaxWidth().testTag("report-expected"),
-        )
+        PickOne(null, kind, ReportKind.entries, "reportKind", { it.label }, optionTag = { it.wire }, onPick = actions.onKind)
+        if (kind.needsLog) {
+            // Before the words (#567): a bug always carries the log, and one that shows the problem a few times.
+            Text(
+                "Before you send: turn on debug logs, then make the problem happen a few times. The log goes with a bug " +
+                    "report, so we can see exactly what went wrong.",
+                style = TextStyles.Detail,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("report-steps"),
+            )
+            SwitchRow("Debug logs", form.logging, onChange = actions.onLogging)
         }
-        Row(
-            Modifier.fillMaxWidth().toggleable(value = repeated, enabled = logging, role = Role.Checkbox, onValueChange = onRepeated).testTag("report-repeated"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = repeated, onCheckedChange = null, enabled = logging)
-            Spacer(Modifier.width(Space.Small))
-            Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail)
-        }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
+        Hint(reportPrivacy(kind))
+        ReportField(form.happened, actions.onHappened, kind.first, "report-happened", lines = if (kind.second == null) 5 else 3)
+        kind.second?.let { ReportField(form.expected, actions.onExpected, it, "report-expected", lines = 2) }
+        if (kind.needsLog) RepeatedRow(form, actions.onRepeated)
+        form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onSend, enabled = ready && !busy, modifier = Modifier.focusRing().testTag("report-send")) { Text("Send report") }
-            if (busy) {
+            Button(onClick = actions.onSend, enabled = form.ready && !form.busy, modifier = Modifier.focusRing().testTag("report-send")) { Text(kind.send) }
+            if (form.busy) {
                 Spacer(Modifier.width(Space.Medium))
                 CircularProgressIndicator(Modifier.size(Space.Section))
                 Spacer(Modifier.width(Space.Small))
                 Text("Sending…", style = TextStyles.Detail)
             }
         }
+    }
+}
+
+/** What becomes of what's sent: the words are public, a bug's log is not, and nothing else has a log. */
+internal fun reportPrivacy(kind: ReportKind): String =
+    if (kind.needsLog) {
+        "Your words are posted in Siansa's public GitHub repository, with the app version and your device's model. The log stays private: it holds your " +
+            "server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."
+    } else {
+        "Your words are posted in Siansa's public GitHub repository, with the app version and your device's model. No log is sent."
+    }
+
+/** One of the report's questions, with how much of its room is used. */
+@Composable
+private fun ReportField(text: String, onText: (String) -> Unit, question: String, tag: String, lines: Int) {
+    val used = "${text.length} / ${Report.MAX_TEXT}"
+    if (app.siansa.BuildConfig.TV_APP) {
+        // On the TV, Android's own text box, which a phone's keyboard can type and paste into (issue #860).
+        TvTextBox(text, onText, "$question ($used)", Modifier.fillMaxWidth(), kind = TvTextKind.LONG_TEXT)
+    } else {
+        OutlinedTextField(
+            text, onText,
+            label = { Text(question) },
+            minLines = lines, maxLines = lines + 3,
+            supportingText = { Text(used) },
+            modifier = Modifier.fillMaxWidth().testTag(tag),
+            shape = FieldShape.Block,
+        )
+    }
+}
+
+/** The switch that says the problem was made to happen again with the log on. */
+@Composable
+private fun RepeatedRow(form: ReportForm, onRepeated: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = form.repeated, enabled = form.logging, role = Role.Switch, onValueChange = onRepeated)
+            .focusRing(MaterialTheme.shapes.small).testTag("report-repeated"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("I made the problem happen a few times with debug logs on", style = TextStyles.Detail, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(Space.Small))
+        SiansaSwitch(checked = form.repeated, onCheckedChange = null, enabled = form.logging)
     }
 }

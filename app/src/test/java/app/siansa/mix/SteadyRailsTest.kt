@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * A Steady vibes mix stays steady (the owner, 12 Nov): on its rails only songs near where the mix started may play,
+ * A Steady vibes mix stays steady: on its rails only songs near where the mix started may play,
  * and Surprises loosens them a place at a time.
  */
 class SteadyRailsTest {
@@ -19,7 +19,7 @@ class SteadyRailsTest {
         key: String? = "C#", scale: String? = "minor",
     ) = DjTrack(id, "Artist $id", likeness, tempo, key, scale, energy = 0.5, level = level, families = families)
 
-    /** The owner's mixes of 11 and 12 Nov: a mellow house song at 133 BPM, and what its radio had to pick from. */
+    /** The mixes of: a mellow house song at 133 BPM, and what its radio had to pick from. */
     private val start = song("she-loves-me", 133.0, likeness = 1.0)
     private val fits = listOf(
         song("of-joy", 136.0, 0.11, 0.9),
@@ -123,7 +123,7 @@ class SteadyRailsTest {
         val later = djOrder(song("a", 139.0), steps, 8, MixShape.STEADY, 0.0, start = start).map { it.id }
         assertEquals(setOf("d", "e", "f", "g", "h"), later.toSet())
         // And the start's tempo counts in the order too: from 139, the song a little step towards the start's beats one
-        // at 139's (a step of more than 3 % costs: the owner, 5 Dec).
+        // at 139's (a step of more than 3 % costs).
         val two = listOf(song("at-start", 136.0), song("at-last", 140.5))
         assertEquals("at-start", djOrder(song("a", 139.0), two, 1, MixShape.STEADY, 0.0, start = start).single().id)
         // So does its energy, on AudioMuse's own scale: of two at the same tempo, the one nearer the start's.
@@ -163,7 +163,7 @@ class SteadyRailsTest {
 
     @Test fun theKindOfMusicASongIs() {
         fun g(style: String, score: Double, genre: String = "Electronic") = SongGenre(style, score, genre, style)
-        // The owner's songs of 12 Nov, as Siansa Beats hears them.
+        // The songs of, as Siansa Beats hears them.
         val everythingU = soundFamilies(listOf(g("Bassline", 0.15)))
         val limitsOfReal = soundFamilies(listOf(g("Techno", 0.84), g("Deep Techno", 0.43), g("Minimal Techno", 0.17)))
         assertEquals(mapOf("house" to 0.15), everythingU)
@@ -219,7 +219,7 @@ class SteadyRailsTest {
 
     @Test
     fun `energies measured by different services aren't held against a song`() {
-        // The owner's library, 12 Nov: alike house songs at 0.714 (heard by Siansa Beats) and 0.29 (taken over).
+        // The library: alike house songs at 0.714 (heard by Siansa Beats) and 0.29 (taken over).
         val rails = SteadyRails.of(0.0)
         val start = measured("start", 0.714, "beats")
         assertEquals(null, energyOff(start, measured("taken over", 0.29, "audiomuse")))
@@ -255,7 +255,7 @@ class SteadyRailsTest {
 
     @Test
     fun `with Siansa Beats' arousal a steady mix stays within half a point of the start`() {
-        // The owner's trial, 12 Nov: "In My Head" 6.4, "Bad Kingdom" 5.0 (louder, but he hears it as calmer).
+        // The trial: "In My Head" 6.4, "Bad Kingdom" 5.0 (louder, but it sounds calmer).
         val rails = SteadyRails.of(0.0)
         val start = measured("In My Head", 6.4, "arousal", tempo = 175.0)
         assertTrue(rails.allows(start, measured("Free", 6.6, "arousal", tempo = 175.0)))

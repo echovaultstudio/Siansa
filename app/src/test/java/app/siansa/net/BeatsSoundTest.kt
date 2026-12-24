@@ -19,7 +19,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * What songs sound like is asked of Siansa Beats first once it has it (Siansa Beats 0.25, the owner, 11 Nov), at
+ * What songs sound like is asked of Siansa Beats first once it has it (Siansa Beats 0.25), at
  * AudioMuse-AI's own paths, and of AudioMuse-AI otherwise: so AudioMuse-AI can be switched off in the app, and stays
  * for everyone without Siansa Beats.
  */
@@ -71,7 +71,7 @@ class BeatsSoundTest {
 
     /**
      * Whether Siansa Beats has each song's voice and moods is remembered from its last answer and saved once per
-     * change, so Flow's list of them is there as it opens (the owner, 17 Nov: it came seconds late).
+     * change, so Flow's list of them is there as it opens (it came seconds late).
      */
     @Test fun whetherSiansaBeatsHasMoodsIsRemembered() {
         val saved = mutableListOf<Boolean>()
@@ -179,7 +179,7 @@ class BeatsSoundTest {
     }
 
     /**
-     * Siansa Beats 0.44 (the owner, 13 Nov) has paths of its own for what songs sound like and says them in its
+     * Siansa Beats 0.44 has paths of its own for what songs sound like and says them in its
      * capabilities: the app asks there. An older one says none, and is asked where it always was.
      */
     @Test fun siansaBeatsIsAskedAtItsOwnPathsWhenItSaysThem() {
@@ -211,7 +211,7 @@ class BeatsSoundTest {
         }
     }
 
-    /** From the owner's log, 11 Nov: similar songs still came from Navidrome's AudioMuse-AI plugin. */
+    /** From a log from use: similar songs still came from Navidrome's AudioMuse-AI plugin. */
     @Test fun similarSongsAreAskedOfSiansaBeatsBeforeTheMusicServersPlugin() {
         assertEquals(app.siansa.mix.SonicRoute.BEATS, app.siansa.mix.sonicRoute(navidromeSonic = true, audioMuseReady = true, beatsSound = true))
         assertEquals(app.siansa.mix.SonicRoute.BEATS, app.siansa.mix.sonicRoute(navidromeSonic = false, audioMuseReady = false, beatsSound = true))
@@ -234,7 +234,7 @@ class BeatsSoundTest {
         assertEquals("AudioMuse-AI isn't answering.", ConnectionState(audioMuse = false).soundProblem(audioMuseOnly))
     }
 
-    /** The owner, 11 Nov: "only and always, don't use AudioMuse tempos": a DJ mix's song analysis is Siansa Beats' or none. */
+    /** a DJ mix's song analysis is Siansa Beats' or none. */
     @Test fun aDjMixNeverReadsAudioMusesTempos() = runBlocking {
         // Siansa Beats without the songs' sound, AudioMuse-AI set up: not asked.
         try {

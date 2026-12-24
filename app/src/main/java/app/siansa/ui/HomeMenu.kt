@@ -46,14 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,11 +64,8 @@ import androidx.compose.material.icons.rounded.Close
 import app.siansa.data.HomeMenuItem
 import app.siansa.log.AppLog
 import kotlinx.coroutines.flow.first
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -83,8 +78,7 @@ import app.siansa.playback.dlna.Dlna
 
 /*
  * Home's menu (the round button at the end of the notices, at the top of Home): Roll the dice, Play on…, Sources and
- * Arrange Home ([HomeMenuItem], in the order set in Settings › Home › Home menu). It opens in the top row itself (the
- * owner, 12 Nov): the notice chips fade and blur away as one pill of glass takes their place, the chips' exact height,
+ * Arrange Home ([HomeMenuItem], in the order set in Settings › Home › Home menu). It opens in the top row itself: the notice chips fade and blur away as one pill of glass takes their place, the chips' exact height,
  * with the four as circles along it, as the DJ mix bar's places; nothing on the page is covered. A tap opens it;
  * pressing the button and sliding along the pill picks a place as the finger lets go (a glide), with a light tick as
  * the finger passes from one to the next.
@@ -258,8 +252,10 @@ fun HomeMenuButton(
     rolls: Int = 0,
     sync: MenuSyncRing = MenuSyncRing.NONE,
     onHold: (() -> Unit)? = null,
+    /** What fills the button while the menu is shut: the login's picture. Null: the three lines, as a button with no login has. */
+    picture: (@Composable () -> Unit)? = null,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = rememberBuzz()
     val pick by rememberUpdatedState(onPick)
     val holdAction by rememberUpdatedState(onHold)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -309,7 +305,7 @@ fun HomeMenuButton(
                             PressDoes.NOTHING -> return@awaitEachGesture
                             PressDoes.GLIDE -> moved = true
                             PressDoes.SYNC_ALL -> {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                buzz.hold()
                                 hold()
                                 while (true) {
                                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -336,7 +332,7 @@ fun HomeMenuButton(
                             if (now != row) {
                                 row = now
                                 state.highlighted = now
-                                if (now != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (now != null) buzz.tick()
                             }
                         }
                     } finally {
@@ -356,10 +352,13 @@ fun HomeMenuButton(
             .testTag("homeMenu"),
         contentAlignment = Alignment.Center,
     ) {
+        // The picture under the rings and the dot, which are drawn round it. Rolling or open, the die or the cross
+        // takes its place: the same button closes the menu.
+        if (picture != null && !rolling && !state.open) picture()
         if (sync != MenuSyncRing.NONE) SyncRing(sync, Modifier.matchParentSize())
         if (rolling) RollingDie(rolls, true, Accent, Modifier.size(MENU_ICON))
-        // Open, the lines become a cross: the same button closes the menu.
-        else Icon(if (state.open) Icons.Rounded.Close else Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
+        else if (state.open) Icon(Icons.Rounded.Close, null, Modifier.size(MENU_ICON), tint = Accent)
+        else if (picture == null) Icon(Icons.Rounded.FilterList, null, Modifier.size(MENU_ICON), tint = Accent)
         if (casting) {
             Box(
                 Modifier
@@ -375,17 +374,16 @@ fun HomeMenuButton(
 }
 
 /**
- * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once a second while it
+ * The menu button's ring during a sync: a quarter-open ring in the accent colour turning once in 1.2 s (the kit's busy turn) while it
  * runs (still, with the phone's animations off), or a whole ring in the problem colour once it failed.
  */
 @Composable
 private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val still = remember { animationsOff(android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) }
+    val still = !motionOn()
     // Read while drawing, so a turn redraws the ring and nothing else.
     val turn = if (sync == MenuSyncRing.SYNCING && !still) {
         rememberInfiniteTransition(label = "homeMenuSync")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(SYNC_TURN_MS, easing = LinearEasing)), label = "homeMenuSyncTurn")
+            .animateFloat(0f, 360f, Motion.busy(), label = "homeMenuSyncTurn")
     } else null
     val colour = if (sync == MenuSyncRing.FAILED) MaterialTheme.colorScheme.error else Accent
     Canvas(modifier.testTag(if (sync == MenuSyncRing.FAILED) "homeMenuSyncFailed" else "homeMenuSyncing")) {
@@ -400,8 +398,7 @@ private fun SyncRing(sync: MenuSyncRing, modifier: Modifier = Modifier) {
     }
 }
 
-/** How long the sync ring takes to turn once, how much of it shows, and how thick it is. */
-private const val SYNC_TURN_MS = 1000
+/** How much of the sync ring shows, and how thick it is. */
 private const val SYNC_SWEEP = 270f
 private val SYNC_RING = 2.dp
 
@@ -411,7 +408,7 @@ private val SYNC_RING = 2.dp
  */
 @Composable
 fun rememberHomeMenuOpen(state: HomeMenuState): Float {
-    val open by animateFloatAsState(if (state.open) 1f else 0f, spring(dampingRatio = MENU_SPRING_DAMPING, stiffness = MENU_SPRING_STIFFNESS), label = "homeMenuOpen")
+    val open by animateFloatAsState(if (state.open) 1f else 0f, Motion.gentle(), label = "homeMenuOpen")
     return open
 }
 
@@ -443,7 +440,7 @@ internal val MENU_CIRCLE = 36.dp
 private val MENU_ICON = IconSize.Normal
 
 /**
- * The menu in the top row (the owner, 13 Nov: a pill each): the places in [order] as four pills of the notice chips'
+ * The menu in the top row (a pill each): the places in [order] as four pills of the notice chips'
  * own shape and colour, the chips' height, equal widths a small step apart, filling the chips' room. [open] (0 to 1,
  * [rememberHomeMenuOpen]) brings them in: each grows in a little after the one before, while the chips shrink away
  * ([HomeTopBar]). A pill lit under a gliding finger, Play on…'s while something is cast, and Sources' while the source
@@ -475,7 +472,7 @@ fun HomeMenuBar(
                     if (info.playOn.active) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                     "Play on… " + (if (info.playOn.active) info.playOn.title else "TV or speaker"), info.playOn.active,
                 )
-                // The circle of arrows Sync all uses (the owner, 13 Nov): Sources is where the servers are synced from.
+                // The circle of arrows Sync all uses: Sources is where the servers are synced from.
                 HomeMenuItem.SOURCES -> Triple(Icons.Rounded.Sync, "Sources: ${info.sources}", info.filterActive)
                 HomeMenuItem.ARRANGE -> Triple(Icons.Rounded.Reorder, "Arrange Home", false)
             }
@@ -514,9 +511,9 @@ private fun MenuPill(
     modifier: Modifier = Modifier,
 ) {
     val accent = Accent
-    val fill by animateColorAsState(if (chosen || lit) accent else MaterialTheme.colorScheme.surfaceContainerHigh, label = "menuPillFill")
-    val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, label = "menuPillInk")
-    val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, label = "menuPillGrow")
+    val fill by animateColorAsState(if (chosen || lit) accent else glassPillFill(MaterialTheme.colorScheme.onSurface), Motion.fast(), label = "menuPillFill")
+    val ink by animateColorAsState(if (chosen || lit) OnAccent else MaterialTheme.colorScheme.onSurface, Motion.fast(), label = "menuPillInk")
+    val grow by animateFloatAsState(if (chosen) MENU_PILL_CHOSEN_GROW else 1f, Motion.fast(), label = "menuPillGrow")
     Box(
         modifier
             .graphicsLayer { scaleX = grow; scaleY = grow }

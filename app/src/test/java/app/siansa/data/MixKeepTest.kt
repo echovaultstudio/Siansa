@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
 
-/** Mixes are kept two weeks, and Siansa Beats' as many days as it keeps them (the owner, 17 Nov). */
+/** Mixes are kept two weeks, and Siansa Beats' as many days as it keeps them. */
 class MixKeepTest {
     private fun mix(id: String, date: String, keepDays: Int = 0) =
         Mix(id, "s", date, id, "", "", emptyList(), 0L, aiNamed = false, keepDays = keepDays)

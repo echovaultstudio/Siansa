@@ -26,24 +26,14 @@ import kotlin.random.Random
  * AudioMuse, or songs from your library picked by what their tags say.
  */
 
-/** How a custom card sits on Home. */
-enum class CardLook(val label: String, val hint: String) {
-    TILES("Song tiles", "A row of covers, one per song"),
-    ALBUMS("Album row", "A row of the albums the songs come from"),
-    BANNER("Banner", "One wide card with the first covers and a Play button"),
-    LIST("Song list", "The first five songs listed, the rest a tap away"),
-    BUTTON("Play button", "A slim card that plays the songs when tapped"),
-    // Issue #782: a cover with who it's by, what it is and how long it is beside it, three to a column.
-    COVER_ROWS("Cover rows", "Covers with their details beside them, three to a column, to swipe through"),
-    // The owner, 10 Nov: any card as the Shortcuts card is, two small tiles a row, 2 to 8 of them.
-    GRID("Shortcut grid", "Small tiles two to a row, as Shortcuts: tap one to play it"),
-    // A Siansa Beats card's own (the owner, 26 Nov): its mixes as big covers to flick through. A song card shows it as tiles.
-    CAROUSEL("Carousel", "Big covers to flick through, the one in the middle in focus"),
-}
+/** How a custom card sat on Home before its row had every choice ([PinnedCard.row]): what a card saved then came as. */
+enum class CardLook { TILES, ALBUMS, BANNER, LIST, BUTTON, COVER_ROWS, GRID, CAROUSEL }
 
 /**
- * A custom card's row on Home, with every choice a row of Home has under its cog ([PinnedCard.row]; the owner, 1 Dec).
- * [colour] is the cards' colour by its name ("EMBER"), empty for Home's.
+ * Everything the cog of a row of Home sets, the same for every row: kept with one of your cards ([PinnedCard.row]), and
+ * read from the settings for the others ([app.siansa.data.homeRow]). Its colour is [ownColour]: [pictureColours], and
+ * [colour], which says that From the cover is its own; a card kept before may name a card colour there that's gone
+ * ("EMBER").
  */
 @Serializable
 data class CardRow(
@@ -55,22 +45,41 @@ data class CardRow(
     val columns: Int = app.siansa.data.CoverGridSize.DEFAULT.columns,
     val rows: Int = app.siansa.data.CoverGridSize.DEFAULT.rows,
     val picture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
-    val heroCardPicture: app.siansa.data.PictureStyle = app.siansa.data.PictureStyle.AUTO,
     val pictureColours: app.siansa.data.PictureColours = app.siansa.data.PictureColours.COVERS,
     val names: app.siansa.data.CardNames = app.siansa.data.CardNames.AUTO,
     val size: app.siansa.data.CrateSize = app.siansa.data.CrateSize.BIG,
     val colour: String = "",
+    /** How many cards it has at most in a type that's swiped. */
+    val most: Int = app.siansa.data.HomeLook.MOST,
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
+
+    /** Its layout as [section]'s row is drawn: the one chosen, else the one its card type comes in. */
+    fun layout(section: app.siansa.data.HomeSection): app.siansa.data.LookVariant? = app.siansa.data.LookVariant.shown(look, variant, section)
+
+    /** Its cards' own colour, or null: they follow Home's. */
+    val ownColour: app.siansa.data.PictureColours?
+        get() = pictureColours.now.takeIf { it != app.siansa.data.PictureColours.COVERS || colour == app.siansa.data.PictureColours.COVERS.id }
+
+    /** This row in [own] colour, or in Home's (null). */
+    fun withColour(own: app.siansa.data.PictureColours?): CardRow =
+        copy(pictureColours = own ?: app.siansa.data.PictureColours.COVERS, colour = own?.id.orEmpty())
+
+    /** This row with the card type, layout and size it was saved with as Home has them now ([app.siansa.data.HomeCard]). */
+    val now: CardRow get() = app.siansa.data.HomeCard.of(look, variant, size).let { copy(look = it.look ?: look, variant = it.variant, size = it.size) }
+
+    /** This row as [chosen]. A carousel has one size: the tiles' would be read as a smaller carousel from before. */
+    fun withLook(chosen: app.siansa.data.HomeLook): CardRow =
+        copy(look = chosen, size = if (chosen == app.siansa.data.HomeLook.CAROUSEL) app.siansa.data.CrateSize.BIG else size)
 }
 
 /** Where a custom card's songs come from. */
 enum class CardSource(val label: String, val hint: String) {
     LIBRARY("From your library", "Songs whose tags match: a genre, years, an artist, an album, words in the title, your favourites"),
     SOUND("By sound", "Describe a sound, like \"rainy jazz piano\", and AudioMuse-AI finds songs that match"),
-    // The owner, 10 Nov: a radio you hearted, its songs on Home.
+    // A radio you hearted, its songs on Home.
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
-    // The owner, 26 Nov: Siansa Beats' mixes you pick, in a card of your own.
+    // Siansa Beats' mixes you pick, in a card of your own.
     BEATS("Siansa Beats", "Siansa Beats' mixes you pick, new as it makes them"),
 }
 
@@ -119,29 +128,31 @@ data class PinnedCard(
     /** Tiles of a [CardLook.GRID] card: 2 to [GRID_MOST], two to a row. */
     val gridSize: Int = GRID_MOST,
     /**
-     * A notice of your own (issue #1234; the owner, 17 Nov): a pill at the top of Home saying how many songs or albums
+     * A notice of your own (issue #1234): a pill at the top of Home saying how many songs or albums
      * its rules find ("12 new releases"), opening them, instead of a card in Your cards. Shown while it finds any.
      */
     val notice: Boolean = false,
     /**
-     * A notice's icon (the owner, 18 Nov: "allow users choose an icon for a custom notice"), one of [NOTICE_ICONS] by
+     * A notice's icon, one of [NOTICE_ICONS] by
      * its key; empty: by what it shows ([noticeIconKey]).
      */
     val noticeIcon: String = "",
     /** The colour of that icon as it was picked (issue #1733), by its name; empty: Auto, the colour that suits the icon. */
     val noticeColour: String = "",
-    /** Whether a notice says how many it found before its words (the owner, 18 Nov: "so only the title is shown" when off). */
+    /** Whether a notice says how many it found before its words; off, only its words show. */
     val noticeCount: Boolean = true,
     /**
-     * Its row on Home as any row's (the owner, 1 Dec: "custom cards need the same design as normal cards plus the
-     * extras"): its card type and that type's own choices, set under its cog. Null until something there is chosen:
+     * Its row on Home as any row's: its card type and that type's own choices, set under its cog. Null until something there is chosen:
      * the row is then as [look] says ([homeLook]).
      */
     val row: CardRow? = null,
 ) {
-    /** The card type its row shows: the one chosen under its cog, else its old look's; a book card's is Cover rows. */
-    val homeLook: app.siansa.data.HomeLook
-        get() = if (contents.fromBooks) app.siansa.data.HomeLook.COVER_ROWS else row?.look ?: when (look) {
+    /** The card type its row shows ([homeRow]). */
+    val homeLook: app.siansa.data.HomeLook get() = homeRow.look
+
+    /** The card type its [look] was, before a card's row had every choice. */
+    private val cameAs: app.siansa.data.HomeLook
+        get() = when (look) {
             CardLook.TILES, CardLook.ALBUMS -> app.siansa.data.HomeLook.TILES
             CardLook.BANNER -> app.siansa.data.HomeLook.BANNER
             CardLook.LIST -> app.siansa.data.HomeLook.LIST
@@ -158,8 +169,8 @@ data class PinnedCard(
      */
     val showsAlbums: Boolean get() = contents == CardContents.ALBUMS || (look == CardLook.ALBUMS && row == null)
 
-    /** Its row's choices: those made, else as it came (its old grid size kept). */
-    val homeRow: CardRow get() = row ?: CardRow(homeLook, gridSize = gridSize)
+    /** Its row's choices, as Home has them now: those made under its cog, else as it came (its old grid size kept). */
+    val homeRow: CardRow get() = (row ?: CardRow(cameAs, gridSize = gridSize)).now
 
     /**
      * What it's made of, whatever its row looks like: its songs are made again only when this changes. An old Album row
@@ -349,7 +360,7 @@ data class CardContent(
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty()
 
     /**
-     * How many things the card shows, as its page counts them (the owner, 18 Nov: a notice of 2026's albums said 491 for
+     * How many things the card shows, as its page counts them (a notice of 2026's albums said 491 for
      * 103 albums, its albums and the songs of the first ten added together): its albums when it has any (the songs are
      * only what Play plays), else its songs; books and episodes for a card of them.
      */
@@ -397,8 +408,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     }
 
     /**
-     * A copy of card [id] with everything it has, as "<name> (copy)", right under it on Home (the owner, 26 Nov: "it
-     * should also be possible then to duplicate the card"); null when there's no such card.
+     * A copy of card [id] with everything it has, as "<name> (copy)", right under it on Home; null when there's no such card.
      */
     suspend fun duplicate(id: String): PinnedCard? {
         var copy: PinnedCard? = null
@@ -450,7 +460,7 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
                 val needsFavourites = card.allRules.any { it.field == RuleField.FAVOURITE }
                 val favourites = if (needsFavourites) graph.library.starredSongs().mapNotNullTo(HashSet()) { it.albumId } else emptySet()
                 val stats = if (card.allRules.any { it.field in PLAY_FIELDS }) {
-                    albumPlayStats(playStats(), graph.library.allSongs().mapNotNull { s -> s.albumId?.let { s.id to it } }.toMap())
+                    playStats().let { albumPlayStats(it, graph.library.albumIdsOf(it.keys)) }
                 } else emptyMap()
                 val picked = pickRuleAlbums(graph.library.albums("name"), card, random, favourites = favourites, stats = stats)
                 // Playing the card plays its first albums in turn.
@@ -460,7 +470,8 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
                 val needsAlbums = card.allRules.any { it.field in ALBUM_FIELDS } || card.sort in setOf(CardSort.ADDED, CardSort.PLAYED)
                 val albumsById = if (needsAlbums) graph.library.albumsById() else emptyMap()
                 val stats = if (card.allRules.any { it.field in PLAY_FIELDS } || card.sort == CardSort.PLAYED) playStats() else emptyMap()
-                val picked = pickRuleSongs(graph.library.allSongs(), card, random, albums = albumsById, stats = stats)
+                val all = graph.library.songsForRules(artists = card.allRules.any { it.field == RuleField.ARTIST })
+                val picked = graph.library.songs(pickRuleSongs(all, card, random, albums = albumsById, stats = stats).map { it.id })
                 picked to if (card.look == CardLook.ALBUMS) albumIdsOf(picked).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
             }
         }
@@ -547,9 +558,9 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         emptyMap()
     }
 
-    /** What this phone and the server's counts say about each song's plays. */
+    /** What the play history and the server's counts say about each song's plays. */
     private suspend fun playStats(): Map<String, PlayStats> =
-        playStats(graph.history.all(), graph.playCounts.latest())
+        playStats(graph.history.bySong(), serverPlays(graph.library.songPlays(), graph.playCounts.latest()))
 
     private fun PinnedCard.trimmed() = copy(
         title = title.trim(), sound = sound.trim(), genre = genre.trim(), artist = artist.trim(), album = album.trim(), words = words.trim(),
@@ -595,7 +606,7 @@ fun keepListening(
     return merged.filterIsInstance<Book>() to merged.filterIsInstance<Pair<*, *>>().map { it as Pair<Book, Episode> }
 }
 
-/** The icons a notice of your own can have, by key, in the order they're offered (the owner, 18 Nov). */
+/** The icons a notice of your own can have, by key, in the order they're offered. */
 val NOTICE_ICONS = listOf(
     "album", "song", "new", "star", "heart", "fire", "bolt", "headphones",
     "mic", "piano", "calendar", "history", "explore", "party", "moon", "list",

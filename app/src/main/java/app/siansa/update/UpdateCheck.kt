@@ -16,8 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Whether a newer Siansa is out (the owner, 14 Nov: "prompt users when an update is ready, so it reaches them as soon as
- * it's published"). Once a day the app reads the list of Siansa's F-Droid repo on siansa.app, which every release
+ * Whether a newer Siansa is out. Once a day the app reads the list of Siansa's F-Droid repo on siansa.app, which every release
  * updates at the same time as it goes to Google Play: nothing about the phone or the person is sent. A newer version
  * shows as a notice at the top of Home ("Update ready"), which opens the store the app came from.
  *
@@ -77,6 +76,12 @@ object UpdateCheck {
         if (parts(latest) == null || parts(installed) == null) return false
         return compare(latest, installed) > 0
     }
+
+    /**
+     * Whether [heading] (a changelog's version) is the [installed] one, by their numbers: the TV build's "-tv" and
+     * Dev's "-dev" endings are left aside (issue #1811).
+     */
+    fun isSame(heading: String, installed: String): Boolean = parts(heading)?.let { it == parts(installed) } ?: false
 
     private fun parts(v: String): List<Int>? =
         Regex("""^(\d+)\.(\d+)\.(\d+)""").find(v.trim())?.groupValues?.drop(1)?.map { it.toInt() }

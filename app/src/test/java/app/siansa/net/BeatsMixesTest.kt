@@ -18,7 +18,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Home's mixes from Siansa Beats (0.53, the owner, 17 Nov): its answer read, its shelves titled as on its page, asked
+ * Home's mixes from Siansa Beats (0.53): its answer read, its shelves titled as on its page, asked
  * only while switched on and Siansa Beats makes them, and again when the part of the day changes.
  */
 class BeatsMixesTest {
@@ -90,20 +90,23 @@ class BeatsMixesTest {
         val rows = app.siansa.ui.beatsRows(true)
         assertEquals("From Siansa Beats", rows[app.siansa.data.HomeSection.CAROUSEL])
         assertEquals("From Siansa Beats", rows[app.siansa.data.HomeSection.MADE_FOR_YOU])
-        // The rows have Siansa Beats' names (the owner, 20 Nov).
+        // The rows have Siansa Beats' names.
         assertEquals(listOf("For now", "Made for you", "More of you"),
             listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU).map { it.label })
         assertEquals("From Siansa Beats: On repeat, Rediscover, New for you", rows[app.siansa.data.HomeSection.MORE_OF_YOU])
     }
 
-    /** The owner, 26 Nov: "The mixes made by siansa could have a small tag or text in the arrange cards". */
     @Test fun arrangeHomeTagsTheRowsSiansaBeatsFills() {
         val rows = app.siansa.ui.beatsRows(true)
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, rows))
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.MORE_OF_YOU, rows))
-        // Today's mix is the phone's own, made beside them (the owner, 26 Nov): no tag.
+        // Today's mix is the phone's own, made beside them: no tag.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, rows))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.BOOKS, rows))
+        // On this day is Siansa Beats' where it makes the lists, with its mixes on Home or without.
+        assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, rows))
+        for (mixes in listOf(true, false)) assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.ui.beatsRows(mixes, memories = true)))
+        assertEquals(setOf(app.siansa.data.HomeSection.ON_THIS_DAY), app.siansa.ui.beatsRows(false, memories = true).keys)
         // Without Siansa Beats' mixes, no tags.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(false)))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, app.siansa.ui.beatsRows(false)))
@@ -118,7 +121,7 @@ class BeatsMixesTest {
     }
 
     @Test fun theLastMixesAreKeptOnThePhoneForTheNextStart() = runBlocking {
-        // The owner, 17 Nov: not gone after a restart until they're loaded.
+        // Not gone after a restart until they're loaded.
         var kept: String? = null
         var writes = 0
         val first = BeatsMixes({ path -> asked += path; AppJson.parseToJsonElement(answer) }, { settings },
@@ -142,7 +145,7 @@ class BeatsMixesTest {
     }
 
     @Test fun theWeatherGoesAlongForTheNames() = runBlocking {
-        // Beats 0.61 (the owner, 21 Nov): names "taking weather, location, season etc into consideration".
+        // Beats 0.61: names that take the weather, the place and the season into account.
         var weather: String? = "rain"
         val rainy = BeatsMixes({ path -> asked += path; AppJson.parseToJsonElement(answer) }, { settings },
             { ZoneId.of("Europe/Helsinki") }, { clock.toInstant().toEpochMilli() }, weather = { weather })
@@ -189,7 +192,7 @@ class BeatsMixesTest {
         assertEquals(first.shelves.size, mixes.refresh(force = true)!!.shelves.size)
     }
 
-    /** Forgotten artists' artists (Siansa Beats 0.66, the owner, 26 Nov): read in order; one without a name or song is dropped. */
+    /** Forgotten artists' artists (Siansa Beats 0.66): read in order; one without a name or song is dropped. */
     @Test fun forgottenArtistsPeopleAreRead() {
         val answer = """{"part":"evening","said":"evening","based":"","basis":"slot","shelves":[{"key":"more","title":"More of you","note":"","mixes":[
             {"id":"forgotten","name":"Forgotten artists","why":"","tags":[],"genres":[],"artists":[],"own":2,"songs":[{"id":"s1"},{"id":"s2"}],
