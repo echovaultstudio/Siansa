@@ -283,6 +283,20 @@ class BeatsApiTest {
             answer = caps("$main," + second.replace("\"Kids\"", "\"Ada\""))
             assertEquals("$server", "None of Siansa Beats' servers has kids's login", asked().exceptionOrNull()?.message)
             assertEquals("$server", listOf("/api/v1/capabilities"), seen)
+            // Their server is added to Siansa Beats: found by the same app once a minute has gone by, not at once.
+            var clock = 1_000_000L
+            val same = BeatsApi(http, now = { clock }) { max }
+            fun again(): Result<Any> { seen.clear(); return runBlocking { runCatching { same.getAs(kids, mixes) } } }
+            assertTrue("$server: refused first", again().isFailure)
+            answer = caps("$main,$second")
+            assertTrue("$server: not looked up again yet", again().isFailure)
+            assertEquals("$server", emptyList<String>(), seen)
+            clock += BeatsApi.AGAIN_MS
+            assertTrue("$server: found once it's there", again().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", "$mixes&server=second"), seen)
+            clock += 10 * BeatsApi.AGAIN_MS
+            assertTrue("$server", again().isSuccess)
+            assertEquals("$server: theirs is kept", listOf("$mixes&server=second"), seen)
             // One server for everyone who plays from it (one login of Siansa Beats' own): theirs too.
             answer = caps(main)
             assertTrue("$server: one server", asked().isSuccess)

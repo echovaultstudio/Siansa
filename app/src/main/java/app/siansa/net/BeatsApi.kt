@@ -32,6 +32,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class BeatsApi(
     private val http: OkHttpClient,
     private val whoseSongs: ((ids: List<String>) -> AppSettings)? = null,
+    private val now: () -> Long = System::currentTimeMillis,
     private val settings: () -> AppSettings,
 ) {
     suspend fun get(pathAndQuery: String): JsonElement =
@@ -153,7 +154,7 @@ class BeatsApi(
             else if (caps.servers.isEmpty()) "Siansa Beats ${caps.version} has one server: asked without naming it"
             else "Siansa Beats doesn't read this ${s.sourceKind.label} server: asked for its default one")
         }
-        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty(),
+        return Chosen(id, now(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty(),
             theirs = isTheirs(caps.servers, s.sourceKind, s.navidromeUser)).also { chosen[key(s)] = it }
     }
 
@@ -180,16 +181,18 @@ class BeatsApi(
         return withServer(path, pick.id)
     }
 
-    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure. */
+    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure or a pick that isn't theirs. */
     private suspend fun pick(s: AppSettings): Chosen {
-        val kept = chosen[key(s)]?.takeIf { it.id != null || System.currentTimeMillis() - it.at < AGAIN_MS }
+        // A pick that's surely theirs is kept; none, or another's, is looked up again after a while: their server may
+        // have been added to Siansa Beats since.
+        val kept = chosen[key(s)]?.takeIf { (it.id != null && it.theirs) || now() - it.at < AGAIN_MS }
         return kept ?: try {
             remember(Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: JsonObject(emptyMap())), s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Beats", "Siansa Beats didn't say which servers it has: ${e.message}")
-            Chosen(null, System.currentTimeMillis(), similar = false, answered = false).also { chosen[key(s)] = it }
+            Chosen(null, now(), similar = false, answered = false).also { chosen[key(s)] = it }
         }
     }
 
