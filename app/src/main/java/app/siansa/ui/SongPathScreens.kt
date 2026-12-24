@@ -156,6 +156,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page).keyboardOnTvFocus(),
+                        shape = FieldShape.Line,
                     )
                     Spacer(Modifier.height(Space.Small))
                 }

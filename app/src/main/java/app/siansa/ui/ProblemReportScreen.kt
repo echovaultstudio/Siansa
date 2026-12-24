@@ -251,6 +251,7 @@ private fun ReportField(text: String, onText: (String) -> Unit, question: String
             minLines = lines, maxLines = lines + 3,
             supportingText = { Text(used) },
             modifier = Modifier.fillMaxWidth().testTag(tag),
+            shape = FieldShape.Block,
         )
     }
 }

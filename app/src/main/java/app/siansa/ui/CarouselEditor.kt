@@ -147,7 +147,7 @@ fun CarouselEditor(nav: NavController, id: String) {
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
-            OutlinedTextField(title, { title = it }, label = { Text("Name on Home") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(title, { title = it }, label = { Text("Name on Home") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape.Line)
             // Days (issue #512): all week, or only the days picked.
             Text("Days", style = TextStyles.Body)
             DayChips(days, onAllWeek = { days = emptySet() }) { day -> days = if (day in days) days - day else days + day }
@@ -161,20 +161,22 @@ fun CarouselEditor(nav: NavController, id: String) {
                     label = { Text("From hour") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
+                    shape = FieldShape.Line,
                 )
                 OutlinedTextField(
                     end, { end = it.filter(Char::isDigit).take(2) },
                     label = { Text("Until hour") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
+                    shape = FieldShape.Line,
                 )
             }
             Hint("Give each mix a name and say what it should sound like, e.g. \"upbeat energetic groove, punchy drums\". Make them different: the mixes never share songs. The fourth is optional.")
             repeat(Carousel.MAX) { i ->
                 HorizontalDivider()
                 Text("Mix ${i + 1}${if (i == Carousel.MAX - 1) " (optional)" else ""}", style = TextStyles.Detail.medium)
-                OutlinedTextField(names[i], { names[i] = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(sounds[i], { sounds[i] = it }, label = { Text("What it sounds like") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(names[i], { names[i] = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape.Line)
+                OutlinedTextField(sounds[i], { sounds[i] = it }, label = { Text("What it sounds like") }, modifier = Modifier.fillMaxWidth(), shape = FieldShape.Block)
             }
             problem?.let { ErrorText(it) }
             TextButton(onClick = {

@@ -405,6 +405,7 @@ internal fun RenameVibeDialog(vibe: SavedVibe, onDismiss: () -> Unit, onRename: 
                 onValueChange = { name = it.take(60) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("renameVibe"),
+                shape = FieldShape.Line,
             )
         },
         confirmButton = { TextButton(onClick = { onRename(name) }) { Text("Rename") } },

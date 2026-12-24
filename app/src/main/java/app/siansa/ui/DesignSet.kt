@@ -23,9 +23,11 @@ import androidx.compose.ui.unit.dp
  * The four corners. Pick by what the thing is, not by how it looks today:
  *
  * - [Piece] 8 dp: a piece of a row or a small thing: a cover, a tile, a chip, a badge, a thumbnail, a small button.
- * - [Card] 16 dp: something that stands by itself: a card, a banner, a hero, a box of settings, a dialog's content.
+ * - [Card] 16 dp: something that stands by itself: a card, a banner, a hero, a box of settings, a dialog's content,
+ *   a box to type several lines in ([FieldShape.Block]).
  * - [Sheet] 24 dp: something that comes up over the page: a sheet, a big panel, a pad.
- * - [Round]: fully round ends: pills, the search bar, thin bars and progress lines, round buttons.
+ * - [Round]: fully round ends: pills, the search bar and every other one-line box to type in ([FieldShape.Line]),
+ *   thin bars and progress lines, round buttons.
  */
 object Corner {
     val Piece = 8.dp
@@ -34,6 +36,17 @@ object Corner {
 
     /** Fully round ends, whatever the size. */
     val Round = RoundedCornerShape(percent = 50)
+}
+
+/**
+ * A box to type in:
+ *
+ * - [Line] for one line: fully round ends, as the bars and the pills have them.
+ * - [Block] for several lines, where round ends would cut into the words: a card's corners.
+ */
+object FieldShape {
+    val Line = Corner.Round
+    val Block = RoundedCornerShape(Corner.Card)
 }
 
 /**

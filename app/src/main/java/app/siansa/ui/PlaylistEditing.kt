@@ -369,6 +369,7 @@ private fun NameDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { name?.let { onConfirm(it, onPhone) } }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    shape = FieldShape.Line,
                 )
                 if (askWhere) {
                     Spacer(Modifier.height(Space.Medium))

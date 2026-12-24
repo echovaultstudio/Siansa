@@ -111,7 +111,7 @@ internal fun CardLines(name: String, onName: (String) -> Unit, title: String, co
     if (open) {
         OutlinedTextField(name, onName, singleLine = true, label = { Text("Name on Home") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNamed(); onToggle() }),
-            modifier = Modifier.fillMaxWidth().padding(bottom = Space.Medium).testTag("cardNameField"))
+            modifier = Modifier.fillMaxWidth().padding(bottom = Space.Medium).testTag("cardNameField"), shape = FieldShape.Line)
     }
     SheetRule()
     // What it shows and where from: on the card's own page.

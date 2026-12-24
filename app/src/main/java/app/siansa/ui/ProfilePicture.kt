@@ -368,6 +368,7 @@ internal fun YourPictureContent(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.fillMaxWidth().testTag("pictureLetters"),
+                    shape = FieldShape.Line,
                 )
             }
         }

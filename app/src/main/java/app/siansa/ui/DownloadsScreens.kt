@@ -358,6 +358,7 @@ fun DownloadPickerScreen(nav: NavController) {
                             placeholder = { Text("Find ${tab.label.lowercase()}") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape.Line,
                         )
                     }
                 }
@@ -499,6 +500,7 @@ fun DownloadedSongsScreen(nav: NavController) {
                     placeholder = { Text("Find a song, artist or album") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape.Line,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val allShown = songs.isNotEmpty() && songs.all { it.song.id in selected }

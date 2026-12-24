@@ -292,7 +292,7 @@ private fun WordsRow(setting: BeatsMixSettings.Setting, words: List<String>, sug
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text(if (setting.name == "leave_genres") "A genre" else "An artist") },
-                modifier = Modifier.weight(1f))
+                modifier = Modifier.weight(1f), shape = FieldShape.Line)
             TextButton(onClick = { add(typed) }, enabled = typed.isNotBlank()) { Text("Add") }
         }
         val matching = if (typed.length >= 2) suggestions.filter { it.contains(typed, ignoreCase = true) && words.none { w -> w.equals(it, true) } }.take(6) else emptyList()

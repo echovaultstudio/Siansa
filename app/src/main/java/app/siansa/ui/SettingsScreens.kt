@@ -241,6 +241,7 @@ internal fun Field(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 
@@ -264,6 +265,7 @@ internal fun SecretField(label: String, value: String, onChange: (String) -> Uni
             }
         },
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 

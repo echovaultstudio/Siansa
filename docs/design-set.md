@@ -54,9 +54,9 @@ Four corners. Pick by what the thing is, not by how it looks today.
 | Corner | Size | For |
 |---|---|---|
 | **Piece** | 8 dp / 8 px | A piece of a row or a small thing: a cover, a tile, a chip, a badge, a thumbnail, a small button |
-| **Card** | 16 dp / 16 px | Something that stands by itself: a card, a banner, a hero, a box of settings |
+| **Card** | 16 dp / 16 px | Something that stands by itself: a card, a banner, a hero, a box of settings, a box to type several lines in (`FieldShape.Block`) |
 | **Sheet** | 24 dp / 24 px | Something that comes up over the page: a sheet, a big panel, a pad |
-| **Round** | fully round (`50%` / `999px`) | Pills, the search bar, thin bars and progress lines, round buttons |
+| **Round** | fully round (`50%` / `999px`) | Pills, the search bar and every other one-line box to type in (`FieldShape.Line`), thin bars and progress lines, round buttons |
 
 ## Icon sizes
 
