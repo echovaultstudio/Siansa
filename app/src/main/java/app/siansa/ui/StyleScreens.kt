@@ -238,6 +238,8 @@ fun NavBarStyleScreen(nav: NavController) {
                     onLabels = { graph.settings.setFloatingLabels(it) },
                     onFold = { graph.settings.setFloatingFold(it) },
                     onGlass = { graph.settings.setFloatingGlass(it) },
+                    classicGlass = settings.classicGlass,
+                    onClassicGlass = { graph.settings.setClassicGlass(it) },
                 )
             }
             SettingsGroup("Tabs") {
@@ -320,12 +322,17 @@ internal fun NavBarRows(
     onLabels: (Boolean) -> Unit,
     onFold: (Boolean) -> Unit,
     onGlass: (Int) -> Unit,
+    /** How see-through the classic bar is, 0 to 100. */
+    classicGlass: Int,
+    onClassicGlass: (Int) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {
         SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
         SwitchRow("Shrink while scrolling", "Scrolling down hides the tabs and leaves the mini player; scrolling up brings them back", fold, tag = "floatingFold", onChange = onFold)
         GlassRow(glass, blurs, onGlass)
+    } else {
+        ClassicGlassRow(classicGlass, onClassicGlass)
     }
 }
 
@@ -360,9 +367,11 @@ internal fun NavBarChoice(
     miniGlass: Int = 0,
     onMiniGlass: (Int) -> Unit = {},
     blurs: Boolean = true,
+    classicGlass: Int = app.siansa.data.CLASSIC_GLASS_DEFAULT,
+    onClassicGlass: (Int) -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().testTag("navBarChoice"), verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP)) {
-        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass) }
+        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass) }
         if (selected == app.siansa.data.NavBarStyle.FLOATING) {
             SettingsGroup("Mini player") { FloatingMiniRows(swipe, miniSize, miniGlass, blurs, onSwipe, onMiniSize, onMiniGlass) }
         }
@@ -381,6 +390,16 @@ internal fun GlassRow(glass: Int, blurs: Boolean, onDone: (Int) -> Unit) = Opaci
     else "How solid the bar is. Lower, and the page shows through it (this phone doesn't blur it: Android 12 or newer does)",
     glass,
     tag = "floatingGlass",
+    onDone = onDone,
+)
+
+/** The classic bar's Opacity: the floating bar's slider, for a bar the page shows through as it is, not blurred. */
+@Composable
+internal fun ClassicGlassRow(glass: Int, onDone: (Int) -> Unit) = OpacityRow(
+    "Opacity",
+    "How solid the bar is. Lower, and the page shows through it",
+    glass,
+    tag = "classicGlass",
     onDone = onDone,
 )
 

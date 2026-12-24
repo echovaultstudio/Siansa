@@ -113,7 +113,7 @@ object SettingsIndex {
         SettingEntry("DJ mix bar", "Player", "settings/now-playing", "dj-mix-bar", "order places steady vibes build euphoric wind down"),
         SettingEntry("Mini player", "Navigation", "settings/bottom-bar", "mini-player", "buttons order play next add to playlist like size opacity glass swipe player"),
         SettingEntry("Tabs and their order", "Navigation", "settings/bottom-bar", "tabs", "bottom bar nav bar order hide show"),
-        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", "bar", "tabs navigation nav bar style classic floating"),
+        SettingEntry("Bottom bar", "Navigation", "settings/bottom-bar", "bar", "tabs navigation nav bar style classic floating opacity solid see-through"),
         SettingEntry("Floating bar", "Navigation", "settings/bottom-bar", "bar",  "classic floating rounded pill bar shrink scrolling fold names labels icons swipe mini player up next"),
         SettingEntry("When a song counts", "Scrobbling", "settings/scrobbling", "when-a-song-counts", "percent minutes scrobble"),
         SettingEntry("Where plays are sent", "Scrobbling", "settings/scrobbling", "your-server", "your server play count record plays users"),

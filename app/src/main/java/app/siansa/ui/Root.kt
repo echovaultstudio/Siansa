@@ -144,18 +144,44 @@ internal fun BottomTabs(shown: List<NavTab>, current: String, onTab: (NavTab) ->
 /** Every route that's a tab, shown or not, so the bar knows which tab a page belongs to. */
 private val allTabRoutes = NavTab.entries.map { it.route }.toSet()
 
-/** Height of the see-through bottom bar (mini player + tabs), so scrolling pages can end above it. */
+/** Height of the bottom bar (mini player + tabs), which the page runs on under, so scrolling pages can end above it. */
 val LocalBottomBarPadding = compositionLocalOf { 0.dp }
 
 /**
- * The bottom bar's fade (issue #699): clear at the top, where the page shows through, to nearly solid [surface] behind
- * the tabs. [surface] is the theme's, so the tabs' own colours stand out on it in light and dark.
+ * The classic bottom bar's colours down the fade at its top edge (issue #699), from its top (0) to the fade's end (1):
+ * clear, so the page runs out under the bar without a line, to [surface] as solid as [opacity] says (0 clear … 1
+ * solid; [classicBarOpacity] of Settings › Navigation's Opacity). [surface] is the theme's, so the tabs' own colours
+ * stand out on it in light and dark.
  */
-fun bottomBarStops(surface: Color): Array<Pair<Float, Color>> = arrayOf(
-    0f to Color.Transparent,
-    0.3f to surface.copy(alpha = 0.78f),
-    1f to surface.copy(alpha = 0.96f),
-)
+fun bottomBarStops(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Array<Pair<Float, Color>> {
+    val solid = opacity.coerceIn(0f, 1f)
+    return arrayOf(
+        0f to surface.copy(alpha = 0f),
+        0.5f to surface.copy(alpha = 0.92f * solid),
+        1f to surface.copy(alpha = solid),
+    )
+}
+
+/**
+ * How solid the classic bar is with its Opacity kept as [glass] (how see-through, 0 to 100): solid at 0, and at 100
+ * still the thin tint the floating bar keeps at its clearest ([glassSurfaceAlpha]), so the tabs read on any page.
+ */
+fun classicBarOpacity(glass: Int): Float = glassSurfaceAlpha(glass / 100f)
+
+/** How solid the classic bar is at first. */
+val CLASSIC_BAR_OPACITY = classicBarOpacity(app.siansa.data.CLASSIC_GLASS_DEFAULT)
+
+/**
+ * How tall that fade is: it ends where a tab's icon begins (12 dp down Material's navigation bar), however tall the bar
+ * is with the mini player and the phone's own buttons under it. Below it the bar is one even shade to its foot, so
+ * the icons and their names sit on the same ground everywhere.
+ */
+internal val BAR_FADE = 12.dp // spacing: exact (a fade's height, not a gap)
+
+/** What the classic bar is filled with: [bottomBarStops] down its first [BAR_FADE], then [surface] at [opacity] to its foot. */
+@Composable
+fun bottomBarFill(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Brush =
+    Brush.verticalGradient(*bottomBarStops(surface, opacity), endY = with(LocalDensity.current) { BAR_FADE.toPx() })
 
 /** Bottom padding for a scrolling page: clear of the bottom bar, plus [extra]. */
 @Composable
@@ -351,9 +377,10 @@ fun SiansaRoot() {
                         },
                     )
                 } else run {
-                    // See-through: the page shows through the top of the bar and fades out behind the tabs, in the
-                    // theme's own colour, so the tabs stand out in light mode too (issue #699).
-                    Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
+                    // The page fades out under the bar's top edge; behind the mini player and the tabs the bar is the
+                    // theme's own colour, so the tabs stand out in light mode too (issue #699), as solid as
+                    // Navigation's Opacity says.
+                    Column(Modifier.background(bottomBarFill(MaterialTheme.colorScheme.surface, classicBarOpacity(appSettings.classicGlass)))) {
                         // One mini player: the player started last (beta #45). Pausing keeps it; stopping it leaves
                         // none, so the other never shows from behind. The choice is the app's, not this screen's.
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
@@ -386,7 +413,7 @@ fun SiansaRoot() {
             NavHost(
                 navController = nav,
                 startDestination = "home",
-                // The page runs on under the see-through bottom bar; scrolling pages pad their end with
+                // The page runs on under the bottom bar; scrolling pages pad their end with
                 // LocalBottomBarPadding so nothing is stuck behind it.
                 modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
                     if ((glass > 0f || miniGlass > 0f) && canBlur) Modifier.pageBehindGlass(backdrop, { barPadding.toPx() }, blurPx) else Modifier,
