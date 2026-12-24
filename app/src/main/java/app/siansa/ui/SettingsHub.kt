@@ -170,16 +170,12 @@ private fun SearchBox(nav: NavController) {
 /**
  * The top of Settings' first line: who's signed in, then the kind of server in its own colour ([colour], issue #1680).
  */
-internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color?): androidx.compose.ui.text.AnnotatedString =
+internal fun youCardTitle(name: String, kind: app.siansa.net.SourceKind, colour: androidx.compose.ui.graphics.Color): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         append("$name · ")
-        if (colour != null) {
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = colour))
-            append(kind.label)
-            pop()
-        } else {
-            append(kind.label)
-        }
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = colour))
+        append(kind.label)
+        pop()
     }
 
 /** Who's signed in, on what, with how much music, and the other logins: tap it for Connections. */

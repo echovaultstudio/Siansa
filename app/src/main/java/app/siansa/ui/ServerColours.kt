@@ -29,13 +29,12 @@ import app.siansa.net.SourceKind
  * Each kind of music server in its own colour (issue #1678): Subsonic's yellow, Emby's green and Jellyfin's purple,
  * for its name in Settings › Your server, when a server is added and at setup. Its logo sits beside the name
  * (ServerLogos.kt). On a light page each is a deeper shade of itself, so the words stay readable; [ServerColoursTest] checks
- * each against the page it's on. Null for a kind with no server (files on this phone).
+ * each against the page it's on.
  */
-internal fun serverColour(kind: SourceKind, dark: Boolean): Color? = when (kind) {
+internal fun serverColour(kind: SourceKind, dark: Boolean): Color = when (kind) {
     SourceKind.OPENSUBSONIC -> if (dark) Color(0xFFFFC820) else Color(0xFF7A5800)
     SourceKind.EMBY -> if (dark) Color(0xFF52B54B) else Color(0xFF24692A)
     SourceKind.JELLYFIN -> if (dark) Color(0xFFC38AD9) else Color(0xFF7B3F99)
-    SourceKind.LOCAL -> null
 }
 
 /**
@@ -44,12 +43,12 @@ internal fun serverColour(kind: SourceKind, dark: Boolean): Color? = when (kind)
  */
 @Composable
 @ReadOnlyComposable
-internal fun serverColour(kind: SourceKind, card: Color = MaterialTheme.colorScheme.surfaceContainerLow): Color? =
+internal fun serverColour(kind: SourceKind, card: Color = MaterialTheme.colorScheme.surfaceContainerLow): Color =
     serverColourOn(kind, card)
 
 /** [kind]'s colour on [card]: its own, light or dark by [card], made readable there. */
-internal fun serverColourOn(kind: SourceKind, card: Color): Color? =
-    serverColour(kind, card.luminance() < 0.5f)?.let { readableOn(it, card, SERVER_TEXT_CONTRAST) }
+internal fun serverColourOn(kind: SourceKind, card: Color): Color =
+    readableOn(serverColour(kind, card.luminance() < 0.5f), card, SERVER_TEXT_CONTRAST)
 
 /** Words need this much contrast with what they're on (WCAG AA for text). */
 internal const val SERVER_TEXT_CONTRAST = 4.5f
@@ -64,14 +63,14 @@ internal fun ServerKindChips(kind: SourceKind, onKind: (SourceKind) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         SettingName("Server type")
         Column(Modifier.fillMaxWidth().selectableGroup().testTag("serverKind"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            SourceKind.entries.filter { it.ready }.forEach { k -> ServerKindRow(k, picked = k == kind) { if (k != kind) onKind(k) } }
+            SourceKind.entries.forEach { k -> ServerKindRow(k, picked = k == kind) { if (k != kind) onKind(k) } }
         }
     }
 }
 
 @Composable
 private fun ServerKindRow(kind: SourceKind, picked: Boolean, onPick: () -> Unit) {
-    val colour = serverColour(kind, MaterialTheme.colorScheme.surfaceContainerLowest) ?: MaterialTheme.colorScheme.primary
+    val colour = serverColour(kind, MaterialTheme.colorScheme.surfaceContainerLowest)
     Surface(
         selected = picked,
         onClick = onPick,
