@@ -22,16 +22,36 @@ class PageButtonsPolicyTest {
         assertEquals("A page draws its own three dots: use MoreButton (ui/Common.kt)", setOf("Common.kt"), drawnIn("MoreVert"))
     }
 
+    /** The dock calls in [text] that hand it a button of the page's own making: all a call says before its `play`. */
+    private fun ownButtons(text: String): List<String> =
+        text.split("PlayDock(").drop(1).map { it.substringBefore("play =") }.filter { Regex("""\b(IconButton|Icon)\(""").containsMatchIn(it) }
+
     @Test fun aPagesButtonOnTheDockIsTheDocksOwn() {
-        // What a page hands the dock for the place beside Play is made by DockButton, not an IconButton of its own.
+        // What a page hands the dock (its heart, its side button) is DockHeart or DockButton, never a button drawn there.
         listOf("CollectionPage.kt", "ArtistScreen.kt").forEach { name ->
             val text = File(ui, name).readText()
-            Regex("""similar = [^\n]*\n(?:[^\n]*\n){0,3}""").findAll(text).filter { "PlayDock" !in it.value && "similar = similar" !in it.value }.forEach {
-                assertTrue("$name: the dock's side button is DockButton\n${it.value}", "DockButton(" in it.value || "IconButton(" !in it.value)
-            }
+            assertEquals("$name hands the dock a button of its own: use DockButton or DockHeart", emptyList<String>(), ownButtons(text))
             assertTrue("$name uses DockButton", "DockButton(" in text)
         }
         val dock = File(ui, "PlayDock.kt").readText().substringAfter("internal fun DockButton(")
         assertTrue("The dock's side button is as big as its others", "Modifier.size(IconSize.Big)" in dock)
+    }
+
+    @Test fun theCheckFindsAButtonOfThePagesOwnBesideASharedOne() {
+        val mixed = """
+            PlayDock(
+                onPlus = onPlus,
+                similar = onSimilar?.let { open -> { DockButton(icon, "Find similar albums", "findSimilarAlbums", open) } }
+                    ?: onNewPicks?.let { pick ->
+                        {
+                            IconButton(onClick = pick) { Icon(Icons.Rounded.Refresh, "New picks") }
+                        }
+                    },
+                onShuffle = onShuffle,
+                play = { BigPlayButton() },
+            )
+        """
+        assertEquals(1, ownButtons(mixed).size)
+        assertEquals(0, ownButtons(mixed.replace(Regex("""\{\s*IconButton\(onClick = pick\) \{ Icon\(Icons\.Rounded\.Refresh, "New picks"\) \}\s*\}"""), "{ DockButton(refresh, \"New picks\", \"newPicks\", pick) }")).size)
     }
 }
