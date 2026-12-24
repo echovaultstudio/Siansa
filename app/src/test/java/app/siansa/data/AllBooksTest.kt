@@ -16,6 +16,8 @@ class AllBooksTest {
     private fun item(id: String, type: String) = """{"id":"$id","mediaType":"$type","media":{"metadata":{"title":"T$id"}}}"""
 
     private var bookReads = 0
+    private var progressReads = 0
+    @Volatile private var heldProgress: java.util.concurrent.CountDownLatch? = null
 
     /** While set, the list of every book waits for it. */
     @Volatile private var held: java.util.concurrent.CountDownLatch? = null
@@ -30,6 +32,7 @@ class AllBooksTest {
                 path.endsWith("/b/personalized") -> """[{"id":"recently-added","label":"New","type":"book","entities":[${item("b1", "book")}]}]"""
                 path.endsWith("/b/items") -> { bookReads++; held?.await(); """{"results":[${item("b1", "book")},${item("b2", "book")}]}""" }
                 path.endsWith("/p/items") -> """{"results":[${(1..6).joinToString(",") { item("$it", "podcast") }}]}"""
+                path.endsWith("/items-in-progress") -> { progressReads++; heldProgress?.await(); """{"libraryItems":[${item("b1", "book")}]}""" }
                 else -> "{}"
             }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).message("")
@@ -79,5 +82,21 @@ class AllBooksTest {
         held = null
         books.refreshShelves(podcasts = false)
         assertEquals("asked again after it", 2, bookReads)
+    }
+
+    /** The books in progress, asked just before a new login: the answer isn't kept as the new server's. */
+    @Test fun booksInProgressFromBeforeANewLoginAreNotKept() = runBlocking {
+        val books = books()
+        heldProgress = java.util.concurrent.CountDownLatch(1)
+        val read = launch(kotlinx.coroutines.Dispatchers.IO) { books.inProgressFresh(now = 1_000) }
+        while (progressReads == 0) kotlinx.coroutines.delay(10)
+        books.forget()
+        heldProgress!!.countDown()
+        read.join()
+        heldProgress = null
+        books.inProgressFresh(now = 1_001)
+        assertEquals("asked again, not kept from before", 2, progressReads)
+        books.inProgressFresh(now = 1_002)
+        assertEquals("and kept from then on", 2, progressReads)
     }
 }

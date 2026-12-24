@@ -71,6 +71,7 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         progressAt = 0L
         inProgressAt = 0L
         inProgressKept = emptyList()
+        forgotten++
     }
 
     private val _shelves = MutableStateFlow<Map<Boolean, List<BookShelf>>>(emptyMap())
@@ -185,6 +186,8 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
     /** Books the listener is part-way through, newest first, for "Continue listening". */
     suspend fun inProgress(): List<Book> = api.inProgress().also { list -> list.forEach { booksById[it.id] = it } }
 
+    /** How often [forget] ran: a read that began before the last one doesn't keep what it brings. */
+    @Volatile private var forgotten = 0
     @Volatile private var inProgressAt = 0L
     @Volatile private var inProgressKept: List<Book> = emptyList()
 
@@ -194,7 +197,10 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
      */
     suspend fun inProgressFresh(now: Long = System.currentTimeMillis()): List<Book> {
         if (isFresh(inProgressAt, now)) return inProgressKept
-        return inProgress().also { inProgressKept = it; inProgressAt = now }
+        val asked = forgotten
+        // Kept only when nothing was forgotten meanwhile: an answer from before a new login is the old server's. Not
+        // under the shelves' lock, so a notice never waits for a long read of every book.
+        return inProgress().also { if (asked == forgotten) { inProgressKept = it; inProgressAt = now } }
     }
 
     companion object {
