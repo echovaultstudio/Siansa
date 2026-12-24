@@ -180,8 +180,7 @@ val glassSecondLine: Color @Composable @ReadOnlyComposable get() = LocalContentC
 
 /**
  * Play, as the look has it: at the look's size and in its style, with a touch area of 48 dp at least however small
- * it's drawn. Solid is the accent's own circle; Glass a disc of glass with the mark and edge in the accent; Tinted
- * glass washed with the accent, the mark in the colour of the words around it.
+ * it's drawn. Solid is the accent's own circle; Glass a disc of glass with the mark and edge in the accent.
  */
 @Composable
 fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = LocalGlassLook.current.playDp.dp, onClick: () -> Unit) {
@@ -192,7 +191,6 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
         }
     } else {
         val ink = LocalContentColor.current
-        val glass = style == PlayStyle.GLASS
         // The whole 48 dp (or the disc, when that's larger) takes the press, not only the disc drawn in it.
         Box(
             modifier
@@ -206,13 +204,13 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
                 Modifier
                     .size(size)
                     .clip(CircleShape)
-                    .background(if (glass) ink.copy(alpha = PLAY_GLASS_FILL) else Accent.copy(alpha = PLAY_TINT))
-                    .border(BorderStroke(PLAY_EDGE, if (glass) playBright(Accent, ink) else Accent.copy(alpha = PLAY_EDGE_TINTED)), CircleShape),
+                    .background(ink.copy(alpha = PLAY_GLASS_FILL))
+                    .border(BorderStroke(PLAY_EDGE, playBright(Accent, ink)), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, description, Modifier.size(size / 2),
-                    tint = if (glass) playBright(Accent, ink) else ink,
+                    tint = playBright(Accent, ink),
                 )
             }
         }
@@ -246,7 +244,6 @@ private val QUIET_PLAY_PICTURE = 40.dp
 internal fun Modifier.playDisc(): Modifier = when (LocalGlassLook.current.playStyle) {
     PlayStyle.SOLID -> background(Accent)
     PlayStyle.GLASS -> background(LocalContentColor.current.copy(alpha = PLAY_GLASS_FILL)).border(BorderStroke(PLAY_EDGE, playBright(Accent, LocalContentColor.current)), CircleShape)
-    PlayStyle.TINTED -> background(Accent.copy(alpha = PLAY_TINT)).border(BorderStroke(PLAY_EDGE, Accent.copy(alpha = PLAY_EDGE_TINTED)), CircleShape)
 }
 
 /** The colour of Play's mark on [playDisc]. */
@@ -254,7 +251,6 @@ internal val playDiscMark: Color
     @Composable @ReadOnlyComposable get() = when (LocalGlassLook.current.playStyle) {
         PlayStyle.SOLID -> OnAccent
         PlayStyle.GLASS -> playBright(Accent, LocalContentColor.current)
-        PlayStyle.TINTED -> LocalContentColor.current
     }
 
 /**
@@ -271,8 +267,6 @@ internal fun playBright(accent: Color, ink: Color): Color {
 
 private const val PLAY_BRIGHT_LIGHTNESS = 0.62f
 private const val PLAY_GLASS_FILL = 0.16f
-private const val PLAY_TINT = 0.32f
-private const val PLAY_EDGE_TINTED = 0.7f
 private val PLAY_EDGE = 1.5.dp
 
 /**

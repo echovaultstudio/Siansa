@@ -21,7 +21,7 @@ import app.siansa.net.SourceKind
  */
 enum class ReplayGainMode(val label: String) { TRACK("Track"), ALBUM("Album"), OFF("Off"), SMART("Smart") }
 
-/** The phone's top bar, with the clock and battery (issue #681, Settings › Design lab › Colours › Status bar). */
+/** The phone's top bar, with the clock and battery (issue #681, Settings › Design lab › Status bar). */
 enum class TopBarStyle(val label: String, val hint: String) {
     CLEAR("See-through", "The app shows behind the phone's top bar."),
     BLACK("Black", "A black top bar, so nothing shows behind the clock and icons."),

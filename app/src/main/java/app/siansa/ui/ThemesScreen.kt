@@ -103,8 +103,8 @@ fun ThemesScreen(nav: NavController) {
             }
 
             // One scheme, in parts: the colour scheme
-            // sets them all; then the background, the boxes, the accent and the text can each be changed, and every
-            // page follows.
+            // sets them all; then the background, the boxes and the accent can each be changed here (the text in Text and
+            // icons), and every page follows.
             SettingsGroup("Colour scheme", tag = "colours") {
                 Hint("Sets every part below at once. Then change any part you like. Album, artist and now playing pages keep their colours from the cover.")
                 SwatchGrid(
@@ -115,7 +115,7 @@ fun ThemesScreen(nav: NavController) {
                     onPick = { if (it == ThemeColours.YOURS) picking = true else save(colours = it) },
                 )
                 if (partsChanged(settings)) {
-                    ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, the text and what's set now, as they came.") {
+                    ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, and the text's strength and What's set now (in Text and icons), as they came.") {
                         AppLog.i("Themes", "Theme parts: reset")
                         graph.settings.setThemeParts("MATCH", settings.startColours.boxLight, false, "NORMAL", "FROST")
                     }
@@ -163,52 +163,6 @@ fun ThemesScreen(nav: NavController) {
                     AppLog.i("Themes", "Accent colour: ${pick.label}")
                     graph.settings.setSelectionColour(pick.name)
                 })
-            }
-
-            SettingsGroup("Text") {
-                PickOne("Strength", choice.text, TextStrength.entries, "textStrength", { it.label }, hint = "How bright names and hints are.", optionTag = { it.name }) {
-                    AppLog.i("Themes", "Text: ${it.label}")
-                    graph.settings.setThemeParts(textStrength = it.name)
-                }
-                PickOne("What's set now", choice.values, ValueColour.entries, "valueColour", { it.label }, hint = "The colour of values at the right of a setting.", optionTag = { it.name }) {
-                    AppLog.i("Themes", "What's set now: ${it.label}")
-                    graph.settings.setThemeParts(valueColour = it.name)
-                }
-            }
-
-            // One colour for the icons that aren't on and don't mark something (issue #1729).
-            SettingsGroup("Icons") {
-                PickOne("Colour", choice.icons, IconShade.entries, "iconShade", { it.label }, hint = "Search, back, the three dots and other plain icons. Hearts stay red, stars gold, and icons that are on take the accent.", optionTag = { it.name }) {
-                    AppLog.i("Themes", "Icons: ${it.label}")
-                    graph.settings.setThemeParts(iconShade = it.name)
-                }
-            }
-
-            // What the app says about itself, in four kinds with a colour each (issue #1731). "Status colours", not
-            // "Notices": those are Home's chips, whose icons are coloured under Settings › Home (issue #1733).
-            SettingsGroup("Status colours", tag = "status-colours") {
-                Hint("For what Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too: Settings › Home.")
-                NoticeTone.entries.forEach { tone ->
-                    NoticeColourRow(tone, choice.notices.of(tone)) { pick ->
-                        AppLog.i("Themes", "Notice colour, ${tone.label}: ${pick.label}")
-                        graph.settings.setNoticeColours(choice.notices.with(tone, pick).format())
-                    }
-                }
-                if (choice.notices != NoticeColours()) {
-                    ActionRow("Back to their own colours", "Reset", "noticeColoursReset", hint = "Blue, green, orange and red.") {
-                        AppLog.i("Themes", "Notice colours: reset")
-                        graph.settings.setNoticeColours("")
-                    }
-                }
-            }
-            // The TV has no status bar and never plays animated covers, to save what it has (issue #860).
-            if (!app.siansa.BuildConfig.TV_APP) {
-                SettingsGroup("Screen", tag = "status-bar") {
-                    TopBarChoice(settings.topBar) {
-                        AppLog.i("Style", "Status bar: ${it.name.lowercase()}")
-                        graph.settings.setTopBar(it)
-                    }
-                }
             }
         }
     }

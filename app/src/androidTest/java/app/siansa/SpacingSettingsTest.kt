@@ -293,7 +293,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
-    /** Theme › Screen › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
+    /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {

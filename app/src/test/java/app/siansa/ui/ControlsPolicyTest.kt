@@ -92,7 +92,7 @@ class ControlsPolicyTest {
         "BeatsMixSettingsScreen.kt" to 1,
         "ConnectionsHub.kt" to 1,
         "CrossfadeScreen.kt" to 6,
-        "DesignLabScreen.kt" to 6,
+        "DesignLabScreen.kt" to 8,
         "DownloadsScreens.kt" to 2,
         "EqualiserScreen.kt" to 1,
         "MoodShaper.kt" to 2,
@@ -108,7 +108,7 @@ class ControlsPolicyTest {
         "SettingsKit.kt" to 1,
         "SettingsPages.kt" to 1,
         "StyleScreens.kt" to 3,
-        "ThemesScreen.kt" to 5,
+        "ThemesScreen.kt" to 2,
         "VibesScreens.kt" to 1,
     )
 

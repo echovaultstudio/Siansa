@@ -167,14 +167,14 @@ top of Home.
 
 ## Design lab
 
-Everything about how Siansa looks is in the Design lab, by where it shows. Each row opens its own page.
+Everything about how Siansa looks is in the Design lab, by what it changes. A row with much to set opens its own page;
+one with a single choice is set right there.
 
 | Section | Rows |
 |---|---|
-| **Whole app** | **Colours** (below) · **Glass and text** (below) |
-| **Now playing** | **Now playing**: the **Background** behind the player (**Glow**, the cover's colours as lights that drift, still when your phone's animations are off; **Blur**, the cover enlarged and soft, at first; **Gradient**, its colours mixed at the top, running down into black) with its **Intensity** (how bright and strong it is: at 100 it shines, and words are easiest to read up to 50), and the Play button's **Style** (**Solid**, filled with the accent, at first; **Glass**, a disc of glass with its mark in the accent; **Tinted**, glass washed with the accent) and its **Size** on cards |
-| **Pages** | **Home** opens Arrange Home, where the colour of its cards and how strong it is, and each row's look and pictures, are set · **Artist**: **Colour down the page** (on at first) lets the picture's colour run on under the buttons and the first rows |
-| **Advanced** | **Back to Siansa's look** puts the glass, the font and the Play button back; colours are kept. It shows once something is changed |
+| **Whole app** | **Colours** (below) · **Text and icons** (below) · **Shapes and surfaces** (below) · **Play button**: its **Style** (**Solid**, filled with the accent, at first; or **Glass**, a disc of glass with its mark in the accent) on now playing, album and artist pages and cards, and its **Size** on cards, tried on a card at the top of the page |
+| **Pages** | **Now playing**: the **Background** behind the player (**Glow**, the cover's colours as lights that drift, still when your phone's animations are off; **Blur**, the cover enlarged and soft, at first; **Gradient**, its colours mixed at the top, running down into black) with its **Intensity** (how bright and strong it is: at 100 it shines, and words are easiest to read up to 50) · **Home** opens Arrange Home, where the colour of its cards and how strong it is, and each row's look and pictures, are set · **Artist's colour down the page** (on at first) lets an artist's picture carry its colour on under the buttons and the first rows · **Page tops**: a soft colour at the top of Home, Your Library, Search, the Portal's Your Sound and Settings: **None** (at first), from the **Playing song**'s cover (the theme's colour when nothing plays), or always the **Theme colour** · **Status bar** (the clock and battery): **See-through** (the app shows behind it), **Black**, or **Hidden** for full screen. When it's hidden, swipe down from the top of the screen to see it for a moment; on phones with a camera hole at the top, pages stay just below it |
+| **Advanced** | **Back to Siansa's look** puts the font, shapes and surfaces, the Play button, now playing's background, the artist's colour and Page tops back; colours, text strength, icons and the status bar are kept. It shows once something is changed |
 
 ### Colours
 
@@ -183,13 +183,10 @@ each with one plain choice:
 
 | Part | Where you see it | What you choose |
 |---|---|---|
-| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and Text: they're as they came again. |
+| **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and under Text (in Text and icons): they're as they came again. |
 | **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens): on from the start on a phone where Siansa is new; a phone that had it before keeps what it had. |
 | **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** (where a new install starts) to **Bright**; a phone that had Siansa before starts at 20 %. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
-| **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
-| **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
-| **Status colours** | What Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too (Settings › Home) | A colour for each of four kinds: **Tip** (blue to start), **Done** (green), **Warning** (orange) and **Problem** (red). Nine colours to pick from, **Quiet** among them for a grey. **Back to their own colours** undoes it. |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
   now playing pages keep their colours from the cover.
@@ -206,22 +203,25 @@ each with one plain choice:
   silver, and so does one with a few small spots of different colours. The colour is light on a dark page and deep on a
   light one, so it stands out on both. Siansa finds it with Material Color Utilities, the tool behind Android's own dynamic
   colours.
-- **Status bar** (the clock and battery): **See-through** (the app shows behind it), **Black**, or **Hidden** for
-  full screen. When it's hidden, swipe down from the top of the screen to see it for a moment; on phones with a camera hole at the top, pages stay just below it.
 
-### Glass and text
 
-One card as Siansa draws them and the sliders that shape it. **On the card** picks what it's tried on:
-**This song** (what's playing; with nothing playing, the bright sample), or a **Bright**, **White** or **Dark** sample
-picture, the last two being the hardest covers to take a colour from. The sliders: **Corners** (from nearly square to
-round, 50 % at first; covers follow it too) and **Edge** (the thin line around a card, down to none; 45 % at first). How strong Home's cards are is set
-in [Arrange Home](home-and-mixes.md#arrange-home). **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the
-theme's own box colours) for every box, tile, pill and chip on every page. **Page tops**: a soft colour at the top of Home, Your Library, Search,
-the Portal's Your Sound and Settings: **None** (at first), from the **Playing song**'s cover (the theme's colour when nothing plays), or always the **Theme
-colour**. **Font** picks the letters of every page in the glass look: **Original** (the phone's own
-font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek
-in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. What's set is kept with this login's
-settings, so a backup brings it back.
+### Text and icons
+
+| Part | Where you see it | What you choose |
+|---|---|---|
+| **Font** | The letters of every page | **Original** (the phone's own font, at first), **Rubik**, **Nunito**, **Geologica**, **Manrope** or **Poppins**; letters a font doesn't have (Greek in Rubik and Nunito; Greek and Cyrillic in Poppins) show in the phone's own font. |
+| **Text** | Names and hints; what's set now at the right of a setting | **Strength**: Soft, Normal or Strong. **What's set now**: Frost (blue-grey), the accent, or grey. |
+| **Icons** | Search, back, the three dots and other plain icons | **Soft** (grey, to start with), **As text**, or **Accent**. Some icons keep a colour of their own whatever you pick: hearts are red, stars gold, the downloaded mark green, and anything that's on takes the accent. |
+| **Status colours** | What Siansa says about itself: a service's dot, a line that says something worked or went wrong. A notice on Home can wear one too (Settings › Home) | A colour for each of four kinds: **Tip** (blue to start), **Done** (green), **Warning** (orange) and **Problem** (red). Nine colours to pick from, **Quiet** among them for a grey. **Back to their own colours** undoes it. |
+
+### Shapes and surfaces
+
+One card as Siansa draws them, with what's playing on it (a sample picture when nothing plays), and what shapes it.
+**Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the theme's own box colours) for every
+box, tile, pill and chip on every page. **Corners** (from nearly square to round, 50 % at first; covers follow it too)
+and **Edge** (the thin line around a card, down to none; 45 % at first). How strong Home's cards are is set in
+[Arrange Home](home-and-mixes.md#arrange-home). What's set is kept with this login's settings, so a backup brings it
+back.
 
 ## Player
 

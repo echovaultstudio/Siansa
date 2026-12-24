@@ -38,7 +38,7 @@ internal object HeroWash {
     const val START_ABOVE = 114f
     /** …and is the page's own this far below it (dp): by the first song. */
     const val END_BELOW = 195f
-    /** Without the colour running down the page (Design lab › Artist), it's gone at the picture's foot. */
+    /** Without the colour running down the page (Design lab › Artist's colour down the page), it's gone at the picture's foot. */
     const val SHORT_START_ABOVE = 170f
 
     /** Where the picture starts to thin out and where nothing is left of it, above its foot (dp). */

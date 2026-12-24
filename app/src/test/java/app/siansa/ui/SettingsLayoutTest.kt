@@ -112,17 +112,24 @@ class SettingsLayoutTest {
         }
         // Home: the top of Home, the notices, the rows and the menu's order.
         assertEquals(listOf("Top of Home", "Kinds of notice", "Your own notices", "Rows", "Home menu", "Related"), groups("SettingsPages.kt", "fun HomeSettingsScreen(", "fun NoticeKinds("))
-        // Colours (the Design lab's page of them): light or dark, the colours, the icons and the status bar.
-        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent", "Text", "Icons", "Status colours", "Screen"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        // Colours (the Design lab's page of them): light or dark and the scheme's parts. Text, icons and the status colours
+        // have a page of their own there, and the status bar is on the lab's first page.
+        assertEquals(listOf("Light or dark", "Colour scheme", "Background", "Boxes", "Accent"), groups("ThemesScreen.kt", "fun ThemesScreen(", "private fun SwatchName("))
+        assertEquals(listOf("Text", "Icons", "Status colours"), groups("DesignLabScreen.kt", "fun LabTextScreen(", "fun LabShapesScreen("))
+        assertEquals(listOf("Surfaces", "Shape"), groups("DesignLabScreen.kt", "fun LabShapesScreen(", "fun LabPlayScreen("))
+        assertEquals(listOf("Play button"), groups("DesignLabScreen.kt", "fun LabPlayScreen(", "fun LabNowPlayingScreen("))
+        assertEquals(listOf("Background", "Related"), groups("DesignLabScreen.kt", "fun LabNowPlayingScreen(", "private fun LabPage("))
         // Player: the buttons, the play button, the DJ mix bar, About this song and the stars. The mini player is
         // all under Navigation since 6 Dec.
         assertEquals(listOf("Play button", "DJ mix bar", "About this song", "Star ratings", "Covers", "Related"), groups("StyleScreens.kt", "fun NowPlayingStyleScreen(", "fun StarRatingSettings("))
-        // The Design lab: the whole app, now playing, the pages, then Start again; each row opens a page.
-        assertEquals(listOf("Whole app", "Now playing", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "fun LabGlassScreen("))
-        val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("fun LabGlassScreen(")
-        for (route in listOf("settings/themes", "settings/design-lab/glass", "settings/design-lab/now-playing", "settings/home/arrange", "settings/design-lab/artist")) {
+        // The Design lab: the whole app, the pages, then Start again. A row with much to set opens a page; an artist's
+        // colour, the page tops and the status bar are one choice each, set on the lab's own page.
+        assertEquals(listOf("Whole app", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "private fun LabPreview("))
+        val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("private fun LabPreview(")
+        for (route in listOf("settings/themes", "settings/design-lab/text", "settings/design-lab/shapes", "settings/design-lab/play", "settings/design-lab/now-playing", "settings/home/arrange")) {
             assertTrue("The Design lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
         }
+        for (set in listOf("labArtistCarry", "labPageTop", "TopBarChoice(")) assertTrue("The Design lab doesn't set $set", lab.contains(set))
         assertEquals(listOf("Bar", "Tabs", "Mini player", "Taps and holds"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
