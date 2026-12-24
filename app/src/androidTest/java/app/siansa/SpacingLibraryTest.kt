@@ -188,6 +188,31 @@ class SpacingLibraryTest : SpacingCheck() {
         }
     }
 
+    /** A genre's dock (nothing for the right): + | Play | heart, Play in the middle and the two as far from it. */
+    @Test fun genreDockHasTheHeartRightOfPlay() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.PlayDock(
+                        onPlus = {},
+                        heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
+                        play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                    )
+                }
+            }
+        }
+        val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
+        val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
+        val play = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
+        val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
+        val middle = (play.left + play.right) / 2
+        assertEven("Play in the middle", middle, 180.dp, 1.dp)
+        assertTrue("+, Play, then the heart", plus.right <= play.left + 0.5.dp && play.right <= heart.left + 0.5.dp)
+        assertEven("+ and the heart as far from Play", middle - (plus.left + plus.right) / 2, (heart.left + heart.right) / 2 - middle, 1.dp)
+        assertEven("On Play's middle line", (heart.top + heart.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
+        assertEven("The bar ends as far from each", plus.left - dock.left, dock.right - heart.right, 5.dp)
+    }
+
     /** A page's head over the dock: its details centred on it, as Play is; New picks right of Play, in Similar's place. */
     @Test fun pageHeadIsCentredOnTheDock() {
         compose.setContent {

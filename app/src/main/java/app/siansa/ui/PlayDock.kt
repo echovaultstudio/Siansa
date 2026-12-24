@@ -45,14 +45,18 @@ internal val DOCK_SLOT = 44.dp
 /**
  * The places on each side of Play (style kit › Page buttons, docs/design-set.md): + always first on the left, then
  * the heart; the similar button then Shuffle on the right, Shuffle always last. A side with fewer buttons than the
- * other gets empty places next to Play, so Play stays in the middle and + and Shuffle stay at the ends.
+ * other gets empty places next to Play, so Play stays in the middle and + and Shuffle stay at the ends. A page with
+ * nothing for the right has its heart there ([DockSides.heartRight]).
  */
-internal data class DockSides(val left: Int, val emptyLeft: Int, val right: Int, val emptyRight: Int)
+internal data class DockSides(val left: Int, val emptyLeft: Int, val right: Int, val emptyRight: Int, val heartRight: Boolean = false)
 
 internal fun dockSides(heart: Boolean, similar: Boolean, shuffle: Boolean): DockSides {
-    val left = 1 + (if (heart) 1 else 0)
-    val right = (if (similar) 1 else 0) + (if (shuffle) 1 else 0)
-    return DockSides(left, (right - left).coerceAtLeast(0), right, (left - right).coerceAtLeast(0))
+    // Nothing for the right (a genre: no Shuffle, no similar button): the heart goes there, so + and the heart stand
+    // one on each side of Play, not both on the left with two empty places facing them.
+    val heartRight = heart && !similar && !shuffle
+    val left = 1 + (if (heart && !heartRight) 1 else 0)
+    val right = (if (similar) 1 else 0) + (if (shuffle) 1 else 0) + (if (heartRight) 1 else 0)
+    return DockSides(left, (right - left).coerceAtLeast(0), right, (left - right).coerceAtLeast(0), heartRight)
 }
 
 /**
@@ -113,10 +117,11 @@ internal fun PlayDock(
                     Icon(Icons.Rounded.AddCircleOutline, "More for this page", tint = ink, modifier = Modifier.size(IconSize.Big))
                 }
             }
-            if (heart != null) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
+            if (heart != null && !sides.heartRight) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
             repeat(sides.emptyLeft) { DockSlot {} }
             if (play != null) Box(Modifier.size(DOCK_BUMP).alpha(dim), contentAlignment = Alignment.Center) { play() }
             repeat(sides.emptyRight) { DockSlot {} }
+            if (heart != null && sides.heartRight) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
             if (similar != null) DockSlot { Box(Modifier.alpha(dim)) { similar() } }
             if (onShuffle != null) DockSlot {
                 IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.alpha(dim).testTag("shuffleAll")) {

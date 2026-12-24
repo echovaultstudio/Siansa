@@ -2032,6 +2032,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                     resume = app.siansa.ui.PlayResume(9, "10") to 24)
                                 app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
                                 app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, heart = heart)
+                                // A genre's: nothing for the right, so its heart stands there.
+                                app.siansa.ui.PlayDock(onPlus = {}, heart = heart, play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} })
                             }
                         }
                     }

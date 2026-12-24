@@ -27,6 +27,15 @@ class PlayDockTest {
         } } }
     }
 
+    @Test fun aPageWithNothingForTheRightHasItsHeartThere() {
+        // A genre: + | Play | heart, where + and the heart stood on the left with two empty places on the right.
+        assertEquals(DockSides(left = 1, emptyLeft = 0, right = 1, emptyRight = 0, heartRight = true), dockSides(heart = true, similar = false, shuffle = false))
+        // With anything on the right the heart stays beside Play on the left.
+        assertFalse(dockSides(heart = true, similar = false, shuffle = true).heartRight)
+        assertFalse(dockSides(heart = true, similar = true, shuffle = false).heartRight)
+        assertFalse(dockSides(heart = false, similar = false, shuffle = false).heartRight)
+    }
+
     @Test fun aMixIsDownloadedOnceEverySongIsChosen() {
         val ids = listOf("s1", "s2")
         val none = songsDownload(ids, emptySet(), emptySet())
