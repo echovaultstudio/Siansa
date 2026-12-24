@@ -507,7 +507,8 @@ class ShowcaseTest {
                     idle(900)
                     frame("navbar", 1400)
                 }.onFailure { println("Showcase: the bar's animation: ${it.message?.lineSequence()?.firstOrNull()}") }
-                compose.onRoot().performTouchInput { repeat(2) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.7f) } }
+                // Home is back at its top after the animation. No swipe down here: at the top that pulls Home down to
+                // load it again, and under the Floating bar's glass the emulator stopped answering there, twice.
                 idle(1200)
                 // Its settings, with the bar itself below them.
                 tab("Settings")
