@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 class GlassLookTest {
     @Test fun `what is saved reads back the same`() {
-        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.TINTED, font = GlassFont.GEOLOGICA)
+        val look = GlassLook(blur = 10, strength = 85, corner = 0, edge = 100, play = 40, playStyle = PlayStyle.GLASS, font = GlassFont.GEOLOGICA)
         assertEquals(look, GlassLook.parse(look.format()))
     }
 
@@ -40,6 +40,12 @@ class GlassLookTest {
 
     @Test fun `a style that doesn't exist is the solid Play`() {
         assertEquals(PlayStyle.SOLID, GlassLook.parse("10,20,30,40,50,9").playStyle)
+        // The tinted Play was the third: a look kept with it has the solid one, and the rest of it as it was.
+        assertEquals(GlassLook(10, 20, 30, 40, 50, PlayStyle.SOLID, GlassFont.NUNITO), GlassLook.parse("10,20,30,40,50,2,${GlassFont.NUNITO.ordinal}"))
+        assertEquals(listOf("SOLID", "GLASS"), PlayStyle.entries.map { it.name })
+        // A whole look as kept today, with the tinted Play in it: only Play changes.
+        val whole = GlassLook(10, 20, 30, 40, 50, PlayStyle.GLASS, GlassFont.NUNITO, PillStyle.SOLID, PageTop.THEME, artistCarry = false, PlayingBackground.GLOW, 80)
+        assertEquals(whole.copy(playStyle = PlayStyle.SOLID), GlassLook.parse(whole.format().split(',').mapIndexed { i, part -> if (i == 5) "2" else part }.joinToString(",")))
         assertEquals(PlayStyle.GLASS, GlassLook.parse("10,20,30,40,50,1").playStyle)
     }
 

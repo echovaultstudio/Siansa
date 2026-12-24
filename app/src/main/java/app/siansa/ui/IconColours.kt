@@ -16,7 +16,7 @@ import app.siansa.mix.Notice
  * Icon colours (issue #1729, step 2 of the design set #1726). Every icon belongs to a group, and the group sets its
  * colour (a star is gold, a done tick green, the AI sparkle Siansa's orange; icons that take a cover's colour keep it):
  *
- * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Design lab › Colours.
+ * - Normal icons (search, back, the three dots, a row's icon): the Icon colour, one setting under Settings › Design lab › Text and icons.
  *   These are the icons written with no colour of their own, drawn by [Icon] below.
  * - On, chosen or pressed: [Accent], said where the icon is written.
  * - Hearts [HeartRed], stars [StarGold], the downloaded mark [DoneGreen], the AI sparkle [SparkleOrange], remove
@@ -25,7 +25,7 @@ import app.siansa.mix.Notice
  *   whatever isn't in the page's own text colours.
  */
 
-/** The colour of normal icons, chosen under Settings › Design lab › Colours. */
+/** The colour of normal icons, chosen under Settings › Design lab › Text and icons. */
 enum class IconShade(val label: String) {
     SOFT("Soft"), TEXT("As text"), ACCENT("Accent");
 

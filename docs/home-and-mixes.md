@@ -243,7 +243,7 @@ tap the eyedropper beside it to choose from its colours. **Auto**
 (the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Problem colour
 (red), a newer Siansa the Tip colour, what's new in your library and the New icon the Done colour (green), fire orange,
 a bolt amber, a moon violet, a party pink, a compass teal, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
-colours. The colours themselves are the theme's (Settings › Design lab › Colours), so a notice follows when you change them there.
+colours. The colours themselves are the theme's (Settings › Design lab › Text and icons › Status colours), so a notice follows when you change them there.
 
 **Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
 songs or albums, then rules on their details to keep or leave out: a genre, an artist, an album, a record label, a
@@ -522,7 +522,7 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
 the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
 **heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
-between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Surfaces**
+between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Shapes and surfaces**
 says.
 
 The **+** opens one sheet with the same lines on every page, in the same order: **Pin to Home** (puts the page

@@ -132,14 +132,15 @@ enum class PlayingBackground(val label: String) {
     }
 }
 
-/** How Play is drawn on a card. */
+/**
+ * How Play is drawn on a card. Kept by its place in this list: a third, glass washed with the accent, was taken out, and
+ * a look kept with it has the solid Play.
+ */
 enum class PlayStyle(val label: String) {
     /** Filled with the accent, its mark dark. */
     SOLID("Solid"),
     /** A disc of glass, its mark and edge in the accent. */
     GLASS("Glass"),
-    /** Glass washed with the accent, its mark light. */
-    TINTED("Tinted"),
 }
 
 /**

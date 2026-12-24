@@ -129,7 +129,7 @@ the accent, the others softer, changing over with the finger. It's only for whol
 | Hearts | Red (on now playing, the cover's colour, as above) |
 | Stars | Gold |
 | The downloaded mark, a finished tick | The Done colour |
-| Notices and status | The four status colours of Settings › Design lab › Colours |
+| Notices and status | The four status colours of Settings › Design lab › Text and icons |
 | Siansa Beats' name | Its S in amber |
 | A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
 | The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
@@ -243,23 +243,23 @@ They keep setting the panes that have no picture: the boxes of the settings page
 5. **Dynamic colours are always on.** The switch in Settings › Design lab › Colours goes.
 
 6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design lab also offers Rubik,
-   Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass and Tinted Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
+   Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
    too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
    goes in.
 7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
 
 ## The Design lab
 
-Settings › Design lab holds every setting of the look, by where it shows: the whole app (Colours; Glass and text), Now
-playing, then a row for each page with a look of its own. Each row opens its page. Glass and text has a live preview
-and a few sliders, each held to a range in which text still reads and touch areas stay 48:
+Settings › Design lab holds every setting of the look, by what it changes: the whole app (Colours; Text and icons;
+Shapes and surfaces; Play button), then what belongs to one kind of page (Now playing, Home, an artist's colour, Page
+tops, the status bar). Shapes and surfaces and Play button have a live preview and a few sliders, each held to a range in which text still reads and touch areas stay 48:
 
 | Slider | Sets |
 |---|---|
 | Corner | Card and Piece together, from square to round |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |
-| Play style | Solid, Glass or Tinted (a choice, not a slider) |
+| Play style | Solid or Glass (a choice, not a slider) |
 
 **Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
 back.

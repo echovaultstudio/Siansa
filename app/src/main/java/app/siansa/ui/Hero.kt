@@ -87,7 +87,7 @@ fun HeroPage(
     val light = surface.luminance() > 0.5f
     // The picture's colour runs on down the page under it (the buttons, Popular's heading) and into the page's own by the
     // first song; it goes as the picture does, so the page is its own colour once the picture has scrolled away.
-    // Off in the Design lab (Pages › Artist), the page is its own colour from the picture's foot.
+    // Off in the Design lab (Pages › Artist's colour down the page), the page is its own colour from the picture's foot.
     val carries = LocalGlassLook.current.artistCarry
     val tone = remember(color, surface) { HeroWash.tone(color, surface) }
     val dp = density.density
