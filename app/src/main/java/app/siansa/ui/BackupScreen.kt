@@ -69,13 +69,9 @@ fun BackupScreen(nav: NavController) {
     var onBeats by remember { mutableStateOf<BeatsBackups>(BeatsBackups.Asking) }
     var newPassword by remember { mutableStateOf("") }
     var newPasswordAgain by remember { mutableStateOf("") }
-    // The backup wasn't opened by the password tried: asked for then, and not after a failure of another kind.
-    var restoreAsks by remember { mutableStateOf(false) }
     // While a restore works (issue #1744): what it's at, shown over the page until Siansa starts again.
     var restoring by remember { mutableStateOf<RestoreStep?>(null) }
     var restoreKept by remember { mutableStateOf<app.siansa.net.BeatsApi.KeptBackup?>(null) }
-    var restorePassword by remember { mutableStateOf("") }
-    var restoreError by remember { mutableStateOf<String?>(null) }
     // Battery optimisation on for Siansa (Android's default): read again each time the page is back on screen, so the
     // note goes once it's turned off in Android's settings.
     val shown by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -173,12 +169,7 @@ fun BackupScreen(nav: NavController) {
                             }
                         }
                         // What Siansa Beats has, this phone's and other devices': any of them restores here.
-                        KeptBackupRows(state.kept, backups.deviceId, enabled = !busy) { kept ->
-                            restorePassword = ""
-                            restoreError = null
-                            restoreAsks = false
-                            restoreKept = kept
-                        }
+                        KeptBackupRows(state.kept, backups.deviceId, enabled = !busy) { restoreKept = it }
                     }
                 }
             }
@@ -188,59 +179,13 @@ fun BackupScreen(nav: NavController) {
     restoring?.let { RestoringOverlay(it) }
 
     restoreKept?.let { kept ->
-        // One tap and a confirm on a phone that knows the backup password; where it doesn't, or the backup was locked
-        // with another one, the password is asked for here.
-        val known = remember(refresh) { backups.beatsPassword() }
-        val asks = known.isEmpty() || restoreAsks
-        AlertDialog(
-            onDismissRequest = { if (!busy) restoreKept = null },
-            title = { Text("Restore this backup?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    Text("${beatsBackupName(kept, backups.deviceId)}, ${beatsBackupLine(kept)}. Your current settings, vibes, mixes and history are replaced by the backup's, and its passwords and keys come back with it. Siansa then restarts.")
-                    if (asks) SecretField("Backup password", restorePassword) { restorePassword = it }
-                    restoreError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Small) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !busy && (!asks || restorePassword.isNotEmpty()), onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            restoring = RestoreStep.FETCHING
-                            val locked = graph.beats.backupFile(listener, kept.id)
-                            restoring = RestoreStep.OPENING
-                            val password = if (asks) restorePassword else known
-                            // Opened first and once (it takes about a second), so a wrong password is said in the
-                            // dialog and nothing is changed.
-                            val opened = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.siansa.data.BackupLock.unlock(locked, password) }
-                            restoreSteps({ restoring = it }) {
-                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { backups.restore(opened, withSecrets = true) }
-                            }
-                            if (!restartAfterRestore(context)) {
-                                restoring = null
-                                busy = false
-                                restoreKept = null
-                                snack.showSnackbar("Restored. Close Siansa and open it again to use it.")
-                            }
-                        } catch (e: BackupException) {
-                            busy = false
-                            restoring = null
-                            restoreError = e.message ?: "Couldn't restore the backup"
-                            if (e.message == app.siansa.data.BackupLock.WRONG_PASSWORD) restoreAsks = true
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            AppLog.w("Backup", "Restoring a backup from Siansa Beats failed: ${e.message}")
-                            busy = false
-                            restoring = null
-                            restoreError = "Couldn't restore the backup: ${e.message ?: "no details"}"
-                        }
-                    }
-                }) { Text("Restore") }
-            },
-            dismissButton = { TextButton(enabled = !busy, onClick = { restoreKept = null }) { Text("Cancel") } },
-        )
+        RestoreKeptDialog(
+            kept, backups, listener, known = remember(refresh) { backups.beatsPassword() },
+            what = "Your current settings, vibes, mixes and history are replaced by the backup's, and its passwords and keys come back with it.",
+        ) { say ->
+            restoreKept = null
+            if (say != null) scope.launch { snack.showSnackbar(say) }
+        }
     }
 
     restoreUri?.let { uri ->
@@ -302,6 +247,98 @@ internal fun BatteryNotice() {
     PageLink("Backups may not run on time", "Battery saving can stop them. How to let Siansa run", "beatsBackupBattery", leaves = true) {
         runCatching { uri.openUri(AboutLinks.DONT_KILL) }.onFailure { AppLog.w("Backup", "Couldn't open dontkillmyapp.com: ${it.message}") }
     }
+}
+
+/**
+ * Bringing one backup back from Siansa Beats: where it is ([step]; null before it starts and once it stops) and why it
+ * stopped ([problem]). [known] is the backup password this phone has, or empty; the rest is done from outside.
+ */
+internal class KeptRestore(
+    private val known: String, private val fetch: suspend () -> ByteArray, private val putBack: suspend (opened: String) -> Unit, private val restart: () -> Boolean,
+) {
+    var step by mutableStateOf<RestoreStep?>(null)
+        private set
+    var problem by mutableStateOf<String?>(null)
+        private set
+
+    /** The password has to be typed: this phone has none, or the one it has didn't open this backup. */
+    var asks by mutableStateOf(known.isEmpty())
+        private set
+
+    /**
+     * Fetches it, opens it with [typed] where it [asks], and puts it back; then Siansa starts again, or [onDone] is told
+     * that it couldn't by itself.
+     */
+    suspend fun run(typed: String, onDone: (say: String) -> Unit) {
+        if (step != null) return  // tapped twice
+        step = RestoreStep.FETCHING
+        problem = null
+        try {
+            val locked = fetch()
+            step = RestoreStep.OPENING
+            // Opened first and once (it takes about a second), so a wrong password is said in the dialog and nothing
+            // is changed.
+            val opened = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                app.siansa.data.BackupLock.unlock(locked, if (asks) typed else known)
+            }
+            restoreSteps({ step = it }) { putBack(opened) }
+            if (!restart()) onDone("Restored. Close Siansa and open it again to use it.")
+        } catch (e: BackupException) {
+            step = null
+            problem = e.message ?: "Couldn't restore the backup"
+            // Only then, not after a failure of another kind.
+            if (e.message == app.siansa.data.BackupLock.WRONG_PASSWORD) asks = true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Backup", "Restoring a backup from Siansa Beats failed: ${e.message}")
+            step = null
+            problem = "Couldn't restore the backup: ${e.message ?: "no details"}"
+        }
+    }
+}
+
+/**
+ * Restoring [kept], one of [listener]'s backups on Siansa Beats: a confirm that says [what] it does, then the steps over
+ * the page until Siansa starts again. One tap where this phone knows the backup password ([known]); where it doesn't, or
+ * the backup was locked with another one, it's asked for here. [onClose]: given up (null), or restored with something to
+ * say.
+ */
+@Composable
+internal fun RestoreKeptDialog(
+    kept: app.siansa.net.BeatsApi.KeptBackup, backups: Backups, listener: String, known: String, what: String, onClose: (say: String?) -> Unit,
+) {
+    val graph = LocalGraph.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val restore = remember(kept.id) {
+        KeptRestore(
+            known, fetch = { graph.beats.backupFile(listener, kept.id) },
+            putBack = { opened -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { backups.restore(opened, withSecrets = true) } },
+            restart = { restartAfterRestore(context) },
+        )
+    }
+    var password by remember(kept.id) { mutableStateOf("") }
+    val busy = restore.step != null
+    AlertDialog(
+        onDismissRequest = { if (!busy) onClose(null) },
+        title = { Text("Restore this backup?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                Text("${beatsBackupName(kept, backups.deviceId)}, ${beatsBackupLine(kept)}. $what Siansa then restarts.")
+                if (restore.asks) SecretField("Backup password", password) { password = it }
+                restore.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Small) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && (!restore.asks || password.isNotEmpty()),
+                onClick = { scope.launch { restore.run(password, onDone = onClose) } },
+            ) { Text("Restore") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = { onClose(null) }) { Text("Cancel") } },
+    )
+    restore.step?.let { RestoringOverlay(it) }
 }
 
 /** Where a restore is: shown with a turning ring, then a tick, before Siansa starts again (issue #1744). */
@@ -387,10 +424,13 @@ internal fun BackupPlanRows(plan: app.siansa.data.BackupPlan, change: (app.sians
     }
 }
 
-/** The backups Siansa Beats has, each with Restore: whose device, when and how big. */
+/** The backups Siansa Beats has, each with Restore: whose device, when and how big; [none] when there aren't any. */
 @Composable
-internal fun KeptBackupRows(kept: List<app.siansa.net.BeatsApi.KeptBackup>, thisDevice: String, enabled: Boolean, onRestore: (app.siansa.net.BeatsApi.KeptBackup) -> Unit) {
-    if (kept.isEmpty()) Hint("No backups on Siansa Beats yet.")
+internal fun KeptBackupRows(
+    kept: List<app.siansa.net.BeatsApi.KeptBackup>, thisDevice: String, enabled: Boolean, none: String = "No backups on Siansa Beats yet.",
+    onRestore: (app.siansa.net.BeatsApi.KeptBackup) -> Unit,
+) {
+    if (kept.isEmpty()) Hint(none)
     kept.forEach { one ->
         ActionRow(beatsBackupName(one, thisDevice), "Restore", "beatsRestore-${one.id}", hint = beatsBackupLine(one), enabled = enabled) { onRestore(one) }
     }
@@ -401,7 +441,8 @@ internal sealed interface BeatsBackups {
     data object Asking : BeatsBackups
     data object NotSetUp : BeatsBackups
     data object TooOld : BeatsBackups
-    data class Failed(val why: String) : BeatsBackups
+    /** It said no, or nothing: [why]. [wantsKey]: only for want of its key or password. */
+    data class Failed(val why: String, val wantsKey: Boolean = false) : BeatsBackups
     data class Ready(val kept: List<app.siansa.net.BeatsApi.KeptBackup>) : BeatsBackups
 }
 
@@ -413,7 +454,7 @@ internal suspend fun beatsBackups(beats: app.siansa.net.BeatsApi, url: String, l
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
-        BeatsBackups.Failed(e.message ?: "no details")
+        BeatsBackups.Failed(e.message ?: "no details", wantsKey = (e as? app.siansa.net.ApiException)?.code in setOf(401, 403))
     }
 }
 

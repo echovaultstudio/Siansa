@@ -37,7 +37,6 @@ import app.siansa.ui.ArrangeList
 import app.siansa.ui.EqPresetRow
 import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
-import app.siansa.ui.SourceRow
 import app.siansa.ui.Space
 import app.siansa.ui.endBehindBars
 import org.junit.Assert.assertEquals
@@ -559,20 +558,23 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("The card's margins", label.top - card.top, card.bottom - lastfm.bottom, Space.Tight)
     }
 
-    /** First run (issue #113): every source in the picker is one row height, the text centred against its icon. */
+    /** First run (issue #113): every row of its first page is one height, the servers' and the backup's, the text centred against its icon. */
     @Test fun sourceRowsAreOneHeight() {
-        compose.setContent { MusicSourceRows() }
-        val rows = SourceKind.entries.map { compose.onNodeWithTag("source-${it.name}").getBoundsInRoot() }
-        rows.forEach { assertEven("Source rows", rows[0].bottom - rows[0].top, it.bottom - it.top, 1.dp) }
-        val gaps = rows.zipWithNext { a, b -> b.top - a.bottom }
+        compose.setContent { SiansaTheme { app.siansa.ui.SetupRows({}, onRestore = {}) } }
+        val servers = SourceKind.entries.map { "source-${it.name}" }
+        val all = servers + "source-beatsBackup"
+        val rows = all.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        rows.forEach { assertEven("Setup rows", rows[0].bottom - rows[0].top, it.bottom - it.top, 1.dp) }
+        val gaps = rows.take(servers.size).zipWithNext { a, b -> b.top - a.bottom }
         gaps.forEach { assertEven("Gap between source rows", gaps[0], it, 1.dp) }
-        // The name is centred on the logo, and its "i" beside it on the same line.
-        for (kind in SourceKind.entries) {
-            val icon = compose.onNodeWithTag("source-${kind.name}-icon", useUnmergedTree = true).getBoundsInRoot()
-            val words = compose.onNodeWithTag("source-${kind.name}-words", useUnmergedTree = true).getBoundsInRoot()
-            val info = compose.onNodeWithTag("source-${kind.name}-info", useUnmergedTree = true).getBoundsInRoot()
-            assertEven("${kind.name}: name centred on the logo", (words.top + words.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
-            assertEven("${kind.name}: its i centred on the logo", (info.top + info.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
+        // The logos are in one line down the page, the name centred on each, and its "i" beside it on the same line.
+        val icons = all.map { compose.onNodeWithTag("$it-icon", useUnmergedTree = true).getBoundsInRoot() }
+        all.zip(icons).forEach { (tag, icon) ->
+            val words = compose.onNodeWithTag("$tag-words", useUnmergedTree = true).getBoundsInRoot()
+            val info = compose.onNodeWithTag("$tag-info", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("$tag: its logo under the others", icons[0].left, icon.left, 1.dp)
+            assertEven("$tag: name centred on the logo", (words.top + words.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
+            assertEven("$tag: its i centred on the logo", (info.top + info.bottom) / 2, (icon.top + icon.bottom) / 2, 1.dp)
         }
     }
 
@@ -645,11 +647,6 @@ class SpacingSettingsTest : SpacingCheck() {
         cards.forEach { assertEven("Card height", cards[0].bottom - cards[0].top, it.bottom - it.top, 1.dp) }
         assertEven("Gap between cards", cards[1].top - cards[0].bottom, cards[2].top - cards[1].bottom, 1.dp)
         assertEven("Card margins", cards[0].left - screen.left, screen.right - cards[0].right, 1.dp)
-    }
-
-    @androidx.compose.runtime.Composable
-    private fun MusicSourceRows() {
-        SiansaTheme { Column { SourceKind.entries.forEach { SourceRow(it) { } } } }
     }
 
     /** How mixing works (issue #916): the open-in-browser icon sits centred beside the heading and hint. */

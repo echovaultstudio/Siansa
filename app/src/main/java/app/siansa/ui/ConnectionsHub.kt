@@ -736,12 +736,18 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     Hint("Siansa's own server: it measures your music, keeps your listening and makes mixes from it. Below, choose what the app asks it for.")
+    BeatsLogin(graph, draft, onChange)
+    TestRow(result) { test(graph, draft, scope, { result = it }, "Siansa Beats") { s -> testBeats(graph, s) } }
+}
+
+/** Siansa Beats' address, and its key: typed, or got by adding the phone on its page ([onAdded] then, once). */
+@Composable
+internal fun BeatsLogin(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit, onAdded: (AppSettings) -> Unit = {}) {
     Field("Server address", draft.beatsUrl, "192.168.1.10:8090") { onChange(draft.copy(beatsUrl = it)) }
     SecretField("API key or password", draft.beatsKey) { onChange(draft.copy(beatsKey = it)) }
     Hint("Only if Siansa Beats asks for one (BEATS_API_KEY or BEATS_PASSWORD).")
     // Or no key typed at all: the phone added from Siansa Beats' own page, as the TV is from its code (issue #1701).
-    if (!app.siansa.BuildConfig.TV_APP) AddPhoneToBeats(graph, draft, onChange)
-    TestRow(result) { test(graph, draft, scope, { result = it }, "Siansa Beats") { s -> testBeats(graph, s) } }
+    if (!app.siansa.BuildConfig.TV_APP) AddPhoneToBeats(graph, draft, onChange, onAdded)
 }
 
 /**
@@ -751,7 +757,7 @@ internal fun BeatsFields(graph: AppGraph, draft: AppSettings, onChange: (AppSett
  * (issue #1737): it used to wait for a Save.
  */
 @Composable
-private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit) {
+private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppSettings) -> Unit, onAdded: (AppSettings) -> Unit) {
     val saved by graph.settings.state.collectAsStateWithLifecycle()
     val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
@@ -759,7 +765,11 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
     // The key that came, in the box too, once.
     LaunchedEffect(join) {
         if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
-        app.siansa.pairing.BeatsJoin.takeKey()?.let { key -> if (draft.beatsKey != key) onChange(draft.copy(beatsKey = key)) }
+        app.siansa.pairing.BeatsJoin.takeKey()?.let { key ->
+            val added = draft.copy(beatsKey = key)
+            if (draft.beatsKey != key) onChange(added)
+            onAdded(added)
+        }
     }
     // The number shown is for the address kept when it was made: a box changed since makes a new one, so Open never
     // takes the browser to another Siansa Beats' page.

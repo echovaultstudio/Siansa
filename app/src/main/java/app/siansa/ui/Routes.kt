@@ -45,8 +45,10 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
         if (source == null && LocalGraph.current.settings.current.navidromeReady) ConnectionsHub(nav)
         else ConnectionsScreen(nav, source, it.arguments?.getString("extras") != "false")
     }
-    page("welcome") { SourcePickerScreen(nav) }
+    page(SETUP) { SourcePickerScreen(nav) }
     page("welcome/extras/{source}") { SmartExtrasScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page(RESTORE_CONNECT) { RestoreConnectScreen(nav) }
+    page(RESTORE_PICK) { RestorePickScreen(nav) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }
     // One page per service: its card alone; "server" stays the servers page.
     page("settings/connections/{open}") {

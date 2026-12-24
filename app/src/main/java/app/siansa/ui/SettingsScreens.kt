@@ -109,7 +109,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             firstRun && ready -> {
                 // First setup: start the library sync and show its progress, with Home underneath.
                 graph.sync.start()
-                nav.navigate("sync") { popUpTo("home") }
+                nav.homeAfterSetup()
             }
             !firstRun -> nav.popBackStack()
         }

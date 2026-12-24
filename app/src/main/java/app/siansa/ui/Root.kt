@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
@@ -106,12 +107,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import app.siansa.playback.PlayerState
 
 /** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Design lab › Navigation (issue #346). */
@@ -215,8 +218,13 @@ val LocalPlayerSheet = staticCompositionLocalOf { PlayerSheet() }
 /** The book player's sheet (issue #542), opened from the book mini player and the book pages. */
 val LocalBookSheet = staticCompositionLocalOf { PlayerSheet() }
 
+/**
+ * The phone's frame: every page, the players over them and the bar below. Until there's a server to play from
+ * ([app.siansa.data.AppSettings.hasServer]) only the setup's pages show, with no bar, no Home behind them and nothing
+ * else to open. [restored]: started again after a restore.
+ */
 @Composable
-fun SiansaRoot() {
+fun SiansaRoot(restored: Boolean = false) {
     val graph = LocalGraph.current
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
@@ -242,9 +250,17 @@ fun SiansaRoot() {
         }
         if (route != null && route in allTabRoutes) currentTab = route
     }
+    // A new setup starts by picking where the music is (issue #113), as the first page: nothing is behind it, so Back
+    // leaves the app, and Home isn't seen for a moment before it.
+    val settingUp = !appSettings.hasServer
+    val firstPage = rememberSaveable { if (settingUp) SETUP else "home" }
+    KeepToSetup(nav, settingUp)
     LaunchedEffect(Unit) {
-        // A new setup starts by picking where the music is (issue #113).
-        if (!graph.settings.current.navidromeReady) nav.navigate("welcome")
+        // Back from a backup with no library here yet (a new phone): its first sync shows, as after a first setup.
+        if (!restored || settingUp) return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()
+        graph.library.loaded.first { it }
+        if (!graph.library.isSynced) nav.navigate("sync")
     }
     LaunchedEffect(sheet.isOpen) {
         val screen = if (sheet.isOpen) "player" else route
@@ -314,7 +330,10 @@ fun SiansaRoot() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snack) },
             bottomBar = {
-                if (floating) {
+                if (settingUp) {
+                    // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
+                    Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+                } else if (floating) {
                     val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()
                     val active by graph.activePlayer.state.collectAsStateWithLifecycle()
                     val previewing = rememberLastPreview()
@@ -412,7 +431,7 @@ fun SiansaRoot() {
           CompositionLocalProvider(LocalBottomBarPadding provides bottomPadding) {
             NavHost(
                 navController = nav,
-                startDestination = "home",
+                startDestination = firstPage,
                 // The page runs on under the bottom bar; scrolling pages pad their end with
                 // LocalBottomBarPadding so nothing is stuck behind it.
                 modifier = Modifier.consumeWindowInsets(padding).nestedScroll(foldOnScroll).then(
@@ -498,6 +517,31 @@ private fun Modifier.sheetDragUp(sheet: PlayerSheet): Modifier = pointerInput(sh
         tracker.addPosition(change.uptimeMillis, change.position)
         sheet.dragBy(dy)
     }
+}
+
+/** The setup's first page ([SourcePickerScreen]). */
+internal const val SETUP = "welcome"
+
+/** Opens [route] as the only page: Back leaves the app from it. */
+internal fun NavController.startAt(route: String) = navigate(route) { popUpTo(graph.id) { inclusive = true } }
+
+/**
+ * Only the setup's pages while [settingUp], and Home at the bottom once it's over, also when that changes while the app
+ * is open: the last server cleared, or one set some other way than the setup's Save.
+ */
+@Composable
+internal fun KeepToSetup(nav: NavController, settingUp: Boolean) {
+    LaunchedEffect(settingUp) {
+        nav.currentBackStackEntryFlow.first()  // the first page is open
+        val home = runCatching { nav.getBackStackEntry("home") }.isSuccess
+        if (settingUp == home) nav.startAt(if (settingUp) SETUP else "home")
+    }
+}
+
+/** A first server is set: Home, with the library's first sync over it. Nothing of the setup is left to go back to. */
+internal fun NavController.homeAfterSetup() {
+    startAt("home")
+    navigate("sync")
 }
 
 /** Opens another tab where it was left, keeping each tab's own history. */

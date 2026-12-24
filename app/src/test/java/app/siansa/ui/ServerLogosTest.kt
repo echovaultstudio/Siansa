@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import app.siansa.net.SourceKind
@@ -23,6 +24,18 @@ class ServerLogosTest {
                 assertTrue("$kind draws something", drawn.isNotEmpty() && drawn.all { it.pathData.size > 2 })
             }
         }
+    }
+
+    /** Siansa Beats' S is as big as the servers' logos, in the middle of the same square. */
+    @Test fun siansaBeatsSStandsInTheMiddle() {
+        assertEquals(24f to 24f, BeatsS.viewportWidth to BeatsS.viewportHeight)
+        val nodes = paths(BeatsS.root).single().pathData
+        // Where its lines end: the S's own edges are among them.
+        val xs = nodes.mapNotNull { (it as? PathNode.MoveTo)?.x ?: (it as? PathNode.LineTo)?.x ?: (it as? PathNode.HorizontalTo)?.x ?: (it as? PathNode.CurveTo)?.x3 }
+        val ys = nodes.mapNotNull { (it as? PathNode.MoveTo)?.y ?: (it as? PathNode.LineTo)?.y ?: (it as? PathNode.CurveTo)?.y3 }
+        assertEquals(12f, (xs.min() + xs.max()) / 2, 0.1f)
+        assertEquals(12f, (ys.min() + ys.max()) / 2, 0.1f)
+        assertTrue("as tall as a logo: ${ys.max() - ys.min()}", ys.max() - ys.min() in 18f..22f)
     }
 
     @Test fun theSubmarineIsYellowOnBothPages() {
