@@ -31,7 +31,9 @@ import app.siansa.data.AppSettings
 import app.siansa.data.Backups
 import app.siansa.log.AppLog
 import app.siansa.net.BeatsApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The two pages behind the setup's "Siansa Beats backup": where Siansa Beats is, then which of its backups. */
 internal const val RESTORE_CONNECT = "welcome/restore"
@@ -55,9 +57,12 @@ fun RestoreConnectScreen(nav: NavController) {
         asking = true
         problem = null
         scope.launch {
-            problem = keepBeatsForRestore(graph, typed)
-            asking = false
-            if (problem == null) nav.navigate(RESTORE_PICK)
+            val wrong = keepBeatsForRestore(graph, typed)
+            withContext(Dispatchers.Main) {
+                problem = wrong
+                asking = false
+                if (wrong == null) nav.navigate(RESTORE_PICK)
+            }
         }
     }
 

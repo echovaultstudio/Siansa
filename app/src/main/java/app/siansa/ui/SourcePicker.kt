@@ -95,13 +95,13 @@ private fun SetupWords(text: String) {
 @Composable
 internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
     val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
-    SetupRow("source-${kind.name}", AnnotatedString(kind.label), colour, colour, kind.detail, onPick) { ServerLogo(kind, it) }
+    SetupRow("source-${kind.name}", AnnotatedString(kind.label), colour, colour, kind.detail, onPick) { ServerLogo(kind, Modifier.size(IconSize.Normal)) }
 }
 
-/** The way back from a backup on Siansa Beats, its name with the S in amber as everywhere, and that S as its logo. */
+/** The way back from a backup on Siansa Beats: its own round icon as the logo, its name with the S in amber as everywhere. */
 @Composable
 internal fun BeatsBackupRow(onPick: () -> Unit) {
-    SetupRow("source-beatsBackup", beatsNamed("Siansa Beats backup"), MaterialTheme.colorScheme.onSurface, beatsAmber(), BEATS_RESTORE_INFO, onPick) { BeatsLogo(it) }
+    SetupRow("source-beatsBackup", beatsNamed("Siansa Beats backup"), MaterialTheme.colorScheme.onSurface, beatsAmber(), BEATS_RESTORE_INFO, onPick) { BeatsLogo(Modifier.fillMaxSize()) }
 }
 
 /** What a restore at setup needs and brings, behind its row's "i". */
@@ -109,17 +109,17 @@ internal const val BEATS_RESTORE_INFO =
     "If Siansa backed up to Siansa Beats on this phone or another, everything can come back from there: your servers and logins, " +
         "settings, vibes, mixes and play history.\n\nYou need Siansa Beats' address and your backup password."
 
-/** A row of the setup's first page: a [logo] on a soft circle of [circle], [name], and [about] it behind an "i". */
+/** A row of the setup's first page: a [logo] in a soft circle of [circle] (or filling it), [name], and [about] it behind an "i". */
 @Composable
 private fun SetupRow(
-    tag: String, name: AnnotatedString, colour: Color, circle: Color, about: String, onPick: () -> Unit, logo: @Composable (Modifier) -> Unit,
+    tag: String, name: AnnotatedString, colour: Color, circle: Color, about: String, onPick: () -> Unit, logo: @Composable () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onPick).padding(horizontal = Space.Page, vertical = Space.Medium).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(circle.copy(alpha = 0.18f)).testTag("$tag-icon"), contentAlignment = Alignment.Center) {
-            logo(Modifier.size(IconSize.Normal))
+            logo()
         }
         // Just the name beside the logo, centred on it.
         Text(

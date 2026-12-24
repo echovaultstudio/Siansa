@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import app.siansa.net.SourceKind
@@ -26,16 +25,12 @@ class ServerLogosTest {
         }
     }
 
-    /** Siansa Beats' S is as big as the servers' logos, in the middle of the same square. */
-    @Test fun siansaBeatsSStandsInTheMiddle() {
-        assertEquals(24f to 24f, BeatsS.viewportWidth to BeatsS.viewportHeight)
-        val nodes = paths(BeatsS.root).single().pathData
-        // Where its lines end: the S's own edges are among them.
-        val xs = nodes.mapNotNull { (it as? PathNode.MoveTo)?.x ?: (it as? PathNode.LineTo)?.x ?: (it as? PathNode.HorizontalTo)?.x ?: (it as? PathNode.CurveTo)?.x3 }
-        val ys = nodes.mapNotNull { (it as? PathNode.MoveTo)?.y ?: (it as? PathNode.LineTo)?.y ?: (it as? PathNode.CurveTo)?.y3 }
-        assertEquals(12f, (xs.min() + xs.max()) / 2, 0.1f)
-        assertEquals(12f, (ys.min() + ys.max()) / 2, 0.1f)
-        assertTrue("as tall as a logo: ${ys.max() - ys.min()}", ys.max() - ys.min() in 18f..22f)
+    /** Siansa Beats' logo is its own icon: the black disc, the half circles and its name, the S in amber. */
+    @Test fun siansaBeatsHasItsOwnIcon() {
+        val xml = listOf("src/main/res/drawable/beats_icon.xml", "app/src/main/res/drawable/beats_icon.xml").map { java.io.File(it) }.first { it.isFile }.readText()
+        assertTrue("a disc as wide as the picture", "M0,256a256,256 0 1,0 512,0" in xml)
+        assertEquals("four half circles, and the eleven letters of its name", 16, Regex("<path ").findAll(xml).count())
+        assertTrue("the S in amber", "#FFFFC56E" in xml)
     }
 
     @Test fun theSubmarineIsYellowOnBothPages() {

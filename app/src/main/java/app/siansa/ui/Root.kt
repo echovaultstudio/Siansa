@@ -114,7 +114,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import app.siansa.playback.PlayerState
 
 /** A bottom-bar tab's look; which tabs show, and in what order, is set in Settings › Design lab › Navigation (issue #346). */
@@ -260,7 +262,7 @@ fun SiansaRoot(restored: Boolean = false) {
         if (!restored || settingUp) return@LaunchedEffect
         nav.currentBackStackEntryFlow.first()
         graph.library.loaded.first { it }
-        if (!graph.library.isSynced) nav.navigate("sync")
+        if (!graph.library.isSynced) withContext(Dispatchers.Main) { nav.navigate("sync") }
     }
     LaunchedEffect(sheet.isOpen) {
         val screen = if (sheet.isOpen) "player" else route
