@@ -121,7 +121,7 @@ colour.
 
 Every card's **Play** is the same round button, in the style and at the size the Design lab's Play button has: a Hero's,
 a Wide card's, Your listening's, and on the Portal one of your sides' and Where you're heading's. Only a line inside a
-list (a List card's, the lines under a Hero) has a plain ▶, so a row of them doesn't crowd the card.
+list (a List card's, the lines under a Hero) has a plain ▶, so a row of them doesn't crowd the card, and a slim tile a smaller Play that fits it.
 
 A row with **one thing** in it (a card with one mix, one album) is a hero in most types: a single tile or a carousel of one
 isn't shown. A list and a slim card stay as they are, and Spotlight and Wide show one card as wide as the page.
