@@ -45,10 +45,12 @@ class BeatsApi(
         // Never asked without their server where Siansa Beats has several: it answered from its default one, and a
         // shown user's mixes were made of the user in use's songs, then kept on the phone until the next ask.
         val pick = pick(login)
+        val who = login.navidromeUser.ifBlank { "this login" }
         if (pick.id == null && !pick.single) {
-            val who = login.navidromeUser.ifBlank { "this login" }
             throw ApiException(if (pick.answered) "Siansa Beats doesn't read $who's server" else "Siansa Beats didn't say which of its servers is $who's")
         }
+        // Several servers and none with this login: the nearest one (the default) is someone else's.
+        if (pick.id != null && !pick.theirs) throw ApiException("None of Siansa Beats' servers has $who's login")
         return send(request(forLogin(pathAndQuery, login)).get().build())
     }
 
@@ -125,9 +127,10 @@ class BeatsApi(
     /**
      * The server chosen for one login (null: none to name), when it was looked for, and whether this Siansa Beats
      * takes its own server's name for similar albums and artists too ([SIMILAR_OWN]). [answered]: Siansa Beats said
-     * which servers it has (false when it couldn't be asked); [single]: it has one and names none (before 0.23).
+     * which servers it has (false when it couldn't be asked); [single]: it has one and names none (before 0.23);
+     * [theirs]: [id] is surely this login's ([isTheirs]), not only the nearest of several.
      */
-    private data class Chosen(val id: String?, val at: Long, val similar: Boolean, val answered: Boolean = true, val single: Boolean = false)
+    private data class Chosen(val id: String?, val at: Long, val similar: Boolean, val answered: Boolean = true, val single: Boolean = false, val theirs: Boolean = true)
 
     /** By login ([key]): the user in use and each user shown beside them. */
     private val chosen = java.util.concurrent.ConcurrentHashMap<String, Chosen>()
@@ -150,7 +153,8 @@ class BeatsApi(
             else if (caps.servers.isEmpty()) "Siansa Beats ${caps.version} has one server: asked without naming it"
             else "Siansa Beats doesn't read this ${s.sourceKind.label} server: asked for its default one")
         }
-        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty()).also { chosen[key(s)] = it }
+        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty(),
+            theirs = isTheirs(caps.servers, s.sourceKind, s.navidromeUser)).also { chosen[key(s)] = it }
     }
 
     /**
@@ -396,6 +400,16 @@ class BeatsApi(
                 (if (user.isNotBlank() && s.user.equals(user.trim(), ignoreCase = true)) 4 else 0) +
                     (if (place(url).length > 1 && place(s.url) == place(url)) 2 else 0) + (if (s.default) 1 else 0)
             }?.id
+        }
+
+        /**
+         * Whether the server [serverFor] picks for [user] is surely theirs: its login is theirs, or it's the only one
+         * of that kind (one login of Siansa Beats' for a whole server, whoever plays from it), or the login has no
+         * name to go by (an API key alone). With several and none of their name, the pick is the default: another's.
+         */
+        fun isTheirs(servers: List<MusicServer>, kind: SourceKind, user: String): Boolean {
+            val mine = servers.filter { it.kind == kindName(kind) }
+            return mine.size <= 1 || user.isBlank() || mine.any { it.user.equals(user.trim(), ignoreCase = true) }
         }
 
         /** [path] naming the server [id]. */

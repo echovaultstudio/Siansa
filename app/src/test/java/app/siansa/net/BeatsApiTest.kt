@@ -279,6 +279,14 @@ class BeatsApiTest {
             answer = caps(main.replace("\"$kind\"", "\"other\""))
             assertEquals("$server", "Siansa Beats doesn't read kids's server", asked().exceptionOrNull()?.message)
             assertEquals("$server", listOf("/api/v1/capabilities"), seen)
+            // Several servers and none with their login: the default one is someone else's, so nothing is asked.
+            answer = caps("$main," + second.replace("\"Kids\"", "\"Ada\""))
+            assertEquals("$server", "None of Siansa Beats' servers has kids's login", asked().exceptionOrNull()?.message)
+            assertEquals("$server", listOf("/api/v1/capabilities"), seen)
+            // One server for everyone who plays from it (one login of Siansa Beats' own): theirs too.
+            answer = caps(main)
+            assertTrue("$server: one server", asked().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", "$mixes&server=main"), seen)
             // One that names no servers has a single one: asked as it is.
             answer = caps("")
             assertTrue("$server: a single server", asked().isSuccess)
