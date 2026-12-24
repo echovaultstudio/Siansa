@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,9 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -41,8 +36,8 @@ import app.siansa.log.AppLog
 import app.siansa.net.SourceKind
 
 /**
- * The first screen of a new setup (issue #113): where your music is. Only sources Siansa can already use can be
- * picked; the rest say "Coming soon". Next come the smart extras, then the connection details.
+ * The first screen of a new setup (issue #113): which kind of music server your music is on. Next come the smart
+ * extras, then the connection details.
  */
 @Composable
 fun SourcePickerScreen(nav: NavController) {
@@ -66,14 +61,13 @@ fun SourcePickerScreen(nav: NavController) {
     }
 }
 
-/** One source in the picker: its logo and name, what it covers behind an "i", dimmed and not tappable until it's ready. */
+/** One source in the picker: its logo and name, with what it covers behind an "i". */
 @Composable
 internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = kind.ready, onClick = onPick)
-            .alpha(if (kind.ready) 1f else 0.45f)
+            .clickable(onClick = onPick)
             .padding(horizontal = Space.Page, vertical = Space.Medium)
             .testTag("source-${kind.name}"),
         verticalAlignment = Alignment.CenterVertically,
@@ -81,39 +75,20 @@ internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
         // Each kind of server in its own colour (issue #1678): its name, and its icon on a soft circle of it.
         val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(colour?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.primaryContainer)
-                .testTag("source-${kind.name}-icon"),
+            Modifier.size(44.dp).clip(CircleShape).background(colour.copy(alpha = 0.18f)).testTag("source-${kind.name}-icon"),
             contentAlignment = Alignment.Center,
         ) {
-            // The server's own logo (ServerLogos.kt); files on this phone keep their plain icon.
-            if (hasServerLogo(kind)) {
-                ServerLogo(kind, Modifier.size(IconSize.Normal))
-            } else {
-                Icon(sourceIcon(kind), null, tint = colour ?: MaterialTheme.colorScheme.onPrimaryContainer)
-            }
+            ServerLogo(kind, Modifier.size(IconSize.Normal))  // the server's own logo (ServerLogos.kt)
         }
         // Just the name beside the logo, centred on it; what the server covers is behind the "i" at the end.
         Text(
             kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold,
-            color = colour ?: androidx.compose.ui.graphics.Color.Unspecified,
+            color = colour,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = Space.Medium).testTag("source-${kind.name}-words"),
         )
-        if (kind.ready) {
-            InfoButton(kind.label, kind.detail, "source-${kind.name}-info")
-        } else {
-            // Nothing more to tell yet: its "Coming soon" stands where the "i" would, as tall as one.
-            Box(Modifier.height(IconSize.TapArea).testTag("source-${kind.name}-info"), contentAlignment = Alignment.Center) {
-                Text(kind.detail, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        InfoButton(kind.label, kind.detail, "source-${kind.name}-info")
     }
-}
-
-/** The plain icon for a source with no logo of its own (files on this phone); servers show their logos instead. */
-internal fun sourceIcon(kind: SourceKind): ImageVector = when (kind) {
-    SourceKind.LOCAL -> Icons.Rounded.PhoneAndroid
-    else -> Icons.Rounded.Dns
 }
 
 internal fun extrasRoute(kind: SourceKind) = "welcome/extras/${kind.name}"

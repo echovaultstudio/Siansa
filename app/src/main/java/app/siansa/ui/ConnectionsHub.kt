@@ -396,7 +396,7 @@ internal fun FoldCard(
                     .testTag("$tag-header"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (logo != null && hasServerLogo(logo)) {
+                if (logo != null) {
                     ServerLogo(logo, Modifier.size(IconSize.Normal).testTag("$tag-logo"))
                 } else {
                     Icon(icon, null, tint = if (accent) Accent else MaterialTheme.colorScheme.onSurfaceVariant)

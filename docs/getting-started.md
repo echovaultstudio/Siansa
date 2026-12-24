@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Phone** | Android 8.0 or newer. |
-| **Music server** | Navidrome (or another OpenSubsonic server: Gonic, Airsonic, Ampache…), Jellyfin (10.9 or later) or Emby, that your phone can reach. At home on Wi-Fi is fine. Away from home, use a VPN such as WireGuard or Tailscale, or your own secure address. Files on the phone are listed as "coming soon". |
+| **Music server** | Navidrome (or another OpenSubsonic server: Gonic, Airsonic, Ampache…), Jellyfin (10.9 or later) or Emby, that your phone can reach. At home on Wi-Fi is fine. Away from home, use a VPN such as WireGuard or Tailscale, or your own secure address. |
 | **Siansa Beats** (recommended) | [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), a service of its own next to your music server. It powers the mixes, radios, search by sound, loudness levelling, smart crossfades, DJ blends that keep to the beat, genres by sound, similar albums and artists, and your listening history. One Docker container: start it, add your music server on its page, then connect it in the app (three steps, see [Siansa Beats](siansa-beats.md) and [siansa.app/beats](https://siansa.app/beats)). |
 | **AudioMuse-AI** (optional) | [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI) 3.6.4 or newer with text search (CLAP) on does the mixes, radios and search by sound when there's no Siansa Beats; with the [Siansa Analysis plugin](audiomuse.md#install-the-siansa-analysis-plugin) it also measures loudness and beats. See [AudioMuse-AI](audiomuse.md). |
 | **An AI service** (optional) | For mix titles and sound searches written by an AI model: OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama on your own network. See [AI features](ai.md). |

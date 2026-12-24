@@ -21,23 +21,18 @@ import app.siansa.net.SourceKind
  * icon is the project's own (jellyfin-ux, CC BY-SA 4.0), in its purple-to-blue gradient; Emby's is its green mark
  * with the white play shape; OpenSubsonic has no logo of its own, so it gets Subsonic's submarine in the yellow of
  * its server colour. The logos keep their own colours, so they are drawn as images, not tinted icons. Credited on
- * docs/licenses.html. Null for files on this phone, which keeps its plain icon.
+ * docs/licenses.html.
  */
-internal fun serverLogo(kind: SourceKind, dark: Boolean): ImageVector? = when (kind) {
+internal fun serverLogo(kind: SourceKind, dark: Boolean): ImageVector = when (kind) {
     SourceKind.JELLYFIN -> JellyfinLogo
     SourceKind.EMBY -> EmbyLogo
     SourceKind.OPENSUBSONIC -> if (dark) SubmarineDark else SubmarineLight
-    SourceKind.LOCAL -> null
 }
 
-/** Whether [kind] has a logo of its own. */
-internal fun hasServerLogo(kind: SourceKind): Boolean = serverLogo(kind, dark = true) != null
-
-/** [kind]'s logo at [modifier]'s size, for the page it's on (light or dark), or nothing for a kind without one. */
+/** [kind]'s logo at [modifier]'s size, for the page it's on (light or dark). */
 @Composable
 internal fun ServerLogo(kind: SourceKind, modifier: Modifier = Modifier) {
-    val logo = serverLogo(kind, MaterialTheme.colorScheme.surface.luminance() < 0.5f) ?: return
-    Image(rememberVectorPainter(logo), null, modifier)
+    Image(rememberVectorPainter(serverLogo(kind, MaterialTheme.colorScheme.surface.luminance() < 0.5f)), null, modifier)
 }
 
 /** The submarine's yellow: Subsonic's on a dark page, a deeper yellow on a light one so it stands out from the page. */

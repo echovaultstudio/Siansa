@@ -59,7 +59,6 @@ object UserFiles {
         SourceKind.OPENSUBSONIC -> "OpenSubsonic"
         SourceKind.EMBY -> "Emby"
         SourceKind.JELLYFIN -> "Jellyfin"
-        SourceKind.LOCAL -> "This phone"
     }
 
     /**
