@@ -253,7 +253,13 @@ back.
 </p>
 
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
-with a one-line mini player (the progress line along its bottom) floating just above it. Floating has these settings:
+with a one-line mini player (the progress line along its bottom) floating just above it.
+
+Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
+the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page
+shows through it, as it is, not blurred. The bar always fades out softly at its top edge.
+
+Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
 - **Shrink while scrolling** (on at first): scrolling down a page hides the tabs and the mini player slides down into
