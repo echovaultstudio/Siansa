@@ -69,6 +69,8 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         everything.clear()
         everythingAt.clear()
         progressAt = 0L
+        inProgressAt = 0L
+        inProgressKept = emptyList()
     }
 
     private val _shelves = MutableStateFlow<Map<Boolean, List<BookShelf>>>(emptyMap())
