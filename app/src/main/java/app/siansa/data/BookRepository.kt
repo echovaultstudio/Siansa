@@ -69,8 +69,6 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         everything.clear()
         everythingAt.clear()
         progressAt = 0L
-        inProgressAt = 0L
-        inProgressKept = emptyList()
         forgotten++
     }
 
@@ -186,21 +184,24 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
     /** Books the listener is part-way through, newest first, for "Continue listening". */
     suspend fun inProgress(): List<Book> = api.inProgress().also { list -> list.forEach { booksById[it.id] = it } }
 
-    /** How often [forget] ran: a read that began before the last one doesn't keep what it brings. */
+    /** How often [forget] ran: what was asked before the last one isn't used. */
     @Volatile private var forgotten = 0
-    @Volatile private var inProgressAt = 0L
-    @Volatile private var inProgressKept: List<Book> = emptyList()
+
+    /** The books in progress as last read: when, and after how many [forget]s it was asked. */
+    private class InProgress(val books: List<Book>, val at: Long, val asked: Int)
+    @Volatile private var inProgressKept: InProgress? = null
 
     /**
      * [inProgress], read again only when the last read is older than [FRESH_MS] (issue #784): Home's notices ask
-     * each time their row comes back into view, and scrolling past mustn't ask the server each time (#569).
+     * each time their row comes back into view, and scrolling past mustn't ask the server each time (#569). What's kept
+     * says when it was asked, in one piece, and counts only while nothing was forgotten since: an answer from before a
+     * new login is the old server's, whenever it arrives. Not under the shelves' lock, so a notice never waits for a
+     * long read of every book.
      */
     suspend fun inProgressFresh(now: Long = System.currentTimeMillis()): List<Book> {
-        if (isFresh(inProgressAt, now)) return inProgressKept
+        inProgressKept?.takeIf { it.asked == forgotten && isFresh(it.at, now) }?.let { return it.books }
         val asked = forgotten
-        // Kept only when nothing was forgotten meanwhile: an answer from before a new login is the old server's. Not
-        // under the shelves' lock, so a notice never waits for a long read of every book.
-        return inProgress().also { if (asked == forgotten) { inProgressKept = it; inProgressAt = now } }
+        return inProgress().also { inProgressKept = InProgress(it, now, asked) }
     }
 
     companion object {
