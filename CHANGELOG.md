@@ -3,6 +3,96 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 2.0.0 — 2026-12-24
+
+**Siansa 2.0** brings a lot of changes to the design, the functionality and the longevity of the app. It's our biggest update yet.
+
+### Highlights
+- **Design lab.** One place for how Siansa looks: glass or solid surfaces, corners, fonts, the Play button, now playing's background and the colour at the top of pages.
+- **Portal.** The Flow tab is now Portal: Your Sound (your sides, where you're heading, a sound map), Create a Vibe and Time Machine.
+- **A new Home.** Nine card types for every row, one Colour and Intensity for all of Home, and covers drawn by Siansa Beats.
+- **A new now playing.** A second page about the artist and the song, lyrics in the cover's place, and a swipe up for the queue.
+- **The same buttons on every page.** One Play bar and one + sheet on artists, albums, playlists, mixes, radios and genres.
+- **Much more is kept on your phone.** Your whole play history, lyrics of downloads, artists' pages and Liked songs open at once, also without a connection.
+- **An easier start.** A setup of its own, Jellyfin Quick Connect, and everything back from a Siansa Beats backup on a new phone.
+
+### Fixed
+- **Now playing disappeared as it opened on Android 12 and older.** (#1885; reported from the app, #1883)
+- **An artist's number of songs was too low**, and now playing called their singles and EPs albums. (#1868, #1897; thanks to @BernoldM for reporting it, #1839)
+- **The seek bar works when you go back to a song.** (#1892; reported from the app, #1884)
+- **Small stutters with a very long queue.** (#1891, #1804)
+- **The scroll bar's handle sits right under your finger**, and Your Library's quick scroll glides. (#1816, #1815)
+- **Jumping in a song on a DLNA TV or speaker.** It could take no notice, or go on to the next song. A speaker that stopped for a moment no longer skips the song, and Play works after the last song has ended. (#1916)
+- **Back with now playing open changed the page behind it.** (#1888)
+- **A short swipe on now playing no longer stops halfway.** (#1881)
+- **"Artist", "Album" and "Playlist" no longer flash when you open one**, and no spinner shows for a blink. (#1901)
+- **Your Library's Songs opens much faster** and is where you left it when you come back. (#1912)
+- **A genre spelled in two ways is one again.** (#1912)
+- **Sorting by Date added or Last played works right after a start, and without a connection.** Your stars show on every song from the start. (#1908)
+- **Emby: play counts and when you last played a song are read again.** (#1908)
+- **Cards with your own rules know every song's plays.** (#1908)
+- **Your listening and On this day came nearly empty on a new phone or after a restore.** (#1919)
+- **Your listening, Time Machine and your mixes no longer read your whole library to find a song.** (#1905)
+- **Playing an album or a playlist from Home starts from your phone**, and playlists open quicker. (#1910)
+- **Downloaded songs keep their even loudness and smooth blends when you're offline.** (#1911)
+- **Your books and Your podcasts on Home show all you have**, not five. (#1902)
+- **No more line under an artist's picture**, and names on light pages are easy to read. (#1874)
+- **Home and Discover follow Page tops.** (#1894)
+- **No dark block at the end of a row of pills**, on Home and in Your Library. (#1851, #1853)
+- **Camera photos as your picture stand upright.** (#1822)
+- **A rare crash on a tile's colours.** (#1861)
+- **Settings before a server is set up** says so, and asks which kind to add. (#1821)
+- **Ready for newer Android**: Siansa and Siansa TV draw behind the clock and the navigation buttons the way Android 15 and later ask for. (#1878)
+- **A new Audiobookshelf login no longer shows the old server's books for a while.** It could, when the login changed just as Home was reading your books. (#1931)
+
+### Added
+- **Design lab**, under Settings › Look: sliders for the corners and edge of the glass, a choice of fonts, and the Play button's style and size. (#1823)
+- **Glass or solid surfaces**: one choice for every box, tile, pill and chip on every page. (#1847, #1849)
+- **Three backgrounds for now playing**: Glow, Blur or Gradient, with an Intensity slider. (#1847, #1853)
+- **A soft colour at the top of pages**, from the cover of what's playing or your theme: Design lab › Page tops. (#1847)
+- **Portal**, in place of the Flow tab, with three parts you swipe between: **Your Sound**, **Create a Vibe** and **Time Machine**. (#1871, #1882)
+- **Your Sound** (needs Siansa Beats 1.3): your sides, where you're heading with a Next steps mix, a sound map you can tap, then and now, forgotten favourites, your times of the week and your charts. Each part can be pinned to Home, and with other users shown you pick whose it is. (#1871, #1882)
+- **On this day is on the Portal too**, and Siansa Beats 1.5 makes it, with a cover for each card. (#1909)
+- **New covers for your mixes, drawn by Siansa Beats** (1.4 or newer), with the name on the cover. (#1876, #1907)
+- **Nine card types for every row of Home**: Hero, Carousel, Tiles, Grid, List, Shortcuts, Stories, Spotlight and Wide. Your own cards too. (#1880, #1900)
+- **One Colour for all of Home**: From the cover, Glow or Mood, with an **Intensity** slider. A row can still have its own. On the TV too. (#1898, #1915)
+- **Pick how many cards a row of Home has**, from 5 to 50. (#1900)
+- **Your phone has your whole play history from Siansa Beats** (1.4.6 or newer): what you played on your TV, another phone or before you had Siansa counts here too. (#1913)
+- **Lyrics of downloaded songs work without a connection.** (#1911)
+- **A page for Siansa's database**, under Settings › Storage › Database: what it takes, make it smaller, clear the play history, or build it anew from your server. (#1914)
+- **Sign in to Jellyfin with Quick Connect.** No password needed. (#1817)
+- **Bring a Siansa Beats backup back right at setup**, on a new phone. (#1927)
+- **Remove any server, the one in use too.** (#1818)
+- **Your own picture**: a photo, or letters on a colour, for each login. (#1820)
+- **Suggest a feature or send feedback from the app**: Settings › Help › Report or suggest. (#1895)
+- **Opacity for the Classic bar**, under Settings › Navigation. (#1921)
+
+### Changed
+- **The same buttons on every artist, album, playlist, mix, radio and genre page**: a slim bar with Play in the middle, + on the left and Shuffle on the right. **+** opens Pin to Home, Download, Add to queue and Add to playlist everywhere. (#1857, #1865; #1856)
+- **Now playing has a second page**: drag left on the song's name for the artist and the song. Swipe up anywhere for the queue, and hold the cover for the song's menu. (#1826, #1829)
+- **Lyrics take the cover's place** on now playing, in one smooth fade. (#1850, #1854)
+- **Now playing always takes the cover's colour**, and its earlier look is gone. (#1826)
+- **Every look setting lives in the Design lab.** Settings › Look has Design lab, Home, Player and Navigation. (#1847, #1922)
+- **The glass look reaches every page**, and the font you pick is used everywhere. (#1827, #1828, #1838, #1847, #1849)
+- **Every card on Home has the same fade and strength**, and colours come from the cover in one way on every page. (#1898)
+- **Every row's cog in Arrange Home is the same**, and On this day, Your listening, Where you're heading and Your sound map can be any card type. (#1900)
+- **One Play button on every card.** (#1924)
+- **Siansa Beats' daily mixes moved from Home to the Portal**, and Time Machine moved there from Your Library. Pin Daily mixes on the Portal to have the row back on Home. (#1871)
+- **A longer fade on every page with a cover**, a solid title bar as you scroll, and the head centred over the Play bar. (#1833, #1863, #1864, #1874)
+- **An artist's page is there when it opens, also without a connection**: biography, similar artists and popular songs are kept on your phone. Go to artist no longer waits for your server. (#1901, #1910)
+- **Liked songs opens straight away**, newest liked first, also without a connection. (#1908)
+- **Search is several times faster in a large library.** (#1912)
+- **Siansa keeps every play on this phone**, not just the last 3,000, and restoring an older backup no longer takes away what you played since. (#1913)
+- **The first setup shows only the setup**, and servers show their logos. "Files on this phone" is gone from it: Siansa plays from your own music server. (#1819, #1926, #1927)
+- **A DJ mix on a TV or speaker says that it plays without blends there.** (#1918)
+- **Fades and slides share three speeds**, pills and choice bars are the same everywhere, and press and hold always answers with a short buzz. (#1834, #1855, #1893)
+- **Round boxes to type in**, the search box first. (#1923)
+- **Tap Your Library or Portal again to go back to the top**, as on Home. (#1855)
+- **Portal has a new icon.** (#1877)
+- **A new install starts with black pages in dark mode** and the glass look with smaller corners. A phone that has Siansa already keeps its colours. (#1917)
+- **The F-Droid repository shows each version's What's new**, and the TV app's version ends in -tv. (#1812, #1811)
+- **The first library sync after this update reads all your songs once more**, in the background.
+
 ## 1.11.0 — 2026-12-18
 
 ### Fixed
