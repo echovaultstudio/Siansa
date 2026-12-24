@@ -61,8 +61,6 @@ class Size(unittest.TestCase):
         self.assertIn("- big rework", text)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ReleaseWords(unittest.TestCase):
@@ -163,3 +161,7 @@ class DevBuilds(unittest.TestCase):
         # A last build git doesn't know (history too short): every note counts as new, none is lost.
         unknown = rn.dev_notes(main="main", since="0" * 40)
         self.assertIn("- New · Fixed · **One.**", unknown)
+
+
+if __name__ == "__main__":
+    unittest.main()
