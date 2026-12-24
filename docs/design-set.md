@@ -133,6 +133,10 @@ under its picture and its name and details (an artist's name is on the picture),
 | **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 
+A page's own button beside Play is the bar's `DockButton`, and its heart the bar's `DockHeart`: a page says what
+they do, never their size or colour. The same holds for the back arrow (`BackButton`) and the three dots of a menu
+(`MoreButton`), in `ui/Common.kt`: no page draws its own (`PageButtonsPolicyTest`, `DockHeartPolicyTest`).
+
 The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
 Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
 solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with

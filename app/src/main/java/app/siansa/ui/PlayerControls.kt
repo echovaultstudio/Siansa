@@ -124,7 +124,7 @@ internal fun TopRow(song: Song?, label: String, mix: String?, onClose: () -> Uni
             )
         }
         SleepIndicator(onClick = onSleep)
-        IconButton(onClick = onMenu, enabled = song != null) { Icon(Icons.Rounded.MoreVert, "Song options") }
+        MoreButton("Song options", onMenu, enabled = song != null)
     }
 }
 

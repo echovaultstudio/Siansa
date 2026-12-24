@@ -258,7 +258,7 @@ internal fun CoverRowItem(action: CoverRowAction, divider: Boolean) {
         }
         if (action.menu.isNotEmpty()) {
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.testTag("coverRowMore")) { Icon(Icons.Rounded.MoreVert, "More") }
+                MoreButton("More", { menu = true }, Modifier.testTag("coverRowMore"))
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     action.menu.forEach { (label, run) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; run() })

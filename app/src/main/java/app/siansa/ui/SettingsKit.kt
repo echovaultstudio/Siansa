@@ -524,9 +524,7 @@ internal class MenuAction(
 internal fun MoreMenu(description: String, tag: String, actions: List<MenuAction>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.focusRing().testTag(tag)) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert, description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        MoreButton(description, { open = true }, Modifier.focusRing().testTag(tag), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             actions.forEach { action ->
                 androidx.compose.material3.DropdownMenuItem(

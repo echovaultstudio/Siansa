@@ -454,7 +454,7 @@ fun PlaylistMenuButton(
     }
 
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Playlist options", tint = Color.White) }
+        MoreButton("Playlist options", { menu = true }, tint = Color.White)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (editable) {
                 DropdownMenuItem(

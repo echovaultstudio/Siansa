@@ -34,7 +34,7 @@ fun ListeningHeader(nav: NavController, title: String, subtitle: String, extra: 
             .statusBarsPadding()
             .padding(bottom = Space.Page),
     ) {
-        IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+        BackButton(onClick = { nav.popBackStack() }, tint = Color.White)
         Text(
             title,
             style = TextStyles.Display,
