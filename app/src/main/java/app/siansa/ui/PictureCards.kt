@@ -171,7 +171,7 @@ private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, 
                 item.subtitle.ifBlank { item.meta }.takeIf { it.isNotBlank() }?.let { Text(it, style = TextStyles.Small, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth().padding(top = Space.Tight), track = paint.text.copy(alpha = PROGRESS_TRACK)) }
             }
-            if (onPlay != null) GlassPlay(playing, if (playing) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("pictureCardPlay"), WIDE_PLAY, onPlay)
+            if (onPlay != null) GlassPlay(playing, if (playing) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("pictureCardPlay"), onClick = onPlay)
         }
         // Its date on a chip: "27 NOV", "NOV 2025", "2025". Over the words' fade, which reaches it in large text.
         if (item.tag.isNotBlank()) Text(
@@ -209,7 +209,6 @@ private val SPOT_DATE = 190.sp  // text: exact
 private val WIDE_WIDTH = 300.dp
 private val WIDE_HEIGHT = 180.dp
 private val WIDE_PICTURE = 210.dp
-private val WIDE_PLAY = 44.dp
 private val FRESH_RING = 2.dp
 private val KICKER_SPREAD = 1.sp  // text: exact (letters set apart)
 private const val KICKER_INK = 0.8f

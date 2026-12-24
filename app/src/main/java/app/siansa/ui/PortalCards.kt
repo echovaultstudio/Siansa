@@ -72,7 +72,7 @@ internal fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: Crate
             if (item != null) {
                 Row(Modifier.fillMaxWidth().padding(top = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                     Text(item.subtitle.ifBlank { "One step further, mostly new" }, style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    GlassPlay(playback.playing(item), if (playback.playing(item)) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("portalHeadingPlay"), CARD_PLAY) { playback.press(item) }
+                    GlassPlay(playback.playing(item), if (playback.playing(item)) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("portalHeadingPlay")) { playback.press(item) }
                 }
             }
         }
@@ -111,7 +111,7 @@ internal fun SideCards(sides: List<BeatsPortal.Side>, mixes: List<CrateRecord?>,
 
 /**
  * One of your sides, in its [colour] on the sound map: its mix's picture, its share of your plays, its name and its two
- * main genres, with a quiet Play; under a line its tempo, its energy and when it's mostly played, what's known of them.
+ * main genres, with Play; under a line its tempo, its energy and when it's mostly played, what's known of them.
  */
 @Composable
 private fun SideCard(side: BeatsPortal.Side, colour: Color, item: HomeItem, playback: RowPlayback, own: Boolean) {
@@ -124,7 +124,7 @@ private fun SideCard(side: BeatsPortal.Side, colour: Color, item: HomeItem, play
                 val genres = side.mix.genres.take(2).joinToString(", ")
                 if (genres.isNotEmpty()) Text(genres, style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            QuietPlay(playback.playing(item), item.title, Modifier.testTag("portalSidePlay"), onPicture = true) { playback.press(item) }
+            GlassPlay(playback.playing(item), if (playback.playing(item)) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("portalSidePlay")) { playback.press(item) }
         }
         val facts = BeatsPortal.sideFacts(side)
         if (facts.isNotEmpty()) {
@@ -143,7 +143,6 @@ private fun SideCard(side: BeatsPortal.Side, colour: Color, item: HomeItem, play
 }
 
 private val HEADING_COVER = 148.dp
-private val CARD_PLAY = 44.dp
 private val CARD_KICKER = 1.3.sp // text: exact (letters set apart)
 private const val CARD_RULE = 0.14f
 private val SIDE_COVER = 76.dp

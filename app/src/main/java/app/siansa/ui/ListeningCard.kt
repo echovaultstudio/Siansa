@@ -23,13 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -242,12 +243,11 @@ private fun SongsPage(range: ListenRange, list: TimeCardList?, actions: Listenin
         }
     }
     Row(Modifier.padding(top = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Button(onClick = { play(false) }, modifier = Modifier.height(LISTEN_BUTTON).testTag("listeningPlay")) {
-            Icon(Icons.Rounded.PlayArrow, null)
-            Text("Play", Modifier.padding(start = Space.Tight), fontWeight = FontWeight.Bold)
+        // The card's Play and second button, as every card has them, on the card's white words.
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            GlassPlay(playing = false, description = "Play your most played songs", modifier = Modifier.testTag("listeningPlay")) { play(false) }
+            GlassButton("Shuffle", Icons.Rounded.Shuffle, Modifier.testTag("listeningShuffle")) { play(true) }
         }
-        androidx.compose.material3.OutlinedIconButton(onClick = { play(true) }, modifier = Modifier.size(LISTEN_BUTTON).testTag("listeningShuffle"),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = Color.White) }
         Text("Your ${list.songIds.size} most played", style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     val next = songs.drop(1).take(LISTEN_SONGS)
@@ -383,7 +383,6 @@ private val LISTEN_CORNER = Corner.Card
 private val LISTEN_COVER = 120.dp
 private val LISTEN_SMALL_COVER = 40.dp
 private val LISTEN_TOP_ARTIST = 104.dp
-private val LISTEN_BUTTON = 48.dp
 private val LISTEN_SONG_BAR = 3.dp
 private val LISTEN_RANK = 16.dp
 private val LISTEN_MARK = 24.dp
