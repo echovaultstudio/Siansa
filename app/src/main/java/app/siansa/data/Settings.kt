@@ -35,6 +35,9 @@ enum class TopBarStyle(val label: String, val hint: String) {
 /** The floating bar's glass to begin with: a little of the page shows through, blurred. */
 const val FLOATING_GLASS_DEFAULT = 30
 
+/** How see-through the classic bar is at first, in percent: a little, so a page is felt under it and the tabs still read. */
+const val CLASSIC_GLASS_DEFAULT = 10
+
 /** The floating bar's mini player to begin with: halfway between slim and the classic one's size. */
 const val FLOATING_MINI_SIZE_DEFAULT = 50
 
@@ -301,6 +304,8 @@ data class AppSettings(
      * see-through, the page behind it blurred like frosted glass (Android 12 and newer; before, see-through only).
      */
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
+    /** How see-through the classic bar is, 0 (solid) to 100. */
+    val classicGlass: Int = CLASSIC_GLASS_DEFAULT,
     /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one). */
     val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
     /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
@@ -821,6 +826,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingFold = prefs.getBoolean("floating_fold", true),
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
         floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
+        classicGlass = prefs.getInt("classic_glass", CLASSIC_GLASS_DEFAULT).coerceIn(0, 100),
         floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
         floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
@@ -1320,6 +1326,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val kept = percent.coerceIn(0, 100)
         prefs.edit().putInt("floating_glass", kept).apply()
         _state.value = _state.value.copy(floatingGlass = kept)
+    }
+
+    fun setClassicGlass(percent: Int) {
+        val kept = percent.coerceIn(0, 100)
+        prefs.edit().putInt("classic_glass", kept).apply()
+        _state.value = _state.value.copy(classicGlass = kept)
     }
 
     fun setFloatingMiniSize(percent: Int) {
