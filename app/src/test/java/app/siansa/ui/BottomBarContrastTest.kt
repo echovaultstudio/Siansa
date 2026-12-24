@@ -14,7 +14,7 @@ class BottomBarContrastTest {
         return hi / lo
     }
 
-    /** What's behind the labels: the bar's last stop over the page, which is solid, so the page makes no difference. */
+    /** What's behind the labels: the bar's last stop, as solid as it is at first, over the page. */
     private fun behindLabels(surface: Color, page: Color) = bottomBarStops(surface).last().second.compositeOver(page)
 
     @Test fun lightModeTabsAreReadable() {
@@ -39,19 +39,34 @@ class BottomBarContrastTest {
 
     /**
      * A tab's icon begins 12 dp down Material's navigation bar: the fade has ended by there, whatever is under the tabs
-     * (the phone's own buttons make the bar taller), and from its end the bar is solid. No words of the page read
-     * through the icons and their names.
+     * (the phone's own buttons make the bar taller), and from its end the bar is one shade, as solid as its Opacity says.
      */
-    @Test fun nothingShowsThroughBehindTheIconsAndNames() {
+    @Test fun theFadeEndsAboveTheIconsAtEveryOpacity() {
         assertTrue("${BAR_FADE.value} dp", BAR_FADE.value <= 12f)
-        for (surface in listOf(Color(0xFFFBF8FF), Color(0xFF110D1C), Color.Black)) {
-            val stops = bottomBarStops(surface).toList()
+        for (surface in listOf(Color(0xFFFBF8FF), Color(0xFF110D1C), Color.Black)) for (opacity in listOf(0f, 0.3f, CLASSIC_BAR_OPACITY, 1f)) {
+            val stops = bottomBarStops(surface, opacity).toList()
             assertEquals(0f, stops.first().first)
-            assertEquals(1f to surface, stops.last())
+            assertEquals(1f, stops.last().first)
+            assertEquals(opacity, stops.last().second.alpha, 0.005f)
             // Every stop is the theme's own colour, more or less clear: the bar is right in light, dark and on black.
-            assertTrue(stops.all { it.second.copy(alpha = 1f) == surface })
+            assertTrue(stops.all { it.second.copy(alpha = 1f) == surface.copy(alpha = 1f) })
             // The stops go down the fade, each no clearer than the one above it.
             assertTrue(stops.zipWithNext().all { (a, b) -> a.first < b.first && a.second.alpha <= b.second.alpha })
         }
+    }
+
+    /** Solid is solid: at 100 % nothing of the page shows behind the icons and their names. */
+    @Test fun solidShowsNothingOfThePage() {
+        for (surface in listOf(Color(0xFFFBF8FF), Color(0xFF110D1C), Color.Black)) {
+            assertEquals(surface, bottomBarStops(surface, 1f).last().second.compositeOver(Color.Red))
+        }
+    }
+
+    /** At first the bar is a little see-through, as it was: the page is felt under it, and an opacity out of range is held in. */
+    @Test fun atFirstThePageShowsThroughALittle() {
+        assertEquals(0.9f, CLASSIC_BAR_OPACITY, 0.001f)
+        assertEquals(0.9f, bottomBarStops(Color.White).last().second.alpha, 0.005f)
+        assertEquals(1f, bottomBarStops(Color.White, 3f).last().second.alpha, 0.001f)
+        assertEquals(0f, bottomBarStops(Color.White, -1f).last().second.alpha, 0.001f)
     }
 }

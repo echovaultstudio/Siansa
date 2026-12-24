@@ -329,8 +329,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.SoundMapSample(PRETEND_PORTAL, songs, listOf("sea", "city", "pale"))
                 }
             },
-            // The tabs along the bottom, on the bar's fade (light mode, issue #699), over a page's words: none of them reads
-            // through the icons and their names.
+            // The tabs along the bottom, on the bar's fade (light mode, issue #699), over a page's words: they show through
+            // faintly, as the bar's Opacity is at first, and the icons and their names read on top.
             Scene("bottom_tabs") {
                 Box {
                     Column(Modifier.matchParentSize().padding(horizontal = Space.Page), verticalArrangement = Arrangement.SpaceEvenly) {
@@ -446,6 +446,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
                         app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = false, glass = 30, miniSize = 0, miniGlass = 60,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            },
+            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style.
+            Scene("nav_bar_choice_classic") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.CLASSIC, labels = true, fold = true, swipe = false,
                         onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
                     )
                 }
