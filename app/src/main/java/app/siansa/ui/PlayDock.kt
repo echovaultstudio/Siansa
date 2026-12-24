@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -137,4 +139,21 @@ internal fun PlayDock(
 @Composable
 private fun DockSlot(content: @Composable () -> Unit) {
     Box(Modifier.width(DOCK_SLOT), contentAlignment = Alignment.Center) { content() }
+}
+
+/**
+ * The heart on a page's dock, the same on every page (an artist's, an album's, a radio's, a genre's): as big as the
+ * bar's other buttons, an outline in the bar's ink, filled red when [on]. A page says what its heart does and how it's
+ * read out ([says]); its size and colours are the dock's, so no page's heart can differ from another's
+ * (`DockHeartPolicyTest`).
+ */
+@Composable
+internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = modifier.testTag(tag)) {
+        Icon(
+            if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, says,
+            tint = if (on) HeartRed else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(IconSize.Big),
+        )
+    }
 }

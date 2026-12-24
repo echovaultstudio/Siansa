@@ -414,7 +414,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                             logTag = "Artist",
                         )
                         ArtistButtons(
-                            heart = { FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE) },
+                            heart = { FavouriteArtistButton(p.artist) },
                             onPlus = { sheet = true },
                             // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
                             onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },

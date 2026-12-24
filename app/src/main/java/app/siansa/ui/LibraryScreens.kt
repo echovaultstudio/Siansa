@@ -609,18 +609,13 @@ internal fun SongSortPicker(selected: ListSort, defaultLabel: String, onPick: (L
 
 /** The heart on an album page (issue #275): marks it as a favourite, in Navidrome too. */
 @Composable
-internal fun FavouriteAlbumButton(album: Album, tag: String = "favouriteAlbum", offTint: Color = LocalContentColor.current) {
+internal fun FavouriteAlbumButton(album: Album) {
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val ids by graph.favouriteAlbums.ids.collectAsStateWithLifecycle()
     val on = isFavouriteAlbum(album, ids)
-    IconButton(onClick = { graph.favouriteAlbums.toggle(album) { launcher.notify(it) } }, modifier = Modifier.testTag(tag)) {
-        Icon(
-            if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-            if (on) "Remove from favourite albums" else "Add to favourite albums",
-            tint = if (on) HeartRed else offTint,
-            modifier = Modifier.size(ICON_SIZE),
-        )
+    DockHeart(on, if (on) "Remove from favourite albums" else "Add to favourite albums", "favouriteAlbum") {
+        graph.favouriteAlbums.toggle(album) { launcher.notify(it) }
     }
 }
 
@@ -629,36 +624,13 @@ internal fun FavouriteAlbumButton(album: Album, tag: String = "favouriteAlbum", 
  * the artist's picture, like the back arrow beside it; the accent colour when on.
  */
 @Composable
-internal fun FavouriteArtistButton(
-    artist: Artist,
-    modifier: Modifier = Modifier,
-    offTint: Color = Color.White,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-) {
+internal fun FavouriteArtistButton(artist: Artist) {
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val ids by graph.favouriteArtists.ids.collectAsStateWithLifecycle()
-    FavouriteHeart(on = artist.id in ids, modifier = modifier, offTint = offTint, iconSize = iconSize) {
+    val on = artist.id in ids
+    DockHeart(on, if (on) "Remove from favourite artists" else "Add to favourite artists", "favouriteArtist") {
         graph.favouriteArtists.toggle(artist) { launcher.notify(it) }
-    }
-}
-
-/** The heart itself, filled red when [on] (a favourite), otherwise an outline in [offTint]; drawn on its own for the spacing tests. */
-@Composable
-internal fun FavouriteHeart(
-    on: Boolean,
-    modifier: Modifier = Modifier,
-    offTint: Color = Color.White,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick, modifier = modifier.testTag("favouriteArtist")) {
-        Icon(
-            if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-            if (on) "Remove from favourite artists" else "Add to favourite artists",
-            tint = if (on) HeartRed else offTint,
-            modifier = Modifier.size(iconSize),
-        )
     }
 }
 

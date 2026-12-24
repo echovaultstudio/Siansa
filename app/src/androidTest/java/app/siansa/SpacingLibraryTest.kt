@@ -494,7 +494,7 @@ class SpacingLibraryTest : SpacingCheck() {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ArtistButtons(
-                        heart = { app.siansa.ui.FavouriteHeart(on = false, iconSize = 28.dp) { } },
+                        heart = { app.siansa.ui.DockHeart(false, "Favourite", "favouriteArtist") { } },
                         onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                     )
                 }
