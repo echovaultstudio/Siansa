@@ -263,6 +263,7 @@ private fun Field(label: String, value: String, placeholder: String? = null, onC
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 
@@ -280,6 +281,7 @@ private fun Secret(label: String, value: String, onChange: (String) -> Unit) {
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape.Line,
     )
 }
 

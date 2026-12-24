@@ -37,6 +37,17 @@ object Corner {
 }
 
 /**
+ * A box to type in:
+ *
+ * - [Line] for one line: fully round ends, as the bars and the pills have them.
+ * - [Block] for several lines, where round ends would cut into the words: a card's corners.
+ */
+object FieldShape {
+    val Line = Corner.Round
+    val Block = RoundedCornerShape(Corner.Card)
+}
+
+/**
  * The three icon sizes, and the smallest place to tap:
  *
  * - [Small] 16 dp: an icon inside text, a chip, a pill or a badge.

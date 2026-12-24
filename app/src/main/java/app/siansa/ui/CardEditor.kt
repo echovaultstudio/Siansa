@@ -141,7 +141,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             OutlinedTextField(c.title, { change(c.copy(title = it)) }, singleLine = true,
                 label = { Text(if (c.notice && c.noticeCount) "Words after the number" else if (c.notice) "Name" else "Name on Home") },
                 placeholder = { if (c.notice) Text("new releases") },
-                modifier = Modifier.fillMaxWidth().testTag("pinnedTitle"))
+                modifier = Modifier.fillMaxWidth().testTag("pinnedTitle"), shape = FieldShape.Line)
             if (c.notice) Hint(if (c.noticeCount) "The pill says how many songs or albums the rules find, then these words: \"12 new releases\". It shows while it finds any, and a tap opens them."
                 else "The pill shows only these words: \"New releases\". It shows while the rules find any, and a tap opens them.")
             // Only the words, without the number.
@@ -230,7 +230,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 }
             } else if (c.source == CardSource.SOUND && c.contents == CardContents.SONGS) {
                 if (!audioMuseReady) Hint("Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services.")
-                OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"))
+                OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"), shape = FieldShape.Block)
             } else {
                 EditorHeading("Rules")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -325,6 +325,7 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier,
+        shape = FieldShape.Line,
     )
 }
 
@@ -356,7 +357,7 @@ internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (Card
                     RuleKind.TEXT -> {
                         OutlinedTextField(rule.value, { onChange(rule.copy(value = it)) }, singleLine = true, label = { Text(rule.field.label) },
                             supportingText = { Text("Several? Separate them with commas: any of them counts.") },
-                            modifier = Modifier.fillMaxWidth().testTag("ruleValue"))
+                            modifier = Modifier.fillMaxWidth().testTag("ruleValue"), shape = FieldShape.Line)
                         if (suggestions.isNotEmpty()) {
                             val chosen = rule.value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                             FlowRow(Modifier.heightIn(max = 136.dp), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {

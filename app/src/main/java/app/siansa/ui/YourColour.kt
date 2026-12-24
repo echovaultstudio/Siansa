@@ -170,6 +170,7 @@ private fun PickerParts(
             leadingIcon = { Box(Modifier.size(20.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color(seed))) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth().testTag("hex"),
+            shape = FieldShape.Line,
         )
 
         OpacitySlider(seed, onChange = { onSeed(ThemeTones.withOpacity(seed, it)) }, Modifier.testTag("opacity"))

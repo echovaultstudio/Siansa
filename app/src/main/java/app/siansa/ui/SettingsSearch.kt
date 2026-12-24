@@ -187,6 +187,7 @@ fun SettingsSearchScreen(nav: NavController) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("findSetting"),
+                shape = FieldShape.Line,
             )
             Hint(
                 when {

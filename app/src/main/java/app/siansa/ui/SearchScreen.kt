@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -312,11 +311,14 @@ fun SearchScreen(nav: NavController) {
 private const val NAME_SEARCH_DELAY_MS = 350L
 internal const val SOUND_SEARCH_DELAY_MS = 900L
 
-/** The search box's corner (issue #373): fully round ends at its usual height. */
-private val SEARCH_CORNER = Corner.Sheet
+/**
+ * The search box's shape (issue #373): fully round ends at any height and text size, as the floating bar, the mini
+ * player and the pills have them. A fixed corner fell short of the box's half height, so its ends were flatter.
+ */
+internal val SearchShape = FieldShape.Line
 
 /**
- * The search box (issue #373): rounder, on a slightly lighter grey than the page. While Discover is on and nothing is
+ * The search box (issue #373): round-ended, on a slightly lighter grey than the page. While Discover is on and nothing is
  * being searched, a Discover pill sits at its end ([onDiscover], issue #1612).
  */
 @Composable
@@ -355,7 +357,7 @@ internal fun SearchBox(
             },
             trailingIcon = onDiscover?.let { go -> { BarPill("Discover", Icons.Rounded.AutoAwesome, "searchTab-discover", Modifier.padding(end = Space.Small), progress, wide, go) } },
             singleLine = true,
-            shape = RoundedCornerShape(SEARCH_CORNER),
+            shape = SearchShape,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = glassBoxFill,
                 unfocusedContainerColor = glassBoxFill,

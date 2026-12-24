@@ -178,7 +178,7 @@ fun CardsSettingsScreen(nav: NavController) {
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text("Rename card") },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name on Home") }) },
+            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name on Home") }, shape = FieldShape.Line) },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     scope.launch { graph.cards.rename(card.id, name) }
@@ -251,9 +251,9 @@ private fun AddCardDialog(onDismiss: () -> Unit, onAdd: (CustomCard) -> Unit) {
                         }
                         Row(Modifier.padding(top = Space.Small), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             OutlinedTextField(from, { from = it.filter(Char::isDigit).take(4) }, label = { Text("From") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f), shape = FieldShape.Line)
                             OutlinedTextField(to, { to = it.filter(Char::isDigit).take(4) }, label = { Text("To") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f), shape = FieldShape.Line)
                         }
                     }
                     else -> Unit

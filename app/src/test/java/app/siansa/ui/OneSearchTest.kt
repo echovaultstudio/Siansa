@@ -27,4 +27,13 @@ class OneSearchTest {
         assertFalse(code.contains("FilterChip"))
         assertFalse(code.contains("soundMode"))
     }
+
+    /** The box's ends are as round as the floating bar's and the pills': fully, whatever its height. */
+    @Test fun theBoxIsRoundEnded() {
+        assertEquals(Corner.Round, SearchShape)
+        assertEquals(FloatingShape, SearchShape)
+        val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
+        val box = File(ui, "SearchScreen.kt").readText().substringAfter("internal fun SearchBox(").substringBefore("private val LEADING")
+        assertTrue(box.contains("shape = SearchShape"))
+    }
 }
