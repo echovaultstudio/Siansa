@@ -348,9 +348,7 @@ internal fun SearchBox(
             placeholder = { FittingHint(SEARCH_HINTS) },
             leadingIcon = {
                 if (active) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("searchBack")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
-                    }
+                    BackButton(onBack, Modifier.testTag("searchBack"))
                 } else {
                     Icon(Icons.Rounded.Search, null)
                 }

@@ -157,3 +157,14 @@ internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifie
         )
     }
 }
+
+/**
+ * A page's own button beside Play on the dock (Similar albums, an artist's Radio, New picks): as big as the bar's
+ * other buttons and in the bar's ink. A page says which picture and what it does; its size and colour are the dock's.
+ */
+@Composable
+internal fun DockButton(icon: androidx.compose.ui.graphics.painter.Painter, says: String, tag: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
+        Icon(icon, says, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
+    }
+}

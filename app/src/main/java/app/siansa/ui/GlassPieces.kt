@@ -87,9 +87,7 @@ private const val SKELETON_SECOND = 0.08f
 @Composable
 fun GlassTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     GlassPane(modifier.fillMaxWidth().height(BAR_HEIGHT), shape = Corner.Round) {
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = Space.Tight)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = LocalContentColor.current)
-        }
+        BackButton(onBack, Modifier.align(Alignment.CenterStart).padding(start = Space.Tight), tint = LocalContentColor.current)
         Text(
             beatsNamed(title), style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

@@ -64,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
@@ -562,20 +563,9 @@ internal fun ActionButtons(
         enabled = enabled,
         dim = dim,
         heart = heart,
-        similar = onSimilar?.let { open ->
-            {
-                // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
-                IconButton(onClick = open, modifier = Modifier.testTag("findSimilarAlbums")) {
-                    Icon(rememberSimilarAlbumsIcon(), "Find similar albums", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
-                }
-            }
-        } ?: onNewPicks?.let { pick ->
-            {
-                IconButton(onClick = pick, modifier = Modifier.testTag("newPicks")) {
-                    Icon(Icons.Rounded.Refresh, "New picks", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
-                }
-            }
-        },
+        // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
+        similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
+            ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } },
         onShuffle = onShuffle,
         play = {
             BigPlayButton(

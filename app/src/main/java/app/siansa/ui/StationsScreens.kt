@@ -275,7 +275,7 @@ internal fun AddStationFields(
 internal fun StationMenu(onEdit: (() -> Unit)?, onRemove: (() -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { menu = true }, modifier = Modifier.testTag("stationMenu")) { Icon(Icons.Rounded.MoreVert, "More") }
+        MoreButton("More", { menu = true }, Modifier.testTag("stationMenu"))
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (onEdit != null) {
                 DropdownMenuItem(
@@ -340,7 +340,7 @@ fun PodcastScreen(nav: NavController, id: String) {
                 IconButton(onClick = { refreshes++ }, enabled = feed != null) { Icon(Icons.Rounded.Refresh, "Check for new episodes") }
             }
             Box {
-                IconButton(onClick = { menu = true }, enabled = feed != null) { Icon(Icons.Rounded.MoreVert, "More") }
+                MoreButton("More", { menu = true }, enabled = feed != null)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text("Remove podcast") },

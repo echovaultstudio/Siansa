@@ -64,6 +64,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -727,15 +728,10 @@ internal fun ArtistButtons(
     playColours: DynamicColours? = null,
     below: Dp = Space.BelowPlayButton,
 ) {
-    val plain = MaterialTheme.colorScheme.onSurface
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = {
-            IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
-                Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
-            }
-        },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {
