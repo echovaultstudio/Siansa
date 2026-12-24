@@ -192,7 +192,9 @@ class BeatsApi(
             throw e
         } catch (e: Exception) {
             AppLog.w("Beats", "Siansa Beats didn't say which servers it has: ${e.message}")
-            Chosen(null, now(), similar = false, answered = false).also { chosen[key(s)] = it }
+            // The pick from before stays (looked up again after a while): without it the request would name no server.
+            (chosen[key(s)]?.takeIf { it.id != null }?.copy(at = now()) ?: Chosen(null, now(), similar = false, answered = false))
+                .also { chosen[key(s)] = it }
         }
     }
 

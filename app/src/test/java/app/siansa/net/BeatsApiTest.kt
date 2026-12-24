@@ -283,8 +283,18 @@ class BeatsApiTest {
             answer = caps("$main," + second.replace("\"Kids\"", "\"Ada\""))
             assertEquals("$server", "None of Siansa Beats' servers has kids's login", asked().exceptionOrNull()?.message)
             assertEquals("$server", listOf("/api/v1/capabilities"), seen)
-            // Their server is added to Siansa Beats: found by the same app once a minute has gone by, not at once.
+            // What isn't about a shown user still names the nearest server, and keeps it when it can't be looked up again.
             var clock = 1_000_000L
+            val plain = BeatsApi(http, whoseSongs = { kids }, now = { clock }) { max }
+            fun genres(): List<String> { seen.clear(); runBlocking { plain.get("/api/v1/genres") }; return seen.toList() }
+            assertEquals("$server", listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), genres())
+            val before = answer
+            answer = null
+            clock += BeatsApi.AGAIN_MS
+            assertEquals("$server: the pick stays", listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), genres())
+            assertEquals("$server: not asked again at once", listOf("/api/v1/genres?server=main"), genres())
+            answer = before
+            // Their server is added to Siansa Beats: found by the same app once a minute has gone by, not at once.
             val same = BeatsApi(http, now = { clock }) { max }
             fun again(): Result<Any> { seen.clear(); return runBlocking { runCatching { same.getAs(kids, mixes) } } }
             assertTrue("$server: refused first", again().isFailure)
