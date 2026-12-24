@@ -129,7 +129,7 @@ under its picture and its name and details (an artist's name is on the picture),
 |---|---|
 | **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
 | **Far left** | **+**, always. It opens the page's sheet. |
-| **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio, a genre). |
+| **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio). On a page with nothing for the right (a genre) the heart stands right of Play: **+ · Play · heart**. The heart is the bar's own (`DockHeart`), the same size and colours on every page. |
 | **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 

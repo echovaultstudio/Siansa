@@ -1837,12 +1837,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     androidx.compose.material3.Text("12 releases · 140 songs", Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     listOf(false, true).forEach { on ->
                         app.siansa.ui.ArtistButtons(
-                            heart = { app.siansa.ui.FavouriteHeart(on, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                            heart = { app.siansa.ui.DockHeart(on, "Favourite", "favouriteArtist") {} },
                             onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                         )
                     }
                     app.siansa.ui.ArtistButtons(
-                        heart = { app.siansa.ui.FavouriteHeart(false, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                        heart = { app.siansa.ui.DockHeart(false, "Favourite", "favouriteArtist") {} },
                         onPlus = {}, onRadio = {}, onShuffle = null, playing = false, onPlay = null,
                     )
                 }
@@ -1858,7 +1858,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         Box(Modifier.fillMaxWidth().background(page).padding(horizontal = Space.Page)) {
                             app.siansa.ui.WithAccent(colours.controls, colours.onControls) {
                                 app.siansa.ui.ArtistButtons(
-                                    heart = { app.siansa.ui.FavouriteHeart(false, Modifier, MaterialTheme.colorScheme.onSurface, 28.dp) {} },
+                                    heart = { app.siansa.ui.DockHeart(false, "Favourite", "favouriteArtist") {} },
                                     onPlus = {}, onRadio = {}, onShuffle = {}, playing = false, onPlay = {},
                                 )
                             }
@@ -2015,6 +2015,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // The dock on an album (+, heart | similar, Shuffle), continuing (a ring round Play), on a playlist or mix (+ |
             // Shuffle), and an album without similar albums (an empty place keeps Play in the middle). Glass, then solid
             // (the Design lab's Surfaces).
+            // A genre's bar: nothing for the right of Play, so its heart stands there (+ · Play · heart), on glass and solid,
+            // hearted and not.
+            Scene("genre_bar") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
+                            listOf(false, true).forEach { on ->
+                                app.siansa.ui.PlayDock(
+                                    onPlus = {},
+                                    heart = { app.siansa.ui.DockHeart(on, "Favourite", "heart") {} },
+                                    play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.
@@ -2023,7 +2040,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.CollectionByline("Thornhill", null, null, "Album · 2019 · a long line of details that wraps onto two lines", note = "Continue from 8")
                         }
                     }
-                    val heart: @Composable () -> Unit = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite", Modifier.size(28.dp)) } }
+                    val heart: @Composable () -> Unit = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} }
                     listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
                         CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
                             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
