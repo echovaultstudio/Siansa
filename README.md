@@ -39,19 +39,21 @@ More in [Getting started](docs/getting-started.md).
   [Home and your mixes](docs/home-and-mixes.md).
 - **DJ mixes**: slide up from the play button for a DJ mix, a radio, a song path or songs that sound like the one
   playing, with blends that keep to the beat.
-- **Discovery**: song radio, Keep playing, similar albums and artists, Song path, Flow (describe a sound, set the
-  dials) and Roll the dice. **Discover**, on Search, shows music you don't have yet: artists like the ones you play,
+- **Discovery**: song radio, Keep playing, similar albums and artists, Song path, Roll the dice, and the **Portal**:
+  Your Sound (your sides, where you're heading and a sound map of what you play), Create a Vibe (describe a sound, set
+  the dials) and Time Machine. **Discover**, on Search, shows music you don't have yet: artists like the ones you play,
   their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
 - **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
   a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
-- **Your listening**: your month and your year, Time Machine, your sonic fingerprint, and scrobbling to Siansa Beats,
+- **Your listening**: your month and your year, Time Machine, your sonic fingerprint, your whole play history on your phone, and scrobbling to Siansa Beats,
   Last.fm or Koito. See [Your listening](docs/your-listening.md).
 - **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
 - **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and
   your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
   podcasts, and audio passthrough.
-- **Yours to arrange**: two bottom bars to pick from (Classic, or a Floating one the page shows through), a theme
-  you set part by part, Home's sections, cards and colours, several servers and users, and a source filter.
+- **Yours to arrange**: a **Design lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
+  and colours part by part), two bottom bars to pick from (Classic, or a Floating one the page shows through), Home's
+  rows with nine card types and one colour for all, several servers and users, and a source filter.
 
 The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
 never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
@@ -61,7 +63,7 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 <table align="center">
 <tr>
 <td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home in the morning: shortcuts and Today's mix" width="240"><br><sub><b>Home</b>: a mix for each part of the day</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/flow.png" alt="Flow: rainy jazz piano described, with the energy and tempo dials" width="240"><br><sub><b>Flow</b>: describe a sound, set the dials</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/flow.png" alt="Create a Vibe on the Portal: rainy jazz piano described, with the energy and tempo dials" width="240"><br><sub><b>Create a Vibe</b>: describe a sound, set the dials</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/vibe.png" alt="The vibe made from it, named by the AI" width="240"><br><sub><b>The vibe</b> it makes, named by AI</sub></td>
 </tr>
 <tr>
