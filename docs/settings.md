@@ -48,7 +48,7 @@ backup brings it back.
 
 ## Your server
 
-The card at the top opens your music servers and logins. Before any server is set up it says **No music server yet**,
+The card at the top opens your music servers and logins. With only Audiobookshelf set up it says **No music server yet**,
 and opens the server types to pick from (OpenSubsonic, Jellyfin, Emby), each with an **i** for what it covers. Each server login is a card: tap it, or its arrow, to fold
 it open. **Save** keeps every change on the page, and **Test** uses what's typed, before you save.
 
@@ -314,8 +314,8 @@ it. While a restore works, a box says where it is (fetching, opening, putting ba
 starts again and says which backup came back. While Android's battery optimisation is on for Siansa, a note says backups may not run on time and links to
 [dontkillmyapp.com](https://dontkillmyapp.com/), which shows how to let Siansa run on each make of phone. Keep the password somewhere safe: **a forgotten backup password can't be reset**, and its backups can't be
 opened. To change it, turn the backup off and on again with a new one (older backups keep the old password). A
-restore never changes this phone's own link to Siansa Beats: on a new phone, connect Siansa Beats first (that is how
-it reaches the backups), and everything else comes back with the restore.
+restore never changes this phone's own link to Siansa Beats. On a new phone, pick **Siansa Beats backup** on the setup's
+first page: see [Bring a backup back](getting-started.md#bring-a-backup-back).
 
 ## Help
 

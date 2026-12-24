@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,68 +28,105 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import app.siansa.data.UserEntry
 import app.siansa.data.Users
 import app.siansa.log.AppLog
 import app.siansa.net.SourceKind
 
 /**
- * The first screen of a new setup (issue #113): which kind of music server your music is on. Next come the smart
- * extras, then the connection details.
+ * The first screen of a new setup (issue #113), and all there is of Siansa until a server is set ([SiansaRoot]): which
+ * kind of music server your music is on, then the smart extras and the connection details; or everything back from a
+ * backup on Siansa Beats ([RestoreConnectScreen]).
  */
 @Composable
 fun SourcePickerScreen(nav: NavController) {
+    val context = LocalContext.current
+    val others = remember { Users.all(context).filter { it.id != Users.active && it.connected } }
     Screen(title = "Where's your music?", nav = null) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small),
         ) {
-            Text(
-                "Welcome to Siansa! Pick where your music lives. You can add smart extras on the next step.",
-                style = TextStyles.Detail,
-                modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
-            )
-            SourceKind.entries.forEach { kind ->
-                SourceRow(kind) {
+            SetupRows(
+                onPick = { kind ->
                     AppLog.i("Setup", "Source picked: ${kind.name}")
                     nav.navigate(extrasRoute(kind))
-                }
-            }
-            SwitchBackButtons()
+                },
+                // A restore replaces every login's settings: not beside others already set up.
+                onRestore = if (BEATS_OFFERED && others.isEmpty()) {
+                    {
+                        AppLog.i("Setup", "Restoring from Siansa Beats picked")
+                        nav.navigate(RESTORE_CONNECT)
+                    }
+                } else null,
+            )
+            SwitchBackButtons(others)
         }
     }
 }
 
-/** One source in the picker: its logo and name, with what it covers behind an "i". */
+/** What the setup's first page says: a row for each kind of server, then the backup on Siansa Beats ([onRestore]; null: none). */
+@Composable
+internal fun SetupRows(onPick: (SourceKind) -> Unit, onRestore: (() -> Unit)?) {
+    Column {
+        SetupWords("Welcome to Siansa! Pick where your music lives. You can add smart extras on the next step.")
+        SourceKind.entries.forEach { kind -> SourceRow(kind) { onPick(kind) } }
+        if (onRestore != null) {
+            Spacer(Modifier.height(Space.Section))
+            SetupWords("Used Siansa before? Your backup brings your servers, logins and settings back.")
+            BeatsBackupRow(onRestore)
+        }
+    }
+}
+
+@Composable
+private fun SetupWords(text: String) {
+    Text(text, style = TextStyles.Detail, modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
+}
+
+/** One kind of server in the picker, in its own colour (issue #1678): its logo and name, with what it covers behind an "i". */
 @Composable
 internal fun SourceRow(kind: SourceKind, onPick: () -> Unit) {
+    val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
+    SetupRow("source-${kind.name}", AnnotatedString(kind.label), colour, colour, kind.detail, onPick) { ServerLogo(kind, Modifier.size(IconSize.Normal)) }
+}
+
+/** The way back from a backup on Siansa Beats: its own round icon as the logo, its name with the S in amber as everywhere. */
+@Composable
+internal fun BeatsBackupRow(onPick: () -> Unit) {
+    SetupRow("source-beatsBackup", beatsNamed("Siansa Beats backup"), MaterialTheme.colorScheme.onSurface, beatsAmber(), BEATS_RESTORE_INFO, onPick) { BeatsLogo(Modifier.fillMaxSize()) }
+}
+
+/** What a restore at setup needs and brings, behind its row's "i". */
+internal const val BEATS_RESTORE_INFO =
+    "If Siansa backed up to Siansa Beats on this phone or another, everything can come back from there: your servers and logins, " +
+        "settings, vibes, mixes and play history.\n\nYou need Siansa Beats' address and your backup password."
+
+/** A row of the setup's first page: a [logo] in a soft circle of [circle] (or filling it), [name], and [about] it behind an "i". */
+@Composable
+private fun SetupRow(
+    tag: String, name: AnnotatedString, colour: Color, circle: Color, about: String, onPick: () -> Unit, logo: @Composable () -> Unit,
+) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onPick)
-            .padding(horizontal = Space.Page, vertical = Space.Medium)
-            .testTag("source-${kind.name}"),
+        Modifier.fillMaxWidth().clickable(onClick = onPick).padding(horizontal = Space.Page, vertical = Space.Medium).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Each kind of server in its own colour (issue #1678): its name, and its icon on a soft circle of it.
-        val colour = serverColour(kind, MaterialTheme.colorScheme.surface)
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(colour.copy(alpha = 0.18f)).testTag("source-${kind.name}-icon"),
-            contentAlignment = Alignment.Center,
-        ) {
-            ServerLogo(kind, Modifier.size(IconSize.Normal))  // the server's own logo (ServerLogos.kt)
+        Box(Modifier.size(44.dp).clip(CircleShape).background(circle.copy(alpha = 0.18f)).testTag("$tag-icon"), contentAlignment = Alignment.Center) {
+            logo()
         }
-        // Just the name beside the logo, centred on it; what the server covers is behind the "i" at the end.
+        // Just the name beside the logo, centred on it.
         Text(
-            kind.label, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold,
-            color = colour,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = Space.Medium).testTag("source-${kind.name}-words"),
+            name, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = Space.Medium).testTag("$tag-words"),
         )
-        InfoButton(kind.label, kind.detail, "source-${kind.name}-info")
+        InfoButton(name.text, about, "$tag-info")
     }
 }
 
@@ -135,11 +174,10 @@ fun SmartExtrasScreen(nav: NavController, sourceName: String) {
     }
 }
 
-/** While a user is being added: a way back to the users already set up. */
+/** While a user is being added: a way back to the [others], already set up. */
 @Composable
-private fun SwitchBackButtons() {
+private fun SwitchBackButtons(others: List<UserEntry>) {
     val context = LocalContext.current
-    val others = remember { Users.all(context).filter { it.id != Users.active && it.connected } }
     others.forEach { user ->
         TextButton(onClick = { Users.switchTo(context, user.id) }, modifier = Modifier.padding(horizontal = Space.Small).focusRing()) {
             Text("Switch back to ${user.label}")

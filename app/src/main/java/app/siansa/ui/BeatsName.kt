@@ -1,10 +1,14 @@
 package app.siansa.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
+import app.siansa.R
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 
@@ -41,3 +45,9 @@ internal fun beatsNamed(text: String): AnnotatedString = beatsNamed(text, beatsA
 internal fun beatsAmber(): Color = if (MaterialTheme.colorScheme.background.luminance() < DARK_BELOW) Brand.Amber else Brand.AmberDeep
 
 private const val DARK_BELOW = 0.5f
+
+/** Siansa Beats' own icon where the servers show their logos: round, in its own colours on any page. */
+@Composable
+internal fun BeatsLogo(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.beats_icon), null, modifier)
+}

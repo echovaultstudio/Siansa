@@ -30,7 +30,8 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 ## First setup
 
 1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
-   its logo and name; the **i** beside it says what it covers.
+   its logo and name; the **i** beside it says what it covers. Until a server is set, there's only this setup: the bar
+   with Home, Search and the rest comes once you're connected.
 2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
    Settings › Services.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
@@ -41,6 +42,22 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
    the list is copied, never the music files.
 
 That's it: Home fills with your mixes and recent music.
+
+### Bring a backup back
+
+Did Siansa back up to Siansa Beats, on this phone or another? Then skip the steps above and pick **Siansa Beats backup**
+on the first page:
+
+1. Enter your Siansa Beats' address. Tap **Add** to add this phone on its page, or type its key if it asks for one.
+   Then tap **Show my backups**.
+2. The newest is at the top. Tap **Restore** beside the one you want and enter its backup password.
+
+Siansa starts again with your servers and logins, settings, vibes, mixes and history as they were, and copies your
+library to the phone. The list is of whoever listens most on that Siansa Beats: if that isn't you, enter your user name
+on your music server under it.
+
+A backup file brings everything but your passwords and keys, so set your server up first, then restore it under
+**Settings › Backup**.
 
 ## Updating
 

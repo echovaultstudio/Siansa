@@ -1469,6 +1469,34 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
                 }
             },
+            // Setup's first page: the servers, then the backup on Siansa Beats, its S in amber.
+            Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
+            // Everything back from Siansa Beats at setup, first where it is: here it asked for a key.
+            Scene("setup_restore_connect") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.RestoreConnectParts(
+                        asking = false, problem = app.siansa.ui.restoreProblem(app.siansa.ui.BeatsBackups.Failed("", wantsKey = true)), ready = true, onShow = {},
+                    ) {
+                        app.siansa.ui.Field("Server address", "192.168.1.10:8090") {}
+                        app.siansa.ui.SecretField("API key or password", "") {}
+                        app.siansa.ui.AddPhoneRow(ready = true, app.siansa.pairing.BeatsJoin.State.Idle) {}
+                    }
+                }
+            },
+            // Then which backup, another phone's with a long name among them, and the box to ask for someone else's.
+            Scene("setup_restore_pick") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.RestorePickParts(
+                        app.siansa.ui.BeatsBackups.Ready(
+                            listOf(
+                                app.siansa.net.BeatsApi.KeptBackup("1797270000-aaaaaaaa", "phone-1", "phone", "SM-S937B", "1.11.0", 1_797_270_000, 1_258_291),
+                                app.siansa.net.BeatsApi.KeptBackup("1797180000-bbbbbbbb", "phone-2", "phone", "A phone with a very long name that someone gave it", "1.10.0", 1_797_180_000, 412_000),
+                            ),
+                        ),
+                        user = "", thisDevice = "phone-9", onUser = {}, onAgain = {}, onPick = {},
+                    )
+                }
+            },
             // Adding the phone to Siansa Beats (issues #1701, #1703): before, the number shown before Open, waiting, added, and
             // without an address.
             Scene("beats_add_phone") {

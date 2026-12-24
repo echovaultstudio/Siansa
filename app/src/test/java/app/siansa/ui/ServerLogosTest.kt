@@ -25,6 +25,14 @@ class ServerLogosTest {
         }
     }
 
+    /** Siansa Beats' logo is its own icon: the black disc, the half circles and its name, the S in amber. */
+    @Test fun siansaBeatsHasItsOwnIcon() {
+        val xml = listOf("src/main/res/drawable/beats_icon.xml", "app/src/main/res/drawable/beats_icon.xml").map { java.io.File(it) }.first { it.isFile }.readText()
+        assertTrue("a disc as wide as the picture", "M0,256a256,256 0 1,0 512,0" in xml)
+        assertEquals("four half circles, and the eleven letters of its name", 16, Regex("<path ").findAll(xml).count())
+        assertTrue("the S in amber", "#FFFFC56E" in xml)
+    }
+
     @Test fun theSubmarineIsYellowOnBothPages() {
         for ((dark, yellow) in listOf(true to SUBMARINE_DARK, false to SUBMARINE_LIGHT)) {
             val fill = paths(serverLogo(SourceKind.OPENSUBSONIC, dark).root).single().fill

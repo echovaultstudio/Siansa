@@ -466,6 +466,12 @@ data class AppSettings(
     val navidromeReady: Boolean
         get() = navidromeUrl.isNotBlank() && (hasApiKey || hasQuickConnect || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
 
+    /**
+     * Whether there's somewhere for Siansa to play from: a music server, or Audiobookshelf alone. Until there is, the
+     * phone shows only its setup ([app.siansa.ui.SiansaRoot]).
+     */
+    val hasServer: Boolean get() = navidromeReady || booksSetUp
+
     /** An API key for an OpenSubsonic server (issue #493); Emby and Jellyfin have their own login. */
     val hasApiKey: Boolean get() = sourceKind == SourceKind.OPENSUBSONIC && navidromeApiKey.isNotBlank()
 

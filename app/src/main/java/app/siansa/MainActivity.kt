@@ -49,8 +49,9 @@ class MainActivity : ComponentActivity() {
         // Setting up the TV app from its QR code (issues #860, #1710).
         PhonePairing.handle(this, graph, intent)
         // Started again after a restore: say which backup came back, once.
-        if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored()?.let { at ->
-            val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at))
+        val restored = if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored() else null
+        if (restored != null) {
+            val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(restored))
             android.widget.Toast.makeText(this, "Backup from $day restored", android.widget.Toast.LENGTH_LONG).show()
         }
         setContent {
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
                         Modifier.fillMaxSize().background(ComposeColor.Black).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
                     } else Modifier.fillMaxSize()
                     Box(root) {
-                        SiansaRoot()
+                        SiansaRoot(restored = restored != null)
                         // Set up your TV, after a TV's QR code opened Siansa (issue #1710).
                         app.siansa.ui.TvSetupHost()
                         // Since Android 15 the bar itself can't be coloured, so the app paints under it.
